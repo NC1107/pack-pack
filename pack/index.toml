@@ -1705,6 +1705,10 @@ file = "kubejs/server_scripts/no_ore_veins.js"
 hash = "8a6971d6a12075e8d9650a72c73623984be4c02d306e2f5e374557934e937f57"
 
 [[files]]
+file = "kubejs/server_scripts/sediment.js"
+hash = "e9ad904ee51c24b7fde27c29bec81238f501109aa4b521fa1c76f9e8185d0c0b"
+
+[[files]]
 file = "mods/ambientsounds.pw.toml"
 hash = "1801f6f6bf0bd7eaf33544c0ad137f9162aa35239a030efe29a899f5c28bddfa"
 metafile = true
@@ -1978,7 +1982,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "51d2d65f9e407ba87b09d493a63f25cfc4e9d5b0f54f67d296b48c3e817a9e03"
+hash = "67587d2ab5e10dbfcc482b831963a83a26e85ec5996f8cb8c56ccbf64eb325f4"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
