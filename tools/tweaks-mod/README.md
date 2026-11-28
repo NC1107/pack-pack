@@ -29,6 +29,7 @@ A small NeoForge mod with eight mixins and two event handlers, shipped as `pack/
 - `ToxicAir` makes the air above the sea toxic: with their head out of the water under open sky, a survival player's breath runs down as underwater (about 15 seconds) and then they take a heart of damage a second ("breathed the air above the sea").
   Anywhere with a roof overhead is safe, like a sub's cabin at the surface.
   It's why sailing over the top is no shortcut to the domes.
+- `SeaSediment` adds sea sediment, sand and gravel packed together, which falls like gravel. Its recipes are in `pack/kubejs/server_scripts/sediment.js`: it smelts into stone, and washing it under a fan gives iron, copper and zinc nuggets.
 - `RelicBlocks` adds the start sub's relic hull plating and relic pressure glass, made by the civilisation that built the domes.
   They're as hard as obsidian and drop nothing, so the start sub can't be stripped for deep-rated plating, and they're not unbreakable because the sub has to assemble into a Sable ship later.
   Deep Seas would rate the glass like normal glass (30 m), so `pack/config/submarine_hull.json` sets both to 400 m, the most it allows for blocks from other mods. Deep Seas fills in every other block itself.

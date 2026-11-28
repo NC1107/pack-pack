@@ -10,6 +10,7 @@ public class PackPackTweaks {
 
     public PackPackTweaks(IEventBus modBus) {
         RelicBlocks.register(modBus);
+        SeaSediment.register(modBus);
         NeoForge.EVENT_BUS.register(SeaLife.class);
         NeoForge.EVENT_BUS.register(LostSub.class);
         NeoForge.EVENT_BUS.register(ToxicAir.class);

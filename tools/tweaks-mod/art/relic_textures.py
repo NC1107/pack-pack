@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the relic block textures (16x16) into the mod's assets.
+"""Draw the mod's block textures (16x16) into its assets: the relic blocks and sea sediment.
 
     python3 tools/tweaks-mod/art/relic_textures.py
 
@@ -45,8 +45,24 @@ def glass() -> Image.Image:
     return img
 
 
+def sediment() -> Image.Image:
+    """Grey-brown sand and gravel with the odd pale shell fragment."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = (x * 37 + y * 61 + x * y * 7) % 11
+            base = (132, 122, 104) if n < 6 else (104, 98, 88) if n < 9 else (152, 144, 124)
+            img.putpixel((x, y), base + (255,))
+    for x, y in ((3, 4), (11, 2), (7, 9), (13, 12), (2, 13)):  # shell fragments
+        img.putpixel((x, y), (214, 206, 186, 255))
+    for x, y in ((9, 5), (5, 12), (14, 8)):  # darker pebbles
+        img.putpixel((x, y), (78, 74, 68, 255))
+    return img
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     hull().save(OUT / "relic_hull.png")
     glass().save(OUT / "relic_glass.png")
+    sediment().save(OUT / "sea_sediment.png")
     print(f"wrote {OUT}")
