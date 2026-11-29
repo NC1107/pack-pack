@@ -169,12 +169,12 @@ def test_domes_are_only_entered_through_the_airlock():
     lc = root / "pack/datapacks/pack-pack-worldgen/data/lostcities/lostcities"
     palettes = {}
     for p in (lc / "palettes").glob("packpack_*.json"):
-        palettes.update({e["char"]: e.get("block") for e in json.loads(p.read_text())["palette"]})
-    styles = [json.loads(p.read_text()) for p in (lc / "citystyles").glob("citystyle_packpack_*.json")]
+        palettes.update({e["char"]: e.get("block") for e in json.loads(p.read_text(encoding="utf-8"))["palette"]})
+    styles = [json.loads(p.read_text(encoding="utf-8")) for p in (lc / "citystyles").glob("citystyle_packpack_*.json")]
     assert styles
     for style in styles:
         assert palettes[style["sphereblocks"]["glass"]] == "packpack_tweaks:dome_glass"
-    profile = json.loads((root / "pack/config/lostcities/profiles/waterworld_domes.json").read_text())
+    profile = json.loads((root / "pack/config/lostcities/profiles/waterworld_domes.json").read_text(encoding="utf-8"))
     spheres = profile["cityspheres"]
     assert spheres["airlockDoor"] == "packpack_tweaks:dome_airlock"
     assert spheres["airlockFrame"] == "packpack_tweaks:relic_hull"
