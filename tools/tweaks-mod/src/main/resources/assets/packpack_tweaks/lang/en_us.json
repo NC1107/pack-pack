@@ -4,5 +4,15 @@
   "message.packpack_tweaks.toxic_air": "The air above the water burns your lungs",
   "death.attack.toxic_air": "%1$s breathed the air above the sea",
   "death.attack.toxic_air.player": "%1$s breathed the air above the sea while escaping %2$s",
-  "block.packpack_tweaks.sea_sediment": "Sea Sediment"
+  "block.packpack_tweaks.sea_sediment": "Sea Sediment",
+  "block.packpack_tweaks.relic_battery": "Relic Battery",
+  "block.packpack_tweaks.relic_computer": "Onboard Computer",
+  "item.packpack_tweaks.relic_power_cell": "Relic Power Cell",
+  "item.packpack_tweaks.council_keycard": "Council Keycard",
+  "message.packpack_tweaks.battery.flat": "The battery is flat. It only takes a charge around noon, when light reaches the floor",
+  "message.packpack_tweaks.battery.noon": "The battery is drinking in the noon light",
+  "message.packpack_tweaks.battery.repaired": "The new cell takes. The relic battery holds a charge now, day and night",
+  "message.packpack_tweaks.computer.dark": "The screen stays dark. The battery has no charge",
+  "message.packpack_tweaks.computer.done": "The council records are decrypted. Your keycard opens the dome to the east",
+  "message.packpack_tweaks.computer.keycard": "The computer decrypts the council records and prints a keycard: dome access, east"
 }

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "powered=true,repaired=true": {
+      "model": "packpack_tweaks:block/relic_battery_on"
+    },
+    "powered=true,repaired=false": {
+      "model": "packpack_tweaks:block/relic_battery_on"
+    },
+    "powered=false,repaired=true": {
+      "model": "packpack_tweaks:block/relic_battery"
+    },
+    "powered=false,repaired=false": {
+      "model": "packpack_tweaks:block/relic_battery"
+    }
+  }
+}

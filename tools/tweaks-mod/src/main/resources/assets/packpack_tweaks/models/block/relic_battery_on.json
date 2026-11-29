@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "packpack_tweaks:block/relic_battery_on"
+  }
+}

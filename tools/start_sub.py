@@ -24,6 +24,10 @@ HULL = "packpack_tweaks:relic_hull"
 DECK = "packpack_tweaks:relic_hull"
 WINDOW = "packpack_tweaks:relic_glass"
 CEILING_LIGHT = "minecraft:sea_lantern"
+# The bridge: a flat relic battery that only works around noon until repaired, and the onboard
+# computer that needs its power to print the keycard for the first dome (tweaks mod RelicSystems).
+RELIC_BATTERY = "packpack_tweaks:relic_battery"
+RELIC_COMPUTER = "packpack_tweaks:relic_computer"
 # Lights in the ceiling: one in the middle and a ring of eight, so the edge of the deck stays lit.
 LIGHT_CELLS = [(0, 0)] + [(round(5 * math.cos(a * math.pi / 4)), round(5 * math.sin(a * math.pi / 4))) for a in range(8)]
 
@@ -120,12 +124,12 @@ def airlock(deck_y: int, shell: set[Cell]) -> dict[Cell, str]:
 
 
 def furniture(deck_y: int) -> dict[Cell, str]:
-    """A dead bridge on the north side, the bunk, stores and the air pump around the walls."""
+    """The bridge on the north side (log, battery, computer), the bunk, stores and the air pump around the walls."""
     y = deck_y + 1
     return {
         (0, y, -6): "minecraft:lectern[facing=south]",
-        (-1, y, -6): "minecraft:redstone_lamp[lit=false]",
-        (1, y, -6): "minecraft:redstone_lamp[lit=false]",
+        (-1, y, -6): RELIC_BATTERY,
+        (1, y, -6): RELIC_COMPUTER,
         (6, y, 1): AIR_PUMP_TANK,
         (6, y + 1, 1): AIR_PUMP_CRANK,
         (6, y, -2): "minecraft:crafting_table",

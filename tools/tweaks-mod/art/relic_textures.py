@@ -60,9 +60,70 @@ def sediment() -> Image.Image:
     return img
 
 
+def battery(charged: bool) -> Image.Image:
+    """The hull plating with a cell window: dark when flat, teal when it has power."""
+    img = hull()
+    glow = (60, 210, 200, 255) if charged else (24, 40, 44, 255)
+    for x in range(5, 11):
+        for y in range(4, 12):
+            img.putpixel((x, y), (16, 18, 22, 255) if x in (5, 10) or y in (4, 11) else glow)
+    for y in (6, 9):
+        for x in range(6, 10):
+            img.putpixel((x, y), (16, 18, 22, 255))
+    return img
+
+
+def computer() -> Image.Image:
+    """The hull plating with a dark screen and a row of indicator lights."""
+    img = hull()
+    for x in range(2, 14):
+        for y in range(2, 10):
+            edge = x in (2, 13) or y in (2, 9)
+            img.putpixel((x, y), (16, 18, 22, 255) if edge else (20, 50, 56, 255))
+    for x, y in ((4, 4), (5, 4), (7, 4), (4, 6), (6, 6), (8, 6), (9, 6)):  # faint text
+        img.putpixel((x, y), (60, 150, 150, 255))
+    for x, c in ((4, (200, 60, 50)), (7, (200, 170, 60)), (10, (60, 200, 120))):
+        img.putpixel((x, 12), c + (255,))
+    return img
+
+
+def power_cell() -> Image.Image:
+    img = Image.new("RGBA", (16, 16))
+    for y in range(3, 14):
+        for x in range(5, 11):
+            edge = x in (5, 10) or y in (3, 13)
+            img.putpixel((x, y), (184, 104, 64, 255) if edge else (40, 120, 132, 255))
+    for x in range(7, 9):
+        img.putpixel((x, 2), (150, 150, 160, 255))
+    for y in (6, 9):
+        for x in range(6, 10):
+            img.putpixel((x, y), (120, 70, 44, 255))
+    return img
+
+
+def keycard() -> Image.Image:
+    img = Image.new("RGBA", (16, 16))
+    for y in range(4, 12):
+        for x in range(2, 14):
+            edge = x in (2, 13) or y in (4, 11)
+            img.putpixel((x, y), (30, 34, 42, 255) if edge else (220, 214, 196, 255))
+    for x in range(3, 13):  # the council's teal stripe
+        img.putpixel((x, 6), (40, 140, 150, 255))
+    for x, y in ((4, 9), (5, 9), (6, 9), (9, 8), (10, 8), (11, 9)):
+        img.putpixel((x, y), (90, 90, 96, 255))
+    return img
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     hull().save(OUT / "relic_hull.png")
     glass().save(OUT / "relic_glass.png")
     sediment().save(OUT / "sea_sediment.png")
+    battery(False).save(OUT / "relic_battery.png")
+    battery(True).save(OUT / "relic_battery_on.png")
+    computer().save(OUT / "relic_computer.png")
+    items = OUT.parent / "item"
+    items.mkdir(exist_ok=True)
+    power_cell().save(items / "relic_power_cell.png")
+    keycard().save(items / "council_keycard.png")
     print(f"wrote {OUT}")
