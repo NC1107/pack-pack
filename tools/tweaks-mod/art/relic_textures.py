@@ -114,6 +114,36 @@ def keycard() -> Image.Image:
     return img
 
 
+def dome_glass() -> Image.Image:
+    """Clear with a thin teal frame, like vanilla glass: a dome's shell is one or two blocks thick
+    along its curve, and tinted glass came out as a dark checkerboard where the layers overlap."""
+    img = Image.new("RGBA", (16, 16))
+    for i in range(16):
+        for x, y in ((i, 0), (i, 15), (0, i), (15, i)):
+            img.putpixel((x, y), (52, 104, 112, 255))
+    for i in range(3, 7):  # the same soft glint as the sub's glass
+        img.putpixel((i, i - 1), (170, 220, 228, 255))
+        img.putpixel((i + 1, i - 1), (120, 180, 190, 255))
+    return img
+
+
+def airlock() -> Image.Image:
+    """The hull plating with a sealed hatch and a teal keycard slot."""
+    img = hull()
+    seam = (14, 16, 20, 255)
+    for y in range(1, 15):
+        img.putpixel((2, y), seam)
+        img.putpixel((13, y), seam)
+    for x in range(2, 14):
+        img.putpixel((x, 1), seam)
+        img.putpixel((x, 14), seam)
+    for y in range(2, 14):
+        img.putpixel((8, y), seam)
+    for y in range(6, 10):  # the keycard slot
+        img.putpixel((11, y), (40, 140, 150, 255))
+    return img
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     hull().save(OUT / "relic_hull.png")
@@ -122,6 +152,8 @@ if __name__ == "__main__":
     battery(False).save(OUT / "relic_battery.png")
     battery(True).save(OUT / "relic_battery_on.png")
     computer().save(OUT / "relic_computer.png")
+    dome_glass().save(OUT / "dome_glass.png")
+    airlock().save(OUT / "dome_airlock.png")
     items = OUT.parent / "item"
     items.mkdir(exist_ok=True)
     power_cell().save(items / "relic_power_cell.png")

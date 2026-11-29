@@ -1,8 +1,8 @@
 diff --git a/src/main/java/mcjty/lostcities/config/LostCityProfile.java b/src/main/java/mcjty/lostcities/config/LostCityProfile.java
-index 9ec89288..a3e7f43f 100644
+index 9ec89288..ea9a0aee 100644
 --- a/src/main/java/mcjty/lostcities/config/LostCityProfile.java
 +++ b/src/main/java/mcjty/lostcities/config/LostCityProfile.java
-@@ -143,6 +143,11 @@ public class LostCityProfile implements ILostCityProfile {
+@@ -143,6 +143,16 @@ public class LostCityProfile implements ILostCityProfile {
      public boolean CITY_AVOID_VOID = true;
  
      public boolean CITYSPHERE_32GRID = false;
@@ -11,16 +11,24 @@ index 9ec89288..a3e7f43f 100644
 +    public int CITYSPHERE_GRID_CHUNKS = 0;
 +    public int CITYSPHERE_GRID_OFFSET_X = 8;
 +    public int CITYSPHERE_GRID_OFFSET_Z = 8;
++    // pack-pack: a way into every sphere through its glass on the side facing the origin, a door
++    // block in the outer glass with a frame block around a short tube (empty ids: no airlock).
++    public String CITYSPHERE_AIRLOCK_DOOR = "";
++    public String CITYSPHERE_AIRLOCK_FRAME = "";
++    public String CITYSPHERE_AIRLOCK_LIGHT = "";
      public float CITYSPHERE_FACTOR = 1.2f;
      public float CITYSPHERE_CHANCE = 0.7f;
      public float CITYSPHERE_SURFACE_VARIATION = 1.0f;
-@@ -324,6 +329,9 @@ public class LostCityProfile implements ILostCityProfile {
+@@ -324,6 +334,12 @@ public class LostCityProfile implements ILostCityProfile {
          CITYSPHERE_OUTSIDE_PROFILE = cfg.getString("outsideProfile", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_OUTSIDE_PROFILE, "An optional profile to use for the outside world");
          CITYSPHERE_MONORAIL_HEIGHT_OFFSET = cfg.getInt("monorailOffset", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_MONORAIL_HEIGHT_OFFSET, -100, 100, "Offset compared to main height");
          CITYSPHERE_32GRID = cfg.getBoolean("grid32", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_32GRID, "If this is true then city spheres are aligned to a 32x32 grid. Otherwise they are aligned to a 16x16 grid");
 +        CITYSPHERE_GRID_CHUNKS = cfg.getInt("gridChunks", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_GRID_CHUNKS, 0, 1024, "If above 0, city spheres are this many chunks apart (a multiple of 16), overriding grid32");
 +        CITYSPHERE_GRID_OFFSET_X = cfg.getInt("gridOffsetX", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_GRID_OFFSET_X, -1024, 1024, "With gridChunks, the chunk x of one sphere centre (8 mod 16); that sphere is always generated");
 +        CITYSPHERE_GRID_OFFSET_Z = cfg.getInt("gridOffsetZ", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_GRID_OFFSET_Z, -1024, 1024, "With gridChunks, the chunk z of one sphere centre (8 mod 16); that sphere is always generated");
++        CITYSPHERE_AIRLOCK_DOOR = cfg.getString("airlockDoor", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_AIRLOCK_DOOR, "If set, a block id for a two block high door set into every sphere's glass on the side facing the origin");
++        CITYSPHERE_AIRLOCK_FRAME = cfg.getString("airlockFrame", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_AIRLOCK_FRAME, "The block id lining the tube behind the airlock door");
++        CITYSPHERE_AIRLOCK_LIGHT = cfg.getString("airlockLight", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_AIRLOCK_LIGHT, "If set, a block id over the airlock door on the outside, so it can be found from the sea");
      }
  
      private void initLostcity(Configuration cfg) {
@@ -202,17 +210,28 @@ index a90e3d2e..eaa63245 100644
          return x == 0 || x == 15 || z == 0 || z == 15;
      }
 diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
-index 02cf8bcd..bf70cb96 100644
+index 02cf8bcd..4233e428 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
-@@ -1,5 +1,6 @@
+@@ -1,6 +1,8 @@
  package mcjty.lostcities.worldgen.gen;
  
 +
  import mcjty.lostcities.api.ILostWorldsChunkGenerator;
++import javax.annotation.Nullable;
  import mcjty.lostcities.config.LostCityProfile;
  import mcjty.lostcities.varia.ChunkCoord;
-@@ -16,6 +17,10 @@ import net.minecraft.server.level.ServerLevel;
+ import mcjty.lostcities.varia.Tools;
+@@ -11,11 +13,19 @@ import mcjty.lostcities.worldgen.LostCityTerrainFeature;
+ import mcjty.lostcities.worldgen.lost.BuildingInfo;
+ import mcjty.lostcities.worldgen.lost.CitySphere;
+ import net.minecraft.core.BlockPos;
++import net.minecraft.core.Direction;
++import net.minecraft.core.registries.BuiltInRegistries;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+ import net.minecraft.server.level.ServerChunkCache;
+ import net.minecraft.server.level.ServerLevel;
  import net.minecraft.server.level.WorldGenRegion;
  import net.minecraft.world.level.LevelAccessor;
  import net.minecraft.world.level.block.Blocks;
@@ -223,13 +242,14 @@ index 02cf8bcd..bf70cb96 100644
  import net.minecraft.world.level.block.state.BlockState;
  import net.minecraft.world.level.chunk.ChunkAccess;
  import net.minecraft.world.level.chunk.ChunkGenerator;
-@@ -45,9 +50,16 @@ public class Spheres {
+@@ -45,9 +55,17 @@ public class Spheres {
                      fillSphere(feature, cx, profile.GROUNDLEVEL, cz, (int) radius, sphere.getGlassBlock(), sphere.getSideBlock());
                  }
  
 +                // Flooding comes before the monorails so that their tubes keep the air inside them.
 +                floodOutsideSpheres(feature, sphere, chunkX, chunkZ);
 +                lightSphere(feature, sphere, chunkX, chunkZ);
++                airlock(feature, sphere, chunkX, chunkZ);
 +
                  if (profile.isSpace()) {
                      BuildingInfo info = BuildingInfo.getBuildingInfo(coord, provider);
@@ -240,7 +260,7 @@ index 02cf8bcd..bf70cb96 100644
                  }
  
                  driver.actuallyGenerate(chunk);
-@@ -58,6 +70,235 @@ public class Spheres {
+@@ -58,6 +76,290 @@ public class Spheres {
          }
      }
  
@@ -462,6 +482,61 @@ index 02cf8bcd..bf70cb96 100644
 +        }
 +    }
 +
++    /**
++     * pack-pack: domes are only entered through an airlock: a two block high door in the outer
++     * layer of glass at street level, on the side facing the origin (where players start), with a
++     * tube lined by the frame block running back through the glass into the dome.
++     */
++    private static void airlock(LostCityTerrainFeature feature, CitySphere sphere, int chunkX, int chunkZ) {
++        LostCityProfile profile = feature.profile;
++        if (!sphere.isEnabled() || sphere.getCenterPos() == null || profile.CITYSPHERE_AIRLOCK_DOOR.isEmpty()) {
++            return;
++        }
++        BlockState door = blockState(profile.CITYSPHERE_AIRLOCK_DOOR);
++        BlockState frame = blockState(profile.CITYSPHERE_AIRLOCK_FRAME);
++        if (door == null || frame == null) {
++            return;
++        }
++        BlockState light = profile.CITYSPHERE_AIRLOCK_LIGHT.isEmpty() ? frame : blockState(profile.CITYSPHERE_AIRLOCK_LIGHT);
++        if (light == null) {
++            light = frame;
++        }
++        BlockPos cc = sphere.getCenterPos();
++        Direction out = Math.abs(cc.getX()) >= Math.abs(cc.getZ())
++                ? (cc.getX() > 0 ? Direction.WEST : Direction.EAST)
++                : (cc.getZ() > 0 ? Direction.NORTH : Direction.SOUTH);
++        if (door.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
++            door = door.setValue(BlockStateProperties.HORIZONTAL_FACING, out);
++        }
++        Direction side = out.getClockWise();
++        int ground = profile.GROUNDLEVEL;
++        int radius = (int) sphere.getRadius();
++        ChunkDriver driver = feature.getDriver();
++        for (int along = radius - AIRLOCK_DEPTH; along < radius; along++) {
++            for (int across = -1; across <= 1; across++) {
++                for (int up = 0; up <= 3; up++) {
++                    boolean opening = across == 0 && (up == 1 || up == 2);
++                    boolean outer = along == radius - 1;
++                    BlockState state = opening ? (outer ? door : Blocks.AIR.defaultBlockState())
++                            : outer && across == 0 && up == 3 ? light : frame;
++                    int x = cc.getX() + out.getStepX() * along + side.getStepX() * across - (chunkX << 4);
++                    int z = cc.getZ() + out.getStepZ() * along + side.getStepZ() * across - (chunkZ << 4);
++                    if (x >= 0 && x < 16 && z >= 0 && z < 16) {
++                        driver.current(x, ground + up, z).block(state);
++                    }
++                }
++            }
++        }
++    }
++
++    private static final int AIRLOCK_DEPTH = 5;
++
++    @Nullable
++    private static BlockState blockState(String id) {
++        return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(id))
++                .map(Block::defaultBlockState).orElse(null);
++    }
++
 +    public static Integer outerSeaLevel(LostCityTerrainFeature feature) {
 +        IDimensionInfo provider = feature.provider;
 +        ChunkGenerator generator;
@@ -476,7 +551,7 @@ index 02cf8bcd..bf70cb96 100644
      private static void fillSphere(LostCityTerrainFeature feature, int centerx, int centery, int centerz, int radius,
                                     BlockState glass, BlockState sideBlock) {
          IDimensionInfo provider = feature.provider;
-@@ -99,7 +340,13 @@ public class Spheres {
+@@ -99,7 +401,13 @@ public class Spheres {
                              if (y < bottom) {
                                  bottom = y - 1;
                              }
@@ -491,7 +566,7 @@ index 02cf8bcd..bf70cb96 100644
                          }
                          driver.incY();
                      }
-@@ -156,8 +403,11 @@ public class Spheres {
+@@ -156,8 +464,11 @@ public class Spheres {
                  } else if (dxdx + dzdz <= sqradiusOuter) {
                      // If we are in a space profile then we clear the sphere area too
                      if (profile.isFloating() || profile.isSpace()) {
@@ -505,7 +580,7 @@ index 02cf8bcd..bf70cb96 100644
                              driver.block(y <= outerSeaLevel ? feature.liquid : air);
                              driver.incY();
                          }
-@@ -165,5 +415,6 @@ public class Spheres {
+@@ -165,5 +476,6 @@ public class Spheres {
                  }
              }
          }

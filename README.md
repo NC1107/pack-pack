@@ -37,6 +37,8 @@ Stone starts as sea sediment, two sand and two gravel, which smelts into stone, 
 Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc.
 The sub's relic battery is flat and only gives power around noon, when a little light reaches the floor, until you repair it with a power cell made from copper, zinc and andesite alloy.
 With power, the onboard computer on the bridge decrypts the council records and prints a keycard for the dome to the east.
+Dome glass only gives to a netherite-grade pickaxe, so the way in is the council airlock, set into every dome on the side facing spawn under a sea lantern.
+The keycard cycles you through it without letting the sea in, and leaving needs no card.
 If you die down there your stuff goes into a gravestone you can find again.
 The sea life spawns by biome, reef fish over the warm reefs, deep species down in the trenches, dolphins and orcas up at the surface, and now and then a boss in a trench that stays near where you found it.
 Dropped items sink to the floor instead of floating off to the surface.

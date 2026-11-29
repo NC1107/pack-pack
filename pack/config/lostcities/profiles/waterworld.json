@@ -160,6 +160,7 @@
     "citySphereFactor": 1.2,
     "citySphereChance": 0.7,
     "outsideProfile": "",
+    "airlockDoor": "",
     "outsideGroundLevel": -1,
     "gridOffsetZ": 8,
     "onlyPredefined": false,
@@ -169,10 +170,12 @@
     "outsideSurfaceVariation": 1.0,
     "monorailChance": 0.8,
     "gridOffsetX": 8,
+    "airlockLight": "",
     "citySphereClearAbove": 0,
     "citySphereClearAboveUntilAir": false,
     "sphereSurfaceVariation": 1.0,
     "gridChunks": 0,
+    "airlockFrame": "",
     "grid32": false
   },
   "public": true

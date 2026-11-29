@@ -159,3 +159,22 @@ def test_escape_pod_offset_matches_the_tweaks_mod():
     assert offset == (x, y - (start_sub.DECK_Y + 1), z)
     placed = start_sub.blocks()
     assert placed[(x, y, z)] == "minecraft:air" and placed[(x, y + 1, z)] == "minecraft:air"
+
+
+def test_domes_are_only_entered_through_the_airlock():
+    """Every dome city style's shell is dome glass, and the dome profile names the airlock blocks."""
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    lc = root / "pack/datapacks/pack-pack-worldgen/data/lostcities/lostcities"
+    palettes = {}
+    for p in (lc / "palettes").glob("packpack_*.json"):
+        palettes.update({e["char"]: e.get("block") for e in json.loads(p.read_text())["palette"]})
+    styles = [json.loads(p.read_text()) for p in (lc / "citystyles").glob("citystyle_packpack_*.json")]
+    assert styles
+    for style in styles:
+        assert palettes[style["sphereblocks"]["glass"]] == "packpack_tweaks:dome_glass"
+    profile = json.loads((root / "pack/config/lostcities/profiles/waterworld_domes.json").read_text())
+    spheres = profile["cityspheres"]
+    assert spheres["airlockDoor"] == "packpack_tweaks:dome_airlock"
+    assert spheres["airlockFrame"] == "packpack_tweaks:relic_hull"

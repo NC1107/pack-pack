@@ -34,11 +34,11 @@ hash = "4c4a57c7efb7336653a68809bbfa9a3d68e04533b51b3ca120fe0580ac78801b"
 
 [[files]]
 file = "config/lostcities/profiles/waterworld.json"
-hash = "f5b50b22e0f08473ebf2ed91cccced83a0eb52d139c3f7c13924278ac600e3e5"
+hash = "524c74a183b920ae9c4f35f96f36f5200aedb86c4082876864a35d1dc36d48b7"
 
 [[files]]
 file = "config/lostcities/profiles/waterworld_domes.json"
-hash = "6862cbf19a82f7444aa4fc32a46dfea6c689b7425d915670c9b07747e79b75cc"
+hash = "3fa55f9acf27df0d2f6978c6c0915644941266341386a89ee0f72e6b83fc7531"
 
 [[files]]
 file = "config/modernfix-mixins.properties"
@@ -266,11 +266,11 @@ hash = "d1a2fe106646e650947606a5f350171252b98b042d5b0b966b54beb5f9c225f4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/citystyles/citystyle_packpack_dome.json"
-hash = "99218c70da25ec3804f424845b5b133df6a6f60726bbeb826ea54155e9a61da0"
+hash = "733422e075e082311d4b4dcae7d3b10ed3ad1a78c435e1771e76fec340d63669"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/citystyles/citystyle_packpack_village.json"
-hash = "098514915a6fd81bd66558d902efd8c6a359be3ec2b8f3a49cc2e9f2a7c8e859"
+hash = "d07c7c50acaba9fa2a437bb32fea73e41d96502191539213f7b43d02690d0369"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/multibuildings/packpack_village_cluster.json"
@@ -278,11 +278,11 @@ hash = "4db33670679a991fb3ae4f4e4148e69f0e3176630b0cc84244f7d054928a50fb"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/palettes/packpack_dome.json"
-hash = "fb7b3b56461ab073f04d221576fdeb46b90f8c88c4adb7a0b99fad4164c35a91"
+hash = "e16de25bf6116794beb1b528f20595177b793dd91f0c2aa12824710e55646dfe"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/palettes/packpack_village.json"
-hash = "988ad0fa716ca943492c7bad7f888744ba184d3ed4b8e2a363a3e2eda7cea9b4"
+hash = "075f1964ba3ff0b9f7deec9935647c5c1952cca225a5b452cc24266279cde0c6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/parts/packpack_village_plains_accessory_1_floor.json"
@@ -1943,7 +1943,7 @@ metafile = true
 
 [[files]]
 file = "mods/lostcities-1.21-8.4.8-packpack.jar"
-hash = "2860eb3b75e737aa1882b47dade6d9c418912d4013172486760248e35c2d0d06"
+hash = "9172bfddf7319bfd5102689c67002e011bda2481ac1f08117089f8f5717355b8"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
@@ -1986,7 +1986,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "519fd6cbe857acc26077677d0c3ebf9e9b66ce111649f135c4ec4a64b3db9971"
+hash = "ab92b9d1ed338499bc216ce2a9877ad50ca4ca46b2e8fea7490a85d8751abe1e"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

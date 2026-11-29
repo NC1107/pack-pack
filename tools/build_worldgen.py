@@ -751,6 +751,11 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
         "gridChunks": DOME_GRID_CHUNKS,
         "gridOffsetX": DOME_GRID_OFFSET[0],
         "gridOffsetZ": DOME_GRID_OFFSET[1],
+        # Dome glass only gives to a netherite-grade pickaxe, so each dome gets the council
+        # airlock (tweaks mod DomeAirlock) in its glass on the side facing spawn.
+        "airlockDoor": "packpack_tweaks:dome_airlock",
+        "airlockFrame": "packpack_tweaks:relic_hull",
+        "airlockLight": "minecraft:sea_lantern",
     })
     write_json(PROFILES_OUT / "waterworld_domes.json", domes)
 

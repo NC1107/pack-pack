@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "packpack_tweaks:block/dome_airlock"
+    },
+    "facing=east": {
+      "model": "packpack_tweaks:block/dome_airlock",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "packpack_tweaks:block/dome_airlock",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "packpack_tweaks:block/dome_airlock",
+      "y": 270
+    }
+  }
+}

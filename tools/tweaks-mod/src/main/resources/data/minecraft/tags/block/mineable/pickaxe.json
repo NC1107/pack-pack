@@ -3,6 +3,7 @@
     "packpack_tweaks:relic_hull",
     "packpack_tweaks:relic_glass",
     "packpack_tweaks:relic_battery",
-    "packpack_tweaks:relic_computer"
+    "packpack_tweaks:relic_computer",
+    "packpack_tweaks:dome_glass"
   ]
 }
