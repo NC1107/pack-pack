@@ -14,5 +14,10 @@
   "message.packpack_tweaks.battery.repaired": "The new cell takes. The relic battery holds a charge now, day and night",
   "message.packpack_tweaks.computer.dark": "The screen stays dark. The battery has no charge",
   "message.packpack_tweaks.computer.done": "The council records are decrypted. Your keycard opens the dome to the east",
-  "message.packpack_tweaks.computer.keycard": "The computer decrypts the council records and prints a keycard: dome access, east"
+  "message.packpack_tweaks.computer.keycard": "The computer decrypts the council records and prints a keycard: dome access, east",
+  "block.packpack_tweaks.dome_glass": "Dome Glass",
+  "block.packpack_tweaks.dome_airlock": "Council Airlock",
+  "message.packpack_tweaks.airlock.locked": "The airlock is sealed. It wants a council keycard",
+  "message.packpack_tweaks.airlock.enter": "The airlock reads your keycard and cycles you through",
+  "message.packpack_tweaks.airlock.leave": "The airlock cycles you out to sea"
 }

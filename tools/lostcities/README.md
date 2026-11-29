@@ -26,5 +26,6 @@ What changes:
 - A dome's lower shell never replaces bedrock. Big domes reach the bottom of the world, and our shell is sand, so sand took the place of the bottom bedrock with only the void under it: once its chunk updated, the whole column under the dome drained out of the world (up to 7000 falling blocks at once while flying past domes).
 - Domes are lit: invisible light blocks sit three blocks above the street, lawn or roof on a six block grid, since no daylight gets through the sea above them.
 - Cities inside domes are all on one level. Upstream steps them up towards the middle of a sphere, which on a flat dome floor left retaining walls and overhangs.
+- Every dome gets an airlock when the profile sets `airlockDoor` and `airlockFrame` (block ids): a two block high door in the outer layer of glass at street level, on the side facing the origin, with a five block tube lined by the frame block running back into the dome, and `airlockLight` over the door on the outside.
 
 To rebuild: clone upstream at 1.21-8.4.8, apply `lostcities.patch` with `patch -p1`, run `./gradlew build` with Java 21, copy `build/libs/lostcities-1.21-8.4.8.jar` over the one in `pack/mods`.

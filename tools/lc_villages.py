@@ -36,12 +36,17 @@ VILLAGE_PALETTE = [
     {"char": "Ʒ", "block": "minecraft:dirt"},          # building filler below a house
     {"char": "Ƹ", "block": "minecraft:coarse_dirt"},   # rubble
     {"char": "Ω", "block": "minecraft:sand"},          # dome sphere border
+    {"char": "Ψ", "block": "packpack_tweaks:dome_glass"},  # dome glass, DOME_GLASS below
 ]
 FILLER, RUBBLE = "Ʒ", "Ƹ"
 
 # The lower half of a dome sphere is built from the city style's sphere border block. Making it
 # sand means that where it sits under the sea floor it is just more ground.
 SAND_BORDER = "Ω"
+# Dome shells are our dome glass, which only a netherite-grade pickaxe breaks, so the airlock is
+# the way in (tweaks mod DomeAirlock).
+DOME_GLASS = "Ψ"
+DOME_GLASS_BLOCK = "packpack_tweaks:dome_glass"
 DOME_STYLE = "packpack_dome"
 
 LIGHTS = ("torch", "wall_torch", "lantern", "soul_lantern", "soul_torch", "soul_wall_torch")
@@ -202,14 +207,14 @@ def build(datapack: Path, vanilla_jar: Path, lost_cities_jar: Path, village_fact
 
     # Standard cities in domes: the stock style with a sand border under the dome.
     (out / "palettes" / f"{DOME_STYLE}.json").write_text(json.dumps(
-        {"palette": [{"char": SAND_BORDER, "block": "minecraft:sand"}]}, ensure_ascii=False) + "\n")
+        {"palette": [{"char": SAND_BORDER, "block": "minecraft:sand"}, {"char": DOME_GLASS, "block": DOME_GLASS_BLOCK}]}, ensure_ascii=False) + "\n")
     (out / "styles" / f"{DOME_STYLE}.json").write_text(json.dumps({"randompalettes": [
         *standard_style["randompalettes"],
         [{"factor": 1.0, "palette": DOME_STYLE}],
     ]}) + "\n")
     (out / "citystyles" / f"citystyle_{DOME_STYLE}.json").write_text(json.dumps({
         "style": DOME_STYLE, "inherit": "citystyle_standard",
-        "sphereblocks": {**common["sphereblocks"], "border": SAND_BORDER},
+        "sphereblocks": {**common["sphereblocks"], "glass": DOME_GLASS, "border": SAND_BORDER},
     }) + "\n")
 
     # Inheriting citystyle_common would merge its city buildings, fronts and fountains
@@ -219,7 +224,7 @@ def build(datapack: Path, vanilla_jar: Path, lost_cities_jar: Path, village_fact
         "style": PREFIX,
         "inherit": "citystyle_config",
         **{k: common[k] for k in ("stuff_tags", "streetblocks", "parkblocks", "corridorblocks", "railblocks")},
-        "sphereblocks": {**common["sphereblocks"], "border": SAND_BORDER},
+        "sphereblocks": {**common["sphereblocks"], "glass": DOME_GLASS, "border": SAND_BORDER},
         "buildingsettings": {"minfloors": 1, "maxfloors": 1, "mincellars": 0, "maxcellars": 0, "buildingchance": 0.6},
         "selectors": {
             "buildings": [{"factor": 1.0, "value": b} for b in buildings],

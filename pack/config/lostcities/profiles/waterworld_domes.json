@@ -160,6 +160,7 @@
     "citySphereFactor": 0.62,
     "citySphereChance": 0.8,
     "outsideProfile": "waterworld",
+    "airlockDoor": "packpack_tweaks:dome_airlock",
     "outsideGroundLevel": -1,
     "gridOffsetZ": 8,
     "onlyPredefined": false,
@@ -169,10 +170,12 @@
     "outsideSurfaceVariation": 1.0,
     "monorailChance": 1.0,
     "gridOffsetX": 40,
+    "airlockLight": "minecraft:sea_lantern",
     "citySphereClearAbove": 0,
     "citySphereClearAboveUntilAir": false,
     "sphereSurfaceVariation": 1.0,
     "gridChunks": 64,
+    "airlockFrame": "packpack_tweaks:relic_hull",
     "grid32": false
   },
   "public": true
