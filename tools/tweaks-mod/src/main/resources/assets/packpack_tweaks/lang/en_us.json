@@ -6,11 +6,11 @@
   "death.attack.toxic_air.player": "%1$s breathed the air above the sea while escaping %2$s",
   "block.packpack_tweaks.sea_sediment": "Sea Sediment",
   "block.packpack_tweaks.relic_battery": "Relic Battery",
-  "block.packpack_tweaks.relic_computer": "Onboard Computer",
+  "block.packpack_tweaks.relic_computer": "Relic Computer",
   "item.packpack_tweaks.relic_power_cell": "Relic Power Cell",
   "item.packpack_tweaks.council_keycard": "Council Keycard",
   "message.packpack_tweaks.battery.flat": "The battery is flat. It only takes a charge around noon, when light reaches the floor",
-  "message.packpack_tweaks.battery.noon": "The battery is drinking in the noon light",
+  "message.packpack_tweaks.battery.noon": "The battery is drinking in the noon light, but the charge won't hold",
   "message.packpack_tweaks.battery.repaired": "The new cell takes. The relic battery holds a charge now, day and night",
   "message.packpack_tweaks.computer.dark": "The screen stays dark. The battery has no charge",
   "message.packpack_tweaks.computer.done": "The council records are decrypted. Your keycard opens the dome to the east",
@@ -19,5 +19,6 @@
   "block.packpack_tweaks.dome_airlock": "Council Airlock",
   "message.packpack_tweaks.airlock.locked": "The airlock is sealed. It wants a council keycard",
   "message.packpack_tweaks.airlock.enter": "The airlock reads your keycard and cycles you through",
-  "message.packpack_tweaks.airlock.leave": "The airlock cycles you out to sea"
+  "message.packpack_tweaks.airlock.leave": "The airlock cycles you out to sea",
+  "message.packpack_tweaks.computer.flicker": "The screen flickers on and starts on the council records, then dies. The noon charge won't hold long enough: the battery needs a new cell"
 }
