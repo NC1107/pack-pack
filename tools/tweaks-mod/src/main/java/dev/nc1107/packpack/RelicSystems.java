@@ -27,11 +27,15 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import javax.annotation.Nullable;
+
 /**
  * The start sub's own systems. The relic battery is flat: it only gives power around noon, when
  * a little light reaches the sea floor, until it is repaired with a power cell made from what the
- * dredge brings up. The onboard computer needs that power to decrypt the council records, which
- * prints the keycard that opens the first dome's airlock.
+ * dredge brings up. The relic computer decrypts the council records, which prints the keycard that
+ * opens the domes' airlocks, but decrypting needs steady power: the noon charge alone won't hold,
+ * so the keycard waits for the repaired battery. Walking to the first dome only takes a few
+ * minutes, so this is what makes the dredge and the repair the way into chapter 1's ending.
  */
 public final class RelicSystems {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
@@ -41,7 +45,7 @@ public final class RelicSystems {
     private static final long NOON_START = 4000;
     private static final long NOON_END = 8000;
     private static final int CHECK_TICKS = 100;
-    /** How far the computer looks for a powered battery. */
+    /** How far the computer looks for the battery. */
     private static final int BATTERY_REACH = 8;
     static final String PRINTED_KEYCARD = "packpack_keycard_printed";
 
@@ -143,8 +147,11 @@ public final class RelicSystems {
             if (level.isClientSide) {
                 return InteractionResult.SUCCESS;
             }
-            if (!poweredBatteryNear(level, pos)) {
+            BlockState battery = batteryNear(level, pos);
+            if (battery == null || !battery.getValue(RelicBattery.POWERED)) {
                 player.displayClientMessage(Component.translatable("message.packpack_tweaks.computer.dark"), true);
+            } else if (!battery.getValue(RelicBattery.REPAIRED)) {
+                player.displayClientMessage(Component.translatable("message.packpack_tweaks.computer.flicker"), false);
             } else if (player.getTags().contains(PRINTED_KEYCARD)) {
                 player.displayClientMessage(Component.translatable("message.packpack_tweaks.computer.done"), true);
             } else {
@@ -155,15 +162,22 @@ public final class RelicSystems {
             return InteractionResult.CONSUME;
         }
 
-        private static boolean poweredBatteryNear(Level level, BlockPos pos) {
+        /** The best battery in reach: a repaired one over a powered one over a flat one. */
+        @Nullable
+        private static BlockState batteryNear(Level level, BlockPos pos) {
+            BlockState best = null;
             for (BlockPos p : BlockPos.betweenClosed(pos.offset(-BATTERY_REACH, -BATTERY_REACH, -BATTERY_REACH),
                     pos.offset(BATTERY_REACH, BATTERY_REACH, BATTERY_REACH))) {
                 BlockState s = level.getBlockState(p);
-                if (s.is(BATTERY.get()) && s.getValue(RelicBattery.POWERED)) {
-                    return true;
+                if (s.is(BATTERY.get()) && (best == null || rank(s) > rank(best))) {
+                    best = s;
                 }
             }
-            return false;
+            return best;
+        }
+
+        private static int rank(BlockState battery) {
+            return (battery.getValue(RelicBattery.REPAIRED) ? 2 : 0) + (battery.getValue(RelicBattery.POWERED) ? 1 : 0);
         }
     }
 }

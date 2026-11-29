@@ -85,7 +85,7 @@ Tick things off when they're handled, add new ones when they come up.
   - Recipes and materials go in kubejs, blocks, machines and mixins in our mod.
   - The first dome is a dead dome on the way home, placed on purpose about 640 blocks out on the heading the log gives.
     Its airlock only opens with a code the repaired sub decrypts.
-    Built as a council keycard the powered onboard computer prints, which opens the airlock every dome has; dome glass needs a netherite-grade pickaxe, so the airlock is the way in during chapter 1.
+    Built as a council keycard the relic computer prints once the battery is repaired (noon power alone is not enough, since walking to the dome only takes a few minutes), which opens the airlock every dome has; dome glass needs a netherite-grade pickaxe, so the airlock is the way in during chapter 1.
     A relic thruster rated for the depth is in one of 2 or 3 small wrecks near spawn, so the sub can move before the dome.
   - Domes get sparser and richer, one every 1024 blocks, with a rare cluster joined by tunnels.
     Trenches and vents are the middle tiers, the abyss the late ones.
