@@ -1697,6 +1697,10 @@ file = "datapacks/pack-pack-worldgen/pack.mcmeta"
 hash = "29f2e8953af463f8b2dac584dd34f3ef795271da0375ec07c992d4ec5a1b25bd"
 
 [[files]]
+file = "kubejs/config/web_server.json"
+hash = "31cd1319ffa7a1ef3c029b40f3e8fe7141a2016acb29eb71df4cc8b25cd04cc4"
+
+[[files]]
 file = "kubejs/server_scripts/kelp_planks.js"
 hash = "b1e8665592145b9d43fd5aaa4ef7dcda8fac7d35ed22beb4273855950cc93127"
 
