@@ -730,11 +730,11 @@ fill ~5 ~7 ~0 ~5 ~7 ~0 minecraft:sea_lantern
 fill ~6 ~2 ~-2 ~6 ~2 ~-2 minecraft:crafting_table
 fill ~0 ~2 ~-6 ~0 ~2 ~-6 minecraft:lectern[facing=south]
 fill ~-6 ~2 ~-3 ~-6 ~2 ~-3 minecraft:barrel[facing=up]
-fill ~-1 ~2 ~-6 ~-1 ~2 ~-6 minecraft:redstone_lamp[lit=false]
-fill ~1 ~2 ~-6 ~1 ~2 ~-6 minecraft:redstone_lamp[lit=false]
+fill ~1 ~2 ~-6 ~1 ~2 ~-6 packpack_tweaks:relic_computer
 fill ~6 ~2 ~1 ~6 ~2 ~1 create:copper_backtank
 fill ~-6 ~2 ~-1 ~-6 ~2 ~-1 minecraft:chest[facing=east]
 fill ~6 ~3 ~1 ~6 ~3 ~1 create:hand_crank[facing=up]
+fill ~-1 ~2 ~-6 ~-1 ~2 ~-6 packpack_tweaks:relic_battery
 fill ~-10 ~2 ~-3 ~-10 ~2 ~3 packpack_tweaks:relic_glass
 fill ~-10 ~3 ~-3 ~-10 ~3 ~3 packpack_tweaks:relic_glass
 fill ~-10 ~4 ~-3 ~-10 ~4 ~3 packpack_tweaks:relic_glass

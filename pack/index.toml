@@ -850,7 +850,7 @@ hash = "8be69d5b06bbb93d1e1d5ca0b70aa4510323a5bdcf1d6de2d8a400d347e4b8b0"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start.mcfunction"
-hash = "06c64024e3bf44e92c927ccaa584c5151c2bb77ee6abd96708733df07cf3c0d2"
+hash = "4ded319e7b67b5d522e98e5271b8158955d535b357edc177d00c079e7357f311"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
@@ -1705,6 +1705,10 @@ file = "kubejs/server_scripts/no_ore_veins.js"
 hash = "8a6971d6a12075e8d9650a72c73623984be4c02d306e2f5e374557934e937f57"
 
 [[files]]
+file = "kubejs/server_scripts/relic_power_cell.js"
+hash = "4af80690269df1580655446c016d82a3bcdc9f6c2173770bdeea94e2af1c97e5"
+
+[[files]]
 file = "kubejs/server_scripts/sediment.js"
 hash = "e9ad904ee51c24b7fde27c29bec81238f501109aa4b521fa1c76f9e8185d0c0b"
 
@@ -1982,7 +1986,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "67587d2ab5e10dbfcc482b831963a83a26e85ec5996f8cb8c56ccbf64eb325f4"
+hash = "519fd6cbe857acc26077677d0c3ebf9e9b66ce111649f135c4ec4a64b3db9971"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

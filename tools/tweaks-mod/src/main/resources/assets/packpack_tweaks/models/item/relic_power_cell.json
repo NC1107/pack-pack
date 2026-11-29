@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "packpack_tweaks:item/relic_power_cell"
+  }
+}
