@@ -1789,6 +1789,10 @@ file = "kubejs/assets/create_submarine/lang/en_us.json"
 hash = "d3e26b7701e2e890c3ed7c2275303df9bf03c45dd3dd999e819c5bda60d86351"
 
 [[files]]
+file = "kubejs/config/web_server.json"
+hash = "31cd1319ffa7a1ef3c029b40f3e8fe7141a2016acb29eb71df4cc8b25cd04cc4"
+
+[[files]]
 file = "kubejs/server_scripts/kelp_planks.js"
 hash = "171f6790bf06f83445486a8ca6e48e1ddda35311d5d4a433bb33d6cc4192db57"
 
