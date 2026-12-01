@@ -291,7 +291,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "Right-click the typewriter to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",
             f"The telegraph levers do the same hands-free: {', '.join(levers()[:-1])} and {levers()[-1]}. "
             f"Latch FOLLOW and the sub keeps her keel about {clearance} blocks over the floor, and RISE and DIVE change that.",
-            "GOVERNOR is on: it brakes for rising ground and walls before the hull finds them. You can switch it off at your own risk, and the readout then warns Governor off.",
+            "GOVERNOR is on: it slows her down for rising ground and walls, and stops her short of them, before the hull finds them. You can switch it off at your own risk, and the readout then warns Governor off.",
             f"The helm never takes the sail within {surface_gap} m of the surface, the air up there burns.",
             "Right-click the helm once she's under way for the readout: depth, heading, keel clearance and the dome bearing.",
             f"Take her {HELMSMAN_BLOCKS} blocks to finish.",

@@ -55,7 +55,7 @@ The sub has relic shaft seals where the drive meets the hull, so nothing has to 
 With the battery repaired, the thruster in its cradle and the screw mounted, the relic helm on the bridge frees her from the bottom, and her relic life support keeps the cabin dry once she's under way.
 You drive from the typewriter in front of the pilot's seat: right-click it, then W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives, and Esc lets go.
 Eight telegraph levers on the cabin walls do the same hands-free: AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR.
-FOLLOW, on from the start, keeps the keel about five blocks over the floor ahead, and GOVERNOR, also on, slows the sub for rising ground and walls, and stops it short of them, before the hull finds them; you can switch it off at your own risk.
+FOLLOW, on from the start, keeps the keel about five blocks over the floor ahead, and GOVERNOR, also on, slows her down for rising ground and walls and stops her short of them; you can switch it off at your own risk.
 The depth itself is Deep Seas' onboard computer, pump and ballast tanks in the bilge, and its screen also sets a depth by hand.
 The helm turns her with a council gyro and holds her heading when you let go, and with FOLLOW off she holds the depth she had, which RISE and DIVE nudge.
 Right-click the helm once she's under way for a readout of speed, heading, depth and clearance, and the dome's bearing once you have the keycard.
