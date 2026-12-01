@@ -44,6 +44,8 @@ public final class ShipSense {
     private static final int LAST_CONTACTS = 8;
     /** The sea surface: a scan that starts inside a wall climbs it no higher than this, because nothing above is ground. */
     private static final int SEA_TOP = (int) HelmConstants.number("depth", "surface_y");
+    private static final HelmLaws.Governor GOVERNOR = HelmLaws.Governor.load();
+    private static final int CEILING_Y = (int) HelmConstants.number("depth", "ceiling_y");
     private static final String PLATING_GLASS = "packpack_tweaks:relic_glass";
     private static final String PLATING_HULL = "packpack_tweaks:relic_hull";
 
@@ -53,6 +55,26 @@ public final class ShipSense {
     /** What a block scan of the ship found, reused until it is stale. */
     private record Hull(long tick, int[] plotMin, int[] plotMax, List<int[]> bottomCells, List<BlockPos> blockEntities,
                         List<BlockPos> levers, BlockPos helm) {
+    }
+
+    /**
+     * The window the governor reads, one for the governor and for the telemetry: the distances ahead of the leading end
+     * at which the floor is read, and how far the bumper rays reach. Both are sized for cruise, so neither depends on
+     * the speed the ship holds, and the harness sees what the governor sees.
+     */
+    record Window(double[] distances, double reach) {
+        static Window of(HelmLaws.Governor gov) {
+            int steps = (int) Math.floor(gov.lookahead() / gov.step() + 1e-9);
+            double[] distances = new double[steps];
+            for (int i = 0; i < steps; i++) {
+                distances[i] = (i + 1) * gov.step();
+            }
+            return new Window(distances, gov.bumperReach() + 1);
+        }
+
+        double look() {
+            return distances.length == 0 ? 0 : distances[distances.length - 1];
+        }
     }
 
     private ShipSense() {
@@ -140,7 +162,7 @@ public final class ShipSense {
 
         List<Vector3d> bottom = bottomPoints(pose, hull);
         double keel = bottom.stream().mapToDouble(p -> p.y).min().orElse(aabb[0][1]);
-        ShipJson.Terrain terrain = terrain(level, probe, pose, hull, bottom, velocity, forward, hspeed, aabb[1][1], tick,
+        ShipJson.Terrain terrain = terrain(level, probe, pose, hull, bottom, velocity, forward, aabb[1][1], tick,
                 driveOrder(level, hull));
 
         ShipJson.Contacts contacts = new ShipJson.Contacts(ContactLog.count(ship.getUniqueId()), ContactLog.callbacks(),
@@ -191,7 +213,7 @@ public final class ShipSense {
         double sailTop = hull.plotMax()[1] + 1 - lowestPlotY;
         double[][] aabb = worldBounds(pose, hull);
         int minY = level.getMinBuildHeight();
-        int fromY = Math.max(ceilingY, (int) Math.ceil(aabb[1][1]));
+        int fromY = scanTop(ceilingY, aabb[1][1]);
 
         Map<Long, Vector3d> columns = new HashMap<>();
         for (Vector3d p : bottom) {
@@ -218,36 +240,38 @@ public final class ShipSense {
             under = Double.NaN;
         }
 
-        double midZ = (hull.plotMin()[2] + hull.plotMax()[2] + 1) / 2.0;
         LeadingEnd end = LeadingEnd.of(dir, forward.x, forward.z, hull.plotMin()[0], hull.plotMax()[0]);
-        double leadX = end.plotX();
-        Vector3d lead = pose.transformPosition(new Vector3d(leadX, (hull.plotMin()[1] + hull.plotMax()[1] + 1) / 2.0, midZ));
+        Vector3d lead = leadPoint(pose, hull, end);
         double beam = hull.plotMax()[2] - hull.plotMin()[2] + 1;
-        double look = gov.lookahead();
-        int steps = (int) Math.floor(look / gov.step() + 1e-9);
-        double[] distances = new double[steps];
-        for (int i = 0; i < steps; i++) {
-            distances[i] = (i + 1) * gov.step();
-        }
-        double[] surfaces = TerrainProbe.surfaceProfile(probe.column(), lead.x, lead.z, dir[0], dir[1], distances, gov.columns(), beam,
-                fromY, minY, SEA_TOP);
+        Window window = Window.of(gov);
+        double[] surfaces = TerrainProbe.surfaceProfile(probe.column(), lead.x, lead.z, dir[0], dir[1], window.distances(), gov.columns(),
+                beam, fromY, minY, SEA_TOP);
 
-        double reach = gov.bumperReach() + 1;
-        double keelRay = hull.plotMin()[1] + 1;
-        double[][] origins = {{leadX, keelRay, hull.plotMin()[2] + 0.5}, {leadX, keelRay, midZ}, {leadX, keelRay, hull.plotMax()[2] + 0.5},
-                {leadX, hull.plotMax()[1] + 0.5, midZ}};
         java.util.Map<String, Double> walls = new java.util.LinkedHashMap<>();
-        for (int i = 0; i < origins.length; i++) {
-            Vector3d from = pose.transformPosition(new Vector3d(origins[i][0], origins[i][1], origins[i][2]));
-            TerrainProbe.Hit hit = TerrainProbe.rayDistance(probe.column(), from.x, from.y, from.z, dir[0], dir[1], reach);
+        List<Vector3d> origins = bumperOrigins(pose, hull, end);
+        for (int i = 0; i < origins.size(); i++) {
+            Vector3d from = origins.get(i);
+            TerrainProbe.Hit hit = TerrainProbe.rayDistance(probe.column(), from.x, from.y, from.z, dir[0], dir[1], window.reach());
             walls.put(HelmLaws.RAYS.get(i), hit.blocked() ? hit.distance() : null);
         }
         return new Sensing(keel, sailTop, hspeed, xyz(velocity), dir, xyz(lead), Attitude.of(xyz(forward), xyz(q.transform(new Vector3d(0, 1, 0)))).heading(),
-                clearance, under, distances, surfaces, walls, unloadedBelow);
+                clearance, under, window.distances(), surfaces, walls, unloadedBelow);
+    }
+
+    /** Where the floor scans start from: the ceiling the helm holds, or the top of the hull when that is higher. */
+    private static int scanTop(int ceilingY, double hullTop) {
+        return Math.max(ceilingY, (int) Math.ceil(hullTop));
+    }
+
+    /** The middle of the end of the hull that leads, which the look-ahead distances are measured from. */
+    private static Vector3d leadPoint(Pose3d pose, Hull hull, LeadingEnd end) {
+        double midY = (hull.plotMin()[1] + hull.plotMax()[1] + 1) / 2.0;
+        double midZ = (hull.plotMin()[2] + hull.plotMax()[2] + 1) / 2.0;
+        return pose.transformPosition(new Vector3d(end.plotX(), midY, midZ));
     }
 
     private static ShipJson.Terrain terrain(ServerLevel level, TerrainProbe probe, Pose3d pose, Hull hull, List<Vector3d> bottom,
-                                            Vector3d velocity, Vector3d forward, double hspeed, double topY, long tick, int order) {
+                                            Vector3d velocity, Vector3d forward, double hullTop, long tick, int order) {
         int minY = level.getMinBuildHeight();
         Double clearance = null;
         Integer floorBelow = null;
@@ -268,21 +292,18 @@ public final class ShipSense {
             }
         }
 
-        double ahead = HelmConstants.number("governor", "lookahead_s");
-        double lookMin = HelmConstants.number("governor", "lookahead_min");
-        double lookMax = HelmConstants.number("governor", "lookahead_max");
         double[] dir = LeadingEnd.travel(velocity.x, velocity.z, forward.x, forward.z, HEADING_SPEED, order);
-        double look = Math.max(lookMin, Math.min(lookMax, ahead * hspeed));
         double beam = hull.plotMax()[2] - hull.plotMin()[2] + 1;
-        TerrainProbe.Ahead floorAhead = TerrainProbe.floorMaxAhead(probe.column(), pose.position().x(), pose.position().z(),
-                dir[0], dir[1], look, HelmConstants.number("governor", "step"), HelmConstants.integer("governor", "columns"),
-                beam, (int) Math.floor(topY), minY, SEA_TOP);
+        LeadingEnd end = LeadingEnd.of(dir, forward.x, forward.z, hull.plotMin()[0], hull.plotMax()[0]);
+        Vector3d lead = leadPoint(pose, hull, end);
+        Window window = Window.of(GOVERNOR);
+        TerrainProbe.Ahead floorAhead = TerrainProbe.floorMaxAhead(probe.column(), lead.x, lead.z, dir[0], dir[1], window.look(),
+                GOVERNOR.step(), GOVERNOR.columns(), beam, scanTop(CEILING_Y, hullTop), minY, SEA_TOP);
 
         List<Double> bumpers = new ArrayList<>();
         boolean unloadedAhead = floorAhead.unloaded();
-        LeadingEnd end = LeadingEnd.of(dir, forward.x, forward.z, hull.plotMin()[0], hull.plotMax()[0]);
         for (Vector3d from : bumperOrigins(pose, hull, end)) {
-            TerrainProbe.Hit hit = TerrainProbe.rayDistance(probe.column(), from.x, from.y, from.z, dir[0], dir[1], look);
+            TerrainProbe.Hit hit = TerrainProbe.rayDistance(probe.column(), from.x, from.y, from.z, dir[0], dir[1], window.reach());
             bumpers.add(hit.blocked() ? hit.distance() : null);
             unloadedAhead |= hit.unloaded();
         }
@@ -311,19 +332,18 @@ public final class ShipSense {
         return new double[][]{min, max};
     }
 
-    /** The leading end at keel height on the port side, centre and starboard side, and the top of the ship. */
+    /** The leading end at keel height on the port side, centre and starboard side, and at the top of the ship. */
     private static List<Vector3d> bumperOrigins(Pose3d pose, Hull hull, LeadingEnd end) {
         double lead = end.plotX();
         double keel = hull.plotMin()[1] + 1;
         double z0 = hull.plotMin()[2] + 0.5;
         double z1 = hull.plotMax()[2] + 0.5;
-        double midX = (hull.plotMin()[0] + hull.plotMax()[0] + 1) / 2.0;
-        double midZ = (z0 + z1) / 2.0;
+        double midZ = (hull.plotMin()[2] + hull.plotMax()[2] + 1) / 2.0;
         List<Vector3d> origins = new ArrayList<>();
         for (double z : new double[]{z0, midZ, z1}) {
             origins.add(pose.transformPosition(new Vector3d(lead, keel, z)));
         }
-        origins.add(pose.transformPosition(new Vector3d(midX, hull.plotMax()[1] + 0.5, midZ)));
+        origins.add(pose.transformPosition(new Vector3d(lead, hull.plotMax()[1] + 0.5, midZ)));
         return origins;
     }
 

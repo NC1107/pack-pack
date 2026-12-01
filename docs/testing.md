@@ -163,8 +163,10 @@ A run that passed but could not make some of its checks on this build prints `PA
    A contact in the mod's contact log or a hull cell the oracle's 3D check finds against the world comes first, though: the hull touched something, which a disagreement cannot explain away, so that is `TERRAIN_CONTACT`.
 5. `TERRAIN_CONTACT`: contacts, a touching hull cell, clearance under 0.5, or the hull's path between two samples meeting the floor (the oracle's swept clearance).
 6. `TERRAIN_GOVERNED`: the governor limited the drive or braked during a stall, which is expected, reported with where and when.
-   A sample counts as governed from the one that read `Governor.State` LIMIT or BRAKE up to 40 ticks after it, because the screw takes about a second to spin up again after a release and a sample taken right then sees it stopped.
-   The stall is governed when it is still inside that window five seconds in, so a screw that stays at rest well after a release is still `PROPULSION`.
+   A sample counts as governed from the one that read `Governor.State` LIMIT or BRAKE up to 40 ticks after it.
+   Only BRAKE, and the 40 ticks after it, excuse a screw at rest, because the screw takes about a second to spin up again after a release and a sample taken right then sees it stopped.
+   Under LIMIT the screw must turn at the step's share, `Governor.Limit` times the thruster's speed within 40 percent, once 40 ticks have passed since the step changed: a stopped screw, or one far from its share, is `PROPULSION`, and a stall that has one is not called governed.
+   The stall is governed when it is still inside the window five seconds in, so a screw that stays at rest well after a release is still `PROPULSION`.
 7. `PROPULSION`, 8. `DEPTH`, 9. `SEAL_CREW`, 10. `MASS`: faults in the drive, the ballast, the hull or the ship itself.
 11. `UNKNOWN`: a stall with no cause.
     `e2e.dump.write_dump` writes the last 30 samples to `last_samples.jsonl` and `terrain_track.png`, the keel (blue) over the floor as the mod (red) and the oracle (green) read it, against the distance travelled.
