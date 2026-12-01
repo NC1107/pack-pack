@@ -25,7 +25,7 @@ public final class ShipJson {
             "mass", "com_local", "plot_min", "plot_max", "aabb_min", "aabb_max", "keel_min_y",
             "clearance_below", "floor_below", "clearance_at", "unloaded_below",
             "ahead_dir", "floor_max_ahead", "floor_max_ahead_dist", "bumpers", "bumper_min", "unloaded_ahead",
-            "helm", "contacts", "blocks");
+            "helm", "deep_seas", "contacts", "blocks");
 
     private ShipJson() {
     }
@@ -43,7 +43,7 @@ public final class ShipJson {
                          double[] pos, double[] quat, Attitude attitude,
                          double[] velocity, double[] velocityLocal, double hspeed, double yawRate, double[] angularVelocity,
                          double mass, double[] comLocal, int[] plotMin, int[] plotMax, double[] aabbMin, double[] aabbMax,
-                         double keelMinY, Terrain terrain, JsonObject helm, Contacts contacts, JsonObject blocks) {
+                         double keelMinY, Terrain terrain, JsonObject helm, JsonObject deepSeas, Contacts contacts, JsonObject blocks) {
     }
 
     public static JsonObject toJson(Sample s) {
@@ -93,6 +93,7 @@ public final class ShipJson {
         o.add("bumper_min", orNull(nearest == null ? null : round(nearest, 2)));
         o.addProperty("unloaded_ahead", t.unloadedAhead());
         o.add("helm", s.helm() == null ? JsonNull.INSTANCE : s.helm());
+        o.add("deep_seas", s.deepSeas() == null ? JsonNull.INSTANCE : s.deepSeas());
         o.add("contacts", contacts(s.contacts()));
         o.add("blocks", s.blocks());
         return o;

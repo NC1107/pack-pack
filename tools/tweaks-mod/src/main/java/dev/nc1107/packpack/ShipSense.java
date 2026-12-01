@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -49,7 +50,7 @@ public final class ShipSense {
 
     /** What a block scan of the ship found, reused until it is stale. */
     private record Hull(long tick, int[] plotMin, int[] plotMax, List<int[]> bottomCells, List<BlockPos> blockEntities,
-                        BlockPos helm) {
+                        List<BlockPos> levers, BlockPos helm) {
     }
 
     private ShipSense() {
@@ -142,7 +143,99 @@ public final class ShipSense {
                 xyz(velocity), xyz(velocityLocal), hspeed, -Math.toDegrees(omega.y), xyz(omega),
                 ship.getMassTracker().getMass(), xyz(com), hull.plotMin(), hull.plotMax(),
                 aabb[0], aabb[1],
-                keel, terrain, helm(level, hull, named), contacts, named);
+                keel, terrain, helm(level, hull, named), DeepSeas.telemetry(level, ship.getUniqueId(), hull.helm()), contacts, named);
+    }
+
+    /**
+     * What the helm's laws need to see: the keel and hull heights, the ship's speed and heading, the floor under it,
+     * the highest floor surface across the beam at each look-ahead step from the bow, and the four bumper rays.
+     * Floors are scanned from the sail ceiling down, so a ridge taller than the ship is seen at its true height.
+     */
+    public record Sensing(double keel, double sailTop, double hspeed, double[] velocity, double[] dir, double[] bow,
+                          double heading, double clearanceBelow, double underSurface, double[] distances, double[] surfaces,
+                          java.util.Map<String, Double> walls, boolean unloadedBelow) {
+        public java.util.List<double[]> samples() {
+            java.util.List<double[]> out = new ArrayList<>(distances.length);
+            for (int i = 0; i < distances.length; i++) {
+                out.add(new double[]{distances[i], surfaces[i]});
+            }
+            return out;
+        }
+    }
+
+    public static Sensing sensing(ServerLevel level, ServerSubLevel ship, HelmLaws.Governor gov, int ceilingY) {
+        long tick = level.getGameTime();
+        Hull hull = currentHull(level, ship, tick, false);
+        TerrainProbe probe = PROBES.computeIfAbsent(level, l -> new TerrainProbe(TerrainProbe.columnOf(l)));
+        Pose3d pose = ship.logicalPose();
+        Quaterniondc q = pose.orientation();
+        Vector3d forward = q.transform(new Vector3d(LOCAL_FORWARD));
+        RigidBodyHandle handle = RigidBodyHandle.of(ship);
+        Vector3d velocity = handle != null ? handle.getLinearVelocity(new Vector3d()) : new Vector3d(ship.latestLinearVelocity);
+        double hspeed = Math.hypot(velocity.x, velocity.z);
+        double dx = hspeed >= HEADING_SPEED ? velocity.x : forward.x;
+        double dz = hspeed >= HEADING_SPEED ? velocity.z : forward.z;
+        double norm = Math.hypot(dx, dz);
+        double[] dir = norm < 1e-9 ? new double[]{0, 0} : new double[]{dx / norm, dz / norm};
+
+        List<Vector3d> bottom = bottomPoints(pose, hull);
+        double keel = bottom.stream().mapToDouble(p -> p.y).min().orElse(pose.position().y());
+        double lowestPlotY = hull.bottomCells().stream().mapToInt(c -> c[1]).min().orElse(hull.plotMin()[1]);
+        double sailTop = hull.plotMax()[1] + 1 - lowestPlotY;
+        double[][] aabb = worldBounds(pose, hull);
+        int minY = level.getMinBuildHeight();
+        int fromY = Math.max(ceilingY, (int) Math.ceil(aabb[1][1]));
+
+        Map<Long, Vector3d> columns = new HashMap<>();
+        for (Vector3d p : bottom) {
+            long key = ((long) (int) Math.floor(p.x) << 32) ^ ((int) Math.floor(p.z) & 0xffffffffL);
+            columns.merge(key, p, (a, b) -> a.y <= b.y ? a : b);
+        }
+        double clearance = Double.NaN;
+        double under = TerrainProbe.NO_SURFACE;
+        boolean unloadedBelow = false;
+        for (Vector3d p : columns.values()) {
+            int x = (int) Math.floor(p.x);
+            int z = (int) Math.floor(p.z);
+            TerrainProbe.Floor beneath = probe.floorTop(x, z, (int) Math.floor(p.y), minY, tick);
+            if (beneath.found() && (Double.isNaN(clearance) || p.y - (beneath.y() + 1) < clearance)) {
+                clearance = p.y - (beneath.y() + 1);
+            }
+            TerrainProbe.Floor full = probe.floorTop(x, z, fromY, minY, tick);
+            unloadedBelow |= beneath.unloaded() || full.unloaded();
+            if (full.found()) {
+                under = Math.max(under, full.y() + 1.0);
+            }
+        }
+        if (unloadedBelow) {
+            under = Double.NaN;
+        }
+
+        double midZ = (hull.plotMin()[2] + hull.plotMax()[2] + 1) / 2.0;
+        double bowX = hull.plotMax()[0] + 1;
+        Vector3d bow = pose.transformPosition(new Vector3d(bowX, (hull.plotMin()[1] + hull.plotMax()[1] + 1) / 2.0, midZ));
+        double beam = hull.plotMax()[2] - hull.plotMin()[2] + 1;
+        double look = gov.lookahead(hspeed);
+        int steps = (int) Math.floor(look / gov.step() + 1e-9);
+        double[] distances = new double[steps];
+        for (int i = 0; i < steps; i++) {
+            distances[i] = (i + 1) * gov.step();
+        }
+        double[] surfaces = TerrainProbe.surfaceProfile(probe.column(), bow.x, bow.z, dir[0], dir[1], distances, gov.columns(), beam,
+                fromY, minY);
+
+        double reach = gov.bumperReach(hspeed) + 1;
+        double keelRay = hull.plotMin()[1] + 1;
+        double[][] origins = {{bowX, keelRay, hull.plotMin()[2] + 0.5}, {bowX, keelRay, midZ}, {bowX, keelRay, hull.plotMax()[2] + 0.5},
+                {bowX, hull.plotMax()[1] + 0.5, midZ}};
+        java.util.Map<String, Double> walls = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < origins.length; i++) {
+            Vector3d from = pose.transformPosition(new Vector3d(origins[i][0], origins[i][1], origins[i][2]));
+            TerrainProbe.Hit hit = TerrainProbe.rayDistance(probe.column(), from.x, from.y, from.z, dir[0], dir[1], reach);
+            walls.put(HelmLaws.RAYS.get(i), hit.blocked() ? hit.distance() : null);
+        }
+        return new Sensing(keel, sailTop, hspeed, xyz(velocity), dir, xyz(bow), Attitude.of(xyz(forward), xyz(q.transform(new Vector3d(0, 1, 0)))).heading(),
+                clearance, under, distances, surfaces, walls, unloadedBelow);
     }
 
     private static ShipJson.Terrain terrain(ServerLevel level, TerrainProbe probe, Pose3d pose, Hull hull, List<Vector3d> bottom,
@@ -252,6 +345,7 @@ public final class ShipSense {
         }
         List<int[]> bottom = new ArrayList<>();
         List<BlockPos> blockEntities = new ArrayList<>();
+        List<BlockPos> levers = new ArrayList<>();
         BlockPos helm = null;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = min[0]; x <= max[0]; x++) {
@@ -269,13 +363,16 @@ public final class ShipSense {
                     if (state.hasBlockEntity()) {
                         blockEntities.add(pos.immutable());
                     }
+                    if (state.getBlock() instanceof LeverBlock) {
+                        levers.add(pos.immutable());
+                    }
                     if (state.is(RelicHelm.BLOCK.get())) {
                         helm = pos.immutable();
                     }
                 }
             }
         }
-        Hull hull = new Hull(tick, min, max, bottom, blockEntities, helm);
+        Hull hull = new Hull(tick, min, max, bottom, blockEntities, levers, helm);
         // Ships that were removed or merged are never asked for again; their scans go once they are long stale.
         HULLS.values().removeIf(old -> tick - old.tick() > FORGET_TICKS);
         HULLS.put(ship.getUniqueId(), hull);
@@ -303,6 +400,14 @@ public final class ShipSense {
             entry.add("pos", ShipJson.array(new int[]{pos.getX(), pos.getY(), pos.getZ()}));
             entry.add("nbt", NbtSubset.of(tag, keys));
             byId.computeIfAbsent(id, k -> new JsonArray()).add(entry);
+        }
+        for (BlockPos pos : hull.levers()) {
+            JsonObject entry = new JsonObject();
+            entry.add("pos", ShipJson.array(new int[]{pos.getX(), pos.getY(), pos.getZ()}));
+            JsonObject nbt = new JsonObject();
+            nbt.addProperty("Powered", level.getBlockState(pos).getValue(LeverBlock.POWERED) ? 1 : 0);
+            entry.add("nbt", nbt);
+            byId.computeIfAbsent("minecraft:lever", k -> new JsonArray()).add(entry);
         }
         JsonObject out = new JsonObject();
         byId.forEach(out::add);

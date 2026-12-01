@@ -15,6 +15,8 @@ import java.util.Set;
  */
 public final class TerrainProbe {
     public static final int NO_FLOOR = Integer.MIN_VALUE;
+    /** The surface of a column with no floor at all: lower than any keel. */
+    public static final double NO_SURFACE = -1.0e9;
     /** How long a floor reading is reused. The floor does not move; a ship does, so readings are kept by column. */
     static final int CACHE_TICKS = 100;
     private static final int CACHE_LIMIT = 50_000;
@@ -148,6 +150,39 @@ public final class TerrainProbe {
             }
         }
         return new Ahead(best, bestDistance, unloaded);
+    }
+
+    /**
+     * The highest floor surface (a block's top face, floor y + 1) across the beam at each of the distances along the
+     * direction, which the governor's climb budget weighs one by one. A distance where any column across the beam is
+     * not loaded reads NaN; where there is no floor at all, a very low surface.
+     */
+    public static double[] surfaceProfile(Column column, double ox, double oz, double dx, double dz, double[] distances,
+                                          int columns, double beam, int fromY, int minY) {
+        double norm = Math.hypot(dx, dz);
+        double[] out = new double[distances.length];
+        if (norm < 1e-9) {
+            java.util.Arrays.fill(out, NO_SURFACE);
+            return out;
+        }
+        dx /= norm;
+        dz /= norm;
+        for (int i = 0; i < distances.length; i++) {
+            double best = NO_SURFACE;
+            boolean unloaded = false;
+            for (int k = 0; k < columns && !unloaded; k++) {
+                double across = columns == 1 ? 0 : (k - (columns - 1) / 2.0) * beam / (columns - 1);
+                int x = (int) Math.floor(ox + dx * distances[i] - dz * across);
+                int z = (int) Math.floor(oz + dz * distances[i] + dx * across);
+                Floor floor = floorTop(column, x, z, fromY, minY);
+                unloaded = floor.unloaded();
+                if (floor.found()) {
+                    best = Math.max(best, floor.y() + 1.0);
+                }
+            }
+            out[i] = unloaded ? Double.NaN : best;
+        }
+        return out;
     }
 
     /** Marches a horizontal ray at height y and reports where it first meets a solid block. */

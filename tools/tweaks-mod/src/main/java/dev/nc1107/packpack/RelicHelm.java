@@ -1,8 +1,11 @@
 package dev.nc1107.packpack;
 
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -17,7 +20,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,6 +35,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -48,6 +56,8 @@ import java.util.Optional;
 public final class RelicHelm {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, PackPackTweaks.MOD_ID);
 
     /** Players this close to the spawn when she launches are aboard. */
     private static final double CREW_REACH = 24.0;
@@ -67,15 +77,20 @@ public final class RelicHelm {
 
     public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties());
 
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HelmBlockEntity>> BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("relic_helm", () -> BlockEntityType.Builder.of(HelmBlockEntity::new, BLOCK.get()).build(null));
+
     private RelicHelm() {
     }
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
     }
 
-    public static final class HelmBlock extends HorizontalDirectionalBlock {
+    public static final class HelmBlock extends HorizontalDirectionalBlock implements EntityBlock {
         private static final MapCodec<HelmBlock> CODEC = simpleCodec(HelmBlock::new);
 
         HelmBlock(Properties properties) {
@@ -99,9 +114,28 @@ public final class RelicHelm {
         }
 
         @Override
+        public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new HelmBlockEntity(pos, state);
+        }
+
+        @Override
+        public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+            if (level.isClientSide || type != BLOCK_ENTITY.get()) {
+                return null;
+            }
+            return (l, p, s, be) -> ((HelmBlockEntity) be).serverTick((ServerLevel) l);
+        }
+
+        /** Before the launch the helm launches; after it, it switches the player's action bar readout on or off. */
+        @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (level instanceof ServerLevel server) {
-                player.displayClientMessage(launch(state, server, pos).message(), false);
+                if (state.getValue(LAUNCHED) && player instanceof ServerPlayer reader && server.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
+                    boolean on = helm.toggleReadout(reader);
+                    player.displayClientMessage(Component.translatable("message.packpack_tweaks.helm." + (on ? "readout_on" : "readout_off")), true);
+                } else {
+                    player.displayClientMessage(launch(state, server, pos).message(), false);
+                }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -137,6 +171,46 @@ public final class RelicHelm {
         start.screw().ifPresent(centre -> checks.add(screwCheck(level, spawn.offset(centre))));
         checks.add(new Check("cabin_dry", !cabinFlooded(level, start, spawn), new Result("flooded"), ""));
         return checks;
+    }
+
+    /** The checks on a ship that has launched, read from its plot: what the status command reports under way. */
+    static List<Check> shipChecks(ServerLevel level, ServerSubLevel ship, BlockPos helm) {
+        List<Check> checks = new ArrayList<>();
+        Result none = new Result("under_way");
+        checks.add(new Check("launched", level.getBlockState(helm).getValue(LAUNCHED), none, "ship " + ship.getUniqueId()));
+        BlockState battery = RelicSystems.RelicComputer.batteryNear(level, helm);
+        checks.add(new Check("battery_repaired", battery != null && battery.getValue(RelicSystems.RelicBattery.REPAIRED), none,
+                battery == null ? "no battery in reach" : battery.toString()));
+        BlockEntity thruster = ShipParts.first(level, ship, BuiltInRegistries.BLOCK.getKey(RelicThruster.BLOCK.get()));
+        boolean spinning = thruster instanceof KineticBlockEntity kinetic && Math.abs(kinetic.getSpeed()) > 0;
+        checks.add(new Check("thruster_running", spinning, none, thruster == null ? "no thruster aboard"
+                : thruster instanceof KineticBlockEntity k ? k.getSpeed() + " rpm at " + thruster.getBlockPos().toShortString() : "not kinetic"));
+        int blades = HelmCommands.propellers(level, ship);
+        checks.add(new Check("screw", blades == Start.SCREW_BLADES, none, blades + "/" + Start.SCREW_BLADES + " propellers aboard"));
+        BlockEntity computer = ShipParts.first(level, ship, DeepSeas.COMPUTER);
+        checks.add(new Check("computer", computer != null, none, computer == null ? "no onboard computer"
+                : DeepSeas.read(level, computer).toString()));
+        boolean dry = !wet(level, ship);
+        checks.add(new Check("cabin_dry", dry, none, dry ? "no water in the plot" : "water in the plot"));
+        BlockEntity entity = level.getBlockEntity(helm);
+        int links = entity instanceof HelmBlockEntity h ? h.linkCount() : 0;
+        checks.add(new Check("links", links == HelmBlockEntity.INPUTS.size() + 1, none, links + " links in the redstone networks"));
+        return checks;
+    }
+
+    private static boolean wet(ServerLevel level, ServerSubLevel ship) {
+        var b = ship.getPlot().getBoundingBox();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = b.minX(); x <= b.maxX(); x++) {
+            for (int y = b.minY(); y <= b.maxY(); y++) {
+                for (int z = b.minZ(); z <= b.maxZ(); z++) {
+                    if (level.getFluidState(pos.set(x, y, z)).is(Fluids.WATER)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static Check thrusterCheck(ServerLevel level, Start start, BlockPos spawn, BlockPos from, BlockPos to) {
