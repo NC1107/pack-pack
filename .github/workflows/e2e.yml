@@ -1,0 +1,59 @@
+name: e2e
+
+# The server-tier scenarios (docs/testing.md): the start sub launched, driven and reloaded on headless servers with a
+# frozen, sprinted clock. They boot a 3 GB server per scenario, so they run every night and on a pull request that is
+# given the `e2e` label, not on every push. The engine's own unit tests run in checks.yml.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  pull_request:
+    types: [labeled, synchronize]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    # A labelled pull request runs it again on every push; an unlabelled one does not run it at all.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: e2e-${{ hashFiles('pack/pack.toml', 'tools/*.py') }}
+          restore-keys: e2e-
+      - run: python -m pip install --quiet numpy==2.5.5
+      # The base install every scenario's server is cloned from; the run overlays this checkout's tweaks jar,
+      # config and world datapack on top of it.
+      - run: python tools/boot_server.py --java java --quiet
+      # The negative control runs first; if it does not ground the ship, every moving pass in the suite is INVALID.
+      - run: python tools/e2e_run.py suite --java java
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-suite
+          path: |
+            run/e2e/runs/*/result.json
+            run/e2e/runs/*/*/result.json
+            run/e2e/runs/*/*/samples.jsonl
+            run/e2e/runs/*/*/terrain_track.png
+            run/e2e/runs/*/*/last_samples.jsonl
+            run/e2e/runs/*/*/server-*/console.log
+            run/e2e/runs/*/*/server-*/logs/latest.log
+            run/e2e/runs/*/*/server-*/crash-reports/
+          if-no-files-found: ignore

@@ -244,10 +244,10 @@ def test_the_reaper_kills_a_recorded_server_and_spares_a_reused_pid(tmp_path):
 
 
 class DroppingRcon:
-    """The first connection drops on its first command; later connections answer."""
+    """A connection that drops on its nth command (counting from 1), and one that answers."""
 
-    def __init__(self, first: bool):
-        self.first = first
+    def __init__(self, drop_on: int | None):
+        self.drop_on = drop_on
         self.sent = []
 
     def connect(self, wait=0):
@@ -258,23 +258,105 @@ class DroppingRcon:
 
     def command(self, command):
         self.sent.append(command)
-        if self.first:
+        if self.drop_on == len(self.sent):
             raise OSError("connection reset")
         return "ok"
 
 
-def test_rcon_resends_only_commands_that_change_nothing(base, tmp_path, monkeypatch):
+def dropping(monkeypatch, *plans):
     clients = []
-    monkeypatch.setattr(srv, "Rcon", lambda *args: clients.append(DroppingRcon(not clients)) or clients[-1])
+    monkeypatch.setattr(srv, "Rcon", lambda *args: clients.append(DroppingRcon(plans[len(clients)])) or clients[-1])
+    return clients
+
+
+def test_rcon_resends_a_command_that_changes_nothing(base, tmp_path, monkeypatch):
+    clients = dropping(monkeypatch, 1, None)
     s = instance(base, tmp_path)
     assert s.rcon("sable info @e") == "ok"
     assert [c.sent for c in clients] == [["sable info @e"], ["sable info @e"]]
-    clients.clear()
-    s.rcon_client = None
+    assert s.rcon_drops == 1
+
+
+def test_rcon_resends_an_idempotent_command_only_when_told(base, tmp_path, monkeypatch):
+    clients = dropping(monkeypatch, 1, None)
+    s = instance(base, tmp_path)
+    assert s.rcon("setblock 0 0 0 minecraft:stone", resend=True) == "ok"
+    assert [c.sent for c in clients] == [["setblock 0 0 0 minecraft:stone"], ["setblock 0 0 0 minecraft:stone"]]
+
+
+def test_a_dead_connection_is_found_by_the_probe_before_a_command_that_cannot_be_resent(base, tmp_path, monkeypatch):
+    clients = dropping(monkeypatch, 1, None)
+    s = instance(base, tmp_path)
+    assert s.rcon("tick sprint 200") == "ok"
+    assert [c.sent for c in clients] == [["list"], ["list", "tick sprint 200"]]
+
+
+def test_a_command_that_cannot_be_resent_raises_when_it_is_the_one_dropped(base, tmp_path, monkeypatch):
+    clients = dropping(monkeypatch, 2)
+    s = instance(base, tmp_path)
     with pytest.raises(srv.RconError, match="may or may not have run"):
         s.rcon("tick sprint 200")
-    assert [c.sent for c in clients] == [["tick sprint 200"]]
+    assert [c.sent for c in clients] == [["list", "tick sprint 200"]]
+
+
+def test_which_commands_may_be_resent():
     for command in ("sable assemble area 0 0 0 1 1 1", "fill 0 0 0 1 1 1 minecraft:air", "stop"):
         assert not srv.RESENDABLE.match(command)
     for command in ("list", "data get block 0 0 0", "packpack ship json all", "save-all flush"):
         assert srv.RESENDABLE.match(command)
+
+
+def pack(tmp_path):
+    root = tmp_path / "pack"
+    (root / "config").mkdir(parents=True)
+    (root / "config" / "pack.toml").write_text("x=2")
+    (root / "config" / "new.toml").write_text("new")
+    (root / "datapacks" / "worldgen").mkdir(parents=True)
+    (root / "datapacks" / "worldgen" / "pack.mcmeta").write_text("{}")
+    (root / "mods").mkdir()
+    (root / "mods" / "packpack-tweaks-1.0.0.jar").write_bytes(b"new jar")
+    (root / "mods" / "other.jar").write_bytes(b"not overlaid")
+    return root
+
+
+def test_an_overlay_puts_this_checkouts_pack_over_the_cached_install(base, tmp_path):
+    (base / "mods" / "packpack-tweaks-1.0.0.jar").write_bytes(b"old jar")
+    s = instance(base, tmp_path, overlay=pack(tmp_path))
+    s.prepare()
+    assert (s.dir / "config" / "pack.toml").read_text() == "x=2" and (s.dir / "config" / "new.toml").exists()
+    assert (s.dir / "datapacks" / "worldgen" / "pack.mcmeta").exists()
+    assert (s.dir / "mods" / "packpack-tweaks-1.0.0.jar").read_bytes() == b"new jar"
+    assert (base / "mods" / "packpack-tweaks-1.0.0.jar").read_bytes() == b"old jar", "the base is only read"
+    assert not (s.dir / "mods" / "other.jar").exists(), "only the tweaks jar is replaced"
+    assert (base / "config" / "pack.toml").read_text() == "x=1"
+
+
+def test_a_jar_built_elsewhere_can_stand_in_for_the_tweaks_jar(base, tmp_path, monkeypatch):
+    probe = tmp_path / "probe.jar"
+    probe.write_bytes(b"probe build")
+    monkeypatch.setenv(srv.TWEAKS_JAR_ENV, str(probe))
+    s = instance(base, tmp_path, overlay=pack(tmp_path))
+    s.prepare()
+    assert (s.dir / "mods" / "packpack-tweaks-1.0.0.jar").read_bytes() == b"probe build"
+
+
+def test_a_server_that_just_booted_is_warmed_up_with_commands_that_change_nothing(base, tmp_path):
+    s = instance(base, tmp_path)
+    sent = []
+    s.rcon = lambda command, resend=None: sent.append((command, resend)) or "ok"
+    s.warm_rcon()
+    assert sent == [("list", True)] * srv.WARMUP_COMMANDS
+
+
+def test_a_restart_stops_the_server_and_boots_it_again_on_new_ports(base, tmp_path, monkeypatch):
+    s = instance(base, tmp_path)
+    s.prepare()
+    s.proc = object()
+    events = []
+    monkeypatch.setattr(srv.ServerInstance, "stop", lambda self: (events.append("stop"), self._release_ports()))
+    monkeypatch.setattr(srv.ServerInstance, "_launch", lambda self, timeout: events.append("launch") or 1.0)
+    assert s.restart() == 1.0
+    assert events == ["stop", "launch"]
+    props = dict(line.split("=", 1) for line in (s.dir / "server.properties").read_text().splitlines())
+    assert props["rcon.port"] == str(s.rcon_port) and s.rcon_port != 0
+    assert props["rcon.password"] == s.password

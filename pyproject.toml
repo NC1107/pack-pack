@@ -2,3 +2,7 @@
 # The tools are run as plain scripts, so they import each other as top-level modules.
 extraPaths = ["tools"]
 pythonVersion = "3.11"
+
+[tool.pytest.ini_options]
+# Scenarios that boot a server; they only run with PACKPACK_E2E=1 (tests/e2e/test_scenarios_live.py).
+markers = ["e2e_server: boots a headless server and flies the start sub"]

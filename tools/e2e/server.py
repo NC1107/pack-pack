@@ -48,7 +48,16 @@ CRASH_LINE = "Preparing crash report"
 # Commands that change nothing, so sending one again after a dropped connection cannot do anything twice.
 # Anything else (tick sprint, sable assemble, fill, setblock) might already have run when the reply was lost.
 RESENDABLE = re.compile(r"^(list|save-all( flush)?|data get |sable info|submarine info|tick query|forceload query"
-                        r"|time query|packpack ship (json|blocks)\b|packpack helm status\b)")
+                        r"|time query|packpack ship (json|blocks)\b|packpack helm status\b|help\b)")
+PACK_DIR = REPO / "pack"
+# The jar the overlay replaces: a run tests this checkout's tweaks mod, config and world datapack, and not whatever
+# the cached base install was last built from.
+OVERLAY_JAR = re.compile(r"^packpack-tweaks.*\.jar$")
+OVERLAY_FOLDERS = ("config", "kubejs", "datapacks")
+# A tweaks jar built somewhere else (a probe build, an older commit) to run instead of the checkout's.
+TWEAKS_JAR_ENV = "PACKPACK_E2E_TWEAKS_JAR"
+WARMUP_COMMANDS = 3
+RESEND_ATTEMPTS = 3
 
 
 class ServerDied(RuntimeError):
@@ -223,7 +232,7 @@ class ServerInstance:
     def __init__(self, scenario: str = "adhoc", *, base: Path | None = None, java: str | None = None,
                  memory: str = "3G", seed: str | None = None, chunky: bool = False,
                  run_id: str | None = None, run_root: Path | None = None, properties: dict[str, str] | None = None,
-                 lease_dir: Path | None = None):
+                 lease_dir: Path | None = None, overlay: Path | None = None):
         self.scenario = scenario
         self.run_id = run_id or new_run_id(scenario)
         self.base = base or default_base()
@@ -233,6 +242,7 @@ class ServerInstance:
         self.chunky = chunky
         self.extra_properties = properties or {}
         self.lease_dir = lease_dir or default_lease_dir()
+        self.overlay = overlay
         self.dir = (run_root or RUN_ROOT) / self.run_id
         self.proc: subprocess.Popen | None = None
         self.rcon_client: Rcon | None = None
@@ -242,6 +252,7 @@ class ServerInstance:
         self._console = None
         self.boot_seconds: float | None = None
         self.exit_code: int | None = None
+        self.rcon_drops = 0
 
     @property
     def console_log(self) -> Path:
@@ -293,7 +304,13 @@ class ServerInstance:
         link_tree(self.base / "mods", self.dir / "mods", skip=TEST_ONLY_MODS.match)
         if self.chunky:
             shutil.copy(cached_download(CHUNKY_URL, CHUNKY_SHA256), self.dir / "mods" / "chunky.jar")
+        if self.overlay:
+            apply_overlay(self.overlay, self.dir)
         (self.dir / "eula.txt").write_text("eula=true\n")
+        self._lease_ports()
+        (self.dir / "user_jvm_args.txt").write_text(jvm_args(self.memory))
+
+    def _lease_ports(self) -> None:
         for _ in range(3):
             self._leases.append(lease_port(self.lease_dir))
         self.port, self.rcon_port, self.query_port = self._leases
@@ -302,7 +319,6 @@ class ServerInstance:
         if self.seed:
             overrides["level-seed"] = self.seed
         (self.dir / "server.properties").write_text(server_properties(overrides))
-        (self.dir / "user_jvm_args.txt").write_text(jvm_args(self.memory))
 
     def start(self, timeout: float = 600.0) -> float:
         """Prepare the run directory, launch the server and wait until it says Done and answers RCON.
@@ -317,17 +333,38 @@ class ServerInstance:
 
     def _start(self, timeout: float) -> float:
         self.prepare()
+        return self._launch(timeout)
+
+    def _launch(self, timeout: float) -> float:
         command = boot_server.server_command(self.java, neoforge_version(self.base))
         flags = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+        booted_from = self.mark()
         self._console = open(self.console_log, "ab")  # noqa: SIM115 - closed in _release
         started = time.monotonic()
         self.proc = subprocess.Popen(command, cwd=self.dir, stdin=subprocess.DEVNULL, stdout=self._console,
                                      stderr=subprocess.STDOUT, **flags)
         self.pid_file.write_text(json.dumps({"pid": self.proc.pid, "started": process_start_token(self.proc.pid)}))
-        done = self.wait_for(boot_server.DONE_LINE, since=0, timeout=timeout, fail_on=CRASH_LINE)
+        done = self.wait_for(boot_server.DONE_LINE, since=booted_from, timeout=timeout, fail_on=CRASH_LINE)
         self.boot_seconds = round(time.monotonic() - started, 1)
-        self.rcon("list")
+        self.warm_rcon()
         return float(done["seconds"])
+
+    def warm_rcon(self) -> None:
+        """The first RCON connection after a boot drops. Use it up here, with commands that change nothing,
+        so the first command a caller sends (a tick sprint, a setblock) runs on a settled connection."""
+        for _ in range(WARMUP_COMMANDS):
+            self.rcon("list", resend=True)
+
+    def restart(self, timeout: float = 600.0) -> float:
+        """Save and stop the server, then boot it again on the same world, with fresh ports."""
+        self.stop()
+        self.proc = None
+        self._lease_ports()
+        try:
+            return self._launch(timeout)
+        except BaseException:
+            self.kill()
+            raise
 
     def mark(self) -> int:
         """An offset into the console log: reads after it only see what the server prints from now on."""
@@ -360,21 +397,33 @@ class ServerInstance:
             time.sleep(0.2)
 
     def rcon(self, command: str, resend: bool | None = None) -> str:
-        """Send a command. If the connection drops, a read-only command (RESENDABLE, or resend=True) is sent
-        again on a new one; any other command raises, because it may already have run."""
-        if self.rcon_client is None:
-            self.rcon_client = Rcon("127.0.0.1", self.rcon_port, self.password)
-            self.rcon_client.connect(wait=30)
-        try:
-            return self.rcon_client.command(command)
-        except (RconError, OSError) as error:
-            self.rcon_client.close()
-            self.rcon_client = None
-            if not (RESENDABLE.match(command) is not None if resend is None else resend):
-                raise RconError(f"the connection dropped during {command!r}, which may or may not have run") from error
-            self.rcon_client = Rcon("127.0.0.1", self.rcon_port, self.password)
-            self.rcon_client.connect(wait=10)
-            return self.rcon_client.command(command)
+        """Send a command and return its reply.
+
+        resend=True says the command changes nothing, or changes the same thing twice (setblock, forceload,
+        data merge): after a dropped connection it is sent again on a new one. The default decides by RESENDABLE.
+        A command that is not resendable raises on a drop, since it may already have run, and is therefore
+        preceded by a harmless one, so a connection the server already closed is found out before it counts."""
+        idempotent = RESENDABLE.match(command) is not None if resend is None else resend
+        if not idempotent:
+            self._send("list", resend=True)
+        return self._send(command, resend=idempotent)
+
+    def _send(self, command: str, resend: bool) -> str:
+        for attempt in range(RESEND_ATTEMPTS if resend else 1):
+            if self.rcon_client is None:
+                self.rcon_client = Rcon("127.0.0.1", self.rcon_port, self.password)
+                self.rcon_client.connect(wait=30)
+            try:
+                return self.rcon_client.command(command)
+            except (RconError, OSError) as error:
+                self.rcon_drops += 1
+                self.rcon_client.close()
+                self.rcon_client = None
+                if not resend:
+                    raise RconError(f"the connection dropped during {command!r}, which may or may not have run") from error
+                if attempt == RESEND_ATTEMPTS - 1:
+                    raise
+        raise AssertionError("unreachable")
 
     def stop(self, timeout: float = 120.0) -> int | None:
         """Save the world and stop the server; kill the whole group if it does not exit in time."""
@@ -422,6 +471,22 @@ class ServerInstance:
         while self._leases:
             release_port(self._leases.pop(), self.lease_dir)
         self.port = self.rcon_port = self.query_port = 0
+
+
+def apply_overlay(pack: Path, run_dir: Path) -> None:
+    """Copy a checkout's pack over a cloned install: config, kubejs scripts, the world datapack and the tweaks jar.
+    Only what the checkout has is written, and the jar is a copy, never a write through the base's hardlink."""
+    for folder in OVERLAY_FOLDERS:
+        source = pack / folder
+        if source.is_dir():
+            shutil.copytree(source, run_dir / folder, dirs_exist_ok=True)
+    jars = [jar for jar in (pack / "mods").glob("*.jar") if OVERLAY_JAR.match(jar.name)]
+    if env := os.environ.get(TWEAKS_JAR_ENV):
+        jars = [Path(env)]
+    for jar in jars:
+        for stale in (run_dir / "mods").glob("packpack-tweaks*.jar"):
+            stale.unlink()
+        shutil.copy2(jar, run_dir / "mods" / ("packpack-tweaks-1.0.0.jar" if env else jar.name))
 
 
 def tail(text: str, lines: int = 25) -> str:

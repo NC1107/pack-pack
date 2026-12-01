@@ -1,0 +1,344 @@
+"""The start sub: its blocks, its launch, its drive and its controls, against a headless server."""
+
+from __future__ import annotations
+
+import re
+import statistics
+
+import hull_model
+import start_sub
+from e2e import census as census_mod
+from e2e import diagnose, helmsim, helmsman, ramp
+from e2e.diagnose import computer
+from e2e.scenarios import scenario
+from e2e.scenarios.context import Context, rebase_contacts
+from e2e.ship import ORIGIN, Flight, World, forward_lever, reverse_lever
+
+HOVER_S = 15.0
+LAUNCH_PHASE_S = 15.0
+MASS_TOLERANCE = 0.03
+HULL_LIMIT_MIN = 260
+CRUISE_BAND = (0.75, 1.25)
+PIVOT_BAND = (10.0, 14.0)
+STOP_BLOCKS = 6.0
+BOW_REACH = 14.0
+RESTED_MPS = 0.3
+INTS = re.compile(r"-?\d+")
+ITEM_ID = re.compile(r'id: "([^"]+)"')
+
+
+def median(values: list[float]) -> float:
+    return statistics.median(values) if values else float("nan")
+
+
+def read_ints(world: World, path: str) -> list[int]:
+    """An int array or int out of `data get storage packpack:start <path>`."""
+    reply = world.server.rcon(f"data get storage packpack:start {path}", resend=True)
+    return [int(n) for n in INTS.findall(reply.split("contents:", 1)[-1].replace("[I;", ""))]
+
+
+def wait_for_clearance(flight: Flight, seconds: float = LAUNCH_PHASE_S, minimum: float = 3.0) -> bool:
+    """Fly (levers as they are) until the hull is `minimum` blocks off the floor, or `seconds` pass."""
+    taken = flight.run(seconds, until=lambda s: (s.get("clearance_below") or 0.0) >= minimum)
+    return (taken[-1].get("clearance_below") or 0.0) >= minimum
+
+
+def launch_phase(ctx: Context, flight: Flight) -> None:
+    """The helm blows ballast until the hull is clear of the floor; the terrain budget starts there."""
+    ok = wait_for_clearance(flight)
+    ctx.check(f"the launch phase clears the floor by 3 blocks within {LAUNCH_PHASE_S:g} s", ok,
+              f"clearance {flight.last.get('clearance_below')} at tick {flight.last['tick']}")
+
+
+def hull_gate(ctx: Context, samples: list[dict], within_ticks: int = 200, label: str = "") -> None:
+    """Cabin sealed, hull limit and cracks, from the telemetry's deep_seas block once the mod prints one."""
+    prefix = f"{label}: " if label else ""
+    gated = [s for s in samples if s.get("hull")]
+    if not gated:
+        for name in ("the cabin is sealed", f"the hull depth limit is at least {HULL_LIMIT_MIN}", "no cracks"):
+            ctx.skip_check(prefix + name, "the telemetry has no deep_seas block in this build")
+        return
+    sealed = [s for s in gated if s["tick"] <= samples[0]["tick"] + within_ticks and s["hull"].get("hermetic")]
+    ctx.check(f"{prefix}the cabin is sealed within {within_ticks} ticks", bool(sealed), str(gated[-1]["hull"]))
+    limit = gated[-1]["hull"].get("limit")
+    ctx.check(f"{prefix}the hull depth limit is at least {HULL_LIMIT_MIN}", limit is not None and limit >= HULL_LIMIT_MIN,
+              f"limit {limit}")
+    ctx.check(f"{prefix}no cracks", gated[-1]["hull"].get("cracks", 0) == 0, f"cracks {gated[-1]['hull'].get('cracks')}")
+
+
+@scenario("sub.build_static", "the world holds exactly the blocks start_sub names, and packpack:start matches")
+def build_static(ctx: Context) -> None:
+    world = ctx.boot()
+    flush = lambda: world.server.rcon("save-all flush", resend=True)  # noqa: E731
+    blocks = census_mod.read_settled(flush, world.server.region_dir,
+                                     lambda read: not census_mod.take(read, start_sub.blocks(), ORIGIN).unloaded)
+    found = census_mod.take(blocks, start_sub.blocks(), ORIGIN)
+    ctx.check("every cell of the sub and the pod is the block start_sub names", not found.wrong and not found.unloaded,
+              found.summary())
+    ctx.check("no stray mod blocks inside the build's box", not found.strays, found.summary())
+    for key, expected in {"launch_box": start_sub.storage()["launch_box"], "cabin": start_sub.storage()["cabin"],
+                          "cradle": start_sub.storage()["cradle"], "screw": start_sub.storage()["screw"],
+                          "pod": start_sub.storage()["pod"], "first_airlock": list(start_sub.FIRST_AIRLOCK)}.items():
+        got = read_ints(world, key)
+        ctx.check(f"packpack:start {key} is what start_sub.storage() writes", got == expected, f"{got} against {expected}")
+    for cell, items in start_sub.container_contents().items():
+        x, y, z = (cell[i] + ORIGIN[i] for i in range(3))
+        held = ITEM_ID.findall(world.server.rcon(f"data get block {x} {y} {z} Items", resend=True))
+        missing = sorted({item.split("[", 1)[0] for _, item, _ in items} - set(held))
+        ctx.check(f"the container at {cell} holds its items", not missing, f"missing {missing}" if missing else "")
+
+
+@scenario("sub.launch_hover", "launch, lift off the floor, hover: sealed, rated, no contacts after the launch phase")
+def launch_hover(ctx: Context) -> None:
+    world = ctx.boot()
+    flight = ctx.start_flight(world)
+    first = flight.last
+    ctx.check("the launched ship is loaded", bool(first["loaded"]), f"uuid {first['uuid']}")
+    blocks = start_sub.launched_blocks()
+    expected = sum(hull_model.mass_of(blocks[c], hull_model.HULL_MASS) for c in hull_model.solid_cells(blocks))
+    ctx.check(f"the ship's mass is within {MASS_TOLERANCE:.0%} of the hull model's {expected:.0f}",
+              abs(first["mass"] - expected) / expected <= MASS_TOLERANCE, f"mass {first['mass']}")
+    if ctx.options.features.get("helm_set"):
+        launch_phase(ctx, flight)
+    else:
+        ctx.skip_check("the launch phase clears the floor by 3 blocks", "this build has no launch phase")
+    flight.run(HOVER_S)
+    ctx.check("the ship stays one ship (same uuid throughout)", len({s["uuid"] for s in flight.samples}) == 1)
+    ctx.check("the ship stays loaded", all(s["loaded"] for s in flight.samples))
+    nbt = computer(flight.last)
+    ctx.check("the onboard computer reports depth and target", bool(nbt) and nbt.get("Depth") is not None, str(nbt))
+    ctx.check("the ballast pump runs", bool(nbt) and nbt.get("Pumps", 0) > 0, f"Pumps {nbt and nbt.get('Pumps')}")
+    hull_gate(ctx, flight.samples)
+    if flight.after_launch_phase():
+        ctx.terrain_budget(flight)
+    else:
+        ctx.skip_check("no contacts after the launch phase", "the hull never reached clearance 3, so no phase follows it")
+
+
+@scenario("sub.kinetics", "the thruster drives the nine-propeller screw, stress under capacity, fresh and after a reload")
+def kinetics(ctx: Context) -> None:
+    world = ctx.boot()
+    flight = ctx.start_flight(world)
+    flight.set_lever(forward_lever(), True)
+    flight.run(6)
+
+    def drive_checks(label: str) -> None:
+        drive = flight.last["kinetics"]
+        ctx.check(f"{label}: all 9 propellers are aboard", len(drive["screw_members"]) == 9,
+                  f"{len(drive['screw_members'])} propeller blocks")
+        # Create Submarine puts only the centre block of the 3x3 on the kinetic network, so only its Speed is not 0.
+        ctx.check(f"{label}: the screw's centre turns with the thruster",
+                  drive.get("screw_centre_speed", 0) > 0 and drive.get("screw_centre_speed") == drive.get("thruster_speed"),
+                  f"centre {drive.get('screw_centre_speed')}, thruster {drive.get('thruster_speed')}")
+        ctx.check(f"{label}: the network carries all nine blades' stress (4 SU each)",
+                  drive.get("screw_added_stress", 0) >= 36, f"added stress {drive.get('screw_added_stress')}")
+        stress, capacity = drive.get("stress"), drive.get("capacity")
+        ctx.check(f"{label}: stress is under capacity", stress is not None and capacity is not None and stress < capacity,
+                  f"stress {stress} of {capacity}")
+
+    drive_checks("fresh")
+    flight.set_lever(forward_lever(), False)
+    flight.run(3)
+    flight.reload()
+    flight.set_lever(forward_lever(), True)
+    flight.run(6)
+    drive_checks("after a reload")
+
+
+@scenario("sub.reload", "save, stop and restart: pose, uuid, helm state and the sealed cabin come back")
+def reload(ctx: Context) -> None:
+    world = ctx.boot()
+    flight = ctx.start_flight(world)
+    if ctx.options.features.get("helm_set"):
+        launch_phase(ctx, flight)
+    flight.set_lever(forward_lever(), True)
+    flight.run(8)
+    flight.release_all()
+    flight.run(6)
+    before = flight.last
+    ctx.check("the ship is at rest before the restart", before["hspeed"] < RESTED_MPS, f"hspeed {before['hspeed']}")
+    after = flight.reload()
+    gap = sum((a - b) ** 2 for a, b in zip(after["pos"], before["pos"], strict=True)) ** 0.5
+    ctx.check("the pose continues within a block", gap < 1.0, f"moved {gap:.2f} in {after['tick'] - before['tick']} ticks")
+    ctx.check("the uuid is unchanged", after["uuid"] == before["uuid"])
+    ctx.check("the mass is unchanged", abs(after["mass"] - before["mass"]) < 0.1, f"{before['mass']} -> {after['mass']}")
+    ctx.check("the helm block is back in the same state", after["helm"]["state"] == before["helm"]["state"],
+              f"{before['helm']['state']} -> {after['helm']['state']}")
+    if before["helm"].get("nbt"):
+        ctx.check("the helm's NBT is restored", after["helm"].get("nbt", {}).get("Mode") == before["helm"]["nbt"].get("Mode"))
+    else:
+        ctx.skip_check("the helm's NBT is restored", "the helm has no block entity in this build")
+    resumed = len(flight.samples) - 1
+    flight.run(10)
+    hull_gate(ctx, flight.samples[resumed:], label="after the restart")
+    flight.set_lever(forward_lever(), True)
+    flight.run(8)
+    drive = flight.last["kinetics"]
+    ctx.check("the drive works again after the restart", drive.get("screw_speed", 0) > 0 and flight.last["hspeed"] > 1.0,
+              f"screw {drive.get('screw_speed')}, hspeed {flight.last['hspeed']}")
+    if flight.after_launch_phase():
+        ctx.terrain_budget(flight)
+
+
+@scenario("sub.battery_after_assembly", "a battery that goes aboard in the launch keeps ticking (Bug A)")
+def battery_after_assembly(ctx: Context) -> None:
+    world = ctx.boot()
+    battery = start_sub.named_blocks()["battery"]
+
+    def unpowered_just_before_launch(w: World) -> None:
+        # Placing a block schedules its tick, which only runs if time moves: the clock is frozen from here to the launch.
+        w.place(battery, f"{start_sub.RELIC_BATTERY}[repaired=true,powered=false]")
+
+    world.launch_ready(before_launch=unpowered_just_before_launch, run_id=ctx.run.run_id, log=ctx.samples_path)
+    flight = world.flight
+    assert flight
+    pos = flight.plot.at("battery")
+    expect = lambda powered: world.server.rcon(  # noqa: E731
+        f"execute if block {pos[0]} {pos[1]} {pos[2]} {start_sub.RELIC_BATTERY}[powered={powered}]", resend=True)
+    ctx.check("the battery is aboard and still unpowered right after the assembly", "passed" in expect("false"))
+    flight.run(8)
+    ctx.check("the battery on the ship powers itself within 8 s (its tick survived the assembly)", "passed" in expect("true"),
+              f"battery at plot {pos}")
+
+
+@scenario("sub.controls", "step responses: AHEAD, ASTERN, pivots, release, RISE and DIVE in HOLD, the stop distance",
+          requires=("helm_set",), moving=True)
+def controls(ctx: Context) -> None:
+    world = ctx.boot()
+    flight = ctx.start_flight(world)
+    launch_phase(ctx, flight)
+    fwd, rev = forward_lever(), reverse_lever()
+
+    for lever, sign, name in (("PORT", -1, "PORT"), ("STBD", 1, "STBD")):
+        flight.set_lever(lever, True)
+        held = flight.run(6)
+        rate = median([s["yaw_rate"] for s in held[-3:]])
+        ctx.check(f"{name} pivots at rest at 10 to 14 deg/s", PIVOT_BAND[0] <= sign * rate <= PIVOT_BAND[1],
+                  f"median yaw rate {rate:+.1f} deg/s")
+        flight.set_lever(lever, False)
+        released = flight.run(5)
+        ctx.check(f"releasing {name} stops the turn within 5 s", abs(released[-1]["yaw_rate"]) < 1.0,
+                  f"{released[-1]['yaw_rate']:+.2f} deg/s")
+
+    flight.set_lever("FOLLOW", False)
+    flight.run(1)
+    held = computer(flight.last)["TargetDepth"]
+    for lever, sign in (("RISE", -1), ("DIVE", 1)):
+        flight.set_lever(lever, True)
+        flight.run(5)
+        flight.set_lever(lever, False)
+        moved = computer(flight.last)["TargetDepth"] - held
+        ctx.check(f"{lever} in HOLD moves the target depth {'up' if sign < 0 else 'down'} by at least 5 m", sign * moved >= 5,
+                  f"TargetDepth {held} -> {computer(flight.last)['TargetDepth']}")
+        held = computer(flight.last)["TargetDepth"]
+    flight.set_lever("FOLLOW", True)
+    flight.run(10)
+
+    flight.set_lever(fwd, True)
+    cruise = flight.run(30)
+    settled = [s["hspeed"] for s in cruise[-10:]]
+    plant = helmsim.load_constants().plant.cruise_mps
+    ctx.check(f"{fwd} reaches the cruise speed band", CRUISE_BAND[0] * plant <= median(settled) <= CRUISE_BAND[1] * plant,
+              f"median {median(settled):.2f} m/s, cruise {plant:g}")
+    drift = abs(helmsman.wrap(cruise[-1]["heading"] - cruise[2]["heading"]))
+    ctx.check("heading holds within 3 degrees over the run", drift < 3.0, f"{drift:.1f} degrees")
+    ctx.check("the drive moves the ship bow first", flight.last["velocity_local"][0] > 1.0,
+              f"local forward speed {flight.last['velocity_local'][0]:.2f}")
+    released = flight.last
+    flight.set_lever(fwd, False)
+    stopped = flight.run(10, until=lambda s: s["hspeed"] < RESTED_MPS)
+    track = [released, *stopped]
+    path = sum(((a["pos"][0] - b["pos"][0]) ** 2 + (a["pos"][2] - b["pos"][2]) ** 2) ** 0.5
+               for a, b in zip(track, track[1:], strict=False))
+    ctx.check(f"the ship stops within {STOP_BLOCKS:g} blocks of releasing the lever",
+              path <= STOP_BLOCKS and stopped[-1]["hspeed"] < RESTED_MPS, f"{path:.1f} blocks")
+
+    flight.set_lever(rev, True)
+    backed = flight.run(12)
+    ctx.check(f"{rev} drives the ship backwards", median([s["velocity_local"][0] for s in backed[-5:]]) < -1.0,
+              f"local forward speed {median([s['velocity_local'][0] for s in backed[-5:]]):.2f}")
+    flight.set_lever(rev, False)
+    flight.run(6)
+
+    flight.set_lever(fwd, True)
+    flight.set_lever("PORT", True)
+    arc = flight.run(10)
+    turned = helmsman.wrap(arc[-1]["heading"] - arc[0]["heading"])
+    ctx.check("an arc to port turns the bow to port", turned < -20.0, f"heading changed {turned:+.1f} degrees")
+    flight.release_all()
+    flight.run(8)
+    ctx.terrain_budget(flight, allow=(diagnose.TERRAIN_GOVERNED,))
+
+
+def ramp_and_ship(ctx: Context, tag: str = "") -> tuple[World, Flight, ramp.Ramp]:
+    world = ctx.boot(tag)
+    made = ramp.build(world)
+    flight = ctx.start_flight(world)
+    launch_phase(ctx, flight)
+    return world, flight, made
+
+
+def first_contact(window: list[dict]) -> list[float] | None:
+    """Where the hull first touched something in a window, from the contact log's newest entry at that moment."""
+    for sample in rebase_contacts(window):
+        if sample["contacts"]["count"] > 0 and sample["contacts"]["last"]:
+            return sample["contacts"]["last"][-1]["pos"]
+    return None
+
+
+def contacts_after(window: list[dict]) -> int:
+    rebased = rebase_contacts(window)
+    return rebased[-1]["contacts"]["count"] if rebased else 0
+
+
+@scenario("sub.governor_ramp", "a 20 high ramp on the flat floor: HOLD brakes before it, FOLLOW climbs it",
+          requires=("helm_set",), moving=True)
+def governor_ramp(ctx: Context) -> None:
+    for mode in ("hold", "follow"):
+        fly_ramp(ctx, mode)
+
+
+def fly_ramp(ctx: Context, mode: str) -> None:
+    world, flight, made = ramp_and_ship(ctx, mode)
+    flight.set_lever("FOLLOW", mode == "follow")
+    flight.set_lever("GOVERNOR", True)
+    flight.set_lever(forward_lever(), True)
+    mark = len(flight.samples)
+    beyond = made.x1 + 10
+    flown = flight.run(120, until=lambda s: s["pos"][0] > beyond)
+    window = flight.samples[mark:]
+    label = mode.upper()
+    if mode == "hold":
+        braked = [s for s in flown if (s["helm"].get("nbt") or {}).get("Governor", {}).get("State") == "BRAKE"]
+        ctx.check(f"{label}: the governor braked before the ramp", bool(braked), f"{len(braked)} braking samples")
+        ctx.check(f"{label}: the ship stopped short of the ramp's foot", flight.last["pos"][0] < made.x0,
+                  f"x {flight.last['pos'][0]:.1f}")
+        ctx.check(f"{label}: no contacts", contacts_after(window) == 0, f"{contacts_after(window)} contacts")
+        ctx.terrain_budget(flight, window=window, expect=diagnose.TERRAIN_GOVERNED)
+    else:
+        known = [s["oracle"]["clearance"] for s in window if s.get("oracle", {}).get("known")]
+        ctx.check(f"{label}: the ship climbs over the ramp", flight.last["pos"][0] > beyond, f"x {flight.last['pos'][0]:.1f}")
+        ctx.check(f"{label}: the minimum clearance is at least 2", bool(known) and min(known) >= 2.0,
+                  f"oracle minimum {min(known, default=float('nan')):.2f}")
+        ctx.terrain_budget(flight, window=window, allow=(diagnose.TERRAIN_GOVERNED,))
+    world.close()
+
+
+@scenario("sub.negative_control", "the governor lever off, HOLD at floor+3, AHEAD latched: it must hit the ramp", control=True,
+          requires=("helm_set",))
+def negative_control(ctx: Context) -> None:
+    world, flight, made = ramp_and_ship(ctx)
+    flight.set_lever("GOVERNOR", False)
+    flight.set_lever("FOLLOW", False)
+    flight.hold_keel(made.floor + 1 + 3)
+    flight.set_lever(forward_lever(), True)
+    mark = len(flight.samples)
+    flight.run(90, until=lambda s: s["contacts"]["count"] > flight.samples[mark - 1]["contacts"]["count"]
+               or s["pos"][0] > made.x1 + 5)
+    state = (flight.last["helm"].get("nbt") or {}).get("Governor", {}).get("State")
+    ctx.check("the governor reads OFF", state == "OFF", f"Governor.State {state}")
+    window = flight.samples[mark - 1:]
+    where = first_contact(window)
+    ctx.check("the first contact is on the ramp and not on the floor before it",
+              where is not None and where[0] >= made.x0 - BOW_REACH, f"first contact at {where}, the ramp starts at x {made.x0}")
+    ctx.terrain_budget(flight, window=window, expect=diagnose.TERRAIN_CONTACT)
