@@ -83,7 +83,7 @@ def route_check(args: argparse.Namespace) -> str:
             run.check(name, passed, report.line if not passed else "")
     run.notes.update({"route": list(spec.points), "mode": mode, "governor": not args.no_governor,
                       "line": report.line, "outcome": report.sim.outcome, "min_clearance": report.sim.min_clearance,
-                      "governed_s": report.sim.governed_s, "eta_s": report.sim.eta_s})
+                      "braked_s": report.sim.braked_s, "limited_s": report.sim.limited_s, "eta_s": report.sim.eta_s})
     write_trace(run.artifacts / "trace.csv", report.sim.trace)
     write_json_atomically(run.artifacts / "route.json", {"line": report.line, "options": report.options,
                                                           "reason": report.sim.reason})

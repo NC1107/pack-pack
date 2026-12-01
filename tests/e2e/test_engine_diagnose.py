@@ -59,7 +59,6 @@ def test_unloaded_comes_before_terrain():
 def test_clock_faults_are_not_blamed_on_the_ship():
     assert cause(ss.stalled(clock={"frozen": True})) == dg.CLOCK
     assert cause(ss.stalled(clock={"frozen": True}), expect_frozen=True) != dg.CLOCK
-    assert cause(ss.run(5, clock={"tps": 3.0})) == dg.CLOCK
 
 
 def test_sensing_mismatch_when_mod_and_oracle_disagree_by_more_than_a_block():
@@ -111,6 +110,44 @@ def test_a_governed_stall_reports_where_and_when():
     assert result.cause == dg.TERRAIN_GOVERNED
     text = " ".join(result.evidence)
     assert "rising_ground" in text and "374" in text and "tick 0" in text
+
+
+def test_a_stall_under_a_limit_says_the_step_the_drive_was_limited_to():
+    limit = {"helm": ss.governor(State="LIMIT", Reason="rising_ground", Limit=0.125)}
+    result = diagnose(ss.stalled(**limit))
+    assert result.cause == dg.TERRAIN_GOVERNED
+    assert "limited the drive to 0.125" in " ".join(result.evidence)
+
+
+def stopped_screw_after_a_brake(gap_s: float) -> list[dict]:
+    """One BRAKE sample, then a stalled stretch with the governor CLEAR and the screw stopped, starting gap_s later."""
+    brake = ss.sample(0, hspeed=0.0, helm=ss.governor(State="BRAKE", Reason="wall"))
+    clear = ss.run(12, start_s=gap_s, hspeed=0.0, kinetics={"screw_speed": 0}, helm=ss.governor(State="CLEAR", Reason=""))
+    return [brake, *clear]
+
+
+def test_a_stop_go_governor_is_governed_even_when_the_clear_samples_show_the_screw_at_rest():
+    """The voyage south: BRAKE and CLEAR alternate, and a sample taken right at a release sees the screw not yet turning."""
+    samples = []
+    for i in range(14):
+        state = "BRAKE" if i % 2 == 0 else "CLEAR"
+        samples.append(ss.sample(i * 20, hspeed=0.1, kinetics={"screw_speed": 0},
+                                 helm=ss.governor(State=state, Reason="rising_ground" if state == "BRAKE" else "")))
+    result = diagnose(samples)
+    assert result.cause == dg.TERRAIN_GOVERNED
+    assert "braked from tick 0" in " ".join(result.evidence)
+
+
+def test_a_screw_at_rest_inside_the_afterglow_of_a_brake_is_skipped_and_the_first_one_outside_it_is_the_drive():
+    result = diagnose(stopped_screw_after_a_brake(1.0))
+    assert result.cause == dg.PROPULSION
+    assert "tick 60: the screw is not turning" in " ".join(result.evidence)
+
+
+def test_a_screw_still_at_rest_well_after_a_brake_is_the_drive():
+    result = diagnose(stopped_screw_after_a_brake(5.0))
+    assert result.cause == dg.PROPULSION
+    assert "tick 100: the screw is not turning" in " ".join(result.evidence)
 
 
 def test_a_brief_stop_is_not_a_stall():

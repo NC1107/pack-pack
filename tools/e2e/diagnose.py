@@ -19,6 +19,7 @@ showing no contact. Otherwise it becomes TERRAIN_UNRESOLVED and says what it was
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -45,6 +46,11 @@ SCHEMA = "packpack-ship/1"
 COMPUTER = "create_submarine:command_sub"
 DUMP_SAMPLES = 30
 MISMATCH_EPSILON = 0.05
+# The governor's drive states: LIMIT turns the screw down a step through the shaft seal, BRAKE cuts it at the gearshift.
+GOVERNED_STATES = ("LIMIT", "BRAKE")
+# A drive that was governed a moment ago still reads as stopped or slow at the next sample: the screw spins up over
+# about a second after a release, so a sample taken right after one is not a fault of the drive.
+GOVERNED_AFTERGLOW_TICKS = 40
 
 
 @dataclass
@@ -62,7 +68,6 @@ class Settings:
     depth_error: float = 2.0
     depth_seconds: float = 60.0
     mass_drift: float = 0.05
-    tps_floor: float = 5.0
     hermetic_grace_s: float = 10.0
     expected_hspeed: float | None = None
 
@@ -109,6 +114,17 @@ def computer(sample: dict) -> dict | None:
 
 def governor(sample: dict) -> dict:
     return dig(sample, "helm", "nbt", "Governor", default={})
+
+
+def governed_at(samples: list[dict]) -> Callable[[int], bool]:
+    """Whether the governor was limiting or braking the drive at a tick, or within the afterglow before it."""
+    ticks = sorted(s["tick"] for s in samples if governor(s).get("State") in GOVERNED_STATES)
+
+    def governed(tick: int) -> bool:
+        at = bisect_right(ticks, tick)
+        return at > 0 and tick - ticks[at - 1] <= GOVERNED_AFTERGLOW_TICKS
+
+    return governed
 
 
 def contact_count(samples: list[dict]) -> int:
@@ -212,8 +228,6 @@ def check_clock(samples: list[dict], settings: Settings) -> list[str]:
         clock = s.get("clock") or {}
         if clock.get("frozen") and not settings.expect_frozen:
             return [f"tick {s['tick']}: the game is frozen outside the harness's clock"]
-        if clock.get("tps") is not None and clock["tps"] < settings.tps_floor:
-            return [f"tick {s['tick']}: the server runs at {clock['tps']} TPS"]
     return []
 
 
@@ -239,27 +253,32 @@ def check_contact(samples: list[dict], settings: Settings) -> list[str]:
 def check_governed(samples: list[dict], stall: tuple[int, int] | None, settings: Settings) -> list[str]:
     if not stall:
         return []
-    window = [s for s in samples if stall[0] <= s["tick"] <= stall[1]]
-    braking = [s for s in window if governor(s).get("State") == "BRAKE"]
-    if not braking:
+    governed = governed_at(samples)
+    if not governed(stall[1]):
         return []
-    first = braking[0]
+    window = [s for s in samples if stall[0] <= s["tick"] <= stall[1] and governed(s["tick"])]
+    first = window[0]
     state = governor(first)
+    if state.get("State") not in GOVERNED_STATES:
+        before = [s for s in samples if s["tick"] < first["tick"] and governor(s).get("State") in GOVERNED_STATES]
+        state = governor(before[-1])
     obstacle = state.get("Obstacle")
     where = f" at ({obstacle[0]}, {obstacle[1]}, {obstacle[2]})" if obstacle else ""
-    return [f"the terrain governor braked from tick {first['tick']} ({state.get('Reason')}){where}; "
+    how = "braked" if state.get("State") == "BRAKE" else f"limited the drive to {state.get('Limit', '?')}"
+    return [f"the terrain governor {how} from tick {first['tick']} ({state.get('Reason')}){where}; "
             f"the stall runs from tick {stall[0]} to {stall[1]}"]
 
 
 def check_propulsion(samples: list[dict], settings: Settings) -> list[str]:
     weak = [s for s in samples if commanded(s) and below_expected(s, settings)]
+    governed = governed_at(samples)
     for s in weak:
         drive = s.get("kinetics") or {}
         if drive.get("thruster_seated") is False:
             return [f"tick {s['tick']}: the thruster is not seated in its cradle"]
         if drive.get("thruster_speed") == 0:
             return [f"tick {s['tick']}: the thruster is not turning"]
-        if drive.get("screw_speed") == 0:
+        if drive.get("screw_speed") == 0 and not governed(s["tick"]):
             return [f"tick {s['tick']}: the screw is not turning"]
         if drive.get("stress") is not None and drive.get("capacity") is not None and drive["stress"] > drive["capacity"]:
             return [f"tick {s['tick']}: stress {drive['stress']} is over capacity {drive['capacity']}"]

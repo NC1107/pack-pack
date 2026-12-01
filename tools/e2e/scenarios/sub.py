@@ -78,6 +78,65 @@ def hull_gate(ctx: Context, samples: list[dict], within_ticks: int = 200, label:
               f"cracks {last['cracks']} breached {last['breached']}")
 
 
+def governor_of(sample: dict) -> dict:
+    return ((sample.get("helm") or {}).get("nbt") or {}).get("Governor", {})
+
+
+def brake_flips(samples: list[dict]) -> int:
+    """How often the governor goes into or out of BRAKE between samples: stop and go shows as many, a slowdown to a stop as one."""
+    braking = [governor_of(s).get("State") == "BRAKE" for s in samples]
+    return sum(a != b for a, b in zip(braking, braking[1:], strict=False))
+
+
+def brake_episodes(samples: list[dict]) -> int:
+    """How many separate stops the governor made: each run of BRAKE samples is one."""
+    braking = [governor_of(s).get("State") == "BRAKE" for s in samples]
+    return sum(now and not before for before, now in zip([False, *braking], braking, strict=False))
+
+
+def approach(samples: list[dict]) -> list[dict]:
+    """The way in to the first stop the terrain made: from the last sample at full drive before it, to the first BRAKE.
+    The launch's ballast blow stops the sub too, and the steps the drive climbs back through after a stop are not a way in."""
+    first = next((i for i, s in enumerate(samples)
+                  if governor_of(s).get("State") == "BRAKE" and governor_of(s).get("Reason") != "ballast_blow"), None)
+    if first is None:
+        return []
+    start = next((i for i in range(first, -1, -1) if governor_of(samples[i]).get("State") == "CLEAR"), 0)
+    return samples[start:first + 1]
+
+
+def limit_sequence(samples: list[dict]) -> list[float]:
+    """The drive steps the governor went through on the way in, each once."""
+    steps: list[float] = []
+    for sample in approach(samples):
+        step = governor_of(sample).get("Limit", 1.0)
+        if not steps or steps[-1] != step:
+            steps.append(step)
+    return steps
+
+
+def drive_follows_the_step(ctx: Context, samples: list[dict], label: str) -> None:
+    """The screw turns at the step's share of the thruster's rpm, and the network's load drops with it. Only samples where the
+    step held from the sample before are read, since the network takes a moment to settle after a change."""
+    held = [s for before, s in zip(samples, samples[1:], strict=False)
+            if 0 < governor_of(s).get("Limit", 1.0) < 1 and governor_of(before).get("Limit") == governor_of(s).get("Limit")
+            and s["kinetics"].get("thruster_speed")]
+    if not held:
+        ctx.check(f"{label}: the drive was limited to a step and held there", False, "no two samples in a row at one step")
+        return
+    worst = max(abs(s["kinetics"].get("screw_centre_speed", 0.0) / s["kinetics"]["thruster_speed"] - governor_of(s)["Limit"])
+                for s in held)
+    steps = sorted({governor_of(s)["Limit"] for s in held})
+    ctx.check(f"{label}: the screw turns at the step's share of the thruster's rpm (steps {steps})", worst < 0.05,
+              f"worst gap {worst:.3f} of the thruster's speed over {len(held)} samples")
+    full = [s["kinetics"]["stress"] for s in samples if governor_of(s).get("Limit") == 1.0 and s["kinetics"].get("stress")
+            and s["kinetics"].get("screw_centre_speed")]
+    slowed = [s["kinetics"]["stress"] for s in held if s["kinetics"].get("stress")]
+    ctx.check(f"{label}: the network's stress is lower while the drive is limited", bool(full) and bool(slowed) and max(slowed) < min(full),
+              f"limited {min(slowed, default=float('nan')):g}..{max(slowed, default=float('nan')):g}, "
+              f"full {min(full, default=float('nan')):g}")
+
+
 @scenario("sub.build_static", "the world holds exactly the blocks start_sub names, and packpack:start matches")
 def build_static(ctx: Context) -> None:
     world = ctx.boot()
@@ -319,36 +378,72 @@ def contacts_after(window: list[dict]) -> int:
     return rebased[-1]["contacts"]["count"] if rebased else 0
 
 
-@scenario("sub.governor_ramp", "a 20 high ramp on the flat floor: HOLD brakes before it, FOLLOW climbs it",
+WEST = 270.0
+TURN_BAND = 15.0
+STERN_REACH = 13.0
+MAX_BRAKE_FLIPS = 2
+MAX_FOLLOW_STOPS = 1
+
+
+@scenario("sub.governor_ramp", "a 20 high ramp on the flat floor: HOLD slows in steps and stops short of it, FOLLOW climbs it, "
+          "and the same backing into a wall",
           requires=("helm_set",), moving=True)
 def governor_ramp(ctx: Context) -> None:
-    for mode in ("hold", "follow"):
+    for mode in ("hold", "follow", "astern"):
         fly_ramp(ctx, mode)
 
 
+def turn_round(flight: Flight) -> None:
+    """Pivot the bow to the west and let the heading hold settle, so that backing drives the stern at the ramp."""
+    flight.set_lever("PORT", True)
+    flight.run(40, until=lambda s: abs(helmsman.wrap(s["heading"] - WEST)) < TURN_BAND)
+    flight.set_lever("PORT", False)
+    flight.run(6)
+
+
 def fly_ramp(ctx: Context, mode: str) -> None:
+    astern = mode == "astern"
     world, flight, made = ramp_and_ship(ctx, mode)
     flight.set_lever("FOLLOW", mode == "follow")
     flight.set_lever("GOVERNOR", True)
-    flight.set_lever(forward_lever(), True)
+    if astern:
+        turn_round(flight)
+    flight.set_lever(reverse_lever() if astern else forward_lever(), True)
     mark = len(flight.samples)
     beyond = made.x1 + 10
     flown = flight.run(120, until=lambda s: s["pos"][0] > beyond)
     window = flight.samples[mark:]
     label = mode.upper()
-    if mode == "hold":
-        braked = [s for s in flown if (s["helm"].get("nbt") or {}).get("Governor", {}).get("State") == "BRAKE"]
-        ctx.check(f"{label}: the governor braked before the ramp", bool(braked), f"{len(braked)} braking samples")
-        ctx.check(f"{label}: the ship stopped short of the ramp's foot", flight.last["pos"][0] < made.x0,
-                  f"x {flight.last['pos'][0]:.1f}")
-        ctx.check(f"{label}: no contacts", contacts_after(window) == 0, f"{contacts_after(window)} contacts")
-        ctx.terrain_budget(flight, window=window, expect=diagnose.TERRAIN_GOVERNED)
-    else:
+    if mode == "follow":
         known = [s["oracle"]["clearance"] for s in window if s.get("oracle", {}).get("known")]
         ctx.check(f"{label}: the ship climbs over the ramp", flight.last["pos"][0] > beyond, f"x {flight.last['pos'][0]:.1f}")
         ctx.check(f"{label}: the minimum clearance is at least 2", bool(known) and min(known) >= 2.0,
                   f"oracle minimum {min(known, default=float('nan')):.2f}")
+        ctx.check(f"{label}: it climbs without stopping, or with one stop at most", brake_episodes(window) <= MAX_FOLLOW_STOPS,
+                  f"{brake_episodes(window)} stops, BRAKE flips {brake_flips(window)}")
+        drive_follows_the_step(ctx, window, label)
+        ctx.note(follow_brake_flips=brake_flips(window), follow_stops=brake_episodes(window))
         ctx.terrain_budget(flight, window=window, allow=(diagnose.TERRAIN_GOVERNED,))
+    else:
+        limited = [s for s in flown if governor_of(s).get("State") == "LIMIT" and governor_of(s).get("Reason") in ("wall", "rising_ground")]
+        braked = [s for s in flown if governor_of(s).get("State") == "BRAKE" and governor_of(s).get("Reason") != "ballast_blow"]
+        ctx.check(f"{label}: the governor slowed the drive in steps before the ramp", bool(limited),
+                  f"{len(limited)} limited samples, steps {sorted({governor_of(s)['Limit'] for s in limited}, reverse=True)}")
+        ctx.check(f"{label}: the governor braked before the ramp", bool(braked), f"{len(braked)} braking samples")
+        steps = limit_sequence(window)
+        ctx.check(f"{label}: the steps only go down on the way in", steps == sorted(steps, reverse=True), f"steps {steps}")
+        ctx.check(f"{label}: BRAKE and CLEAR change at most {MAX_BRAKE_FLIPS} times", brake_flips(window) <= MAX_BRAKE_FLIPS,
+                  f"{brake_flips(window)} flips")
+        if astern:
+            ctx.check(f"{label}: the ship stopped with its stern short of the ramp's foot",
+                      flight.last["pos"][0] + STERN_REACH < made.x0, f"x {flight.last['pos'][0]:.1f}, the foot is at x {made.x0}")
+        else:
+            ctx.check(f"{label}: the ship stopped short of the ramp's foot", flight.last["pos"][0] < made.x0,
+                      f"x {flight.last['pos'][0]:.1f}")
+        ctx.check(f"{label}: no contacts", contacts_after(window) == 0, f"{contacts_after(window)} contacts")
+        drive_follows_the_step(ctx, window, label)
+        ctx.note(**{f"{mode}_brake_flips": brake_flips(window)})
+        ctx.terrain_budget(flight, window=window, expect=diagnose.TERRAIN_GOVERNED)
     world.close()
 
 
@@ -377,6 +472,8 @@ def negative_control(ctx: Context) -> None:
                or s["pos"][0] > made.x1 + 5)
     state = (flight.last["helm"].get("nbt") or {}).get("Governor", {}).get("State")
     ctx.check("the governor reads OFF", state == "OFF", f"Governor.State {state}")
+    limit = governor_of(flight.last).get("Limit")
+    ctx.check("the drive is at full step with the governor off", limit == 1.0, f"Governor.Limit {limit}")
     window = flight.samples[mark - 1:]
     where = first_contact(window)
     ctx.check("the first contact is on the ramp and not on the floor before it",

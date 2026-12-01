@@ -6,12 +6,13 @@ import start_sub
 from e2e import helmsim, helmsman, pregen, route
 from e2e.scenarios import scenario
 from e2e.scenarios.context import Context
-from e2e.scenarios.sub import launch_phase
+from e2e.scenarios.sub import brake_episodes, brake_flips, governor_of, launch_phase
 from e2e.ship import Flight, forward_lever
 
 ARRIVE_BLOCKS = 20.0
 PATIENCE = 1.6
 EXTRA_S = 60.0
+MAX_STOPS = 6
 
 
 def steer(flight: Flight, waypoints: helmsman.Waypoints):
@@ -55,7 +56,22 @@ def voyage(ctx: Context, name: str) -> None:
     known = [s["oracle"]["clearance"] for s in flight.after_launch_phase() if s.get("oracle", {}).get("known")]
     ctx.check("the oracle's minimum clearance is at least 2", bool(known) and min(known) >= 2.0,
               f"minimum {min(known, default=float('nan')):.2f}")
+    report_governor(ctx, flight.after_launch_phase(), report)
     ctx.terrain_budget(flight, allow=("TERRAIN_GOVERNED",))
+
+
+def report_governor(ctx: Context, flown: list[dict], preflight) -> None:
+    """How the governor behaved on the way, counted from the samples and set beside the simulator's figures."""
+    states = [governor_of(s).get("State") for s in flown]
+    changes = sum(a != b for a, b in zip(states, states[1:], strict=False))
+    counts = {state: states.count(state) for state in ("CLEAR", "LIMIT", "BRAKE", "OFF")}
+    steps = sorted({governor_of(s).get("Limit") for s in flown if governor_of(s).get("Limit") is not None})
+    stops = brake_episodes(flown)
+    print(f"governor: {changes} state changes, {stops} stops, {brake_flips(flown)} BRAKE flips; samples "
+          f"{counts['CLEAR']} clear, {counts['LIMIT']} limited, {counts['BRAKE']} braked (route-check expected braked "
+          f"{preflight.sim.braked_s:.0f} s, limited {preflight.sim.limited_s:.0f} s); steps seen {steps}", flush=True)
+    ctx.note(governor_state_changes=changes, governor_stops=stops, governor_brake_flips=brake_flips(flown), governor_samples=counts)
+    ctx.check(f"the governor stops at most {MAX_STOPS} times on the way", stops <= MAX_STOPS, f"{stops} stops, {changes} state changes")
 
 
 @scenario("ch1.voyage_south", "FOLLOW with the forward lever latched and a heading keeper, round the ridge to the airlock",
