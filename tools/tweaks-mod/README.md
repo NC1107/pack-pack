@@ -33,7 +33,9 @@ A small NeoForge mod with eight mixins and two event handlers, shipped as `pack/
 - `DomeAirlock` adds dome glass and the council airlock.
   Dome glass only breaks with a pickaxe that can mine `#neoforge:needs_netherite_tool` blocks; anything less makes no progress at all.
   The airlock is a door the patched Lost Cities sets into every dome (`airlockDoor` in the profile): used with the council keycard from the sea side it moves the player three blocks in, and used from inside it moves them one block out, so no water ever gets in.
-- `RelicThruster` is a Create rotation source (64 RPM, so Create is a required dependency) that runs while it gets a redstone signal, the drive the player salvages from the council courier wreck.
+- `RelicThruster` is a Create rotation source (48 RPM, so Create is a required dependency) that runs while it gets a redstone signal or while a repaired, powered relic battery is within 16 blocks, the drive the player salvages from the council courier wreck.
+  The battery does not tell its neighbours when it comes on, so the thruster looks every 20 ticks (`ThrusterRule` holds the rule).
+  In the sub the repaired battery runs the drive, and a lever still runs it for the dredge.
   It carries 512 stress units per RPM, enough for a 3x3 screw of submarine propellers with a pump and a gearshift on the same shaft.
   When placed it faces the neighbour that offers a shaft back (the gearbox), so it seats itself in its cradle.
 - `RelicShaftSeal` is where the drive shaft leaves the hull: a full block of relic plating with an axis, a Create kinetic block that carries rotation straight through like an encased shaft.
@@ -59,8 +61,56 @@ A small NeoForge mod with eight mixins and two event handlers, shipped as `pack/
   `data/packpack_tweaks/physics_block_properties/relic_plating.json` sets Sable's mass of the hull and glass (tag `#packpack_tweaks:relic_plating`) to 0.90 instead of 1.0, so the sub's weight and Sable's lift for it balance: a start sub made of them is not 13 percent heavy.
   `data/create/tags/block/non_breakable.json` keeps Create drills off the relic blocks and the dome blocks.
 - `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
-- `HelmCommands` adds `/packpack helm launch`, which runs exactly what a right-click on the nearest relic helm runs, and `/packpack helm status`, which prints each launch check as JSON (`aboard`, `battery_repaired`, `thruster`, `screw`, `cabin_dry`) and whether she is ready.
+- `HelmCommands` adds `/packpack helm ...` at op level 2, described below.
   The helm it finds is the nearest to the command source, in the start sub's footprint or on any loaded ship.
+- `HelmBlockEntity` is the helm of a launched sub, described below, and `HelmLaws` holds its laws as pure functions.
+
+## The relic helm
+
+Before the launch the helm launches the saucer or the cigar (see `RelicHelm`).
+After it, `HelmBlockEntity` runs on the ship, but only while the relic battery is repaired.
+
+- It listens to the telegraph.
+  The typewriter's keys and the levers are Create redstone links, and the helm is one more member of those networks, so it needs no receiver blocks.
+  Frequencies are in `helm_constants.json`: AHEAD and ASTERN (read for the readout and the governor), PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR.
+  It also transmits on the BRAKE frequency, which the receivers at the gearshift turn into neutral.
+- **The council gyro** turns the ship every physics step.
+  PORT gives a target turn rate of +0.21 rad/s, STBD -0.21, and with neither held the helm steers back to the heading it had when the keys were let go.
+  The torque is `I (k_w (w_t - w) + k_ff w_t)` clamped to `tau_max`, applied as an angular impulse about the ship's up axis, with Sable's own yaw inertia (the fallback is the measured one).
+  In game it pivots at rest at 12.3 degrees a second, settles within 1.3 s of a release with about 2 degrees of overshoot, and holds a heading to within a degree under way.
+- **Depth** is written into the onboard computer's `TargetDepth` through its NBT, so there is no compile dependency on Deep Seas.
+  FOLLOW (the FOLLOW lever on) keeps the keel at the clearance (default 5, RISE and DIVE move it by a block every half second, within 4 to 16) over the highest floor under and ahead of the hull, never closer than 3, under the sail ceiling and inside the hull's rated depth less a margin.
+  HOLD (the lever off) captures the computer's target, including one typed on its screen, and RISE and DIVE move it a metre every half second.
+  When the computer's own autopilot is on, the helm stops writing and takes over what the computer holds.
+  In the launch phase it writes `floor(surface - ref - (floor top + 5))` so the ballast lifts her clear.
+- **The terrain governor** looks every 10 ticks and cuts the drive through BRAKE for one of four reasons, in this order: `ballast_blow` (the launch phase, until the clearance below reaches 3), `unloaded` (a chunk ahead is not loaded), `wall` (a bumper ray hits inside the stopping distance) and `rising_ground` (a climb the sub cannot make before it gets there).
+  A brake lasts until 20 ticks of clear checks.
+  With the GOVERNOR lever off it never brakes and its state is OFF.
+  `tests/e2e/fixtures/governor_cases.json` holds this law and `tools/e2e/helmsim.py` to the same answers, and `HelmLawsTest` runs every case.
+- **The readout**: after the launch, a right-click on the helm switches a per-player action bar readout on or off, refreshed every 10 ticks.
+  It shows the order, speed, heading, depth and target, the keel clearance, the mode, and the governor (the reason, or "Governor off").
+  Once the player holds the keycard it adds the bearing and distance of the first dome's airlock.
+- **Awards**: `packpack:chapter1/helmsman` after `chapter1.helmsman_blocks` (256) blocks under way, to the players aboard or within 24 blocks, and `packpack:chapter1/voyage` from `LostSub` to a player aboard a ship who reaches a dome.
+  Both advancements are defined by the worldgen datapack.
+
+The helm's block entity writes these NBT keys, which the telemetry copies as `helm.nbt` (`NbtSubset.HELM`, pinned by `tests/e2e/fixtures/ship_v1.schema.json`):
+`Mode` (FOLLOW or HOLD), `Target`, `Clearance`, `HoldDepth`, `HeadingHold` (absent while PORT or STBD is held), `Writes` (since it was loaded), `DistanceUnderWay` and `Governor` with `State` (CLEAR, BRAKE or OFF), `Reason` and `Obstacle` (the world cell it brakes for).
+It also keeps `Launching` for itself.
+
+`/packpack helm ...`, all op level 2:
+
+| Command | What it does |
+| --- | --- |
+| `launch` | What a right-click on the nearest relic helm does. |
+| `status` | Before the launch, each launch check as JSON (`aboard`, `battery_repaired`, `thruster`, `screw`, `cabin_dry`). After it, the same kind of check read from the ship's plot (`launched`, `battery_repaired`, `thruster_running`, `screw`, `computer`, `cabin_dry`, `links`), and the helm's state, orders and servo readings. |
+| `readout` | The action bar line as plain text. |
+| `set governor on\|off\|lever` | Overrides the GOVERNOR lever. |
+| `set mode follow\|hold\|lever` | Overrides the FOLLOW lever. |
+| `set clearance <blocks>`, `set hold <metres>` | FOLLOW's clearance and HOLD's depth. |
+| `key press\|release <W\|A\|S\|D\|SPACE\|LSHIFT>` | Presses or releases a key of the ship's typewriter by reflection (`pressKey`, `releaseKey` with the GLFW code), the same networks a player's keys drive. A press must be paired with a release. |
+| `lever <order> on\|off` | Sets the telegraph lever next to the redstone link that transmits that order's frequency. |
+
+All of it needs the ship's chunks and the corridor ahead of it loaded, and with nobody aboard that takes a vanilla `/forceload add`: plot block entities stop ticking within a few hundred ticks otherwise.
 
 ## Ship telemetry
 
@@ -82,8 +132,9 @@ A small NeoForge mod with eight mixins and two event handlers, shipped as `pack/
 | `ahead_dir`, `floor_max_ahead`, `floor_max_ahead_dist` | The horizontal direction (the velocity, or the bow below 0.3 blocks per second), the y of the highest floor block in a 5 column band across the beam over the look-ahead (6 seconds of speed, 16 to 48 blocks, from `helm_constants.json`), and how far along it is. |
 | `bumpers`, `bumper_min`, `unloaded_ahead` | Distances to the first solid block along that direction from the bow at keel height on the port side, centre and starboard side and from the sail (null for a clear ray), the nearest of them, and whether the look-ahead reached a chunk that is not loaded. |
 | `helm` | The relic helm's plot position and block state, with the NBT fields below when it has a block entity. Null without a helm. |
+| `deep_seas` | Deep Seas' view of the ship, read by reflection (null when it is not installed): `cabin_sealed` and `cabin_internal` of the compartment next to the cell above the helm (`hermetic` alone is true while any small compartment is sealed), `hull_limit`, the `weakest` block with its depth and shape factor, `cracks`, `breached` and `doomed`. |
 | `contacts` | `count` of the ship's contacts above 0.25 blocks per second, `callbacks` (every callback of any speed) and `terrain_callbacks` since the server started, and the `last` 8: tick, impact velocity, world position and whether the other side was terrain. |
-| `blocks` | Block entities by block id with their plot position and a few NBT fields read through `saveWithoutMetadata`: `Depth`, `TargetDepth`, `AutoTarget`, `Fill`, `Pumps`, `Status`, `SpeedMode` and `Autopilot` of `create_submarine:command_sub`, `Speed` and `Network` of every Create kinetic block, and the helm's own. |
+| `blocks` | Block entities by block id with their plot position and a few NBT fields read through `saveWithoutMetadata`: `Depth`, `TargetDepth`, `AutoTarget`, `Fill`, `Pumps`, `Status`, `SpeedMode` and `Autopilot` of `create_submarine:command_sub`, `Speed` and `Network` of every Create kinetic block, the frequency and `Transmit` and `Receive` of every redstone link, the typewriter's `Keys`, and the helm's own. The telegraph levers are listed under `minecraft:lever` with a `Powered` flag. |
 
 The floor is the highest block with `blocksMotion()` in a column, found by scanning down from the point, and only in chunks that are loaded.
 Readings are reused for 100 ticks.
@@ -105,6 +156,7 @@ Sable names the terrain block as the "other" block too, so a contact is terrain 
 ## Tests
 
 `./gradlew test` runs the JUnit 5 tests in `src/test`: the terrain column logic over a fake column, the JSON shape against `ship_v1_sample.json`, the storage parse with its legacy fallback, the attitude maths and the data files.
+`HelmLawsTest` holds the helm's laws: a discrete simulation of the yaw servo against the measured drag, the depth laws and clamps, the thruster's battery rule, and every governor case of `tests/e2e/fixtures/governor_cases.json`.
 `./gradlew build` runs them too.
 
 To rebuild: run `./gradlew build` here with `JAVA_HOME` pointing at Java 21, copy `build/libs/packpack-tweaks-1.0.0.jar` over the one in `pack/mods`, and run `packwiz refresh` in `pack/`.
