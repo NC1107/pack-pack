@@ -73,6 +73,14 @@ def test_a_requirement_the_build_lacks_skips_unless_overridden(registry):
     assert runner.run_scenario("t.needs", Options(features={}, ignore_requires=True)) == "PASS"
 
 
+def test_a_known_missing_feature_skips_before_the_scenario_starts(registry):
+    ran = []
+    add(registry, "t.known", lambda ctx: ran.append(1), requires=("helm_set",))
+    assert runner.run_scenario("t.known", Options(features={"helm_set": False})) == "SKIP"
+    assert ran == []
+    assert runner.run_scenario("t.known", Options(features={})) == "PASS" and ran == [1], "unknown is not missing"
+
+
 def test_an_infrastructure_error_is_retried_once_and_a_pass_after_it_is_flaky(registry, capsys):
     calls = []
 
@@ -171,6 +179,9 @@ def test_skipped_scenarios_do_not_fail_a_suite(registry, capsys):
     add(registry, "a.skipped", skipped)
     add(registry, "b.pass", lambda ctx: ctx.check("fine", True))
     assert runner.run_suite(Options()) == "PASS"
+    out = lines_of(capsys)
+    assert "PARTIAL 1 check(s) could not be made on this build" in out
+    assert saved(out)["skipped"] == [{"name": "a.skipped", "reason": "not yet"}]
 
 
 def test_the_only_option_picks_scenarios_and_still_puts_the_control_first(registry, capsys):

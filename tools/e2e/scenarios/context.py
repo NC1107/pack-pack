@@ -48,10 +48,11 @@ def rebase_contacts(window: list[dict]) -> list[dict]:
 
 
 class Context:
-    def __init__(self, run: Run, options: Options, attempt: int = 1):
+    def __init__(self, run: Run, options: Options, attempt: int = 1, requires: tuple[str, ...] = ()):
         self.run = run
         self.options = options
         self.attempt = attempt
+        self.requires = requires
         self.worlds: list[World] = []
         self.samples_path = run.artifacts / "samples.jsonl"
 
@@ -74,16 +75,18 @@ class Context:
                            seed=self.options.seed, run_id=name, run_root=self.run.artifacts)
         self.worlds.append(world)
         self.options.features.update(feature_flags(world))
+        self.require(*self.requires)
         return world
 
-    def require(self, *features: str, world: World | None = None) -> None:
-        """Skip unless the build has every feature. A developer can override it to see how far a scenario gets."""
+    def require(self, *features: str) -> None:
+        """Skip when the build is known to lack a feature. A feature nobody has looked for yet is not known to be
+        missing: the first server that boots finds out (`boot` requires what the scenario declared). A developer
+        can override it to see how far a scenario gets."""
         if self.options.ignore_requires:
-            self.run.notes["ignored_requirements"] = list(features)
+            if features:
+                self.run.notes["ignored_requirements"] = list(features)
             return
-        if world is not None:
-            self.options.features.update(feature_flags(world))
-        missing = [f for f in features if not self.options.features.get(f, False)]
+        missing = [f for f in features if self.options.features.get(f) is False]
         if missing:
             raise Skip("; ".join(f"this build has no {FEATURES[f]}" for f in missing))
 

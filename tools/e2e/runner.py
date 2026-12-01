@@ -41,11 +41,12 @@ def worst(verdicts: list[str]) -> str:
 
 def attempt(spec: Spec, run: Run, options: Options, number: int) -> tuple[str, str, Exception | None]:
     """One try at a scenario: its verdict, the reason, and the exception that was infrastructure, if any."""
-    ctx = Context(run, options, number)
+    ctx = Context(run, options, number, spec.requires)
     ctx.samples_path.touch()
     failed = True
     try:
         try:
+            ctx.require(*spec.requires)
             spec.run(ctx)
             ctx.finish_flights()
             failed = run.verdict() != PASS
@@ -161,8 +162,10 @@ def run_suite(options: Options, only: list[str] | None = None) -> str:
                 reason = f"{verdict}, but the negative control {control or 'did not run'}: {reason}".strip()
             child.finish(final, reason)
             results[name] = final
-            ok = final in (PASS, SKIP)
-            run.check(name, ok, f"{final} {reason}".strip())
+            if final == SKIP:
+                run.skip_check(name, reason)
+            else:
+                run.check(name, final in (PASS, FLAKY), f"{final} {reason}".strip())
             print(f"== {name}: {final}", flush=True)
     except Exception as error:
         traceback.print_exc()

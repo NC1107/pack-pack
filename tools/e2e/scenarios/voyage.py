@@ -28,7 +28,7 @@ def steer(flight: Flight, waypoints: helmsman.Waypoints):
 
 
 def voyage(ctx: Context, name: str) -> None:
-    ctx.require("helm_set")
+    world = ctx.boot()
     spec = route.parse_route(name)
     consts = helmsim.load_constants()
     field, failed, _ = pregen.pregenerated_floor(route.route_bounds(spec), ctx.options.java, ctx.options.seed)
@@ -38,7 +38,6 @@ def voyage(ctx: Context, name: str) -> None:
     ctx.check("route-check preflight: the floor allows the route", report.ok, report.line)
     if not report.ok:
         return
-    world = ctx.boot()
     flight = ctx.start_flight(world)
     launch_phase(ctx, flight)
     airlock = (start_sub.FIRST_AIRLOCK[0], start_sub.FIRST_AIRLOCK[2])
