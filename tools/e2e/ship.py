@@ -17,6 +17,7 @@ from pathlib import Path
 
 import build_worldgen
 import start_sub
+import wrecks
 from e2e import helmsim
 from e2e.clock import Clock
 from e2e.forceload import FOLLOW_STEP, Corridor
@@ -27,6 +28,7 @@ from e2e.telemetry import OracleFloor, Sampler, TelemetryError, parse_json
 
 ORIGIN = (0, build_worldgen.DOME_FLOOR_Y, 0)
 BUILT = "data get storage packpack:start built"
+WRECKS = "data get storage packpack:wrecks"
 BUILD_TIMEOUT_S = 300.0
 GAMERULES = {"doDaylightCycle": "false", "doWeatherCycle": "false", "doMobSpawning": "false"}
 NOON = 6000
@@ -98,11 +100,24 @@ class World:
         return self.boot_id
 
     def wait_built(self, timeout: float = BUILD_TIMEOUT_S) -> None:
+        """Wait for the pack's one-time world setup: the start sub built and every wreck placed.
+
+        Each wreck force-loads its chunk and removes the forceload once it is built. A chunk has one forceload
+        flag, not a count, so a wreck finishing after the harness has force-loaded the same chunk for its corridor
+        would unload it under the harness (the supply skiff shares chunk (4, 1) with every eastward corridor).
+        """
         deadline = time.monotonic() + timeout
-        while "1b" not in self.server.rcon(BUILT, resend=True):
+        while not self.setup_done():
             if time.monotonic() >= deadline:
-                raise TimeoutError("the world datapack never finished building the start sub")
+                raise TimeoutError(f"the world datapack never finished its setup (start sub and wrecks): "
+                                   f"{self.server.rcon(BUILT, resend=True)!r}, {self.server.rcon(WRECKS, resend=True)!r}")
             time.sleep(1.0)
+
+    def setup_done(self) -> bool:
+        if "1b" not in self.server.rcon(BUILT, resend=True):
+            return False
+        placed = set(re.findall(r"(\w+): 1b", self.server.rcon(WRECKS, resend=True)))
+        return {wreck.name for wreck in wrecks.WRECKS} <= placed
 
     def set_up(self) -> None:
         rcon = self.server.rcon
