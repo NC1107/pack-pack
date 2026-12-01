@@ -5,9 +5,9 @@ the same arithmetic and the two can be held to the same cases (tests/e2e/fixture
 Everything here works in keel space: y is the world height of the hull's lowest point, and a floor
 "surface" is the top face of the highest hard block of a column (its tops value + 1).
 
-Constants come from helm_constants.json, which the Java helm loads from its classpath too. A few
-plant details the file does not carry yet (gain, acceleration lag, trim band) are optional keys of its
-"plant" section with the defaults below; the file is the place to calibrate them.
+Constants come from helm_constants.json, which the Java helm loads from its classpath too. The "plant" section
+holds the measured Deep Seas depth stack; a key it leaves out falls back to the defaults below, which are the
+values measured on the launched sub.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
 import numpy as np
@@ -64,14 +64,28 @@ class Governor:
 
 @dataclass(frozen=True)
 class Plant:
-    vb: float = 2.0
-    fill_lag_s: float = 4.0
-    tau_vy: float = 1.0
-    cruise_mps: float = 3.2
-    gain: float = 0.6
-    accel_tau_s: float = 2.0
+    """The launched sub's depth stack, as measured in game (spike S2, and the ballast tuning of 2026-12-01).
+
+    A step of the computer's TargetDepth moves the hull as Deep Seas' steer (every 5 ticks) and trim (every tick)
+    move the tanks and the hull: vy follows vy_gain x (fill_neutral - fill) with a lag of tau_vy, and the pump slews
+    the fill by fill_rate per second. Depth is measured from the water's top face, surface_top, to the pose point
+    that sits pose_above_keel over the keel."""
+
+    vb: float = 3.0
+    fill_rate: float = 0.048
+    vy_gain: float = 3.77
+    fill_neutral: float = 0.4844
+    tau_vy: float = 0.22
+    braking_margin: float = 0.6
     trim_band: float = 2.0
     trim_speed: float = 0.6
+    trim_gain: float = 0.6
+    trim_accel: float = 1.5
+    surface_top: float = 187.0
+    pose_above_keel: float = 5.56
+    settle_below: float = 0.02
+    cruise_mps: float = 4.2
+    accel_tau_s: float = 0.7
 
 
 @dataclass(frozen=True)
@@ -219,27 +233,52 @@ def governor_step(gov: Governor, state: GovState, inp: GovInput) -> GovState:
 
 @dataclass(frozen=True)
 class Motion:
-    """The Deep Seas ballast servo and the hull's vertical and forward response, one fixed step at a time."""
+    """The Deep Seas ballast servo and the hull's vertical and forward response, one fixed step at a time.
+    rate_est, last_fill, cmd and tick are the servo's own memory (its fill rate estimate, the fill it last
+    sampled, the pump command it last gave and the tick count that sets its 5 tick cadence)."""
 
     keel: float
-    fill: float = 0.5
+    fill: float = 0.47
     vy: float = 0.0
     v_h: float = 0.0
+    rate_est: float = 0.02
+    last_fill: float = 0.47
+    cmd: int = 0
+    tick: int = 0
+
+
+def target_depth(plant: Plant, target_keel: float) -> int:
+    """The whole metres of TargetDepth the helm writes to hold the keel at or above target_keel: the hull settles
+    settle_below under the exact depth, so flooring keeps it on the safe side."""
+    return math.floor(plant.surface_top - plant.pose_above_keel - plant.settle_below - target_keel)
 
 
 def plant_step(plant: Plant, state: Motion, target_keel: float, dt: float = TICK) -> Motion:
-    err = target_keel - state.keel
-    cap = plant.vb
-    if abs(err) > plant.trim_band:
-        vdes = clamp(plant.gain * err, -cap, cap)
-    else:
-        vdes = clamp(plant.gain * err, -plant.trim_speed, plant.trim_speed)
-    fill_goal = 0.5 - vdes / (2 * plant.vb)
-    fill_rate = dt / plant.fill_lag_s
-    fill = state.fill + clamp(fill_goal - state.fill, -fill_rate, fill_rate)
-    vy_goal = vdes if abs(err) <= plant.trim_band else (0.5 - fill) * 2 * plant.vb
-    vy = state.vy + (vy_goal - state.vy) * dt / plant.tau_vy
-    return Motion(state.keel + vy * dt, fill, vy, state.v_h)
+    """CommandSubBlockEntity.steer and .trim with the measured tank response, at the game's 20 Hz."""
+    depth = plant.surface_top - plant.pose_above_keel - state.keel
+    target = target_depth(plant, target_keel)
+    fill, rate_est, last_fill, cmd = state.fill, state.rate_est, state.last_fill, state.cmd
+    if state.tick % 5 == 0:
+        if state.tick > 0 and cmd != 0:
+            sample = abs(fill - last_fill) / (5 * TICK)
+            if sample > 0:
+                rate_est += (sample - rate_est) * 0.3
+        last_fill = fill
+        err = depth - target
+        braking = max(0.02, 2 * plant.vb * rate_est) * plant.braking_margin
+        want = math.copysign(1.0, err) * min(plant.vb, math.sqrt(2 * braking * abs(err))) if err else 0.0
+        push = want + 2 * (want - state.vy)
+        want_fill = clamp(0.5 - push / (2 * plant.vb), 0.0, 1.0)
+        cmd = 1 if fill < want_fill - 0.01 else (-1 if fill > want_fill + 0.01 else 0)
+    fill = clamp(fill + cmd * plant.fill_rate * dt, 0.0, 1.0)
+    vy = state.vy
+    err = depth - target
+    if abs(err) <= plant.trim_band:
+        want = clamp(err * plant.trim_gain, -plant.trim_speed, plant.trim_speed)
+        vy += clamp(want - vy, -plant.trim_accel * dt, plant.trim_accel * dt)
+    vy += (plant.vy_gain * (plant.fill_neutral - fill) - vy) * (1 - math.exp(-dt / plant.tau_vy))
+    return replace(state, keel=state.keel + vy * dt, fill=fill, vy=vy, rate_est=rate_est, last_fill=last_fill, cmd=cmd,
+                   tick=state.tick + 1)
 
 
 def speed_step(plant: Plant, gov: Governor, v_h: float, ahead: bool, braking: bool, dt: float = TICK) -> float:
@@ -388,7 +427,7 @@ def simulate(field_: Heightfield, route: Route, mode: str, consts: Constants, st
 
         state = plant_step(plant, state, target)
         v_h = speed_step(plant, gov, state.v_h, True, gov_state.braking)
-        state = Motion(state.keel, state.fill, state.vy, v_h)
+        state = replace(state, v_h=v_h)
         while waypoint < len(route.points) - 1 and math.dist((x, z), route.points[waypoint]) < SWITCH_RADIUS:
             waypoint += 1
         want = math.atan2(route.points[waypoint][1] - z, route.points[waypoint][0] - x)

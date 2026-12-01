@@ -116,7 +116,8 @@ def test_flat_mode_reports_the_grounding_with_the_floor_it_hit():
     report = fly(build_field(ridge), "flat")
     assert report.sim.outcome == CONTACT
     assert report.line.startswith("ROUTE BLOCKED floor y=")
-    assert "keel -10.0" in report.line and "clearance -" in report.line
+    # TargetDepth is whole metres, so the keel the start asked for (-10.0) settles at the next hover below it.
+    assert "keel -9.6" in report.line and "clearance -" in report.line
 
 
 def real_ridge():
