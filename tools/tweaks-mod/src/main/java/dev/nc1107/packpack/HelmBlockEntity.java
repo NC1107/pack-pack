@@ -59,6 +59,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     static final String HOLD = "HOLD";
     private static final int BATTERY_CHECK_TICKS = 20;
     private static final int READOUT_TICKS = 10;
+    private static final int SETTLE_TICKS = 3;
     private static final int AWARD_TICKS = 100;
     private static final double AWARD_REACH = 24.0;
     private static final int SIGNAL = 15;
@@ -131,6 +132,9 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     private double liveInertia = Double.NaN;
 
     private long ticks;
+    /** Ticks spent as an active helm, which restart the cadence of checks and writes on the first. */
+    private int activeTicks;
+    private boolean wasAboard;
     private boolean batteryRepaired;
     private String mode = FOLLOW;
     private double clearance = DEPTH.clearanceDefault();
@@ -291,10 +295,12 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         ensureLinked(server);
         ticks++;
         ServerSubLevel ship = ShipParts.shipOf(this);
-        if (ticks % BATTERY_CHECK_TICKS == 1) {
+        boolean aboard = ship != null;
+        if (ticks % BATTERY_CHECK_TICKS == 1 || aboard != wasAboard) {
             BlockState battery = RelicSystems.RelicComputer.batteryNear(server, worldPosition);
             batteryRepaired = battery != null && battery.getValue(RelicSystems.RelicBattery.REPAIRED);
         }
+        wasAboard = aboard;
         boolean active = ship != null && getBlockState().getValue(RelicHelm.LAUNCHED) && batteryRepaired;
         servoActive = active;
         governorOn = governorOverride != null ? governorOverride : held("GOVERNOR");
@@ -303,9 +309,17 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             governor = HelmLaws.State.CLEAR;
             return;
         }
+        // The helm acts on its first tick aboard (Sable adds the new ship after the launch command returns) and counts its
+        // cadence from there. The telegraph's links join their networks a tick after the ship does, so the first ticks all
+        // check and write: the lever that gates the governor is not heard before then.
+        boolean settling = activeTicks < SETTLE_TICKS;
+        if (activeTicks == 0) {
+            ticks = 0;
+        }
+        activeTicks++;
         travel(ship);
-        boolean check = ticks % GOVERNOR.checkEveryTicks() == 0;
-        boolean write = ticks % DEPTH.writeEveryTicks() == 0;
+        boolean check = settling || ticks % GOVERNOR.checkEveryTicks() == 0;
+        boolean write = settling || ticks % DEPTH.writeEveryTicks() == 0;
         boolean nudge = ticks % DEPTH.nudgeEveryTicks() == 0;
         if (nudge) {
             nudge();
