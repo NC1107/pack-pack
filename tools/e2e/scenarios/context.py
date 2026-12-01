@@ -50,6 +50,8 @@ def rebase_contacts(window: list[dict]) -> list[dict]:
             in_boot = max(0, contacts.get("count", 0) - base)
             contacts["count"] = carried + in_boot
             contacts["last"] = [c for c in contacts.get("last", []) if c["tick"] > first_tick]
+            if contacts.get("first") and contacts["first"]["tick"] <= first_tick:
+                del contacts["first"]
             copied["contacts"] = contacts
         rebased.append(copied)
     return rebased

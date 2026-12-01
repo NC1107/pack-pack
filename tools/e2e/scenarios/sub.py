@@ -54,6 +54,8 @@ def launch_phase(ctx: Context, flight: Flight) -> None:
     ok = wait_for_clearance(flight)
     ctx.check(f"the launch phase clears the floor by 3 blocks within {LAUNCH_PHASE_S:g} s", ok,
               f"clearance {flight.last.get('clearance_below')} at tick {flight.last['tick']}")
+    if ok:
+        flight.open_contact_window()
 
 
 def hull_gate(ctx: Context, samples: list[dict], within_ticks: int = 200, label: str = "") -> None:
@@ -306,11 +308,15 @@ def ramp_and_ship(ctx: Context, tag: str = "") -> tuple[World, Flight, ramp.Ramp
 
 
 def first_contact(window: list[dict]) -> list[float] | None:
-    """Where the hull first touched something in a window: the oldest entry of the contact log the first time the
-    window's count rose (the log lists a ship's contacts oldest first)."""
+    """Where the hull first touched something in a window: the mod's own record of its earliest contact since the
+    window opened (`contacts.first`), which a one second sample period cannot lose. Without it, the oldest entry of the
+    contact log the first time the window's count rose (the log lists a ship's contacts oldest first, and keeps few)."""
     for sample in rebase_contacts(window):
-        if sample["contacts"]["count"] > 0 and sample["contacts"]["last"]:
-            return sample["contacts"]["last"][0]["pos"]
+        contacts = sample["contacts"]
+        if contacts["count"] > 0 and contacts.get("first"):
+            return contacts["first"]["pos"]
+        if contacts["count"] > 0 and contacts["last"]:
+            return contacts["last"][0]["pos"]
     return None
 
 

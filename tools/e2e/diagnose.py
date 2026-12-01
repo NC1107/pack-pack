@@ -10,8 +10,9 @@ sample's `oracle` block, added by oracle.annotate). The steps run in order and t
  1 RUN_INVALID, 2 UNLOADED, 3 CLOCK, 4 SENSING_MISMATCH, 5 TERRAIN_CONTACT, 6 TERRAIN_GOVERNED,
  7 PROPULSION, 8 DEPTH, 9 SEAL_CREW, 10 MASS, 11 UNKNOWN.
 
-One exception to the order: a contact in the mod's contact log is the hull touching something, which no
-sensing disagreement can explain away, so it is TERRAIN_CONTACT even when the two clearances disagree.
+One exception to the order: a contact in the mod's contact log, or a hull cell the oracle's 3D check finds against
+a hard block, is the hull touching something, which no sensing disagreement can explain away, so it is
+TERRAIN_CONTACT even when the two clearances disagree.
 
 A cause after step 6 only stands when terrain_status is "clear": both sources present, agreeing, and
 showing no contact. Otherwise it becomes TERRAIN_UNRESOLVED and says what it was rewritten from.
@@ -115,6 +116,18 @@ def contact_count(samples: list[dict]) -> int:
     return max((dig(s, "contacts", "count", default=0) for s in samples), default=0)
 
 
+def touching(samples: list[dict]) -> list[dict]:
+    """Samples in which the oracle's 3D check found a hull cell touching a hard world block."""
+    return [s for s in samples if dig(s, "oracle", "touch", "cells", default=0) > 0]
+
+
+def touch_line(sample: dict, count: int) -> str:
+    """What the oracle's 3D check saw: which hull cell touched which world cell, from the first sample that had it."""
+    first = sample["oracle"]["touch"].get("first") or {}
+    pair = f", hull cell {first['cell']} against world cell {first['world']}" if first else ""
+    return f"oracle 3D check: {sample['oracle']['touch']['cells']} hull cell(s) touch the world at tick {sample['tick']}{pair} ({count} sample(s))"
+
+
 def commanded(sample: dict) -> bool:
     return bool(dig(sample, "command", "ahead") or dig(sample, "command", "astern"))
 
@@ -157,6 +170,9 @@ def terrain_status(samples: list[dict], settings: Settings) -> tuple[str, list[s
         evidence.append(f"mod clearance fell to {min(mod):.2f}")
     if oracle and min(oracle) < settings.contact_clearance:
         evidence.append(f"oracle clearance fell to {min(oracle):.2f}")
+    touched = touching(samples)
+    if touched:
+        evidence.append(touch_line(touched[0], len(touched)))
     swept = [s for s in samples if (gap := dig(s, "oracle", "swept_clearance")) is not None
              and gap < settings.contact_clearance]
     if swept:
@@ -227,13 +243,18 @@ def check_mismatch(samples: list[dict], settings: Settings) -> list[str]:
 
 
 def check_contact(samples: list[dict], settings: Settings) -> list[str]:
-    """Direct evidence: the mod's contact log saw the hull hit something."""
+    """Direct evidence from either source: the mod's contact log saw the hull hit something, or the oracle's 3D check
+    found a hull cell against a hard block."""
+    found = []
     contacts = contact_count(samples)
-    if contacts == 0:
-        return []
-    last = next((s["contacts"]["last"] for s in reversed(samples) if dig(s, "contacts", "last")), [])
-    where = f", the last at tick {last[-1]['tick']} at {last[-1].get('pos')}" if last else ""
-    return [f"mod contact log: {contacts} contact(s){where}"]
+    if contacts:
+        last = next((s["contacts"]["last"] for s in reversed(samples) if dig(s, "contacts", "last")), [])
+        block = f" ({last[-1]['block']})" if last and last[-1].get("block") else ""
+        where = f", the last at tick {last[-1]['tick']} at {last[-1].get('pos')}{block}" if last else ""
+        found.append(f"mod contact log: {contacts} contact(s){where}")
+    if touched := touching(samples):
+        found.append(touch_line(touched[0], len(touched)))
+    return found
 
 
 def check_governed(samples: list[dict], stall: tuple[int, int] | None, settings: Settings) -> list[str]:

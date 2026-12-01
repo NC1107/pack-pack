@@ -26,6 +26,20 @@
     "vec2": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
     "vec3": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
     "cell": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
+    "contact": {
+      "type": "object",
+      "description": "One hit Sable reported against a block of the ship. cell and block name the ship's block that was hit, world and world_block the terrain block on the other side (absent when Sable named none).",
+      "required": ["tick", "impact_velocity", "pos", "terrain"],
+      "properties": {
+        "tick": {"type": "integer"}, "impact_velocity": {"type": "number"},
+        "pos": {"$ref": "#/$defs/vec3", "description": "World position of the impact."},
+        "terrain": {"type": "boolean"},
+        "cell": {"$ref": "#/$defs/cell", "description": "Plot position of the ship's block that was hit."},
+        "block": {"type": "string", "description": "Its block id."},
+        "world": {"$ref": "#/$defs/cell"},
+        "world_block": {"type": "string"}
+      }
+    },
     "helm_nbt": {
       "type": "object",
       "description": "The relic helm's block entity fields the telemetry copies (NbtSubset.HELM, NbtSubset.HELM_GOVERNOR). The HelmBlockEntity writes exactly these names, plus a Launching flag it keeps for itself that the telemetry does not copy.",
@@ -121,17 +135,8 @@
         "count": {"type": "integer", "minimum": 0, "description": "Contacts of this ship above 0.25 m/s since the server started."},
         "callbacks": {"type": "integer", "minimum": 0},
         "terrain_callbacks": {"type": "integer", "minimum": 0},
-        "last": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["tick", "impact_velocity", "pos", "terrain"],
-            "properties": {
-              "tick": {"type": "integer"}, "impact_velocity": {"type": "number"},
-              "pos": {"$ref": "#/$defs/vec3"}, "terrain": {"type": "boolean"}
-            }
-          }
-        }
+        "last": {"type": "array", "items": {"$ref": "#/$defs/contact"}, "description": "The 8 newest contacts, oldest first."},
+        "first": {"$ref": "#/$defs/contact", "description": "The earliest contact since the server started or since `/packpack contacts reset` opened a window; absent while there is none. Any block of the hull counts, not only the relic plating."}
       }
     },
     "blocks": {

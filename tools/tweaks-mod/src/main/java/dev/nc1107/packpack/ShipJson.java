@@ -36,7 +36,11 @@ public final class ShipJson {
                           List<Double> bumpers, boolean unloadedAhead) {
     }
 
-    public record Contacts(long count, long callbacks, long terrainCallbacks, List<ContactLog.Contact> last) {
+    public record Contacts(long count, long callbacks, long terrainCallbacks, List<ContactLog.Contact> last,
+                           ContactLog.Contact first) {
+        public Contacts(long count, long callbacks, long terrainCallbacks, List<ContactLog.Contact> last) {
+            this(count, callbacks, terrainCallbacks, last, null);
+        }
     }
 
     public record Sample(long tick, String uuid, String name, boolean forceloaded,
@@ -110,22 +114,37 @@ public final class ShipJson {
         return o;
     }
 
-    private static JsonObject contacts(Contacts c) {
+    static JsonObject contacts(Contacts c) {
         JsonObject o = new JsonObject();
         o.addProperty("count", c.count());
         o.addProperty("callbacks", c.callbacks());
         o.addProperty("terrain_callbacks", c.terrainCallbacks());
         JsonArray last = new JsonArray();
         for (ContactLog.Contact contact : c.last()) {
-            JsonObject e = new JsonObject();
-            e.addProperty("tick", contact.tick());
-            e.addProperty("impact_velocity", round(contact.impactVelocity(), 3));
-            e.add("pos", array(new double[]{contact.x(), contact.y(), contact.z()}));
-            e.addProperty("terrain", contact.terrain());
-            last.add(e);
+            last.add(contact(contact));
         }
         o.add("last", last);
+        if (c.first() != null) {
+            o.add("first", contact(c.first()));
+        }
         return o;
+    }
+
+    private static JsonObject contact(ContactLog.Contact contact) {
+        JsonObject e = new JsonObject();
+        e.addProperty("tick", contact.tick());
+        e.addProperty("impact_velocity", round(contact.impactVelocity(), 3));
+        e.add("pos", array(new double[]{contact.x(), contact.y(), contact.z()}));
+        e.addProperty("terrain", contact.terrain());
+        if (contact.cell() != null) {
+            e.add("cell", array(new int[]{contact.cell().getX(), contact.cell().getY(), contact.cell().getZ()}));
+            e.addProperty("block", contact.block());
+        }
+        if (contact.world() != null) {
+            e.add("world", array(new int[]{contact.world().getX(), contact.world().getY(), contact.world().getZ()}));
+            e.addProperty("world_block", contact.worldBlock());
+        }
+        return e;
     }
 
     static JsonArray array(double[] values) {

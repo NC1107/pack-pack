@@ -211,6 +211,10 @@ class Flight:
         for name, on in states.items():
             self.set_lever(name.upper(), on)
 
+    def open_contact_window(self) -> None:
+        """Start the mod's first-contact record over, so `contacts.first` is the earliest contact from here on."""
+        self.world.server.rcon("packpack contacts reset", resend=True)
+
     def release_all(self) -> None:
         for name in LEVER_KEYS:
             self.set_lever(name, False)

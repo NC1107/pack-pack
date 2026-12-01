@@ -138,7 +138,8 @@ public final class ShipSense {
         ShipJson.Terrain terrain = terrain(level, probe, pose, hull, bottom, velocity, forward, hspeed, aabb[1][1], tick);
 
         ShipJson.Contacts contacts = new ShipJson.Contacts(ContactLog.count(ship.getUniqueId()), ContactLog.callbacks(),
-                ContactLog.terrainCallbacks(), ContactLog.last(ship.getUniqueId(), LAST_CONTACTS));
+                ContactLog.terrainCallbacks(), ContactLog.last(ship.getUniqueId(), LAST_CONTACTS),
+                ContactLog.first(ship.getUniqueId()));
         JsonObject named = named(level, hull);
         return new ShipJson.Sample(tick, ship.getUniqueId().toString(), ship.getName(), forceloaded(level, ship.getUniqueId()),
                 xyz(pose.position()), new double[]{q.x(), q.y(), q.z(), q.w()}, attitude,
