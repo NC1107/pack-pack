@@ -18,12 +18,15 @@ public final class HelmReadout {
     }
 
     /** The lang key suffix for what the governor is doing, under hud.packpack_tweaks. */
-    public static String governorKey(boolean on, boolean braking, String reason) {
+    public static String governorKey(boolean on, double limit, String reason) {
         if (!on) {
             return "governor_off";
         }
-        if (!braking) {
+        if (limit >= 1.0) {
             return "governor_clear";
+        }
+        if (limit > 0.0) {
+            return "limited." + reason;
         }
         return "ballast_blow".equals(reason) ? "ballast_blow" : "governed." + reason;
     }

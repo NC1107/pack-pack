@@ -87,7 +87,30 @@
   ],
   "bumper_min": 12.0,
   "unloaded_ahead": false,
-  "helm": null,
+  "helm": {
+    "pos": [21, 4, 5],
+    "state": {
+      "facing": "south",
+      "launched": "true"
+    },
+    "nbt": {
+      "Mode": "FOLLOW",
+      "Target": 190.0,
+      "Clearance": 5.0,
+      "Writes": 3,
+      "DistanceUnderWay": 40.5,
+      "Governor": {
+        "State": "LIMIT",
+        "Reason": "rising_ground",
+        "Limit": 0.25,
+        "Obstacle": [
+          374,
+          44,
+          85
+        ]
+      }
+    }
+  },
   "deep_seas": {
     "cabin_sealed": true,
     "cabin_internal": 851,

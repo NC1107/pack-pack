@@ -226,9 +226,20 @@ public final class RelicSystems {
         /** The best battery in reach: a repaired one over a powered one over a flat one. */
         @Nullable
         static BlockState batteryNear(Level level, BlockPos pos) {
+            return bestOf(level, BlockPos.betweenClosed(pos.offset(-BATTERY_REACH, -BATTERY_REACH, -BATTERY_REACH),
+                    pos.offset(BATTERY_REACH, BATTERY_REACH, BATTERY_REACH)));
+        }
+
+        /** The same, from the registry's short list instead of a scan of the blocks around, for what asks every second. */
+        @Nullable
+        static BlockState batteryRegistered(Level level, BlockPos pos) {
+            return bestOf(level, BatteryTracking.of(level).within(pos, BATTERY_REACH));
+        }
+
+        @Nullable
+        private static BlockState bestOf(Level level, Iterable<BlockPos> candidates) {
             BlockState best = null;
-            for (BlockPos p : BlockPos.betweenClosed(pos.offset(-BATTERY_REACH, -BATTERY_REACH, -BATTERY_REACH),
-                    pos.offset(BATTERY_REACH, BATTERY_REACH, BATTERY_REACH))) {
+            for (BlockPos p : candidates) {
                 BlockState s = level.getBlockState(p);
                 if (s.is(BATTERY.get()) && (best == null || rank(s) > rank(best))) {
                     best = s;

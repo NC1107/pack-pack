@@ -40,6 +40,12 @@ class HelmContractTest {
         assertEquals(new TreeSet<>(NbtSubset.HELM), keys(helm));
         JsonObject governor = helm.getAsJsonObject("Governor").getAsJsonObject("properties");
         assertEquals(new TreeSet<>(NbtSubset.HELM_GOVERNOR), keys(governor));
+        List<String> states = new ArrayList<>();
+        governor.getAsJsonObject("State").getAsJsonArray("enum").forEach(e -> states.add(e.getAsString()));
+        assertEquals(List.of("CLEAR", "LIMIT", "BRAKE", "OFF"), states);
+        List<Double> steps = new ArrayList<>();
+        governor.getAsJsonObject("Limit").getAsJsonArray("enum").forEach(e -> steps.add(e.getAsDouble()));
+        assertEquals(HelmLaws.STEPS, steps.stream().sorted().toList(), "the drive steps are the ones the schema pins");
         assertEquals(NbtSubset.HELM, NbtSubset.NAMED.get("packpack_tweaks:relic_helm"));
     }
 
@@ -57,13 +63,16 @@ class HelmContractTest {
     @Test
     void theGovernorCasesAreWhereTheHelmLawWillReadThem() throws IOException {
         JsonObject cases = fixture("governor_cases.json");
-        assertEquals(1, cases.get("version").getAsInt());
+        assertEquals(2, cases.get("version").getAsInt());
         JsonArray list = cases.getAsJsonArray("cases");
         assertFalse(list.isEmpty());
         for (JsonElement element : list) {
             JsonObject c = element.getAsJsonObject();
             for (String key : new String[]{"name", "state", "input", "expect"}) {
                 assertTrue(c.has(key), c + " lacks " + key);
+            }
+            for (String key : new String[]{"limit", "reason", "up_ticks"}) {
+                assertTrue(c.getAsJsonObject("state").has(key) && c.getAsJsonObject("expect").has(key), c.get("name") + " lacks " + key);
             }
         }
     }

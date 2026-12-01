@@ -1,14 +1,19 @@
 package dev.nc1107.packpack;
 
 import com.simibubi.create.content.kinetics.base.AbstractEncasedShaftBlock;
-import com.simibubi.create.content.kinetics.simpleRelays.SimpleKineticBlockEntity;
+import com.simibubi.create.content.kinetics.transmission.SplitShaftBlockEntity;
 import com.simibubi.create.foundation.block.IBE;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -21,6 +26,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * rotation straight through like an encased shaft, so the hull stays closed around the shaft and
  * Deep Seas rates it as hull (config/submarine_hull.json). Unlike the plating it drops itself, so
  * a player who rebuilds the drive line can take it back out.
+ * <p>
+ * It is also a split shaft, like Create's gearshift: the helm's terrain governor sets a speed ratio on the
+ * face away from the incoming rotation, so the screw turns at a fraction of the thruster's speed while the
+ * thruster and the ballast pump branch ahead of the seal keep theirs. The ratio never changes the direction.
  */
 public final class RelicShaftSeal {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
@@ -38,9 +47,8 @@ public final class RelicShaftSeal {
     public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties());
 
     @SuppressWarnings("DataFlowIssue")
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SimpleKineticBlockEntity>> BLOCK_ENTITY =
-            BLOCK_ENTITIES.register("relic_shaft_seal", () -> BlockEntityType.Builder.of(
-                    (pos, state) -> new SimpleKineticBlockEntity(RelicShaftSeal.BLOCK_ENTITY.get(), pos, state), BLOCK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SealBlockEntity>> BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("relic_shaft_seal", () -> BlockEntityType.Builder.of(SealBlockEntity::new, BLOCK.get()).build(null));
 
     private RelicShaftSeal() {
     }
@@ -51,19 +59,71 @@ public final class RelicShaftSeal {
         BLOCK_ENTITIES.register(modBus);
     }
 
-    public static final class SealBlock extends AbstractEncasedShaftBlock implements IBE<SimpleKineticBlockEntity> {
+    public static final class SealBlock extends AbstractEncasedShaftBlock implements IBE<SealBlockEntity> {
         SealBlock(Properties properties) {
             super(properties);
         }
 
         @Override
-        public Class<SimpleKineticBlockEntity> getBlockEntityClass() {
-            return SimpleKineticBlockEntity.class;
+        public Class<SealBlockEntity> getBlockEntityClass() {
+            return SealBlockEntity.class;
         }
 
         @Override
-        public BlockEntityType<? extends SimpleKineticBlockEntity> getBlockEntityType() {
+        public BlockEntityType<? extends SealBlockEntity> getBlockEntityType() {
             return BLOCK_ENTITY.get();
+        }
+    }
+
+    public static final class SealBlockEntity extends SplitShaftBlockEntity {
+        private static final String RATIO = "Ratio";
+
+        private float ratio = 1.0f;
+
+        public SealBlockEntity(BlockPos pos, BlockState state) {
+            super(BLOCK_ENTITY.get(), pos, state);
+        }
+
+        /** The ratio of the face away from the rotation's source; the face it comes in on is never changed. */
+        @Override
+        public float getRotationSpeedModifier(Direction face) {
+            return hasSource() && face != getSourceFacing() ? ratio : 1.0f;
+        }
+
+        public float ratio() {
+            return ratio;
+        }
+
+        /**
+         * Sets the ratio and lets the network settle at the new speeds. Create works the speeds out when a block joins
+         * the network, so the seal leaves it and joins again around the change, as a clutch does.
+         */
+        public void setRatio(float wanted) {
+            if (wanted == ratio) {
+                return;
+            }
+            boolean live = level != null && !level.isClientSide;
+            if (live) {
+                detachKinetics();
+            }
+            ratio = wanted;
+            if (live) {
+                attachKinetics();
+                sendData();
+            }
+            setChanged();
+        }
+
+        @Override
+        protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+            super.write(tag, registries, clientPacket);
+            tag.putFloat(RATIO, ratio);
+        }
+
+        @Override
+        protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+            super.read(tag, registries, clientPacket);
+            ratio = tag.contains(RATIO) ? tag.getFloat(RATIO) : 1.0f;
         }
     }
 }

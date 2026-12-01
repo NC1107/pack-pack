@@ -84,18 +84,29 @@ After it, `HelmBlockEntity` runs on the ship, but only while the relic battery i
   HOLD (the lever off) captures the computer's target, including one typed on its screen, and RISE and DIVE move it a metre every half second.
   When the computer's own autopilot is on, the helm stops writing and takes over what the computer holds.
   In the launch phase it writes `floor(surface - ref - (floor top + 5))` so the ballast lifts her clear.
-- **The terrain governor** looks every 10 ticks and cuts the drive through BRAKE for one of four reasons, in this order: `ballast_blow` (the launch phase, until the clearance below reaches 3), `unloaded` (a chunk ahead is not loaded), `wall` (a bumper ray hits inside the stopping distance) and `rising_ground` (a climb the sub cannot make before it gets there).
-  A brake lasts until 20 ticks of clear checks.
-  With the GOVERNOR lever off it never brakes and its state is OFF.
+- **The terrain governor** looks every 10 ticks and limits the speed of the sub to what it can climb or stop from.
+  The limit is the smallest of the cruise speed and two terms:
+  a rise ahead allows `d / (lag_s + need / vy_climb)` for each sample at distance `d` that needs a climb of `need = surface + c_min - keel`, which is the speed at which the depth servo has lifted the keel just as the hull gets there;
+  a bumper ray that hits at distance `h` allows `(h - bumper_margin) / stop_tau_s`, and nothing when `h` is inside the margin.
+  The launch phase (`ballast_blow`, until the clearance below reaches 3) and a chunk ahead that is not loaded (`unloaded`) allow nothing.
+  The reasons keep a precedence: `ballast_blow`, `unloaded`, `wall`, `rising_ground`.
+  The look-ahead and the bumper rays are sized for the cruise speed, whatever speed the sub holds at the moment, so slowing down does not shorten what it sees.
+  The drive has four steps, 1, 1/2, 1/4 and 1/8 of cruise, and the governor picks the largest one that is inside the limit, and BRAKE under the smallest.
+  It steps down at once and steps up one step at a time, each after `release_ticks` of checks that allowed a higher one.
+  The steps are the speed ratio of the inner `relic_shaft_seal`, a Create split shaft like the gearshift, on the face away from the thruster, which is the west face (-x in plot space) toward the outer seal and the screw; its `Ratio` is saved with it.
+  The helm picks the seal with the larger plot x of the two on the shaft, and sets the ratio by leaving the network and joining it again around the change, as a clutch does.
+  The thruster and the ballast pump branch are ahead of the seal and keep their speed, so the depth authority does not drop when the sub slows, and the ratio never changes the direction of the screw, so it works astern too.
+  BRAKE is the gearshift's receivers, for the full stop.
+  With the GOVERNOR lever off it never limits and its state is OFF, and the helm gives the seal its full ratio back whenever it stops acting.
   `tests/e2e/fixtures/governor_cases.json` holds this law and `tools/e2e/helmsim.py` to the same answers, and `HelmLawsTest` runs every case.
 - **The readout**: after the launch, a right-click on the helm switches a per-player action bar readout on or off, refreshed every 10 ticks.
-  It shows the order, speed, heading, depth and target, the keel clearance, the mode, and the governor (the reason, or "Governor off").
+  It shows the order, speed, heading, depth and target, the keel clearance, the mode, and the governor (that it is slowing or holding and why, or "Governor off").
   Once the player holds the keycard it adds the bearing and distance of the first dome's airlock.
 - **Awards**: `packpack:chapter1/helmsman` after `chapter1.helmsman_blocks` (256) blocks under way, to the players aboard or within 24 blocks, and `packpack:chapter1/voyage` from `LostSub` to a player aboard a ship who reaches a dome.
   Both advancements are defined by the worldgen datapack.
 
 The helm's block entity writes these NBT keys, which the telemetry copies as `helm.nbt` (`NbtSubset.HELM`, pinned by `tests/e2e/fixtures/ship_v1.schema.json`):
-`Mode` (FOLLOW or HOLD), `Target`, `Clearance`, `HoldDepth`, `HeadingHold` (absent while PORT or STBD is held), `Writes` (since it was loaded), `DistanceUnderWay` and `Governor` with `State` (CLEAR, BRAKE or OFF), `Reason` and `Obstacle` (the world cell it brakes for).
+`Mode` (FOLLOW or HOLD), `Target`, `Clearance`, `HoldDepth`, `HeadingHold` (absent while PORT or STBD is held), `Writes` (since it was loaded), `DistanceUnderWay` and `Governor` with `State` (CLEAR, LIMIT, BRAKE or OFF), `Reason`, `Limit` (the drive step in force, 1 to 0) and `Obstacle` (the world cell it limits or brakes for).
 It also keeps `Launching` for itself.
 
 `/packpack helm ...`, all op level 2:

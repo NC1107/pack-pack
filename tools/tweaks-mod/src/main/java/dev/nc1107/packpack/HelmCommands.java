@@ -160,6 +160,7 @@ public final class HelmCommands {
         JsonObject out = new JsonObject();
         out.addProperty("mode", entity.mode());
         out.addProperty("governor_on", entity.governorOn());
+        out.addProperty("governor_limit", entity.governorState().limit());
         out.addProperty("launching", entity.launching());
         out.addProperty("battery_repaired", entity.batteryRepaired());
         out.addProperty("servo_active", entity.servoActive());
