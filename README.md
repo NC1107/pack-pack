@@ -33,18 +33,27 @@ GregTech Modern is in too as the tech backbone, the 8.0 beta for 1.21.1, but not
 To try one out, `/function packpack:test_sub` (cheats on) builds a small working sub at the surface above you: levers at the stern start and reverse the propeller, and the relic computer screen sets how deep it goes (good to about 68 m).
 Under the floor it's sand down to bedrock, so there's no mining your way around anything, and gregtech's ore veins are off.
 There are no trees either, wood starts as kelp: smelt it in the sub's furnace, pack the dried kelp into a block, and a block crafts into four oak planks.
+The furnace starts with a dried kelp block for fuel, and the barrel by the bunks holds two more, sixteen dried kelp and four cooked cod.
 A placed dried kelp block also stands in for a stripped log when you make create's casings.
 Three small wrecks lie within about 150 blocks of the sub, each with a sea lantern still burning: a supply skiff east, a survey sub north and a council courier west.
-Their barrels hold the parts you can't make yet (the first propeller, iron, copper, redstone), and the courier's stern still holds a relic thruster.
+Their barrels hold the parts you can't make yet: two propellers, iron, copper and redstone, and a mechanical press (its own recipe needs an iron block nobody can make down here).
+The courier's stern still holds a relic thruster.
 Stone starts as sea sediment, two sand and two gravel, which smelts into stone, and stone with gravel and a clay ball makes andesite for create.
-Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc.
+Sand is everywhere, with patches of gravel scattered over the sand floors.
+Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc: raw iron to smelt into ingots, iron nuggets for andesite alloy, and about one wash in eight gives a zinc nugget.
+The relic thruster can turn that fan on a lever until it goes into the sub.
 The sub's relic battery is flat and only gives power around noon, when a little light reaches the floor, until you repair it with a power cell made from copper, zinc and andesite alloy.
 Once the battery is repaired, the relic computer on the bridge decrypts the council records and prints a keycard for the dome to the east; the noon charge alone does not hold long enough.
 Dome glass only gives to a netherite-grade pickaxe, so the way in is the council airlock, set into every dome on the side facing spawn under a sea lantern.
 The keycard cycles you through it without letting the sea in, and leaving needs no card.
 Every airlock tube has a barrel of relic hull plating, glass and a relic door, the only way to get more of what the sub is made of, and the chests in the cities hold salvage (metal, create parts, food) instead of vanilla loot.
-The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal (the repaired battery or a lever), and nine submarine propellers in a 3 by 3 behind the hull cruise at about three blocks a second.
-With the battery repaired and the thruster aboard, the relic helm on the bridge frees her from the bottom, and her relic life support keeps the cabin dry once she's under way.
+The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal, and nine submarine propellers in a 3 by 3 on the transom cruise at about three blocks a second.
+The screw costs about 37 iron ingots, 9 of them in the survey sub's barrel, so roughly 140 washes of raw iron; the mechanical press from the wreck turns the ingots into the sheets for the propellers, and GregTech's iron hammer plates are the by-hand alternative at about twice the iron.
+The sub has relic shaft seals where the drive meets the hull, so nothing has to be cut through it.
+With the battery repaired, the thruster in its cradle and the screw mounted, the relic helm on the bridge frees her from the bottom, and her relic life support keeps the cabin dry once she's under way.
+You drive from the typewriter (W and S ahead and astern, A and D port and starboard, Space up, Left Shift down) or the telegraph levers beside it, and the GOVERNOR lever, on by default, brakes for rising ground and walls before the hull finds them.
+You can switch it off at your own risk.
+The first dome's airlock is at x 575, z 127, bearing 102 degrees and about 590 blocks from the sub, and the Council Bearing compass the relic computer prints points at it.
 Walking to the dome works too, the sub is just faster and dry, and the escape pod stays behind as your respawn until you reach a dome.
 The quest book (chapter 1, lost below) walks through all of it.
 If you die down there your stuff goes into a gravestone you can find again.
