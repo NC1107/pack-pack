@@ -54,9 +54,10 @@
         "Governor": {
           "type": "object",
           "properties": {
-            "State": {"enum": ["CLEAR", "BRAKE", "OFF"], "description": "OFF while the GOVERNOR lever is off."},
-            "Reason": {"enum": ["", "ballast_blow", "unloaded", "wall", "rising_ground"], "description": "Why it brakes; empty when it does not. The order is the precedence tools/e2e/helmsim.py REASONS and governor_cases.json pin."},
-            "Obstacle": {"$ref": "#/$defs/cell", "description": "World cell of what it brakes for; absent when there is none."}
+            "State": {"enum": ["CLEAR", "LIMIT", "BRAKE", "OFF"], "description": "CLEAR at full drive, LIMIT while the screw runs at a step under full (the seal's ratio), BRAKE for the full stop (the BRAKE link), OFF while the GOVERNOR lever is off."},
+            "Reason": {"enum": ["", "ballast_blow", "unloaded", "wall", "rising_ground"], "description": "What limits or brakes the drive, and what it was last while the drive steps back up; empty at full drive. The order is the precedence tools/e2e/helmsim.py REASONS and governor_cases.json pin."},
+            "Limit": {"enum": [0, 0.125, 0.25, 0.5, 1], "description": "The drive step in force: the fraction of the cruise speed the screw is turned for. 0 is BRAKE, 1 is CLEAR or OFF."},
+            "Obstacle": {"$ref": "#/$defs/cell", "description": "World cell of what it limits or brakes for; absent when there is none."}
           }
         }
       }
@@ -178,8 +179,8 @@
     },
     "clock": {
       "type": "object",
-      "description": "harness: /tick query and Sable's pause state.",
-      "properties": {"frozen": {"type": "boolean"}, "sable_paused": {"type": "boolean"}, "tps": {"type": "number"}}
+      "description": "harness: whether the game is frozen, which is all the harness measures of its clock.",
+      "properties": {"frozen": {"type": "boolean"}}
     },
     "kinetics": {
       "type": "object",

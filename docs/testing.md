@@ -57,7 +57,7 @@ python3 tools/e2e_run.py route-check --route straight --mode follow --pregen --j
 It prints one of
 
 ```
-ROUTE OK min_clearance 3.0 at (2,0) governed 2 s eta 241 s
+ROUTE OK min_clearance 3.0 at (2,0) braked 0 s limited 12 s eta 241 s
 ROUTE BLOCKED floor y=-10 at (95,-6) keel -10.0 clearance -1.0
 ROUTE UNMAPPED at (30,0): the floor is known for x 20..189, z -30..29
 ```
@@ -70,6 +70,14 @@ A route the heightfield does not cover under the whole hull fails its `floor map
 The helm's laws are replayed from `tools/tweaks-mod/src/main/resources/packpack/helm_constants.json`, the same file the Java helm reads.
 `tools/e2e/helmsim.py` writes them as small pure functions at a fixed 20 Hz step so that the Java helm can do the same arithmetic.
 The simulator is a pre-flight check, not the helm: values marked draft in the constants file are calibrated by in-game spikes.
+
+The terrain governor is a speed limit, not a brake that is let go and put on again.
+Each check it takes the smallest of the cruise speed, `d / (lag_s + need / vy_climb)` for every look-ahead sample that needs a climb, and `(hit - bumper_margin) / stop_tau_s` for every bumper ray that hits, and picks the largest drive step (1, 1/2, 1/4, 1/8 of cruise) whose speed is inside it, or BRAKE under the smallest.
+It steps down at once and up one step at a time after `release_ticks` of checks that allowed a higher one.
+The look-ahead and the rays are sized for cruise, so the law does not depend on the speed the sub holds.
+The simulator's speed follows the step with `accel_tau_s`, and `route-check` reports the seconds braked and the seconds limited apart.
+`tests/e2e/fixtures/governor_cases.json` pins the law, case by case, for both implementations, including every step and the hysteresis.
+The Java helm sets the step as the speed ratio of the inner relic shaft seal, a Create split shaft, so the thruster and the ballast pump keep their speed when the sub slows.
 
 ### What counts as floor
 
@@ -148,13 +156,15 @@ A run that passed but could not make some of its checks on this build prints `PA
 
 1. `RUN_INVALID`: no telemetry, a missing field or another run's samples (a restart gives the server a new boot id, and the earlier boots of the same run still count as its own).
 2. `UNLOADED`: the ship or the chunks ahead are not loaded.
-3. `CLOCK`: frozen outside the harness's clock, or under 5 TPS when a sample carries `clock.tps`.
+3. `CLOCK`: the game is frozen outside the harness's clock.
    The harness does not measure Sable's pause state or the TPS of a frozen game, so it does not write them: a field nothing measures would never fire and would only look like a check.
 4. `SENSING_MISMATCH`: the mod and the oracle disagree about clearance by more than 0.1 block.
    Both count from the same whole block's top face and share the hull's underside, so honest readings differ by pose rounding alone: at most 0.0015 over every sample of `sub.controls`, `sub.reload`, `sub.kinetics`, `sub.wall_contacts` and `ch1.voyage_straight` once the two collision rules matched, against 1.0 when one side counts a block the other does not (the tube sponge that the old name list and `blocksMotion()` split on).
    A contact in the mod's contact log or a hull cell the oracle's 3D check finds against the world comes first, though: the hull touched something, which a disagreement cannot explain away, so that is `TERRAIN_CONTACT`.
 5. `TERRAIN_CONTACT`: contacts, a touching hull cell, clearance under 0.5, or the hull's path between two samples meeting the floor (the oracle's swept clearance).
-6. `TERRAIN_GOVERNED`: the governor braked during a stall, which is expected, reported with where and when.
+6. `TERRAIN_GOVERNED`: the governor limited the drive or braked during a stall, which is expected, reported with where and when.
+   A sample counts as governed from the one that read `Governor.State` LIMIT or BRAKE up to 40 ticks after it, because the screw takes about a second to spin up again after a release and a sample taken right then sees it stopped.
+   The stall is governed when it is still inside that window five seconds in, so a screw that stays at rest well after a release is still `PROPULSION`.
 7. `PROPULSION`, 8. `DEPTH`, 9. `SEAL_CREW`, 10. `MASS`: faults in the drive, the ballast, the hull or the ship itself.
 11. `UNKNOWN`: a stall with no cause.
     `e2e.dump.write_dump` writes the last 30 samples to `last_samples.jsonl` and `terrain_track.png`, the keel (blue) over the floor as the mod (red) and the oracle (green) read it, against the distance travelled.
@@ -190,14 +200,14 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | --- | --- | --- |
 | `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
-| `sub.kinetics` | the helm's launch phase ends (the governor leaves `ballast_blow`), the screw's centre joins the network within 2 s of that (and within 2 s of the lever after a reload), the nine propellers are aboard, the centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
+| `sub.kinetics` | the helm's launch phase ends (the governor leaves `ballast_blow`), the screw's centre joins the network within 2 s of that (and within 2 s of the lever after a reload), the governor steps the seal back up to full drive (`Governor.Limit` 1) within 15 s, the nine propellers are aboard, the centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
 | `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works and the screw stays on the network unless the governor braked (its state and reason are in the check's detail) | the helm NBT and hull checks |
 | `sub.battery_after_assembly` | a battery that goes aboard in the launch keeps ticking (Bug A) | no |
 | `sub.controls` | PORT and STBD pivot at 10 to 14 deg/s and stop on release, RISE and DIVE in HOLD, the cruise speed band, heading hold, the stop distance, backwards, an arc | yes |
-| `sub.governor_ramp` | a 20 high ramp: HOLD brakes before it with no contact, FOLLOW climbs it with clearance >= 2 | yes |
+| `sub.governor_ramp` | a 20 high ramp: HOLD slows through the drive steps and stops short of it with no contact and at most 2 BRAKE/CLEAR flips, FOLLOW climbs it with clearance >= 2 and at most one stop, and the same backing stern first at it after a turn to the west; the screw turns at the step's share of the thruster's rpm and the network's stress drops with it | yes |
 | `sub.wall_contacts` | the escape pod cleared, a 3 thick stone wall 20 blocks behind the stern, the governor off and the sub backed into it: the contact log names a ship block that is not relic plating (the screw's propeller) against `minecraft:stone` at the wall, the oracle's own 3D check sees the touch, and the diagnosis is `TERRAIN_CONTACT` | yes |
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
-| `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock | yes |
+| `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
@@ -279,6 +289,7 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
   Both were first taken for faults of the build, and the assertions were loosened, before anyone read `helm.nbt.Governor` in the samples.
   Over every sample of the first full suite, each one with the forward lever held and the screw off the network came with a governor `BRAKE` (`rising_ground` or `wall`) or within 2 s after one, and the governor never read `unloaded`.
   The forceload window is sized to keep it that way, not because `unloaded` was ever seen.
+- After the launch's ballast blow the governor steps the seal through 1/8, 1/4 and 1/2 over 3 to 6 s, so `sub.kinetics` also waits for `Governor.Limit` 1 before it compares the screw's centre with the thruster.
 - The pump controller turns at 192 rpm for the thruster's 48, the same way, so the ballast gearing is 4x.
 - Lootr replaces the wrecks' loot barrels with its own block the first time their chunk loads, so a check for `minecraft:barrel` fails at random.
 - A frozen game never finishes unloading a chunk that was forceloaded and released, and `save-all` leaves such a chunk out of the region files.
@@ -289,6 +300,19 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
   A sub backed into such a wall by its screw logged no contact at all while only the relic blocks had a callback: 0 contacts in 60 s against the 19,668 of the same run with every block heard, the first of them the screw's propeller against the stone, while the oracle's 3D check saw it in both.
 - Without the helm's heading hold the sub yaws away from its line (the screw is off the centre of mass), so a flight east drifts toward the skiff wreck at (64, 24) before it meets a ramp at x 60.
   The ramp scenarios need the helm.
+
+### The governor's drive steps, measured
+
+- A seal ratio of 1/8 turns the screw at 6 rpm for the thruster's 48, and 1/4 and 1/2 at 12 and 24.
+  The sub's speed follows: 0.5, 1.0 and 2.0 m/s against 3.85 at full drive.
+  The network's stress is 768 with the screw stopped and grows by 36 per rpm of the screw, so it drops with the step (984, 1200, 1632 and 2496).
+  The thruster and the pump keep 48 and 192 rpm at every step.
+- Backing, the gearshift reverses the screw and the ratio keeps its sign: the screw reads +6, +12, +24 and +48 where ahead it reads -6 to -48, with the thruster at -48 both ways.
+- HOLD at the 20 high ramp slows through 1/2, 1/4 and 1/8 and stops short of it, with one BRAKE flip and no contact, where the brake used to be let go and put on again.
+  FOLLOW climbs it at 1/2 for about 15 s with no stop and an oracle minimum clearance of 4.2.
+- The first backing run into a wall found that below 0.3 m/s the sensing read the ship's heading and so looked away from the wall it was backing onto: it flipped between BRAKE and a crawl 24 times and ground its stern on the ramp.
+  Below that speed the sensing now reads the way the drive pushes the ship, and the same run has one flip and no contact.
+- `ch1.voyage_south` and `ch1.voyage_straight` arrive with 8 and 9 governor state changes, no stop for the terrain and an oracle minimum clearance of 3.6, where the south voyage braked and released about 40 times on the dome approach.
 
 ## CI
 

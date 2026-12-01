@@ -28,7 +28,7 @@ HEALTHY = {
     "command": {"ahead": True, "astern": False, "expected_hspeed": 3.2},
     "kinetics": {"thruster_seated": True, "thruster_speed": 64, "screw_speed": 64, "gearshift": "FORWARD",
                  "stress": 100, "capacity": 512},
-    "clock": {"frozen": False, "tps": 20.0},
+    "clock": {"frozen": False},
     "hull": {"limit": 400, "hermetic": True, "cracks": 0, "water_in_plot": False},
     "crew": {"deaths": 0},
     "oracle": {"known": True, "clearance": 5.0, "floor_below": -10, "at": [100, -10, 0], "swept_clearance": 5.0,

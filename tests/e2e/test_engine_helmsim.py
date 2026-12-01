@@ -25,6 +25,11 @@ def flat(x):
     return FLOOR
 
 
+def foot_of_ridge(x):
+    """A 1:1 ramp from x 90 up to a 20 high plateau."""
+    return FLOOR + int(np.clip(x - 90, 0, 20))
+
+
 def ridge(x):
     """A 1:1 ramp 20 high from x 80 to 100, a plateau to x 120, and the same way down."""
     return FLOOR + int(np.clip(min(x - 80, 120 - x + 20), 0, 20)) if 80 <= x <= 140 else FLOOR
@@ -33,6 +38,15 @@ def ridge(x):
 def fly(field, mode, start=(40.0, 0.0), end=(210.0, 0.0), **kwargs):
     spec = Route((start, end))
     return route.check_route(field, spec, mode, CONSTANTS, **kwargs)
+
+
+def test_the_governor_fixture_covers_every_step_and_the_hysteresis():
+    cases = governor_cases()
+    assert {c["expect"]["limit"] for c in cases} == set(helmsim.STEPS)
+    assert {c["expect"]["reason"] for c in cases} == {None, *helmsim.REASONS}
+    assert any(c["state"]["limit"] < c["expect"]["limit"] for c in cases), "a case that steps up"
+    assert any(c["state"]["limit"] > c["expect"]["limit"] for c in cases), "a case that steps down"
+    assert any(0 < c["expect"]["up_ticks"] for c in cases), "a case that is counting"
 
 
 def test_the_constants_file_is_the_one_the_java_helm_reads():
@@ -53,10 +67,10 @@ def test_governor_cases(case):
     given = case["input"]
     samples = tuple((d, math.nan if s is None else s) for d, s in given["samples"])
     state = GovState(**case["state"])
-    inp = GovInput(given["keel"], given["v_h"], samples, given["walls"], given.get("launching", False),
-                   given.get("clearance_below"))
+    inp = GovInput(given["keel"], samples, given["walls"], given.get("launching", False), given.get("clearance_below"))
     result = helmsim.governor_step(CONSTANTS.governor, state, inp)
-    assert (result.braking, result.reason) == (case["expect"]["braking"], case["expect"]["reason"])
+    expect = case["expect"]
+    assert (result.limit, result.reason, result.up_ticks) == (expect["limit"], expect["reason"], expect["up_ticks"])
 
 
 def test_follow_target_keeps_clearance_and_respects_the_ceiling_and_the_hull():
@@ -103,6 +117,44 @@ def test_hold_brakes_before_the_ridge_and_never_touches_it():
     assert report.sim.governed_s > 0
     assert "rising_ground" in report.sim.reason or "wall" in report.sim.reason
     assert report.line.startswith("ROUTE BLOCKED floor y=")
+
+
+def test_hold_slows_down_the_steps_and_stops_short_without_stop_and_go():
+    report = fly(build_field(foot_of_ridge), "hold", start=(40.0, 0.0), end=(125.0, 0.0), keel=-10.0)
+    limits = [row["limit"] for row in report.sim.trace]
+    first = next(i for i, limit in enumerate(limits) if limit < 1)
+    descending = limits[first:]
+    assert descending == sorted(descending, reverse=True), "no step is gained again while the ridge is still ahead"
+    assert set(descending) == {0.5, 0.25, 0.125, 0.0}, "it goes down through every step"
+    assert report.sim.min_clearance > 0
+    assert report.sim.limited_s > 0 and report.sim.braked_s > 0
+
+
+def test_the_speed_follows_the_drive_step():
+    plant, gov = CONSTANTS.plant, CONSTANTS.governor
+    for limit in helmsim.STEPS:
+        v = 0.0
+        for _ in range(400):
+            v = helmsim.speed_step(plant, gov, v, True, limit)
+        assert v == pytest.approx(plant.cruise_mps * limit, abs=0.01)
+    assert helmsim.speed_step(plant, gov, 3.0, False, 1.0) < 3.0, "AHEAD released: the sub coasts down"
+
+
+def test_follow_over_the_ridge_is_limited_and_never_braked():
+    report = fly(build_field(ridge), "follow")
+    assert report.ok
+    assert report.sim.braked_s == 0
+    assert report.sim.limited_s > 0
+    assert f"braked 0 s limited {report.sim.limited_s:.0f} s" in report.line
+
+
+def test_the_governor_decision_is_the_slowest_limit_under_cruise_with_walls_first():
+    gov = CONSTANTS.governor
+    inp = GovInput(-10, ((4.0, -9.0),), {"centre": 4.0})
+    decision = helmsim.governor_decision(gov, inp)
+    assert decision.reason == "wall"
+    assert decision.speed_limit == pytest.approx(4.0 / (gov.lag_s + 3.0 / gov.vy_climb))
+    assert helmsim.governor_decision(gov, GovInput(-10, ((4.0, -13.0),))).speed_limit == gov.cruise_mps
 
 
 def test_with_the_governor_off_hold_runs_into_the_ridge():

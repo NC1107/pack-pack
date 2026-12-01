@@ -107,11 +107,7 @@ public final class HelmLaws {
                     HelmConstants.integer("depth", "write_every_ticks"), HelmConstants.integer("depth", "nudge_every_ticks"));
         }
 
-        /** Keel height for a depth as the onboard computer shows it (metres below the surface). */
-        public double depthToKeel(double depthM) {
-            return surfaceY - depthM - keelToDepthRef;
-        }
-
+        /** The depth the onboard computer shows (metres below the surface) for a keel height. */
         public double keelToDepth(double keelY) {
             return surfaceY - keelY - keelToDepthRef;
         }
@@ -176,9 +172,12 @@ public final class HelmLaws {
 
     // ---- terrain governor ---------------------------------------------------------------------------------
 
+    /** The drive steps, ascending. The drive turns the screw at cruise_mps times a step, and 0 is the BRAKE link. */
+    public static final List<Double> STEPS = List.of(0.0, 0.125, 0.25, 0.5, 1.0);
+
     public record Governor(double lookaheadS, double lookaheadMin, double lookaheadMax, double step, int columns, double cMin,
                            double vyClimb, double lagS, double stopTauS, double bumperMargin, int releaseTicks,
-                           double launchClearance, int checkEveryTicks) {
+                           double launchClearance, int checkEveryTicks, double cruiseMps) {
         public static Governor load() {
             return new Governor(HelmConstants.number("governor", "lookahead_s"), HelmConstants.number("governor", "lookahead_min"),
                     HelmConstants.number("governor", "lookahead_max"), HelmConstants.number("governor", "step"),
@@ -186,90 +185,145 @@ public final class HelmLaws {
                     HelmConstants.number("governor", "vy_climb"), HelmConstants.number("governor", "lag_s"),
                     HelmConstants.number("governor", "stop_tau_s"), HelmConstants.number("governor", "bumper_margin"),
                     HelmConstants.integer("governor", "release_ticks"), HelmConstants.number("governor", "launch_clearance"),
-                    HelmConstants.integer("governor", "check_every_ticks"));
+                    HelmConstants.integer("governor", "check_every_ticks"), HelmConstants.number("plant", "cruise_mps"));
         }
 
-        public double lookahead(double vH) {
-            return clamp(lookaheadS * vH, lookaheadMin, lookaheadMax);
+        /** How far ahead the floor is read: what the sub covers in lookahead_s at cruise, whatever speed it holds now. */
+        public double lookahead() {
+            return clamp(lookaheadS * cruiseMps, lookaheadMin, lookaheadMax);
         }
 
-        /** How far ahead of the bow a ray hit counts: the distance the sub needs to stop, plus the margin. */
-        public double bumperReach(double vH) {
-            return vH * stopTauS + bumperMargin;
+        /** How far ahead of the bow a bumper ray must reach to see every wall that could limit the cruise speed. */
+        public double bumperReach() {
+            return cruiseMps * stopTauS + bumperMargin;
+        }
+
+        /** The largest drive step whose steady speed is within a speed limit; 0 (the brake) under the smallest step's. */
+        public double stepFor(double limit) {
+            double allowed = 0.0;
+            for (double r : STEPS) {
+                if (cruiseMps * r <= limit) {
+                    allowed = r;
+                }
+            }
+            return allowed;
+        }
+
+        /** The step above a step, or the step itself at the top. */
+        public double stepAbove(double r) {
+            for (double candidate : STEPS) {
+                if (candidate > r) {
+                    return candidate;
+                }
+            }
+            return r;
         }
     }
 
     /**
      * What one governor check sees. samples are (distance from the bow, highest floor surface across the beam)
      * pairs along the velocity, NaN where a chunk is not loaded; walls maps a ray name to the distance of its first
-     * hit, absent or null for none.
+     * hit, absent or null for none. The law is a limit on the speed the sub should hold, so the speed it has now
+     * is not an input.
      */
-    public record Input(double keel, double vH, List<double[]> samples, Map<String, Double> walls, boolean launching,
-                        Double clearanceBelow) {
+    public record Input(double keel, List<double[]> samples, Map<String, Double> walls, boolean launching, Double clearanceBelow) {
     }
 
-    public record State(boolean braking, String reason, int clearTicks) {
-        public static final State CLEAR = new State(false, null, 0);
+    /** limit is the drive step in force (1 full, 0 the brake); upTicks counts how long a higher step has been allowed. */
+    public record State(double limit, String reason, int upTicks) {
+        public static final State CLEAR = new State(1.0, null, 0);
+
+        public boolean braking() {
+            return limit <= 0.0;
+        }
+
+        public boolean limiting() {
+            return limit < 1.0;
+        }
     }
 
-    /** Why the governor brakes, and what for: the distance of the sample or ray that did it. */
-    public record Decision(String reason, double obstacleDistance, String obstacleRay) {
-        static final Decision NONE = new Decision(null, Double.NaN, null);
+    /** Why the governor limits, what for (the distance of the sample or ray that did it), and the speed it allows. */
+    public record Decision(String reason, double obstacleDistance, String obstacleRay, double speedLimit) {
     }
 
     public record Step(State state, Decision decision) {
     }
 
-    /** G1: the first sample ahead that needs a climb the sub cannot make before it gets there. */
-    static Decision risingGround(Governor gov, Input input) {
-        double v = Math.max(input.vH(), V_FLOOR);
+    private record Limit(double speed, double distance, String ray) {
+    }
+
+    /** G1: the speed at which the sub reaches each rise just as the depth servo has lifted the keel over it. */
+    static Limit risingGround(Governor gov, Input input) {
+        Limit slowest = new Limit(Double.POSITIVE_INFINITY, Double.NaN, null);
         for (double[] sample : input.samples()) {
             double need = sample[1] + gov.cMin() - input.keel();
-            if (need > 0 && need > gov.vyClimb() * (sample[0] / v - gov.lagS())) {
-                return new Decision("rising_ground", sample[0], null);
+            if (need > 0) {
+                double speed = sample[0] / (gov.lagS() + need / gov.vyClimb());
+                if (speed < slowest.speed()) {
+                    slowest = new Limit(speed, sample[0], null);
+                }
             }
         }
-        return Decision.NONE;
+        return slowest;
     }
 
-    /** G2: a bumper ray that hits inside the distance the sub needs to stop. */
-    static Decision wallHit(Governor gov, Input input) {
-        double reach = gov.bumperReach(input.vH());
+    /** G2: the speed from which the sub stops short of each bumper ray's hit, keeping the margin; none inside the margin. */
+    static Limit wallHit(Governor gov, Input input) {
+        Limit slowest = new Limit(Double.POSITIVE_INFINITY, Double.NaN, null);
         for (String ray : RAYS) {
             Double hit = input.walls().get(ray);
-            if (hit != null && hit <= reach) {
-                return new Decision("wall", hit, ray);
+            if (hit != null) {
+                double speed = hit <= gov.bumperMargin() ? 0.0 : (hit - gov.bumperMargin()) / gov.stopTauS();
+                if (speed < slowest.speed()) {
+                    slowest = new Limit(speed, hit, ray);
+                }
             }
         }
-        return Decision.NONE;
+        return slowest;
     }
 
+    /** The speed limit and the reason that sets it: ballast_blow, unloaded, then wall, then rising_ground, whichever is under cruise. */
     public static Decision decide(Governor gov, Input input) {
         if (input.launching() && (input.clearanceBelow() == null || input.clearanceBelow() < gov.launchClearance())) {
-            return new Decision("ballast_blow", Double.NaN, null);
+            return new Decision("ballast_blow", Double.NaN, null, 0.0);
         }
         for (double[] sample : input.samples()) {
             if (Double.isNaN(sample[1])) {
-                return new Decision("unloaded", sample[0], null);
+                return new Decision("unloaded", sample[0], null, 0.0);
             }
         }
-        Decision wall = wallHit(gov, input);
-        if (wall.reason() != null) {
-            return wall;
+        Limit wall = wallHit(gov, input);
+        Limit rise = risingGround(gov, input);
+        double speed = Math.min(gov.cruiseMps(), Math.min(wall.speed(), rise.speed()));
+        if (wall.speed() < gov.cruiseMps()) {
+            return new Decision("wall", wall.distance(), wall.ray(), speed);
         }
-        return risingGround(gov, input);
+        if (rise.speed() < gov.cruiseMps()) {
+            return new Decision("rising_ground", rise.distance(), null, speed);
+        }
+        return new Decision(null, Double.NaN, null, speed);
     }
 
-    /** One check, every check_every_ticks. A brake is held until release_ticks have passed clear. */
+    /**
+     * One check, every check_every_ticks. The step drops at once to the one the limit allows, and climbs back one
+     * step at a time, each after release_ticks of checks that allowed a higher one, so the sub cannot surge and
+     * brake again every few seconds around a limit.
+     */
     public static Step step(Governor gov, State state, Input input) {
         Decision decision = decide(gov, input);
-        if (decision.reason() != null) {
-            return new Step(new State(true, decision.reason(), 0), decision);
+        double allowed = gov.stepFor(decision.speedLimit());
+        String reason = decision.reason() != null ? decision.reason() : state.reason();
+        if (allowed < state.limit()) {
+            return new Step(new State(allowed, decision.reason(), 0), decision);
         }
-        if (!state.braking()) {
-            return new Step(State.CLEAR, decision);
+        if (allowed == state.limit()) {
+            return new Step(allowed >= 1.0 ? State.CLEAR : new State(allowed, reason, 0), decision);
         }
-        int clear = state.clearTicks() + gov.checkEveryTicks();
-        return new Step(clear >= gov.releaseTicks() ? State.CLEAR : new State(true, state.reason(), clear), decision);
+        int waited = state.upTicks() + gov.checkEveryTicks();
+        if (waited < gov.releaseTicks()) {
+            return new Step(new State(state.limit(), reason, waited), decision);
+        }
+        double next = gov.stepAbove(state.limit());
+        return new Step(next >= 1.0 ? State.CLEAR : new State(next, reason, 0), decision);
     }
 }

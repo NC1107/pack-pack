@@ -19,7 +19,8 @@ from e2e.terrain import Heightfield
 
 ROUTES_TOML = REPO / "tests" / "e2e" / "routes.toml"
 MARGIN = 64
-MAX_GOVERNED_S = 30.0
+MAX_BRAKED_S = 30.0
+MAX_LIMITED_S = 120.0
 MIN_CLEARANCE = 1.0
 
 
@@ -96,7 +97,6 @@ class RouteReport:
     line: str
     options: list[str]
     sim: SimResult
-    governed_s: float
     checks: dict[str, bool]
 
 
@@ -113,11 +113,12 @@ def check_route(field: Heightfield, route: Route, mode_spec: str, consts: Consta
         "route reached": sim.outcome == ARRIVED,
         "no floor contact": sim.outcome != CONTACT and sim.min_clearance >= 0,
         f"clearance at least {MIN_CLEARANCE:g}": sim.min_clearance >= MIN_CLEARANCE,
-        f"governed at most {MAX_GOVERNED_S:g} s": sim.governed_s <= MAX_GOVERNED_S,
+        f"braked at most {MAX_BRAKED_S:g} s": sim.braked_s <= MAX_BRAKED_S,
+        f"limited at most {MAX_LIMITED_S:g} s": sim.limited_s <= MAX_LIMITED_S,
     }
     if sim.outcome == ARRIVED:
         line = (f"ROUTE OK min_clearance {sim.min_clearance:.1f} at ({sim.min_at[0]},{sim.min_at[1]}) "
-                f"governed {sim.governed_s:.0f} s eta {sim.eta_s:.0f} s")
+                f"braked {sim.braked_s:.0f} s limited {sim.limited_s:.0f} s eta {sim.eta_s:.0f} s")
         options = []
     else:
         floor = "?" if sim.floor_y is None else f"{sim.floor_y:+d}"
@@ -125,7 +126,7 @@ def check_route(field: Heightfield, route: Route, mode_spec: str, consts: Consta
         at = sim.floor_at or sim.min_at
         line = f"ROUTE BLOCKED floor y={floor} at ({at[0]},{at[1]}) keel {keel} clearance {sim.min_clearance:+.1f}"
         options = blocked_options(mode, sim, field)
-    return RouteReport(sim.outcome == ARRIVED, line, options, sim, sim.governed_s, checks)
+    return RouteReport(sim.outcome == ARRIVED, line, options, sim, checks)
 
 
 def unmapped_report(field: Heightfield, gaps: list[tuple[int, int]]) -> RouteReport:
@@ -135,7 +136,7 @@ def unmapped_report(field: Heightfield, gaps: list[tuple[int, int]]) -> RouteRep
     line = f"ROUTE UNMAPPED at ({first[0]},{first[1]}): the floor is known for x {x0}..{x1 - 1}, z {z0}..{z1 - 1}"
     sim = SimResult(UNMAPPED, math.nan, first, 0.0, 0.0, reason=f"{len(gaps)} route point(s) off the heightfield")
     options = ["read a heightfield that covers the route and the hull around it (--pregen or --world)"]
-    return RouteReport(False, line, options, sim, 0.0, {"floor mapped under the whole route": False})
+    return RouteReport(False, line, options, sim, {"floor mapped under the whole route": False})
 
 
 def blocked_options(mode: str, sim: SimResult, field: Heightfield) -> list[str]:

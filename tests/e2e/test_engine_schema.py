@@ -37,13 +37,16 @@ def test_the_helm_nbt_contract():
     helm = {"pos": [1, 2, 3], "state": {"facing": "south"},
             "nbt": {"Mode": "FOLLOW", "Target": 190.0, "Clearance": 5.0, "HoldDepth": 150.0, "HeadingHold": 102.0,
                     "Writes": 3, "DistanceUnderWay": 40.5,
-                    "Governor": {"State": "BRAKE", "Reason": "rising_ground", "Obstacle": [374, 44, 85]}}}
+                    "Governor": {"State": "LIMIT", "Reason": "rising_ground", "Limit": 0.25,
+                                 "Obstacle": [374, 44, 85]}}}
     assert validate({**golden(), "helm": helm}, schema) == []
     wrong = {**helm, "nbt": {**helm["nbt"], "Governor": {"State": "braking"}}}
     assert validate({**golden(), "helm": wrong}, schema)
     governor = schema["$defs"]["helm_nbt"]["properties"]["Governor"]["properties"]
     assert [r for r in governor["Reason"]["enum"] if r] == list(helmsim.REASONS)
-    assert set(governor["State"]["enum"]) == {"CLEAR", "BRAKE", "OFF"}
+    assert set(governor["State"]["enum"]) == {"CLEAR", "LIMIT", "BRAKE", "OFF"}
+    assert set(governor["Limit"]["enum"]) == set(helmsim.STEPS)
+    assert validate({**golden(), "helm": {**helm, "nbt": {**helm["nbt"], "Governor": {"State": "LIMIT", "Limit": 0.3}}}}, schema)
 
 
 def test_a_broken_line_is_reported():

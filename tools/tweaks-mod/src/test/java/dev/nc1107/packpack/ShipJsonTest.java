@@ -33,7 +33,31 @@ class ShipJsonTest {
                 new double[]{10.5, 3.2, 0.5}, new double[]{0, 0, 0, 1}, Attitude.of(new double[]{1, 0, 0}, new double[]{0, 1, 0}),
                 new double[]{3, -0.1, 0}, new double[]{3, -0.1, 0}, 3.0, 0.0, new double[]{0, 0, 0},
                 9800.0, new double[]{12.5, 4.0, 12.5}, new int[]{0, 0, 0}, new int[]{26, 9, 24},
-                new double[]{-2, -9, -12}, new double[]{25, 1, 13}, -9.0, terrain, null, deepSeas(), contacts, named);
+                new double[]{-2, -9, -12}, new double[]{25, 1, 13}, -9.0, terrain, helm(), deepSeas(), contacts, named);
+    }
+
+    /** The relic helm slowing the sub for a rise: the drive is at a quarter step. */
+    private static JsonObject helm() {
+        CompoundTag governor = new CompoundTag();
+        governor.putString("State", "LIMIT");
+        governor.putString("Reason", "rising_ground");
+        governor.putDouble("Limit", 0.25);
+        governor.putIntArray("Obstacle", new int[]{374, 44, 85});
+        CompoundTag nbt = new CompoundTag();
+        nbt.putString("Mode", "FOLLOW");
+        nbt.putDouble("Target", 190.0);
+        nbt.putDouble("Clearance", 5.0);
+        nbt.putInt("Writes", 3);
+        nbt.putDouble("DistanceUnderWay", 40.5);
+        nbt.put("Governor", governor);
+        JsonObject state = new JsonObject();
+        state.addProperty("facing", "south");
+        state.addProperty("launched", "true");
+        JsonObject out = new JsonObject();
+        out.add("pos", ShipJson.array(new int[]{21, 4, 5}));
+        out.add("state", state);
+        out.add("nbt", NbtSubset.of(nbt, NbtSubset.HELM));
+        return out;
     }
 
     /** What Deep Seas reports for a sealed cabin on a ship rated for 400 m. */

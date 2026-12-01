@@ -25,8 +25,8 @@ from e2e.result import REPO
 
 CONSTANTS_PATH = REPO / "tools" / "tweaks-mod" / "src" / "main" / "resources" / "packpack" / "helm_constants.json"
 TICK = 0.05
-# A stopped sub is treated as moving this fast by the climb budget, so it can always start to move.
-V_FLOOR = 0.25
+# The drive steps, ascending: the screw is turned for cruise_mps times a step, and 0 is the BRAKE link.
+STEPS = (0.0, 0.125, 0.25, 0.5, 1.0)
 ARRIVED, CONTACT, STALLED, UNMAPPED = "arrived", "contact", "stalled", "unmapped"
 REASONS = ("ballast_blow", "unloaded", "wall", "rising_ground")
 
@@ -60,6 +60,7 @@ class Governor:
     release_ticks: int = 20
     launch_clearance: float = 3
     check_every_ticks: int = 10
+    cruise_mps: float = 4.2
 
 
 @dataclass(frozen=True)
@@ -122,16 +123,25 @@ def _section(cls, raw: dict):
 
 def load_constants(path: Path = CONSTANTS_PATH) -> Constants:
     raw = json.loads(Path(path).read_text("utf-8"))
-    return Constants(yaw=_section(Yaw, raw.get("yaw", {})), depth=_section(Depth, raw.get("depth", {})), governor=_section(Governor, raw.get("governor", {})),
-                     plant=_section(Plant, raw.get("plant", {})), frequencies=raw.get("frequencies", {}))
+    plant = _section(Plant, raw.get("plant", {}))
+    # The governor limits a speed, so it works from the cruise speed the plant section measures.
+    governor = replace(_section(Governor, raw.get("governor", {})), cruise_mps=plant.cruise_mps)
+    return Constants(yaw=_section(Yaw, raw.get("yaw", {})), depth=_section(Depth, raw.get("depth", {})), governor=governor,
+                     plant=plant, frequencies=raw.get("frequencies", {}))
 
 
 def clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
 
 
-def lookahead_distance(gov: Governor, v_h: float) -> float:
-    return clamp(gov.lookahead_s * v_h, gov.lookahead_min, gov.lookahead_max)
+def lookahead_distance(gov: Governor) -> float:
+    """How far ahead the floor is read: what the sub covers in lookahead_s at cruise, whatever speed it holds now."""
+    return clamp(gov.lookahead_s * gov.cruise_mps, gov.lookahead_min, gov.lookahead_max)
+
+
+def bumper_reach(gov: Governor) -> float:
+    """How far ahead of the bow a bumper ray must reach to see every wall that could limit the cruise speed."""
+    return gov.cruise_mps * gov.stop_tau_s + gov.bumper_margin
 
 
 # ---- depth laws ------------------------------------------------------------------------------------------
@@ -171,62 +181,105 @@ def should_write(written: float | None, target: float, depth: Depth) -> bool:
 
 @dataclass(frozen=True)
 class GovState:
-    braking: bool = False
+    """limit is the drive step in force (1 full, 0 the brake), reason what limits it (or last did, while the drive
+    steps back up) and up_ticks how long a higher step has been allowed."""
+
+    limit: float = 1.0
     reason: str | None = None
-    clear_ticks: int = 0
+    up_ticks: int = 0
+
+    @property
+    def braking(self) -> bool:
+        return self.limit <= 0.0
+
+    @property
+    def limiting(self) -> bool:
+        return self.limit < 1.0
 
 
 @dataclass(frozen=True)
 class GovInput:
     """What one governor check sees. `samples` are (distance from the bow, highest floor surface across
     the beam) pairs along the velocity, NaN where the chunk is not loaded; `walls` maps a ray name to the
-    distance of its first hit within its range, or None."""
+    distance of its first hit within its range, or None. The law is a limit on the speed the sub should hold,
+    so the speed it has now is not an input."""
 
     keel: float
-    v_h: float
     samples: tuple[tuple[float, float], ...] = ()
     walls: dict[str, float | None] = field(default_factory=dict)
     launching: bool = False
     clearance_below: float | None = None
 
 
-def rising_ground(gov: Governor, inp: GovInput) -> bool:
-    """G1: some sample ahead needs a climb the sub cannot make before it gets there."""
-    v = max(inp.v_h, V_FLOOR)
+@dataclass(frozen=True)
+class GovDecision:
+    reason: str | None
+    speed_limit: float
+
+
+def rising_ground_limit(gov: Governor, inp: GovInput) -> float:
+    """G1: the speed at which the sub reaches each rise just as the depth servo has lifted the keel over it."""
+    limit = math.inf
     for distance, surface in inp.samples:
         need = surface + gov.c_min - inp.keel
-        if need > 0 and need > gov.vy_climb * (distance / v - gov.lag_s):
-            return True
-    return False
+        if need > 0:
+            limit = min(limit, distance / (gov.lag_s + need / gov.vy_climb))
+    return limit
 
 
-def wall_hit(gov: Governor, inp: GovInput) -> bool:
-    """G2: a bumper ray hits inside the distance the sub needs to stop, plus the margin."""
-    reach = inp.v_h * gov.stop_tau_s + gov.bumper_margin
-    return any(hit is not None and hit <= reach for hit in inp.walls.values())
+def wall_limit(gov: Governor, inp: GovInput) -> float:
+    """G2: the speed from which the sub stops short of each bumper ray's hit, keeping the margin; none inside it."""
+    limit = math.inf
+    for hit in inp.walls.values():
+        if hit is not None:
+            limit = min(limit, 0.0 if hit <= gov.bumper_margin else (hit - gov.bumper_margin) / gov.stop_tau_s)
+    return limit
+
+
+def governor_decision(gov: Governor, inp: GovInput) -> GovDecision:
+    """The speed limit and the reason that sets it: ballast_blow, unloaded, then wall, then rising_ground, whichever is under cruise."""
+    if inp.launching and (inp.clearance_below is None or inp.clearance_below < gov.launch_clearance):
+        return GovDecision("ballast_blow", 0.0)
+    if any(math.isnan(surface) for _, surface in inp.samples):
+        return GovDecision("unloaded", 0.0)
+    wall, rise = wall_limit(gov, inp), rising_ground_limit(gov, inp)
+    speed = min(gov.cruise_mps, wall, rise)
+    if wall < gov.cruise_mps:
+        return GovDecision("wall", speed)
+    if rise < gov.cruise_mps:
+        return GovDecision("rising_ground", speed)
+    return GovDecision(None, speed)
 
 
 def governor_reason(gov: Governor, inp: GovInput) -> str | None:
-    if inp.launching and (inp.clearance_below is None or inp.clearance_below < gov.launch_clearance):
-        return "ballast_blow"
-    if any(math.isnan(surface) for _, surface in inp.samples):
-        return "unloaded"
-    if wall_hit(gov, inp):
-        return "wall"
-    if rising_ground(gov, inp):
-        return "rising_ground"
-    return None
+    return governor_decision(gov, inp).reason
+
+
+def step_for(gov: Governor, speed_limit: float) -> float:
+    """The largest drive step whose steady speed is within a speed limit; 0 (the brake) under the smallest step's."""
+    return max((r for r in STEPS if gov.cruise_mps * r <= speed_limit), default=0.0)
+
+
+def step_above(r: float) -> float:
+    return next((candidate for candidate in STEPS if candidate > r), r)
 
 
 def governor_step(gov: Governor, state: GovState, inp: GovInput) -> GovState:
-    """One check, every check_every_ticks. A brake is held until release_ticks have passed clear."""
-    reason = governor_reason(gov, inp)
-    if reason:
-        return GovState(True, reason, 0)
-    if not state.braking:
-        return GovState()
-    clear = state.clear_ticks + gov.check_every_ticks
-    return GovState() if clear >= gov.release_ticks else GovState(True, state.reason, clear)
+    """One check, every check_every_ticks. The step drops at once to the one the limit allows, and climbs back one
+    step at a time, each after release_ticks of checks that allowed a higher one, so the sub cannot surge and
+    brake again every few seconds around a limit."""
+    decision = governor_decision(gov, inp)
+    allowed = step_for(gov, decision.speed_limit)
+    reason = decision.reason or state.reason
+    if allowed < state.limit:
+        return GovState(allowed, decision.reason)
+    if allowed == state.limit:
+        return GovState() if allowed >= 1.0 else GovState(allowed, reason)
+    waited = state.up_ticks + gov.check_every_ticks
+    if waited < gov.release_ticks:
+        return GovState(state.limit, reason, waited)
+    nxt = step_above(state.limit)
+    return GovState() if nxt >= 1.0 else GovState(nxt, reason)
 
 
 # ---- plant -----------------------------------------------------------------------------------------------
@@ -281,9 +334,10 @@ def plant_step(plant: Plant, state: Motion, target_keel: float, dt: float = TICK
                    tick=state.tick + 1)
 
 
-def speed_step(plant: Plant, gov: Governor, v_h: float, ahead: bool, braking: bool, dt: float = TICK) -> float:
-    goal = plant.cruise_mps if ahead and not braking else 0.0
-    tau = gov.stop_tau_s if braking else plant.accel_tau_s
+def speed_step(plant: Plant, gov: Governor, v_h: float, ahead: bool, limit: float, dt: float = TICK) -> float:
+    """The speed follows the drive step: cruise_mps times the step with accel_tau_s, or to a stop with stop_tau_s on the brake."""
+    goal = plant.cruise_mps * limit if ahead else 0.0
+    tau = gov.stop_tau_s if limit <= 0.0 else plant.accel_tau_s
     return max(0.0, v_h + (goal - v_h) * dt / tau)
 
 
@@ -311,10 +365,10 @@ def _nan_max(grid: np.ndarray) -> np.ndarray:
     return np.where(unknown, np.nan, np.nanmax(np.where(np.isnan(grid), -np.inf, grid), axis=1))
 
 
-def sense_ahead(field_: Heightfield, gov: Governor, hull: Hull, x: float, z: float, ux: float, uz: float,
-                v_h: float) -> tuple[tuple[float, float], ...]:
+def sense_ahead(field_: Heightfield, gov: Governor, hull: Hull, x: float, z: float, ux: float,
+                uz: float) -> tuple[tuple[float, float], ...]:
     """Samples from the bow forward to the look-ahead distance, every `step` blocks."""
-    reach = lookahead_distance(gov, v_h)
+    reach = lookahead_distance(gov)
     distances = np.arange(gov.step, reach + 1e-9, gov.step)
     bx, bz = x + ux * hull.bow, z + uz * hull.bow
     surfaces = max_surface(field_, bx, bz, ux, uz, distances, lateral_offsets(hull, gov.columns))
@@ -331,9 +385,9 @@ def sense_under(field_: Heightfield, hull: Hull, x: float, z: float, ux: float, 
 
 
 def sense_walls(field_: Heightfield, gov: Governor, hull: Hull, keel: float, x: float, z: float,
-                ux: float, uz: float, v_h: float) -> dict[str, float | None]:
+                ux: float, uz: float) -> dict[str, float | None]:
     """First distance from the bow at which each bumper ray meets a column of floor as high as the ray."""
-    reach = v_h * gov.stop_tau_s + gov.bumper_margin
+    reach = bumper_reach(gov)
     distances = np.arange(0.0, reach + 1e-9, 1.0)
     bx, bz = x + ux * hull.bow, z + uz * hull.bow
     rays = {"port": (-hull.beam / 2, keel + 1), "centre": (0.0, keel + 1), "starboard": (hull.beam / 2, keel + 1),
@@ -378,13 +432,18 @@ class SimResult:
     outcome: str
     min_clearance: float
     min_at: tuple[int, int]
-    governed_s: float
+    braked_s: float
     eta_s: float
     floor_y: int | None = None
     floor_at: tuple[int, int] | None = None
     keel: float | None = None
     reason: str = ""
     trace: list[dict] = field(default_factory=list)
+    limited_s: float = 0.0
+
+    @property
+    def governed_s(self) -> float:
+        return self.braked_s + self.limited_s
 
 
 def wrap(angle: float) -> float:
@@ -404,17 +463,16 @@ def simulate(field_: Heightfield, route: Route, mode: str, consts: Constants, st
     heading, waypoint = route.heading_at_start(), 1
     state, gov_state = Motion(keel=start_keel), GovState()
     target, written = start_keel, None
-    tick, governed_ticks, stopped_ticks = 0, 0, 0
+    tick, braked_ticks, limited_ticks, stopped_ticks = 0, 0, 0, 0
     min_clearance, min_at = math.inf, (round(x), round(z))
     trace: list[dict] = []
     while True:
         ux, uz = math.cos(heading), math.sin(heading)
         if tick % gov.check_every_ticks == 0 and mode != "flat":
-            samples = sense_ahead(field_, gov, hull, x, z, ux, uz, state.v_h)
+            samples = sense_ahead(field_, gov, hull, x, z, ux, uz)
             under = sense_under(field_, hull, x, z, ux, uz)
             if governor_on:
-                inp = GovInput(state.keel, state.v_h, samples,
-                               sense_walls(field_, gov, hull, state.keel, x, z, ux, uz, state.v_h))
+                inp = GovInput(state.keel, samples, sense_walls(field_, gov, hull, state.keel, x, z, ux, uz))
                 gov_state = governor_step(gov, gov_state, inp)
             if mode == "follow":
                 known = [surface for _, surface in samples if not math.isnan(surface)]
@@ -426,7 +484,7 @@ def simulate(field_: Heightfield, route: Route, mode: str, consts: Constants, st
                 written = target = wanted
 
         state = plant_step(plant, state, target)
-        v_h = speed_step(plant, gov, state.v_h, True, gov_state.braking)
+        v_h = speed_step(plant, gov, state.v_h, True, gov_state.limit)
         state = replace(state, v_h=v_h)
         while waypoint < len(route.points) - 1 and math.dist((x, z), route.points[waypoint]) < SWITCH_RADIUS:
             waypoint += 1
@@ -435,15 +493,16 @@ def simulate(field_: Heightfield, route: Route, mode: str, consts: Constants, st
         heading += clamp(wrap(want - heading), -step, step)
         x, z = x + v_h * math.cos(heading) * TICK, z + v_h * math.sin(heading) * TICK
         tick += 1
-        governed_ticks += gov_state.braking
+        braked_ticks += gov_state.braking
+        limited_ticks += gov_state.limiting and not gov_state.braking
         stopped_ticks = stopped_ticks + 1 if gov_state.braking and v_h < 0.05 else 0
 
         ux, uz = math.cos(heading), math.sin(heading)
         under = sense_under(field_, hull, x, z, ux, uz)
         if math.isnan(under):
-            return SimResult(UNMAPPED, round(min_clearance, 2), (round(x), round(z)), governed_ticks * TICK, tick * TICK,
+            return SimResult(UNMAPPED, round(min_clearance, 2), (round(x), round(z)), braked_ticks * TICK, tick * TICK,
                              keel=round(state.keel, 1), reason=f"the hull left the mapped floor at ({round(x)},{round(z)})",
-                             trace=trace)
+                             trace=trace, limited_s=limited_ticks * TICK)
         clearance = state.keel - under
         if clearance < min_clearance:
             min_clearance, min_at = clearance, (round(x), round(z))
@@ -451,24 +510,24 @@ def simulate(field_: Heightfield, route: Route, mode: str, consts: Constants, st
         if tick % round(trace_every_s / TICK) == 0:
             row = {"t": round(t, 2), "x": round(x, 1), "z": round(z, 1), "heading": round(math.degrees(heading), 1),
                    "keel": round(state.keel, 2), "floor": round(under, 1),
-                   "clearance": round(clearance, 2), "v": round(v_h, 2), "brake": gov_state.braking,
-                   "reason": gov_state.reason}
+                   "clearance": round(clearance, 2), "v": round(v_h, 2), "limit": gov_state.limit,
+                   "brake": gov_state.braking, "reason": gov_state.reason}
             trace.append(row)
             if on_tick:
                 on_tick(row)
-        governed_s = governed_ticks * TICK
+        braked_s, limited_s = braked_ticks * TICK, limited_ticks * TICK
         if clearance < 0:
             top, fx, fz = highest_column(field_, hull, x, z, ux, uz)
-            return SimResult(CONTACT, round(clearance, 2), (round(x), round(z)), governed_s, t, top, (fx, fz),
-                             round(state.keel, 1), f"hull meets floor y={top} at ({fx},{fz})", trace)
+            return SimResult(CONTACT, round(clearance, 2), (round(x), round(z)), braked_s, t, top, (fx, fz),
+                             round(state.keel, 1), f"hull meets floor y={top} at ({fx},{fz})", trace, limited_s)
         if math.dist((x, z), route.points[-1]) < ARRIVE_RADIUS:
-            return SimResult(ARRIVED, round(min_clearance, 2), min_at, governed_s, t, trace=trace)
+            return SimResult(ARRIVED, round(min_clearance, 2), min_at, braked_s, t, trace=trace, limited_s=limited_s)
         if stopped_ticks * TICK >= stall_seconds or t >= max_seconds:
             why = gov_state.reason or "no progress"
             reason = f"stopped by the governor ({why})" if gov_state.braking else "ran out of time"
             top, fx, fz = highest_column(field_, hull, x + ux * hull.bow, z + uz * hull.bow, ux, uz)
-            return SimResult(STALLED, round(min_clearance, 2), (round(x), round(z)), governed_s, t, top, (fx, fz),
-                             round(state.keel, 1), f"{reason} at ({round(x)},{round(z)})", trace)
+            return SimResult(STALLED, round(min_clearance, 2), (round(x), round(z)), braked_s, t, top, (fx, fz),
+                             round(state.keel, 1), f"{reason} at ({round(x)},{round(z)})", trace, limited_s)
 
 
 def highest_column(field_: Heightfield, hull: Hull, x: float, z: float, ux: float, uz: float) -> tuple[int, int, int]:

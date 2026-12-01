@@ -13,6 +13,8 @@ public final class NbtSubset {
     /** The fields of Deep Seas' computer the depth tests read. */
     static final List<String> COMPUTER = List.of("Depth", "TargetDepth", "AutoTarget", "Fill", "Pumps", "Status", "SpeedMode", "Autopilot");
     static final List<String> KINETIC = List.of("Speed", "Network");
+    /** The shaft seal's speed ratio is the governor's actuator: the screw's rpm is the thruster's times it. */
+    static final List<String> SEAL = List.of("Speed", "Network", "Ratio");
 
     /**
      * The relic helm's block entity fields, and the keys of its Governor compound. This is the contract the
@@ -21,7 +23,7 @@ public final class NbtSubset {
      */
     public static final List<String> HELM = List.of("Mode", "Target", "Clearance", "HoldDepth", "HeadingHold", "Writes",
             "DistanceUnderWay", "Governor");
-    public static final List<String> HELM_GOVERNOR = List.of("State", "Reason", "Obstacle");
+    public static final List<String> HELM_GOVERNOR = List.of("State", "Reason", "Limit", "Obstacle");
 
     /** A Create redstone link: the two items of its frequency and what it transmits or has received. */
     static final List<String> LINK = List.of("FrequencyFirst", "FrequencyLast", "Transmit", "Receive");
@@ -37,6 +39,7 @@ public final class NbtSubset {
     static final Map<String, List<String>> NAMED = Map.of(
             "create_submarine:command_sub", COMPUTER,
             "create_submarine:pump_controller", KINETIC,
+            "packpack_tweaks:relic_shaft_seal", SEAL,
             "packpack_tweaks:relic_helm", HELM,
             "create:redstone_link", LINK,
             "simulated:linked_typewriter", TYPEWRITER);

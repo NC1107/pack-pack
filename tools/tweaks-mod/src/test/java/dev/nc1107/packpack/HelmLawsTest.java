@@ -146,6 +146,11 @@ class HelmLawsTest {
         return (int) Math.ceil(depthKey("surface_y") - (depthKey("ceiling_y") - sailTop) - depthKey("keel_to_depth_ref") - 1e-6);
     }
 
+    /** The keel height at a hover at a TargetDepth, from the computer's reference in the constants file. */
+    private static double keelFor(int target) {
+        return depthKey("surface_y") - target - depthKey("keel_to_depth_ref");
+    }
+
     private static int deepestFor(double hullLimit) {
         return (int) Math.floor(hullLimit - depthKey("hull_margin") + 1e-6);
     }
@@ -191,17 +196,27 @@ class HelmLawsTest {
         int flat = DEPTH.followCommand(SAIL, LIMIT, -13, depthKey("clearance_default"));
         int ridge = DEPTH.followCommand(SAIL, LIMIT, 31, depthKey("clearance_default"));
         assertTrue(ridge < flat, "a ridge asks for a shallower depth");
-        assertTrue(DEPTH.depthToKeel(ridge) >= 31 + depthKey("clearance_default") - 1, "the keel clears a ridge to y 31 by the clearance, to the metre");
+        assertTrue(keelFor(ridge) >= 31 + depthKey("clearance_default") - 1, "the keel clears a ridge to y 31 by the clearance, to the metre");
         int thin = DEPTH.followCommand(SAIL, LIMIT, -13, 0);
         assertEquals(DEPTH.followCommand(SAIL, LIMIT, -13, depthKey("clearance_min")), thin, "a clearance under the minimum is the minimum");
-        assertTrue(DEPTH.depthToKeel(thin) >= -13 + 3);
+        assertTrue(keelFor(thin) >= -13 + 3);
+    }
+
+    @Test
+    void literalAnchorsForARidgeAndTheTwoClamps() {
+        // A ridge to surface 31 with the default clearance: keel 36, so floor(186 - 36 - 4.58) = 145.
+        assertEquals(145, DEPTH.followCommand(SAIL, LIMIT, 31, 5));
+        // A surface of 170 would put the keel at 175, which is 6 m down, but the 14 high sail must stay under y 176: 20 is the shallowest.
+        assertEquals(20, DEPTH.followCommand(SAIL, LIMIT, 170, 5));
+        // A floor 400 under the surface asks for 576 m, and the 400 m hull less the 10 m margin caps it at 390.
+        assertEquals(390, DEPTH.followCommand(SAIL, LIMIT, -400, 5));
     }
 
     @Test
     void theSailStaysUnderTheCeilingAndTheHullInsideItsRatedDepth() {
         for (double floor : FLOORS) {
             int command = DEPTH.followCommand(SAIL, LIMIT, floor, 16);
-            double keel = DEPTH.depthToKeel(command);
+            double keel = keelFor(command);
             assertTrue(keel + SAIL <= depthKey("ceiling_y") + 1e-9, "sail top " + (keel + SAIL) + " for floor " + floor);
             assertTrue(command <= LIMIT - depthKey("hull_margin"));
         }
@@ -238,9 +253,9 @@ class HelmLawsTest {
     void theDepthOfTheKeelRoundTripsThroughTheComputersReference() {
         int target = 189;
         double keel = depthKey("surface_y") - target - depthKey("keel_to_depth_ref");
-        assertEquals(keel, DEPTH.depthToKeel(target), 1e-9);
-        assertEquals(target, DEPTH.keelToDepth(DEPTH.depthToKeel(target)), 1e-9);
-        assertEquals(target, DEPTH.depthCommand(DEPTH.depthToKeel(target)), "an exact depth is not rounded down a metre by float error");
+        assertEquals(keel, keelFor(target), 1e-9);
+        assertEquals(target, DEPTH.keelToDepth(keelFor(target)), 1e-9);
+        assertEquals(target, DEPTH.depthCommand(keelFor(target)), "an exact depth is not rounded down a metre by float error");
     }
 
     @Test
@@ -252,10 +267,11 @@ class HelmLawsTest {
         assertEquals(270, HelmReadout.bearing(0, 0, -10, 0));
         assertEquals("stop", HelmReadout.order(true, true));
         assertEquals("ahead", HelmReadout.order(true, false));
-        assertEquals("governor_off", HelmReadout.governorKey(false, true, "wall"));
-        assertEquals("governed.wall", HelmReadout.governorKey(true, true, "wall"));
-        assertEquals("ballast_blow", HelmReadout.governorKey(true, true, "ballast_blow"));
-        assertEquals("governor_clear", HelmReadout.governorKey(true, false, null));
+        assertEquals("governor_off", HelmReadout.governorKey(false, 0.0, "wall"));
+        assertEquals("governed.wall", HelmReadout.governorKey(true, 0.0, "wall"));
+        assertEquals("ballast_blow", HelmReadout.governorKey(true, 0.0, "ballast_blow"));
+        assertEquals("limited.rising_ground", HelmReadout.governorKey(true, 0.25, "rising_ground"));
+        assertEquals("governor_clear", HelmReadout.governorKey(true, 1.0, null));
     }
 
     // ---- the governor -----------------------------------------------------------------------------------
@@ -277,8 +293,8 @@ class HelmLawsTest {
             JsonObject c = element.getAsJsonObject();
             String name = c.get("name").getAsString();
             JsonObject start = c.getAsJsonObject("state");
-            HelmLaws.State state = new HelmLaws.State(start.get("braking").getAsBoolean(), reasonOf(start.get("reason")),
-                    start.get("clear_ticks").getAsInt());
+            HelmLaws.State state = new HelmLaws.State(start.get("limit").getAsDouble(), reasonOf(start.get("reason")),
+                    start.get("up_ticks").getAsInt());
             JsonObject in = c.getAsJsonObject("input");
             List<double[]> samples = new ArrayList<>();
             for (JsonElement sample : in.getAsJsonArray("samples")) {
@@ -292,21 +308,24 @@ class HelmLawsTest {
             }
             boolean launching = in.has("launching") && in.get("launching").getAsBoolean();
             Double below = in.has("clearance_below") ? in.get("clearance_below").getAsDouble() : null;
-            HelmLaws.Input input = new HelmLaws.Input(in.get("keel").getAsDouble(), in.get("v_h").getAsDouble(), samples, walls, launching, below);
+            HelmLaws.Input input = new HelmLaws.Input(in.get("keel").getAsDouble(), samples, walls, launching, below);
 
             HelmLaws.State after = HelmLaws.step(GOV, state, input).state();
 
             JsonObject expect = c.getAsJsonObject("expect");
-            assertEquals(expect.get("braking").getAsBoolean(), after.braking(), name + ": braking");
+            assertEquals(expect.get("limit").getAsDouble(), after.limit(), 1e-12, name + ": limit");
             assertEquals(reasonOf(expect.get("reason")), after.reason(), name + ": reason");
+            assertEquals(expect.get("up_ticks").getAsInt(), after.upTicks(), name + ": up_ticks");
             run++;
         }
-        assertTrue(run >= 12, "the fixture's cases ran: " + run);
+        assertTrue(run >= 25, "the fixture's cases ran: " + run);
     }
 
     private static HelmLaws.Input quiet(Map<String, Double> walls, boolean launching, Double below, double surface) {
-        return new HelmLaws.Input(-10, 3.2, List.of(new double[]{2, surface}), walls, launching, below);
+        return new HelmLaws.Input(-10, List.of(new double[]{2, surface}), walls, launching, below);
     }
+
+    private static final HelmLaws.Input OPEN = quiet(Map.of(), false, 5.0, -13);
 
     @Test
     void theReasonsWinInTheOrderBallastUnloadedWallRising() {
@@ -315,29 +334,84 @@ class HelmLawsTest {
         assertEquals("unloaded", HelmLaws.decide(GOV, quiet(wall, false, 5.0, Double.NaN)).reason());
         assertEquals("wall", HelmLaws.decide(GOV, quiet(wall, false, 5.0, 0.0)).reason());
         assertEquals("rising_ground", HelmLaws.decide(GOV, quiet(Map.of(), false, 5.0, 0.0)).reason());
-        assertNull(HelmLaws.decide(GOV, quiet(Map.of(), false, 5.0, -13)).reason());
+        assertNull(HelmLaws.decide(GOV, OPEN).reason());
         assertEquals(HelmLaws.REASONS, List.of("ballast_blow", "unloaded", "wall", "rising_ground"));
     }
 
     @Test
-    void aBrakeIsReleasedAfterTheReleaseTicksOfClearChecks() {
-        HelmLaws.State state = new HelmLaws.State(true, "wall", 0);
-        HelmLaws.Input clear = quiet(Map.of(), false, 5.0, -13);
-        int checks = 0;
-        while (state.braking()) {
-            state = HelmLaws.step(GOV, state, clear).state();
-            checks++;
-            assertTrue(checks < 20);
-        }
-        assertEquals((int) Math.ceil((double) GOV.releaseTicks() / GOV.checkEveryTicks()), checks);
+    void theLookAheadAndTheBumpersReachAreSizedForCruiseWhateverTheSpeedNow() {
+        assertEquals(4.2 * 10.0, GOV.lookahead(), 1e-9);
+        assertEquals(4.2 * 0.7 + 3.0, GOV.bumperReach(), 1e-9);
     }
 
     @Test
-    void aWallIsOnlyHeldAgainstInsideTheStoppingDistance() {
-        assertTrue(GOV.bumperReach(3.2) > 3.2 * GOV.stopTauS());
-        Map<String, Double> near = Map.of("port", GOV.bumperReach(3.2));
-        Map<String, Double> far = Map.of("port", GOV.bumperReach(3.2) + 0.1);
-        assertEquals("wall", HelmLaws.decide(GOV, quiet(near, false, 5.0, -13)).reason());
-        assertNull(HelmLaws.decide(GOV, quiet(far, false, 5.0, -13)).reason());
+    void aWallLimitsTheSpeedToWhatStopsShortOfItsMargin() {
+        double hit = 4.0;
+        HelmLaws.Decision decision = HelmLaws.decide(GOV, quiet(Map.of("port", hit), false, 5.0, -13));
+        assertEquals((hit - GOV.bumperMargin()) / GOV.stopTauS(), decision.speedLimit(), 1e-12);
+        assertEquals("port", decision.obstacleRay());
+        assertEquals(0.0, HelmLaws.decide(GOV, quiet(Map.of("port", GOV.bumperMargin()), false, 5.0, -13)).speedLimit(),
+                "a wall inside the margin allows no speed at all");
+        assertNull(HelmLaws.decide(GOV, quiet(Map.of("port", GOV.bumperReach() + 0.1), false, 5.0, -13)).reason(),
+                "a wall beyond the reach of a stop from cruise does not limit");
+    }
+
+    @Test
+    void aRiseLimitsTheSpeedToWhatArrivesAfterTheDepthServoHasLiftedTheKeel() {
+        double distance = 20;
+        double surface = -11;
+        double need = surface + GOV.cMin() - (-10);
+        HelmLaws.Decision decision = HelmLaws.decide(GOV, new HelmLaws.Input(-10, List.of(new double[]{distance, surface}), Map.of(), false, 5.0));
+        assertEquals(distance / (GOV.lagS() + need / GOV.vyClimb()), decision.speedLimit(), 1e-12);
+        assertEquals(distance, decision.obstacleDistance());
+    }
+
+    @Test
+    void theDriveStepsAreFullHalfQuarterEighthAndTheBrakeUnderThat() {
+        assertEquals(List.of(0.0, 0.125, 0.25, 0.5, 1.0), HelmLaws.STEPS);
+        double cruise = GOV.cruiseMps();
+        assertEquals(1.0, GOV.stepFor(cruise));
+        assertEquals(0.5, GOV.stepFor(cruise / 2));
+        assertEquals(0.5, GOV.stepFor(cruise / 2 + 0.3), "a limit between two steps takes the lower");
+        assertEquals(0.25, GOV.stepFor(cruise / 4));
+        assertEquals(0.125, GOV.stepFor(cruise / 8));
+        assertEquals(0.0, GOV.stepFor(cruise / 8 - 0.001));
+    }
+
+    @Test
+    void theStepClimbsBackOneStepAtATimeAfterTwoChecksEach() {
+        HelmLaws.State state = new HelmLaws.State(0.0, "wall", 0);
+        List<Double> seen = new ArrayList<>(List.of(0.0));
+        int checks = 0;
+        while (state.limiting()) {
+            state = HelmLaws.step(GOV, state, OPEN).state();
+            checks++;
+            if (seen.get(seen.size() - 1) != state.limit()) {
+                seen.add(state.limit());
+            }
+            assertTrue(checks < 40);
+        }
+        assertEquals(List.of(0.0, 0.125, 0.25, 0.5, 1.0), seen);
+        assertEquals(4 * (int) Math.ceil((double) GOV.releaseTicks() / GOV.checkEveryTicks()), checks);
+    }
+
+    @Test
+    void aLimitThatAllowsTheHigherStepOnlyEveryOtherCheckNeverClimbs() {
+        HelmLaws.Input low = quiet(Map.of("centre", 4.0), false, 5.0, -13);
+        HelmLaws.State state = new HelmLaws.State(0.25, "wall", 0);
+        for (int i = 0; i < 40; i++) {
+            state = HelmLaws.step(GOV, state, i % 2 == 0 ? OPEN : low).state();
+            assertEquals(0.25, state.limit(), "check " + i);
+        }
+    }
+
+    @Test
+    void aTighterLimitDropsTheStepAtOnceWhateverTheCount() {
+        HelmLaws.State state = new HelmLaws.State(0.5, "rising_ground", 10);
+        HelmLaws.State after = HelmLaws.step(GOV, state, quiet(Map.of("centre", 3.0), false, 5.0, -13)).state();
+        assertEquals(0.0, after.limit());
+        assertTrue(after.braking());
+        assertEquals("wall", after.reason());
+        assertEquals(0, after.upTicks());
     }
 }

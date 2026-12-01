@@ -46,7 +46,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * rest and holds a heading under way;</li>
  * <li>the depth target, written into the onboard computer so the computer's own servo floats the keel over the floor
  * ahead (FOLLOW) or keeps a depth (HOLD);</li>
- * <li>the terrain governor, which cuts the drive through the BRAKE link when the sub could not climb or stop in time.</li>
+ * <li>the terrain governor, which limits the sub's speed to what it can climb or stop from: it steps the screw's speed
+ * down through the relic shaft seal and cuts the drive through the BRAKE link for a full stop.</li>
  * </ul>
  * It does all of it only while the sub is launched and the relic battery is repaired. The laws are in {@link HelmLaws}.
  */
@@ -67,6 +68,8 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     private static final double TELEPORT = 50.0;
     private static final double LIVE_INERTIA_MIN = 0.25;
     private static final double LIVE_INERTIA_MAX = 4.0;
+    /** The shaft seal's ratio never goes under the smallest step: the BRAKE link does the full stop, so the seal does not churn around it. */
+    private static final float SEAL_FLOOR = HelmLaws.STEPS.get(1).floatValue();
 
     private static final HelmLaws.Governor GOVERNOR = HelmLaws.Governor.load();
     private static final HelmLaws.Depth DEPTH = HelmLaws.Depth.load();
@@ -149,6 +152,9 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     private Vector3dc lastPosition;
     private volatile Snapshot snapshot = Snapshot.NONE;
     private BlockPos computerPos;
+    private BlockPos sealPos;
+    /** Whether the helm has left the seal's ratio under 1, which it gives back when it stops acting. */
+    private boolean driveEased;
     private boolean autopilot;
     private int hullLimit = DeepSeas.DEFAULT_HULL_LIMIT;
     private Boolean governorOverride;
@@ -226,6 +232,11 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         return strength(order) > 0;
     }
 
+    /** What the telegraph orders: +1 ahead (bow first), -1 astern, 0 for neither or both. */
+    int driveOrder() {
+        return held("AHEAD") == held("ASTERN") ? 0 : held("AHEAD") ? 1 : -1;
+    }
+
     /** What the telegraph says right now, by order, for the status command. */
     Map<String, Integer> orders() {
         Map<String, Integer> out = new LinkedHashMap<>();
@@ -248,6 +259,9 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     @Override
     public void setRemoved() {
         unlink();
+        if (level instanceof ServerLevel server && sealPos != null && server.getBlockEntity(sealPos) instanceof RelicShaftSeal.SealBlockEntity seal) {
+            seal.setRatio(1.0f);
+        }
         super.setRemoved();
     }
 
@@ -297,7 +311,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         ServerSubLevel ship = ShipParts.shipOf(this);
         boolean aboard = ship != null;
         if (ticks % BATTERY_CHECK_TICKS == 1 || aboard != wasAboard) {
-            BlockState battery = RelicSystems.RelicComputer.batteryNear(server, worldPosition);
+            BlockState battery = RelicSystems.RelicComputer.batteryRegistered(server, worldPosition);
             batteryRepaired = battery != null && battery.getValue(RelicSystems.RelicBattery.REPAIRED);
         }
         wasAboard = aboard;
@@ -306,7 +320,11 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         governorOn = governorOverride != null ? governorOverride : held("GOVERNOR");
         if (!active) {
             setBrake(server, false);
+            if (ship != null && driveEased) {
+                driveAt(server, ship, 1.0f);
+            }
             governor = HelmLaws.State.CLEAR;
+            activeTicks = 0;
             return;
         }
         // The helm acts on its first tick aboard (Sable adds the new ship after the launch command returns) and counts its
@@ -325,7 +343,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             nudge();
         }
         if (check || write) {
-            ShipSense.Sensing sensing = ShipSense.sensing(server, ship, GOVERNOR, (int) DEPTH.ceilingY());
+            ShipSense.Sensing sensing = ShipSense.sensing(server, ship, GOVERNOR, (int) DEPTH.ceilingY(), driveOrder());
             if (ticks % 20 == 0) {
                 hullLimit = DeepSeas.hullLimit(server, ship.getUniqueId());
             }
@@ -334,7 +352,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
                 depthTick(server, ship, sensing);
             }
             if (check) {
-                governorTick(server, sensing);
+                governorTick(server, ship, sensing);
             }
             snapshot = new Snapshot(sensing.hspeed(), sensing.heading(), sensing.clearanceBelow(), snapshot.depth(), snapshot.target(),
                     snapshot.computer());
@@ -451,26 +469,46 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
 
     // ---- the governor -------------------------------------------------------------------------------------
 
-    private void governorTick(ServerLevel server, ShipSense.Sensing sensing) {
+    private void governorTick(ServerLevel server, ServerSubLevel ship, ShipSense.Sensing sensing) {
         Double below = Double.isNaN(sensing.clearanceBelow()) ? null : sensing.clearanceBelow();
         if (!governorOn) {
             governor = HelmLaws.State.CLEAR;
             obstacle = null;
-            setBrake(server, false);
         } else {
-            HelmLaws.Input input = new HelmLaws.Input(sensing.keel(), sensing.hspeed(), sensing.samples(), sensing.walls(), launching, below);
+            HelmLaws.Input input = new HelmLaws.Input(sensing.keel(), sensing.samples(), sensing.walls(), launching, below);
             HelmLaws.Step step = HelmLaws.step(GOVERNOR, governor, input);
             governor = step.state();
-            if (step.decision().reason() != null) {
-                obstacle = obstacleOf(step.decision(), sensing);
-            } else if (!governor.braking()) {
-                obstacle = null;
-            }
-            setBrake(server, governor.braking());
+            obstacle = step.decision().reason() == null ? null : obstacleOf(step.decision(), sensing);
         }
+        setBrake(server, governor.braking());
+        driveAt(server, ship, governor.braking() ? SEAL_FLOOR : (float) governor.limit());
         if (launching && below != null && below >= GOVERNOR.launchClearance()) {
             launching = false;
         }
+    }
+
+    /** Sets the screw's speed ratio at the seal, once the ratio differs from what it holds. */
+    private void driveAt(ServerLevel server, ServerSubLevel ship, float ratio) {
+        RelicShaftSeal.SealBlockEntity seal = seal(server, ship);
+        if (seal != null) {
+            seal.setRatio(ratio);
+        }
+        driveEased = ratio != 1.0f;
+    }
+
+    /** The seal the drive leaves the hull through, the one nearest the bow of the two on the shaft. */
+    private RelicShaftSeal.SealBlockEntity seal(ServerLevel server, ServerSubLevel ship) {
+        if (sealPos != null && server.getBlockEntity(sealPos) instanceof RelicShaftSeal.SealBlockEntity kept) {
+            return kept;
+        }
+        RelicShaftSeal.SealBlockEntity found = null;
+        for (BlockEntity be : ShipParts.withBlock(server, ship, RelicShaftSeal.BLOCK.getId())) {
+            if (be instanceof RelicShaftSeal.SealBlockEntity seal && (found == null || seal.getBlockPos().getX() > found.getBlockPos().getX())) {
+                found = seal;
+            }
+        }
+        sealPos = found == null ? null : found.getBlockPos();
+        return found;
     }
 
     private static int[] obstacleOf(HelmLaws.Decision decision, ShipSense.Sensing s) {
@@ -520,7 +558,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         String order = HelmReadout.order(held("AHEAD"), held("ASTERN"));
         String depth = s.depth() < 0 ? "--" : s.depth() + ">" + s.target();
         String keel = Double.isNaN(s.clearance()) ? "--" : String.format(java.util.Locale.ROOT, "%.1f", s.clearance());
-        Component governorLine = Component.translatable("hud.packpack_tweaks." + HelmReadout.governorKey(governorOn, governor.braking(), governor.reason()));
+        Component governorLine = Component.translatable("hud.packpack_tweaks." + HelmReadout.governorKey(governorOn, governor.limit(), governor.reason()));
         MutableComponent line = Component.translatable("hud.packpack_tweaks.readout",
                 Component.translatable("hud.packpack_tweaks.order." + order),
                 String.format(java.util.Locale.ROOT, "%.1f", s.speed()),
@@ -647,9 +685,10 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         tag.putInt("Writes", writes);
         tag.putDouble("DistanceUnderWay", distanceUnderWay);
         CompoundTag gov = new CompoundTag();
-        gov.putString("State", !governorOn ? "OFF" : governor.braking() ? "BRAKE" : "CLEAR");
-        gov.putString("Reason", governorOn && governor.braking() && governor.reason() != null ? governor.reason() : "");
-        if (obstacle != null && governorOn && governor.braking()) {
+        gov.putString("State", !governorOn ? "OFF" : governor.braking() ? "BRAKE" : governor.limiting() ? "LIMIT" : "CLEAR");
+        gov.putString("Reason", governorOn && governor.limiting() && governor.reason() != null ? governor.reason() : "");
+        gov.putDouble("Limit", governorOn ? governor.limit() : 1.0);
+        if (obstacle != null && governorOn && governor.limiting()) {
             gov.putIntArray("Obstacle", obstacle);
         }
         tag.put("Governor", gov);
@@ -669,6 +708,12 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             servo.restoreHold(-Math.toRadians(tag.getDouble("HeadingHold")));
         }
         distanceUnderWay = tag.getDouble("DistanceUnderWay");
+        if (tag.contains("Governor")) {
+            CompoundTag gov = tag.getCompound("Governor");
+            String reason = gov.getString("Reason");
+            governor = gov.contains("Limit") ? new HelmLaws.State(gov.getDouble("Limit"), reason.isEmpty() ? null : reason, 0) : HelmLaws.State.CLEAR;
+            driveEased = governor.limiting();
+        }
         launching = !tag.contains("Launching") || tag.getBoolean("Launching");
     }
 }
