@@ -1,3 +1,51 @@
+fill ~-23 ~0 ~-7 ~-23 ~0 ~11 minecraft:water
+fill ~-23 ~1 ~-7 ~-23 ~1 ~11 minecraft:water
+fill ~-23 ~2 ~-7 ~-23 ~2 ~11 minecraft:water
+fill ~-23 ~3 ~-7 ~-23 ~3 ~11 minecraft:water
+fill ~-23 ~4 ~-7 ~-23 ~4 ~11 minecraft:water
+fill ~-23 ~5 ~-7 ~-23 ~5 ~11 minecraft:water
+fill ~-23 ~6 ~-7 ~-23 ~6 ~11 minecraft:water
+fill ~-23 ~7 ~-7 ~-23 ~7 ~11 minecraft:water
+fill ~-23 ~8 ~-7 ~-23 ~8 ~11 minecraft:water
+fill ~-23 ~9 ~-7 ~-23 ~9 ~11 minecraft:water
+fill ~-23 ~10 ~-7 ~-23 ~10 ~11 minecraft:water
+fill ~-23 ~11 ~-7 ~-23 ~11 ~11 minecraft:water
+fill ~-23 ~12 ~-7 ~-23 ~12 ~11 minecraft:water
+fill ~-23 ~13 ~-7 ~-23 ~13 ~11 minecraft:water
+fill ~-23 ~14 ~-7 ~-23 ~14 ~11 minecraft:water
+fill ~-23 ~15 ~-7 ~-23 ~15 ~11 minecraft:water
+fill ~-22 ~0 ~-7 ~-22 ~0 ~11 minecraft:water
+fill ~-22 ~1 ~-7 ~-22 ~1 ~11 minecraft:water
+fill ~-22 ~2 ~-7 ~-22 ~2 ~11 minecraft:water
+fill ~-22 ~3 ~-7 ~-22 ~3 ~11 minecraft:water
+fill ~-22 ~4 ~-7 ~-22 ~4 ~11 minecraft:water
+fill ~-22 ~5 ~-7 ~-22 ~5 ~11 minecraft:water
+fill ~-22 ~6 ~-7 ~-22 ~6 ~11 minecraft:water
+fill ~-22 ~7 ~-7 ~-22 ~7 ~11 minecraft:water
+fill ~-22 ~8 ~-7 ~-22 ~8 ~11 minecraft:water
+fill ~-22 ~9 ~-7 ~-22 ~9 ~11 minecraft:water
+fill ~-22 ~10 ~-7 ~-22 ~10 ~11 minecraft:water
+fill ~-22 ~11 ~-7 ~-22 ~11 ~11 minecraft:water
+fill ~-22 ~12 ~-7 ~-22 ~12 ~11 minecraft:water
+fill ~-22 ~13 ~-7 ~-22 ~13 ~11 minecraft:water
+fill ~-22 ~14 ~-7 ~-22 ~14 ~11 minecraft:water
+fill ~-22 ~15 ~-7 ~-22 ~15 ~11 minecraft:water
+fill ~-21 ~0 ~-7 ~-21 ~0 ~11 minecraft:water
+fill ~-21 ~1 ~-7 ~-21 ~1 ~11 minecraft:water
+fill ~-21 ~2 ~-7 ~-21 ~2 ~11 minecraft:water
+fill ~-21 ~3 ~-7 ~-21 ~3 ~11 minecraft:water
+fill ~-21 ~4 ~-7 ~-21 ~4 ~11 minecraft:water
+fill ~-21 ~5 ~-7 ~-21 ~5 ~11 minecraft:water
+fill ~-21 ~6 ~-7 ~-21 ~6 ~11 minecraft:water
+fill ~-21 ~7 ~-7 ~-21 ~7 ~11 minecraft:water
+fill ~-21 ~8 ~-7 ~-21 ~8 ~11 minecraft:water
+fill ~-21 ~9 ~-7 ~-21 ~9 ~11 minecraft:water
+fill ~-21 ~10 ~-7 ~-21 ~10 ~11 minecraft:water
+fill ~-21 ~11 ~-7 ~-21 ~11 ~11 minecraft:water
+fill ~-21 ~12 ~-7 ~-21 ~12 ~11 minecraft:water
+fill ~-21 ~13 ~-7 ~-21 ~13 ~11 minecraft:water
+fill ~-21 ~14 ~-7 ~-21 ~14 ~11 minecraft:water
+fill ~-21 ~15 ~-7 ~-21 ~15 ~11 minecraft:water
 fill ~-20 ~0 ~-7 ~-20 ~0 ~11 minecraft:water
 fill ~-20 ~1 ~-7 ~-20 ~1 ~11 minecraft:water
 fill ~-20 ~2 ~-7 ~-20 ~2 ~11 minecraft:water
@@ -574,15 +622,15 @@ fill ~15 ~12 ~-7 ~15 ~12 ~11 minecraft:water
 fill ~15 ~13 ~-7 ~15 ~13 ~11 minecraft:water
 fill ~15 ~14 ~-7 ~15 ~14 ~11 minecraft:water
 fill ~15 ~15 ~-7 ~15 ~15 ~11 minecraft:water
-fill ~-17 ~1 ~-1 ~-17 ~1 ~1 minecraft:air
-fill ~-17 ~2 ~-1 ~-17 ~2 ~1 minecraft:air
-fill ~-17 ~3 ~-1 ~-17 ~3 ~1 minecraft:air
-fill ~-16 ~1 ~-1 ~-16 ~1 ~1 minecraft:air
-fill ~-16 ~2 ~-1 ~-16 ~2 ~1 minecraft:air
-fill ~-16 ~3 ~-1 ~-16 ~3 ~1 minecraft:air
-fill ~-15 ~1 ~0 ~-15 ~1 ~0 minecraft:air
-fill ~-15 ~2 ~-1 ~-15 ~2 ~1 minecraft:air
-fill ~-15 ~3 ~-1 ~-15 ~3 ~1 minecraft:air
+fill ~-20 ~1 ~-1 ~-20 ~1 ~1 minecraft:air
+fill ~-20 ~2 ~-1 ~-20 ~2 ~1 minecraft:air
+fill ~-20 ~3 ~-1 ~-20 ~3 ~1 minecraft:air
+fill ~-19 ~1 ~-1 ~-19 ~1 ~1 minecraft:air
+fill ~-19 ~2 ~-1 ~-19 ~2 ~1 minecraft:air
+fill ~-19 ~3 ~-1 ~-19 ~3 ~1 minecraft:air
+fill ~-18 ~1 ~0 ~-18 ~1 ~0 minecraft:air
+fill ~-18 ~2 ~-1 ~-18 ~2 ~1 minecraft:air
+fill ~-18 ~3 ~-1 ~-18 ~3 ~1 minecraft:air
 fill ~-8 ~2 ~-1 ~-8 ~2 ~1 minecraft:air
 fill ~-8 ~4 ~-3 ~-8 ~4 ~3 minecraft:air
 fill ~-8 ~5 ~-3 ~-8 ~5 ~-1 minecraft:air
@@ -600,6 +648,8 @@ fill ~-7 ~6 ~-3 ~-7 ~6 ~-2 minecraft:air
 fill ~-7 ~6 ~2 ~-7 ~6 ~3 minecraft:air
 fill ~-7 ~7 ~-3 ~-7 ~7 ~3 minecraft:air
 fill ~-7 ~8 ~-2 ~-7 ~8 ~2 minecraft:air
+fill ~-6 ~2 ~-2 ~-6 ~2 ~-2 minecraft:air
+fill ~-6 ~2 ~2 ~-6 ~2 ~2 minecraft:air
 fill ~-6 ~4 ~-3 ~-6 ~4 ~-1 minecraft:air
 fill ~-6 ~4 ~1 ~-6 ~4 ~3 minecraft:air
 fill ~-6 ~5 ~-4 ~-6 ~5 ~-1 minecraft:air
@@ -608,10 +658,9 @@ fill ~-6 ~6 ~-3 ~-6 ~6 ~3 minecraft:air
 fill ~-6 ~7 ~-3 ~-6 ~7 ~3 minecraft:air
 fill ~-6 ~8 ~-2 ~-6 ~8 ~2 minecraft:air
 fill ~-6 ~9 ~0 ~-6 ~9 ~0 minecraft:air
-fill ~-5 ~1 ~-1 ~-5 ~1 ~-1 minecraft:air
-fill ~-5 ~1 ~1 ~-5 ~1 ~1 minecraft:air
-fill ~-5 ~2 ~-3 ~-5 ~2 ~-1 minecraft:air
-fill ~-5 ~2 ~1 ~-5 ~2 ~3 minecraft:air
+fill ~-5 ~1 ~-1 ~-5 ~1 ~0 minecraft:air
+fill ~-5 ~2 ~-3 ~-5 ~2 ~0 minecraft:air
+fill ~-5 ~2 ~2 ~-5 ~2 ~3 minecraft:air
 fill ~-5 ~4 ~-3 ~-5 ~4 ~-1 minecraft:air
 fill ~-5 ~4 ~1 ~-5 ~4 ~3 minecraft:air
 fill ~-5 ~5 ~-4 ~-5 ~5 ~4 minecraft:air
@@ -780,43 +829,43 @@ fill ~12 ~4 ~-1 ~12 ~4 ~1 minecraft:air
 fill ~12 ~5 ~-2 ~12 ~5 ~2 minecraft:air
 fill ~12 ~6 ~-1 ~12 ~6 ~1 minecraft:air
 fill ~12 ~7 ~0 ~12 ~7 ~0 minecraft:air
+fill ~-21 ~0 ~-2 ~-21 ~0 ~2 packpack_tweaks:relic_hull
+fill ~-21 ~1 ~-2 ~-21 ~1 ~-1 packpack_tweaks:relic_hull
+fill ~-21 ~1 ~1 ~-21 ~1 ~2 packpack_tweaks:relic_hull
+fill ~-21 ~2 ~-2 ~-21 ~2 ~-1 packpack_tweaks:relic_hull
+fill ~-21 ~2 ~1 ~-21 ~2 ~2 packpack_tweaks:relic_hull
+fill ~-21 ~3 ~-2 ~-21 ~3 ~2 packpack_tweaks:relic_hull
+fill ~-21 ~4 ~-2 ~-21 ~4 ~2 packpack_tweaks:relic_hull
+fill ~-20 ~0 ~-2 ~-20 ~0 ~2 packpack_tweaks:relic_hull
+fill ~-20 ~1 ~-2 ~-20 ~1 ~-2 packpack_tweaks:relic_hull
+fill ~-20 ~1 ~2 ~-20 ~1 ~2 packpack_tweaks:relic_hull
+fill ~-20 ~2 ~-2 ~-20 ~2 ~-2 packpack_tweaks:relic_hull
+fill ~-20 ~2 ~2 ~-20 ~2 ~2 packpack_tweaks:relic_hull
+fill ~-20 ~3 ~-2 ~-20 ~3 ~-2 packpack_tweaks:relic_hull
+fill ~-20 ~3 ~2 ~-20 ~3 ~2 packpack_tweaks:relic_hull
+fill ~-20 ~4 ~-2 ~-20 ~4 ~2 packpack_tweaks:relic_hull
+fill ~-19 ~0 ~-2 ~-19 ~0 ~2 packpack_tweaks:relic_hull
+fill ~-19 ~1 ~-2 ~-19 ~1 ~-2 packpack_tweaks:relic_hull
+fill ~-19 ~1 ~2 ~-19 ~1 ~2 packpack_tweaks:relic_hull
+fill ~-19 ~2 ~-2 ~-19 ~2 ~-2 packpack_tweaks:relic_hull
+fill ~-19 ~2 ~2 ~-19 ~2 ~2 packpack_tweaks:relic_hull
+fill ~-19 ~3 ~-2 ~-19 ~3 ~-2 packpack_tweaks:relic_hull
+fill ~-19 ~3 ~2 ~-19 ~3 ~2 packpack_tweaks:relic_hull
+fill ~-19 ~4 ~-2 ~-19 ~4 ~-1 packpack_tweaks:relic_hull
+fill ~-19 ~4 ~1 ~-19 ~4 ~2 packpack_tweaks:relic_hull
 fill ~-18 ~0 ~-2 ~-18 ~0 ~2 packpack_tweaks:relic_hull
-fill ~-18 ~1 ~-2 ~-18 ~1 ~-1 packpack_tweaks:relic_hull
-fill ~-18 ~1 ~1 ~-18 ~1 ~2 packpack_tweaks:relic_hull
-fill ~-18 ~2 ~-2 ~-18 ~2 ~-1 packpack_tweaks:relic_hull
-fill ~-18 ~2 ~1 ~-18 ~2 ~2 packpack_tweaks:relic_hull
-fill ~-18 ~3 ~-2 ~-18 ~3 ~2 packpack_tweaks:relic_hull
+fill ~-18 ~1 ~-2 ~-18 ~1 ~-2 packpack_tweaks:relic_hull
+fill ~-18 ~1 ~2 ~-18 ~1 ~2 packpack_tweaks:relic_hull
+fill ~-18 ~2 ~-2 ~-18 ~2 ~-2 packpack_tweaks:relic_hull
+fill ~-18 ~2 ~2 ~-18 ~2 ~2 packpack_tweaks:relic_hull
+fill ~-18 ~3 ~-2 ~-18 ~3 ~-2 packpack_tweaks:relic_hull
+fill ~-18 ~3 ~2 ~-18 ~3 ~2 packpack_tweaks:relic_hull
 fill ~-18 ~4 ~-2 ~-18 ~4 ~2 packpack_tweaks:relic_hull
 fill ~-17 ~0 ~-2 ~-17 ~0 ~2 packpack_tweaks:relic_hull
-fill ~-17 ~1 ~-2 ~-17 ~1 ~-2 packpack_tweaks:relic_hull
-fill ~-17 ~1 ~2 ~-17 ~1 ~2 packpack_tweaks:relic_hull
-fill ~-17 ~2 ~-2 ~-17 ~2 ~-2 packpack_tweaks:relic_hull
-fill ~-17 ~2 ~2 ~-17 ~2 ~2 packpack_tweaks:relic_hull
-fill ~-17 ~3 ~-2 ~-17 ~3 ~-2 packpack_tweaks:relic_hull
-fill ~-17 ~3 ~2 ~-17 ~3 ~2 packpack_tweaks:relic_hull
+fill ~-17 ~1 ~-2 ~-17 ~1 ~2 packpack_tweaks:relic_hull
+fill ~-17 ~2 ~-2 ~-17 ~2 ~2 packpack_tweaks:relic_hull
+fill ~-17 ~3 ~-2 ~-17 ~3 ~2 packpack_tweaks:relic_hull
 fill ~-17 ~4 ~-2 ~-17 ~4 ~2 packpack_tweaks:relic_hull
-fill ~-16 ~0 ~-2 ~-16 ~0 ~2 packpack_tweaks:relic_hull
-fill ~-16 ~1 ~-2 ~-16 ~1 ~-2 packpack_tweaks:relic_hull
-fill ~-16 ~1 ~2 ~-16 ~1 ~2 packpack_tweaks:relic_hull
-fill ~-16 ~2 ~-2 ~-16 ~2 ~-2 packpack_tweaks:relic_hull
-fill ~-16 ~2 ~2 ~-16 ~2 ~2 packpack_tweaks:relic_hull
-fill ~-16 ~3 ~-2 ~-16 ~3 ~-2 packpack_tweaks:relic_hull
-fill ~-16 ~3 ~2 ~-16 ~3 ~2 packpack_tweaks:relic_hull
-fill ~-16 ~4 ~-2 ~-16 ~4 ~-1 packpack_tweaks:relic_hull
-fill ~-16 ~4 ~1 ~-16 ~4 ~2 packpack_tweaks:relic_hull
-fill ~-15 ~0 ~-2 ~-15 ~0 ~2 packpack_tweaks:relic_hull
-fill ~-15 ~1 ~-2 ~-15 ~1 ~-2 packpack_tweaks:relic_hull
-fill ~-15 ~1 ~2 ~-15 ~1 ~2 packpack_tweaks:relic_hull
-fill ~-15 ~2 ~-2 ~-15 ~2 ~-2 packpack_tweaks:relic_hull
-fill ~-15 ~2 ~2 ~-15 ~2 ~2 packpack_tweaks:relic_hull
-fill ~-15 ~3 ~-2 ~-15 ~3 ~-2 packpack_tweaks:relic_hull
-fill ~-15 ~3 ~2 ~-15 ~3 ~2 packpack_tweaks:relic_hull
-fill ~-15 ~4 ~-2 ~-15 ~4 ~2 packpack_tweaks:relic_hull
-fill ~-14 ~0 ~-2 ~-14 ~0 ~2 packpack_tweaks:relic_hull
-fill ~-14 ~1 ~-2 ~-14 ~1 ~2 packpack_tweaks:relic_hull
-fill ~-14 ~2 ~-2 ~-14 ~2 ~2 packpack_tweaks:relic_hull
-fill ~-14 ~3 ~-2 ~-14 ~3 ~2 packpack_tweaks:relic_hull
-fill ~-14 ~4 ~-2 ~-14 ~4 ~2 packpack_tweaks:relic_hull
 fill ~-10 ~1 ~0 ~-10 ~1 ~0 packpack_tweaks:relic_hull
 fill ~-10 ~2 ~-2 ~-10 ~2 ~2 packpack_tweaks:relic_hull
 fill ~-10 ~3 ~-3 ~-10 ~3 ~3 packpack_tweaks:relic_hull
@@ -883,8 +932,8 @@ fill ~-5 ~1 ~-3 ~-5 ~1 ~-2 packpack_tweaks:relic_hull
 fill ~-5 ~1 ~2 ~-5 ~1 ~3 packpack_tweaks:relic_hull
 fill ~-5 ~2 ~-4 ~-5 ~2 ~-4 packpack_tweaks:relic_hull
 fill ~-5 ~2 ~4 ~-5 ~2 ~4 packpack_tweaks:relic_hull
-fill ~-5 ~3 ~-4 ~-5 ~3 ~-1 packpack_tweaks:relic_hull
-fill ~-5 ~3 ~1 ~-5 ~3 ~4 packpack_tweaks:relic_hull
+fill ~-5 ~3 ~-4 ~-5 ~3 ~0 packpack_tweaks:relic_hull
+fill ~-5 ~3 ~2 ~-5 ~3 ~4 packpack_tweaks:relic_hull
 fill ~-5 ~4 ~-5 ~-5 ~4 ~-5 packpack_tweaks:relic_hull
 fill ~-5 ~4 ~0 ~-5 ~4 ~0 packpack_tweaks:relic_hull
 fill ~-5 ~4 ~5 ~-5 ~4 ~5 packpack_tweaks:relic_hull
@@ -1069,7 +1118,7 @@ fill ~10 ~4 ~4 ~10 ~4 ~4 packpack_tweaks:relic_hull
 fill ~11 ~1 ~-1 ~11 ~1 ~1 packpack_tweaks:relic_hull
 fill ~11 ~4 ~-4 ~11 ~4 ~-4 packpack_tweaks:relic_hull
 fill ~11 ~4 ~4 ~11 ~4 ~4 packpack_tweaks:relic_hull
-fill ~-16 ~4 ~0 ~-16 ~4 ~0 minecraft:sea_lantern
+fill ~-19 ~4 ~0 ~-19 ~4 ~0 minecraft:sea_lantern
 fill ~-4 ~3 ~-2 ~-4 ~3 ~-2 minecraft:sea_lantern
 fill ~-4 ~3 ~2 ~-4 ~3 ~2 minecraft:sea_lantern
 fill ~-3 ~3 ~0 ~-3 ~3 ~0 minecraft:sea_lantern
@@ -1269,21 +1318,19 @@ fill ~13 ~5 ~-2 ~13 ~5 ~2 packpack_tweaks:relic_glass
 fill ~13 ~6 ~-1 ~13 ~6 ~1 packpack_tweaks:relic_glass
 fill ~13 ~7 ~0 ~13 ~7 ~0 packpack_tweaks:relic_glass
 setblock ~9 ~4 ~0 create:black_seat
-setblock ~-6 ~3 ~0 create:cogwheel[axis=y]
-setblock ~-5 ~1 ~0 create:cogwheel[axis=y]
-setblock ~-5 ~3 ~0 create:cogwheel[axis=y]
+setblock ~-5 ~3 ~1 create:cogwheel[axis=y]
 setblock ~-3 ~4 ~3 create:copper_backtank
 setblock ~-6 ~5 ~0 create:gearbox[axis=z]
 setblock ~-3 ~5 ~3 create:hand_crank[facing=up]
+setblock ~-6 ~3 ~0 create:large_cogwheel[axis=y]
+setblock ~-5 ~1 ~1 create:large_cogwheel[axis=y]
 setblock ~-8 ~5 ~0 create:shaft[axis=x]
 setblock ~-6 ~4 ~0 create:shaft[axis=y]
-setblock ~-5 ~2 ~0 create:shaft[axis=y]
-setblock ~-7 ~2 ~0 create_submarine:ballast_tank
-setblock ~-6 ~2 ~-2 create_submarine:ballast_tank
-setblock ~-6 ~2 ~-1 create_submarine:ballast_tank
-setblock ~-6 ~2 ~0 create_submarine:ballast_tank
-setblock ~-6 ~2 ~1 create_submarine:ballast_tank
-setblock ~-6 ~2 ~2 create_submarine:ballast_tank
+setblock ~-5 ~2 ~1 create:shaft[axis=y]
+setblock ~-7 ~2 ~0 create_submarine:ballast_tank{Tank:{Fluid:{id:"minecraft:water",amount:4000}}}
+setblock ~-6 ~2 ~-1 create_submarine:ballast_tank{Tank:{Fluid:{id:"minecraft:water",amount:4000}}}
+setblock ~-6 ~2 ~0 create_submarine:ballast_tank{Tank:{Fluid:{id:"minecraft:water",amount:4000}}}
+setblock ~-6 ~2 ~1 create_submarine:ballast_tank{Tank:{Fluid:{id:"minecraft:water",amount:4000}}}
 setblock ~-6 ~0 ~0 create_submarine:ballast_vent
 setblock ~10 ~5 ~1 create_submarine:command_sub[facing=west]{TargetDepth:194,SpeedMode:2,Autopilot:0b}
 setblock ~-1 ~4 ~3 create_submarine:creative_oxygenator
@@ -1292,7 +1339,7 @@ setblock ~10 ~5 ~-1 create_submarine:sonar[face=floor,facing=west]
 setblock ~-1 ~4 ~-3 minecraft:barrel[facing=up]
 setblock ~0 ~4 ~-3 minecraft:chest[facing=south]
 setblock ~-3 ~4 ~-3 minecraft:crafting_table
-setblock ~-18 ~1 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=lower]
+setblock ~-21 ~1 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=lower]
 setblock ~-2 ~4 ~-3 minecraft:furnace[facing=south]
 setblock ~-8 ~3 ~-2 minecraft:iron_bars
 setblock ~-8 ~3 ~-1 minecraft:iron_bars
@@ -1301,9 +1348,9 @@ setblock ~-8 ~3 ~1 minecraft:iron_bars
 setblock ~-8 ~3 ~2 minecraft:iron_bars
 setblock ~7 ~4 ~3 minecraft:lectern[facing=north]
 setblock ~1 ~4 ~-3 minecraft:red_bed[facing=west,part=head]
-setblock ~-15 ~1 ~-1 packpack_tweaks:relic_battery[repaired=false,powered=false]
+setblock ~-18 ~1 ~-1 packpack_tweaks:relic_battery[repaired=false,powered=false]
 setblock ~8 ~4 ~3 packpack_tweaks:relic_battery[repaired=false,powered=false]
-setblock ~-15 ~1 ~1 packpack_tweaks:relic_computer
+setblock ~-18 ~1 ~1 packpack_tweaks:relic_computer
 setblock ~8 ~4 ~2 packpack_tweaks:relic_computer
 setblock ~0 ~4 ~5 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=lower]
 setblock ~0 ~4 ~9 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=lower]
@@ -1340,9 +1387,9 @@ setblock ~-4 ~4 ~-4 create:redstone_link[facing=south,powered=false,receiver=fal
 setblock ~11 ~4 ~-3 create:redstone_link[facing=south,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:lime_dye",count:1}}
 setblock ~8 ~4 ~-4 create:redstone_link[facing=south,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:red_dye",count:1}}
 setblock ~5 ~4 ~-4 create:redstone_link[facing=south,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:yellow_dye",count:1}}
-setblock ~-7 ~6 ~1 create:redstone_link[facing=south,powered=false,receiver=true]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:lime_dye",count:1}}
-setblock ~-7 ~4 ~1 create:redstone_link[facing=south,powered=false,receiver=true]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:red_dye",count:1}}
-setblock ~-18 ~2 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=upper]
+setblock ~-7 ~4 ~1 create:redstone_link[facing=south,powered=false,receiver=true]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:lime_dye",count:1}}
+setblock ~-7 ~6 ~1 create:redstone_link[facing=south,powered=false,receiver=true]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:red_dye",count:1}}
+setblock ~-21 ~2 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=upper]
 setblock ~2 ~4 ~-3 minecraft:red_bed[facing=west,part=foot]
 setblock ~0 ~5 ~5 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=upper]
 setblock ~0 ~5 ~9 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=upper]
@@ -1356,7 +1403,7 @@ item replace block ~-1 ~4 ~-3 container.1 with minecraft:dried_kelp 16
 item replace block ~-1 ~4 ~-3 container.2 with minecraft:cooked_cod 4
 item replace block ~-2 ~4 ~-3 container.1 with minecraft:dried_kelp_block 1
 setblock ~7 ~4 ~3 minecraft:lectern[facing=north,has_book=true]{Book:{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"Expedition Log",author:"You",pages:['"Day 1. Left the dome at first light. The water rises every year and the air above it burns. The council says no answer lies past the glass. I mean to find one. Fuel for nine days, air for twenty."','"Day 6. Past the last of the drowned towers. Kelp and sand in every direction. Fuel is lower than it should be. Turning for home."','"Day 7. Out of fuel, drifting. Then a bang from the stern and water in the engine bay. The thruster tore loose and she would not hold her trim. Going down."','"Day 7, later. On the bottom, two hundred metres down. The hull held. The lights are gone and the motor with them. The airlock still works."','"The diving suit and the backtank are in the chest by the bunks. Wear all of it outside, the water crushes anyone without it this deep. The tank holds about fifteen minutes of air."','"The hand pump holds a spare tank. Hold the crank and it fills, a couple of minutes for a full one. The barrel by the furnace has dried kelp. It burns, so the furnace works. A kelp block lasts a long time."','"The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, and iron for them is in the sediment. The telegraph levers on the bridge walls drive her."','"The nearest dome: airlock at x 575, z 127, about 590 blocks, bearing about 102. Follow mode clears the ridges. In Hold mode stay at 120 m or shallower."']}}},Page:0} replace
-data merge storage packpack:start {version:1,launch_box:[I;-12,-4,-6,14,9,10],cabin:[I;-8,0,-3,11,2,3],cradle:[I;-5,1,0],screw:[I;-11,1,0],pod:[I;-16,-3,0],first_airlock:[I;575,-12,127]}
+data merge storage packpack:start {version:1,launch_box:[I;-12,-4,-6,14,9,10],cabin:[I;-8,0,-3,11,2,3],cradle:[I;-5,1,0],screw:[I;-11,1,0],pod:[I;-19,-3,0],first_airlock:[I;575,-12,127]}
 setworldspawn ~0 ~4 ~0
 summon minecraft:marker ~0 ~4 ~0 {Tags:["packpack_start"]}
 execute store result storage packpack:start y int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[1]
