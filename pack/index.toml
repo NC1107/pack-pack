@@ -17,6 +17,18 @@ file = "config/create_submarine_client_state.json"
 hash = "51b4703e09e929354b3ff5389e18af2cd2ca69c08cde2c2ff2781b61615519a7"
 
 [[files]]
+file = "config/ftbquests/quests/chapter_groups.snbt"
+hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
+
+[[files]]
+file = "config/ftbquests/quests/chapters/chapter_1.snbt"
+hash = "86a79ee9c4e908cc4ad9f1286fbab4c27a7fc945de1009c788f1084d47818718"
+
+[[files]]
+file = "config/ftbquests/quests/data.snbt"
+hash = "57405c63865a1591fca42397269da3e379db44081ceea8ed9cce9498ece4a6e0"
+
+[[files]]
 file = "config/hybrid_aquatic.json"
 hash = "7c5d7f1871a3d027d01584652e27ed143bdffc2063082f7666c31c5fe3286a4c"
 
@@ -34,11 +46,11 @@ hash = "4c4a57c7efb7336653a68809bbfa9a3d68e04533b51b3ca120fe0580ac78801b"
 
 [[files]]
 file = "config/lostcities/profiles/waterworld.json"
-hash = "524c74a183b920ae9c4f35f96f36f5200aedb86c4082876864a35d1dc36d48b7"
+hash = "3d0a85c66e79ad7eb10c76cd84961aea1088f777b5d0a5f1f99cf7bada5b58b7"
 
 [[files]]
 file = "config/lostcities/profiles/waterworld_domes.json"
-hash = "3fa55f9acf27df0d2f6978c6c0915644941266341386a89ee0f72e6b83fc7531"
+hash = "62ff10dfdeead367cc0ad06d901c18397de9ddd055a7c3f80abe1409b1985d4a"
 
 [[files]]
 file = "config/modernfix-mixins.properties"
@@ -46,11 +58,15 @@ hash = "b55e21a78bbbebf52ed85df01b7c3a4e24ddac497462bece65ca701b2899df55"
 
 [[files]]
 file = "config/submarine_hull.json"
-hash = "c431bf4ffb3aaeba371a55b2c3d366291fb0fe7c984fb8c963ef5674dd7e58d1"
+hash = "6731b22439c1f618f4593e4abae43618eb550d8ee5285ab7095ff69689514b39"
 
 [[files]]
 file = "config/warputils_config.json"
 hash = "38c49856e0c70023a1ae62a91883a59bf0c3ce2e0977ced63f1f022d1a390a33"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/creative_oxygenator.json"
+hash = "f2ef2d7bc8fa2d343b0a7dd834f0eb550f84937bc0ce41f37b2cbae81c945496"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/gtceu/neoforge/biome_modifier/raw_oil_sprout.json"
@@ -271,6 +287,10 @@ hash = "733422e075e082311d4b4dcae7d3b10ed3ad1a78c435e1771e76fec340d63669"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/citystyles/citystyle_packpack_village.json"
 hash = "d07c7c50acaba9fa2a437bb32fea73e41d96502191539213f7b43d02690d0369"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/conditions/chestloot.json"
+hash = "6b559e341e2bd265e0a0f4173142eab6cac8ae41809b4ac793c51fce1483527c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/multibuildings/packpack_village_cluster.json"
@@ -574,7 +594,7 @@ hash = "802452e0ed26aa8d7139802ed1bd03898cded646fe6ab48e90bcbc8d2b6a7c2d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/tags/function/tick.json"
-hash = "f57815d1c8d41f574c13bb0a9e0b4cd80a22f62a098f0a4527d1f79a4439234b"
+hash = "36e356cf6f4f7f87597d41b9b953c14fedd43d17e7e72b06f7beec2a07dcad71"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/cold_ocean.json"
@@ -849,8 +869,24 @@ file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/wanderer_ra
 hash = "8be69d5b06bbb93d1e1d5ca0b70aa4510323a5bdcf1d6de2d8a400d347e4b8b0"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/dome.json"
+hash = "f9f2af3f7e8498456aafdc3d49bee74478133e1a96ef520161e2c4644f17a39d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/keycard.json"
+hash = "15320bf941326d42c5658c10be1f23ca809818c921050939c5cfb1631f6b020f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/launch.json"
+hash = "0c1fab94ad319f86e88393d3f16c37b49d97823e39ac6687303665d8415e6600"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/root.json"
+hash = "376f0e2db7d1f8b8a46f92c90bbf23255a221774a40a42ddcaf1f843875711a8"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start.mcfunction"
-hash = "4ded319e7b67b5d522e98e5271b8158955d535b357edc177d00c079e7357f311"
+hash = "d58f485d040d031c9c39ef7799be86de4a96a7d38c70198655499a831ea0e56f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
@@ -883,6 +919,54 @@ hash = "6cb60d9a9aa8b403a8ef9e03855911bbdaf5991eec3d714c93867f7b35ed98af"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/test_sub_build.mcfunction"
 hash = "9a46e876e16ed29a82581e14e6ef93727023504d8e704ebb661cbe03ff784339"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier.mcfunction"
+hash = "870155697a37aa0194606ecdddb959f3edbea6068efad63ed593c264e7b8ed6b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier_settle.mcfunction"
+hash = "d44b7622f5802cc8353b92e2468b639cf95d24e914afe38d25b54a6366c3d5d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff.mcfunction"
+hash = "3646c0cfabb4bac1e72c3cbf5b4822b2e6f95e02b53422a51a163668ddb31017"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff_settle.mcfunction"
+hash = "f376503c169ed2a336ec918ba18f2c8fc4eb1e726029e72033034b49c83af97a"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub.mcfunction"
+hash = "db3165536fef4402fec3028cf6b6a3dd7be51852f0d90475a664a4ad70cc5ce5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub_settle.mcfunction"
+hash = "6c4c9fbddb18f68fceee64d3c53ce3ae7686471bedc7459a539fc5cb1eb9d77e"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_tick.mcfunction"
+hash = "14aab4975acb1b3d8b8c664137e41ecee1919ab99bb1ca1cfd36facb24888050"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_cache.json"
+hash = "b61ea31c879fc001268c0a9f674a14f440062248d4efbb0fa601695309976db3"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_city.json"
+hash = "56086d64007cfef3a3f2893b909b2f0fc84a81f02b7d14014ea7b2392a82f645"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/wreck_council_courier.json"
+hash = "0439d714b46f006d723db34048813cb36849a8cc3eba556c289bf4fb5d99dd99"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/wreck_supply_skiff.json"
+hash = "3023e5e22abf65ccc3330c687c0bc05389baac95c7c2b770f6bd821c611185ce"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/wreck_survey_sub.json"
+hash = "3db8f5e32db759975b88de229ac11c4c5efd23ff38a3992067ce491323a1a06b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/cold_water_cold_ocean.json"
@@ -1589,6 +1673,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/seabe
 hash = "b831557aab9ae23983a9e020f6b0d8e5780784d25f9d42ff12e08726abf559d4"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/tags/block/wreck_sinks.json"
+hash = "8495b07df54c8eed5d68f1af2279d7fac57e70ee5d86fd70101490a3fc7d2c82"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/tags/entity_type/drowned_hunters.json"
 hash = "e8ebf33ca24e6ce1385ed03d5c9a96fb85961ca5b9e1784cce4f5b70f21f5079"
 
@@ -1697,8 +1785,12 @@ file = "datapacks/pack-pack-worldgen/pack.mcmeta"
 hash = "29f2e8953af463f8b2dac584dd34f3ef795271da0375ec07c992d4ec5a1b25bd"
 
 [[files]]
+file = "kubejs/assets/create_submarine/lang/en_us.json"
+hash = "d3e26b7701e2e890c3ed7c2275303df9bf03c45dd3dd999e819c5bda60d86351"
+
+[[files]]
 file = "kubejs/server_scripts/kelp_planks.js"
-hash = "b1e8665592145b9d43fd5aaa4ef7dcda8fac7d35ed22beb4273855950cc93127"
+hash = "171f6790bf06f83445486a8ca6e48e1ddda35311d5d4a433bb33d6cc4192db57"
 
 [[files]]
 file = "kubejs/server_scripts/no_ore_veins.js"
@@ -1943,7 +2035,7 @@ metafile = true
 
 [[files]]
 file = "mods/lostcities-1.21-8.4.8-packpack.jar"
-hash = "9172bfddf7319bfd5102689c67002e011bda2481ac1f08117089f8f5717355b8"
+hash = "18f385d4c6a88882ebac7e280b75498addec64515bf75ec193af9fd22025e72b"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
@@ -1986,7 +2078,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "a045cfbf6805402c73180f144904cbf9d7799d697458cbb979907c399b7ed76c"
+hash = "165774b6fa0042a9e908e9e51c87a0c7f73ebab09da6c2afd9a8e5cee52fc63c"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

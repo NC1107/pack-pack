@@ -491,7 +491,8 @@ fill ~1 ~3 ~-9 ~1 ~3 ~9 minecraft:air
 fill ~1 ~4 ~-9 ~1 ~4 ~9 minecraft:air
 fill ~1 ~5 ~-9 ~1 ~5 ~9 minecraft:air
 fill ~1 ~6 ~-9 ~1 ~6 ~9 minecraft:air
-fill ~2 ~2 ~-9 ~2 ~2 ~9 minecraft:air
+fill ~2 ~2 ~-9 ~2 ~2 ~-7 minecraft:air
+fill ~2 ~2 ~-5 ~2 ~2 ~9 minecraft:air
 fill ~2 ~3 ~-9 ~2 ~3 ~9 minecraft:air
 fill ~2 ~4 ~-9 ~2 ~4 ~9 minecraft:air
 fill ~2 ~5 ~-9 ~2 ~5 ~9 minecraft:air
@@ -513,7 +514,8 @@ fill ~5 ~5 ~-8 ~5 ~5 ~8 minecraft:air
 fill ~5 ~6 ~-8 ~5 ~6 ~8 minecraft:air
 fill ~6 ~2 ~-7 ~6 ~2 ~-4 minecraft:air
 fill ~6 ~2 ~-1 ~6 ~2 ~0 minecraft:air
-fill ~6 ~2 ~2 ~6 ~2 ~7 minecraft:air
+fill ~6 ~2 ~2 ~6 ~2 ~2 minecraft:air
+fill ~6 ~2 ~4 ~6 ~2 ~7 minecraft:air
 fill ~6 ~3 ~-7 ~6 ~3 ~0 minecraft:air
 fill ~6 ~3 ~2 ~6 ~3 ~7 minecraft:air
 fill ~6 ~4 ~-7 ~6 ~4 ~7 minecraft:air
@@ -729,12 +731,14 @@ fill ~4 ~7 ~4 ~4 ~7 ~4 minecraft:sea_lantern
 fill ~5 ~7 ~0 ~5 ~7 ~0 minecraft:sea_lantern
 fill ~6 ~2 ~-2 ~6 ~2 ~-2 minecraft:crafting_table
 fill ~0 ~2 ~-6 ~0 ~2 ~-6 minecraft:lectern[facing=south]
+fill ~2 ~2 ~-6 ~2 ~2 ~-6 packpack_tweaks:relic_helm[facing=south]
 fill ~-6 ~2 ~-3 ~-6 ~2 ~-3 minecraft:barrel[facing=up]
 fill ~1 ~2 ~-6 ~1 ~2 ~-6 packpack_tweaks:relic_computer
 fill ~6 ~2 ~1 ~6 ~2 ~1 create:copper_backtank
 fill ~-6 ~2 ~-1 ~-6 ~2 ~-1 minecraft:chest[facing=east]
 fill ~6 ~3 ~1 ~6 ~3 ~1 create:hand_crank[facing=up]
 fill ~-1 ~2 ~-6 ~-1 ~2 ~-6 packpack_tweaks:relic_battery
+fill ~6 ~2 ~3 ~6 ~2 ~3 create_submarine:creative_oxygenator
 fill ~-10 ~2 ~-3 ~-10 ~2 ~3 packpack_tweaks:relic_glass
 fill ~-10 ~3 ~-3 ~-10 ~3 ~3 packpack_tweaks:relic_glass
 fill ~-10 ~4 ~-3 ~-10 ~4 ~3 packpack_tweaks:relic_glass
@@ -886,14 +890,14 @@ fill ~10 ~2 ~-3 ~10 ~2 ~3 packpack_tweaks:relic_glass
 fill ~10 ~3 ~-3 ~10 ~3 ~3 packpack_tweaks:relic_glass
 fill ~10 ~4 ~-3 ~10 ~4 ~3 packpack_tweaks:relic_glass
 fill ~10 ~5 ~-3 ~10 ~5 ~3 packpack_tweaks:relic_glass
-setblock ~0 ~2 ~10 minecraft:dark_oak_door[facing=south,hinge=left,open=false,powered=false,half=lower]
-setblock ~0 ~2 ~14 minecraft:dark_oak_door[facing=south,hinge=left,open=false,powered=false,half=lower]
 setblock ~-18 ~1 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=lower]
 setblock ~-6 ~2 ~2 minecraft:red_bed[facing=west,part=head]
-setblock ~0 ~3 ~10 minecraft:dark_oak_door[facing=south,hinge=left,open=false,powered=false,half=upper]
-setblock ~0 ~3 ~14 minecraft:dark_oak_door[facing=south,hinge=left,open=false,powered=false,half=upper]
+setblock ~0 ~2 ~10 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=lower]
+setblock ~0 ~2 ~14 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=lower]
 setblock ~-18 ~2 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=upper]
 setblock ~-5 ~2 ~2 minecraft:red_bed[facing=west,part=foot]
+setblock ~0 ~3 ~10 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=upper]
+setblock ~0 ~3 ~14 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=upper]
 item replace block ~-6 ~2 ~-1 container.0 with create:copper_diving_helmet
 item replace block ~-6 ~2 ~-1 container.1 with create_submarine:diving_chestplate
 item replace block ~-6 ~2 ~-1 container.2 with create_submarine:diving_leggings

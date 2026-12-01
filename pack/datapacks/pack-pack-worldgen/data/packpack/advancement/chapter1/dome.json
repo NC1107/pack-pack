@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": {
+      "id": "packpack_tweaks:dome_airlock"
+    },
+    "title": "Under Glass",
+    "description": "Make it inside a dome",
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "packpack:chapter1/root"
+}

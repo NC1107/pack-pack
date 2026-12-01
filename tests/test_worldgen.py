@@ -178,3 +178,62 @@ def test_domes_are_only_entered_through_the_airlock():
     spheres = profile["cityspheres"]
     assert spheres["airlockDoor"] == "packpack_tweaks:dome_airlock"
     assert spheres["airlockFrame"] == "packpack_tweaks:relic_hull"
+
+
+def test_relic_helm_launches_the_whole_saucer_and_leaves_the_pod():
+    """RelicHelm assembles a fixed box around the world spawn; it must hold every saucer block,
+    leave out the escape pod (the respawn until a dome), and find the fresh cabin dry."""
+    from pathlib import Path
+    java = (Path(__file__).resolve().parents[1] / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/RelicHelm.java").read_text()
+    const = {k: int(re.search(rf"{k} = (\d+);", java).group(1))
+             for k in ("REACH", "WEST_REACH", "BELOW_SPAWN", "ABOVE_SPAWN", "CABIN_RADIUS", "CABIN_HEIGHT")}
+    spawn_y = start_sub.DECK_Y + 1
+    pod = start_sub.escape_pod()
+
+    def in_box(x, y, z):
+        return (-const["WEST_REACH"] <= x <= const["REACH"] and abs(z) <= const["REACH"]
+                and spawn_y - const["BELOW_SPAWN"] <= y <= spawn_y + const["ABOVE_SPAWN"])
+
+    placed = start_sub.blocks()
+    saucer = [c for c, b in placed.items() if b != "minecraft:air" and c not in pod]
+    assert saucer and all(in_box(*c) for c in saucer)
+    assert not any(in_box(*c) for c, b in pod.items() if b != "minecraft:air")
+    assert any(b.startswith("packpack_tweaks:relic_helm") for b in placed.values())
+    r = const["CABIN_RADIUS"]
+    for x in range(-r, r + 1):
+        for z in range(-r, r + 1):
+            for y in range(spawn_y, spawn_y + const["CABIN_HEIGHT"]):
+                if x * x + z * z <= r * r:
+                    assert "water" not in placed.get((x, y, z), "minecraft:air"), (x, y, z)
+
+
+def test_chapter1_advancements_the_tweaks_mod_awards_exist():
+    """Chapter1.java completes these by id and criterion name; a typo would fail silently."""
+    from pathlib import Path
+    java = (Path(__file__).resolve().parents[1] / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/Chapter1.java").read_text()
+    ids = re.findall(r'static final String \w+ = "packpack:chapter1/(\w+)";', java)
+    criterion = re.search(r'CRITERION = "(\w+)";', java).group(1)
+    assert ids
+    for name in ids:
+        assert criterion in wg.CHAPTER1_ADVANCEMENTS[name][4]
+
+
+def test_wrecks_hold_the_bootstrap_and_the_thruster():
+    """The dredge can't start without the first propeller and iron, and the launch needs the thruster."""
+    import wrecks
+    salvage = {item for w in wrecks.WRECKS for item, _ in w.loot}
+    assert {"create:propeller", "minecraft:iron_nugget", "minecraft:iron_ingot", "minecraft:redstone"} <= salvage
+    assert sum(1 for w in wrecks.WRECKS if w.stern and "relic_thruster" in w.stern) == 1
+    for w in wrecks.WRECKS:
+        cells = wrecks.blocks(w)
+        assert cells[wrecks.BARREL].startswith("minecraft:barrel") and f"wreck_{w.name}" in cells[wrecks.BARREL]
+        assert 40 <= (w.x ** 2 + w.z ** 2) ** 0.5 <= 160
+
+
+def test_chapter1_quests_wait_on_advancements_that_exist():
+    import build_quests
+    names = {f"packpack:chapter1/{name}" for name in wg.CHAPTER1_ADVANCEMENTS}
+    used = {task[1] for q in build_quests.CHAPTER1 for task in q.tasks if task[0] == "advancement"}
+    assert used and used <= names
+    ids = [build_quests.object_id("chapter_1", q.key) for q in build_quests.CHAPTER1]
+    assert len(set(ids)) == len(ids)

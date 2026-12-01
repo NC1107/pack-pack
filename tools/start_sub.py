@@ -28,6 +28,14 @@ CEILING_LIGHT = "minecraft:sea_lantern"
 # computer that needs its power to print the keycard for the first dome (tweaks mod RelicSystems).
 RELIC_BATTERY = "packpack_tweaks:relic_battery"
 RELIC_COMPUTER = "packpack_tweaks:relic_computer"
+# The launch: once the battery is repaired and a relic thruster is aboard, the helm frees the saucer
+# from the bottom as a Sable ship (tweaks mod RelicHelm, which knows the saucer's footprint).
+RELIC_HELM = "packpack_tweaks:relic_helm[facing=south]"
+# Once launched, the saucer only stays dry inside while something keeps its sealed rooms full of air,
+# and Deep Seas' oxygen diffusers need Nether quartz. Its relic life support is Deep Seas' creative
+# oxygenator, renamed (pack/kubejs/assets) and dropping nothing (worldgen datapack), so it can't be
+# carried off to other subs.
+LIFE_SUPPORT = "create_submarine:creative_oxygenator"
 # Lights in the ceiling: one in the middle and a ring of eight, so the edge of the deck stays lit.
 LIGHT_CELLS = [(0, 0)] + [(round(5 * math.cos(a * math.pi / 4)), round(5 * math.sin(a * math.pi / 4))) for a in range(8)]
 
@@ -43,7 +51,7 @@ POD_DOOR = "minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=fa
 # A placed backtank takes rotation from above and fills from it.
 AIR_PUMP_TANK = "create:copper_backtank"
 AIR_PUMP_CRANK = "create:hand_crank[facing=up]"
-DOOR = "minecraft:dark_oak_door[facing=south,hinge=left,open=false,powered=false"
+DOOR = "packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false"
 
 Cell = tuple[int, int, int]
 
@@ -124,16 +132,18 @@ def airlock(deck_y: int, shell: set[Cell]) -> dict[Cell, str]:
 
 
 def furniture(deck_y: int) -> dict[Cell, str]:
-    """The bridge on the north side (log, battery, computer), the bunk, stores and the air pump around the walls."""
+    """The bridge on the north side (log, battery, computer, helm), the life support, the bunk, stores and the air pump around the walls."""
     y = deck_y + 1
     return {
         (0, y, -6): "minecraft:lectern[facing=south]",
         (-1, y, -6): RELIC_BATTERY,
         (1, y, -6): RELIC_COMPUTER,
+        (2, y, -6): RELIC_HELM,
         (6, y, 1): AIR_PUMP_TANK,
         (6, y + 1, 1): AIR_PUMP_CRANK,
         (6, y, -2): "minecraft:crafting_table",
         (6, y, -3): "minecraft:furnace[facing=west]",
+        (6, y, 3): LIFE_SUPPORT,
         (-6, y, 2): "minecraft:red_bed[facing=west,part=head]",
         (-5, y, 2): "minecraft:red_bed[facing=west,part=foot]",
         (-6, y, -1): "minecraft:chest[facing=east]",

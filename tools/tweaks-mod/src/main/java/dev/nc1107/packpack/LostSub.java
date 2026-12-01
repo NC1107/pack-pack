@@ -126,6 +126,7 @@ public final class LostSub {
         if (sphere != null && sphere.isEnabled() && sphere.getCenterPos() != null
                 && sphere.getCenterPos().distSqr(player.blockPosition()) < sphere.getRadius() * sphere.getRadius()) {
             player.addTag(REACHED_DOME);
+            Chapter1.award(player, Chapter1.DOME);
             LOGGER.info("{} reached a dome at {}", player.getName().getString(), sphere.getCenterPos());
         }
     }

@@ -11,12 +11,18 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 repositories {
     mavenCentral()
     maven { url = 'https://maven.neoforged.net/releases' }
+    // Create, Ponder and Flywheel, for the relic thruster's kinetic block.
+    maven { url = 'https://maven.createmod.net' }
 }
 
 dependencies {
     implementation 'net.neoforged:neoforge:21.1.267'
     // Always in the pack; the patched build in the repo is the one that runs.
     compileOnly files('../../pack/mods/lostcities-1.21-8.4.8-packpack.jar')
+    // Create is in the pack (create.pw.toml pins 6.0.10); the thruster only compiles against it.
+    compileOnly('com.simibubi.create:create-1.21.1:6.0.10-281:slim') { transitive = false }
+    compileOnly('net.createmod.ponder:ponder-neoforge:1.0.92+mc1.21.1') { transitive = false }
+    compileOnly('dev.engine-room.flywheel:flywheel-neoforge-api-1.21.1:1.0.6') { transitive = false }
 }
 
 tasks.withType(ProcessResources).configureEach {

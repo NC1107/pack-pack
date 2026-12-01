@@ -28,17 +28,25 @@ The suit is good to 220 m, so the floor but not the deeper trenches, and the air
 A tank is about 15 minutes of air, and the hand pump by the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
-Create and create deep seas are in, so submarines with pressure and oxygen are a thing, but there's no progression around them yet.
+Create and create deep seas are in, so submarines with pressure and oxygen are a thing.
 GregTech Modern is in too as the tech backbone, the 8.0 beta for 1.21.1, but nothing is gated around it yet either.
 To try one out, `/function packpack:test_sub` (cheats on) builds a small working sub at the surface above you: levers at the stern start and reverse the propeller, and the relic computer screen sets how deep it goes (good to about 68 m).
 Under the floor it's sand down to bedrock, so there's no mining your way around anything, and gregtech's ore veins are off.
 There are no trees either, wood starts as kelp: smelt it in the sub's furnace, pack the dried kelp into a block, and a block crafts into four oak planks.
+A placed dried kelp block also stands in for a stripped log when you make create's casings.
+Three small wrecks lie within about 150 blocks of the sub, each with a sea lantern still burning: a supply skiff east, a survey sub north and a council courier west.
+Their barrels hold the parts you can't make yet (the first propeller, iron, copper, redstone), and the courier's stern still holds a relic thruster.
 Stone starts as sea sediment, two sand and two gravel, which smelts into stone, and stone with gravel and a clay ball makes andesite for create.
 Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc.
 The sub's relic battery is flat and only gives power around noon, when a little light reaches the floor, until you repair it with a power cell made from copper, zinc and andesite alloy.
 Once the battery is repaired, the relic computer on the bridge decrypts the council records and prints a keycard for the dome to the east; the noon charge alone does not hold long enough.
 Dome glass only gives to a netherite-grade pickaxe, so the way in is the council airlock, set into every dome on the side facing spawn under a sea lantern.
 The keycard cycles you through it without letting the sea in, and leaving needs no card.
+Every airlock tube has a barrel of relic hull plating, glass and a relic door, the only way to get more of what the sub is made of, and the chests in the cities hold salvage (metal, create parts, food) instead of vanilla loot.
+The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal (the repaired battery or a lever), and nine submarine propellers in a 3 by 3 behind the hull cruise at about three blocks a second.
+With the battery repaired and the thruster aboard, the relic helm on the bridge frees her from the bottom, and her relic life support keeps the cabin dry once she's under way.
+Walking to the dome works too, the sub is just faster and dry, and the escape pod stays behind as your respawn until you reach a dome.
+The quest book (chapter 1, lost below) walks through all of it.
 If you die down there your stuff goes into a gravestone you can find again.
 The sea life spawns by biome, reef fish over the warm reefs, deep species down in the trenches, dolphins and orcas up at the surface, and now and then a boss in a trench that stays near where you found it.
 Dropped items sink to the floor instead of floating off to the surface.

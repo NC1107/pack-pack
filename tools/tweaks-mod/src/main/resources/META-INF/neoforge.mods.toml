@@ -31,3 +31,11 @@ type = "optional"
 versionRange = "[1.21-8.4,)"
 ordering = "NONE"
 side = "BOTH"
+
+# The relic thruster is a Create kinetic block, so its classes extend Create's.
+[[dependencies.packpack_tweaks]]
+modId = "create"
+type = "required"
+versionRange = "[6.0.10,6.1)"
+ordering = "AFTER"
+side = "BOTH"

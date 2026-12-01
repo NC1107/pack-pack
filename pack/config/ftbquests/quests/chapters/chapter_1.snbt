@@ -1,0 +1,329 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "chapter_1"
+	group: ""
+	icon: { count: 1, id: "packpack_tweaks:relic_computer" }
+	id: "0570BE01E562FB30"
+	order_index: 0
+	quest_links: [ ]
+	quests: [
+		{
+			description: ["Your sub lies on the floor two hundred metres down. Read the expedition log on the bridge." "" "The diving suit and the backtank are in the chest by the bunks. Wear all of it outside: the water crushes anyone without it this deep."]
+			icon: { count: 1, id: "create:copper_diving_helmet" }
+			id: "AD402DF8A770B8BE"
+			rewards: [{
+				id: "C2DFD5C6948782A1"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "hexagon"
+			tasks: [{
+				id: "E0E6849F66924D04"
+				item: { count: 1, id: "create:copper_diving_helmet" }
+				type: "item"
+			}]
+			title: "Suit Up"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["AD402DF8A770B8BE"]
+			description: ["The hand pump by the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one." "Above the waterline the air burns, so there is no breathing up there."]
+			icon: { count: 1, id: "create:hand_crank" }
+			id: "03F5F725C00E8CA5"
+			rewards: [{
+				id: "7EEBE13419B9AEBC"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "F0854F017A02B335"
+				type: "checkmark"
+			}]
+			title: "Air"
+			x: 2.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["AD402DF8A770B8BE"]
+			description: ["No trees grow down here. Smelt kelp in the sub's furnace, pack nine dried kelp into a block, and a block crafts into four planks." "A placed dried kelp block also stands in for a stripped log when you make Create casings."]
+			icon: { count: 1, id: "minecraft:dried_kelp_block" }
+			id: "40BC90ED63EB9E60"
+			rewards: [{
+				id: "8BB38855DFF1C4EA"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "BD72DB566E9896A8"
+				item: { count: 1, id: "minecraft:dried_kelp_block" }
+				count: 4L
+				type: "item"
+			}]
+			title: "Kelp Wood"
+			x: 0.0d
+			y: 2.0d
+		}
+		{
+			dependencies: ["AD402DF8A770B8BE"]
+			description: ["Three subs went down near yours, each with a sea lantern still burning:" "a supply skiff about 70 blocks east (64, 24), a survey sub about 115 north (40, -110), and a council courier about 140 west (-120, 70)." "Their barrels hold the parts you can't make yet: a propeller, iron, copper and redstone. The courier's stern still holds its drive."]
+			icon: { count: 1, id: "minecraft:barrel" }
+			id: "AD8DD96E25D91D9C"
+			rewards: [{
+				id: "56053FF25F1C2664"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "561E9D8478DCCE27"
+				item: { count: 1, id: "create:propeller" }
+				type: "item"
+			}]
+			title: "Salvage"
+			x: 2.0d
+			y: 2.0d
+		}
+		{
+			dependencies: ["40BC90ED63EB9E60"]
+			description: ["There is no stone on the sea floor either. Two sand and two gravel pack into two sea sediment, and sediment smelts into stone."]
+			icon: { count: 1, id: "packpack_tweaks:sea_sediment" }
+			id: "9F44F229946C285E"
+			rewards: [{
+				id: "417E921118B26708"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "B23F812B0C6FF5BF"
+				item: { count: 1, id: "packpack_tweaks:sea_sediment" }
+				count: 8L
+				type: "item"
+			}]
+			title: "Sea Sediment"
+			x: 0.0d
+			y: 4.0d
+		}
+		{
+			dependencies: ["9F44F229946C285E"]
+			description: ["Stone, gravel and a clay ball make two andesite: the start of everything Create."]
+			icon: { count: 1, id: "minecraft:andesite" }
+			id: "8CB226B63D94E9F6"
+			rewards: [{
+				id: "E65515D599EEE12A"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "CDD54709C4F18D5E"
+				item: { count: 1, id: "minecraft:andesite" }
+				count: 4L
+				type: "item"
+			}]
+			title: "Andesite"
+			x: 0.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["8CB226B63D94E9F6", "AD8DD96E25D91D9C"]
+			description: ["Andesite with iron nuggets from the salvage makes andesite alloy. Shafts, cogwheels and the hand crank all start here." "For a casing, place a dried kelp block and use the alloy on it."]
+			icon: { count: 1, id: "create:andesite_alloy" }
+			id: "AFD9EC30CB840A15"
+			rewards: [{
+				id: "BF90F6EA6F822E69"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "A4A58175BC2EFEFA"
+				item: { count: 1, id: "create:andesite_alloy" }
+				count: 4L
+				type: "item"
+			}]
+			title: "Andesite Alloy"
+			x: 2.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["AFD9EC30CB840A15"]
+			description: ["An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea." "Drop sea sediment in front of a fan turned by the hand crank: iron and copper nuggets most of the time, zinc now and then, clay and flint."]
+			icon: { count: 1, id: "create:encased_fan" }
+			id: "34A963B56FDB52AD"
+			rewards: [{
+				id: "8FCF00A72D783C54"
+				type: "xp"
+				xp: 50
+			}]
+			tasks: [{
+				id: "1A712459E7557C70"
+				item: { count: 1, id: "create:encased_fan" }
+				type: "item"
+			}]
+			title: "The Dredge"
+			x: 4.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["34A963B56FDB52AD"]
+			description: ["Zinc only turns up in about one wash in eight. Two ingots are what the battery needs, so it's time to keep the fan busy."]
+			icon: { count: 1, id: "create:zinc_ingot" }
+			id: "9F145AF68BEBADC8"
+			rewards: [{
+				id: "66BCC6D90FE1E7D1"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "75913F9F47D0B7AA"
+				item: { count: 1, id: "create:zinc_ingot" }
+				count: 2L
+				type: "item"
+			}]
+			title: "Zinc"
+			x: 6.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["9F145AF68BEBADC8"]
+			description: ["The sub's relic battery is flat. Around noon a little light reaches the floor and it wakes, but the charge won't hold." "Copper and zinc around an andesite alloy core make a new cell. Use it on the battery and it holds a charge day and night."]
+			icon: { count: 1, id: "packpack_tweaks:relic_power_cell" }
+			id: "A92561B7223B918E"
+			rewards: [{
+				id: "066D11A4E7AA0F49"
+				type: "xp"
+				xp: 50
+			}]
+			tasks: [{
+				id: "41B2D856B0E89744"
+				item: { count: 1, id: "packpack_tweaks:relic_power_cell" }
+				type: "item"
+			}]
+			title: "Relic Power Cell"
+			x: 6.0d
+			y: 4.0d
+		}
+		{
+			dependencies: ["A92561B7223B918E"]
+			description: ["With steady power the relic computer on the bridge can finish decrypting the council records." "It prints a keycard: dome access, east."]
+			icon: { count: 1, id: "packpack_tweaks:council_keycard" }
+			id: "BA4298BCF71C2458"
+			rewards: [{
+				id: "4A9793F499BE74F7"
+				type: "xp"
+				xp: 100
+			}]
+			tasks: [{
+				advancement: "packpack:chapter1/keycard"
+				criterion: ""
+				id: "351C82146E903FE3"
+				type: "advancement"
+			}]
+			title: "Council Records"
+			x: 6.0d
+			y: 2.0d
+		}
+		{
+			dependencies: ["AD8DD96E25D91D9C"]
+			description: ["The council courier's stern still holds a relic thruster. Mine it out and bring it home." "It turns a shaft while it gets a redstone signal, so set it next to the repaired battery or wire it to a lever."]
+			icon: { count: 1, id: "packpack_tweaks:relic_thruster" }
+			id: "3AEEADEC87A536D2"
+			optional: true
+			rewards: [{
+				id: "56AC5E8E7E49A892"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "5E93676216091E2E"
+				item: { count: 1, id: "packpack_tweaks:relic_thruster" }
+				type: "item"
+			}]
+			title: "The Courier's Drive"
+			x: 4.0d
+			y: 2.0d
+		}
+		{
+			dependencies: ["3AEEADEC87A536D2", "34A963B56FDB52AD"]
+			description: ["A submarine propeller is an industrial iron block, a propeller and a shaft. Nine in a 3 by 3 behind the hull, turned by the thruster, cruise at about three blocks a second." "Bring the shaft through the hull as an encased shaft so the hull stays sealed, and keep everything within the sub's footprint."]
+			icon: { count: 1, id: "create_submarine:submarine_propeller" }
+			id: "75EF5C1D58032785"
+			optional: true
+			rewards: [{
+				id: "8D72133186EAD3CF"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "5BD8DA60F965BE86"
+				item: { count: 1, id: "create_submarine:submarine_propeller" }
+				type: "item"
+			}]
+			title: "Propellers"
+			x: 4.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["75EF5C1D58032785", "A92561B7223B918E"]
+			description: ["With the battery repaired and the thruster aboard, the relic helm on the bridge frees her from the bottom." "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry."]
+			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
+			id: "69C256244DE84789"
+			optional: true
+			rewards: [{
+				id: "37E9F00077B6F984"
+				type: "xp"
+				xp: 100
+			}]
+			tasks: [{
+				advancement: "packpack:chapter1/launch"
+				criterion: ""
+				id: "7DB189949EB88FC5"
+				type: "advancement"
+			}]
+			title: "Under Way"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["BA4298BCF71C2458"]
+			description: ["The nearest dome lies east, six or seven hundred blocks out. Its airlock faces your sub, under a sea lantern." "The keycard cycles you through without letting the sea in."]
+			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
+			id: "9D67DAADD871F608"
+			rewards: [{
+				id: "111F5A918EDA528C"
+				type: "xp"
+				xp: 200
+			}]
+			shape: "hexagon"
+			tasks: [{
+				advancement: "packpack:chapter1/dome"
+				criterion: ""
+				id: "E8D9EEDC7D4C7956"
+				type: "advancement"
+			}]
+			title: "Under Glass"
+			x: 8.0d
+			y: 2.0d
+		}
+		{
+			dependencies: ["9D67DAADD871F608"]
+			description: ["Every dome's airlock tube holds a cache of relic plating, glass and a door: the plating your sub is made of, and the way to make her bigger."]
+			icon: { count: 1, id: "packpack_tweaks:relic_hull" }
+			id: "0CE50F13FC9906C3"
+			rewards: [{
+				id: "ACDC8A690841C666"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "9EBD46DBF29891AD"
+				item: { count: 1, id: "packpack_tweaks:relic_hull" }
+				count: 8L
+				type: "item"
+			}]
+			title: "Hull Plating"
+			x: 10.0d
+			y: 2.0d
+		}
+	]
+	title: "Chapter 1: Lost Below"
+}

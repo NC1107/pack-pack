@@ -33,6 +33,10 @@ A small NeoForge mod with eight mixins and two event handlers, shipped as `pack/
 - `DomeAirlock` adds dome glass and the council airlock.
   Dome glass only breaks with a pickaxe that can mine `#neoforge:needs_netherite_tool` blocks; anything less makes no progress at all.
   The airlock is a door the patched Lost Cities sets into every dome (`airlockDoor` in the profile): used with the council keycard from the sea side it moves the player three blocks in, and used from inside it moves them one block out, so no water ever gets in.
+- `RelicThruster` is a Create rotation source (64 RPM, so Create is a required dependency) that runs while it gets a redstone signal, the drive the player salvages from the council courier wreck.
+- `RelicHelm` is the launch on the saucer's bridge. With the battery repaired, a relic thruster aboard and the cabin dry, it drains the saucer's footprint around the world spawn, assembles it into a Sable ship with `sable assemble area`, and refills the water around it.
+  `Chapter1` completes the chapter's advancements it knows about (the launch, and reaching a dome).
+- `RelicBlocks` also has the relic door, opened by hand and rated for 400 m in `pack/config/submarine_hull.json`: a wooden door is rated 49 m, cracks at the floor and leaves the cabin counted as open to the sea.
 - `RelicSystems` adds the start sub's relic battery and relic computer, a relic power cell and the council keycard.
   The battery only gives power around noon (10:00 to 14:00 in game time) until it's repaired with a power cell, crafted from what the dredge brings up (`pack/kubejs/server_scripts/relic_power_cell.js`); then it works day and night.
   With a repaired battery within 8 blocks, the relic computer decrypts the council records and prints one keycard per player, which opens the first dome's airlock.

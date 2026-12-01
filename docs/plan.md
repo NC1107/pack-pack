@@ -68,7 +68,10 @@ Tick things off when they're handled, add new ones when they come up.
   The mission is the pack's end goal.
     It's a dark saucer with glass all around (custom relic hull and glass blocks from our mod).
     It's static at first, and you launch it into a real sable ship once the hull check passes.
-  - The relic battery bank only charges around noon (a solar buoy at the surface) until you repair it.
+    Built 2026-11-29: the relic helm on the bridge launches it once the battery is repaired and the relic thruster from the council courier wreck is aboard.
+    At 200 m every hull block has to be rated for it or it cracks and the cabin stops counting as sealed, so the airlock has relic doors and submarine propellers are rated 400 m.
+    A launched sub only keeps its cabin dry with life support aboard (deep seas' diffuser needs nether quartz), so the saucer carries deep seas' creative oxygenator as its relic life support, renamed and dropping nothing.
+  - The relic battery bank only charges around noon (light reaching the floor) until you repair it.
   - Air starts with the hand crank, then an automated refill is the first unlock.
   - The suit holds 220 m, so the 200 m floor and not the trenches (down to about 240 m).
     Better suits come with gregtech tiers.

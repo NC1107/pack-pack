@@ -20,5 +20,14 @@
   "message.packpack_tweaks.airlock.locked": "The airlock is sealed. It wants a council keycard",
   "message.packpack_tweaks.airlock.enter": "The airlock reads your keycard and cycles you through",
   "message.packpack_tweaks.airlock.leave": "The airlock cycles you out to sea",
-  "message.packpack_tweaks.computer.flicker": "The screen flickers on and starts on the council records, then dies. The noon charge won't hold long enough: the battery needs a new cell"
+  "message.packpack_tweaks.computer.flicker": "The screen flickers on and starts on the council records, then dies. The noon charge won't hold long enough: the battery needs a new cell",
+  "block.packpack_tweaks.relic_thruster": "Relic Thruster",
+  "block.packpack_tweaks.relic_helm": "Relic Helm",
+  "message.packpack_tweaks.helm.under_way": "She's already under way",
+  "message.packpack_tweaks.helm.not_aboard": "This helm isn't wired to anything",
+  "message.packpack_tweaks.helm.no_power": "The helm stays dark. Freeing her from the bottom needs steady power: repair the relic battery first",
+  "message.packpack_tweaks.helm.no_thruster": "Hull check passed, but nothing aboard can drive her. She needs a relic thruster",
+  "message.packpack_tweaks.helm.flooded": "The hull check fails: there's water in the cabin",
+  "message.packpack_tweaks.helm.launch": "Hull check passed. The ballast lets go and she lifts off the bottom. Power the relic thruster to get under way",
+  "block.packpack_tweaks.relic_door": "Relic Door"
 }

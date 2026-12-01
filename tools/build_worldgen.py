@@ -19,6 +19,7 @@ from pathlib import Path
 
 import lc_villages
 import start_sub
+import wrecks
 
 REPO = Path(__file__).resolve().parent.parent
 SERVER = REPO / "run" / "server"
@@ -310,6 +311,33 @@ def expedition_log() -> str:
     return f"setblock ~{x} ~{y} ~{z} {block.replace(']', ',has_book=true]')}{{Book:{book},Page:0}} replace"
 
 
+# The chapter 1 milestones as an advancement tab, which the chapter's quests wait on. The tweaks
+# mod completes the ones only its blocks know about (Chapter1.java: the launch and reaching a dome).
+CHAPTER1_ADVANCEMENTS = {
+    "root": ("packpack_tweaks:relic_computer", "Chapter 1: Lost Below", "Get the lost sub working and reach the dome to the east",
+             None, {"joined": {"trigger": "minecraft:tick"}}),
+    "keycard": ("packpack_tweaks:council_keycard", "Council Records", "Repair the relic battery and print the council keycard",
+                "root", {"done": {"trigger": "minecraft:inventory_changed",
+                                  "conditions": {"items": [{"items": "packpack_tweaks:council_keycard"}]}}}),
+    "launch": ("packpack_tweaks:relic_helm", "Under Way", "Free the sub from the bottom with the relic helm",
+               "root", {"done": {"trigger": "minecraft:impossible"}}),
+    "dome": ("packpack_tweaks:dome_airlock", "Under Glass", "Make it inside a dome",
+             "root", {"done": {"trigger": "minecraft:impossible"}}),
+}
+
+
+def write_chapter1_advancements() -> None:
+    for name, (icon, title, description, parent, criteria) in CHAPTER1_ADVANCEMENTS.items():
+        display = {"icon": {"id": icon}, "title": title, "description": description,
+                   "announce_to_chat": parent is not None, "show_toast": parent is not None}
+        advancement = {"display": display, "criteria": criteria}
+        if parent:
+            advancement["parent"] = f"packpack:chapter1/{parent}"
+        else:
+            display["background"] = "minecraft:textures/block/deepslate_tiles.png"
+        write_json(DATAPACK / f"data/packpack/advancement/chapter1/{name}.json", advancement)
+
+
 def write_start_functions() -> list[str]:
     """Write the start submarine functions and return the function ids the tick tag must run."""
     functions = DATAPACK / "data/packpack/function"
@@ -364,8 +392,61 @@ def write_start_functions() -> list[str]:
     ]) + "\n")
     (functions / "start.mcfunction").write_text("gamerule spawnRadius 0\n")
     write_test_sub(functions)
+    write_chapter1_advancements()
     write_json(DATAPACK / "data/minecraft/tags/function/load.json", {"values": ["packpack:start"]})
-    return ["packpack:start_tick"]
+    write_wrecks(functions)
+    write_life_support_loot()
+    write_dome_loot()
+    return ["packpack:start_tick", "packpack:wreck_tick"]
+
+
+def entry(item: str, weight: int, low: int, high: int) -> dict:
+    return {"type": "minecraft:item", "name": item, "weight": weight,
+            "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}}]}
+
+
+# What chests in the cities hold. Lost Cities' own condition rolls vanilla structure loot (end city
+# diamond gear, dungeons, mansions), which skips chapter 1 and GregTech's tiers alike, so it points
+# at these instead: salvage from a civilisation that ran on Create, and now and then relic plating.
+CITY_LOOT = [
+    ("minecraft:iron_ingot", 10, 1, 3), ("minecraft:copper_ingot", 10, 2, 5), ("create:zinc_nugget", 8, 2, 6),
+    ("minecraft:redstone", 8, 2, 6), ("create:andesite_alloy", 8, 2, 6), ("create:cogwheel", 5, 1, 3),
+    ("create:shaft", 5, 2, 4), ("create:iron_sheet", 4, 1, 2), ("create:copper_sheet", 4, 1, 3),
+    ("minecraft:clay_ball", 6, 2, 6), ("minecraft:cooked_cod", 8, 2, 5), ("minecraft:bread", 6, 1, 3),
+    ("minecraft:dried_kelp_block", 6, 1, 3), ("minecraft:gold_nugget", 5, 2, 8), ("packpack_tweaks:relic_hull", 2, 1, 4),
+]
+# Every dome's airlock tube holds a cache of the plating the start sub is made of: the way to
+# expand it, since the sub's own plating drops nothing.
+DOME_CACHE = [("packpack_tweaks:relic_hull", 32), ("packpack_tweaks:relic_glass", 16), ("packpack_tweaks:relic_door", 1)]
+DOME_CACHE_TABLE = "packpack:chests/dome_cache"
+
+
+def write_dome_loot() -> None:
+    write_json(DATAPACK / "data/packpack/loot_table/chests/dome_city.json", {"type": "minecraft:chest", "pools": [
+        {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 6}, "entries": [entry(*e) for e in CITY_LOOT]}]})
+    write_json(DATAPACK / "data/packpack/loot_table/chests/dome_cache.json", {"type": "minecraft:chest", "pools": [
+        {"rolls": 1, "entries": [{"type": "minecraft:item", "name": item,
+                                  "functions": [{"function": "minecraft:set_count", "count": count}]}]}
+        for item, count in DOME_CACHE]})
+    write_json(DATAPACK / "data/lostcities/lostcities/conditions/chestloot.json",
+               {"values": [{"factor": 1, "value": "packpack:chests/dome_city"}]})
+
+
+def write_life_support_loot() -> None:
+    """The saucer's life support (start_sub.LIFE_SUPPORT) drops nothing, so it stays with the saucer."""
+    block = start_sub.LIFE_SUPPORT.split(":")
+    write_json(DATAPACK / f"data/{block[0]}/loot_table/blocks/{block[1]}.json", {"type": "minecraft:block", "pools": []})
+
+
+def write_wrecks(functions: Path) -> None:
+    """The salvage wrecks near spawn (tools/wrecks.py), each built once when its chunk first loads."""
+    for wreck in wrecks.WRECKS:
+        (functions / f"wreck_{wreck.name}.mcfunction").write_text(
+            "\n".join(wrecks.build_function(wreck) + wrecks.finish_lines(wreck)) + "\n")
+        write_json(DATAPACK / f"data/packpack/loot_table/chests/wreck_{wreck.name}.json", wrecks.loot_table(wreck))
+        (functions / f"wreck_{wreck.name}_settle.mcfunction").write_text("\n".join(wrecks.settle_lines(wreck)) + "\n")
+    write_json(DATAPACK / "data/packpack/tags/block/wreck_sinks.json", {"values": wrecks.SINKS})
+    (functions / "wreck_tick.mcfunction").write_text("\n".join(wrecks.tick_lines()) + "\n")
 
 
 def disk(block: str, radius: tuple[int, int], half_height: int, target: dict) -> dict:
@@ -756,6 +837,7 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
         "airlockDoor": "packpack_tweaks:dome_airlock",
         "airlockFrame": "packpack_tweaks:relic_hull",
         "airlockLight": "minecraft:sea_lantern",
+        "airlockLoot": DOME_CACHE_TABLE,
     })
     write_json(PROFILES_OUT / "waterworld_domes.json", domes)
 

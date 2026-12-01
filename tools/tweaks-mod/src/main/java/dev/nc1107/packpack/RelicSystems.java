@@ -164,7 +164,7 @@ public final class RelicSystems {
 
         /** The best battery in reach: a repaired one over a powered one over a flat one. */
         @Nullable
-        private static BlockState batteryNear(Level level, BlockPos pos) {
+        static BlockState batteryNear(Level level, BlockPos pos) {
             BlockState best = null;
             for (BlockPos p : BlockPos.betweenClosed(pos.offset(-BATTERY_REACH, -BATTERY_REACH, -BATTERY_REACH),
                     pos.offset(BATTERY_REACH, BATTERY_REACH, BATTERY_REACH))) {

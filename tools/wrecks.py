@@ -1,0 +1,115 @@
+"""Small sub wrecks near spawn, the salvage that starts chapter 1.
+
+The dredge needs an encased fan, the fan needs a propeller, and the propeller needs iron plates,
+which only the dredge makes: so the first iron, copper and redstone come from these wrecks.
+The council courier's stern still holds a relic thruster, the drive that gets the saucer moving.
+They are built by the worldgen datapack the first time their chunks load, like the start sub.
+"""
+
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass, field
+
+Cell = tuple[int, int, int]
+
+LENGTH, HEIGHT, WIDTH = 9, 4, 4
+HULL = ("minecraft:waxed_weathered_cut_copper", "minecraft:waxed_oxidized_cut_copper", "minecraft:waxed_exposed_cut_copper")
+LIGHT = "minecraft:sea_lantern"
+BARREL = (2, 1, 1)
+LIGHT_CELL = (0, 2, 2)
+STERN = (LENGTH - 2, 1, 2)
+
+
+@dataclass(frozen=True)
+class Wreck:
+    name: str
+    title: str
+    x: int
+    z: int
+    seed: int
+    loot: tuple[tuple[str, int], ...]
+    stern: str | None = None
+    extra: dict = field(default_factory=dict)
+
+
+WRECKS = (
+    Wreck("supply_skiff", "Supply Skiff", 64, 24, 1, (
+        ("create:propeller", 1), ("minecraft:iron_nugget", 18), ("minecraft:copper_ingot", 6),
+        ("minecraft:redstone", 12), ("create:andesite_alloy", 4),
+    )),
+    Wreck("survey_sub", "Survey Sub", 40, -110, 2, (
+        ("minecraft:iron_ingot", 9), ("create:shaft", 4), ("create:cogwheel", 2),
+        ("minecraft:clay_ball", 8), ("minecraft:redstone", 8),
+    )),
+    Wreck("council_courier", "Council Courier", -120, 70, 3, (
+        ("create:andesite_encased_shaft", 2), ("minecraft:copper_ingot", 4), ("minecraft:iron_nugget", 9),
+    ), stern="packpack_tweaks:relic_thruster[facing=east]"),
+)
+
+
+def loot_table(wreck: Wreck) -> dict:
+    """Fixed salvage, one pool per stack, so every player (Lootr) finds the same parts."""
+    return {"type": "minecraft:chest", "pools": [
+        {"rolls": 1, "entries": [{"type": "minecraft:item", "name": item,
+                                  "functions": [{"function": "minecraft:set_count", "count": count}]}]}
+        for item, count in wreck.loot
+    ]}
+
+
+def blocks(wreck: Wreck) -> dict[Cell, str]:
+    """A flooded, holed copper hull lying a block deep in the sand, with its barrel and light."""
+    rng = random.Random(wreck.seed)
+    cells: dict[Cell, str] = {}
+    for x in range(LENGTH):
+        for y in range(HEIGHT):
+            for z in range(WIDTH):
+                shell = x in (0, LENGTH - 1) or y in (0, HEIGHT - 1) or z in (0, WIDTH - 1)
+                torn = shell and y > 0 and rng.random() < 0.18
+                cells[(x, y, z)] = rng.choice(HULL) if shell and not torn else "minecraft:water"
+    cells[BARREL] = f'minecraft:barrel[facing=up]{{LootTable:"packpack:chests/wreck_{wreck.name}"}}'
+    cells[LIGHT_CELL] = LIGHT
+    if wreck.stern:
+        cells[STERN] = wreck.stern
+    return cells
+
+
+def build_function(wreck: Wreck) -> list[str]:
+    """Commands relative to the first water block above the sea floor under the wreck."""
+    lines = [f"fill ~-1 ~ ~-1 ~{LENGTH} ~{HEIGHT} ~{WIDTH} minecraft:water"]
+    lines += [f"setblock ~{x} ~{y - 1} ~{z} {block}" for (x, y, z), block in sorted(blocks(wreck).items())]
+    return lines
+
+
+# Water and the plants that grow in it, which a wreck settles through to reach the floor. The
+# ocean floor heightmap doesn't see Lost Worlds' sea floor (it put the wrecks on the surface).
+SINKS = ["minecraft:water", "minecraft:kelp", "minecraft:kelp_plant", "minecraft:seagrass",
+         "minecraft:tall_seagrass", "minecraft:sea_pickle"]
+SINKS_TAG = "packpack:wreck_sinks"
+# Well above any sea floor hill near spawn (the floor is around y -14).
+SEARCH_FROM_Y = 40
+
+
+def tick_lines() -> list[str]:
+    """Force-load each wreck's chunk until it is built once, then let it go."""
+    lines = []
+    for w in WRECKS:
+        flag = f"data storage packpack:wrecks {w.name}"
+        lines += [
+            f"execute unless {flag} run forceload add {w.x} {w.z}",
+            f"execute unless {flag} if loaded {w.x} 0 {w.z} positioned {w.x} {SEARCH_FROM_Y} {w.z}"
+            f" run function packpack:wreck_{w.name}_settle",
+        ]
+    return lines
+
+
+def settle_lines(wreck: Wreck) -> list[str]:
+    """Step down through the water until the block below is the floor, then build there."""
+    return [
+        f"execute unless block ~ ~-1 ~ #{SINKS_TAG} run function packpack:wreck_{wreck.name}",
+        f"execute if block ~ ~-1 ~ #{SINKS_TAG} positioned ~ ~-1 ~ run function packpack:wreck_{wreck.name}_settle",
+    ]
+
+
+def finish_lines(wreck: Wreck) -> list[str]:
+    return [f"data modify storage packpack:wrecks {wreck.name} set value 1b", f"forceload remove {wreck.x} {wreck.z}"]

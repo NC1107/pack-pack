@@ -1,0 +1,24 @@
+{
+  "display": {
+    "icon": {
+      "id": "packpack_tweaks:council_keycard"
+    },
+    "title": "Council Records",
+    "description": "Repair the relic battery and print the council keycard",
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "packpack_tweaks:council_keycard"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "packpack:chapter1/root"
+}

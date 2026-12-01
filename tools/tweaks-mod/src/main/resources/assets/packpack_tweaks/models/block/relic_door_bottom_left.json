@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left",
+  "textures": {
+    "bottom": "packpack_tweaks:block/relic_door_bottom",
+    "top": "packpack_tweaks:block/relic_door_top"
+  }
+}
