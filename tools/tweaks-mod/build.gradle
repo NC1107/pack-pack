@@ -13,6 +13,18 @@ repositories {
     maven { url = 'https://maven.neoforged.net/releases' }
     // Create, Ponder and Flywheel, for the relic thruster's kinetic block.
     maven { url = 'https://maven.createmod.net' }
+    // Sable (the ship physics) and Veil, which its force group registry returns objects of.
+    maven {
+        url = 'https://maven.ryanhcode.dev/releases'
+        content {
+            includeGroup('dev.ryanhcode.sable')
+            includeGroup('dev.ryanhcode.sable-companion')
+        }
+    }
+    maven {
+        url = 'https://maven.blamejared.com'
+        content { includeGroup('foundry.veil') }
+    }
 }
 
 dependencies {
@@ -23,6 +35,18 @@ dependencies {
     compileOnly('com.simibubi.create:create-1.21.1:6.0.10-281:slim') { transitive = false }
     compileOnly('net.createmod.ponder:ponder-neoforge:1.0.92+mc1.21.1') { transitive = false }
     compileOnly('dev.engine-room.flywheel:flywheel-neoforge-api-1.21.1:1.0.6') { transitive = false }
+    // Sable 2.0.6 is what the pack runs; the ship telemetry and the relic blocks hook into its API.
+    compileOnly('dev.ryanhcode.sable:sable-neoforge-1.21.1:2.0.6') { transitive = false }
+    compileOnly('dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0') { transitive = false }
+    compileOnly('foundry.veil:veil-neoforge-1.21.1:4.3.2') { transitive = false }
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
 }
 
 tasks.withType(ProcessResources).configureEach {
