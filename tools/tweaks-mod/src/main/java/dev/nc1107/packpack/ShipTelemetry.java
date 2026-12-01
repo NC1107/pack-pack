@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
@@ -206,10 +207,19 @@ public final class ShipTelemetry {
         }
     }
 
+    // The contact log and the sensing caches are static, and one JVM can run several servers in turn (singleplayer
+    // world switching), so each server starts and ends with them empty and a run's counts are its own.
+    @SubscribeEvent
+    public static void onServerStarting(ServerStartingEvent event) {
+        ContactLog.clear();
+        ShipSense.forget();
+    }
+
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         closeAll();
         ShipSense.forget();
+        ContactLog.clear();
     }
 
     private static void closeAll() {

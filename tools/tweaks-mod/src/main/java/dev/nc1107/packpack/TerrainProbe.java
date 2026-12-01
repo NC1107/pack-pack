@@ -45,7 +45,16 @@ public final class TerrainProbe {
         }
     }
 
-    private record Reading(long tick, int fromY, int floorY) {
+    private record Reading(long tick, int fromY, int minY, int floorY) {
+
+        /** Whether this scan answers a scan from fromY down to minY: it started at or above fromY, and it either
+         *  found a floor at or below fromY and at or above minY, or found none all the way down to minY or deeper. */
+        boolean answers(int fromY, int minY) {
+            if (this.fromY < fromY) {
+                return false;
+            }
+            return floorY == NO_FLOOR ? this.minY <= minY : floorY <= fromY && floorY >= minY;
+        }
     }
 
     private final Column column;
@@ -78,7 +87,7 @@ public final class TerrainProbe {
     public Floor floorTop(int x, int z, int fromY, int minY, long tick) {
         long key = ((long) x << 32) ^ (z & 0xffffffffL);
         Reading kept = readings.get(key);
-        if (kept != null && tick - kept.tick() < CACHE_TICKS && kept.fromY() >= fromY && kept.floorY() <= fromY) {
+        if (kept != null && tick - kept.tick() < CACHE_TICKS && kept.answers(fromY, minY)) {
             return new Floor(kept.floorY(), false);
         }
         Floor floor = floorTop(column, x, z, fromY, minY);
@@ -89,7 +98,7 @@ public final class TerrainProbe {
                     readings.clear();
                 }
             }
-            readings.put(key, new Reading(tick, fromY, floor.y()));
+            readings.put(key, new Reading(tick, fromY, minY, floor.y()));
         }
         return floor;
     }

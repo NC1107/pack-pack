@@ -142,6 +142,32 @@ class TerrainProbeTest {
     }
 
     @Test
+    void noFloorDownToAShallowBottomIsNotReusedForADeeperScan() {
+        FakeColumn world = new FakeColumn((x, z) -> -40);
+        TerrainProbe probe = new TerrainProbe(world);
+        assertFalse(probe.floorTop(2, 2, 100, -20, 0).found());
+        assertEquals(-40, probe.floorTop(2, 2, 100, MIN_Y, 1).y());
+    }
+
+    @Test
+    void aFloorBelowTheNewBottomIsNotReused() {
+        FakeColumn world = new FakeColumn((x, z) -> -40);
+        TerrainProbe probe = new TerrainProbe(world);
+        assertEquals(-40, probe.floorTop(3, 3, 100, MIN_Y, 0).y());
+        assertFalse(probe.floorTop(3, 3, 100, -20, 1).found());
+    }
+
+    @Test
+    void noFloorDownToADeepBottomAnswersAShallowerScan() {
+        FakeColumn world = new FakeColumn((x, z) -> MIN_Y - 10);
+        TerrainProbe probe = new TerrainProbe(world);
+        assertFalse(probe.floorTop(4, 4, 100, MIN_Y, 0).found());
+        int reads = world.solidReads;
+        assertFalse(probe.floorTop(4, 4, 100, -20, 1).found());
+        assertEquals(reads, world.solidReads);
+    }
+
+    @Test
     void aReadingAboveTheNewStartIsNotReused() {
         FakeColumn world = new FakeColumn((x, z) -> 50);
         TerrainProbe probe = new TerrainProbe(world);

@@ -37,6 +37,7 @@ public final class ShipSense {
     /** The plot axis the ship's bow points along: the drive shaft runs along x with the screw on the low side. */
     static final Vector3d LOCAL_FORWARD = new Vector3d(1, 0, 0);
     static final int REFRESH_TICKS = 100;
+    private static final int FORGET_TICKS = 20 * REFRESH_TICKS;
     /** Below this horizontal speed the ship's heading, not its drift, says what is ahead. */
     private static final double HEADING_SPEED = 0.3;
     private static final int LAST_CONTACTS = 8;
@@ -86,9 +87,22 @@ public final class ShipSense {
         }
     }
 
-    /** Where the ship's relic helm is in its plot, or null if it has none. */
+    /** Where the ship's relic helm is in its plot, or null if it has none. Never a cached guess: a helm broken or
+     *  placed since the last scan inside the same plot bounds makes it scan again. */
     static BlockPos helmPos(ServerLevel level, ServerSubLevel ship) {
-        return hull(level, ship, level.getGameTime()).helm();
+        return currentHull(level, ship, level.getGameTime(), true).helm();
+    }
+
+    /** The hull scan, rescanned when the helm it remembers is gone (and, for a helm command, when it remembers
+     *  none), so nothing acts on or reports a helm that is no longer there. */
+    private static Hull currentHull(ServerLevel level, ServerSubLevel ship, long tick, boolean lookForNewHelm) {
+        Hull kept = hull(level, ship, tick);
+        boolean stillThere = kept.helm() != null && level.getBlockState(kept.helm()).is(RelicHelm.BLOCK.get());
+        if (stillThere || (kept.helm() == null && !lookForNewHelm)) {
+            return kept;
+        }
+        HULLS.remove(ship.getUniqueId());
+        return hull(level, ship, tick);
     }
 
     public static boolean forceloaded(ServerLevel level, UUID id) {
@@ -98,7 +112,7 @@ public final class ShipSense {
 
     public static ShipJson.Sample sample(ServerLevel level, ServerSubLevel ship) {
         long tick = level.getGameTime();
-        Hull hull = hull(level, ship, tick);
+        Hull hull = currentHull(level, ship, tick, false);
         TerrainProbe probe = PROBES.computeIfAbsent(level, l -> new TerrainProbe(TerrainProbe.columnOf(l)));
 
         Pose3d pose = ship.logicalPose();
@@ -262,6 +276,8 @@ public final class ShipSense {
             }
         }
         Hull hull = new Hull(tick, min, max, bottom, blockEntities, helm);
+        // Ships that were removed or merged are never asked for again; their scans go once they are long stale.
+        HULLS.values().removeIf(old -> tick - old.tick() > FORGET_TICKS);
         HULLS.put(ship.getUniqueId(), hull);
         return hull;
     }
