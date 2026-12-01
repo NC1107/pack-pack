@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import dev.ryanhcode.sable.Sable;
 import mcjty.lostcities.api.ILostCities;
 import mcjty.lostcities.api.ILostCityInformation;
 import mcjty.lostcities.api.ILostSphere;
@@ -46,6 +47,8 @@ public final class LostSub {
     private static final int SEARCH_RINGS = 24;
     private static final int DOMES_TO_PICK_FROM = 4;
     static final String REACHED_DOME = "packpack_reached_dome";
+    /** Set once a player has reached a dome while aboard a ship, which is the voyage. */
+    static final String VOYAGED = "packpack_voyaged";
     private static final int DOME_CHECK_TICKS = 100;
 
     private static final String[] KIT = {
@@ -112,20 +115,37 @@ public final class LostSub {
                 : "Your sub is gone. Someone pulled you out of the water and brought you to a dome."));
     }
 
-    /** Marks players once they've been inside a dome, after which a lost sub sends them to the domes. */
+    /**
+     * Marks players once they've been inside a dome, after which a lost sub sends them to the domes, and awards the
+     * voyage to one who gets there aboard a ship. A player aboard stands in the ship's plot as far as the world is
+     * concerned, so the dome is looked up where the ship really is.
+     */
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % DOME_CHECK_TICKS != 0
-                || player.getTags().contains(REACHED_DOME)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % DOME_CHECK_TICKS != 0) {
             return;
         }
+        boolean needDome = !player.getTags().contains(REACHED_DOME);
+        boolean needVoyage = !player.getTags().contains(VOYAGED);
+        boolean aboard = Sable.HELPER.getTrackingOrVehicleSubLevel(player) != null;
+        if (!needDome && !(needVoyage && aboard)) {
+            return;
+        }
+        BlockPos here = BlockPos.containing(Sable.HELPER.projectOutOfSubLevel(player.level(), player.position()));
         ILostCityInformation info = lostCities == null ? null : lostCities.getLostInfo(player.serverLevel());
-        ILostSphere sphere = info == null ? null : info.getSphere(player.getBlockX(), player.getBlockZ());
+        ILostSphere sphere = info == null ? null : info.getSphere(here.getX(), here.getZ());
         if (sphere != null && sphere.isEnabled() && sphere.getCenterPos() != null
-                && sphere.getCenterPos().distSqr(player.blockPosition()) < sphere.getRadius() * sphere.getRadius()) {
-            player.addTag(REACHED_DOME);
-            Chapter1.award(player, Chapter1.DOME);
-            LOGGER.info("{} reached a dome at {}", player.getName().getString(), sphere.getCenterPos());
+                && sphere.getCenterPos().distSqr(here) < sphere.getRadius() * sphere.getRadius()) {
+            if (needDome) {
+                player.addTag(REACHED_DOME);
+                Chapter1.award(player, Chapter1.DOME);
+                LOGGER.info("{} reached a dome at {}", player.getName().getString(), sphere.getCenterPos());
+            }
+            if (needVoyage && aboard) {
+                player.addTag(VOYAGED);
+                Chapter1.award(player, Chapter1.VOYAGE);
+                LOGGER.info("{} reached a dome aboard a ship at {}", player.getName().getString(), sphere.getCenterPos());
+            }
         }
     }
 

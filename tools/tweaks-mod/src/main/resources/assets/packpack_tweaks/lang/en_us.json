@@ -35,5 +35,20 @@
   "message.packpack_tweaks.helm.screw_incomplete": "The screw is not finished: %1$s propellers are mounted on the transom",
   "message.packpack_tweaks.computer.reprint": "The computer prints a fresh keycard and a council bearing, a compass tuned to the first dome's airlock",
   "message.packpack_tweaks.computer.cooldown": "The printer is still cooling. Try again in %1$s seconds",
-  "item.packpack_tweaks.council_bearing": "Council Bearing"
+  "item.packpack_tweaks.council_bearing": "Council Bearing",
+  "message.packpack_tweaks.helm.readout_on": "Helm readout on. Use the helm again to switch it off",
+  "message.packpack_tweaks.helm.readout_off": "Helm readout off",
+  "hud.packpack_tweaks.readout": "%1$s %2$s m/s | HDG %3$s | DEPTH %4$s | KEEL %5$s | %6$s | %7$s",
+  "hud.packpack_tweaks.order.ahead": "AHEAD",
+  "hud.packpack_tweaks.order.astern": "ASTERN",
+  "hud.packpack_tweaks.order.stop": "STOP",
+  "hud.packpack_tweaks.mode.follow": "FOLLOW",
+  "hud.packpack_tweaks.mode.hold": "HOLD",
+  "hud.packpack_tweaks.governor_off": "Governor off",
+  "hud.packpack_tweaks.governor_clear": "Governor clear",
+  "hud.packpack_tweaks.governed.rising_ground": "Rising ground ahead: holding. Hold Space or switch Follow on",
+  "hud.packpack_tweaks.governed.wall": "Wall ahead: holding",
+  "hud.packpack_tweaks.governed.unloaded": "Seabed ahead not charted: holding",
+  "hud.packpack_tweaks.ballast_blow": "Blowing ballast",
+  "hud.packpack_tweaks.dome_bearing": "Dome %1$s deg, %2$s m"
 }

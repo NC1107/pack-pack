@@ -20,6 +20,8 @@ HEALTHY = {
     "helm": {"pos": [21, 4, 5], "state": {"facing": "south", "launched": "true"},
              "nbt": {"Mode": "FOLLOW", "Target": 190.0, "Clearance": 5.0, "Writes": 1,
                      "Governor": {"State": "CLEAR", "Reason": ""}}},
+    "deep_seas": {"cabin_sealed": True, "cabin_internal": 851, "hermetic": True, "hull_limit": 400, "cracks": 0,
+                  "breached": False, "doomed": False},
     "contacts": {"count": 0, "callbacks": 0, "terrain_callbacks": 0, "last": []},
     "blocks": {COMPUTER: [{"pos": [22, 5, 8], "nbt": dict(HEALTHY_COMPUTER)}]},
     "run_id": "t-1", "boot_id": "boot-1",

@@ -15,7 +15,7 @@
                    "mass", "com_local", "plot_min", "plot_max", "aabb_min", "aabb_max", "keel_min_y",
                    "clearance_below", "floor_below", "clearance_at", "unloaded_below",
                    "ahead_dir", "floor_max_ahead", "floor_max_ahead_dist", "bumpers", "bumper_min", "unloaded_ahead",
-                   "helm", "contacts", "blocks"]
+                   "helm", "deep_seas", "contacts", "blocks"]
     },
     {
       "description": "A ship the server knows of but does not have in memory: nothing else can be read.",
@@ -28,7 +28,7 @@
     "cell": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
     "helm_nbt": {
       "type": "object",
-      "description": "The relic helm's block entity fields the telemetry copies (NbtSubset.HELM, NbtSubset.HELM_GOVERNOR). The HelmBlockEntity writes exactly these names; until it exists the object is absent.",
+      "description": "The relic helm's block entity fields the telemetry copies (NbtSubset.HELM, NbtSubset.HELM_GOVERNOR). The HelmBlockEntity writes exactly these names, plus a Launching flag it keeps for itself that the telemetry does not copy.",
       "properties": {
         "Mode": {"enum": ["FOLLOW", "HOLD"]},
         "Target": {"type": "number", "description": "The TargetDepth the helm last wrote into the onboard computer, metres below the surface."},
@@ -93,6 +93,27 @@
         "nbt": {"$ref": "#/$defs/helm_nbt"}
       }
     },
+    "deep_seas": {
+      "type": ["object", "null"],
+      "description": "Deep Seas' view of the ship, read by reflection from the plot and the helm's cell (DeepSeas.telemetry); null when Deep Seas is not installed. The cabin is the compartment next to the cell above the helm: `hermetic` alone is true while any small compartment is sealed, so a verdict on the cabin uses cabin_sealed and cabin_internal (about 851 for the start sub).",
+      "properties": {
+        "cabin_sealed": {"type": "boolean"},
+        "cabin_internal": {"type": "integer", "minimum": 0, "description": "Interior cells of the cabin compartment; 0 when the helm has none."},
+        "hermetic": {"type": "boolean", "description": "CompartmentTracker.hasAnySealed."},
+        "hull_limit": {"type": "integer", "description": "SubmarinePressureSystem.getWeakestHullDepth, metres; -1 until the hull has been scanned."},
+        "weakest": {
+          "type": "object",
+          "properties": {
+            "block": {"type": "string"},
+            "depth": {"type": "integer"},
+            "factor": {"type": "number", "description": "HullShapeAnalyzer's shape factor of that block."}
+          }
+        },
+        "cracks": {"type": "integer", "minimum": 0},
+        "breached": {"type": "boolean"},
+        "doomed": {"type": "boolean"}
+      }
+    },
     "contacts": {
       "type": "object",
       "required": ["count", "callbacks", "terrain_callbacks", "last"],
@@ -115,7 +136,7 @@
     },
     "blocks": {
       "type": "object",
-      "description": "Block entities by block id: the onboard computer, the helm and every kinetic one, each with its plot position and a subset of its NBT (NbtSubset).",
+      "description": "Block entities by block id: the onboard computer, the helm, the typewriter, every redstone link and every kinetic one, each with its plot position and a subset of its NBT (NbtSubset); the telegraph levers are listed under minecraft:lever with a Powered flag.",
       "additionalProperties": {
         "type": "array",
         "items": {

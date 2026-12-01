@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -29,11 +30,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The relic thruster from the wreck near spawn: the drive that gets the start sub moving again. It
- * turns a shaft (a Create rotation source) while it gets a redstone signal, so wired to the relic
- * battery it runs around noon until the battery is repaired and then day and night. It drives the
- * submarine propellers the player crafts from dredge iron; on the saucer a 3x3 of them at 64 RPM
- * cruises at about 3 blocks a second. It is a full block, so the shaft it drives shows the turning
- * and its ring lights up while it runs.
+ * turns a shaft (a Create rotation source) while it gets a redstone signal or while a repaired,
+ * powered relic battery is within reach, so in the sub the battery runs it day and night and a
+ * lever still runs it for the dredge. It drives the submarine propellers the player crafts from
+ * dredge iron; a 3x3 of them at 48 RPM cruises at about 4 blocks a second. It is a full block, so
+ * the shaft it drives shows the turning and its ring lights up while it runs.
  */
 public final class RelicThruster {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
@@ -41,7 +42,11 @@ public final class RelicThruster {
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, PackPackTweaks.MOD_ID);
 
-    static final int SPEED = 64;
+    /** 48 RPM drives the 3x3 screw at about 4 blocks a second near the floor, the cruise the voyage is paced for. */
+    static final int SPEED = 48;
+    static final int BATTERY_REACH = ThrusterRule.BATTERY_REACH;
+    /** The battery does not tell its neighbours when it comes on or goes flat, so the thruster looks. */
+    static final int BATTERY_CHECK_TICKS = 20;
     /** Stress units per RPM: a 3x3 of propellers is about 324 on its own, and a pump and a gearshift share the shaft. */
     static final float CAPACITY = 512.0f;
 
@@ -94,12 +99,10 @@ public final class RelicThruster {
         @Override
         protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
             super.neighborChanged(state, level, pos, block, from, moving);
-            boolean powered = level.hasNeighborSignal(pos);
-            if (level.isClientSide || powered == state.getValue(POWERED)) {
+            if (level.isClientSide) {
                 return;
             }
-            level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_CLIENTS);
-            withBlockEntityDo(level, pos, GeneratingKineticBlockEntity::updateGeneratedRotation);
+            withBlockEntityDo(level, pos, ThrusterBlockEntity::refreshRunning);
         }
 
         @Override
@@ -124,8 +127,84 @@ public final class RelicThruster {
     }
 
     public static final class ThrusterBlockEntity extends GeneratingKineticBlockEntity {
+        private boolean batteryRuns;
+        private BlockPos battery;
+        private int sinceCheck = BATTERY_CHECK_TICKS;
+
         public ThrusterBlockEntity(BlockPos pos, BlockState state) {
             super(BLOCK_ENTITY.get(), pos, state);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (level == null || level.isClientSide || ++sinceCheck < BATTERY_CHECK_TICKS) {
+                return;
+            }
+            sinceCheck = 0;
+            boolean before = batteryRuns;
+            batteryRuns = batteryInReach();
+            if (batteryRuns != before) {
+                refreshRunning();
+            }
+        }
+
+        /** The thruster's block state and rotation follow the redstone signal and the battery. */
+        void refreshRunning() {
+            BlockState state = getBlockState();
+            if (level == null || !state.is(BLOCK.get())) {
+                return;
+            }
+            boolean running = ThrusterRule.runs(level.hasNeighborSignal(worldPosition), batteryRuns);
+            if (running != state.getValue(ThrusterBlock.POWERED)) {
+                level.setBlock(worldPosition, state.setValue(ThrusterBlock.POWERED, running), Block.UPDATE_CLIENTS);
+                updateGeneratedRotation();
+            }
+        }
+
+        private boolean batteryInReach() {
+            if (battery != null && runsOn(battery)) {
+                return true;
+            }
+            battery = null;
+            // Only chunks that are already loaded are read: a thruster by the edge must not pull its neighbours in.
+            for (int cx = (worldPosition.getX() - BATTERY_REACH) >> 4; cx <= (worldPosition.getX() + BATTERY_REACH) >> 4; cx++) {
+                for (int cz = (worldPosition.getZ() - BATTERY_REACH) >> 4; cz <= (worldPosition.getZ() + BATTERY_REACH) >> 4; cz++) {
+                    LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                    if (chunk != null && scan(chunk)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private boolean scan(LevelChunk chunk) {
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (int x = Math.max(chunk.getPos().getMinBlockX(), worldPosition.getX() - BATTERY_REACH);
+                 x <= Math.min(chunk.getPos().getMaxBlockX(), worldPosition.getX() + BATTERY_REACH); x++) {
+                for (int z = Math.max(chunk.getPos().getMinBlockZ(), worldPosition.getZ() - BATTERY_REACH);
+                     z <= Math.min(chunk.getPos().getMaxBlockZ(), worldPosition.getZ() + BATTERY_REACH); z++) {
+                    for (int y = Math.max(level.getMinBuildHeight(), worldPosition.getY() - BATTERY_REACH);
+                         y <= Math.min(level.getMaxBuildHeight() - 1, worldPosition.getY() + BATTERY_REACH); y++) {
+                        p.set(x, y, z);
+                        if (runsOn(chunk.getBlockState(p), p)) {
+                            battery = p.immutable();
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        private boolean runsOn(BlockPos p) {
+            return level.hasChunkAt(p) && runsOn(level.getBlockState(p), p);
+        }
+
+        private boolean runsOn(BlockState s, BlockPos p) {
+            return s.is(RelicSystems.BATTERY.get()) && ThrusterRule.batteryPowers(s.getValue(RelicSystems.RelicBattery.REPAIRED),
+                    s.getValue(RelicSystems.RelicBattery.POWERED), p.distSqr(worldPosition));
         }
 
         @Override

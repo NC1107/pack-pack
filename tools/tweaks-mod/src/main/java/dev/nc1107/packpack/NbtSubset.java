@@ -23,10 +23,18 @@ public final class NbtSubset {
             "DistanceUnderWay", "Governor");
     public static final List<String> HELM_GOVERNOR = List.of("State", "Reason", "Obstacle");
 
+    /** A Create redstone link: the two items of its frequency and what it transmits or has received. */
+    static final List<String> LINK = List.of("FrequencyFirst", "FrequencyLast", "Transmit", "Receive");
+    static final List<String> TYPEWRITER = List.of("Keys");
+    /** Levers are not block entities; the telemetry gives them the one field that matters. */
+    static final List<String> LEVER = List.of("Powered");
+
     /** Block entities named in the telemetry besides every kinetic one, with the fields to keep. */
     static final Map<String, List<String>> NAMED = Map.of(
             "create_submarine:command_sub", COMPUTER,
-            "packpack_tweaks:relic_helm", HELM);
+            "packpack_tweaks:relic_helm", HELM,
+            "create:redstone_link", LINK,
+            "simulated:linked_typewriter", TYPEWRITER);
 
     private NbtSubset() {
     }

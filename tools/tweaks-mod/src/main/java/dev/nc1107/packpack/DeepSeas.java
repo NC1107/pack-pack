@@ -1,0 +1,117 @@
+package dev.nc1107.packpack;
+
+import com.google.gson.JsonObject;
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import org.slf4j.Logger;
+
+import java.lang.reflect.Method;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The helm's view of Deep Seas (create_submarine). The onboard computer is written through its generic
+ * NBT path, and the pressure and compartment state is read by reflection, so nothing here is a compile
+ * dependency and a Deep Seas that moves a method makes the reading go missing instead of breaking the helm.
+ */
+final class DeepSeas {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    static final ResourceLocation COMPUTER = ResourceLocation.parse("create_submarine:command_sub");
+    /** The rated depth assumed when Deep Seas cannot say. */
+    static final int DEFAULT_HULL_LIMIT = 400;
+
+    private static final String COMPARTMENT_TRACKER = "com.maxenonyme.createsubmarine.submarine.compartment.CompartmentTracker";
+    private static final String PRESSURE_SYSTEM = "com.maxenonyme.createsubmarine.submarine.system.SubmarinePressureSystem";
+    private static final String SHAPE_ANALYZER = "com.maxenonyme.createsubmarine.submarine.stress.HullShapeAnalyzer";
+    private static final Class<?>[] SHIP_AND_LEVEL = {UUID.class, Level.class};
+    private static final Class<?>[] SHIP = {UUID.class};
+    private static final Class<?>[] SHIP_AND_POS = {UUID.class, BlockPos.class};
+
+    private DeepSeas() {
+    }
+
+    static boolean isComputer(BlockEntity be) {
+        return be != null && BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).equals(COMPUTER);
+    }
+
+    static CompoundTag read(ServerLevel level, BlockEntity computer) {
+        return computer.saveWithoutMetadata(level.registryAccess());
+    }
+
+    /** Sets the computer's TargetDepth the way /data merge does, so the computer notices it like a typed value. */
+    static void writeTarget(ServerLevel level, BlockEntity computer, int depth) {
+        CompoundTag tag = read(level, computer);
+        tag.putInt("TargetDepth", depth);
+        computer.loadWithComponents(tag, level.registryAccess());
+        computer.setChanged();
+        BlockState state = computer.getBlockState();
+        level.sendBlockUpdated(computer.getBlockPos(), state, state, 3);
+    }
+
+    /** The hull's rated depth in metres as Deep Seas reads it, or the default when it cannot be read yet. */
+    static int hullLimit(ServerLevel level, UUID ship) {
+        try {
+            Object limit = invoke(PRESSURE_SYSTEM, "getWeakestHullDepth", SHIP_AND_LEVEL, ship, level);
+            return limit instanceof Integer i && i > 0 ? i : DEFAULT_HULL_LIMIT;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return DEFAULT_HULL_LIMIT;
+        }
+    }
+
+    /**
+     * The pressure and compartment state of a ship for the telemetry, or null when Deep Seas is not there. The cabin
+     * is the compartment next to the cell above the helm: "hermetic" alone is true while any small compartment is sealed.
+     */
+    static JsonObject telemetry(ServerLevel level, UUID ship, BlockPos helmPlot) {
+        try {
+            Class.forName(COMPARTMENT_TRACKER);
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
+        JsonObject out = new JsonObject();
+        try {
+            Object cabin = helmPlot == null ? null : invoke(COMPARTMENT_TRACKER, "findCompartmentAdjacent", SHIP_AND_POS, ship, helmPlot.above());
+            out.addProperty("cabin_sealed", cabin != null && Boolean.TRUE.equals(call(cabin, "sealed")));
+            out.addProperty("cabin_internal", cabin == null ? 0 : ((Set<?>) call(cabin, "internal")).size());
+            out.addProperty("hermetic", Boolean.TRUE.equals(invoke(COMPARTMENT_TRACKER, "hasAnySealed", SHIP, ship)));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOGGER.debug("Deep Seas compartment state is unreadable", e);
+        }
+        try {
+            out.addProperty("hull_limit", (Integer) invoke(PRESSURE_SYSTEM, "getWeakestHullDepth", SHIP_AND_LEVEL, ship, level));
+            Object weak = invoke(PRESSURE_SYSTEM, "weakestHull", SHIP_AND_LEVEL, ship, level);
+            if (weak != null) {
+                JsonObject w = new JsonObject();
+                w.addProperty("block", BuiltInRegistries.BLOCK.getKey(((BlockState) call(weak, "state")).getBlock()).toString());
+                w.addProperty("depth", (Integer) call(weak, "depth"));
+                Object factor = invoke(SHAPE_ANALYZER, "factor", SHIP_AND_POS, ship, call(weak, "pos"));
+                w.addProperty("factor", ShipJson.round(((Number) factor).doubleValue(), 3));
+                out.add("weakest", w);
+            }
+            out.addProperty("cracks", (Integer) invoke(PRESSURE_SYSTEM, "getCrackCount", SHIP, ship));
+            out.addProperty("breached", (Boolean) invoke(PRESSURE_SYSTEM, "isBreached", SHIP, ship));
+            out.addProperty("doomed", (Boolean) invoke(PRESSURE_SYSTEM, "isDoomed", SHIP, ship));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOGGER.debug("Deep Seas pressure state is unreadable", e);
+        }
+        return out;
+    }
+
+    private static Object invoke(String type, String method, Class<?>[] parameters, Object... arguments) throws ReflectiveOperationException {
+        Method m = Class.forName(type).getMethod(method, parameters);
+        return m.invoke(null, arguments);
+    }
+
+    private static Object call(Object target, String method) throws ReflectiveOperationException {
+        Method m = target.getClass().getMethod(method);
+        m.setAccessible(true);
+        return m.invoke(target);
+    }
+}

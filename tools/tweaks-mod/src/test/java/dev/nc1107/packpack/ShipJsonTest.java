@@ -31,7 +31,25 @@ class ShipJsonTest {
                 new double[]{10.5, 3.2, 0.5}, new double[]{0, 0, 0, 1}, Attitude.of(new double[]{1, 0, 0}, new double[]{0, 1, 0}),
                 new double[]{3, -0.1, 0}, new double[]{3, -0.1, 0}, 3.0, 0.0, new double[]{0, 0, 0},
                 9800.0, new double[]{12.5, 4.0, 12.5}, new int[]{0, 0, 0}, new int[]{26, 9, 24},
-                new double[]{-2, -9, -12}, new double[]{25, 1, 13}, -9.0, terrain, null, contacts, named);
+                new double[]{-2, -9, -12}, new double[]{25, 1, 13}, -9.0, terrain, null, deepSeas(), contacts, named);
+    }
+
+    /** What Deep Seas reports for a sealed cabin on a ship rated for 400 m. */
+    private static JsonObject deepSeas() {
+        JsonObject weakest = new JsonObject();
+        weakest.addProperty("block", "packpack_tweaks:relic_hull");
+        weakest.addProperty("depth", 400);
+        weakest.addProperty("factor", 1.0);
+        JsonObject out = new JsonObject();
+        out.addProperty("cabin_sealed", true);
+        out.addProperty("cabin_internal", 851);
+        out.addProperty("hermetic", true);
+        out.addProperty("hull_limit", 400);
+        out.add("weakest", weakest);
+        out.addProperty("cracks", 0);
+        out.addProperty("breached", false);
+        out.addProperty("doomed", false);
+        return out;
     }
 
     private static JsonObject entry(CompoundTag nbt) {

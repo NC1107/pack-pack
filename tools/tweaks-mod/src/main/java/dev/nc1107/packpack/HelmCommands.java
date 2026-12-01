@@ -2,31 +2,60 @@ package dev.nc1107.packpack;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
+import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * "/packpack helm launch" does what a right-click on the nearest relic helm does, and
- * "/packpack helm status" says which launch checks pass, so a test drives the player's own path
- * without a client.
+ * "/packpack helm ..." for tests and for anyone driving the helm without a client, all at op level 2:
+ * <ul>
+ * <li>launch does what a right-click on the nearest relic helm does, and status says which checks pass (before the
+ * launch the launch checks, after it the state of the ship's own parts);</li>
+ * <li>readout prints what the action bar would show;</li>
+ * <li>set governor|mode|clearance|hold overrides what the telegraph levers say, for the negative control and the tests;</li>
+ * <li>key presses or releases a key of the ship's typewriter and lever sets a telegraph lever, so a test drives the same
+ * redstone link networks a player does.</li>
+ * </ul>
  */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
 public final class HelmCommands {
+    private static final ResourceLocation TYPEWRITER = ResourceLocation.parse("simulated:linked_typewriter");
+    private static final ResourceLocation REDSTONE_LINK = ResourceLocation.parse("create:redstone_link");
+    private static final ResourceLocation PROPELLER = ResourceLocation.parse("create_submarine:submarine_propeller");
+    /** GLFW key codes of the typewriter's six keys. */
+    private static final Map<String, Integer> KEYS = Map.of("W", 87, "S", 83, "A", 65, "D", 68, "SPACE", 32, "LSHIFT", 340);
+    /** The typewriter adds a key to its list on every press, so a press that is already down is refused until it is released. */
+    private static final Set<String> PRESSED = new HashSet<>();
 
     /** A helm in the world, and the ship it is on if it has been launched. */
     private record Found(BlockPos pos, UUID ship, double distanceSqr) {
@@ -35,12 +64,40 @@ public final class HelmCommands {
     private HelmCommands() {
     }
 
+    /** Keys held down belong to the server that pressed them. */
+    static void forget() {
+        PRESSED.clear();
+    }
+
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent event) {
+        LiteralArgumentBuilder<CommandSourceStack> set = Commands.literal("set")
+                .then(Commands.literal("governor")
+                        .then(Commands.literal("on").executes(c -> withHelm(c, h -> h.overrideGovernor(true))))
+                        .then(Commands.literal("off").executes(c -> withHelm(c, h -> h.overrideGovernor(false))))
+                        .then(Commands.literal("lever").executes(c -> withHelm(c, h -> h.overrideGovernor(null)))))
+                .then(Commands.literal("mode")
+                        .then(Commands.literal("follow").executes(c -> withHelm(c, h -> h.overrideMode(HelmBlockEntity.FOLLOW))))
+                        .then(Commands.literal("hold").executes(c -> withHelm(c, h -> h.overrideMode(HelmBlockEntity.HOLD))))
+                        .then(Commands.literal("lever").executes(c -> withHelm(c, h -> h.overrideMode(null)))))
+                .then(Commands.literal("clearance").then(Commands.argument("blocks", DoubleArgumentType.doubleArg(0, 100))
+                        .executes(c -> withHelm(c, h -> h.setClearance(DoubleArgumentType.getDouble(c, "blocks"))))))
+                .then(Commands.literal("hold").then(Commands.argument("metres", DoubleArgumentType.doubleArg(0, 1000))
+                        .executes(c -> withHelm(c, h -> h.setHoldDepth(DoubleArgumentType.getDouble(c, "metres"))))));
         event.getDispatcher().register(Commands.literal("packpack").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("helm")
                         .then(Commands.literal("launch").executes(HelmCommands::launch))
-                        .then(Commands.literal("status").executes(HelmCommands::status))));
+                        .then(Commands.literal("status").executes(HelmCommands::status))
+                        .then(Commands.literal("readout").executes(HelmCommands::readout))
+                        .then(set)
+                        .then(Commands.literal("key")
+                                .then(Commands.literal("press").then(Commands.argument("key", StringArgumentType.word())
+                                        .executes(c -> key(c, true))))
+                                .then(Commands.literal("release").then(Commands.argument("key", StringArgumentType.word())
+                                        .executes(c -> key(c, false)))))
+                        .then(Commands.literal("lever").then(Commands.argument("order", StringArgumentType.word())
+                                .then(Commands.literal("on").executes(c -> lever(c, true)))
+                                .then(Commands.literal("off").executes(c -> lever(c, false)))))));
     }
 
     private static int launch(CommandContext<CommandSourceStack> context) {
@@ -75,9 +132,11 @@ public final class HelmCommands {
         json.addProperty("ship", helm.get().ship() == null ? null : helm.get().ship().toString());
         boolean launched = level.getBlockState(pos).getValue(RelicHelm.LAUNCHED);
         json.addProperty("launched", launched);
+        ServerSubLevel ship = shipOf(level, source, helm.get());
+        List<RelicHelm.Check> checkList = ship != null ? RelicHelm.shipChecks(level, ship, pos) : RelicHelm.checks(level, pos);
         JsonArray checks = new JsonArray();
         boolean ready = true;
-        for (RelicHelm.Check check : RelicHelm.checks(level, pos)) {
+        for (RelicHelm.Check check : checkList) {
             JsonObject entry = new JsonObject();
             entry.addProperty("name", check.name());
             entry.addProperty("ok", check.ok());
@@ -87,8 +146,143 @@ public final class HelmCommands {
         }
         json.add("checks", checks);
         json.addProperty("ready", ready && !launched);
+        if (ship != null) {
+            json.addProperty("underway", ready);
+        }
+        if (level.getBlockEntity(pos) instanceof HelmBlockEntity entity) {
+            json.add("helm_state", helmState(entity));
+        }
         source.sendSuccess(() -> Component.literal(json.toString()), false);
         return 1;
+    }
+
+    private static JsonObject helmState(HelmBlockEntity entity) {
+        JsonObject out = new JsonObject();
+        out.addProperty("mode", entity.mode());
+        out.addProperty("governor_on", entity.governorOn());
+        out.addProperty("launching", entity.launching());
+        out.addProperty("battery_repaired", entity.batteryRepaired());
+        out.addProperty("servo_active", entity.servoActive());
+        out.addProperty("links", entity.linkCount());
+        out.addProperty("live_inertia", Double.isNaN(entity.liveInertia()) ? -1 : entity.liveInertia());
+        JsonObject diag = new JsonObject();
+        entity.servoDiag().forEach(diag::addProperty);
+        out.add("servo", diag);
+        JsonObject orders = new JsonObject();
+        entity.orders().forEach(orders::addProperty);
+        out.add("orders", orders);
+        return out;
+    }
+
+    private static int readout(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        Optional<Found> helm = nearestHelm(source);
+        ServerPlayer player = source.getPlayer();
+        if (helm.isEmpty() || !(source.getLevel().getBlockEntity(helm.get().pos()) instanceof HelmBlockEntity entity)) {
+            source.sendFailure(Component.literal("no relic helm found"));
+            return 0;
+        }
+        String text = entity.readoutText(player);
+        source.sendSuccess(() -> Component.literal(text), false);
+        return 1;
+    }
+
+    @FunctionalInterface
+    private interface HelmAction {
+        void run(HelmBlockEntity helm);
+    }
+
+    private static int withHelm(CommandContext<CommandSourceStack> context, HelmAction action) {
+        CommandSourceStack source = context.getSource();
+        Optional<Found> helm = nearestHelm(source);
+        if (helm.isEmpty() || !(source.getLevel().getBlockEntity(helm.get().pos()) instanceof HelmBlockEntity entity)) {
+            source.sendFailure(Component.literal("no relic helm found"));
+            return 0;
+        }
+        action.run(entity);
+        source.sendSuccess(() -> Component.literal("ok"), false);
+        return 1;
+    }
+
+    private static int key(CommandContext<CommandSourceStack> context, boolean press) {
+        CommandSourceStack source = context.getSource();
+        String name = StringArgumentType.getString(context, "key").toUpperCase(Locale.ROOT);
+        Integer glfw = KEYS.get(name);
+        if (glfw == null) {
+            source.sendFailure(Component.literal("expected one of " + new java.util.TreeSet<>(KEYS.keySet()) + ", got " + name));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        ServerSubLevel ship = nearestShip(source);
+        BlockEntity typewriter = ship == null ? null : ShipParts.first(level, ship, TYPEWRITER);
+        if (typewriter == null) {
+            source.sendFailure(Component.literal("no typewriter on a ship near here"));
+            return 0;
+        }
+        String id = typewriter.getBlockPos().asLong() + ":" + name;
+        if (press && !PRESSED.add(id)) {
+            source.sendFailure(Component.literal(name + " is already pressed; release it first"));
+            return 0;
+        }
+        if (!press) {
+            PRESSED.remove(id);
+        }
+        try {
+            Method method = typewriter.getClass().getMethod(press ? "pressKey" : "releaseKey", int.class);
+            method.invoke(typewriter, glfw);
+        } catch (ReflectiveOperationException e) {
+            PRESSED.remove(id);
+            source.sendFailure(Component.literal("the typewriter has no " + (press ? "pressKey" : "releaseKey") + ": " + e));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal((press ? "pressed " : "released ") + name), false);
+        return 1;
+    }
+
+    /** Sets the telegraph lever that sits next to the redstone link transmitting an order's frequency. */
+    private static int lever(CommandContext<CommandSourceStack> context, boolean on) {
+        CommandSourceStack source = context.getSource();
+        String order = StringArgumentType.getString(context, "order").toUpperCase(Locale.ROOT);
+        if (!HelmBlockEntity.INPUTS.contains(order)) {
+            source.sendFailure(Component.literal("expected one of " + HelmBlockEntity.INPUTS + ", got " + order));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        ServerSubLevel ship = nearestShip(source);
+        if (ship == null) {
+            source.sendFailure(Component.literal("no ship near here"));
+            return 0;
+        }
+        String[] frequency = HelmConstants.frequency(order);
+        for (BlockEntity link : ShipParts.withBlock(level, ship, REDSTONE_LINK)) {
+            CompoundTag tag = link.saveWithoutMetadata(level.registryAccess());
+            if (!tag.getCompound("FrequencyFirst").getString("id").equals(frequency[0])
+                    || !tag.getCompound("FrequencyLast").getString("id").equals(frequency[1])) {
+                continue;
+            }
+            for (Direction direction : Direction.values()) {
+                BlockPos at = link.getBlockPos().relative(direction);
+                BlockState state = level.getBlockState(at);
+                if (state.getBlock() instanceof LeverBlock lever) {
+                    if (state.getValue(LeverBlock.POWERED) != on) {
+                        lever.pull(state, level, at, null);
+                    }
+                    source.sendSuccess(() -> Component.literal(order + " lever " + (on ? "on" : "off") + " at " + at.toShortString()), false);
+                    return 1;
+                }
+            }
+        }
+        source.sendFailure(Component.literal("no lever transmits " + order + " on this ship"));
+        return 0;
+    }
+
+    private static ServerSubLevel nearestShip(CommandSourceStack source) {
+        List<ServerSubLevel> ships = ShipSense.select(source.getLevel(), source.getPosition(), "nearest");
+        return ships.isEmpty() ? null : ships.get(0);
+    }
+
+    private static ServerSubLevel shipOf(ServerLevel level, CommandSourceStack source, Found found) {
+        return found.ship() == null ? null : ShipSense.select(level, source.getPosition(), found.ship().toString()).stream().findFirst().orElse(null);
     }
 
     /** The helm closest to the command source: in the start sub's footprint, or on any loaded ship. */
@@ -98,7 +292,7 @@ public final class HelmCommands {
         Start start = StartStorage.current(level.getServer());
         BlockPos spawn = level.getSharedSpawnPos();
         Start.IntBox box = start.launchBox().offset(spawn);
-        List<Found> found = new java.util.ArrayList<>();
+        List<Found> found = new ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(box.min(), box.max())) {
             if (level.getBlockState(pos).is(RelicHelm.BLOCK.get())) {
                 found.add(new Found(pos.immutable(), null, pos.getCenter().distanceToSqr(from)));
@@ -112,5 +306,26 @@ public final class HelmCommands {
             }
         }
         return found.stream().min(Comparator.comparingDouble(Found::distanceSqr));
+    }
+
+    /** The count of propeller blocks on a ship, which the status command reports against the screw's nine. */
+    static int propellers(ServerLevel level, ServerSubLevel ship) {
+        var block = BuiltInRegistries.BLOCK.getOptional(PROPELLER);
+        if (block.isEmpty()) {
+            return 0;
+        }
+        var b = ship.getPlot().getBoundingBox();
+        int count = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = b.minX(); x <= b.maxX(); x++) {
+            for (int y = b.minY(); y <= b.maxY(); y++) {
+                for (int z = b.minZ(); z <= b.maxZ(); z++) {
+                    if (level.getBlockState(pos.set(x, y, z)).is(block.get())) {
+                        count++;
+                    }
+                }
+            }
+        }
+        return count;
     }
 }

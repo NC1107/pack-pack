@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 public final class Chapter1 {
     static final String LAUNCH = "packpack:chapter1/launch";
     static final String DOME = "packpack:chapter1/dome";
+    static final String HELMSMAN = "packpack:chapter1/helmsman";
+    static final String VOYAGE = "packpack:chapter1/voyage";
     private static final String CRITERION = "done";
 
     private Chapter1() {
