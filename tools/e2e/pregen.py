@@ -12,20 +12,26 @@ CHUNKY_DONE = re.compile(r"\[Chunky\] Task (finished|stopped|cancelled)")
 CHUNK_ERROR = re.compile(r"Error generating chunk -?\d+,-?\d+: .{0,160}")
 
 
+def generate_on(server: ServerInstance, bounds: tuple[int, int, int, int], timeout: float = 900.0) -> list[str]:
+    """Generate the rectangle (min x, min z, max x, max z) with Chunky on a running server that has it; return the
+    chunks that failed."""
+    min_x, min_z, max_x, max_z = bounds
+    mark = server.mark()
+    for command in ("chunky world minecraft:overworld", "chunky shape rectangle",
+                    f"chunky center {(min_x + max_x) // 2} {(min_z + max_z) // 2}",
+                    f"chunky radius {(max_x - min_x + 1) // 2} {(max_z - min_z + 1) // 2}", "chunky start"):
+        server.rcon(command)
+    server.wait_for(CHUNKY_DONE, since=mark, timeout=timeout, fail_on="Preparing crash report")
+    return CHUNK_ERROR.findall(server.log_since(mark))
+
+
 def pregenerate(bounds: tuple[int, int, int, int], java: str | None = None, seed: str | None = None,
                 scenario: str = "pregen", timeout: float = 900.0) -> tuple[Path, list[str]]:
-    """Generate the rectangle (min x, min z, max x, max z) with Chunky; return the world's region directory
-    and the chunks that failed. The server is stopped and the world saved when this returns."""
-    min_x, min_z, max_x, max_z = bounds
+    """Generate the rectangle with Chunky on a server of its own; return the world's region directory and the chunks
+    that failed. The server is stopped and the world saved when this returns."""
     server = ServerInstance(scenario, java=java, seed=seed, chunky=True)
     with server:
-        mark = server.mark()
-        for command in ("chunky world minecraft:overworld", "chunky shape rectangle",
-                        f"chunky center {(min_x + max_x) // 2} {(min_z + max_z) // 2}",
-                        f"chunky radius {(max_x - min_x + 1) // 2} {(max_z - min_z + 1) // 2}", "chunky start"):
-            server.rcon(command)
-        server.wait_for(CHUNKY_DONE, since=mark, timeout=timeout, fail_on="Preparing crash report")
-        failed = CHUNK_ERROR.findall(server.log_since(mark))
+        failed = generate_on(server, bounds, timeout)
     return server.region_dir, failed
 
 

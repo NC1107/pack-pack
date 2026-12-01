@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 HEADER = re.compile(r"^Found (?P<count>\d+) sub-levels:")
 ENTRY = re.compile(r"^(?P<uuid>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):$")
-FIELD = re.compile(r"^\s+(?P<name>[A-Za-z ]+): (?P<value>.+)$")
+FIELD = re.compile(r"^\s+(?P<name>[A-Za-z][A-Za-z ]*): (?P<value>.+)$")
 VECTORS = {"Position": "position", "Orientation": "orientation", "Linear Velocity": "linear_velocity",
            "Angular Velocity": "angular_velocity"}
 

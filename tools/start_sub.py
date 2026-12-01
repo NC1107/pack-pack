@@ -357,7 +357,7 @@ def _utility_and_midship() -> dict[Cell, str]:
 def blocks() -> dict[Cell, str]:
     """Every block the sub and the pod place, air included."""
     shell, air = hull_cells()
-    placed: dict[Cell, str] = {c: "minecraft:air" for c in air}
+    placed: dict[Cell, str] = dict.fromkeys(air, "minecraft:air")
     for cell in shell:
         placed[cell] = WINDOW if _is_glass(cell) else HULL
     placed.update(airlock())

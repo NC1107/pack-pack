@@ -126,9 +126,14 @@ def governor_of(sample: dict) -> dict:
     return ((sample.get("helm") or {}).get("nbt") or {}).get("Governor", {})
 
 
+def full_step(limit: float | None) -> bool:
+    """Limit is one of the drive steps 0, 1/8, 1/4, 1/2 and 1, read back from NBT as a float."""
+    return limit is not None and limit > 0.75
+
+
 def at_full_drive(sample: dict) -> bool:
     """Whether the governor leaves the drive whole: the reason outlives the recovery steps, so only the limit says."""
-    return governor_of(sample).get("Limit", 1.0) == 1.0
+    return full_step(governor_of(sample).get("Limit", 1.0))
 
 
 def terrain_braking(sample: dict) -> bool:
@@ -184,7 +189,7 @@ def drive_follows_the_step(ctx: Context, samples: list[dict], label: str) -> Non
     steps = sorted({governor_of(s)["Limit"] for s in held})
     ctx.check(f"{label}: the screw turns at the step's share of the thruster's rpm (steps {steps})", worst < 0.05,
               f"worst gap {worst:.3f} of the thruster's speed over {len(held)} samples")
-    full = [s["kinetics"]["stress"] for s in samples if governor_of(s).get("Limit") == 1.0 and s["kinetics"].get("stress")
+    full = [s["kinetics"]["stress"] for s in samples if full_step(governor_of(s).get("Limit")) and s["kinetics"].get("stress")
             and s["kinetics"].get("screw_centre_speed")]
     slowed = [s["kinetics"]["stress"] for s in held if s["kinetics"].get("stress")]
     ctx.check(f"{label}: the network's stress is lower while the drive is limited", bool(full) and bool(slowed) and max(slowed) < min(full),
@@ -551,7 +556,7 @@ def negative_control(ctx: Context) -> None:
     state = (flight.last["helm"].get("nbt") or {}).get("Governor", {}).get("State")
     ctx.check("the governor reads OFF", state == "OFF", f"Governor.State {state}")
     limit = governor_of(flight.last).get("Limit")
-    ctx.check("the drive is at full step with the governor off", limit == 1.0, f"Governor.Limit {limit}")
+    ctx.check("the drive is at full step with the governor off", full_step(limit), f"Governor.Limit {limit}")
     window = flight.samples[mark - 1:]
     where = first_contact(window)
     ctx.check("the first contact is on the ramp and not on the floor before it",

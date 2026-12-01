@@ -14,7 +14,6 @@ from __future__ import annotations
 import functools
 import json
 import os
-import random
 import re
 import secrets
 import shutil
@@ -160,7 +159,7 @@ def lease_port(lease_dir: Path | None = None, low: int = 20000, high: int = 4000
     claim.write_text(str(os.getpid()))
     try:
         for _ in range(500):
-            port = random.randint(low, high)
+            port = low + secrets.randbelow(high - low + 1)
             lease = lease_dir / str(port)
             if not take_lease(claim, lease):
                 clear_stale_lease(lease)

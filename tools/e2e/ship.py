@@ -188,7 +188,7 @@ class Flight:
         first = sampler.ship_json()
         plot = PlotMap.from_sample(first)
         sampler.plot = plot
-        sampler.command = {key: False for key in LEVER_KEYS.values()}
+        sampler.command = dict.fromkeys(LEVER_KEYS.values(), False)
         flight = cls(world, plot, sampler)
         flight.sample()
         return flight
