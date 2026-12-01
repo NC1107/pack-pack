@@ -1,28 +1,105 @@
 {
   "version": 1,
-  "_comment": "Shared by the relic helm (Java, loaded from the classpath) and the e2e route simulator (tools/e2e). Values marked draft are calibrated by the spikes.",
+  "_comment": "Shared by the relic helm (Java, loaded from the classpath) and the e2e route simulator (tools/e2e). Values are measured in game (spikes 2026-12-01, scratchpad spikes.json) unless a _todo says otherwise.",
   "frequencies": {
-    "AHEAD": ["packpack_tweaks:relic_glass", "minecraft:lime_dye"],
-    "ASTERN": ["packpack_tweaks:relic_glass", "minecraft:red_dye"],
-    "PORT": ["packpack_tweaks:relic_glass", "minecraft:yellow_dye"],
-    "STBD": ["packpack_tweaks:relic_glass", "minecraft:light_blue_dye"],
-    "RISE": ["packpack_tweaks:relic_glass", "minecraft:white_dye"],
-    "DIVE": ["packpack_tweaks:relic_glass", "minecraft:black_dye"],
-    "FOLLOW": ["packpack_tweaks:relic_glass", "minecraft:green_dye"],
-    "GOVERNOR": ["packpack_tweaks:relic_glass", "minecraft:orange_dye"],
-    "BRAKE": ["packpack_tweaks:relic_power_cell", "packpack_tweaks:relic_glass"]
+    "AHEAD": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:lime_dye"
+    ],
+    "ASTERN": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:red_dye"
+    ],
+    "PORT": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:yellow_dye"
+    ],
+    "STBD": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:light_blue_dye"
+    ],
+    "RISE": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:white_dye"
+    ],
+    "DIVE": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:black_dye"
+    ],
+    "FOLLOW": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:green_dye"
+    ],
+    "GOVERNOR": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:orange_dye"
+    ],
+    "BRAKE": [
+      "packpack_tweaks:relic_power_cell",
+      "packpack_tweaks:relic_glass"
+    ]
   },
-  "yaw": {"omega_max": 0.21, "k_psi": 1.5, "k_w": 4.0, "tau_max": 0.0, "_draft": "tau_max and I_yaw come from spike S4"},
+  "yaw": {
+    "omega_max": 0.21,
+    "k_psi": 1.0,
+    "k_w": 4.0,
+    "k_ff": 1.945,
+    "tau_max": 30000.0,
+    "i_yaw_fallback": 54200.0,
+    "_why": "Drag k 1.90/s makes a P-only rate loop settle at K_W/(K_W+k) of the target, so k_ff feeds the drag forward. k_ff = (e^(k*dt)-1)/dt at 2 physics substeps per tick. tau_max is 1.36x the steady drag torque at omega_max. Torque +y local (counter-clockwise from above) turns to port."
+  },
   "depth": {
-    "clearance_default": 5, "clearance_min": 4, "clearance_max": 16, "nudge_m": 1, "nudge_every_ticks": 10,
-    "ceiling_y": 176, "surface_y": 186, "hull_margin": 10, "keel_to_depth_ref": 0.0, "write_every_ticks": 10,
-    "_draft": "surface_y (185 or 186) and keel_to_depth_ref come from spike S2"
+    "clearance_default": 5,
+    "clearance_min": 4,
+    "clearance_max": 16,
+    "nudge_m": 1,
+    "nudge_every_ticks": 10,
+    "ceiling_y": 176,
+    "surface_y": 186,
+    "hull_margin": 10,
+    "keel_to_depth_ref": 4.58,
+    "write_every_ticks": 10,
+    "_why": "Hovering at TargetDepth T the keel sits at surface_y - T - keel_to_depth_ref (181.42 - T); the computer's Depth is 187 - pose.y with pose.y - keel 5.56."
   },
   "governor": {
-    "lookahead_s": 6.0, "lookahead_min": 16, "lookahead_max": 48, "step": 2, "columns": 5,
-    "c_min": 2, "vy_climb": 1.3, "lag_s": 2.0, "stop_tau_s": 0.6, "bumper_margin": 3,
-    "release_ticks": 20, "launch_clearance": 3, "check_every_ticks": 10
+    "lookahead_s": 6.0,
+    "lookahead_min": 16,
+    "lookahead_max": 48,
+    "step": 2,
+    "columns": 5,
+    "c_min": 2,
+    "vy_climb": 0.43,
+    "lag_s": 19.5,
+    "stop_tau_s": 0.7,
+    "bumper_margin": 3,
+    "release_ticks": 20,
+    "launch_clearance": 3,
+    "check_every_ticks": 10,
+    "_todo": "vy_climb and lag_s describe the default ballast (6 tanks at 75 lift each, transfer x2); retune after the ballast authority change. stop_tau_s is stop path over hspeed at 64 rpm, y 57."
   },
-  "plant": {"vb": 2.0, "fill_lag_s": 4.0, "tau_vy": 1.0, "cruise_mps": 3.2, "_draft": "measured by spikes S2, S5, S6"},
-  "chapter1": {"keycard_cooldown_ticks": 600, "helmsman_blocks": 256, "_comment": "The quest text (tools/build_quests.py) quotes these, and the mod uses them."}
+  "plant": {
+    "cruise_mps": 4.2,
+    "rpm": 48,
+    "k_rpm_floor": 0.0846,
+    "lin_drag_k": 1.91,
+    "yaw_drag_k": 1.9,
+    "yaw_inertia": 54200.0,
+    "mass": 1023.75,
+    "accel_tau_s": 0.7,
+    "fill_rate": 0.013,
+    "vy_gain": 1.784,
+    "fill_neutral": 0.424,
+    "tau_vy": 0.3,
+    "trim_band": 2.0,
+    "trim_speed": 0.6,
+    "trim_gain": 0.6,
+    "trim_accel": 1.5,
+    "_why": "Speed is linear in rpm (k_rpm 0.0846 m/s per rpm at y 2, falling with altitude); telemetry hspeed reads about 5% under the pose-derived rate. Depth plant: dead-sub vy = vy_gain * (fill_neutral - Fill), Fill slews fill_rate per second.",
+    "_todo": "fill_rate, vy_gain and fill_neutral change with the ballast authority tuning and the relic mass."
+  },
+  "chapter1": {
+    "keycard_cooldown_ticks": 600,
+    "helmsman_blocks": 256,
+    "_comment": "The quest text (tools/build_quests.py) quotes these, and the mod uses them."
+  }
 }

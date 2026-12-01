@@ -265,7 +265,7 @@ def test_the_helmsman_text_names_every_control():
     assert "GOVERNOR is on" in text("helmsman") and "own risk" in text("helmsman")
     assert numbers("helmsman") == {HELM["depth"]["clearance_default"], HELM["depth"]["surface_y"] - HELM["depth"]["ceiling_y"],
                                    256}
-    assert numbers("screw") == {9, 3}
+    assert numbers("screw") == {9, 3, round(HELM["plant"]["cruise_mps"])}
     assert str(round(HELM["plant"]["cruise_mps"])) in text("screw")
 
 

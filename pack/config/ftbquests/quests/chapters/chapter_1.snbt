@@ -327,7 +327,7 @@
 		}
 		{
 			dependencies: ["B9028BC71C43F09C"]
-			description: ["9 submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about 3 blocks a second." "A submarine propeller is a propeller on top, an industrial iron block and a shaft below, in a column." "Mount the screw on the transom from outside. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it."]
+			description: ["9 submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about 4 blocks a second." "A submarine propeller is a propeller on top, an industrial iron block and a shaft below, in a column." "Mount the screw on the transom from outside. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it."]
 			icon: { count: 1, id: "create_submarine:submarine_propeller" }
 			id: "3359E9C3F3F42114"
 			rewards: [{
