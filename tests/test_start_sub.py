@@ -311,14 +311,26 @@ def test_gearshift_inputs_are_conductors_that_each_carry_two_receivers():
 
 
 def test_pump_branch_feeds_from_the_gearbox_down_to_a_vent_with_six_tanks():
+    """In game (integration smoke, 2026-12-01) a shaft on the pump's axis left it at speed 0 while the shaft above it
+    turned: Create's pump is a cogwheel. So a cog has to mesh beside it, and the gearbox drives that cog."""
     placed = sub.blocks()
     names = sub.named_blocks()
     x, y, z = names["gearbox"]
-    column = [block_id(placed[(x, y - i, z)]) for i in range(1, 6)]
-    assert column == ["create:shaft"] * 3 + ["create_submarine:pump_controller", "create_submarine:ballast_vent"]
-    assert state(placed[names["pump"]], "facing") == "up"
+    pump = names["pump"]
+    assert block_id(placed[(x, y - 1, z)]) == "create:shaft" and state(placed[(x, y - 1, z)], "axis") == "y"
+    deck_cog = (x, y - 2, z)
+    assert placed[deck_cog] == sub.PUMP_COG
+    meshing = [c for c in around(deck_cog) if c[1] == deck_cog[1] and placed.get(c) == sub.PUMP_COG]
+    assert len(meshing) == 1, "the deck cog meshes with one other cog"
+    second = meshing[0]
+    assert placed[(second[0], second[1] - 1, second[2])] == "create:shaft[axis=y]"
+    drive = (second[0], second[1] - 2, second[2])
+    assert placed[drive] == sub.PUMP_COG and drive in around(pump) and drive[1] == pump[1], "a cog meshes beside the pump"
+    assert block_id(placed[pump]) == "create_submarine:pump_controller" and state(placed[pump], "facing") == "up"
+    assert block_id(placed[names["vent"]]) == "create_submarine:ballast_vent" and names["vent"] == (pump[0], pump[1] - 1, pump[2])
     tanks = {cell for cell, block in placed.items() if block == "create_submarine:ballast_tank"}
     assert len(tanks) == 6
+    assert (pump[0], pump[1] + 1, pump[2]) in tanks, "the pump's upper end opens into a tank"
     seen, todo = set(), deque(c for c in tanks if names["pump"] in around(c))
     assert todo, "no tank touches the pump"
     seen.update(todo)

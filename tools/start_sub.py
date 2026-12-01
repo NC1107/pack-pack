@@ -262,8 +262,10 @@ def _drive_line() -> dict[Cell, str]:
         (PUMP_X, CY, 0): "create:gearbox[axis=z]",
         (PUMP_X + 1, CY - 1, 0): HULL,
         (PUMP_X, 4, 0): "create:shaft[axis=y]",
-        (PUMP_X, DECK_Y, 0): "create:shaft[axis=y]",
-        (PUMP_X, 2, 0): "create:shaft[axis=y]",
+        (PUMP_X, DECK_Y, 0): PUMP_COG,
+        (PUMP_X + 1, DECK_Y, 0): PUMP_COG,
+        (PUMP_X + 1, 2, 0): "create:shaft[axis=y]",
+        (PUMP_X + 1, 1, 0): PUMP_COG,
         (PUMP_X, 1, 0): "create_submarine:pump_controller[facing=up]",
         (PUMP_X, 0, 0): "create_submarine:ballast_vent",
     }
@@ -279,7 +281,12 @@ def _drive_line() -> dict[Cell, str]:
 
 GEARSHIFT_X = -7
 PUMP_X = GEARSHIFT_X + 1
-TANKS = [(PUMP_X + dx, y, 0) for dx in (1, 2, 3) for y in (1, 2)]
+# A Deep Seas pump controller is a Create pump: it takes rotation only as a cogwheel meshing beside it, not from a
+# shaft on its axis, and it moves water between its two open ends. So the gearbox's shaft comes down to a cog in the
+# deck, which meshes with a second cog that drives a third beside the pump; the vent is on the pump's lower end and
+# the tanks start on its upper end, spreading across the bilge.
+PUMP_COG = "create:cogwheel[axis=y]"
+TANKS = [(PUMP_X, 2, z) for z in range(-2, 3)] + [(PUMP_X - 1, 2, 0)]
 # The deck behind the stern transom is a grating: a solid plate there would make the two-thick transom a
 # three-thick slab of Interior-state blocks (mass but no lift, see hull_model.interior_state).
 ENGINE_GRATE = "minecraft:iron_bars"
@@ -352,6 +359,14 @@ def sub_blocks() -> dict[Cell, str]:
     """The sub without the escape pod."""
     pod = escape_pod()
     return {cell: block for cell, block in blocks().items() if cell not in pod}
+
+
+def launched_blocks() -> dict[Cell, str]:
+    """What the launch assembles once the player has done their part: the sub, the seated thruster and the screw."""
+    placed = sub_blocks()
+    placed[named_blocks()["cradle"]] = "packpack_tweaks:relic_thruster[facing=west]"
+    placed.update({cell: f"{PROPELLER}[facing=west,reversed=false]" for cell in screw_cells()})
+    return placed
 
 
 def escape_pod() -> dict[Cell, str]:

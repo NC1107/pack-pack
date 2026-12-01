@@ -109,3 +109,17 @@ def test_annotate_adds_an_oracle_block():
                                     "swept_clearance": None, "com_source": "model"}
     skipped = oracle.annotate([{"loaded": False}], flat_field(), SHAPE)
     assert "oracle" not in skipped[0]
+
+
+def test_the_oracle_agrees_with_the_mod_on_a_real_launch():
+    """`/packpack ship json` right after a headless launch of the cigar (integration smoke, 2026-12-01): the floor
+    under spawn is flat at y -14. The two sides share no code, so agreeing here checks the frames and the floor rule."""
+    import json
+    from pathlib import Path
+    line = json.loads((Path(__file__).parent / "fixtures" / "ship_launched_cigar.json").read_text())
+    telemetry_com, source = oracle.com_in_build(line, SHAPE)
+    assert source == "telemetry"
+    assert telemetry_com == pytest.approx(SHAPE.com, abs=0.1)
+    gap, floor, _ = oracle.clearance(line, flat_field(), SHAPE)
+    assert floor == line["floor_below"] == FLOOR_TOP
+    assert gap == pytest.approx(line["clearance_below"], abs=0.1)

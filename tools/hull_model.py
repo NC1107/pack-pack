@@ -171,7 +171,7 @@ def interior_state(full: set[Cell]) -> set[Cell]:
 # pessimistic reading for Interior-state (it makes more blocks Interior).
 PARTIAL = {
     "minecraft:ladder", "minecraft:chest", "minecraft:lectern", "minecraft:red_bed", "minecraft:oak_trapdoor",
-    "minecraft:iron_bars", "create:redstone_link", "create:shaft", "create:hand_crank", "create:copper_backtank",
+    "minecraft:iron_bars", "create:redstone_link", "create:shaft", "create:cogwheel", "create:hand_crank", "create:copper_backtank",
     "create:black_seat", "packpack_tweaks:relic_battery", "create_submarine:sonar",
 }
 

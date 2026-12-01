@@ -33,10 +33,10 @@ class HullShape:
 
 
 def hull_shape(blocks: dict | None = None) -> HullShape:
-    """The shape of a launched start sub, or of any block map of the same form."""
+    """The shape of the launched start sub (thruster seated, screw mounted), or of any block map of the same form."""
     import hull_model
     import start_sub
-    blocks = start_sub.sub_blocks() if blocks is None else blocks
+    blocks = start_sub.launched_blocks() if blocks is None else blocks
     solid = hull_model.solid_cells(blocks)
     lowest: dict[tuple[int, int], int] = {}
     for x, y, z in solid:

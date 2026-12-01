@@ -1,0 +1,434 @@
+{
+ "schema": "packpack-ship/1",
+ "tick": 292,
+ "uuid": "656a4deb-5052-4a52-959a-237d32dd9197",
+ "name": null,
+ "loaded": true,
+ "forceloaded": false,
+ "pos": [
+  0.9184,
+  -6.8211,
+  0.8411
+ ],
+ "quat": [
+  0.0006,
+  0.0,
+  -0.0004,
+  1.0
+ ],
+ "heading": 90.0,
+ "yaw": -90.0,
+ "pitch": -0.04,
+ "roll": -0.07,
+ "velocity": [
+  0.0,
+  0.0518,
+  0.0
+ ],
+ "velocity_local": [
+  0.0,
+  0.0518,
+  -0.0001
+ ],
+ "hspeed": 0.0,
+ "vy": 0.052,
+ "yaw_rate": 0.0,
+ "angular_velocity": [
+  0.0002,
+  0.0,
+  -0.0002
+ ],
+ "mass": 1023.75,
+ "com_local": [
+  20481044.9184,
+  133.5425,
+  20481038.8411
+ ],
+ "plot_min": [
+  20481033,
+  128,
+  20481033
+ ],
+ "plot_max": [
+  20481057,
+  141,
+  20481047
+ ],
+ "aabb_min": [
+  -11.0042,
+  -12.3842,
+  -5.0068
+ ],
+ "aabb_max": [
+  14.0064,
+  1.6521,
+  10.0102
+ ],
+ "keel_min_y": -12.372,
+ "clearance_below": 0.628,
+ "floor_below": -14,
+ "clearance_at": [
+  9.9959,
+  -12.3718,
+  1.9933
+ ],
+ "unloaded_below": false,
+ "ahead_dir": [
+  1.0,
+  0.0
+ ],
+ "floor_max_ahead": -14,
+ "floor_max_ahead_dist": 0.0,
+ "bumpers": [
+  null,
+  null,
+  null,
+  null
+ ],
+ "bumper_min": null,
+ "unloaded_ahead": false,
+ "helm": {
+  "pos": [
+   20481053,
+   132,
+   20481036
+  ],
+  "state": {
+   "facing": "south",
+   "launched": "true"
+  }
+ },
+ "contacts": {
+  "count": 0,
+  "callbacks": 6990,
+  "terrain_callbacks": 0,
+  "last": []
+ },
+ "blocks": {
+  "create:cogwheel": [
+   {
+    "pos": [
+     20481038,
+     131,
+     20481038
+    ],
+    "nbt": {
+     "Speed": -64.0,
+     "Network": {
+      "Capacity": 32768.0,
+      "Stress": 256.0,
+      "Id": 5629785216248766597,
+      "Size": 9
+     }
+    }
+   },
+   {
+    "pos": [
+     20481039,
+     129,
+     20481038
+    ],
+    "nbt": {
+     "Speed": 64.0,
+     "Network": {
+      "Capacity": 32768.0,
+      "Stress": 256.0,
+      "Id": 5629785216248766597,
+      "Size": 9
+     }
+    }
+   },
+   {
+    "pos": [
+     20481039,
+     131,
+     20481038
+    ],
+    "nbt": {
+     "Speed": 64.0,
+     "Network": {
+      "Capacity": 32768.0,
+      "Stress": 256.0,
+      "Id": 5629785216248766597,
+      "Size": 9
+     }
+    }
+   }
+  ],
+  "create:copper_backtank": [
+   {
+    "pos": [
+     20481041,
+     132,
+     20481041
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   }
+  ],
+  "create:gearbox": [
+   {
+    "pos": [
+     20481038,
+     133,
+     20481038
+    ],
+    "nbt": {
+     "Speed": -64.0,
+     "Network": {
+      "Capacity": 32768.0,
+      "Stress": 256.0,
+      "Id": 5629785216248766597,
+      "Size": 9
+     }
+    }
+   }
+  ],
+  "create:hand_crank": [
+   {
+    "pos": [
+     20481041,
+     133,
+     20481041
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   }
+  ],
+  "create:shaft": [
+   {
+    "pos": [
+     20481036,
+     133,
+     20481038
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   },
+   {
+    "pos": [
+     20481038,
+     132,
+     20481038
+    ],
+    "nbt": {
+     "Speed": -64.0,
+     "Network": {
+      "Capacity": 32768.0,
+      "Stress": 256.0,
+      "Id": 5629785216248766597,
+      "Size": 9
+     }
+    }
+   },
+   {
+    "pos": [
+     20481039,
+     130,
+     20481038
+    ],
+    "nbt": {
+     "Speed": 64.0,
+     "Network": {
+      "Capacity": 32768.0,
+      "Stress": 256.0,
+      "Id": 5629785216248766597,
+      "Size": 9
+     }
+    }
+   }
+  ],
+  "create_submarine:command_sub": [
+   {
+    "pos": [
+     20481054,
+     133,
+     20481039
+    ],
+    "nbt": {
+     "Depth": 193,
+     "TargetDepth": 194,
+     "AutoTarget": -1,
+     "Fill": 12,
+     "Pumps": 1,
+     "Status": 2,
+     "SpeedMode": 2,
+     "Autopilot": 0
+    }
+   }
+  ],
+  "create_submarine:pump_controller": [
+   {
+    "pos": [
+     20481038,
+     129,
+     20481038
+    ],
+    "nbt": {
+     "Speed": -64.0,
+     "Network": {
+      "AddedStress": 4.0,
+      "Capacity": 32768.0,
+      "Stress": 256.0,
+      "Id": 5629785216248766597,
+      "Size": 9
+     }
+    }
+   }
+  ],
+  "create_submarine:submarine_propeller": [
+   {
+    "pos": [
+     20481033,
+     132,
+     20481037
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   },
+   {
+    "pos": [
+     20481033,
+     133,
+     20481037
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   },
+   {
+    "pos": [
+     20481033,
+     134,
+     20481037
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   },
+   {
+    "pos": [
+     20481033,
+     132,
+     20481038
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   },
+   {
+    "pos": [
+     20481033,
+     133,
+     20481038
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   },
+   {
+    "pos": [
+     20481033,
+     134,
+     20481038
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   },
+   {
+    "pos": [
+     20481033,
+     132,
+     20481039
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   },
+   {
+    "pos": [
+     20481033,
+     133,
+     20481039
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   },
+   {
+    "pos": [
+     20481033,
+     134,
+     20481039
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   }
+  ],
+  "packpack_tweaks:relic_shaft_seal": [
+   {
+    "pos": [
+     20481034,
+     133,
+     20481038
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   },
+   {
+    "pos": [
+     20481035,
+     133,
+     20481038
+    ],
+    "nbt": {
+     "Speed": 0.0
+    }
+   }
+  ],
+  "packpack_tweaks:relic_thruster": [
+   {
+    "pos": [
+     20481039,
+     133,
+     20481038
+    ],
+    "nbt": {
+     "Speed": -64.0,
+     "Network": {
+      "Capacity": 32768.0,
+      "Stress": 256.0,
+      "Id": 5629785216248766597,
+      "AddedCapacity": 512.0,
+      "Size": 9
+     }
+    }
+   }
+  ],
+  "simulated:directional_gearshift": [
+   {
+    "pos": [
+     20481037,
+     133,
+     20481038
+    ],
+    "nbt": {
+     "Speed": 64.0,
+     "Network": {
+      "Capacity": 32768.0,
+      "Stress": 256.0,
+      "Id": 5629785216248766597,
+      "Size": 9
+     }
+    }
+   }
+  ]
+ }
+}
