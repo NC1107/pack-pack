@@ -29,9 +29,14 @@ public final class NbtSubset {
     /** Levers are not block entities; the telemetry gives them the one field that matters. */
     static final List<String> LEVER = List.of("Powered");
 
-    /** Block entities named in the telemetry besides every kinetic one, with the fields to keep. */
+    /**
+     * Block entities named in the telemetry besides every kinetic one, with the fields to keep. The ballast pump
+     * controller is a Create pump and so a kinetic block entity already; it is listed so that the census names its
+     * Speed on purpose: the sub's depth authority depends on it turning at about four times the thruster.
+     */
     static final Map<String, List<String>> NAMED = Map.of(
             "create_submarine:command_sub", COMPUTER,
+            "create_submarine:pump_controller", KINETIC,
             "packpack_tweaks:relic_helm", HELM,
             "create:redstone_link", LINK,
             "simulated:linked_typewriter", TYPEWRITER);
