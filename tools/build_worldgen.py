@@ -310,6 +310,37 @@ def expedition_log() -> str:
     return f"setblock ~{x} ~{y} ~{z} {block.replace(']', ',has_book=true]')}{{Book:{book},Page:0}} replace"
 
 
+def int_array(values: list[int]) -> str:
+    return f"[I;{','.join(str(v) for v in values)}]"
+
+
+def start_storage_command() -> str:
+    """The packpack:start storage the tweaks mod reads to find the launch box, cradle, screw and pod."""
+    stored = start_sub.storage()
+    fields = ",".join(f"{key}:{int_array(value) if isinstance(value, list) else value}" for key, value in stored.items())
+    return f"data merge storage packpack:start {{{fields}}}"
+
+
+# Blocks that hang on or read their neighbours go in after everything they depend on: levers on the wall,
+# then the transmitters that read the levers, then the second halves of doors and beds.
+def placement_phase(block: str) -> int:
+    if "half=upper" in block or "part=foot" in block:
+        return 3
+    if block.startswith("create:redstone_link"):
+        return 2
+    if block.startswith(("minecraft:lever", "minecraft:ladder", "minecraft:oak_trapdoor")):
+        return 1
+    return 0
+
+
+BULK_BLOCKS = {start_sub.HULL, start_sub.WINDOW, start_sub.CEILING_LIGHT, "minecraft:air"}
+
+
+def container_commands() -> list[str]:
+    return [f"item replace block ~{x} ~{y} ~{z} container.{slot} with {item} {count}"
+            for (x, y, z), items in start_sub.container_contents().items() for slot, item, count in items]
+
+
 def write_start_functions() -> list[str]:
     """Write the start submarine functions and return the function ids the tick tag must run."""
     functions = DATAPACK / "data/packpack/function"
@@ -319,22 +350,24 @@ def write_start_functions() -> list[str]:
     xs, ys, zs = (sorted({c[i] for c in sub}) for i in range(3))
     clear = [(x, y, z) for x in range(xs[0] - 2, xs[-1] + 3) for y in range(0, ys[-1] + 3)
              for z in range(zs[0] - 2, zs[-1] + 3)]
-    by_block: dict[str, list] = {}
+    bulk: dict[str, list] = {}
+    detail: list[tuple[start_sub.Cell, str]] = []
     for cell, block in sub.items():
-        by_block.setdefault(block, []).append(cell)
-    # Doors and beds are two blocks that only stay when both halves exist, so they are placed
-    # one block at a time, lower half or head first, after everything around them.
-    two_part = {b for b in by_block if "_door[" in b or "_bed[" in b}
+        if block in BULK_BLOCKS:
+            bulk.setdefault(block, []).append(cell)
+        else:
+            detail.append((cell, block))
+    detail.sort(key=lambda item: (placement_phase(item[1]), item[1], item[0]))
+    sx, sy, sz = start_sub.SPAWN_REL
     build = [
         *fill_runs(clear, "minecraft:water"),
-        *[line for block, cells in by_block.items() if block not in two_part for line in fill_runs(cells, block)],
-        *[f"setblock ~{x} ~{y} ~{z} {block}" for block in sorted(two_part, key=lambda b: ("upper" in b or "foot" in b, b))
-          for x, y, z in by_block[block]],
-        *[f"item replace block ~{start_sub.starter_chest()[0]} ~{start_sub.starter_chest()[1]} ~{start_sub.starter_chest()[2]}"
-          f" container.{slot} with {item}" for slot, item in enumerate(start_sub.STARTER_KIT)],
+        *[line for block, cells in bulk.items() for line in fill_runs(cells, block)],
+        *[f"setblock ~{x} ~{y} ~{z} {block}" for (x, y, z), block in detail],
+        *container_commands(),
         expedition_log(),
-        f"setworldspawn ~ ~{start_sub.DECK_Y + 1} ~",
-        f"summon minecraft:marker ~ ~{start_sub.DECK_Y + 1} ~ {{Tags:[\"packpack_start\"]}}",
+        start_storage_command(),
+        f"setworldspawn ~{sx} ~{sy} ~{sz}",
+        f"summon minecraft:marker ~{sx} ~{sy} ~{sz} {{Tags:[\"packpack_start\"]}}",
         "execute store result storage packpack:start y int 1 run data get entity"
         " @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[1]",
         "kill @e[type=minecraft:marker,tag=packpack_start]",

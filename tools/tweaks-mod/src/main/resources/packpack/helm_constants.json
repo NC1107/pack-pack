@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "_comment": "Shared by the relic helm (Java, loaded from the classpath) and the e2e route simulator (tools/e2e). Values marked draft are calibrated by the spikes.",
+  "frequencies": {
+    "AHEAD": ["packpack_tweaks:relic_glass", "minecraft:lime_dye"],
+    "ASTERN": ["packpack_tweaks:relic_glass", "minecraft:red_dye"],
+    "PORT": ["packpack_tweaks:relic_glass", "minecraft:yellow_dye"],
+    "STBD": ["packpack_tweaks:relic_glass", "minecraft:light_blue_dye"],
+    "RISE": ["packpack_tweaks:relic_glass", "minecraft:white_dye"],
+    "DIVE": ["packpack_tweaks:relic_glass", "minecraft:black_dye"],
+    "FOLLOW": ["packpack_tweaks:relic_glass", "minecraft:green_dye"],
+    "GOVERNOR": ["packpack_tweaks:relic_glass", "minecraft:orange_dye"],
+    "BRAKE": ["packpack_tweaks:relic_power_cell", "packpack_tweaks:relic_glass"]
+  },
+  "yaw": {"omega_max": 0.21, "k_psi": 1.5, "k_w": 4.0, "tau_max": 0.0, "_draft": "tau_max and I_yaw come from spike S4"},
+  "depth": {
+    "clearance_default": 5, "clearance_min": 4, "clearance_max": 16, "nudge_m": 1, "nudge_every_ticks": 10,
+    "ceiling_y": 176, "surface_y": 186, "hull_margin": 10, "keel_to_depth_ref": 0.0, "write_every_ticks": 10,
+    "_draft": "surface_y (185 or 186) and keel_to_depth_ref come from spike S2"
+  },
+  "governor": {
+    "lookahead_s": 6.0, "lookahead_min": 16, "lookahead_max": 48, "step": 2, "columns": 5,
+    "c_min": 2, "vy_climb": 1.3, "lag_s": 2.0, "stop_tau_s": 0.6, "bumper_margin": 3,
+    "release_ticks": 20, "launch_clearance": 3, "check_every_ticks": 10
+  },
+  "plant": {"vb": 2.0, "fill_lag_s": 4.0, "tau_vy": 1.0, "cruise_mps": 3.2, "_draft": "measured by spikes S2, S5, S6"}
+}
