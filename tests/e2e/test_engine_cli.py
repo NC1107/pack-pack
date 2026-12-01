@@ -90,4 +90,4 @@ def test_an_error_after_the_run_started_finishes_that_run(capsys, monkeypatch):
 
 
 def test_exit_codes_follow_the_verdict():
-    assert [result.exit_code(v) for v in result.VERDICTS] == [0, 1, 2, 75, 3]
+    assert [result.exit_code(v) for v in result.VERDICTS] == [0, 1, 2, 75, 3, 4]

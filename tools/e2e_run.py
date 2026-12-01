@@ -3,12 +3,15 @@
 
     python3 tools/e2e_run.py route-check --route straight --mode follow --pregen
     python3 tools/e2e_run.py route-check --route east --mode flat --heights floor_top.npy
+    python3 tools/e2e_run.py scenarios
+    python3 tools/e2e_run.py scenario sub.launch_hover --java /path/to/java21 [--repeat 3] [--keep]
+    python3 tools/e2e_run.py suite --java /path/to/java21
     python3 tools/e2e_run.py spike-s0
     python3 tools/e2e_run.py reap
 
 Every command prints its run id first and ends with one line:
-    RESULT <id> <PASS|FAIL|ERROR|FLAKY|INVALID> checks=<passed>/<total> artifacts=<path>
-The exit code follows the verdict: 0 PASS, 1 FAIL, 2 ERROR, 3 INVALID, 75 FLAKY. Anything that goes wrong
+    RESULT <id> <PASS|FAIL|ERROR|FLAKY|INVALID|SKIP> checks=<passed>/<total> artifacts=<path>
+The exit code follows the verdict: 0 PASS, 1 FAIL, 2 ERROR, 3 INVALID, 4 SKIP, 75 FLAKY. Anything that goes wrong
 after the RUN line (a server that dies, no free port) finishes that same run as ERROR with its result.json.
 A command line that cannot be read is a usage error: argparse prints why and exits 2, and no run starts.
 """
@@ -101,12 +104,44 @@ def spike_s0(args: argparse.Namespace) -> str:
     return run_s0(args.java).verdict()
 
 
+def options_of(args: argparse.Namespace):
+    from e2e.scenarios.context import Options
+    return Options(java=args.java, seed=args.seed, memory=args.memory, keep=args.keep,
+                   ignore_requires=args.ignore_requires)
+
+
+def scenario_command(args: argparse.Namespace) -> str:
+    from e2e import runner
+    return runner.run_scenario(args.name, options_of(args), repeat=args.repeat, control_first=args.with_control)
+
+
+def suite_command(args: argparse.Namespace) -> str:
+    from e2e import runner
+    return runner.run_suite(options_of(args), args.only.split(",") if args.only else None)
+
+
+def list_scenarios(args: argparse.Namespace) -> str:
+    from e2e import scenarios
+    run = Run.start("scenarios")
+    for name, spec in scenarios.load().items():
+        needs = f" [needs {', '.join(spec.requires)}]" if spec.requires else ""
+        flags = " (moving)" if spec.moving else " (negative control)" if spec.control else ""
+        print(f"  {name}{flags}{needs}: {spec.summary}")
+    run.check("scenarios listed", True, f"{len(scenarios.REGISTRY)} scenarios")
+    return run.finish()
+
+
 def reap(args: argparse.Namespace) -> str:
     from e2e.server import reap as reap_servers
     killed = reap_servers()
     run = Run.start("reap")
     run.check("stale servers killed", True, f"{len(killed)} killed: {killed}")
     return run.finish()
+
+
+def scenario_names() -> list[str]:
+    from e2e import scenarios
+    return list(scenarios.load())
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -132,6 +167,25 @@ def build_parser() -> argparse.ArgumentParser:
     s0 = commands.add_parser("spike-s0", help="isolated servers, RCON and Sable's clock")
     s0.add_argument("--java", help="Java 21")
     s0.set_defaults(handler=spike_s0)
+    names = sorted(scenario_names())
+    for command, handler, help_text in (("scenario", scenario_command, "run one scenario"),
+                                        ("suite", suite_command, "run every scenario, the negative control first")):
+        sub = commands.add_parser(command, help=help_text)
+        if command == "scenario":
+            sub.add_argument("name", choices=names)
+            sub.add_argument("--repeat", type=int, default=1, help="run it N times and report the worst verdict")
+            sub.add_argument("--with-control", action="store_true", help="run the negative control first")
+        else:
+            sub.add_argument("--only", help="comma separated scenario names")
+        sub.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+        sub.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+        sub.add_argument("--seed", help="world seed")
+        sub.add_argument("--memory", default="3G", help="server heap")
+        sub.add_argument("--ignore-requires", action="store_true",
+                         help="run scenarios that need helm commands this build lacks, to see how far they get")
+        sub.set_defaults(handler=handler)
+    listing = commands.add_parser("scenarios", help="list the scenarios")
+    listing.set_defaults(handler=list_scenarios)
     clean = commands.add_parser("reap", help="kill servers left behind by dead runs")
     clean.set_defaults(handler=reap)
     return parser

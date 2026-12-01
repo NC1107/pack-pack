@@ -19,9 +19,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 RUN_ROOT = REPO / "run" / "e2e" / "runs"
 
-PASS, FAIL, ERROR, FLAKY, INVALID = "PASS", "FAIL", "ERROR", "FLAKY", "INVALID"
-VERDICTS = (PASS, FAIL, ERROR, FLAKY, INVALID)
-EXIT_CODES = {PASS: 0, FAIL: 1, ERROR: 2, INVALID: 3, FLAKY: 75}
+PASS, FAIL, ERROR, FLAKY, INVALID, SKIP = "PASS", "FAIL", "ERROR", "FLAKY", "INVALID", "SKIP"
+VERDICTS = (PASS, FAIL, ERROR, FLAKY, INVALID, SKIP)
+# SKIP is a scenario that cannot run on this build (a command or telemetry block it needs is not there yet): it
+# says why, and it is not a pass.
+EXIT_CODES = {PASS: 0, FAIL: 1, ERROR: 2, INVALID: 3, SKIP: 4, FLAKY: 75}
 RESULT_LINE = re.compile(r"^RESULT (?P<id>\S+) (?P<verdict>[A-Z]+) checks=(?P<passed>\d+)/(?P<total>\d+) "
                          r"artifacts=(?P<artifacts>.+)$")
 
@@ -64,7 +66,9 @@ class Run:
     artifacts: Path = field(default_factory=Path)
     checks: list[Check] = field(default_factory=list)
     notes: dict = field(default_factory=dict)
+    skipped: list[dict] = field(default_factory=list)
     started: float = field(default_factory=time.time)
+    announce: bool = True
 
     @classmethod
     def start(cls, scenario: str, run_root: Path | None = None, run_id: str | None = None) -> Run:
@@ -81,6 +85,17 @@ class Run:
         print(f"[{'ok' if passed else 'FAIL'}] {name}" + (f": {detail}" if detail else ""), flush=True)
         return bool(passed)
 
+    def skip_check(self, name: str, reason: str) -> None:
+        """A check this build cannot make yet. It is listed, and the run says it was partial; it counts for nothing."""
+        self.skipped.append({"name": name, "reason": reason})
+        print(f"[skip] {name}: {reason}", flush=True)
+
+    @classmethod
+    def child(cls, scenario: str, artifacts: Path, run_id: str | None = None) -> Run:
+        """A run inside another run's artifacts: it prints nothing of its own and is not the active run."""
+        artifacts.mkdir(parents=True, exist_ok=True)
+        return cls(scenario=scenario, run_id=run_id or artifacts.name, artifacts=artifacts, announce=False)
+
     def verdict(self) -> str:
         return PASS if all(c.passed for c in self.checks) else FAIL
 
@@ -96,12 +111,17 @@ class Run:
             "verdict": verdict,
             "reason": reason,
             "checks": [{"name": c.name, "passed": c.passed, "detail": c.detail} for c in self.checks],
+            "skipped": self.skipped,
             "notes": self.notes,
             "seconds": round(time.time() - self.started, 1),
         })
         if self in _ACTIVE:
             _ACTIVE.remove(self)
-        print(f"RESULT {self.run_id} {verdict} checks={passed}/{len(self.checks)} artifacts={self.artifacts}", flush=True)
+        if self.announce:
+            if self.skipped:
+                print(f"PARTIAL {len(self.skipped)} check(s) could not be made on this build", flush=True)
+            print(f"RESULT {self.run_id} {verdict} checks={passed}/{len(self.checks)} artifacts={self.artifacts}",
+                  flush=True)
         return verdict
 
 

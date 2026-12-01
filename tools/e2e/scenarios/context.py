@@ -1,0 +1,163 @@
+"""What a scenario is handed: its run (for checks), the options, and servers that are always stopped afterwards."""
+
+from __future__ import annotations
+
+import copy
+import shutil
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from e2e import diagnose, dump
+from e2e.result import Run
+from e2e.scenarios import FEATURES, Skip
+from e2e.ship import Flight, World
+
+# What stays of a server's run directory when the run passed and --keep was not given.
+KEPT = ("console.log", "logs", "crash-reports", "server.properties")
+
+
+@dataclass
+class Options:
+    java: str | None = None
+    seed: str | None = None
+    memory: str = "3G"
+    keep: bool = False
+    ignore_requires: bool = False
+    # Which features a build has, found once by the first scenario that boots and shared by the rest of a suite.
+    features: dict[str, bool] = field(default_factory=dict)
+
+
+def rebase_contacts(window: list[dict]) -> list[dict]:
+    """The samples of a window with the contact count counted from the window's first sample, which is how the
+    terrain budget starts after the launch phase: the count in telemetry is cumulative and floods while the hull
+    rests on the floor before it lifts off."""
+    if not window:
+        return []
+    base = window[0].get("contacts", {}).get("count", 0)
+    first_tick = window[0]["tick"]
+    rebased = []
+    for sample in window:
+        copied = copy.copy(sample)
+        contacts = copy.copy(sample.get("contacts") or {})
+        if contacts:
+            contacts["count"] = max(0, contacts.get("count", 0) - base)
+            contacts["last"] = [c for c in contacts.get("last", []) if c["tick"] >= first_tick]
+            copied["contacts"] = contacts
+        rebased.append(copied)
+    return rebased
+
+
+class Context:
+    def __init__(self, run: Run, options: Options, attempt: int = 1):
+        self.run = run
+        self.options = options
+        self.attempt = attempt
+        self.worlds: list[World] = []
+        self.samples_path = run.artifacts / "samples.jsonl"
+
+    def check(self, name: str, passed: bool, detail: str = "") -> bool:
+        return self.run.check(name, passed, detail)
+
+    def skip_check(self, name: str, reason: str) -> None:
+        self.run.skip_check(name, reason)
+
+    def note(self, **facts) -> None:
+        self.run.notes.update(facts)
+
+    def skip(self, reason: str) -> None:
+        raise Skip(reason)
+
+    def boot(self, tag: str = "") -> World:
+        """A server with the start sub, in a run directory under this run's artifacts."""
+        name = f"server-{self.attempt}" + (f"-{tag}" if tag else "")
+        world = World.boot(self.run.scenario, java=self.options.java, memory=self.options.memory,
+                           seed=self.options.seed, run_id=name, run_root=self.run.artifacts)
+        self.worlds.append(world)
+        self.options.features.update(feature_flags(world))
+        return world
+
+    def require(self, *features: str, world: World | None = None) -> None:
+        """Skip unless the build has every feature. A developer can override it to see how far a scenario gets."""
+        if self.options.ignore_requires:
+            self.run.notes["ignored_requirements"] = list(features)
+            return
+        if world is not None:
+            self.options.features.update(feature_flags(world))
+        missing = [f for f in features if not self.options.features.get(f, False)]
+        if missing:
+            raise Skip("; ".join(f"this build has no {FEATURES[f]}" for f in missing))
+
+    def start_flight(self, world: World, **launch) -> Flight:
+        """Launch and begin sampling into this run's samples.jsonl."""
+        world.launch_ready(run_id=self.run.run_id, log=self.samples_path, **launch)
+        assert world.flight
+        return world.flight
+
+    def flights(self) -> list[Flight]:
+        return [w.flight for w in self.worlds if w.flight]
+
+    def terrain_budget(self, flight: Flight, window: list[dict] | None = None, allow: tuple[str, ...] = (),
+                       expect: str | None = None) -> diagnose.Diagnosis | None:
+        """The terrain-first rule over the samples after the launch phase.
+
+        With no `expect` the flight passes when the diagnosis is a healthy one (or in `allow`) and terrain is clear
+        by both sources; with `expect` the diagnosis must be that cause. Either way the diagnosis is printed and kept
+        in the run's notes, and a failing run gets the picture of the keel over both floors."""
+        window = rebase_contacts(flight.after_launch_phase() if window is None else window)
+        if not window:
+            self.check("the launch phase cleared the floor (clearance at least 3)", False,
+                       "no sample had the hull 3 blocks off the floor, so there is no terrain budget to hold")
+            return None
+        settings = diagnose.Settings(boot_id=flight.world.boot_id, expect_frozen=True)
+        diagnosis = diagnose.diagnose(window, settings)
+        print(diagnosis.report(), flush=True)
+        self.run.notes.setdefault("diagnoses", []).append({"cause": diagnosis.cause, "terrain": diagnosis.terrain_line,
+                                                           "evidence": diagnosis.evidence})
+        if expect:
+            ok = diagnosis.cause == expect
+            self.check(f"the diagnosis is {expect}", ok, diagnosis.report())
+        else:
+            ok = diagnosis.cause in (diagnose.HEALTHY, *allow)
+            self.check("no terrain contact after the launch phase (mod + oracle)", diagnosis.terrain_status == "clear",
+                       diagnosis.terrain_line)
+            self.check("diagnosis is healthy", ok, diagnosis.report())
+        if not ok:
+            diagnosis.track = diagnosis.track or diagnose.terrain_track(window)
+            diagnosis.dump = diagnosis.dump or window[-diagnose.DUMP_SAMPLES:]
+            dump.write_dump(diagnosis, self.run.artifacts)
+        return diagnosis
+
+    def finish_flights(self) -> None:
+        """Checks every flight makes whatever the scenario was about: the telemetry fits its schema and Sable agrees."""
+        for flight in self.flights():
+            sampler = flight.sampler
+            self.check("telemetry conforms to ship_v1.schema.json", not sampler.schema_errors,
+                       "; ".join(sampler.schema_errors[:3]))
+            self.check("Sable's pose and mass agree with the mod's (0.1)", not sampler.sable_mismatches,
+                       "; ".join(sampler.sable_mismatches[:3]))
+
+    def close(self, failed: bool) -> None:
+        """Stop every server (saving the world when all is well), then prune the run directories of a pass."""
+        for world in self.worlds:
+            try:
+                world.kill() if failed else world.close()
+            except Exception:
+                world.kill()
+        if not failed and not self.options.keep:
+            for world in self.worlds:
+                prune(world.server.dir)
+
+
+def feature_flags(world: World) -> dict[str, bool]:
+    return {"helm_set": "set" in world.commands}
+
+
+def prune(directory: Path) -> None:
+    """Remove a finished server's world and install, keeping its console and logs."""
+    for entry in directory.iterdir():
+        if entry.name in KEPT:
+            continue
+        if entry.is_dir():
+            shutil.rmtree(entry, ignore_errors=True)
+        else:
+            entry.unlink(missing_ok=True)
