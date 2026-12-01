@@ -290,7 +290,8 @@ PUMP_X = GEARSHIFT_X + 1
 # thruster turns at 48 rpm, which would fill the tanks at about 1 percent a second (a 20 m climb in about a minute).
 # Create doubles the speed where a large cog drives a small one diagonally, so the gearbox's shaft comes down to a
 # large cog in the deck, a small one beside it on the diagonal takes it down a shaft to a second large cog, and that
-# drives the pump diagonally: 192 rpm, which fills the tanks about 3 percent a second.
+# drives the pump diagonally: 192 rpm, which fills the tanks about 5 percent a second. More speed would not help,
+# since Deep Seas lets a cluster of tanks take 81 mB a tick, which four tanks reach at about 200 rpm.
 # The vent is on the pump's lower end and the tanks start on its upper end in a compact cluster, since Deep Seas moves
 # water between tanks one step a tick and a long chain would lag.
 SMALL_COG = "create:cogwheel[axis=y]"
