@@ -70,3 +70,13 @@ def test_every_400_m_block_the_model_assumes_has_its_row_in_the_hull_config():
     for block, depth in hull_model.RATED.items():
         if depth == 400:
             assert config.get(block, {}).get("maxWaterDepth") == 400, block
+
+
+def test_the_buoyancy_model_matches_the_launched_sub_measured_in_game():
+    """The tanks' neutral fill at hull masses 1.0, 0.985 and 0.97 (0.476, 0.484 and 0.493 with the tanks at their
+    measured gain) puts the launched sub neutral at 0.957 and so 4.5, 2.9 and 1.4 percent heavy."""
+    blocks = start_sub.launched_blocks()
+    for mass, measured in ((1.0, 0.045), (0.985, 0.029), (0.97, 0.014)):
+        assert hull_model.buoyancy(blocks, mass).heavy == pytest.approx(measured, abs=0.003), mass
+    assert abs(hull_model.buoyancy(blocks, 0.957).heavy) < 0.01
+    assert start_sub.HULL_MASS == 0.985

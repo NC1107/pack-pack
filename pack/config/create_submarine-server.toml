@@ -83,7 +83,12 @@
 	#Lower = slower dive/ascend, higher = snappier.
 	# Default: 1.0
 	# Range: 0.1 ~ 10.0
-	ballastForceMultiplier = 1.0
+	#pack-pack: 3.0. With the default a tank only drives 75 mass units, so the relic sub's four tanks lift 30 percent of
+	#its mass and a climb never gets above half a metre a second. At 3.0 they climb it at 1.5 to 1.8 m/s and dive at
+	#1.7 to 1.9 (measured, together with ballastVerticalSpeed 3.0). A player-built sub gets about three times the force
+	#from the same tanks, so its tank count needs to be a third of what the default asked for; a very light sub with
+	#many tanks may overshoot its depth, so give it fewer.
+	ballastForceMultiplier = 3.0
 	#Submarine mass each ballast tank can drive up or down (Sable mass units, roughly 1 per block).
 	#Total lift scales with the number of tanks: a heavy submarine needs more of them.
 	# Default: 75.0
@@ -98,7 +103,11 @@
 	#Higher = faster dive and climb. The old fixed value was 2.0.
 	# Default: 2.0
 	# Range: 0.1 ~ 20.0
-	ballastVerticalSpeed = 2.0
+	#pack-pack: 3.0. The ballast servo asks for less fill to reach the same speed, so every sub's tanks move it sooner
+	#after a depth change (the relic sub starts climbing within 3 s of a new target depth instead of 17 s) and its
+	#top vertical speed is 3 m/s instead of 2. The relic sub's pump runs through gears (see tools/start_sub.py): a
+	#sub with a pump at the thruster's own speed fills its tanks slowly whatever this is set to.
+	ballastVerticalSpeed = 3.0
 	#How hard ballast tanks pull a tilted submarine back upright.
 	#0 = no righting, the ship leans with its weight like with floaters.
 	# Default: 1.0
