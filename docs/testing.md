@@ -119,11 +119,14 @@ The verdicts and exit codes are:
 | FAIL | an assertion failed, and a rerun will not change it | 1 |
 | ERROR | the infrastructure or environment broke | 2 |
 | INVALID | the run could not mean anything (a negative control that did not fire) | 3 |
+| SKIP | the build lacks something the scenario needs, and the run says what | 4 |
 | FLAKY | passed only after an infrastructure retry | 75 |
 
-The policy for the scenario runner, which is not built yet, is that an infrastructure error is retried once with the same seed and a pass after a retry is FLAKY.
+An infrastructure error (the server died, RCON or the clock misbehaved) is retried once with the same options.
+A pass after a retry is FLAKY, and `result.json` keeps both attempts: the first attempt's files move to `attempt-1/` and its checks go in `notes.attempts`.
 An assertion failure is never retried.
-The engine already prints, writes and exits with all five verdicts.
+A scenario that raises anything else is a bug in the scenario, and ends as ERROR without a retry.
+A run that passed but could not make some of its checks on this build prints `PARTIAL <n> check(s) could not be made on this build` before its RESULT line, and lists them under `skipped` in `result.json`.
 
 ## The diagnosis cascade
 
@@ -142,3 +145,116 @@ The engine already prints, writes and exits with all five verdicts.
 
 A stall is hspeed under the larger of 0.3 and a quarter of the expected speed for 5 seconds or more while AHEAD or ASTERN is commanded.
 Steps 7 to 11 apply the hard rule above.
+
+## Scenarios
+
+```
+python3 tools/e2e_run.py scenarios
+python3 tools/e2e_run.py scenario sub.launch_hover --java /path/to/java21 [--repeat 3] [--keep] [--with-control]
+python3 tools/e2e_run.py suite --java /path/to/java21 [--only a,b]
+```
+
+- A scenario is a function of a `Context` registered under a dotted name in `tools/e2e/scenarios/`, with what it needs from the build.
+  One that needs something the build lacks ends as SKIP with the reason, and never as a failure or a pass.
+  `--ignore-requires` runs it anyway, to see how far it gets on a build that is not ready for it.
+- `--repeat N` runs the scenario N times as child runs under one announced run and reports the worst verdict.
+  It is for confirming a physics result, since an assertion failure is not retried.
+- `--keep` keeps the server's world and install after a pass.
+  Without it a pass keeps only `console.log`, `logs/` and `crash-reports/` of each server, and a failure keeps everything.
+- `--with-control` runs the negative control first, as the suite does.
+- `suite` runs the negative control first, then every scenario, each as a child run under the suite's artifacts.
+  If the control is not a PASS, every moving-ship scenario that passed is reported INVALID, because then nothing shows that the terrain sources can see a grounding.
+  SKIP does not fail a suite.
+- The tests in `tests/e2e/test_scenarios_live.py` run the same scenarios from pytest.
+  They are marked `e2e_server` and skipped unless `PACKPACK_E2E=1`.
+
+What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetry sample with the harness's blocks), `terrain_track.png` and `last_samples.jsonl` when a flight was not healthy, and one `server-<attempt>[-<tag>]/` directory per server with its console.
+
+| scenario | what it checks | needs the helm's `set` command |
+| --- | --- | --- |
+| `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
+| `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
+| `sub.kinetics` | the screw's nine propellers are aboard, its centre turns with the thruster and the network carries nine blades' stress, stress under capacity, fresh and after a reload | no |
+| `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works | the helm NBT and hull checks |
+| `sub.battery_after_assembly` | a battery that goes aboard in the launch keeps ticking (Bug A) | no |
+| `sub.controls` | PORT and STBD pivot at 10 to 14 deg/s and stop on release, RISE and DIVE in HOLD, the cruise speed band, heading hold, the stop distance, backwards, an arc | yes |
+| `sub.governor_ramp` | a 20 high ramp: HOLD brakes before it with no contact, FOLLOW climbs it with clearance >= 2 | yes |
+| `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3, the forward lever latched: it must diagnose TERRAIN_CONTACT, on the ramp | yes |
+| `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock | yes |
+| `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
+| `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
+
+Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while `start_sub.BANK_FORWARD_SIDE` is `left` (AHEAD then drives the stern first) and AHEAD once it is `right`.
+
+### The clock
+
+`tools/e2e/clock.py` freezes the game and moves it by sprinting.
+`tick step` does not drive Sable reliably, so it is never used.
+
+- `tick sprint N` advances N + 1 ticks, except the first sprint after a freeze, which advances N.
+  `Clock.advance(T)` spends that first one on a one tick priming sprint, then sends T - 1, and checks by `time query gametime` that exactly T ticks passed.
+- Its reply comes at once and the sprint ends later, with `Sprint completed` in the console, so the clock waits for that line by an offset mark.
+- After every sprint it asserts the game is frozen again.
+  A mismatch is a `ClockError`, which the runner treats as infrastructure.
+
+### Keeping the ship ticking
+
+With no player near, a server stops ticking the plot's block entities a few hundred ticks after it starts unless the world chunks around the ship are vanilla-forceloaded.
+`Sable forceload` does not help.
+`tools/e2e/forceload.py` keeps a window of chunks around the ship and ahead of it along its heading (48 behind, 96 ahead, 40 to the side), moves it as the ship goes, waits for the new chunks to load and gives back exactly what it took.
+A frozen game loads chunks only as it ticks, so waiting nudges the clock by two ticks.
+
+### Plot space
+
+A launch moves the build into the ship's plot without rotating it, so a named block's plot position is its build cell plus one offset.
+`tools/e2e/plot.py` reads the offset from the telemetry's helm position, checks it against the onboard computer's, and sets the telegraph levers with `setblock`, the same neighbour updates a player's click causes.
+It also writes `data get` and `data merge` commands for named blocks, which is how the harness reads a receiver and writes `TargetDepth` for HOLD.
+
+### The sampler
+
+`tools/e2e/telemetry.py` takes one sample: the mod's `packpack ship json`, then
+
+- the schema check against `ship_v1.schema.json`;
+- Sable's `sable info @e` for pose and mass (0.1);
+- the drive line (thruster, screw, stress, and the gearshift read from the two receivers);
+- the hull gate, from the telemetry's `deep_seas` block when it has one;
+- the oracle's clearance from the region files, which are re-read after a `save-all flush` when the ship nears the edge of what was read.
+
+Schema errors and Sable disagreements are collected and become checks at the end of the run.
+
+### The terrain budget
+
+A flight's terrain verdict is over the samples from the first one with the hull 3 blocks off the floor.
+The mod's contact count is cumulative and floods while the hull rests on the floor before it lifts off, so the budget counts contacts from the start of that window.
+`Context.terrain_budget` runs `diagnose` over the window, prints the diagnosis, and adds the checks that terrain was clear by both sources and that the diagnosis is healthy (or the one a scenario expects).
+A flight that never clears the floor has no budget: the run fails its launch phase check and says so, and nothing is blamed on a mod.
+
+### Servers for scenarios
+
+Every scenario server is cloned from the base install and then has this checkout's `pack/config`, `pack/kubejs`, `pack/datapacks` and tweaks jar put over it, so a run tests this checkout and not whatever the cached install was last built from.
+`PACKPACK_E2E_TWEAKS_JAR=/path/to/jar` runs a jar built somewhere else instead, which is how an older commit or a probe build is tested.
+RCON is warmed up when the server starts, because its first connection drops.
+A command that cannot be sent twice (a sprint, an assembly) is preceded by a harmless one that finds a connection the server already closed, and still raises if the connection drops during it.
+Idempotent commands (`setblock`, `forceload`, `data merge`) are sent with `resend=True` and are sent again on a new connection.
+
+## What the real runs found
+
+Run on the branch's integrated base (the helm has `launch` and `status` only, and `start_sub.BANK_FORWARD_SIDE` is `left`):
+
+- `sub.build_static`, `sub.kinetics`, `sub.battery_after_assembly`, `ch1.drill_dome_glass` and `world.wrecks_on_floor` pass.
+  The drill leaves the dome glass intact over 2400 ticks while it works the stone beside it.
+- `sub.launch_hover` and `sub.reload` pass partially: this build has no launch phase, no helm block entity and no `deep_seas` telemetry yet, so those checks are listed as skipped.
+- `sub.battery_after_assembly` fails against a jar with the `afterMove` override removed and passes with it, so the scenario does see Bug A.
+- Only the centre block of the 3x3 screw is on the kinetic network and reports a speed; the other eight read 0 by design, and the network's added stress is 36, nine blades at 4 SU.
+  The scenario asserts that and not "all nine spin".
+- Lootr replaces the wrecks' loot barrels with its own block the first time their chunk loads, so a check for `minecraft:barrel` fails at random.
+- A frozen game never finishes unloading a chunk that was forceloaded and released, and `save-all` leaves such a chunk out of the region files.
+  A scenario that reads region files holds the chunks it needs loaded.
+- A link's `powered` follows its lever, and is not a difference from the build.
+
+## CI
+
+- `checks.yml`, `repo-hygiene` (Linux and Windows): the engine's unit tests run as their own step, `pytest -q tests/e2e`, with no Java and no network.
+- `checks.yml`, `worldgen`: after its dome checks it runs `route-check` for `south` and `straight` in FOLLOW mode with `--pregen`, each on an isolated server with its own Chunky corridor, so a route the helm cannot get over fails the job.
+- `e2e.yml`: the server-tier suite, `tools/e2e_run.py suite`, every night and on a pull request that carries the `e2e` label (again on each push to it).
+  It boots the base install first, runs the negative control first, and uploads each scenario's `result.json`, samples, terrain picture and server console.

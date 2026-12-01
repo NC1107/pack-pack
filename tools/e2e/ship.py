@@ -21,6 +21,7 @@ from e2e import helmsim
 from e2e.clock import Clock
 from e2e.forceload import Corridor
 from e2e.plot import PlotMap
+from e2e.rcon import RconError
 from e2e.server import PACK_DIR, ServerInstance
 from e2e.telemetry import OracleFloor, Sampler, TelemetryError, parse_json
 
@@ -106,7 +107,11 @@ class World:
         self.clock.freeze()
 
     def close(self) -> None:
-        """Save and stop the server."""
+        """Give the forceloaded window back, then save and stop the server."""
+        try:
+            self.corridor.release()
+        except (RconError, OSError):
+            pass
         self.server.stop()
 
     def kill(self) -> None:

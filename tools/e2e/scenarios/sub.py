@@ -21,6 +21,7 @@ HULL_LIMIT_MIN = 260
 CRUISE_BAND = (0.75, 1.25)
 PIVOT_BAND = (10.0, 14.0)
 STOP_BLOCKS = 6.0
+BOW_REACH = 14.0
 RESTED_MPS = 0.3
 INTS = re.compile(r"-?\d+")
 ITEM_ID = re.compile(r'id: "([^"]+)"')
@@ -144,7 +145,7 @@ def kinetics(ctx: Context) -> None:
     drive_checks("after a reload")
 
 
-@scenario("sub.reload", "save, stop and restart: pose, uuid, helm state and the sealed cabin come back", moving=True)
+@scenario("sub.reload", "save, stop and restart: pose, uuid, helm state and the sealed cabin come back")
 def reload(ctx: Context) -> None:
     world = ctx.boot()
     flight = ctx.start_flight(world)
@@ -277,6 +278,14 @@ def ramp_and_ship(ctx: Context, tag: str = "") -> tuple[World, Flight, ramp.Ramp
     return world, flight, made
 
 
+def first_contact(window: list[dict]) -> list[float] | None:
+    """Where the hull first touched something in a window, from the contact log's newest entry at that moment."""
+    for sample in rebase_contacts(window):
+        if sample["contacts"]["count"] > 0 and sample["contacts"]["last"]:
+            return sample["contacts"]["last"][-1]["pos"]
+    return None
+
+
 def contacts_after(window: list[dict]) -> int:
     rebased = rebase_contacts(window)
     return rebased[-1]["contacts"]["count"] if rebased else 0
@@ -328,4 +337,8 @@ def negative_control(ctx: Context) -> None:
                or s["pos"][0] > made.x1 + 5)
     state = (flight.last["helm"].get("nbt") or {}).get("Governor", {}).get("State")
     ctx.check("the governor reads OFF", state == "OFF", f"Governor.State {state}")
-    ctx.terrain_budget(flight, window=flight.samples[mark - 1:], expect=diagnose.TERRAIN_CONTACT)
+    window = flight.samples[mark - 1:]
+    where = first_contact(window)
+    ctx.check("the first contact is on the ramp and not on the floor before it",
+              where is not None and where[0] >= made.x0 - BOW_REACH, f"first contact at {where}, the ramp starts at x {made.x0}")
+    ctx.terrain_budget(flight, window=window, expect=diagnose.TERRAIN_CONTACT)

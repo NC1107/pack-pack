@@ -53,7 +53,14 @@ def test_the_ramp_climbs_one_block_per_block_and_stays_up():
     assert commands[24].startswith("fill 84 -16 -12 84 6 12"), "a plateau as high as the ramp"
 
 
-def test_a_ramps_surface_follows_its_profile():
-    made = ramp.Ramp(floor=-14, x0=60, x1=80, z0=-12, z1=12, height=20)
-    assert made.surface_at(10) == -14 and made.surface_at(60.5) == -13 and made.surface_at(200) == 6
-    assert made.top == 6
+def test_the_first_contact_is_read_from_the_log_at_the_moment_it_appeared():
+    from e2e.scenarios.sub import first_contact
+
+    def sample(tick, count, last):
+        return {"tick": tick, "contacts": {"count": count, "callbacks": 0, "terrain_callbacks": 0, "last": last}}
+
+    hit = {"tick": 61, "impact_velocity": 2.0, "pos": [70.0, -8.0, 0.0], "terrain": True}
+    window = [sample(0, 10, [{"tick": -5, "impact_velocity": 1.0, "pos": [0.0, 0.0, 0.0], "terrain": True}]),
+              sample(20, 10, []), sample(60, 11, [hit]), sample(80, 40, [hit])]
+    assert first_contact(window) == [70.0, -8.0, 0.0]
+    assert first_contact(window[:2]) is None

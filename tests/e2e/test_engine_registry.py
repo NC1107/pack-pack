@@ -25,7 +25,7 @@ def test_the_negative_control_exists_and_no_moving_scenario_is_the_control():
 
 def test_every_scenario_that_flies_in_the_helm_is_marked_moving():
     registry = scenarios.load()
-    for name in ("sub.controls", "sub.governor_ramp", "ch1.voyage_south", "ch1.voyage_straight", "sub.reload"):
+    for name in ("sub.controls", "sub.governor_ramp", "ch1.voyage_south", "ch1.voyage_straight"):
         assert registry[name].moving, name
 
 

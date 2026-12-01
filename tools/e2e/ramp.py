@@ -24,17 +24,6 @@ class Ramp:
     z1: int
     height: int
 
-    @property
-    def top(self) -> int:
-        """The y of the highest block of the ramp."""
-        return self.floor + self.height
-
-    def surface_at(self, x: float) -> int:
-        """y of the top block of the ramp's column at x, or the floor before and after it."""
-        if x < self.x0:
-            return self.floor
-        return self.floor + min(self.height, int(x) - self.x0 + 1)
-
 
 def commands(floor: int, floor_min: int, x0: int, length: int, half_width: int, height: int, plateau: int = PLATEAU) -> list[str]:
     """`fill` commands, one per x, that lift the floor by the ramp's profile from y floor_min up."""

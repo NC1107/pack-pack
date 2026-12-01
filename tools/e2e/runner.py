@@ -42,6 +42,7 @@ def worst(verdicts: list[str]) -> str:
 def attempt(spec: Spec, run: Run, options: Options, number: int) -> tuple[str, str, Exception | None]:
     """One try at a scenario: its verdict, the reason, and the exception that was infrastructure, if any."""
     ctx = Context(run, options, number)
+    ctx.samples_path.touch()
     failed = True
     try:
         try:
