@@ -251,6 +251,10 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
 - A frozen game never finishes unloading a chunk that was forceloaded and released, and `save-all` leaves such a chunk out of the region files.
   A scenario that reads region files holds the chunks it needs loaded.
 - A link's `powered` follows its lever, and is not a difference from the build.
+- Stone placed with `fill` is solid to Sable: a sub driven at a wall of it stops with its bow against it, with the contact count climbing.
+  The oracle only looks down, so a bow touching a wall reads as the hull standing 28 blocks inside a 20 high floor; the contact log decides first, as the cascade orders it.
+- Without the helm's heading hold the sub yaws away from its line (the screw is off the centre of mass), so a flight east drifts toward the skiff wreck at (64, 24) before it meets a ramp at x 60.
+  The ramp scenarios need the helm.
 
 ## CI
 
