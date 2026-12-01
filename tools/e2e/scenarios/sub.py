@@ -12,7 +12,7 @@ from e2e import diagnose, helmsim, helmsman, ramp
 from e2e.diagnose import computer
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context, rebase_contacts
-from e2e.ship import ORIGIN, Flight, World, forward_lever, reverse_lever
+from e2e.ship import CHUNK_TICKS, ORIGIN, Flight, World, forward_lever, reverse_lever
 
 HOVER_S = 15.0
 LAUNCH_PHASE_S = 15.0
@@ -475,6 +475,8 @@ SEAL = "packpack_tweaks:relic_shaft_seal"
 # The helm's smallest drive step, which the seal keeps under BRAKE so that it does not churn around the full stop.
 BRAKE_RATIO = 0.125
 RATIO_TOLERANCE = 1e-6
+# Neighbouring drive steps are a factor of two apart.
+NEXT_STEP = 2.0
 HELM_GONE_S = 6.0
 
 
@@ -506,17 +508,21 @@ def seal_ratio_lease(ctx: Context) -> None:
               f"{governor_line(before)}, Limit {governor_of(before).get('Limit')}, seal Ratio {seal_ratio(before)}")
     if not limited:
         raise Invalid("the sub never reached a LIMIT step with the seal at it, so there is no ratio to carry through a reload")
+    step = governor_of(before).get("Limit")
     after = flight.reload()
-    # A restart gives the helm and the seal back as they were when the plot was last written, not as they were running
-    # (the helm's Governor reads CLEAR again, on the build before the lease as well), so what the reload must keep is that
-    # the seal and the helm agree, not the step itself.
-    ctx.note(before_the_reload={"governor": governor_of(before).get("State"), "limit": governor_of(before).get("Limit"),
-                                "seal_ratio": seal_ratio(before)},
+    ctx.note(before_the_reload={"governor": governor_of(before).get("State"), "limit": step, "seal_ratio": seal_ratio(before)},
              after_the_reload={"governor": governor_of(after).get("State"), "limit": governor_of(after).get("Limit"),
                                "seal_ratio": seal_ratio(after)})
-    ctx.check("the seal and the helm come back agreeing", abs(seal_ratio(after) - ratio_wanted(after)) <= RATIO_TOLERANCE,
-              f"seal Ratio {seal_ratio(after)}, {governor_line(after)} Limit {governor_of(after).get('Limit')}")
-    resumed = flight.run(30, until=lambda s: governor_of(s).get("State") == "LIMIT" and governor_of(s).get("Limit", 1.0) < 1.0)
+    # The first sample comes some ticks after the helm's first, and with nothing ahead the governor releases a step after
+    # 20 ticks of checks that allowed it, so the step carried through may already have gone up once. Dropping it (the
+    # failure this pins) reads 1.0 at once, three steps up.
+    carried = (step, step * NEXT_STEP)
+    ctx.check("the seal comes back from the reload still at the step, or one step up after the governor's own release",
+              seal_ratio(after) in carried, f"before {step}, after the reload {seal_ratio(after)}, allowed {carried}")
+    ctx.check("the helm comes back limiting at the seal's step, its lever not yet heard being no reason to drop it",
+              governor_of(after).get("State") == "LIMIT" and governor_of(after).get("Limit") == seal_ratio(after),
+              f"{governor_line(after)} Limit {governor_of(after).get('Limit')}, seal Ratio {seal_ratio(after)}")
+    resumed = flight.run(30, until=lambda s: governor_of(s).get("State") == "LIMIT" and governor_of(s).get("Limit", 1.0) >= 0.5)
     off = [s for s in resumed if abs(seal_ratio(s) - ratio_wanted(s)) > RATIO_TOLERANCE]
     ctx.check("after the reload the seal's ratio is the one the governor asks for at every sample", not off,
               "; ".join(f"tick {s['tick']}: Ratio {seal_ratio(s)}, {governor_line(s)} Limit {governor_of(s).get('Limit')}"
@@ -532,6 +538,37 @@ def seal_ratio_lease(ctx: Context) -> None:
     drive = gone[-1]["kinetics"]
     ctx.check("the screw turns at the thruster's speed again", drive.get("screw_centre_speed") == drive.get("thruster_speed"),
               f"centre {drive.get('screw_centre_speed')}, thruster {drive.get('thruster_speed')}")
+
+
+STAND_DOWN_S = 4.0
+
+
+@scenario("sub.seal_helm_stands_down", "a helm that is still aboard but no longer active stops renewing the seal, which goes back to 1 "
+          "on its own lease (the ship-taken-apart path: Sable's shatter makes one ship per block, so the helm is made inactive instead)",
+          requires=("helm_set",), moving=True)
+def seal_helm_stands_down(ctx: Context) -> None:
+    world, flight, made = ramp_and_ship(ctx)
+    flight.set_lever("FOLLOW", False)
+    flight.set_lever("GOVERNOR", True)
+    flight.set_lever(forward_lever(), True)
+    flight.run(120, until=lambda s: governor_of(s).get("State") == "LIMIT" and governor_of(s).get("Limit", 1.0) <= 0.25
+               and seal_ratio(s) == governor_of(s).get("Limit"))
+    before = flight.last
+    limited = governor_of(before).get("State") == "LIMIT" and seal_ratio(before) == governor_of(before).get("Limit")
+    ctx.check("the sub is under LIMIT with the seal at the step", limited,
+              f"{governor_line(before)}, Limit {governor_of(before).get('Limit')}, seal Ratio {seal_ratio(before)}")
+    if not limited:
+        raise Invalid("the sub never reached a LIMIT step with the seal at it, so the helm has nothing to leave behind")
+    x, y, z = flight.plot.at("helm")
+    world.server.rcon(f"setblock {x} {y} {z} {start_sub.RELIC_HELM.replace(']', ',launched=false]')}", resend=True)
+    stood_down = flight.run(STAND_DOWN_S)
+    helm = stood_down[-1]["helm"]
+    ctx.check("the helm is still aboard and no longer launched", bool(helm) and helm["state"].get("launched") in (False, "false"),
+              f"helm {helm and helm['state']}")
+    ratios = [seal_ratio(s) for s in stood_down]
+    ctx.check("the seal keeps the step for the lease and then goes back to 1 with nobody renewing it",
+              ratios[0] == seal_ratio(before) and ratios[-1] == 1.0,
+              f"seal Ratio {ratios} at every {CHUNK_TICKS / 20:g} s after the helm stood down, from {seal_ratio(before)}")
 
 
 def turn_round(flight: Flight) -> None:

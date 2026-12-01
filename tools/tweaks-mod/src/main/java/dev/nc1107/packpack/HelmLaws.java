@@ -242,6 +242,15 @@ public final class HelmLaws {
         }
     }
 
+    /**
+     * Whether the governor lever reads on. A helm reloaded under a step is still settling while its links join their
+     * networks, and the lever it has not heard from reads off: that must not drop the saved step, so until it settles
+     * a limiting governor keeps the last word.
+     */
+    public static boolean governorSwitch(boolean last, boolean heard, boolean settling, State state) {
+        return settling && state.limiting() ? last : heard;
+    }
+
     /** Why the governor limits, what for (the distance of the sample or ray that did it), and the speed it allows. */
     public record Decision(String reason, double obstacleDistance, String obstacleRay, double speedLimit) {
     }

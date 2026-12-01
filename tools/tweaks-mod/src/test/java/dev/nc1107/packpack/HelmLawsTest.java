@@ -414,4 +414,20 @@ class HelmLawsTest {
         assertEquals("wall", after.reason());
         assertEquals(0, after.upTicks());
     }
+
+    @Test
+    void aReloadedHelmUnderAStepKeepsItsGovernorOnWhileTheLeverIsNotYetHeard() {
+        HelmLaws.State stepped = new HelmLaws.State(0.125, "ballast_blow", 0);
+        assertTrue(HelmLaws.governorSwitch(true, false, true, stepped));
+        assertTrue(HelmLaws.governorSwitch(true, false, true, new HelmLaws.State(0.0, "wall", 0)));
+    }
+
+    @Test
+    void theLeverIsHeardOnceTheHelmHasSettledOrWhenNothingIsLimited() {
+        HelmLaws.State stepped = new HelmLaws.State(0.5, "rising_ground", 0);
+        assertFalse(HelmLaws.governorSwitch(true, false, false, stepped));
+        assertFalse(HelmLaws.governorSwitch(true, false, true, HelmLaws.State.CLEAR));
+        assertTrue(HelmLaws.governorSwitch(false, true, false, stepped));
+        assertTrue(HelmLaws.governorSwitch(false, true, false, HelmLaws.State.CLEAR));
+    }
 }

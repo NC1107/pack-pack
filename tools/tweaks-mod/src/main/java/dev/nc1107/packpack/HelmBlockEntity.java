@@ -312,7 +312,9 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         wasAboard = aboard;
         boolean active = ship != null && getBlockState().getValue(RelicHelm.LAUNCHED) && batteryRepaired;
         servoActive = active;
-        governorOn = governorOverride != null ? governorOverride : held("GOVERNOR");
+        boolean settling = activeTicks < SETTLE_TICKS;
+        governorOn = governorOverride != null ? governorOverride
+                : HelmLaws.governorSwitch(governorOn, held("GOVERNOR"), active && settling, governor);
         if (!active) {
             setBrake(server, false);
             governor = HelmLaws.State.CLEAR;
@@ -321,8 +323,8 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         }
         // The helm acts on its first tick aboard (Sable adds the new ship after the launch command returns) and counts its
         // cadence from there. The telegraph's links join their networks a tick after the ship does, so the first ticks all
-        // check and write: the lever that gates the governor is not heard before then.
-        boolean settling = activeTicks < SETTLE_TICKS;
+        // check and write. A helm reloaded under a step must not read the silence of the lever that gates the governor as the
+        // governor switched off: that drops the saved step and gives the screw full speed, so the last word stands until it is heard.
         if (activeTicks == 0) {
             ticks = 0;
         }
