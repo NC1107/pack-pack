@@ -14,4 +14,15 @@ class HelmConstantsTest {
         assertTrue(HelmConstants.number("governor", "step") > 0);
         assertEquals(5, HelmConstants.integer("governor", "columns"));
     }
+
+    @Test
+    void theKeycardCooldownIsTheSharedNumberAndCountsWholeSecondsUp() {
+        assertEquals(HelmConstants.integer("chapter1", "keycard_cooldown_ticks"), KeycardPrinter.COOLDOWN_TICKS);
+        long printed = 1000;
+        long readyAt = printed + KeycardPrinter.COOLDOWN_TICKS;
+        assertEquals(KeycardPrinter.COOLDOWN_TICKS / 20, KeycardPrinter.secondsUntilReady(printed, readyAt));
+        assertEquals(1, KeycardPrinter.secondsUntilReady(readyAt - 1, readyAt));
+        assertEquals(0, KeycardPrinter.secondsUntilReady(readyAt, readyAt));
+        assertEquals(0, KeycardPrinter.secondsUntilReady(5, 0));
+    }
 }

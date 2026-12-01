@@ -23,5 +23,6 @@
     "c_min": 2, "vy_climb": 1.3, "lag_s": 2.0, "stop_tau_s": 0.6, "bumper_margin": 3,
     "release_ticks": 20, "launch_clearance": 3, "check_every_ticks": 10
   },
-  "plant": {"vb": 2.0, "fill_lag_s": 4.0, "tau_vy": 1.0, "cruise_mps": 3.2, "_draft": "measured by spikes S2, S5, S6"}
+  "plant": {"vb": 2.0, "fill_lag_s": 4.0, "tau_vy": 1.0, "cruise_mps": 3.2, "_draft": "measured by spikes S2, S5, S6"},
+  "chapter1": {"keycard_cooldown_ticks": 600, "helmsman_blocks": 256, "_comment": "The quest text (tools/build_quests.py) quotes these, and the mod uses them."}
 }

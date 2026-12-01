@@ -56,7 +56,6 @@ public final class RelicSystems {
     private static final int BATTERY_REACH = 8;
     static final String PRINTED_KEYCARD = "packpack_keycard_printed";
     static final String KEYCARD_COOLDOWN = "packpack_keycard_cooldown";
-    static final long KEYCARD_COOLDOWN_TICKS = 600;
 
     private static final BlockBehaviour.Properties RELIC = BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_BLACK).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK).noLootTable();
@@ -182,15 +181,14 @@ public final class RelicSystems {
          */
         private static void printKeycard(Level level, Player player) {
             long now = level.getGameTime();
-            long readyAt = player.getPersistentData().getLong(KEYCARD_COOLDOWN);
-            if (now < readyAt) {
-                long seconds = (readyAt - now + 19) / 20;
+            long seconds = KeycardPrinter.secondsUntilReady(now, player.getPersistentData().getLong(KEYCARD_COOLDOWN));
+            if (seconds > 0) {
                 player.displayClientMessage(Component.translatable("message.packpack_tweaks.computer.cooldown", seconds), true);
                 return;
             }
             boolean first = !player.getTags().contains(PRINTED_KEYCARD);
             player.addTag(PRINTED_KEYCARD);
-            player.getPersistentData().putLong(KEYCARD_COOLDOWN, now + KEYCARD_COOLDOWN_TICKS);
+            player.getPersistentData().putLong(KEYCARD_COOLDOWN, now + KeycardPrinter.COOLDOWN_TICKS);
             player.getInventory().placeItemBackInInventory(new ItemStack(KEYCARD.get()));
             player.getInventory().placeItemBackInInventory(councilBearing(level.getServer()));
             player.displayClientMessage(Component.translatable(first ? "message.packpack_tweaks.computer.keycard"

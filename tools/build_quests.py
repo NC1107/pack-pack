@@ -12,6 +12,7 @@ import json
 import math
 import re
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 
 import start_sub
@@ -45,8 +46,9 @@ def advancement(advancement_id: str) -> tuple:
     return ("advancement", advancement_id)
 
 
-def checkmark() -> tuple:
-    return ("checkmark",)
+def checkmark(title: str = "") -> tuple:
+    """A task the player ticks: for things an item task cannot see, like an item that is used up or placed."""
+    return ("checkmark", title)
 
 
 # Every number in the quest text comes from one of these, so a changed wreck, wash chance or dome
@@ -67,12 +69,16 @@ INGOTS_PER_PLATE_BY_HAND = 2
 NUGGETS_PER_INGOT = 9
 FAN_PROPELLERS = 1
 SCREW_PROPELLERS = 9
+ALLOY_PER_PROPELLER = 1
+SHAFTS_PER_CRAFT, ALLOY_PER_SHAFT_CRAFT = 8, 2
+ANDESITE_PER_ALLOY = 2
+NUGGETS_PER_ALLOY = 2
 CELL_ZINC_INGOTS = 2
 # How far past the expected number of washes bad luck still gets the nuggets.
 WASH_SLACK = 1.3
 WASH_ROUND = 50
-HELMSMAN_BLOCKS = 256
-KEYCARD_COOLDOWN_TICKS = 600
+HELMSMAN_BLOCKS = HELM["chapter1"]["helmsman_blocks"]
+KEYCARD_COOLDOWN_TICKS = HELM["chapter1"]["keycard_cooldown_ticks"]
 HOLD_SAFE_DEPTH = 120
 START_FUEL_BLOCKS, BARREL_KELP_BLOCKS, BARREL_DRIED_KELP, BARREL_COD = 1, 2, 16, 4
 
@@ -91,11 +97,12 @@ WRECK_NAMES = {
 }
 
 
-def splash_results() -> dict[str, tuple[int, float]]:
-    """What a wash of one sea sediment gives, read from the recipe script: item -> (count, chance)."""
+def splash_results() -> dict[str, tuple[int, Fraction]]:
+    """What a wash of one sea sediment gives, read from the recipe script: item -> (count, chance). The chance
+    is kept as the exact fraction the script writes, so the wash counts below round only once."""
     text = (SCRIPTS / "sediment.js").read_text()
     results = re.findall(r"\{ id: '([^']+)'(?:, count: (\d+))?, chance: ([\d.]+) \}", text)
-    return {item_id: (int(count or 1), float(chance)) for item_id, count, chance in results}
+    return {item_id: (int(count or 1), Fraction(chance)) for item_id, count, chance in results}
 
 
 def percent(item_id: str) -> int:
@@ -104,7 +111,7 @@ def percent(item_id: str) -> int:
 
 def washes_for(item_id: str, needed: int) -> int:
     count, chance = splash_results()[item_id]
-    return math.ceil(needed / (count * chance))
+    return math.ceil(Fraction(needed) / (count * chance))
 
 
 def washes_upper(expected: int) -> int:
@@ -116,6 +123,21 @@ def loot(wreck_name: str) -> dict[str, int]:
     return dict(wreck.loot)
 
 
+def salvaged(item_id: str) -> int:
+    return sum(dict(w.loot).get(item_id, 0) for w in wrecks.WRECKS)
+
+
+def alloy_budget(crafted_propellers: int) -> dict[str, int]:
+    """The andesite alloy the screw takes besides its iron: one per crafted propeller, and the shafts the
+    survey sub does not hold, crafted 8 from 2 alloy."""
+    shafts_short = max(0, SCREW_PROPELLERS - loot("survey_sub")["create:shaft"])
+    shaft_alloy = math.ceil(shafts_short / SHAFTS_PER_CRAFT) * ALLOY_PER_SHAFT_CRAFT
+    alloy = crafted_propellers * ALLOY_PER_PROPELLER + shaft_alloy
+    to_make = max(0, alloy - salvaged("create:andesite_alloy"))
+    return {"shafts_short": shafts_short, "alloy": alloy, "alloy_salvaged": salvaged("create:andesite_alloy"),
+            "alloy_to_make": to_make, "andesite": to_make * ANDESITE_PER_ALLOY, "alloy_nuggets": to_make * NUGGETS_PER_ALLOY}
+
+
 def iron_budget() -> dict[str, int]:
     """Where the screw's iron comes from. The skiff's propellers: one goes in the dredge's fan, the rest in the screw."""
     spare = loot("supply_skiff")["create:propeller"] - FAN_PROPELLERS
@@ -123,12 +145,12 @@ def iron_budget() -> dict[str, int]:
     sheets = crafted * SHEETS_PER_PROPELLER
     block_ingots = math.ceil(SCREW_PROPELLERS / INDUSTRIAL_BLOCKS_PER_INGOT)
     ingots = sheets + block_ingots
-    salvaged = loot("survey_sub")["minecraft:iron_ingot"]
-    raw = ingots - salvaged
+    in_barrel = loot("survey_sub")["minecraft:iron_ingot"]
+    raw = ingots - in_barrel
     by_hand = HAMMER_INGOTS + INGOTS_PER_PLATE_BY_HAND * sheets + block_ingots
-    return {"crafted": crafted, "sheets": sheets, "block_ingots": block_ingots, "ingots": ingots, "salvaged": salvaged,
+    return {"crafted": crafted, "sheets": sheets, "block_ingots": block_ingots, "ingots": ingots, "salvaged": in_barrel,
             "raw": raw, "washes": washes_for("minecraft:raw_iron", raw), "by_hand": by_hand,
-            "by_hand_raw": by_hand - salvaged}
+            "by_hand_raw": by_hand - in_barrel, **alloy_budget(crafted)}
 
 
 def direction(x: int, z: int) -> str:
@@ -176,7 +198,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "Wear all of it outside: the water crushes anyone without it this deep.",
         ), 2, 0, "create:copper_diving_helmet", (item("create:copper_diving_helmet"),), after=("wake",)),
         Quest("air", "Air", (
-            "The hand pump by the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
+            "The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
             "Above the waterline the air burns, so there is no breathing up there.",
         ), 4, 0, "create:hand_crank", (checkmark(),), after=("suit",)),
         Quest("kelp", "Fuel in the Barrel", (
@@ -249,7 +271,12 @@ def build_chapter() -> tuple[Quest, ...]:
             f"so smelt about {iron['raw']} raw iron from the dredge, which is about {iron['washes']} washes.",
             f"With no press, GregTech's way works by hand: an iron hammer ({HAMMER_INGOTS} ingots and a stick), then {INGOTS_PER_PLATE_BY_HAND} ingots hammered into 1 plate. "
             f"That is {iron['by_hand']} ingots, about twice the iron.",
-        ), 8, 2, "create:iron_sheet", (item("create:mechanical_press"), item("create:iron_sheet", iron["sheets"])),
+            f"The screw needs andesite alloy too: {iron['alloy']} in all, one per crafted propeller and the rest for the {iron['shafts_short']} shafts the survey sub "
+            f"does not hold. The wrecks hold {iron['alloy_salvaged']}, and the dredge takes some of those, so make at least {iron['alloy_to_make']} more from "
+            f"{iron['andesite']} andesite and {iron['alloy_nuggets']} iron nuggets. That andesite comes from the stone branch: sea sediment, then andesite.",
+            "Tick the first box once you have the press, and the second once you have every sheet or plate the propellers need. "
+            "Pressing and crafting use them up as you go, so the book cannot count them for you.",
+        ), 8, 2, "create:iron_sheet", (checkmark("I have the mechanical press"), checkmark(f"I have pressed {iron['sheets']} iron sheets (or hammered the plates)")),
             after=("thruster", "dredge")),
         Quest("screw", "The Screw", (
             f"{SCREW_PROPELLERS} submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about {cruise} blocks a second.",
@@ -297,7 +324,8 @@ def task_snbt(chapter: str, quest: Quest, index: int, task: tuple) -> str:
     if task[0] == "advancement":
         return (f'{{\n\t\t\t\tadvancement: "{task[1]}"\n\t\t\t\tcriterion: ""\n\t\t\t\tid: "{task_id}"\n'
                 f'\t\t\t\ttype: "advancement"\n\t\t\t}}')
-    return f'{{\n\t\t\t\tid: "{task_id}"\n\t\t\t\ttype: "checkmark"\n\t\t\t}}'
+    title = f"\n\t\t\t\ttitle: {snbt_string(task[1])}" if len(task) > 1 and task[1] else ""
+    return f'{{\n\t\t\t\tid: "{task_id}"{title}\n\t\t\t\ttype: "checkmark"\n\t\t\t}}'
 
 
 def quest_snbt(chapter: str, quest: Quest) -> str:

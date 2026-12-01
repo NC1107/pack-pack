@@ -150,23 +150,55 @@ def iron_budget() -> dict[str, int]:
     spare = dict(wreck("supply_skiff").loot)["create:propeller"] - 1
     crafted = 9 - spare
     sheets = crafted * 4
-    block_ingots = math.ceil(9 / 2)
+    block_ingots = -(-9 // 2)
     ingots = sheets + block_ingots
     salvaged = dict(wreck("survey_sub").loot)["minecraft:iron_ingot"]
+    raw = ingots - salvaged
+    # 1 raw iron in 5 washes: the expected count is exact integer arithmetic.
     return {"crafted": crafted, "sheets": sheets, "block_ingots": block_ingots, "ingots": ingots, "salvaged": salvaged,
-            "raw": ingots - salvaged, "washes": math.ceil((ingots - salvaged) / 0.2), "by_hand": 6 + 2 * sheets + block_ingots}
+            "raw": raw, "washes": -(-raw * 5 // 1), "by_hand": 6 + 2 * sheets + block_ingots}
+
+
+def alloy_budget(crafted: int) -> dict[str, int]:
+    """One alloy per crafted propeller, and 2 alloy for every 8 of the shafts the survey sub lacks."""
+    shafts_short = 9 - dict(wreck("survey_sub").loot)["create:shaft"]
+    alloy = crafted + 2 * -(-shafts_short // 8)
+    held = sum(dict(w.loot).get("create:andesite_alloy", 0) for w in wrecks.WRECKS)
+    return {"shafts_short": shafts_short, "alloy": alloy, "alloy_salvaged": held, "alloy_to_make": alloy - held,
+            "andesite": 2 * (alloy - held), "alloy_nuggets": 2 * (alloy - held)}
 
 
 def test_the_iron_budget_in_the_text_is_the_arithmetic():
     iron = iron_budget()
     assert iron == {"crafted": 8, "sheets": 32, "block_ingots": 5, "ingots": 37, "salvaged": 9, "raw": 28, "washes": 140,
                     "by_hand": 75}
-    assert bq.iron_budget() == {**iron, "by_hand_raw": iron["by_hand"] - iron["salvaged"]}
-    assert numbers("iron") == {9, 2, 8, 4, 1, 32, 5, 37, 28, 140, 6, 75}
-    tasks = {task[1]: task[2] for task in QUESTS["iron"].tasks}
-    assert tasks == {"create:mechanical_press": 1, "create:iron_sheet": iron["sheets"]}
+    alloy = alloy_budget(iron["crafted"])
+    assert alloy == {"shafts_short": 5, "alloy": 10, "alloy_salvaged": 4, "alloy_to_make": 6, "andesite": 12,
+                     "alloy_nuggets": 12}
+    assert bq.iron_budget() == {**iron, **alloy, "by_hand_raw": iron["by_hand"] - iron["salvaged"]}
+    assert numbers("iron") == {9, 2, 8, 4, 1, 32, 5, 37, 28, 140, 6, 75, 10, 12}
     assert 1.8 <= iron["by_hand"] / iron["ingots"] <= 2.2
     assert "twice the iron" in text("iron")
+    assert "andesite" in text("iron") and "stone branch" in text("iron")
+
+
+def test_the_iron_quest_is_ticked_because_pressing_and_crafting_use_its_items_up():
+    """An item task only sees what the player holds at once: 32 sheets are never all in the pack, and a
+    placed press is not in it at all, so both are checkmarks the text explains."""
+    tasks = QUESTS["iron"].tasks
+    assert [task[0] for task in tasks] == ["checkmark", "checkmark"]
+    assert "press" in tasks[0][1] and f"{iron_budget()['sheets']} iron sheets" in tasks[1][1]
+    assert "Tick the first box" in text("iron")
+    written = (bq.QUESTS / "chapters" / "chapter_1.snbt")
+    if written.exists():
+        assert 'title: "I have the mechanical press"' in written.read_text()
+
+
+def test_wash_counts_round_once_on_exact_fractions():
+    assert bq.washes_for("minecraft:raw_iron", 28) == 140
+    assert bq.washes_for("create:zinc_nugget", 18) == 150
+    assert bq.washes_for("minecraft:raw_iron", 29) == 145
+    assert bq.washes_for("create:zinc_nugget", 19) == 159
 
 
 def test_the_wrecks_hold_what_the_iron_budget_counts_on():
