@@ -38,9 +38,11 @@ SHAFT_SEAL = "packpack_tweaks:relic_shaft_seal"
 PROPELLER = "create_submarine:submarine_propeller"
 
 # The sable:mass of relic_hull and relic_glass (data/packpack_tweaks/physics_block_properties). Sable lifts 10.5 per
-# solid block against 11 times its mass, so at 1.0 this layout is about 3.6 percent heavy (tools/hull_model.py), which
-# settles a dead sub on the floor instead of floating it into the toxic air. Spike S5 reads the real value.
-HULL_MASS = 1.0
+# solid block against 11 times its mass. Measured in game on the launched sub (the tanks' neutral fill at three masses):
+# it floats at 0.957, so 0.985 leaves it 2.9 percent heavy, where a dead sub settles on the floor instead of rising into
+# the toxic air and the tanks still have room to lift it. Below about 0.96 a diving sub cannot start from rest, because
+# Deep Seas cuts the tank's downward force tenfold under 0.01 m/s.
+HULL_MASS = 0.985
 
 XMIN, XMAX = -10, 14
 RADIUS = 5.5
@@ -65,8 +67,9 @@ FREQUENCIES: dict[str, tuple[str, str]] = {
     name: tuple(items) for name, items in json.loads(_CONSTANTS.read_text(encoding="utf-8"))["frequencies"].items()}
 
 # Which side of the gearshift turns the screw ahead: "left" is the block above it, "right" the one below.
-# Spike S3 settles it in game; flipping it swaps the AHEAD and ASTERN conductors.
-BANK_FORWARD_SIDE = "left"
+# Measured in game: with "left" AHEAD drove the sub toward its stern, with "right" it drives it toward the bow (+x).
+# Flipping it swaps the AHEAD and ASTERN conductors.
+BANK_FORWARD_SIDE = "right"
 
 # GLFW key codes the typewriter is preloaded with: W, S, A, D, space and left shift.
 TYPEWRITER_KEYS = {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
@@ -80,8 +83,9 @@ LEVERS_ON = ("FOLLOW", "GOVERNOR")
 
 # An escape pod beside the sub: where you wake up if the sub is flooded or gone before you've reached a
 # dome (tweaks mod LostSub, which reads the pod from storage()), so breaking your own sub isn't a free trip to the domes.
-# A separate sealed room with one door out to sea and a light.
-POD_X = range(-18, -13)
+# A separate sealed room with one door out to sea and a light, five blocks of open water behind the screw so that
+# nothing at the stern can reach it.
+POD_X = range(-21, -16)
 POD_Y = range(0, 5)
 POD_Z = range(-2, 3)
 POD_DOOR = "minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false"
@@ -262,10 +266,10 @@ def _drive_line() -> dict[Cell, str]:
         (PUMP_X, CY, 0): "create:gearbox[axis=z]",
         (PUMP_X + 1, CY - 1, 0): HULL,
         (PUMP_X, 4, 0): "create:shaft[axis=y]",
-        (PUMP_X, DECK_Y, 0): PUMP_COG,
-        (PUMP_X + 1, DECK_Y, 0): PUMP_COG,
-        (PUMP_X + 1, 2, 0): "create:shaft[axis=y]",
-        (PUMP_X + 1, 1, 0): PUMP_COG,
+        (PUMP_X, DECK_Y, 0): LARGE_COG,
+        (PUMP_X + 1, DECK_Y, 1): SMALL_COG,
+        (PUMP_X + 1, 2, 1): "create:shaft[axis=y]",
+        (PUMP_X + 1, 1, 1): LARGE_COG,
         (PUMP_X, 1, 0): "create_submarine:pump_controller[facing=up]",
         (PUMP_X, 0, 0): "create_submarine:ballast_vent",
     }
@@ -273,7 +277,7 @@ def _drive_line() -> dict[Cell, str]:
         for z, name in zip((1, -1), names, strict=True):
             parts[(GEARSHIFT_X, y, z)] = _link("south" if z > 0 else "north", True, FREQUENCIES[name])
     for cell in TANKS:
-        parts[cell] = "create_submarine:ballast_tank"
+        parts[cell] = TANK
     for z in range(-2, 3):
         parts[(GEARSHIFT_X - 1, DECK_Y, z)] = ENGINE_GRATE
     return parts
@@ -282,11 +286,21 @@ def _drive_line() -> dict[Cell, str]:
 GEARSHIFT_X = -7
 PUMP_X = GEARSHIFT_X + 1
 # A Deep Seas pump controller is a Create pump: it takes rotation only as a cogwheel meshing beside it, not from a
-# shaft on its axis, and it moves water between its two open ends. So the gearbox's shaft comes down to a cog in the
-# deck, which meshes with a second cog that drives a third beside the pump; the vent is on the pump's lower end and
-# the tanks start on its upper end, spreading across the bilge.
-PUMP_COG = "create:cogwheel[axis=y]"
-TANKS = [(PUMP_X, 2, z) for z in range(-2, 3)] + [(PUMP_X - 1, 2, 0)]
+# shaft on its axis, and it moves water between its two open ends. Its flow is proportional to its speed, and the
+# thruster turns at 48 rpm, which would fill the tanks at about 1 percent a second (a 20 m climb in about a minute).
+# Create doubles the speed where a large cog drives a small one diagonally, so the gearbox's shaft comes down to a
+# large cog in the deck, a small one beside it on the diagonal takes it down a shaft to a second large cog, and that
+# drives the pump diagonally: 192 rpm, which fills the tanks about 3 percent a second.
+# The vent is on the pump's lower end and the tanks start on its upper end in a compact cluster, since Deep Seas moves
+# water between tanks one step a tick and a long chain would lag.
+SMALL_COG = "create:cogwheel[axis=y]"
+LARGE_COG = "create:large_cogwheel[axis=y]"
+TANKS = [(PUMP_X, 2, z) for z in range(-1, 2)] + [(PUMP_X - 1, 2, 0)]
+# Half full at build, so a sub whose pump never runs (nobody near to tick it, or the thruster pulled out) sinks onto the
+# floor instead of rising at its full ballast lift into the toxic air. Neutral is 48 percent at HULL_MASS. The cost is
+# the launch: the servo has to drain them first, and 3 m of clearance takes about 9 s.
+TANK_PREFILL_MB = 4000
+TANK = f'create_submarine:ballast_tank{{Tank:{{Fluid:{{id:"minecraft:water",amount:{TANK_PREFILL_MB}}}}}}}'
 # The deck behind the stern transom is a grating: a solid plate there would make the two-thick transom a
 # three-thick slab of Interior-state blocks (mass but no lift, see hull_model.interior_state).
 ENGINE_GRATE = "minecraft:iron_bars"

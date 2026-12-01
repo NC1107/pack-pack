@@ -4,6 +4,8 @@ import re
 from collections import deque
 from pathlib import Path
 
+import pytest
+
 import build_worldgen as wg
 import hull_model
 import start_sub as sub
@@ -310,26 +312,39 @@ def test_gearshift_inputs_are_conductors_that_each_carry_two_receivers():
     assert frequency(placed[names["receiver_brake_forward"]]) == frequency(placed[names["receiver_brake_reverse"]])
 
 
-def test_pump_branch_feeds_from_the_gearbox_down_to_a_vent_with_six_tanks():
+def diagonal(a, b):
+    """Two cells on the same level that touch only at a corner: where Create meshes a large cog with a small one."""
+    return a[1] == b[1] and abs(a[0] - b[0]) == 1 and abs(a[2] - b[2]) == 1
+
+
+def test_pump_branch_gears_the_gearbox_up_to_the_pump_and_feeds_a_vent_and_the_tanks():
     """In game (integration smoke, 2026-12-01) a shaft on the pump's axis left it at speed 0 while the shaft above it
-    turned: Create's pump is a cogwheel. So a cog has to mesh beside it, and the gearbox drives that cog."""
+    turned: Create's pump is a cogwheel. Two large cogs each drive a small one diagonally, which doubles the speed
+    twice: the pump turns at 4 times the thruster, 192 rpm at 48, which is what makes the ballast quick enough to
+    climb a ridge (measured in game: 4.8 percent of the tanks a second)."""
     placed = sub.blocks()
     names = sub.named_blocks()
     x, y, z = names["gearbox"]
     pump = names["pump"]
     assert block_id(placed[(x, y - 1, z)]) == "create:shaft" and state(placed[(x, y - 1, z)], "axis") == "y"
-    deck_cog = (x, y - 2, z)
-    assert placed[deck_cog] == sub.PUMP_COG
-    meshing = [c for c in around(deck_cog) if c[1] == deck_cog[1] and placed.get(c) == sub.PUMP_COG]
-    assert len(meshing) == 1, "the deck cog meshes with one other cog"
-    second = meshing[0]
-    assert placed[(second[0], second[1] - 1, second[2])] == "create:shaft[axis=y]"
-    drive = (second[0], second[1] - 2, second[2])
-    assert placed[drive] == sub.PUMP_COG and drive in around(pump) and drive[1] == pump[1], "a cog meshes beside the pump"
+    first_large = (x, y - 2, z)
+    assert placed[first_large] == sub.LARGE_COG
+    smalls = [c for c in placed if placed[c] == sub.SMALL_COG]
+    assert len(smalls) == 1 and diagonal(first_large, smalls[0]), "the first large cog drives one small cog diagonally"
+    small = smalls[0]
+    assert placed[(small[0], small[1] - 1, small[2])] == "create:shaft[axis=y]"
+    second_large = (small[0], small[1] - 2, small[2])
+    assert placed[second_large] == sub.LARGE_COG and diagonal(second_large, pump), "the second drives the pump diagonally"
+    large_cogs = [c for c in placed if placed[c] == sub.LARGE_COG]
+    assert sorted(large_cogs) == sorted([first_large, second_large])
+    for large in large_cogs:
+        beside = [c for c in around(large) if c[1] == large[1] and block_id(placed.get(c, AIR)) in ("create:cogwheel", "create:large_cogwheel",
+                                                                                                   "create_submarine:pump_controller")]
+        assert not beside, f"a cog next to the large cog at {large} would mesh at the wrong ratio"
     assert block_id(placed[pump]) == "create_submarine:pump_controller" and state(placed[pump], "facing") == "up"
     assert block_id(placed[names["vent"]]) == "create_submarine:ballast_vent" and names["vent"] == (pump[0], pump[1] - 1, pump[2])
-    tanks = {cell for cell, block in placed.items() if block == "create_submarine:ballast_tank"}
-    assert len(tanks) == 6
+    tanks = {cell for cell, block in placed.items() if block_id(block) == "create_submarine:ballast_tank"}
+    assert tanks == set(sub.TANKS) and len(tanks) == 4
     assert (pump[0], pump[1] + 1, pump[2]) in tanks, "the pump's upper end opens into a tank"
     seen, todo = set(), deque(c for c in tanks if names["pump"] in around(c))
     assert todo, "no tank touches the pump"
@@ -340,8 +355,19 @@ def test_pump_branch_feeds_from_the_gearbox_down_to_a_vent_with_six_tanks():
                 seen.add(n)
                 todo.append(n)
     assert seen == tanks, "the tanks form one face-adjacent cluster touching the pump"
+    assert all(max(abs(a - b) for a, b in zip(c, pump, strict=True)) <= 1 for c in tanks), "a compact cluster around the pump"
     outside = hull_model.flood_outside(hull_model.solid_cells(placed))
     assert names["vent"][0] == names["pump"][0] and (names["vent"][0], names["vent"][1] - 1, names["vent"][2]) in outside
+
+
+def test_tanks_start_above_neutral_so_a_pump_that_never_runs_sinks_the_sub():
+    """Measured in game at HULL_MASS: the tanks are neutral at 48 percent, and a dead launch with them empty rises at
+    its full ballast lift. Each tank holds 8000 mB."""
+    placed = sub.blocks()
+    for cell in sub.TANKS:
+        amount = int(re.search(r"amount:(\d+)", placed[cell]).group(1))
+        assert 0.49 <= amount / 8000 <= 0.52, (cell, amount)
+    assert "Fluid" in sub.TANK and "minecraft:water" in sub.TANK
 
 
 def test_hatch_ladder_and_airlock_are_usable():
@@ -383,12 +409,27 @@ def test_pressure_model_scales_by_patch_width_the_way_the_game_does():
     assert hull_model.hybrid_factors(single, hull_model.flood_outside(single))[(0, 0, 0)] == hull_model.FACTOR_MAX
 
 
-def test_buoyancy_leaves_a_dead_sub_one_to_five_percent_heavy():
-    placed = sub.sub_blocks()
-    screw = {cell: sub.PROPELLER for cell in sub.screw_cells()}
-    for extra in ({}, screw):
-        heavy = hull_model.buoyancy({**placed, **extra}, sub.HULL_MASS).heavy
-        assert 0.01 <= heavy <= 0.05, f"{heavy:.1%} with hull mass {sub.HULL_MASS}"
+def test_buoyancy_leaves_the_launched_sub_two_to_four_percent_heavy():
+    """What the launch assembles (hull, seated thruster, screw) was measured in game: neutral at hull mass 0.957, so
+    4.5 percent heavy at 1.0, 2.9 at 0.985 and 1.4 at 0.97. The model reads 4.5, 3.0 and 1.6 on the same blocks."""
+    placed = sub.launched_blocks()
+    heavy = hull_model.buoyancy(placed, sub.HULL_MASS).heavy
+    assert 0.02 <= heavy <= 0.04, f"{heavy:.1%} with hull mass {sub.HULL_MASS}"
+    assert hull_model.buoyancy(placed, 1.0).heavy == pytest.approx(0.0448, abs=0.002)
+    assert hull_model.buoyancy(placed, 0.957).heavy == pytest.approx(0.0, abs=0.01)
+
+
+def test_the_hull_is_never_lighter_than_the_mass_a_dive_can_start_from():
+    """Below about 0.96 the hull floats without the tanks, and Deep Seas cuts the tank's downward force tenfold under
+    0.01 m/s, so it could not start a dive from rest."""
+    assert sub.HULL_MASS >= 0.96
+
+
+def test_the_pod_is_four_blocks_of_open_water_or_more_behind_the_screw():
+    stern = min(cell[0] for cell in sub.screw_cells())
+    nearest = max(cell[0] for cell in sub.escape_pod())
+    assert stern - nearest - 1 >= 4, "the pod must clear anything the screw does at launch"
+    assert min(cell[0] for cell in sub.escape_pod()) < stern
 
 
 def test_container_contents_cover_the_kit_the_fuel_and_the_food():
@@ -402,7 +443,8 @@ def test_container_contents_cover_the_kit_the_fuel_and_the_food():
 
 def test_census_counts_every_part_the_start_promises():
     census = hull_model.census(sub.sub_blocks())
-    assert census["create_submarine:ballast_tank"] == 6
+    assert census["create_submarine:ballast_tank"] == 4
+    assert census[sub.LARGE_COG.split("[")[0]] == 2 and census[sub.SMALL_COG.split("[")[0]] == 1
     assert census[sub.SHAFT_SEAL] == 2
     assert census["minecraft:lever"] == 8
     assert census["create:redstone_link"] == 8 + 4

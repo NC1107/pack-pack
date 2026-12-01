@@ -26,6 +26,10 @@ Calibration against the game (the game wins), replayed by tests/test_hull_model.
 
 Sable buoyancy (sable_rapier buoyancy.rs): every solid block that is not Interior-state lifts 10.5 times its
   volume, gravity is 11 times its mass. Interior-state means full solid on both sides along all three axes.
+  Calibrated on the launched cigar (start_sub.launched_blocks: hull, seated thruster and screw): the Deep Seas
+  tanks' neutral fill at three hull masses puts it neutral at mass 0.957, and the model reads 0.0 within 1 percent
+  there, 4.5 at 1.0 (measured 4.5) and 3.0 at 0.985 (measured 2.9). Without the thruster and the screw it reads
+  0.9 percent lighter, so judge the launched blocks.
 """
 
 from __future__ import annotations
@@ -171,7 +175,7 @@ def interior_state(full: set[Cell]) -> set[Cell]:
 # pessimistic reading for Interior-state (it makes more blocks Interior).
 PARTIAL = {
     "minecraft:ladder", "minecraft:chest", "minecraft:lectern", "minecraft:red_bed", "minecraft:oak_trapdoor",
-    "minecraft:iron_bars", "create:redstone_link", "create:shaft", "create:cogwheel", "create:hand_crank", "create:copper_backtank",
+    "minecraft:iron_bars", "create:redstone_link", "create:shaft", "create:cogwheel", "create:large_cogwheel", "create:hand_crank", "create:copper_backtank",
     "create:black_seat", "packpack_tweaks:relic_battery", "create_submarine:sonar",
 }
 
