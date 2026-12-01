@@ -104,6 +104,36 @@ final class DeepSeas {
         return out;
     }
 
+    /** What Deep Seas has worked out about a ship, as one log line: the scan it is running and what the last one found. */
+    static String scanState(UUID ship) {
+        try {
+            Object lastUpdate = invoke(COMPARTMENT_TRACKER, "lastUpdateTick", SHIP, ship);
+            Object active = invoke(COMPARTMENT_TRACKER, "isScanActive", SHIP, ship);
+            Object dirty = invoke(COMPARTMENT_TRACKER, "isStructureDirty", SHIP, ship);
+            Object rescanning = invoke(COMPARTMENT_TRACKER, "isRescanning", SHIP, ship);
+            Object compartments = invoke(COMPARTMENT_TRACKER, "getCompartments", SHIP, ship);
+            int sealed = 0;
+            for (Object c : (java.util.List<?>) compartments) {
+                if (Boolean.TRUE.equals(call(c, "sealed"))) {
+                    sealed++;
+                }
+            }
+            return "lastUpdate=" + lastUpdate + " scanActive=" + active + " dirty=" + dirty + " rescanning=" + rescanning
+                    + " compartments=" + ((java.util.List<?>) compartments).size() + " sealed=" + sealed;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return "unreadable " + e;
+        }
+    }
+
+    /** Whether Deep Seas counts a world position as inside a sealed compartment, which is what keeps a player dry. */
+    static boolean sealedAt(Level level, net.minecraft.world.phys.Vec3 pos) {
+        try {
+            return Boolean.TRUE.equals(invoke(COMPARTMENT_TRACKER, "isInSealedExact", new Class<?>[]{Level.class, net.minecraft.world.phys.Vec3.class}, level, pos));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     private static Object invoke(String type, String method, Class<?>[] parameters, Object... arguments) throws ReflectiveOperationException {
         Method m = Class.forName(type).getMethod(method, parameters);
         return m.invoke(null, arguments);
