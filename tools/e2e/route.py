@@ -142,7 +142,7 @@ def unmapped_report(field: Heightfield, gaps: list[tuple[int, int]]) -> RouteRep
 def blocked_options(mode: str, sim: SimResult, field: Heightfield) -> list[str]:
     options = []
     if sim.floor_at and (block := field.block(*sim.floor_at)):
-        hint = "" if block.startswith("minecraft:") else "; if that is a plant, add it to SOFT_NAMES in terrain.py"
+        hint = "; if the hull passes through it in game, its collision changed: run tools/e2e_run.py soft-blocks --update"
         options.append(f"the obstacle's top block is {block}{hint}")
     if mode != "follow":
         options.append("fly it with --mode follow, which climbs over rising floor")

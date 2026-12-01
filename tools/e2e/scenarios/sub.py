@@ -76,7 +76,7 @@ def governor_line(sample: dict) -> str:
 
 
 def screw_on(sample: dict) -> bool:
-    return sample["kinetics"].get("screw_centre_speed", 0) > 0
+    return abs(sample["kinetics"].get("screw_centre_speed") or 0) > 0
 
 
 def unexplained_drops(samples: list[dict]) -> list[dict]:
