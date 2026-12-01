@@ -40,6 +40,7 @@ Tick things off when they're handled, add new ones when they come up.
   Within 500 blocks you mostly get the small hopo ruins plus vanilla ocean ruins and a shipwreck, the bigger stuff starts around 850 to 1250 blocks out.
 - **2026-11-24, villages in domes.**
   `tools/lc_villages.py` turns vanilla's plains village houses into a lost cities city style, about 1 in 9 dome cities.
+  Raised to about 1 in 4 the next day (2026-11-25, `DOME_VILLAGE_FACTOR` 0.17 against 0.5 for an ordinary city), which is what the README says.
   Lost cities picks a city style per world, not per dome, so a village city outside a dome comes out drowned, those have loot and no villagers.
   Each house has a trial spawner that spawns one villager once, and a tick function removes a new villager standing in water, so only dome villages keep villagers.
   `python3 tools/build_worldgen.py --preview-villages` makes every city a village with no spawn radius, for looking at them.
@@ -151,17 +152,17 @@ Tick things off when they're handled, add new ones when they come up.
   Early power should feel like the ocean, a kelp boiler or gregtech's solar boiler.
   Where we need a machine gregtech doesn't have (like filling backtanks with oxygen), we make our own on gregtech's machine api, from kubejs or our mod.
   Metals come from mob drops and city loot, plus some way of our own to pull elements out of the minerals around you.
-  Gregtech's own ore veins still generate where there's stone or tuff under the sea floor, keeping or dropping them is still open.
+  Gregtech's ore veins are off on the overworld floor (2026-11-27 direction), maybe back later in vents or the abyss.
   Its raw oil sprouts are off, in open water they were oil columns 175 blocks tall (sea level 160 then), oil comes from its underground fluid veins instead.
   The tier map and the open questions are on the pack-pack canvas board for now.
 - [ ] **(critical) Why play this over monifactory, star technology, gregtech odyssey or atm.**
   There's already a bunch of good expert tech packs, so it needs some kind of hook, a theme, a mechanic, a mod mix nobody else has, etc.
-- [ ] **(critical) Content vs team size.**
+- [x] **(critical) Content vs team size.**
   gtnh's length is a decade of work from a big team.
-  With two people we probably want to ship one tier at a time and extend.
-- [ ] **Modes.**
+  Decided: ship one chapter at a time and only build the next after the last one plays well (see "2026-11-27, the direction, and chapter 1 first").
+- [x] **Modes.**
   Nomi and moni ship normal and expert modes, moni adds hard mode.
-  Every mode multiplies testing and quest work, so decide early if it's one mode or more.
+  Decided: one mode, since every mode multiplies testing and quest work and the pack ships as chapters with one path through each (see "2026-11-27, the direction, and chapter 1 first").
 - [ ] **Advancements.**
   Vanilla advancements still fire and point people at vanilla goals.
   Decide if they get disabled, replaced, or kept next to the quest book, and check them like quests if kept.
@@ -173,8 +174,9 @@ Tick things off when they're handled, add new ones when they come up.
   Inside buildings it's still dark, which is on purpose.
 - [ ] **Loot near spawn.**
   Hopo ruins (one right at spawn), vanilla ocean ruins and a shipwreck 35 blocks out all have loot inside the 500 block ring, check those loot tables against the tier plan.
-- [ ] **Something has to gate the 500 block swim.**
-  The idea is a crafted item you need before you can make it out to the cities.
+- [x] **Something has to gate the 500 block swim.**
+  Done as a chain of crafted things: the relic thruster from the courier wreck, the screw of nine propellers, and the council keycard the repaired battery lets the relic computer print, which is what opens the first dome's airlock (see "2026-11-27, the direction, and chapter 1 first" and "2026-12-01, chapter 1 content fixes").
+  Walking the 500 blocks stays possible, the airlock is what stays shut.
 - [x] **Coral reefs.**
   Hybrid Aquatic removed vanilla coral from warm oceans and kelp and seagrass from deep oceans, expecting its own reef biomes, which are off here.
   Those two removals are overridden, and a warm ocean sample went from 16 live coral blocks to about 30,000.
@@ -209,13 +211,14 @@ Tick things off when they're handled, add new ones when they come up.
 - [ ] **Unification.**
   A bunch of mods add their own copper, tin, steel, etc.
   almostunified or kubejs should merge them early, otherwise you get conversion loops and a cluttered recipe viewer.
-- [ ] **Curseforge distribution opt-outs.**
+- [x] **Curseforge distribution opt-outs.**
   Some curseforge authors block third-party downloads, and packwiz can't fetch those mods.
-  Prefer modrinth versions and check any curseforge-only mod before adding it.
+  Decided: prefer modrinth versions and check any curseforge-only mod before adding it (the github-only distribution in "2026-11-23, the pack lives on github only").
+  The server and client boots in CI download every mod in the index, so one that opts out would fail there.
   Lost cities is curseforge only and it downloads fine.
 - [ ] **Lost cities spawner bug.**
   Lost cities sometimes saves a spawner where the block ended up as air, vanilla throws it away and logs an error the first time that chunk loads.
-  It's [LostCities#786](https://github.com/McJty/LostCities/issues/786), still open, so the boot tests list that one error in `tools/gamelog.py` and skip it.
+  It's [LostCities#786](https://github.com/McJtyMods/LostCities/issues/786), still open, so the boot tests list that one error in `tools/gamelog.py` and skip it.
   Take it out of that list once it's fixed upstream.
 - [ ] **Recipe viewer.**
   Jei is what most packs ship (60% vs emi's 30% in that sample), but emi's recipe tree is really nice for long processing chains.
@@ -415,5 +418,6 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [x] Tests and lint for `tools/` (pytest and ruff in the hygiene job).
 - A static check of mod metadata and dependencies before booting.
 - [x] A scheduled mod update workflow (weekly, checked before the PR opens).
-- Performance budgets with baselines.
+- [x] Performance budgets with baselines (`BUDGETS` in `tools/boot_server.py`, see "Budgets for an idle server").
+- [x] An e2e engine: isolated servers, a terrain oracle, route checks and a nightly scenario suite, `docs/testing.md`.
 - Recipe dump, overlap report, progression solvability graph and quest validator, in that order, once the tier map exists.

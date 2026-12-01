@@ -1,6 +1,6 @@
 # Patched Lost Cities
 
-The pack ships `pack/mods/lostcities-1.21-8.4.8-packpack.jar`, a patched build of The Lost Cities (MIT licensed, https://github.com/McJty/LostCities, version 1.21-8.4.8).
+The pack ships `pack/mods/lostcities-1.21-8.4.8-packpack.jar`, a patched build of The Lost Cities (MIT licensed, https://github.com/McJtyMods/LostCities, version 1.21-8.4.8).
 
 What changes:
 

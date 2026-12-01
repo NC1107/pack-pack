@@ -1,7 +1,7 @@
 # pack-pack
 
 A long, hard tech modpack for minecraft 1.21.1 on neoforge.
-It's early, the world and the start are there but there's no progression to play through yet.
+It's early: the world, the start sub and chapter 1 (from the sub to the first dome) are there, and nothing past the first dome is.
 
 ## Playing it
 
@@ -40,7 +40,7 @@ Three small wrecks lie within about 150 blocks of the sub, each with a sea lante
 Their barrels hold the parts you can't make yet: two propellers, iron, copper and redstone, and a mechanical press (its own recipe needs an iron block nobody can make down here).
 The courier's stern still holds a relic thruster.
 Stone starts as sea sediment, two sand and two gravel, which smelts into stone, and stone with gravel and a clay ball makes andesite for create.
-Sand is everywhere, with patches of gravel scattered over the sand floors.
+Around the start the floor is mostly gravel, since it is cold water (cold and frozen oceans get a gravel cover, warm ones stay sand), with a little clay, and the sand is right under it.
 Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc: raw iron to smelt into ingots, iron nuggets for andesite alloy, and about one wash in eight gives a zinc nugget.
 The relic thruster can turn that fan on a lever until it goes into the sub.
 The sub's relic battery is flat and only gives power around noon, when a little light reaches the floor, until you repair it with a power cell made from copper, zinc and andesite alloy.
@@ -87,6 +87,14 @@ Every push and PR runs these on github:
 - `tools/check_worldgen.py` generates a patch of ocean with the first two domes on two seeds and fails on broken glass, leaks, air pockets, floating blocks, or a chunk that failed to generate.
   The same job regenerates the datapack and fails if it isn't what's committed.
 - Our own small mod gets rebuilt from source and has to come out byte for byte the same as the jar in `pack/mods`.
+- The e2e engine's unit tests (`tests/e2e`, no Java needed) run on linux and windows, and the route checks fly the voyage routes over the real floor in a pregenerated world.
+
+Two more run on a schedule, and on a pull request that carries the `e2e` label:
+
+- The `e2e` workflow runs the scenario suite from `tools/e2e_run.py` every night: the start sub launched, driven and reloaded on headless servers, with a negative control that has to ground the ship first.
+- The `worldgen soak` workflow checks a 3 by 3 square of dome slots every Wednesday, for the rare things that two slots miss.
+
+How the e2e engine works, how to run a scenario and what the real runs found is in [docs/testing.md](docs/testing.md).
 
 The bigger checks (recipe overlap, dupes, quests you can't finish, etc) come later once there's content to check.
 

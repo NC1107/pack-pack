@@ -111,5 +111,9 @@ cd pack && packwiz refresh
     A setup that never finishes fails the boot test.
   - `--server-dir DIR --no-install` boots a clone of an installed server instead of `run/server`, and `--report PATH` writes the report elsewhere, so a measurement never touches the server another run or another agent is using.
     `--setup-timeout 0` samples right after "Done" like the check did before the setup got its own budget, to compare.
+- `tools/e2e_run.py` is the e2e engine's one entry point: `route-check` (can the sub fly a route over the real floor), `suite` and the scenarios (the start sub on isolated headless servers), `soft-blocks`, `reap` and `client-tier` (a real client on an invisible display).
+  It never touches a game you are playing.
+  The `e2e` workflow runs the suite every night and on a pull request labelled `e2e`, and `docs/testing.md` has the rest.
+  Its unit tests run with the others, `python3 -m pytest -q tests` (they need no Java).
 - `tools/boot_client.py` does the same for the client, it launches the game with headlessmc on a virtual display, mc-runtime-test makes a world and joins it, then it writes `run/client-report.json`.
 - `tools/build_instance.py` builds the prism instance zips into `dist/`.
