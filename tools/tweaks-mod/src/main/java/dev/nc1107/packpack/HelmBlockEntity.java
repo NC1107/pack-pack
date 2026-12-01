@@ -463,8 +463,8 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         if (Double.isNaN(decision.obstacleDistance())) {
             return null;
         }
-        int x = (int) Math.floor(s.bow()[0] + s.dir()[0] * decision.obstacleDistance());
-        int z = (int) Math.floor(s.bow()[2] + s.dir()[1] * decision.obstacleDistance());
+        int x = (int) Math.floor(s.lead()[0] + s.dir()[0] * decision.obstacleDistance());
+        int z = (int) Math.floor(s.lead()[2] + s.dir()[1] * decision.obstacleDistance());
         int y = (int) Math.floor(s.keel());
         if ("rising_ground".equals(decision.reason())) {
             for (int i = 0; i < s.distances().length; i++) {
