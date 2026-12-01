@@ -112,7 +112,8 @@ def real_socket_names(real: dict[str, str]) -> set[str]:
         names.add(bus.split("=", 1)[1].split(",")[0])
     display = real.get("DISPLAY", "")
     if display.startswith(":"):
-        socket_path = f"/tmp/.X11-unix/X{display[1:].split('.')[0]}"
+        # X11 fixes its sockets in /tmp/.X11-unix whatever TMPDIR says; this only names one to compare against.
+        socket_path = f"/tmp/.X11-unix/X{display[1:].split('.')[0]}"  # NOSONAR
         names |= {socket_path, "@" + socket_path}
     return names
 

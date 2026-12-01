@@ -934,7 +934,15 @@ hash = "870155697a37aa0194606ecdddb959f3edbea6068efad63ed593c264e7b8ed6b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier_settle.mcfunction"
-hash = "d44b7622f5802cc8353b92e2468b639cf95d24e914afe38d25b54a6366c3d5d5"
+hash = "1ee9a8fc33fc917d515e8ed8be666b982413535f173d1e07e1fc9a8a2fb833e5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier_start.mcfunction"
+hash = "144c71cd880df8f916341008db8364e40feec675be2fd1c0bfa5cedb908dc826"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_queue.mcfunction"
+hash = "f1cee30b60b1ca6490446e448781ff038ac5deae3eb4186fb9927c729415df44"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff.mcfunction"
@@ -942,7 +950,11 @@ hash = "3646c0cfabb4bac1e72c3cbf5b4822b2e6f95e02b53422a51a163668ddb31017"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff_settle.mcfunction"
-hash = "f376503c169ed2a336ec918ba18f2c8fc4eb1e726029e72033034b49c83af97a"
+hash = "bab61fd1f9e13437ca55ab100da12ac1862b503e8455b0efc85178fcf77c280f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff_start.mcfunction"
+hash = "a62e5fd268f1cad281cc0830b7c7e3488068a5b34e39c488335db17aa531e614"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub.mcfunction"
@@ -950,11 +962,15 @@ hash = "db3165536fef4402fec3028cf6b6a3dd7be51852f0d90475a664a4ad70cc5ce5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub_settle.mcfunction"
-hash = "6c4c9fbddb18f68fceee64d3c53ce3ae7686471bedc7459a539fc5cb1eb9d77e"
+hash = "c45c45dfc582963b7b8eb4b3728103de94432de78fe5e663e5f7d85039fbc0d1"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub_start.mcfunction"
+hash = "bc2ab96823aeafbf0fdd2f5238e70b459bd409d6973ae7e49c96f78426df95ee"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_tick.mcfunction"
-hash = "14aab4975acb1b3d8b8c664137e41ecee1919ab99bb1ca1cfd36facb24888050"
+hash = "6b85c6ed634e524b6cc3d476017a3b756f723d36fc4120a1407f99c9a99fc20a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_cache.json"
@@ -1679,6 +1695,10 @@ hash = "68f825ad0145e7b813485c018a2b397a8e5436ca8202908603b47503adeaebc6"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/seabed_sand.json"
 hash = "a9ad7dd46a2b0efb458c1d49014d1fb694fbd2cbbd2c626707cf722599076a6d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/predicate/wreck_search.json"
+hash = "17d690737f2fa4c0b127e9047c8a329304256309fb9d73291ad1721d8cf0bdb8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/tags/block/wreck_sinks.json"

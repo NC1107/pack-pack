@@ -1,2 +1,3 @@
 execute unless block ~ ~-1 ~ #packpack:wreck_sinks run function packpack:wreck_survey_sub
-execute if block ~ ~-1 ~ #packpack:wreck_sinks positioned ~ ~-1 ~ run function packpack:wreck_survey_sub_settle
+execute if block ~ ~-1 ~ #packpack:wreck_sinks unless predicate packpack:wreck_search run function packpack:wreck_survey_sub
+execute if block ~ ~-1 ~ #packpack:wreck_sinks if predicate packpack:wreck_search positioned ~ ~-1 ~ run function packpack:wreck_survey_sub_settle
