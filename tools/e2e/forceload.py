@@ -13,12 +13,27 @@ import re
 import time
 from dataclasses import dataclass, field
 
+from e2e import helmsim
+
 Chunk = tuple[int, int]
 Rect = tuple[int, int, int, int]  # min chunk x, min chunk z, max chunk x, max chunk z, all inclusive
 
 LOADED = re.compile(r"Test passed", re.IGNORECASE)
 SAMPLE_STEP = 8.0
 UNLOADED_WAIT_S = 30.0
+# The window is moved once the ship has gone this far from where it was last placed (ship.Flight.follow).
+FOLLOW_STEP = 24.0
+CHUNK = 16.0
+
+
+def reach(consts: helmsim.Constants | None = None) -> float:
+    """How far the window must extend from the ship's pose along its path, in either direction: the helm's farthest
+    look-ahead measured from the leading end (the hull's length from the pose point at the worst), plus the distance
+    the ship may go before the window is moved, plus a chunk. A window shorter than this lets the governor's
+    look-ahead run into chunks that are not loaded, and the helm brakes for `unloaded`: a fault of the harness."""
+    consts = consts or helmsim.load_constants()
+    hull = max(consts.hull.bow, consts.hull.stern)
+    return consts.governor.lookahead_max + hull + FOLLOW_STEP + CHUNK
 
 
 def chunk_of(x: float, z: float) -> Chunk:
@@ -81,8 +96,8 @@ class Corridor:
     """Keeps a forceload window around a ship and ahead of it, and removes exactly what it added."""
 
     server: object
-    behind: float = 48.0
-    ahead: float = 96.0
+    behind: float = field(default_factory=reach)
+    ahead: float = field(default_factory=reach)
     half_width: float = 40.0
     held: set[Chunk] = field(default_factory=set)
     commands: list[str] = field(default_factory=list)

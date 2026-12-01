@@ -19,7 +19,7 @@ import build_worldgen
 import start_sub
 from e2e import helmsim
 from e2e.clock import Clock
-from e2e.forceload import Corridor
+from e2e.forceload import FOLLOW_STEP, Corridor
 from e2e.plot import PlotMap
 from e2e.rcon import RconError
 from e2e.server import PACK_DIR, ServerInstance
@@ -31,7 +31,7 @@ BUILD_TIMEOUT_S = 300.0
 GAMERULES = {"doDaylightCycle": "false", "doWeatherCycle": "false", "doMobSpawning": "false"}
 NOON = 6000
 CHUNK_TICKS = 20
-FOLLOW_EVERY_BLOCKS = 24.0
+FOLLOW_EVERY_BLOCKS = FOLLOW_STEP
 LEVER_KEYS = {"AHEAD": "ahead", "ASTERN": "astern", "PORT": "port", "STBD": "stbd", "RISE": "rise", "DIVE": "dive"}
 HELM_COMMAND = re.compile(r"/packpack helm \(?([a-z|]+)\)?")
 CLEARANCE_LAUNCH = 3.0

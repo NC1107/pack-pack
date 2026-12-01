@@ -191,3 +191,60 @@ def test_first_contact_falls_back_to_the_log_for_samples_without_first():
                                             ("hybrid_aquatic:tube_sponge", False)])
 def test_the_diagnosis_helpers_read_the_committed_list(name, expected):
     assert terrain.is_soft(name) is expected
+
+
+def driven(tick: int, centre: float, **governor) -> dict:
+    return ss.sample(tick, kinetics={"screw_centre_speed": centre, "screw_speed": centre},
+                     helm=ss.governor(State=governor.get("State", "CLEAR"), Reason=governor.get("Reason", "")))
+
+
+def test_a_screw_that_drops_off_with_no_brake_is_unexplained():
+    from e2e.scenarios.sub import unexplained_drops
+    samples = [driven(0, 0.0), driven(20, 48.0), driven(40, 48.0), driven(200, 0.0), driven(220, 48.0)]
+    assert [s["tick"] for s in unexplained_drops(samples)] == [200]
+
+
+def test_a_screw_stopped_by_the_governor_or_just_after_is_explained():
+    from e2e.scenarios.sub import unexplained_drops
+    braked = [driven(0, 48.0), driven(20, 0.0, State="BRAKE", Reason="rising_ground"), driven(40, 0.0), driven(60, 48.0)]
+    assert unexplained_drops(braked) == []
+    late = [*braked, driven(120, 0.0)]
+    assert [s["tick"] for s in unexplained_drops(late)] == [120], "a brake from 5 s ago explains nothing"
+
+
+def test_a_screw_that_never_joined_has_no_drop_to_explain():
+    from e2e.scenarios.sub import unexplained_drops
+    assert unexplained_drops([driven(0, 0.0), driven(20, 0.0)]) == []
+
+
+def test_a_released_lever_is_not_a_dropped_screw():
+    from e2e.scenarios.sub import unexplained_drops
+    samples = [driven(0, 48.0), {**driven(20, 0.0), "command": {"ahead": False, "astern": False}}]
+    assert unexplained_drops(samples) == []
+
+
+def test_the_governor_in_the_launch_phase_is_blowing_ballast():
+    from e2e.scenarios.sub import blowing_ballast
+    assert blowing_ballast(driven(0, 0.0, State="BRAKE", Reason="ballast_blow"))
+    assert not blowing_ballast(driven(0, 0.0, State="BRAKE", Reason="rising_ground"))
+    assert not blowing_ballast(driven(0, 0.0))
+
+
+def test_the_forceload_window_reaches_past_the_governors_farthest_look_ahead_in_both_directions():
+    from e2e import forceload, helmsim
+    consts = helmsim.load_constants()
+    corridor = forceload.Corridor(None)
+    needed = consts.governor.lookahead_max + max(consts.hull.bow, consts.hull.stern) + forceload.FOLLOW_STEP
+    assert corridor.ahead >= needed and corridor.behind >= needed
+    chunks = forceload.window((0.0, 0.0), (1.0, 0.0), corridor.behind, corridor.ahead, corridor.half_width)
+    assert max(x for x, _ in chunks) * 16 + 16 >= needed
+
+
+def test_the_launched_cigar_fixture_is_from_the_integrated_build_with_its_fourfold_pump_gearing():
+    import json
+    from pathlib import Path
+    line = json.loads((Path(__file__).parent / "fixtures" / "ship_launched_cigar.json").read_text())
+    thruster = line["blocks"]["packpack_tweaks:relic_thruster"][0]["nbt"]["Speed"]
+    pump = line["blocks"]["create_submarine:pump_controller"][0]["nbt"]["Speed"]
+    assert pump == pytest.approx(4 * thruster) and thruster == -48.0
+    assert line["contacts"]["count"] >= 0 and "terrain_callbacks" in line["contacts"]
