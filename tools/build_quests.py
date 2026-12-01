@@ -8,8 +8,13 @@ progress in existing worlds keeps pointing at the right quests.
 from __future__ import annotations
 
 import hashlib
+import json
+import math
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+import wrecks
 
 ROOT = Path(__file__).resolve().parents[1]
 QUESTS = ROOT / "pack/config/ftbquests/quests"
@@ -43,70 +48,241 @@ def checkmark() -> tuple:
     return ("checkmark",)
 
 
-CHAPTER1 = (
-    Quest("suit", "Suit Up", (
-        "Your sub lies on the floor two hundred metres down. Read the expedition log on the bridge.",
-        "",
-        "The diving suit and the backtank are in the chest by the bunks. Wear all of it outside: the water crushes anyone without it this deep.",
-    ), 0, 0, "create:copper_diving_helmet", (item("create:copper_diving_helmet"),), shape="hexagon"),
-    Quest("air", "Air", (
-        "The hand pump by the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
-        "Above the waterline the air burns, so there is no breathing up there.",
-    ), 2, 0, "create:hand_crank", (checkmark(),), after=("suit",)),
-    Quest("kelp", "Kelp Wood", (
-        "No trees grow down here. Smelt kelp in the sub's furnace, pack nine dried kelp into a block, and a block crafts into four planks.",
-        "A placed dried kelp block also stands in for a stripped log when you make Create casings.",
-    ), 0, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", 4),), after=("suit",)),
-    Quest("salvage", "Salvage", (
-        "Three subs went down near yours, each with a sea lantern still burning:",
-        "a supply skiff about 70 blocks east (64, 24), a survey sub about 115 north (40, -110), and a council courier about 140 west (-120, 70).",
-        "Their barrels hold the parts you can't make yet: a propeller, iron, copper and redstone. The courier's stern still holds its drive.",
-    ), 2, 2, "minecraft:barrel", (item("create:propeller"),), after=("suit",)),
-    Quest("sediment", "Sea Sediment", (
-        "There is no stone on the sea floor either. Two sand and two gravel pack into two sea sediment, and sediment smelts into stone.",
-    ), 0, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",)),
-    Quest("andesite", "Andesite", (
-        "Stone, gravel and a clay ball make two andesite: the start of everything Create.",
-    ), 0, 6, "minecraft:andesite", (item("minecraft:andesite", 4),), after=("sediment",)),
-    Quest("alloy", "Andesite Alloy", (
-        "Andesite with iron nuggets from the salvage makes andesite alloy. Shafts, cogwheels and the hand crank all start here.",
-        "For a casing, place a dried kelp block and use the alloy on it.",
-    ), 2, 6, "create:andesite_alloy", (item("create:andesite_alloy", 4),), after=("andesite", "salvage")),
-    Quest("dredge", "The Dredge", (
-        "An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea.",
-        "Drop sea sediment in front of a fan turned by the hand crank: iron and copper nuggets most of the time, zinc now and then, clay and flint.",
-    ), 4, 6, "create:encased_fan", (item("create:encased_fan"),), after=("alloy",), xp=50),
-    Quest("zinc", "Zinc", (
-        "Zinc only turns up in about one wash in eight. Two ingots are what the battery needs, so it's time to keep the fan busy.",
-    ), 6, 6, "create:zinc_ingot", (item("create:zinc_ingot", 2),), after=("dredge",)),
-    Quest("cell", "Relic Power Cell", (
-        "The sub's relic battery is flat. Around noon a little light reaches the floor and it wakes, but the charge won't hold.",
-        "Copper and zinc around an andesite alloy core make a new cell. Use it on the battery and it holds a charge day and night.",
-    ), 6, 4, "packpack_tweaks:relic_power_cell", (item("packpack_tweaks:relic_power_cell"),), after=("zinc",), xp=50),
-    Quest("keycard", "Council Records", (
-        "With steady power the relic computer on the bridge can finish decrypting the council records.",
-        "It prints a keycard: dome access, east.",
-    ), 6, 2, "packpack_tweaks:council_keycard", (advancement("packpack:chapter1/keycard"),), after=("cell",), xp=100),
-    Quest("thruster", "The Courier's Drive", (
-        "The council courier's stern still holds a relic thruster. Mine it out and bring it home.",
-        "It turns a shaft while it gets a redstone signal, so set it next to the repaired battery or wire it to a lever.",
-    ), 4, 2, "packpack_tweaks:relic_thruster", (item("packpack_tweaks:relic_thruster"),), after=("salvage",), optional=True),
-    Quest("propellers", "Propellers", (
-        "A submarine propeller is an industrial iron block, a propeller and a shaft. Nine in a 3 by 3 behind the hull, turned by the thruster, cruise at about three blocks a second.",
-        "Bring the shaft through the hull as an encased shaft so the hull stays sealed, and keep everything within the sub's footprint.",
-    ), 4, 0, "create_submarine:submarine_propeller", (item("create_submarine:submarine_propeller"),), after=("thruster", "dredge"), optional=True),
-    Quest("launch", "Under Way", (
-        "With the battery repaired and the thruster aboard, the relic helm on the bridge frees her from the bottom.",
-        "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry.",
-    ), 6, 0, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("propellers", "cell"), optional=True, xp=100),
-    Quest("dome", "Under Glass", (
-        "The nearest dome lies east, six or seven hundred blocks out. Its airlock faces your sub, under a sea lantern.",
-        "The keycard cycles you through without letting the sea in.",
-    ), 8, 2, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dome"),), after=("keycard",), xp=200, shape="hexagon"),
-    Quest("plating", "Hull Plating", (
-        "Every dome's airlock tube holds a cache of relic plating, glass and a door: the plating your sub is made of, and the way to make her bigger.",
-    ), 10, 2, "packpack_tweaks:relic_hull", (item("packpack_tweaks:relic_hull", 8),), after=("dome",)),
-)
+# Every number in the quest text comes from one of these, so a changed wreck, wash chance or dome
+# position changes the text on the next build (tests/test_chapter1.py checks it independently).
+TWEAKS_RESOURCES = ROOT / "tools/tweaks-mod/src/main/resources/packpack"
+SCRIPTS = ROOT / "pack/kubejs/server_scripts"
+HELM = json.loads((TWEAKS_RESOURCES / "helm_constants.json").read_text())
+
+# The world spawn is the origin, and the wrecks are placed relative to it.
+SPAWN = (0, 0)
+# The first dome's airlock, measured in game: the airlock faces spawn on the dome's west side.
+# Centre of the dome is check_worldgen.FIRST_SLOT, and the radius is random within a range.
+FIRST_AIRLOCK = (575, 127)
+
+# Recipe facts measured with a KubeJS dump on a headless server (spike S8, 2026-12-01).
+SHEETS_PER_PROPELLER = 4
+INDUSTRIAL_BLOCKS_PER_INGOT = 2
+HAMMER_INGOTS = 6
+INGOTS_PER_PLATE_BY_HAND = 2
+NUGGETS_PER_INGOT = 9
+FAN_PROPELLERS = 1
+SCREW_PROPELLERS = 9
+CELL_ZINC_INGOTS = 2
+# How far past the expected number of washes bad luck still gets the nuggets.
+WASH_SLACK = 1.3
+WASH_ROUND = 50
+HELMSMAN_BLOCKS = 256
+KEYCARD_COOLDOWN_TICKS = 600
+HOLD_SAFE_DEPTH = 120
+START_FUEL_BLOCKS, BARREL_KELP_BLOCKS, BARREL_DRIED_KELP, BARREL_COD = 1, 2, 16, 4
+
+WRECK_NAMES = {
+    "create:propeller": ("propeller", "propellers"),
+    "minecraft:iron_nugget": ("iron nugget", "iron nuggets"),
+    "minecraft:iron_ingot": ("iron ingot", "iron ingots"),
+    "minecraft:copper_ingot": ("copper ingot", "copper ingots"),
+    "minecraft:redstone": ("redstone", "redstone"),
+    "create:andesite_alloy": ("andesite alloy", "andesite alloy"),
+    "create:mechanical_press": ("mechanical press", "mechanical presses"),
+    "create:shaft": ("shaft", "shafts"),
+    "create:cogwheel": ("cogwheel", "cogwheels"),
+    "minecraft:clay_ball": ("clay ball", "clay balls"),
+    "create:andesite_encased_shaft": ("encased shaft", "encased shafts"),
+}
+
+
+def splash_results() -> dict[str, tuple[int, float]]:
+    """What a wash of one sea sediment gives, read from the recipe script: item -> (count, chance)."""
+    text = (SCRIPTS / "sediment.js").read_text()
+    results = re.findall(r"\{ id: '([^']+)'(?:, count: (\d+))?, chance: ([\d.]+) \}", text)
+    return {item_id: (int(count or 1), float(chance)) for item_id, count, chance in results}
+
+
+def percent(item_id: str) -> int:
+    return round(splash_results()[item_id][1] * 100)
+
+
+def washes_for(item_id: str, needed: int) -> int:
+    count, chance = splash_results()[item_id]
+    return math.ceil(needed / (count * chance))
+
+
+def washes_upper(expected: int) -> int:
+    return math.ceil(expected * WASH_SLACK / WASH_ROUND) * WASH_ROUND
+
+
+def loot(wreck_name: str) -> dict[str, int]:
+    wreck = next(w for w in wrecks.WRECKS if w.name == wreck_name)
+    return dict(wreck.loot)
+
+
+def iron_budget() -> dict[str, int]:
+    """Where the screw's iron comes from. The skiff's propellers: one goes in the dredge's fan, the rest in the screw."""
+    spare = loot("supply_skiff")["create:propeller"] - FAN_PROPELLERS
+    crafted = SCREW_PROPELLERS - spare
+    sheets = crafted * SHEETS_PER_PROPELLER
+    block_ingots = math.ceil(SCREW_PROPELLERS / INDUSTRIAL_BLOCKS_PER_INGOT)
+    ingots = sheets + block_ingots
+    salvaged = loot("survey_sub")["minecraft:iron_ingot"]
+    raw = ingots - salvaged
+    by_hand = HAMMER_INGOTS + INGOTS_PER_PLATE_BY_HAND * sheets + block_ingots
+    return {"crafted": crafted, "sheets": sheets, "block_ingots": block_ingots, "ingots": ingots, "salvaged": salvaged,
+            "raw": raw, "washes": washes_for("minecraft:raw_iron", raw), "by_hand": by_hand,
+            "by_hand_raw": by_hand - salvaged}
+
+
+def bearing_and_distance() -> tuple[int, int]:
+    dx, dz = FIRST_AIRLOCK[0] - SPAWN[0], FIRST_AIRLOCK[1] - SPAWN[1]
+    return round(math.degrees(math.atan2(dx, -dz))) % 360, 10 * round(math.hypot(dx, dz) / 10)
+
+
+def direction(x: int, z: int) -> str:
+    if abs(x) >= abs(z):
+        return "east" if x > 0 else "west"
+    return "south" if z > 0 else "north"
+
+
+def wreck_blurb(wreck: wrecks.Wreck) -> str:
+    distance = 5 * round(math.hypot(wreck.x - SPAWN[0], wreck.z - SPAWN[1]) / 5)
+    return f"a {wreck.title.lower()} about {distance} blocks {direction(wreck.x, wreck.z)} ({wreck.x}, {wreck.z})"
+
+
+def barrel_blurb(wreck_name: str) -> str:
+    parts = []
+    for item_id, count in loot(wreck_name).items():
+        singular, plural = WRECK_NAMES[item_id]
+        parts.append(f"a {singular}" if count == 1 else f"{count} {plural}")
+    return ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def levers() -> list[str]:
+    return [name for name in HELM["frequencies"] if name != "BRAKE"]
+
+
+def build_chapter() -> tuple[Quest, ...]:
+    iron = iron_budget()
+    zinc_nuggets = CELL_ZINC_INGOTS * NUGGETS_PER_INGOT
+    zinc_washes = washes_for("create:zinc_nugget", zinc_nuggets)
+    bearing, distance = bearing_and_distance()
+    airlock_x, airlock_z = FIRST_AIRLOCK
+    skiff_propellers = loot("supply_skiff")["create:propeller"]
+    cruise = round(HELM["plant"]["cruise_mps"])
+    clearance = HELM["depth"]["clearance_default"]
+    surface_gap = HELM["depth"]["surface_y"] - HELM["depth"]["ceiling_y"]
+    directions = f"x {airlock_x}, z {airlock_z}, bearing {bearing} degrees, about {distance} blocks from your sub"
+    skiff, survey, courier = (next(w for w in wrecks.WRECKS if w.name == n) for n in ("supply_skiff", "survey_sub", "council_courier"))
+    return (
+        Quest("wake", "Wake Up", (
+            "You came to on a bunk in your own sub, dead on the sea floor 200 m down.",
+            "Read the expedition log on the lectern on the bridge: it tells how you got here and where the nearest dome is.",
+        ), 0, 0, "minecraft:written_book", (checkmark(),), shape="hexagon"),
+        Quest("suit", "Suit Up", (
+            "The diving suit and the backtank are in the chest by the bunks.",
+            "Wear all of it outside: the water crushes anyone without it this deep.",
+        ), 2, 0, "create:copper_diving_helmet", (item("create:copper_diving_helmet"),), after=("wake",)),
+        Quest("air", "Air", (
+            "The hand pump by the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
+            "Above the waterline the air burns, so there is no breathing up there.",
+        ), 4, 0, "create:hand_crank", (checkmark(),), after=("suit",)),
+        Quest("kelp", "Fuel in the Barrel", (
+            f"The furnace by the crafting table holds {START_FUEL_BLOCKS} dried kelp block as fuel, and the barrel by the bunks has {BARREL_KELP_BLOCKS} more blocks, "
+            f"{BARREL_DRIED_KELP} dried kelp and {BARREL_COD} cooked cod: your fuel and food for the first hours.",
+            "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks.",
+            "A placed dried kelp block also stands in for a stripped log when you make Create casings.",
+        ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", 4),), after=("suit",)),
+        Quest("salvage", "Salvage", (
+            "Three subs went down near yours, each with a sea lantern still burning: "
+            f"{wreck_blurb(skiff)}, {wreck_blurb(survey)} and {wreck_blurb(courier)}.",
+            f"The skiff's barrel holds {barrel_blurb('supply_skiff')}. The survey sub's holds {barrel_blurb('survey_sub')}. "
+            f"The courier's holds {barrel_blurb('council_courier')}, and its stern still holds its drive.",
+        ), 4, 2, "minecraft:barrel", (item("create:propeller"),), after=("suit",)),
+        Quest("sediment", "Sea Sediment", (
+            "There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone.",
+            "Sand lies everywhere, with patches of gravel dotted over the sand floors.",
+        ), 2, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",), optional=True),
+        Quest("andesite", "Andesite", (
+            "Stone, gravel and a clay ball make 2 andesite: the start of everything Create.",
+        ), 2, 6, "minecraft:andesite", (item("minecraft:andesite", 4),), after=("sediment",), optional=True),
+        Quest("alloy", "Andesite Alloy", (
+            "Andesite alloy is 2 andesite and 2 iron nuggets (2 zinc nuggets work too) set diagonally in the crafting grid. Shafts, cogwheels and the hand crank all start here.",
+            "The salvage barrels already hold alloy and nuggets, and the stone branch below makes the andesite for more.",
+            "For a casing, place a dried kelp block and use the alloy on it.",
+        ), 4, 4, "create:andesite_alloy", (item("create:andesite_alloy", 4),), after=("salvage",)),
+        Quest("dredge", "The Dredge", (
+            "An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea.",
+            "The fan is a shaft, an andesite casing and a propeller. Drop sea sediment in front of it, turned by the hand crank.",
+            f"Each wash gives iron nuggets ({percent('minecraft:iron_nugget')}%), raw iron ({percent('minecraft:raw_iron')}%), "
+            f"copper nuggets ({percent('create:copper_nugget')}%), zinc nuggets ({percent('create:zinc_nugget')}%), "
+            f"clay ({percent('minecraft:clay_ball')}%) and flint ({percent('minecraft:flint')}%).",
+            "Nuggets only feed andesite alloy. Raw iron is what smelts into an ingot in the furnace.",
+            "Before the relic thruster goes into the sub, put it on a lever next to a shaft and it can turn the fan for you.",
+        ), 6, 4, "create:encased_fan", (item("create:encased_fan"),), after=("alloy",), xp=50),
+        Quest("zinc", "Zinc", (
+            f"Zinc only turns up in about {percent('create:zinc_nugget')} washes in 100, and {NUGGETS_PER_INGOT} nuggets make an ingot. "
+            f"The battery needs {CELL_ZINC_INGOTS} ingots, so expect about {zinc_washes}-{washes_upper(zinc_washes)} washes.",
+            "Raw iron comes up in the same washes, so one long campaign pays for the screw's iron too.",
+        ), 8, 4, "create:zinc_ingot", (item("create:zinc_ingot", CELL_ZINC_INGOTS),), after=("dredge",)),
+        Quest("cell", "Relic Power Cell", (
+            "The sub's relic battery is flat. Around noon a little light reaches the floor and it wakes, but the charge won't hold.",
+            f"Copper above and below, zinc either side of an andesite alloy core ({CELL_ZINC_INGOTS} copper ingots, {CELL_ZINC_INGOTS} zinc ingots and 1 alloy) make a new cell. "
+            "Use it on the battery and it holds a charge day and night.",
+        ), 10, 4, "packpack_tweaks:relic_power_cell", (item("packpack_tweaks:relic_power_cell"),), after=("zinc",), xp=50),
+        Quest("keycard", "Council Records", (
+            "With steady power the relic computer on the bridge can finish decrypting the council records.",
+            "It prints a keycard for the dome to the east, and a Council Bearing: a compass that points at the dome's airlock.",
+            f"If you lose them, use the computer again and it prints more after {KEYCARD_COOLDOWN_TICKS // 20} seconds.",
+        ), 12, 4, "packpack_tweaks:council_keycard", (advancement("packpack:chapter1/keycard"),), after=("cell",), xp=100),
+        Quest("dome", "Under Glass", (
+            f"The nearest dome has its airlock at {directions}. It faces your sub, under a sea lantern.",
+            "The Council Bearing compass points at it, and the keycard cycles you through without letting the sea in.",
+            f"Aboard the sub, follow mode clears the ridges on the way; in hold mode stay at {HOLD_SAFE_DEPTH} m or shallower.",
+        ), 14, 4, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dome"),), after=("keycard",), xp=200, shape="hexagon"),
+        Quest("plating", "Hull Plating", (
+            "Every dome's airlock tube holds a cache of relic plating, glass and a door: the plating your sub is made of, and the way to make her bigger.",
+        ), 16, 4, "packpack_tweaks:relic_hull", (item("packpack_tweaks:relic_hull", 8),), after=("dome",)),
+        Quest("thruster", "The Courier's Drive", (
+            "The council courier's stern still holds a relic thruster. Mine it out and bring it home.",
+            "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan.",
+            "Later it goes into the cradle in the engine bay, where it seats itself on the drive.",
+        ), 6, 2, "packpack_tweaks:relic_thruster", (item("packpack_tweaks:relic_thruster"),), after=("salvage",)),
+        Quest("iron", "Iron from the Deep", (
+            f"The screw takes {SCREW_PROPELLERS} submarine propellers, each built round a propeller. The skiff's {skiff_propellers} propellers go in the dredge's fan "
+            f"and the screw, so craft {iron['crafted']} more: {SHEETS_PER_PROPELLER} iron sheets and 1 andesite alloy each, {iron['sheets']} sheets.",
+            f"Each submarine propeller also takes an industrial iron block, which a stonecutter cuts from an ingot ({INDUSTRIAL_BLOCKS_PER_INGOT} per ingot), "
+            f"and a shaft: {iron['block_ingots']} more ingots.",
+            f"The survey sub's mechanical press turns an ingot into a sheet. In all that is {iron['ingots']} ingots, {iron['salvaged']} of them in the survey sub's barrel, "
+            f"so smelt about {iron['raw']} raw iron from the dredge, which is about {iron['washes']} washes.",
+            f"With no press, GregTech's way works by hand: an iron hammer ({HAMMER_INGOTS} ingots and a stick), then {INGOTS_PER_PLATE_BY_HAND} ingots hammered into 1 plate. "
+            f"That is {iron['by_hand']} ingots, about twice the iron.",
+        ), 8, 2, "create:iron_sheet", (item("create:mechanical_press"), item("create:iron_sheet", iron["sheets"])),
+            after=("thruster", "dredge")),
+        Quest("screw", "The Screw", (
+            f"{SCREW_PROPELLERS} submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about {cruise} blocks a second.",
+            "A submarine propeller is a propeller on top, an industrial iron block and a shaft below, in a column.",
+            "Mount the screw on the transom from outside. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it.",
+        ), 10, 2, "create_submarine:submarine_propeller", (item("create_submarine:submarine_propeller", SCREW_PROPELLERS),), after=("iron",)),
+        Quest("launch", "Under Way", (
+            "With the battery repaired, the thruster in its cradle and the screw complete, right-click the relic helm on the bridge: it frees her from the bottom.",
+            "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry.",
+        ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
+        Quest("helmsman", "Helmsman", (
+            "Right-click the typewriter to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",
+            f"The telegraph levers do the same hands-free: {', '.join(levers()[:-1])} and {levers()[-1]}. "
+            f"Latch FOLLOW and the sub keeps her keel about {clearance} blocks over the floor, and RISE and DIVE change that.",
+            "GOVERNOR is on: it brakes for rising ground and walls before the hull finds them. You can switch it off at your own risk, and the readout then warns Governor off.",
+            f"The helm never takes the sail within {surface_gap} m of the surface, the air up there burns.",
+            "Right-click the helm once she's under way for the readout: depth, heading, keel clearance and the dome bearing.",
+            f"Take her {HELMSMAN_BLOCKS} blocks to finish.",
+        ), 14, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/helmsman"),), after=("launch",), optional=True),
+        Quest("voyage", "Voyage", (
+            f"Sail her to the dome's airlock at {directions}.",
+            "Pull alongside the airlock, step out and let the keycard cycle you through.",
+        ), 16, 2, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/voyage"),), after=("helmsman",), optional=True, xp=200),
+    )
+
+
+CHAPTER1 = build_chapter()
 
 
 def object_id(*parts: str) -> str:
@@ -151,12 +327,29 @@ def quest_snbt(chapter: str, quest: Quest) -> str:
     return "\n".join(lines)
 
 
-def chapter_snbt(name: str, title: str, icon: str, quests: tuple[Quest, ...], order: int) -> str:
-    keys = {q.key for q in quests}
-    for q in quests:
-        missing = set(q.after) - keys
+def check_graph(quests: tuple[Quest, ...]) -> None:
+    """Every dependency exists and the dependencies lead nowhere in circles."""
+    after = {q.key: q.after for q in quests}
+    for key, deps in after.items():
+        missing = set(deps) - set(after)
         if missing:
-            raise SystemExit(f"quest {q.key} depends on unknown {sorted(missing)}")
+            raise SystemExit(f"quest {key} depends on unknown {sorted(missing)}")
+    done: set[str] = set()
+
+    def visit(key: str, path: tuple[str, ...]) -> None:
+        if key in path:
+            raise SystemExit(f"quest dependencies loop: {' -> '.join((*path, key))}")
+        if key not in done:
+            for dep in after[key]:
+                visit(dep, (*path, key))
+            done.add(key)
+
+    for key in after:
+        visit(key, ())
+
+
+def chapter_snbt(name: str, title: str, icon: str, quests: tuple[Quest, ...], order: int) -> str:
+    check_graph(quests)
     body = "\n".join(quest_snbt(name, q) for q in quests)
     return (f'{{\n\tdefault_hide_dependency_lines: false\n\tdefault_quest_shape: ""\n\tfilename: "{name}"\n'
             f'\tgroup: ""\n\ticon: {{ count: 1, id: "{icon}" }}\n\tid: "{object_id(name)}"\n\torder_index: {order}\n'

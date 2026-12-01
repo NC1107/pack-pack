@@ -97,6 +97,25 @@ Tick things off when they're handled, add new ones when they come up.
   - Gregtech is frozen for all of 1.x, a major version means a new world.
   - C2ME goes server-side only.
   - Order of work: pin the physics mods and add a windows client boot, try launching a sub and soak it through saves and reloads, then the saucer, then hazards and suits, domes, the dredge and the quests.
+- **2026-12-01, chapter 1 content fixes.**
+  Found by auditing the chapter against the recipes the pack really has after GregTech's removals (a KubeJS dump on a headless server).
+  - Iron: GregTech removes nugget compression, so iron nuggets never become ingots (only feed andesite alloy).
+    The dredge also washes raw iron (1 in 5 per sediment), which has no splashing recipe and smelts straight to an ingot.
+    The survey sub's barrel also holds a mechanical press, since its own recipe needs an iron block nobody can make, and the skiff holds a second propeller.
+  - The screw's real iron bill: a create propeller is 4 iron plates (sheets) and an andesite alloy, and an industrial iron block is cut from an ingot by a stonecutter, 2 per ingot.
+    The skiff's 2 propellers go to the dredge fan and the screw, so 8 are crafted: 32 sheets plus 5 ingots for the 9 blocks is 37 ingots, 9 of them salvaged, about 28 raw iron or about 140 washes.
+    GregTech's by-hand route (an iron hammer from 6 ingots, then 2 ingots per plate) is about twice that iron and needs no press.
+  - Zinc is 2 ingots for the relic power cell, 18 nuggets at 12%, about 150 to 200 washes, so one campaign of about 200 washes covers the zinc and the raw iron.
+  - Gravel: the sand floors now get gravel patches, about 2 per chunk, so sediment (2 sand and 2 gravel) can be dug without a long walk.
+  - The relic thruster can spin the dredge fan on a lever before it goes into the sub.
+  - Directions to the first dome are the airlock at x 575, z 127, bearing 102, about 590 blocks, and the Council Bearing compass points at it.
+    Follow mode clears the ridges on the way, in hold mode stay at 120 m or shallower.
+  - Controls: the typewriter (W, A, S, D, Space, Left Shift) and the telegraph levers, including GOVERNOR, which is on by default and which the player may switch off at their own risk.
+  - The quest book gained Wake Up, Fuel in the Barrel (the furnace and barrel hold the first fuel and food), Iron from the Deep, The Screw, Helmsman and Voyage.
+    The sediment and andesite quests are an optional stone branch, and the alloy depends only on the salvage.
+    The advice to bring the shaft through the hull as an encased shaft is gone, since the sub has relic shaft seals.
+  - Multiplayer for the start sub and the wrecks (a per-team set, quest progress per team) is future work.
+    Cheap now: the keycard reprints per player and launching awards everyone within 24 blocks.
 
 ## Open questions and gaps
 
