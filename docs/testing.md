@@ -269,7 +269,10 @@ A flight that never clears the floor has no budget: the run fails its launch pha
 
 Every scenario server is cloned from the base install and then has this checkout's `pack/config`, `pack/kubejs`, `pack/datapacks` and tweaks jar put over it, so a run tests this checkout and not whatever the cached install was last built from.
 `PACKPACK_E2E_TWEAKS_JAR=/path/to/jar` runs a jar built somewhere else instead, which is how an older commit or a probe build is tested.
-RCON is warmed up when the server starts, because its first connection drops.
+The random RCON drops (three or four a boot, more on a loaded CI runner) were our client's fault.
+Minecraft's RconClient reads at most 1460 bytes at a time and closes the socket when one read is not exactly one packet, and the client used to send each command's end-of-reply sentinel straight after it, so a busy server could read both at once.
+The sentinel now waits for the command's reply to start, a command too long for one read is refused before it is sent, and 600 commands in a row on a live server drop nothing.
+The warm-up when the server starts stays as a cheap guard.
 A command that cannot be sent twice (a sprint, an assembly) is preceded by a harmless one that finds a connection the server already closed, and still raises if the connection drops during it.
 Idempotent commands (`setblock`, `forceload`, `data merge`) are sent with `resend=True` and are sent again on a new connection.
 

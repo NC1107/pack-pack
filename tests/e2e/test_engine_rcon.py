@@ -1,6 +1,7 @@
 import socket
 import struct
 import threading
+import time
 
 import pytest
 
@@ -43,24 +44,34 @@ def test_response_assembles_only_after_the_sentinel_and_keeps_multibyte_text_who
 
 
 class FakeMinecraft(threading.Thread):
-    """Speaks the server side of RCON the way Minecraft does: 4096 byte reply chunks, a reply to unknown types."""
+    """Speaks the server side of RCON the way Minecraft 1.21.1's RconClient does: one read of at most 1460 bytes
+    per packet, the socket closed when that read is not exactly one packet, 4096 byte reply chunks, and a reply
+    to unknown types. `busy` is how long it takes before each read, like a server thread with work to do, which
+    lets packets a client sends back to back arrive in the same read."""
 
-    def __init__(self, password: str, replies: dict[str, str]):
+    def __init__(self, password: str, replies: dict[str, str], busy: float = 0.0):
         super().__init__(daemon=True)
-        self.password, self.replies = password, replies
+        self.password, self.replies, self.busy = password, replies, busy
         self.listener = socket.socket()
         self.listener.bind(("127.0.0.1", 0))
         self.listener.listen(1)
         self.port = self.listener.getsockname()[1]
+        self.closed_on_bad_read = False
 
     def run(self):
         connection, _ = self.listener.accept()
-        buffer = b""
         with connection:
-            while data := connection.recv(8192):
-                packets, buffer = rcon.decode_packets(buffer + data)
-                for packet in packets:
-                    self.answer(connection, packet)
+            while True:
+                time.sleep(self.busy)
+                data = connection.recv(1460)
+                if len(data) < 10:
+                    break
+                (length,) = struct.unpack_from("<i", data)
+                if length != len(data) - 4:
+                    self.closed_on_bad_read = True
+                    break
+                packets, _ = rcon.decode_packets(data)
+                self.answer(connection, packets[0])
         self.listener.close()
 
     def answer(self, connection, packet):
@@ -91,3 +102,24 @@ def test_wrong_password_is_refused():
     server.start()
     with pytest.raises(rcon.RconError):
         rcon.Rcon("127.0.0.1", server.port, "wrong", timeout=5).connect()
+
+
+def test_a_busy_server_never_sees_two_packets_in_one_read():
+    """The CI drops: a command and its sentinel sent back to back reach a busy server in one read, and Minecraft
+    closes the socket when a read is not exactly one packet. The sentinel now waits for the command's reply."""
+    server = FakeMinecraft("secret", {"chunky world minecraft:overworld": "[Chunky] Selected world", "list": "There are 0"},
+                           busy=0.05)
+    server.start()
+    with rcon.Rcon("127.0.0.1", server.port, "secret", timeout=5) as client:
+        for _ in range(5):
+            assert client.command("chunky world minecraft:overworld") == "[Chunky] Selected world"
+            assert client.command("list") == "There are 0"
+    assert not server.closed_on_bad_read
+
+
+def test_a_command_too_long_for_one_server_read_is_refused_before_it_is_sent():
+    server = FakeMinecraft("secret", {})
+    server.start()
+    with rcon.Rcon("127.0.0.1", server.port, "secret", timeout=5) as client:
+        with pytest.raises(rcon.RconError, match="1460"):
+            client.command("say " + "x" * 1500)

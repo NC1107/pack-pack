@@ -4,6 +4,11 @@ A response longer than 4096 bytes arrives as several packets with the id of the 
 Nothing in the protocol marks the last one, so each command is followed by a packet of an
 unknown type: Minecraft answers it with its own packet, and everything before that is the
 reply to the command.
+
+Minecraft's RconClient reads at most 1460 bytes at a time and closes the connection when a
+read is not exactly one packet. So a packet must fit in 1460 bytes, and the sentinel only
+goes out once the command's reply has started: sent straight after the command, the two can
+reach a busy server in one read, which is what made connections drop at random.
 """
 
 from __future__ import annotations
@@ -19,6 +24,7 @@ TYPE_LOGIN = 3
 # Minecraft answers any type it does not know with "Unknown request <hex type>".
 TYPE_SENTINEL = 100
 AUTH_FAILED_ID = -1
+SERVER_READ_BYTES = 1460
 
 
 class RconError(Exception):
@@ -107,14 +113,17 @@ class Rcon:
         if self._sock is None:
             self.connect()
         request, sentinel = self._take_id(), self._take_id()
-        self._send(request, TYPE_COMMAND, text)
+        wire = encode_packet(request, TYPE_COMMAND, text)
+        if len(wire) > SERVER_READ_BYTES:
+            raise RconError(f"the command is {len(wire)} bytes as a packet, and the server reads at most "
+                            f"{SERVER_READ_BYTES}: {text[:60]!r}...")
+        assert self._sock
+        self._sock.sendall(wire)
+        packets = self._read_packets()
         self._send(sentinel, TYPE_SENTINEL, "")
-        packets: list[Packet] = []
-        while True:
+        while (reply := assemble_response(packets, request, sentinel)) is None:
             packets.extend(self._read_packets())
-            reply = assemble_response(packets, request, sentinel)
-            if reply is not None:
-                return reply
+        return reply
 
     def _take_id(self) -> int:
         self._next_id += 1
