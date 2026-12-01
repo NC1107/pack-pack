@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "packpack_tweaks:block/relic_shaft_seal_end",
+    "side": "packpack_tweaks:block/relic_shaft_seal_side"
+  }
+}

@@ -176,6 +176,32 @@ def thruster_back() -> Image.Image:
     return img
 
 
+def seal_end() -> Image.Image:
+    """Hull plating with a collar around the shaft where it passes through the hull."""
+    img = hull()
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+            if d < 2.2:
+                img.putpixel((x, y), (150, 150, 160, 255))
+            elif d < 3.2:
+                img.putpixel((x, y), (14, 16, 20, 255))
+            elif d < 5.4:
+                img.putpixel((x, y), (40, 110, 120, 255))
+            elif d < 6.4:
+                img.putpixel((x, y), (14, 16, 20, 255))
+    return img
+
+
+def seal_side() -> Image.Image:
+    """Hull plating with a sealing band across the middle."""
+    img = hull()
+    for y in range(5, 11):
+        for x in range(16):
+            img.putpixel((x, y), (14, 16, 20, 255) if y in (5, 10) else (40, 110, 120, 255))
+    return img
+
+
 def helm(lit: bool) -> Image.Image:
     """The relic computer's dark screen with a depth ring, lit once she is under way."""
     img = computer()
@@ -243,6 +269,8 @@ if __name__ == "__main__":
     thruster_front(True).save(OUT / "relic_thruster_front_on.png")
     thruster_side().save(OUT / "relic_thruster_side.png")
     thruster_back().save(OUT / "relic_thruster_back.png")
+    seal_end().save(OUT / "relic_shaft_seal_end.png")
+    seal_side().save(OUT / "relic_shaft_seal_side.png")
     helm(False).save(OUT / "relic_helm.png")
     helm(True).save(OUT / "relic_helm_on.png")
     helm_top().save(OUT / "relic_helm_top.png")

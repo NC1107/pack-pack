@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=y": { "model": "packpack_tweaks:block/relic_shaft_seal" },
+    "axis=z": { "model": "packpack_tweaks:block/relic_shaft_seal", "x": 90 },
+    "axis=x": { "model": "packpack_tweaks:block/relic_shaft_seal", "x": 90, "y": 90 }
+  }
+}
