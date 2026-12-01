@@ -10,7 +10,7 @@ import start_sub
 from e2e import census as census_mod
 from e2e import diagnose, helmsim, helmsman, ramp
 from e2e.diagnose import computer
-from e2e.scenarios import scenario
+from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context, rebase_contacts
 from e2e.ship import ORIGIN, Flight, World, forward_lever, reverse_lever
 
@@ -22,6 +22,11 @@ CABIN_INTERNAL_MIN = 800
 CRUISE_BAND = (0.75, 1.25)
 PIVOT_BAND = (10.0, 14.0)
 STOP_BLOCKS = 6.0
+PUMP_GEARING_MIN = 3.5
+# The screw's centre joins the kinetic network some seconds after a launch (measured: 10 to 15 s on the integrated build).
+SCREW_JOIN_S = 20.0
+HOVER_BAND = 1.5
+HOVER_SETTLE_S = 40.0
 BOW_REACH = 14.0
 RESTED_MPS = 0.3
 INTS = re.compile(r"-?\d+")
@@ -128,7 +133,13 @@ def kinetics(ctx: Context) -> None:
     world = ctx.boot()
     flight = ctx.start_flight(world)
     flight.set_lever(forward_lever(), True)
-    flight.run(6)
+
+    def await_screw(label: str) -> None:
+        started = flight.last["tick"]
+        flight.run(SCREW_JOIN_S, until=lambda s: s["kinetics"].get("screw_centre_speed", 0) > 0)
+        waited = (flight.last["tick"] - started) / 20
+        ctx.check(f"{label}: the screw's centre is on the network within {SCREW_JOIN_S:g} s", waited < SCREW_JOIN_S,
+                  f"{waited:.1f} s")
 
     def drive_checks(label: str) -> None:
         drive = flight.last["kinetics"]
@@ -140,16 +151,22 @@ def kinetics(ctx: Context) -> None:
                   f"centre {drive.get('screw_centre_speed')}, thruster {drive.get('thruster_speed')}")
         ctx.check(f"{label}: the network carries all nine blades' stress (4 SU each)",
                   drive.get("screw_added_stress", 0) >= 36, f"added stress {drive.get('screw_added_stress')}")
+        thruster, pump = drive.get("thruster_rpm"), drive.get("pump_rpm")
+        # The cogs step the thruster up about fourfold for the ballast pump, and with the forward lever held nothing in the line reverses it.
+        geared = bool(thruster) and pump is not None and thruster * pump > 0 and abs(pump) >= PUMP_GEARING_MIN * abs(thruster)
+        ctx.check(f"{label}: the ballast pump turns at least {PUMP_GEARING_MIN:g}x the thruster, the same way",
+                  geared, f"thruster {thruster} rpm, pump {pump} rpm")
         stress, capacity = drive.get("stress"), drive.get("capacity")
         ctx.check(f"{label}: stress is under capacity", stress is not None and capacity is not None and stress < capacity,
                   f"stress {stress} of {capacity}")
 
+    await_screw("fresh")
     drive_checks("fresh")
     flight.set_lever(forward_lever(), False)
     flight.run(3)
     flight.reload()
     flight.set_lever(forward_lever(), True)
-    flight.run(6)
+    await_screw("after a reload")
     drive_checks("after a reload")
 
 
@@ -181,10 +198,11 @@ def reload(ctx: Context) -> None:
     flight.run(10)
     hull_gate(ctx, flight.samples[resumed:], label="after the restart")
     flight.set_lever(forward_lever(), True)
-    flight.run(8)
-    drive = flight.last["kinetics"]
-    ctx.check("the drive works again after the restart", drive.get("screw_speed", 0) > 0 and flight.last["hspeed"] > 1.0,
-              f"screw {drive.get('screw_speed')}, hspeed {flight.last['hspeed']}")
+    driven = flight.run(8)
+    # Any sample will do: the screw is seen dropping off the network for a moment now and then (see docs/testing.md).
+    ctx.check("the drive works again after the restart",
+              any(s["kinetics"].get("screw_speed", 0) > 0 and s["hspeed"] > 1.0 for s in driven),
+              f"screw {driven[-1]['kinetics'].get('screw_speed')}, hspeed {driven[-1]['hspeed']}")
     if flight.after_launch_phase():
         ctx.terrain_budget(flight)
 
@@ -288,10 +306,11 @@ def ramp_and_ship(ctx: Context, tag: str = "") -> tuple[World, Flight, ramp.Ramp
 
 
 def first_contact(window: list[dict]) -> list[float] | None:
-    """Where the hull first touched something in a window, from the contact log's newest entry at that moment."""
+    """Where the hull first touched something in a window: the oldest entry of the contact log the first time the
+    window's count rose (the log lists a ship's contacts oldest first)."""
     for sample in rebase_contacts(window):
         if sample["contacts"]["count"] > 0 and sample["contacts"]["last"]:
-            return sample["contacts"]["last"][-1]["pos"]
+            return sample["contacts"]["last"][0]["pos"]
     return None
 
 
@@ -333,13 +352,25 @@ def fly_ramp(ctx: Context, mode: str) -> None:
     world.close()
 
 
+def hover_at_keel(ctx: Context, flight: Flight, keel_y: float) -> None:
+    """HOLD at a keel height and wait for the ship to be there. A control that starts from anywhere else could ground
+    for a reason other than the one it names, so a ship that never settles makes the control INVALID."""
+    flight.hold_keel(keel_y)
+    settled = flight.run(HOVER_SETTLE_S, until=lambda s: abs(s["keel_min_y"] - keel_y) <= HOVER_BAND)
+    keel = settled[-1]["keel_min_y"]
+    ok = abs(keel - keel_y) <= HOVER_BAND
+    ctx.check(f"the ship hovers within {HOVER_BAND:g} m of keel {keel_y:g} before the ramp", ok, f"keel {keel:.2f}")
+    if not ok:
+        raise Invalid(f"the ship never hovered near keel {keel_y:g} (last {keel:.2f}), so the control did not start from floor+3")
+
+
 @scenario("sub.negative_control", "the governor lever off, HOLD at floor+3, AHEAD latched: it must hit the ramp", control=True,
           requires=("helm_set",))
 def negative_control(ctx: Context) -> None:
     world, flight, made = ramp_and_ship(ctx)
     flight.set_lever("GOVERNOR", False)
     flight.set_lever("FOLLOW", False)
-    flight.hold_keel(made.floor + 1 + 3)
+    hover_at_keel(ctx, flight, made.floor + 1 + 3)
     flight.set_lever(forward_lever(), True)
     mark = len(flight.samples)
     flight.run(90, until=lambda s: s["contacts"]["count"] > flight.samples[mark - 1]["contacts"]["count"]

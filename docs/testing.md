@@ -118,24 +118,28 @@ The verdicts and exit codes are:
 | PASS | every check passed | 0 |
 | FAIL | an assertion failed, and a rerun will not change it | 1 |
 | ERROR | the infrastructure or environment broke | 2 |
-| INVALID | the run could not mean anything (a negative control that did not fire) | 3 |
+| INVALID | the run could not mean anything (a negative control that did not fire, or one that could not set up the state it claims to test) | 3 |
 | SKIP | the build lacks something the scenario needs, and the run says what | 4 |
 | FLAKY | passed only after an infrastructure retry | 75 |
 
-An infrastructure error (the server died, RCON or the clock misbehaved) is retried once with the same options.
+An infrastructure error is retried once with the same options.
+That is a `ServerDied`, `RconError`, `ClockError`, `TelemetryError`, `TimeoutError` or `ConnectionError`, and nothing wider: a `FileNotFoundError` or `PermissionError` is a wrong path in the scenario, not a fault of the machine.
 A pass after a retry is FLAKY, and `result.json` keeps both attempts: the first attempt's files move to `attempt-1/` and its checks go in `notes.attempts`.
 An assertion failure is never retried.
-A scenario that raises anything else is a bug in the scenario, and ends as ERROR without a retry.
+A scenario that raises anything else is a bug in the scenario: it ends as ERROR without a retry, with the traceback in `traceback.txt` next to its `result.json`, and the suite goes on with the next scenario.
+The same holds when the runner itself fails on one scenario of a suite.
+A scenario that finds it cannot start from the state it tests (the negative control's ship never hovering near floor + 3) raises `Invalid`, which ends as INVALID without a retry.
 A run that passed but could not make some of its checks on this build prints `PARTIAL <n> check(s) could not be made on this build` before its RESULT line, and lists them under `skipped` in `result.json`.
 
 ## The diagnosis cascade
 
 `tools/e2e/diagnose.py` is pure: it takes the run's telemetry samples (schema `packpack-ship/1` as the mod prints it, plus the blocks the harness adds) and the first matching step wins.
 
-1. `RUN_INVALID`: no telemetry, a missing field or another boot's samples.
+1. `RUN_INVALID`: no telemetry, a missing field or another run's samples (a restart gives the server a new boot id, and the earlier boots of the same run still count as its own).
 2. `UNLOADED`: the ship or the chunks ahead are not loaded.
-3. `CLOCK`: frozen outside the harness's clock, Sable paused, or under 5 TPS.
-4. `SENSING_MISMATCH`: the mod and the oracle disagree about clearance by more than a block.
+3. `CLOCK`: frozen outside the harness's clock, or under 5 TPS when a sample carries `clock.tps`.
+   The harness does not measure Sable's pause state or the TPS of a frozen game, so it does not write them: a field nothing measures would never fire and would only look like a check.
+4. `SENSING_MISMATCH`: the mod and the oracle disagree about clearance by more than a block (plus 0.05 for pose rounding, since two honest sources can differ by exactly one floor block).
    A contact in the mod's contact log comes first, though: the hull touched something, which a disagreement cannot explain away, so that is `TERRAIN_CONTACT`.
 5. `TERRAIN_CONTACT`: contacts, clearance under 0.5, or the hull's path between two samples meeting the floor (the oracle's swept clearance).
 6. `TERRAIN_GOVERNED`: the governor braked during a stall, which is expected, reported with where and when.
@@ -174,12 +178,12 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | --- | --- | --- |
 | `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
-| `sub.kinetics` | the screw's nine propellers are aboard, its centre turns with the thruster and the network carries nine blades' stress, stress under capacity, fresh and after a reload | no |
+| `sub.kinetics` | the screw's nine propellers are aboard, its centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
 | `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works | the helm NBT and hull checks |
 | `sub.battery_after_assembly` | a battery that goes aboard in the launch keeps ticking (Bug A) | no |
 | `sub.controls` | PORT and STBD pivot at 10 to 14 deg/s and stop on release, RISE and DIVE in HOLD, the cruise speed band, heading hold, the stop distance, backwards, an arc | yes |
 | `sub.governor_ramp` | a 20 high ramp: HOLD brakes before it with no contact, FOLLOW climbs it with clearance >= 2 | yes |
-| `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3, the forward lever latched: it must diagnose TERRAIN_CONTACT, on the ramp | yes |
+| `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
@@ -216,7 +220,8 @@ It also writes `data get` and `data merge` commands for named blocks, which is h
 
 - the schema check against `ship_v1.schema.json`;
 - Sable's `sable info @e` for pose and mass (0.1);
-- the drive line (thruster, screw, stress, and the gearshift read from the two receivers);
+- the drive line (thruster and pump rpm with their sign, screw, stress, and the gearshift read from the two receivers);
+- the clock block, which is only whether the game is frozen;
 - the hull gate, from the telemetry's `deep_seas` block when it has one;
 - the oracle's clearance from the region files, which are re-read after a `save-all flush` when the ship nears the edge of what was read.
 
@@ -226,6 +231,10 @@ Schema errors and Sable disagreements are collected and become checks at the end
 
 A flight's terrain verdict is over the samples from the first one with the hull 3 blocks off the floor.
 The mod's contact count is cumulative and floods while the hull rests on the floor before it lifts off, so the budget counts contacts from the start of that window.
+The counter also starts again at 0 whenever the server restarts, so a window is rebased per boot: the first boot from its count at the window's start, a later boot from 0, and the boots add up.
+A contact after a `sub.reload` restart is therefore never hidden by the baseline of the boot before it.
+Each restart gives the world a new boot id for exactly this.
+Where a scenario asks where the hull first touched something it takes the oldest entry of the contact log at the moment the window's count first rose, not the newest.
 `Context.terrain_budget` runs `diagnose` over the window, prints the diagnosis, and adds the checks that terrain was clear by both sources and that the diagnosis is healthy (or the one a scenario expects).
 A flight that never clears the floor has no budget: the run fails its launch phase check and says so, and nothing is blamed on a mod.
 
@@ -247,6 +256,10 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
 - `sub.battery_after_assembly` fails against a jar with the `afterMove` override removed and passes with it, so the scenario does see Bug A.
 - Only the centre block of the 3x3 screw is on the kinetic network and reports a speed; the other eight read 0 by design, and the network's added stress is 36, nine blades at 4 SU.
   The scenario asserts that and not "all nine spin".
+- On the integrated build the screw's centre joins the kinetic network 10 to 15 s after a launch (a reload brings it back in about a second), so `sub.kinetics` waits up to 20 s for it and checks the time.
+  Now and then the centre also drops off the network for a few seconds while the forward lever is held (seen about 25 s and 25 blocks into a drive), which `sub.reload` tolerates by looking for any sample with the drive working.
+  Both look like faults of the build and not of the harness, and are open.
+- The pump controller turns at 192 rpm for the thruster's 48, the same way, so the ballast gearing is 4x.
 - Lootr replaces the wrecks' loot barrels with its own block the first time their chunk loads, so a check for `minecraft:barrel` fails at random.
 - A frozen game never finishes unloading a chunk that was forceloaded and released, and `save-all` leaves such a chunk out of the region files.
   A scenario that reads region files holds the chunks it needs loaded.

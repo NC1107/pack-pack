@@ -24,6 +24,7 @@ from e2e.terrain import Heightfield, floor_heightfield, start_sub_mask
 
 THRUSTER = "packpack_tweaks:relic_thruster"
 PROPELLER = "create_submarine:submarine_propeller"
+PUMP = "create_submarine:pump_controller"
 SABLE_TOLERANCE = 0.1
 RECEIVE = re.compile(r"Receive: (-?\d+)")
 ORACLE_MARGIN = 24
@@ -116,7 +117,7 @@ class Sampler:
     def clock_block(self) -> dict:
         if self.clock is None:
             return {}
-        return {"frozen": self.clock.is_frozen(), "sable_paused": False}
+        return {"frozen": self.clock.is_frozen()}
 
     def cross_check_sable(self, sample: dict) -> None:
         reply = self.server.rcon("sable info @e", resend=True)
@@ -153,7 +154,11 @@ class Sampler:
                 drive["screw_centre_speed"] = abs(centre["nbt"].get("Speed", 0.0))
                 drive["screw_added_stress"] = centre["nbt"].get("Network", {}).get("AddedStress", 0.0)
         if thrusters:
-            drive["thruster_speed"] = abs(thrusters[0]["nbt"].get("Speed", 0.0))
+            drive["thruster_rpm"] = thrusters[0]["nbt"].get("Speed", 0.0)
+            drive["thruster_speed"] = abs(drive["thruster_rpm"])
+        pumps = blocks.get(PUMP) or []
+        if pumps:
+            drive["pump_rpm"] = pumps[0]["nbt"].get("Speed", 0.0)
         if networks:
             drive["stress"] = max(n.get("Stress", 0.0) for n in networks)
             drive["capacity"] = max(n.get("Capacity", 0.0) for n in networks)
