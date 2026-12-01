@@ -211,6 +211,7 @@ public final class ShipTelemetry {
     // world switching), so each server starts and ends with them empty and a run's counts are its own.
     @SubscribeEvent
     public static void onServerStarting(ServerStartingEvent event) {
+        HelmCommands.forget();
         ContactLog.clear();
         ShipSense.forget();
     }
@@ -218,6 +219,7 @@ public final class ShipTelemetry {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         closeAll();
+        HelmCommands.forget();
         ShipSense.forget();
         ContactLog.clear();
     }

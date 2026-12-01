@@ -64,6 +64,11 @@ public final class HelmCommands {
     private HelmCommands() {
     }
 
+    /** Keys held down belong to the server that pressed them. */
+    static void forget() {
+        PRESSED.clear();
+    }
+
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent event) {
         LiteralArgumentBuilder<CommandSourceStack> set = Commands.literal("set")
