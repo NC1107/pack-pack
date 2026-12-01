@@ -74,9 +74,12 @@ public final class TerrainProbe {
                 return level.hasChunkAt(x, z);
             }
 
+            // Not blocksMotion(): small shapes like Hybrid Aquatic's tube sponge fail its size test, yet Sable
+            // collides the hull with any collision box, so the floor is whatever has one.
             @Override
             public boolean solid(int x, int y, int z) {
-                return level.getBlockState(pos.set(x, y, z)).blocksMotion();
+                pos.set(x, y, z);
+                return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
             }
         };
     }

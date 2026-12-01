@@ -63,7 +63,7 @@ def hull_gate(ctx: Context, samples: list[dict], within_ticks: int = 200, label:
     """
     prefix = f"{label}: " if label else ""
     gated = [s for s in samples if s.get("hull")]
-    ctx.check(f"{prefix}the telemetry reads Deep Seas", bool(gated), "no deep_seas block in any sample")
+    ctx.check(f"{prefix}the telemetry reads Deep Seas", bool(gated), f"deep_seas in {len(gated)} of {len(samples)} samples")
     if not gated:
         return
     sealed = [s for s in gated if s["tick"] <= samples[0]["tick"] + within_ticks
