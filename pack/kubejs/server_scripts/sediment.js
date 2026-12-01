@@ -10,11 +10,15 @@ ServerEvents.recipes(event => {
   event.shapeless(Item.of('minecraft:andesite', 2),
     ['minecraft:stone', 'minecraft:gravel', 'minecraft:clay_ball']).id('packpack:andesite_from_sediment')
 
+  // GregTech removes nugget compression, so iron nuggets can no longer become ingots: they only
+  // feed andesite alloy. Raw iron is what smelts to an ingot in the furnace, and it has no
+  // splashing recipe, so the fan stream never washes it back into nuggets (crushed raw iron would be).
   event.custom({
     type: 'create:splashing',
     ingredients: [{ item: 'packpack_tweaks:sea_sediment' }],
     results: [
-      { id: 'minecraft:iron_nugget', count: 2, chance: 0.5 },
+      { id: 'minecraft:iron_nugget', count: 1, chance: 0.5 },
+      { id: 'minecraft:raw_iron', count: 1, chance: 0.2 },
       { id: 'create:copper_nugget', count: 2, chance: 0.4 },
       { id: 'create:zinc_nugget', chance: 0.12 },
       { id: 'minecraft:clay_ball', chance: 0.25 },

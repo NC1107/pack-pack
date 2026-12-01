@@ -2,6 +2,7 @@
 
 The dredge needs an encased fan, the fan needs a propeller, and the propeller needs iron plates,
 which only the dredge makes: so the first iron, copper and redstone come from these wrecks.
+The survey sub also holds the mechanical press, whose own recipe needs an iron block nobody can make.
 The council courier's stern still holds a relic thruster, the drive that gets the saucer moving.
 They are built by the worldgen datapack the first time their chunks load, like the start sub.
 """
@@ -35,11 +36,11 @@ class Wreck:
 
 WRECKS = (
     Wreck("supply_skiff", "Supply Skiff", 64, 24, 1, (
-        ("create:propeller", 1), ("minecraft:iron_nugget", 18), ("minecraft:copper_ingot", 6),
+        ("create:propeller", 2), ("minecraft:iron_nugget", 18), ("minecraft:copper_ingot", 6),
         ("minecraft:redstone", 12), ("create:andesite_alloy", 4),
     )),
     Wreck("survey_sub", "Survey Sub", 40, -110, 2, (
-        ("minecraft:iron_ingot", 9), ("create:shaft", 4), ("create:cogwheel", 2),
+        ("minecraft:iron_ingot", 9), ("create:mechanical_press", 1), ("create:shaft", 4), ("create:cogwheel", 2),
         ("minecraft:clay_ball", 8), ("minecraft:redstone", 8),
     )),
     Wreck("council_courier", "Council Courier", -120, 70, 3, (

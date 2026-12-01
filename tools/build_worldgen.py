@@ -321,6 +321,10 @@ CHAPTER1_ADVANCEMENTS = {
                                   "conditions": {"items": [{"items": "packpack_tweaks:council_keycard"}]}}}),
     "launch": ("packpack_tweaks:relic_helm", "Under Way", "Free the sub from the bottom with the relic helm",
                "root", {"done": {"trigger": "minecraft:impossible"}}),
+    "helmsman": ("packpack_tweaks:relic_helm", "Helmsman", "Take her 256 blocks under way with the typewriter and the telegraph",
+                 "launch", {"done": {"trigger": "minecraft:impossible"}}),
+    "voyage": ("packpack_tweaks:dome_airlock", "Voyage", "Reach a dome aboard your own sub",
+               "helmsman", {"done": {"trigger": "minecraft:impossible"}}),
     "dome": ("packpack_tweaks:dome_airlock", "Under Glass", "Make it inside a dome",
              "root", {"done": {"trigger": "minecraft:impossible"}}),
 }
@@ -687,7 +691,7 @@ def write_seabed_cover() -> None:
         write_json(worldgen / "configured_feature" / f"{name}.json", feature)
         write_json(worldgen / "placed_feature" / f"{name}.json", on_seabed(f"packpack:{name}", *placed[name]))
     features = {
-        "sand": ["seabed_clay_patch"],
+        "sand": ["seabed_gravel_patch", "seabed_clay_patch"],
         "mixed": ["seabed_gravel_patch", "seabed_clay_patch"],
         "gravel": ["seabed_gravel", "seabed_clay_patch"],
     }
