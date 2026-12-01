@@ -279,6 +279,19 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
 - Without the helm's heading hold the sub yaws away from its line (the screw is off the centre of mass), so a flight east drifts toward the skiff wreck at (64, 24) before it meets a ramp at x 60.
   The ramp scenarios need the helm.
 
+### The governor's drive steps, measured
+
+- A seal ratio of 1/8 turns the screw at 6 rpm for the thruster's 48, and 1/4 and 1/2 at 12 and 24.
+  The sub's speed follows: 0.5, 1.0 and 2.0 m/s against 3.85 at full drive.
+  The network's stress is 768 with the screw stopped and grows by 36 per rpm of the screw, so it drops with the step (984, 1200, 1632 and 2496).
+  The thruster and the pump keep 48 and 192 rpm at every step.
+- Backing, the gearshift reverses the screw and the ratio keeps its sign: the screw reads +6, +12, +24 and +48 where ahead it reads -6 to -48, with the thruster at -48 both ways.
+- HOLD at the 20 high ramp slows through 1/2, 1/4 and 1/8 and stops short of it, with one BRAKE flip and no contact, where the brake used to be let go and put on again.
+  FOLLOW climbs it at 1/2 for about 15 s with no stop and an oracle minimum clearance of 4.2.
+- The first backing run into a wall found that below 0.3 m/s the sensing read the ship's heading and so looked away from the wall it was backing onto: it flipped between BRAKE and a crawl 24 times and ground its stern on the ramp.
+  Below that speed the sensing now reads the way the drive pushes the ship, and the same run has one flip and no contact.
+- `ch1.voyage_south` and `ch1.voyage_straight` arrive with 8 and 9 governor state changes, no stop for the terrain and an oracle minimum clearance of 3.6, where the south voyage braked and released about 40 times on the dome approach.
+
 ## CI
 
 - `checks.yml`, `repo-hygiene` (Linux and Windows): the engine's unit tests run as their own step, `pytest -q tests/e2e`, with no Java and no network.

@@ -12,7 +12,7 @@ from e2e.ship import Flight, forward_lever
 ARRIVE_BLOCKS = 20.0
 PATIENCE = 1.6
 EXTRA_S = 60.0
-MAX_STOPS = 6
+MAX_STOPS = 2
 
 
 def steer(flight: Flight, waypoints: helmsman.Waypoints):

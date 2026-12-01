@@ -82,23 +82,29 @@ def governor_of(sample: dict) -> dict:
     return ((sample.get("helm") or {}).get("nbt") or {}).get("Governor", {})
 
 
+def terrain_braking(sample: dict) -> bool:
+    """Whether the governor is stopping the sub for the terrain: the launch's ballast blow stops it too, and is not a stop."""
+    governor = governor_of(sample)
+    return governor.get("State") == "BRAKE" and governor.get("Reason") != "ballast_blow"
+
+
 def brake_flips(samples: list[dict]) -> int:
-    """How often the governor goes into or out of BRAKE between samples: stop and go shows as many, a slowdown to a stop as one."""
-    braking = [governor_of(s).get("State") == "BRAKE" for s in samples]
+    """How often the governor goes into or out of a terrain BRAKE between samples: stop and go shows as many, a slowdown to a
+    stop as one."""
+    braking = [terrain_braking(s) for s in samples]
     return sum(a != b for a, b in zip(braking, braking[1:], strict=False))
 
 
 def brake_episodes(samples: list[dict]) -> int:
-    """How many separate stops the governor made: each run of BRAKE samples is one."""
-    braking = [governor_of(s).get("State") == "BRAKE" for s in samples]
+    """How many separate stops the governor made for the terrain: each run of BRAKE samples is one."""
+    braking = [terrain_braking(s) for s in samples]
     return sum(now and not before for before, now in zip([False, *braking], braking, strict=False))
 
 
 def approach(samples: list[dict]) -> list[dict]:
     """The way in to the first stop the terrain made: from the last sample at full drive before it, to the first BRAKE.
     The launch's ballast blow stops the sub too, and the steps the drive climbs back through after a stop are not a way in."""
-    first = next((i for i, s in enumerate(samples)
-                  if governor_of(s).get("State") == "BRAKE" and governor_of(s).get("Reason") != "ballast_blow"), None)
+    first = next((i for i, s in enumerate(samples) if terrain_braking(s)), None)
     if first is None:
         return []
     start = next((i for i in range(first, -1, -1) if governor_of(samples[i]).get("State") == "CLEAR"), 0)
@@ -426,7 +432,7 @@ def fly_ramp(ctx: Context, mode: str) -> None:
         ctx.terrain_budget(flight, window=window, allow=(diagnose.TERRAIN_GOVERNED,))
     else:
         limited = [s for s in flown if governor_of(s).get("State") == "LIMIT" and governor_of(s).get("Reason") in ("wall", "rising_ground")]
-        braked = [s for s in flown if governor_of(s).get("State") == "BRAKE" and governor_of(s).get("Reason") != "ballast_blow"]
+        braked = [s for s in flown if terrain_braking(s)]
         ctx.check(f"{label}: the governor slowed the drive in steps before the ramp", bool(limited),
                   f"{len(limited)} limited samples, steps {sorted({governor_of(s)['Limit'] for s in limited}, reverse=True)}")
         ctx.check(f"{label}: the governor braked before the ramp", bool(braked), f"{len(braked)} braking samples")
