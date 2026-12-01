@@ -134,20 +134,27 @@ def swept_clearance(previous: dict | None, sample: dict, field: Heightfield, sha
     return worst
 
 
+def annotate_sample(sample: dict, previous: dict | None, field: Heightfield, shape: HullShape) -> dict:
+    """Add an `oracle` block to a loaded sample: clearance, the floor under it, where, and the swept gap
+    from the previous sample's pose (None when there is none)."""
+    gap, floor, at = clearance(sample, field, shape)
+    swept = swept_clearance(previous, sample, field, shape)
+    known = not math.isnan(gap)
+    sample["oracle"] = {"known": known, "clearance": gap if known else None, "floor_below": floor,
+                        "at": list(at) if at else None,
+                        "swept_clearance": None if math.isnan(swept) else swept,
+                        "com_source": com_in_build(sample, shape)[1]}
+    return sample
+
+
 def annotate(samples: list[dict], field: Heightfield, shape: HullShape | None = None) -> list[dict]:
-    """Add an `oracle` block to every loaded sample: clearance, the floor under it, where, and the swept gap."""
+    """annotate_sample over a run's samples in time order."""
     shape = hull_shape() if shape is None else shape
     previous = None
     for sample in samples:
         if not sample.get("loaded", True):
             previous = None
             continue
-        gap, floor, at = clearance(sample, field, shape)
-        swept = swept_clearance(previous, sample, field, shape)
-        known = not math.isnan(gap)
-        sample["oracle"] = {"known": known, "clearance": gap if known else None, "floor_below": floor,
-                            "at": list(at) if at else None,
-                            "swept_clearance": None if math.isnan(swept) else swept,
-                            "com_source": com_in_build(sample, shape)[1]}
+        annotate_sample(sample, previous, field, shape)
         previous = sample
     return samples
