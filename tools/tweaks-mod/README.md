@@ -62,6 +62,7 @@ A small NeoForge mod with ten mixins and two event handlers, shipped as `pack/mo
   `data/packpack_tweaks/physics_block_properties/relic_plating.json` sets Sable's mass of the hull and glass (tag `#packpack_tweaks:relic_plating`) to 0.90 instead of 1.0, so the sub's weight and Sable's lift for it balance: a start sub made of them is not 13 percent heavy.
   `data/create/tags/block/non_breakable.json` keeps Create drills off the relic blocks and the dome blocks.
 - `ColliderBakeryMixin` gives every block state's Sable collider the contact log's callback, so a hull block that is not relic plating (a propeller, a Create part, glass from another mod) is heard touching the world too.
+  It does so only on a server started with `-Dpackpack.contactsAll=true`, which the e2e harness sets: the terrain shares its colliders with the ships, so every contact point of a hull resting on the floor calls into Java twice, which measured about 1.4 ms of a server tick (7.7 against 9.1 ms mean over three runs each), and nothing while no contact is made.
   It replaces the callback lookup in Sable's `RapierVoxelColliderBakery.buildPhysicsDataForBlock`, and what a block brought itself (a bell's ring, a fragile block's break) still runs after the log.
 - `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
 - `SensingCommands` adds `/packpack terrain soft`, which writes every registered block whose states all have an empty collision shape to `logs/packpack/soft_blocks.json` in the server directory (a sorted JSON array, one id a line) and replies with the file's path, count and sha256, and `/packpack contacts reset`, which opens a new window for `contacts.first`.
@@ -169,7 +170,7 @@ A ship that is not loaded gives a short line with `loaded` false, so a test sees
 `stop` ends every recording.
 The file, not the chat output, is what a test reads.
 
-`ContactLog` is fed by a Sable collision callback, which every block state's collider carries through `ColliderBakeryMixin` (the relic blocks bring it themselves).
+`ContactLog` is fed by a Sable collision callback, which the relic blocks bring themselves and every other block state's collider carries through `ColliderBakeryMixin` on a server started with `-Dpackpack.contactsAll=true`.
 It reports contacts of ships against terrain: dropping a ship 3 blocks onto the sea floor gave 196 contacts at 4.46 blocks per second in one tick, one per hull block, and all of them flagged as terrain.
 Sable names the terrain block as the "other" block too, so a contact is terrain unless the other block is in a ship's plot.
 A contact is logged from the ship block's side only, and the same contact reported by the terrain block's callback is not a second one.
