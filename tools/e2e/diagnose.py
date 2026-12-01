@@ -1,0 +1,313 @@
+"""Why did the ship not do what was asked? The diagnosis cascade over a run's telemetry samples.
+
+No moving-ship result may blame a mod until terrain contact has been ruled out by two independent
+sources: the mod's own clearance and contacts, and the oracle's clearance from the region files (each
+sample's `oracle` block, added by oracle.annotate). The steps run in order and the first match wins:
+
+ 1 RUN_INVALID, 2 UNLOADED, 3 CLOCK, 4 SENSING_MISMATCH, 5 TERRAIN_CONTACT, 6 TERRAIN_GOVERNED,
+ 7 PROPULSION, 8 DEPTH, 9 SEAL_CREW, 10 MASS, 11 UNKNOWN.
+
+A cause after step 6 only stands when terrain_status is "clear": both sources present, agreeing, and
+showing no contact. Otherwise it becomes TERRAIN_UNRESOLVED and says what it was rewritten from.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+TICKS_PER_SECOND = 20
+RUN_INVALID = "RUN_INVALID"
+UNLOADED = "UNLOADED"
+CLOCK = "CLOCK"
+SENSING_MISMATCH = "SENSING_MISMATCH"
+TERRAIN_CONTACT = "TERRAIN_CONTACT"
+TERRAIN_GOVERNED = "TERRAIN_GOVERNED"
+PROPULSION = "PROPULSION"
+DEPTH = "DEPTH"
+SEAL_CREW = "SEAL_CREW"
+MASS = "MASS"
+UNKNOWN = "UNKNOWN"
+TERRAIN_UNRESOLVED = "TERRAIN_UNRESOLVED"
+HEALTHY = "NONE"
+CAUSES = (RUN_INVALID, UNLOADED, CLOCK, SENSING_MISMATCH, TERRAIN_CONTACT, TERRAIN_GOVERNED, PROPULSION, DEPTH,
+          SEAL_CREW, MASS, UNKNOWN)
+AFTER_TERRAIN = (PROPULSION, DEPTH, SEAL_CREW, MASS, UNKNOWN)
+REQUIRED = ("schema", "run_id", "boot_id", "tick", "uuid", "loaded", "pose", "hspeed")
+SCHEMA = "packpack-ship/1"
+
+
+@dataclass
+class Settings:
+    boot_id: str | None = None
+    expect_frozen: bool = False
+    stall_seconds: float = 5.0
+    stall_floor_mps: float = 0.3
+    stall_fraction: float = 0.25
+    contact_clearance: float = 0.5
+    mismatch_blocks: float = 1.0
+    sense_range: float = 24.0
+    depth_error: float = 2.0
+    depth_seconds: float = 60.0
+    mass_drift: float = 0.05
+    tps_floor: float = 5.0
+    hermetic_grace_s: float = 10.0
+    expected_hspeed: float | None = None
+
+
+@dataclass
+class Diagnosis:
+    cause: str
+    terrain_status: str
+    evidence: list[str] = field(default_factory=list)
+    stall: tuple[int, int] | None = None
+    rewritten_from: str | None = None
+    dump: list[dict] = field(default_factory=list)
+
+    @property
+    def terrain_line(self) -> str:
+        if self.terrain_status == "clear":
+            return "terrain_contact=none (mod + oracle)"
+        return f"terrain_contact={self.terrain_status}"
+
+    def report(self) -> str:
+        head = f"diagnosis {self.cause}" + (f" (was {self.rewritten_from})" if self.rewritten_from else "")
+        return "\n".join([head, *(f"  {line}" for line in self.evidence), f"  {self.terrain_line}"])
+
+
+def seconds(ticks: int) -> float:
+    return ticks / TICKS_PER_SECOND
+
+
+def dig(sample: dict, *path, default=None):
+    node = sample
+    for key in path:
+        if not isinstance(node, dict) or node.get(key) is None:
+            return default
+        node = node[key]
+    return node
+
+
+def commanded(sample: dict) -> bool:
+    return bool(dig(sample, "command", "ahead") or dig(sample, "command", "astern"))
+
+
+def expected_speed(sample: dict, settings: Settings) -> float:
+    return settings.expected_hspeed or dig(sample, "command", "expected_hspeed", default=0.0)
+
+
+def below_expected(sample: dict, settings: Settings) -> bool:
+    return sample["hspeed"] < max(settings.stall_floor_mps, settings.stall_fraction * expected_speed(sample, settings))
+
+
+def sustained(samples: list[dict], predicate: Callable[[dict], bool], duration_s: float) -> tuple[int, int] | None:
+    """The first run of consecutive samples satisfying predicate that spans at least duration_s."""
+    start = None
+    for sample in samples:
+        if predicate(sample):
+            start = sample["tick"] if start is None else start
+            if seconds(sample["tick"] - start) >= duration_s:
+                return start, sample["tick"]
+        else:
+            start = None
+    return None
+
+
+def find_stall(samples: list[dict], settings: Settings) -> tuple[int, int] | None:
+    return sustained(samples, lambda s: commanded(s) and below_expected(s, settings), settings.stall_seconds)
+
+
+def terrain_status(samples: list[dict], settings: Settings) -> tuple[str, list[str]]:
+    """clear when two sources agree there was no contact, contact when either saw one, else unresolved."""
+    mod = [s["clearance_below"] for s in samples if s.get("clearance_below") is not None]
+    oracle = [dig(s, "oracle", "clearance") for s in samples if dig(s, "oracle", "known")]
+    contacts = max((dig(s, "contacts", "count", default=0) for s in samples), default=0)
+    evidence = []
+    if contacts > 0:
+        evidence.append(f"mod contact log: {contacts} contact(s)")
+    if mod and min(mod) < settings.contact_clearance:
+        evidence.append(f"mod clearance fell to {min(mod):.2f}")
+    if oracle and min(oracle) < settings.contact_clearance:
+        evidence.append(f"oracle clearance fell to {min(oracle):.2f}")
+    swept = [s for s in samples if (floor := dig(s, "oracle", "aabb_floor_max")) is not None
+             and dig(s, "aabb", "min", "y") is not None and floor > s["aabb"]["min"]["y"] - settings.contact_clearance]
+    if swept:
+        evidence.append(f"swept bounding box meets the floor at tick {swept[0]['tick']}")
+    if evidence:
+        return "contact", evidence
+    both = len(mod) == len(samples) and len(oracle) == len(samples) and bool(samples)
+    return ("clear", []) if both else ("unresolved", ["a clearance source is missing for some samples"])
+
+
+def mismatches(samples: list[dict], settings: Settings) -> list[tuple[dict, float, float]]:
+    found = []
+    for s in samples:
+        mod, oracle = s.get("clearance_below"), dig(s, "oracle", "clearance")
+        if mod is None or oracle is None or min(mod, oracle) > settings.sense_range:
+            continue
+        if abs(mod - oracle) > settings.mismatch_blocks:
+            found.append((s, mod, oracle))
+    return found
+
+
+def check_invalid(samples: list[dict], settings: Settings) -> list[str]:
+    if not samples:
+        return ["no telemetry samples"]
+    missing = sorted({key for s in samples for key in REQUIRED if key not in s})
+    if missing:
+        return [f"samples lack required fields: {', '.join(missing)}"]
+    wrong = sorted({s["schema"] for s in samples if s["schema"] != SCHEMA})
+    if wrong:
+        return [f"unknown telemetry schema {wrong}"]
+    if settings.boot_id is not None:
+        other = sorted({s["boot_id"] for s in samples if s["boot_id"] != settings.boot_id})
+        if other:
+            return [f"samples are from boot {other}, this run booted {settings.boot_id}"]
+    return []
+
+
+def check_unloaded(samples: list[dict], settings: Settings) -> list[str]:
+    for s in samples:
+        if not s["loaded"]:
+            return [f"tick {s['tick']}: the ship is not loaded"]
+        if s.get("unloaded_ahead"):
+            return [f"tick {s['tick']}: chunks ahead of the ship are not loaded"]
+    return []
+
+
+def check_clock(samples: list[dict], settings: Settings) -> list[str]:
+    for s in samples:
+        clock = s.get("clock") or {}
+        if clock.get("frozen") and not settings.expect_frozen:
+            return [f"tick {s['tick']}: the game is frozen outside the harness's clock"]
+        if clock.get("sable_paused"):
+            return [f"tick {s['tick']}: Sable's physics is paused"]
+        if clock.get("tps") is not None and clock["tps"] < settings.tps_floor:
+            return [f"tick {s['tick']}: the server runs at {clock['tps']} TPS"]
+    return []
+
+
+def check_mismatch(samples: list[dict], settings: Settings) -> list[str]:
+    found = mismatches(samples, settings)
+    if not found:
+        return []
+    sample, mod, oracle = found[0]
+    return [f"tick {sample['tick']}: mod clearance {mod:.2f}, oracle clearance {oracle:.2f}, "
+            f"{len(found)} sample(s) differ by more than {settings.mismatch_blocks:g}"]
+
+
+def check_governed(samples: list[dict], stall: tuple[int, int] | None, settings: Settings) -> list[str]:
+    if not stall:
+        return []
+    window = [s for s in samples if stall[0] <= s["tick"] <= stall[1]]
+    braking = [s for s in window if dig(s, "helm", "governor", "state") == "BRAKE"]
+    if not braking:
+        return []
+    first = braking[0]
+    governor = first["helm"]["governor"]
+    obstacle = governor.get("obstacle")
+    where = f" at ({obstacle['x']}, {obstacle['y']}, {obstacle['z']})" if obstacle else ""
+    return [f"the terrain governor braked from tick {first['tick']} ({governor.get('reason')}){where}; "
+            f"the stall runs from tick {stall[0]} to {stall[1]}"]
+
+
+def check_propulsion(samples: list[dict], settings: Settings) -> list[str]:
+    weak = [s for s in samples if commanded(s) and below_expected(s, settings)]
+    for s in weak:
+        drive = dig(s, "blocks", "kinetics", default={})
+        if drive.get("thruster_seated") is False:
+            return [f"tick {s['tick']}: the thruster is not seated in its cradle"]
+        if drive.get("thruster_speed") == 0:
+            return [f"tick {s['tick']}: the thruster is not turning"]
+        if drive.get("screw_speed") == 0:
+            return [f"tick {s['tick']}: the screw is not turning"]
+        if drive.get("stress") is not None and drive.get("capacity") is not None and drive["stress"] > drive["capacity"]:
+            return [f"tick {s['tick']}: stress {drive['stress']} is over capacity {drive['capacity']}"]
+        wanted = "FORWARD" if dig(s, "command", "ahead") else "REVERSE"
+        if drive.get("gearshift") not in (None, wanted):
+            return [f"tick {s['tick']}: the gearshift is {drive['gearshift']}, the command needs {wanted}"]
+    return []
+
+
+def depth_error(sample: dict) -> float | None:
+    computer = dig(sample, "blocks", "computer")
+    if not computer or computer.get("Depth") is None or computer.get("TargetDepth") is None:
+        return None
+    return abs(computer["Depth"] - computer["TargetDepth"])
+
+
+def check_depth(samples: list[dict], settings: Settings) -> list[str]:
+    def off(s: dict) -> bool:
+        error = depth_error(s)
+        return error is not None and error > settings.depth_error
+
+    window = sustained(samples, off, settings.depth_seconds)
+    if not window:
+        return []
+    inside = [s for s in samples if window[0] <= s["tick"] <= window[1]]
+    computer = inside[-1]["blocks"]["computer"]
+    if computer.get("Pumps") == 0:
+        return [f"ticks {window[0]}-{window[1]}: depth is {depth_error(inside[-1]):.1f} off its target with Pumps 0"]
+    if computer.get("Fill") in (0, 100):
+        return [f"ticks {window[0]}-{window[1]}: ballast Fill is stuck at {computer['Fill']}"]
+    writes = {dig(s, "helm", "writes") for s in inside}
+    if all(dig(s, "helm", "mode") == "FOLLOW" for s in inside) and len(writes) == 1 and None not in writes:
+        return [f"ticks {window[0]}-{window[1]}: in FOLLOW the helm wrote no new target"]
+    return [f"ticks {window[0]}-{window[1]}: depth stayed {depth_error(inside[-1]):.1f} off its target"]
+
+
+def check_seal_crew(samples: list[dict], settings: Settings) -> list[str]:
+    for s in samples:
+        if dig(s, "crew", "deaths", default=0) > 0:
+            return [f"tick {s['tick']}: {s['crew']['deaths']} death(s) aboard"]
+        if dig(s, "hull", "water_in_plot"):
+            return [f"tick {s['tick']}: water in the plot"]
+    window = sustained(samples, lambda s: dig(s, "hull", "hermetic") is False, settings.hermetic_grace_s)
+    return [f"ticks {window[0]}-{window[1]}: the hull is not hermetic"] if window else []
+
+
+def check_mass(samples: list[dict], settings: Settings) -> list[str]:
+    uuids = sorted({s["uuid"] for s in samples})
+    if len(uuids) > 1:
+        return [f"the ship split: {len(uuids)} uuids in the run"]
+    masses = [s["mass"] for s in samples if s.get("mass")]
+    if masses and abs(masses[-1] - masses[0]) / masses[0] > settings.mass_drift:
+        return [f"mass went from {masses[0]:g} to {masses[-1]:g}"]
+    return []
+
+
+def diagnose(samples: list[dict], settings: Settings | None = None) -> Diagnosis:
+    """Run the cascade over a run's samples, which must be in time order."""
+    settings = settings or Settings()
+    status, terrain_evidence = ("unresolved", []) if not samples else terrain_status(samples, settings)
+
+    def done(cause: str, evidence: list[str], **extra) -> Diagnosis:
+        return Diagnosis(cause, status, evidence, **extra)
+
+    if problems := check_invalid(samples, settings):
+        return done(RUN_INVALID, problems)
+    for cause, check in ((UNLOADED, check_unloaded), (CLOCK, check_clock), (SENSING_MISMATCH, check_mismatch)):
+        if found := check(samples, settings):
+            return done(cause, found)
+    stall = find_stall(samples, settings)
+    if status == "contact":
+        return done(TERRAIN_CONTACT, terrain_evidence, stall=stall)
+    if governed := check_governed(samples, stall, settings):
+        return done(TERRAIN_GOVERNED, governed, stall=stall)
+    for cause, check in ((PROPULSION, check_propulsion), (DEPTH, check_depth), (SEAL_CREW, check_seal_crew),
+                         (MASS, check_mass)):
+        if found := check(samples, settings):
+            return settle(cause, found, status, terrain_evidence, stall)
+    if stall:
+        window = [f"stalled from tick {stall[0]} to {stall[1]} with no cause found"]
+        return settle(UNKNOWN, window, status, terrain_evidence, stall, samples[-30:])
+    return done(HEALTHY, [])
+
+
+def settle(cause: str, evidence: list[str], status: str, terrain_evidence: list[str], stall, dump=None) -> Diagnosis:
+    """Apply the hard rule: a cause after the terrain steps stands only over a clear terrain verdict."""
+    dump = dump or []
+    if status == "clear":
+        return Diagnosis(cause, status, evidence, stall=stall, dump=dump)
+    return Diagnosis(TERRAIN_UNRESOLVED, status, [*evidence, *terrain_evidence], stall=stall, rewritten_from=cause,
+                     dump=dump)

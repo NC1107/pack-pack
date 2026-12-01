@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "packpack-ship/1",
+  "title": "One telemetry sample of a launched ship (packpack-ship/1)",
+  "description": "Printed by /packpack ship json and recorded one JSON line per sample to logs/packpack-ship/<run_id>.jsonl. Headings are degrees of the bow's direction in the x-z plane, from +x towards +z. Distances are blocks, speeds blocks per second, ticks are server game ticks (20 per second). The oracle block is added by tools/e2e/oracle.py after the fact and is not printed by the mod.",
+  "type": "object",
+  "required": ["schema", "run_id", "boot_id", "tick", "uuid", "loaded", "pose", "hspeed"],
+  "$defs": {
+    "vec3": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}}
+    },
+    "box": {
+      "type": "object",
+      "required": ["min", "max"],
+      "properties": {"min": {"$ref": "#/$defs/vec3"}, "max": {"$ref": "#/$defs/vec3"}}
+    }
+  },
+  "properties": {
+    "schema": {"const": "packpack-ship/1"},
+    "run_id": {"type": "string"},
+    "boot_id": {"type": "string", "description": "Random id the server picks at startup; samples of another boot are not this run's."},
+    "tick": {"type": "integer", "minimum": 0},
+    "uuid": {"type": "string"},
+    "loaded": {"type": "boolean"},
+    "forceloaded": {"type": "boolean"},
+    "pose": {"$ref": "#/$defs/vec3", "description": "Centre of mass."},
+    "quaternion": {
+      "type": "object",
+      "required": ["x", "y", "z", "w"],
+      "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}, "w": {"type": "number"}}
+    },
+    "heading": {"type": "number"},
+    "yaw": {"type": "number"},
+    "pitch": {"type": "number"},
+    "roll": {"type": "number"},
+    "velocity": {
+      "type": "object",
+      "properties": {"world": {"$ref": "#/$defs/vec3"}, "local": {"$ref": "#/$defs/vec3"}}
+    },
+    "hspeed": {"type": "number", "minimum": 0},
+    "vy": {"type": "number"},
+    "yaw_rate": {"type": "number"},
+    "mass": {"type": "number", "minimum": 0},
+    "plot": {"$ref": "#/$defs/box"},
+    "aabb": {"$ref": "#/$defs/box", "description": "World bounding box of the ship."},
+    "keel_min_y": {"type": "number"},
+    "clearance_below": {"type": ["number", "null"], "description": "Column minimum from TerrainProbe.floorTop under the hull; null when it could not be read."},
+    "floor_max_ahead": {
+      "type": ["object", "null"],
+      "properties": {"y": {"type": ["number", "null"]}, "distance": {"type": ["number", "null"]}}
+    },
+    "bumper_min": {"type": ["number", "null"]},
+    "unloaded_ahead": {"type": "boolean"},
+    "helm": {
+      "type": ["object", "null"],
+      "properties": {
+        "mode": {"enum": ["FOLLOW", "HOLD"]},
+        "target": {"type": "number"},
+        "clearance": {"type": "number"},
+        "writes": {"type": "integer", "minimum": 0, "description": "How many times the helm has written TargetDepth into the computer."},
+        "governor": {
+          "type": "object",
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "state": {"enum": ["CLEAR", "BRAKE"]},
+            "reason": {"type": ["string", "null"]},
+            "obstacle": {"oneOf": [{"$ref": "#/$defs/vec3"}, {"type": "null"}]}
+          }
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "properties": {
+        "ahead": {"type": "boolean"}, "astern": {"type": "boolean"}, "port": {"type": "boolean"},
+        "stbd": {"type": "boolean"}, "rise": {"type": "boolean"}, "dive": {"type": "boolean"},
+        "expected_hspeed": {"type": "number", "minimum": 0}
+      }
+    },
+    "contacts": {
+      "type": "object",
+      "required": ["count"],
+      "properties": {
+        "count": {"type": "integer", "minimum": 0},
+        "last": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["tick", "impact_velocity"],
+            "properties": {
+              "tick": {"type": "integer"}, "impact_velocity": {"type": "number"},
+              "pos": {"$ref": "#/$defs/vec3"}, "terrain": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "object",
+      "properties": {
+        "computer": {
+          "type": "object",
+          "properties": {
+            "Depth": {"type": "number"}, "TargetDepth": {"type": "number"}, "AutoTarget": {"type": "number"},
+            "Fill": {"type": "number"}, "Pumps": {"type": "integer"}, "Status": {"type": "string"}
+          }
+        },
+        "kinetics": {
+          "type": "object",
+          "properties": {
+            "thruster_seated": {"type": "boolean"}, "thruster_speed": {"type": "number"},
+            "screw_speed": {"type": "number"}, "gearshift": {"enum": ["FORWARD", "REVERSE", "NEUTRAL"]},
+            "stress": {"type": "number"}, "capacity": {"type": "number"}
+          }
+        }
+      }
+    },
+    "clock": {
+      "type": "object",
+      "properties": {"frozen": {"type": "boolean"}, "sable_paused": {"type": "boolean"}, "tps": {"type": "number"}}
+    },
+    "hull": {
+      "type": "object",
+      "properties": {
+        "limit": {"type": "number"}, "hermetic": {"type": "boolean"}, "cracks": {"type": "integer"},
+        "water_in_plot": {"type": "boolean"}
+      }
+    },
+    "crew": {"type": "object", "properties": {"deaths": {"type": "integer", "minimum": 0}}},
+    "sable": {
+      "type": "object",
+      "description": "The same pose and mass as /sable info @e reports, for the cross-check.",
+      "properties": {"pose": {"$ref": "#/$defs/vec3"}, "mass": {"type": "number"}}
+    },
+    "oracle": {
+      "type": "object",
+      "description": "Added by tools/e2e/oracle.py.",
+      "properties": {
+        "known": {"type": "boolean"}, "clearance": {"type": ["number", "null"]},
+        "at": {"type": ["array", "null"], "items": {"type": "integer"}},
+        "aabb_floor_max": {"type": ["number", "null"]}
+      }
+    }
+  }
+}

@@ -1,0 +1,97 @@
+"""The result contract every e2e run follows: a run id printed first, one RESULT line printed last.
+
+    RESULT <id> <verdict> checks=<passed>/<total> artifacts=<path>
+
+result.json in the artifacts directory holds the same facts in full and is written atomically,
+so a reader never sees half a file.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+RUN_ROOT = REPO / "run" / "e2e" / "runs"
+
+PASS, FAIL, ERROR, FLAKY, INVALID = "PASS", "FAIL", "ERROR", "FLAKY", "INVALID"
+VERDICTS = (PASS, FAIL, ERROR, FLAKY, INVALID)
+EXIT_CODES = {PASS: 0, FAIL: 1, ERROR: 2, INVALID: 3, FLAKY: 75}
+RESULT_LINE = re.compile(r"^RESULT (?P<id>\S+) (?P<verdict>[A-Z]+) checks=(?P<passed>\d+)/(?P<total>\d+) "
+                         r"artifacts=(?P<artifacts>.+)$")
+
+
+def new_run_id(scenario: str, now: float | None = None) -> str:
+    stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(now))
+    slug = re.sub(r"[^a-z0-9]+", "-", scenario.lower()).strip("-") or "run"
+    return f"{stamp}-{slug}-{secrets.token_hex(2)}"
+
+
+def write_json_atomically(path: Path, data: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + ".partial")
+    partial.write_text(json.dumps(data, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+    os.replace(partial, path)
+
+
+@dataclass
+class Check:
+    name: str
+    passed: bool
+    detail: str = ""
+
+
+@dataclass
+class Run:
+    """One run's id, artifacts directory and checks."""
+
+    scenario: str
+    run_id: str = ""
+    artifacts: Path = field(default_factory=Path)
+    checks: list[Check] = field(default_factory=list)
+    notes: dict = field(default_factory=dict)
+    started: float = field(default_factory=time.time)
+
+    @classmethod
+    def start(cls, scenario: str, run_root: Path | None = None, run_id: str | None = None) -> Run:
+        run_id = run_id or new_run_id(scenario)
+        artifacts = (run_root or RUN_ROOT) / run_id
+        artifacts.mkdir(parents=True, exist_ok=True)
+        run = cls(scenario=scenario, run_id=run_id, artifacts=artifacts)
+        print(f"RUN {run_id}", flush=True)
+        return run
+
+    def check(self, name: str, passed: bool, detail: str = "") -> bool:
+        self.checks.append(Check(name, bool(passed), detail))
+        print(f"[{'ok' if passed else 'FAIL'}] {name}" + (f": {detail}" if detail else ""), flush=True)
+        return bool(passed)
+
+    def verdict(self) -> str:
+        return PASS if all(c.passed for c in self.checks) else FAIL
+
+    def finish(self, verdict: str | None = None, reason: str = "") -> str:
+        """Write result.json, print the RESULT line and return the verdict."""
+        verdict = verdict or self.verdict()
+        if verdict not in VERDICTS:
+            raise ValueError(f"unknown verdict {verdict!r}")
+        passed = sum(c.passed for c in self.checks)
+        write_json_atomically(self.artifacts / "result.json", {
+            "run_id": self.run_id,
+            "scenario": self.scenario,
+            "verdict": verdict,
+            "reason": reason,
+            "checks": [{"name": c.name, "passed": c.passed, "detail": c.detail} for c in self.checks],
+            "notes": self.notes,
+            "seconds": round(time.time() - self.started, 1),
+        })
+        print(f"RESULT {self.run_id} {verdict} checks={passed}/{len(self.checks)} artifacts={self.artifacts}", flush=True)
+        return verdict
+
+
+def exit_code(verdict: str) -> int:
+    return EXIT_CODES[verdict]

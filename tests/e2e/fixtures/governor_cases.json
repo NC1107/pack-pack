@@ -1,0 +1,78 @@
+{
+  "_comment": "One governor check per case. The Java helm's JUnit tests and tests/e2e/test_engine_helmsim.py both run these, so the two implementations of the law cannot drift. samples are [distance from the bow, highest floor surface across the beam] pairs, null where the chunk is not loaded. walls maps a bumper ray to the distance of its first hit, null for no hit. Constants are the ones in helm_constants.json.",
+  "version": 1,
+  "cases": [
+    {
+      "name": "open water ahead",
+      "state": {"braking": false, "reason": null, "clear_ticks": 0},
+      "input": {"keel": -10, "v_h": 3.2, "samples": [[2, -13], [4, -13], [6, -13], [8, -13], [10, -13]], "walls": {}},
+      "expect": {"braking": false, "reason": null}
+    },
+    {
+      "name": "a rise too steep for the time left",
+      "state": {"braking": false, "reason": null, "clear_ticks": 0},
+      "input": {"keel": -10, "v_h": 3.2, "samples": [[2, -13], [4, -9], [6, -5], [8, -1]], "walls": {}},
+      "expect": {"braking": true, "reason": "rising_ground"}
+    },
+    {
+      "name": "the same rise is fine when the sub is crawling",
+      "state": {"braking": false, "reason": null, "clear_ticks": 0},
+      "input": {"keel": -10, "v_h": 0.25, "samples": [[2, -13], [4, -9], [6, -5], [8, -1]], "walls": {}},
+      "expect": {"braking": false, "reason": null}
+    },
+    {
+      "name": "a rise that is already cleared by the keel",
+      "state": {"braking": false, "reason": null, "clear_ticks": 0},
+      "input": {"keel": 30, "v_h": 3.2, "samples": [[2, -13], [4, 0], [6, 20], [8, 27]], "walls": {}},
+      "expect": {"braking": false, "reason": null}
+    },
+    {
+      "name": "a chunk ahead is not loaded",
+      "state": {"braking": false, "reason": null, "clear_ticks": 0},
+      "input": {"keel": -10, "v_h": 3.2, "samples": [[2, -13], [4, null], [6, null]], "walls": {}},
+      "expect": {"braking": true, "reason": "unloaded"}
+    },
+    {
+      "name": "a bumper ray hits inside the stopping distance",
+      "state": {"braking": false, "reason": null, "clear_ticks": 0},
+      "input": {"keel": -10, "v_h": 3.2, "samples": [[2, -13]], "walls": {"port": null, "centre": 4.0, "starboard": null, "sail": null}},
+      "expect": {"braking": true, "reason": "wall"}
+    },
+    {
+      "name": "a bumper ray hits beyond the stopping distance",
+      "state": {"braking": false, "reason": null, "clear_ticks": 0},
+      "input": {"keel": -10, "v_h": 3.2, "samples": [[2, -13]], "walls": {"port": null, "centre": 6.0, "starboard": null, "sail": null}},
+      "expect": {"braking": false, "reason": null}
+    },
+    {
+      "name": "launch phase brakes until there is room below",
+      "state": {"braking": false, "reason": null, "clear_ticks": 0},
+      "input": {"keel": -13, "v_h": 0.0, "samples": [], "walls": {}, "launching": true, "clearance_below": 1.0},
+      "expect": {"braking": true, "reason": "ballast_blow"}
+    },
+    {
+      "name": "launch phase ends once clearance below reaches 3",
+      "state": {"braking": true, "reason": "ballast_blow", "clear_ticks": 20},
+      "input": {"keel": -10, "v_h": 0.0, "samples": [], "walls": {}, "launching": true, "clearance_below": 3.0},
+      "expect": {"braking": false, "reason": null}
+    },
+    {
+      "name": "a brake is held for two clear checks",
+      "state": {"braking": true, "reason": "rising_ground", "clear_ticks": 0},
+      "input": {"keel": -10, "v_h": 0.5, "samples": [[2, -13], [4, -13]], "walls": {}},
+      "expect": {"braking": true, "reason": "rising_ground"}
+    },
+    {
+      "name": "and released at the second",
+      "state": {"braking": true, "reason": "rising_ground", "clear_ticks": 10},
+      "input": {"keel": -10, "v_h": 0.5, "samples": [[2, -13], [4, -13]], "walls": {}},
+      "expect": {"braking": false, "reason": null}
+    },
+    {
+      "name": "a new reason while braking restarts the count",
+      "state": {"braking": true, "reason": "rising_ground", "clear_ticks": 10},
+      "input": {"keel": -10, "v_h": 3.2, "samples": [[2, null]], "walls": {}},
+      "expect": {"braking": true, "reason": "unloaded"}
+    }
+  ]
+}

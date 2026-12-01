@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Entry point of the end to end engine.
+
+    python3 tools/e2e_run.py route-check --route straight --mode follow --pregen
+    python3 tools/e2e_run.py route-check --route east --mode flat --heights floor_top.npy
+    python3 tools/e2e_run.py spike-s0
+    python3 tools/e2e_run.py reap
+
+Every command prints its run id first and ends with one line:
+    RESULT <id> <PASS|FAIL|ERROR|FLAKY|INVALID> checks=<passed>/<total> artifacts=<path>
+The exit code follows the verdict: 0 PASS, 1 FAIL, 2 ERROR, 3 INVALID, 75 FLAKY.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import sys
+import traceback
+from pathlib import Path
+
+from e2e import helmsim, route
+from e2e.result import ERROR, INVALID, Run, exit_code, write_json_atomically
+from e2e.terrain import Heightfield, floor_heightfield, start_sub_mask
+
+
+def parse_pair(text: str) -> tuple[int, int]:
+    x, z = text.split(",")
+    return int(x), int(z)
+
+
+def load_floor(args: argparse.Namespace, spec: route.Route, run: Run, start: route.Start) -> Heightfield:
+    bounds = route.route_bounds(spec)
+    if args.heights:
+        field = Heightfield.load(Path(args.heights), parse_pair(args.origin) if args.origin else None)
+        run.notes["floor"] = f"heights {args.heights}"
+        return field.flattened(start.box, start.floor) if not args.keep_start else field
+    if args.world:
+        run.notes["floor"] = f"world {args.world}"
+        return floor_heightfield(Path(args.world) / "region", bounds, start_sub_mask())
+    from e2e.pregen import pregenerated_floor
+    field, failed, region_dir = pregenerated_floor(bounds, args.java, args.seed)
+    run.notes["floor"] = f"pregenerated into {region_dir}"
+    run.check("corridor generated without chunk errors", not failed, f"{len(failed)} failed" if failed else "")
+    return field
+
+
+def route_check(args: argparse.Namespace) -> str:
+    run = Run.start("route-check")
+    try:
+        spec = route.parse_route(args.route)
+        mode = args.mode
+        route.parse_mode(mode)
+        consts = helmsim.load_constants(Path(args.constants) if args.constants else helmsim.CONSTANTS_PATH)
+        start = route.load_start()
+        field = load_floor(args, spec, run, start)
+    except (ValueError, FileNotFoundError, OSError) as error:
+        print(f"cannot set up the route check: {error}", file=sys.stderr)
+        return run.finish(INVALID if isinstance(error, ValueError) else ERROR, str(error))
+    report = route.check_route(field, spec, mode, consts, governor_on=not args.no_governor)
+    print(report.line)
+    for option in report.options:
+        print(f"  - {option}")
+    expected_blocked = args.expect == "blocked"
+    if expected_blocked:
+        run.check("route is blocked, as expected", not report.ok, report.line)
+    else:
+        for name, passed in report.checks.items():
+            run.check(name, passed, report.line if not passed else "")
+    run.notes.update({"route": list(spec.points), "mode": mode, "governor": not args.no_governor,
+                      "line": report.line, "outcome": report.sim.outcome, "min_clearance": report.sim.min_clearance,
+                      "governed_s": report.sim.governed_s, "eta_s": report.sim.eta_s})
+    write_trace(run.artifacts / "trace.csv", report.sim.trace)
+    write_json_atomically(run.artifacts / "route.json", {"line": report.line, "options": report.options,
+                                                          "reason": report.sim.reason})
+    return run.finish()
+
+
+def write_trace(path: Path, rows: list[dict]) -> None:
+    if not rows:
+        return
+    with open(path, "w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def spike_s0(args: argparse.Namespace) -> str:
+    from e2e.spike_s0 import run_s0
+    return run_s0(args.java).verdict()
+
+
+def reap(args: argparse.Namespace) -> str:
+    from e2e.server import reap as reap_servers
+    killed = reap_servers()
+    run = Run.start("reap")
+    run.check("stale servers killed", True, f"{len(killed)} killed: {killed}")
+    return run.finish()
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0],
+                                     formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("route-check", help="can the sub get along a route? Reads the floor, replays the helm")
+    check.add_argument("--route", required=True, help="straight, east, south, or waypoints x,z;x,z;...")
+    check.add_argument("--mode", default="follow", help="follow, flat or hold:<metres of depth>")
+    check.add_argument("--heights", help="a floor heightfield .npy (x by z); origin from its .json or -64,-192")
+    check.add_argument("--origin", help="x,z of the first cell of --heights")
+    check.add_argument("--keep-start", action="store_true", help="do not flatten the start sub out of --heights")
+    check.add_argument("--world", help="read the floor from an existing world directory")
+    check.add_argument("--pregen", action="store_true", help="pregenerate the corridor on an isolated server (default)")
+    check.add_argument("--seed", help="world seed for --pregen")
+    check.add_argument("--java", help="Java 21 for --pregen")
+    check.add_argument("--no-governor", action="store_true", help="replay with the governor lever off")
+    check.add_argument("--expect", choices=("ok", "blocked"), default="ok", help="the verdict the run is checking for")
+    check.add_argument("--constants", help="another helm_constants.json")
+    check.set_defaults(handler=route_check)
+    s0 = commands.add_parser("spike-s0", help="isolated servers, RCON and Sable's clock")
+    s0.add_argument("--java", help="Java 21")
+    s0.set_defaults(handler=spike_s0)
+    clean = commands.add_parser("reap", help="kill servers left behind by dead runs")
+    clean.set_defaults(handler=reap)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        verdict = args.handler(args)
+    except KeyboardInterrupt:
+        raise
+    except Exception:
+        traceback.print_exc()
+        print(f"RESULT unknown {ERROR} checks=0/0 artifacts=none")
+        return exit_code(ERROR)
+    return exit_code(verdict)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
