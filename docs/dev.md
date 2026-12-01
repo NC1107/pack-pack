@@ -103,6 +103,13 @@ cd pack && packwiz refresh
   The physics stack is pinned because the checks only boot a fresh world, and a bump there can break subs saved in a real one.
   Move those on purpose with `packwiz unpin <mod>`, `packwiz update <mod>` and a test in an old world.
 - `tests/` has pytest tests for the tools (the start dome is watertight, the fill commands cover it exactly, log and spark parsing). Run `python3 -m pytest -q tests` and `python3 -m ruff check tools tests`, CI runs both.
-- `tools/boot_server.py` installs neoforge and the server side of the pack into `run/server`, boots it on a fixed seed, grabs a spark health report, and writes `run/boot-report.json`.
+- `tools/boot_server.py` installs neoforge and the server side of the pack into `run/server`, boots it on a fixed seed, grabs spark health reports, and writes `run/boot-report.json`.
+  - The pack builds its start sub and its wrecks in the first seconds after "Done", one wreck at a time (`wreck_tick` queues them, each `wreck_<name>_start` force-loads one chunk and schedules the next).
+    The boot test waits until `packpack:start built` and every wreck in `packpack:wrecks` read back from the server, which is `world_setup.done` in the report.
+  - `world_setup.seconds` and `world_setup.worst_tick_ms` are that setup's wall time and its worst tick (spark's one minute maximum, read the moment the setup is done), each with its own budget in `BUDGETS`, with the measurements the numbers came from written beside them.
+  - Only after that does it take the ten second idle sample (`health`), which still has the 25 ms 95th percentile budget, so one-time world generation can neither hide in it nor push it over.
+    A setup that never finishes fails the boot test.
+  - `--server-dir DIR --no-install` boots a clone of an installed server instead of `run/server`, and `--report PATH` writes the report elsewhere, so a measurement never touches the server another run or another agent is using.
+    `--setup-timeout 0` samples right after "Done" like the check did before the setup got its own budget, to compare.
 - `tools/boot_client.py` does the same for the client, it launches the game with headlessmc on a virtual display, mc-runtime-test makes a world and joins it, then it writes `run/client-report.json`.
 - `tools/build_instance.py` builds the prism instance zips into `dist/`.

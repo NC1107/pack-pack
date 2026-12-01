@@ -89,28 +89,58 @@ SINKS = ["minecraft:water", "minecraft:kelp", "minecraft:kelp_plant", "minecraft
 SINKS_TAG = "packpack:wreck_sinks"
 # Well above any sea floor hill near spawn (the floor is around y -14).
 SEARCH_FROM_Y = 40
+# The settling stops here at the latest, so a column without a floor ends the recursion instead of
+# walking down to the void.
+SEARCH_UNTIL_Y = -40
+SEARCH_PREDICATE = "packpack:wreck_search"
+# `forceload add` waits for the chunk to be generated (Lost Cities, Lost Worlds, and the neighbours the
+# generation needs) on the thread that runs the server, so every wreck is a freeze of its own. They are
+# started one after the other with this gap, so the freezes never pile into one tick and the server
+# gets its ticks back in between. Measured on two cores, all three in one tick froze it for 2.4 s.
+START_GAP_TICKS = 20
+WRECKS_STORAGE = "packpack:wrecks"
 
 
 def tick_lines() -> list[str]:
-    """Force-load each wreck's chunk until it is built once, then let it go."""
-    lines = []
-    for w in WRECKS:
-        flag = f"data storage packpack:wrecks {w.name}"
-        lines += [
-            f"execute unless {flag} run forceload add {w.x} {w.z}",
-            f"execute unless {flag} if loaded {w.x} 0 {w.z} positioned {w.x} {SEARCH_FROM_Y} {w.z}"
-            f" run function packpack:wreck_{w.name}_settle",
-        ]
+    """Start the chain of wreck builds once; it carries itself on with `schedule`, which a save keeps."""
+    return [f"execute unless data storage {WRECKS_STORAGE} queued run function packpack:wreck_queue"]
+
+
+def queue_lines() -> list[str]:
+    return [f"data modify storage {WRECKS_STORAGE} queued set value 1b",
+            f"schedule function packpack:wreck_{WRECKS[0].name}_start {START_GAP_TICKS}t"]
+
+
+def start_lines(index: int) -> list[str]:
+    """Force-load one wreck's chunk until it is built, then hand over to the next wreck after the gap."""
+    w = WRECKS[index]
+    flag = f"data storage {WRECKS_STORAGE} {w.name}"
+    start = f"packpack:wreck_{w.name}_start"
+    lines = [
+        f"execute unless {flag} run forceload add {w.x} {w.z}",
+        f"execute unless {flag} if loaded {w.x} 0 {w.z} positioned {w.x} {SEARCH_FROM_Y} {w.z}"
+        f" run function packpack:wreck_{w.name}_settle",
+        f"execute unless {flag} run schedule function {start} {START_GAP_TICKS}t",
+    ]
+    if index + 1 < len(WRECKS):
+        lines.append(f"execute if {flag} run schedule function packpack:wreck_{WRECKS[index + 1].name}_start {START_GAP_TICKS}t")
     return lines
+
+
+def search_predicate() -> dict:
+    return {"condition": "minecraft:location_check", "predicate": {"position": {"y": {"min": SEARCH_UNTIL_Y}}}}
 
 
 def settle_lines(wreck: Wreck) -> list[str]:
     """Step down through the water until the block below is the floor, then build there."""
+    build = f"function packpack:wreck_{wreck.name}"
     return [
-        f"execute unless block ~ ~-1 ~ #{SINKS_TAG} run function packpack:wreck_{wreck.name}",
-        f"execute if block ~ ~-1 ~ #{SINKS_TAG} positioned ~ ~-1 ~ run function packpack:wreck_{wreck.name}_settle",
+        f"execute unless block ~ ~-1 ~ #{SINKS_TAG} run {build}",
+        f"execute if block ~ ~-1 ~ #{SINKS_TAG} unless predicate {SEARCH_PREDICATE} run {build}",
+        f"execute if block ~ ~-1 ~ #{SINKS_TAG} if predicate {SEARCH_PREDICATE} positioned ~ ~-1 ~"
+        f" run function packpack:wreck_{wreck.name}_settle",
     ]
 
 
 def finish_lines(wreck: Wreck) -> list[str]:
-    return [f"data modify storage packpack:wrecks {wreck.name} set value 1b", f"forceload remove {wreck.x} {wreck.z}"]
+    return [f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b", f"forceload remove {wreck.x} {wreck.z}"]

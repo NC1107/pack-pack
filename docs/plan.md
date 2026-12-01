@@ -272,6 +272,9 @@ Tick things off when they're handled, add new ones when they come up.
   The client gets 2-6GB and java 21's default G1, there's no java 21 data showing custom client flags help, so we'll revisit once the pack is big.
 - [x] **Budgets for an idle server.**
   The boot test records boot time, tps, tick times and heap on a fixed seed, and since 2026-11-25 fails over budget: boot 60 s, idle TPS 19.5, median tick 10 ms, 95th percentile 25 ms, heap 3 GB (`BUDGETS` in `tools/boot_server.py`, set well above CI's numbers).
+  The start sub and the wrecks are built once right after the server is up, and since 2026-12-01 they get their own measurement and budgets (setup 30 s, worst tick 1500 ms), taken before the idle sample starts.
+  Before that the wrecks were force-loaded in one tick: on two cores that was a 2.4 s freeze, on CI 3.2 to 3.4 s, which put the idle 95th percentile at 16.7 and 28.3 ms (budget 25) on this branch against 6.4 on main.
+  `forceload add` waits for the chunk on the server thread, so the wrecks now start 20 ticks apart (worst tick 341 to 755 ms).
   Numbers so far (2026-11-23, fedora, java 21, rtx 5080):
   - server: about 4s to start, median tick 0.5ms, 95th percentile around 4-8ms
   - client with 4 mods: about 9.3s to the main menu
