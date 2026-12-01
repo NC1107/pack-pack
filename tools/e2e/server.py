@@ -4,10 +4,15 @@ Every ServerInstance gets its own run directory, cloned from a base install (mod
 hardlinked, config is copied), a fresh world, ports nobody else holds and a random RCON password. The
 base install is only ever read. The server runs in its own process group so that nothing it spawns
 outlives it, and its console goes to a file so log reads are offsets into that file.
+
+Port leases live in run/e2e/leases of the main checkout, which every worktree of the repo shares, so
+parallel builders in separate worktrees do not hand out the same port either.
 """
 
 from __future__ import annotations
 
+import functools
+import json
 import os
 import random
 import re
@@ -28,7 +33,6 @@ from e2e.result import REPO, new_run_id
 
 E2E_ROOT = REPO / "run" / "e2e"
 RUN_ROOT = E2E_ROOT / "runs"
-LEASE_DIR = E2E_ROOT / "leases"
 BASE_ENV = "PACKPACK_E2E_BASE"
 JAVA_ENV = "PACK_JAVA"
 
@@ -41,21 +45,33 @@ NOT_CLONED = {"world", "logs", "crash-reports", "cache", "usercache.json", "pack
               "banned-players.json", "whitelist.json", "ops.json"}
 TEST_ONLY_MODS = re.compile(r"^chunky", re.IGNORECASE)
 CRASH_LINE = "Preparing crash report"
+# Commands that change nothing, so sending one again after a dropped connection cannot do anything twice.
+# Anything else (tick sprint, sable assemble, fill, setblock) might already have run when the reply was lost.
+RESENDABLE = re.compile(r"^(list|save-all( flush)?|data get |sable info|submarine info|tick query|forceload query"
+                        r"|time query|packpack ship (json|blocks)\b|packpack helm status\b)")
 
 
 class ServerDied(RuntimeError):
     pass
 
 
+@functools.cache
+def main_checkout() -> Path:
+    """The main checkout of this repo, which worktrees share; this checkout when git cannot say."""
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=REPO,
+                            capture_output=True, text=True, check=False).stdout.strip()
+    return Path(common).parent if common else REPO
+
+
+def default_lease_dir() -> Path:
+    return main_checkout() / "run" / "e2e" / "leases"
+
+
 def default_base() -> Path:
     """The base install: $PACKPACK_E2E_BASE, else run/server of this checkout or of the main one."""
     if env := os.environ.get(BASE_ENV):
         return Path(env)
-    candidates = [REPO / "run" / "server"]
-    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=REPO,
-                            capture_output=True, text=True, check=False).stdout.strip()
-    if common:
-        candidates.append(Path(common).parent / "run" / "server")
+    candidates = [REPO / "run" / "server", main_checkout() / "run" / "server"]
     for candidate in candidates:
         if (candidate / "libraries").is_dir() and (candidate / "mods").is_dir():
             return candidate
@@ -84,28 +100,67 @@ def pid_alive(pid: int) -> bool:
     return True
 
 
-def lease_port(lease_dir: Path = LEASE_DIR, low: int = 20000, high: int = 40000) -> int:
-    """Claim a free local port with a lease file named after it, so parallel runs never share one."""
-    lease_dir.mkdir(parents=True, exist_ok=True)
-    for _ in range(500):
-        port = random.randint(low, high)
-        lease = lease_dir / str(port)
+def lease_owner(lease: Path) -> int | None:
+    """The pid a lease names, or None while it is unreadable, which counts as held."""
+    try:
+        return int(lease.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def take_lease(claim: Path, lease: Path) -> bool:
+    """Create the lease with its pid already in it: a hard link of a finished claim file appears whole or
+    not at all, so nobody ever reads a half-written lease."""
+    try:
+        os.link(claim, lease)
+        return True
+    except FileExistsError:
+        return False
+    except OSError:
         try:
             fd = os.open(lease, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
-            try:
-                owner = int(lease.read_text() or 0)
-            except (OSError, ValueError):
-                continue
-            if pid_alive(owner):
-                continue
-            lease.unlink(missing_ok=True)
-            continue
+            return False
         with os.fdopen(fd, "w") as handle:
-            handle.write(str(os.getpid()))
-        if port_is_free(port):
-            return port
-        lease.unlink(missing_ok=True)
+            handle.write(claim.read_text())
+        return True
+
+
+def clear_stale_lease(lease: Path) -> None:
+    """Remove a lease whose process is gone. It is moved aside first and checked there, and put back if a
+    live process took the port in between, so a lease is never deleted from under its owner."""
+    owner = lease_owner(lease)
+    if owner is None or pid_alive(owner):
+        return
+    aside = lease.with_name(f".stale-{lease.name}-{secrets.token_hex(4)}")
+    try:
+        os.rename(lease, aside)
+    except OSError:
+        return
+    moved = lease_owner(aside)
+    if moved is not None and moved != owner and pid_alive(moved):
+        take_lease(aside, lease)
+    aside.unlink(missing_ok=True)
+
+
+def lease_port(lease_dir: Path | None = None, low: int = 20000, high: int = 40000) -> int:
+    """Claim a free local port with a lease file named after it, so parallel runs never share one."""
+    lease_dir = lease_dir or default_lease_dir()
+    lease_dir.mkdir(parents=True, exist_ok=True)
+    claim = lease_dir / f".claim-{os.getpid()}-{secrets.token_hex(4)}"
+    claim.write_text(str(os.getpid()))
+    try:
+        for _ in range(500):
+            port = random.randint(low, high)
+            lease = lease_dir / str(port)
+            if not take_lease(claim, lease):
+                clear_stale_lease(lease)
+                continue
+            if port_is_free(port):
+                return port
+            lease.unlink(missing_ok=True)
+    finally:
+        claim.unlink(missing_ok=True)
     raise RuntimeError("no free port to lease")
 
 
@@ -118,8 +173,10 @@ def port_is_free(port: int) -> bool:
     return True
 
 
-def release_port(port: int, lease_dir: Path = LEASE_DIR) -> None:
-    (lease_dir / str(port)).unlink(missing_ok=True)
+def release_port(port: int, lease_dir: Path | None = None) -> None:
+    lease = (lease_dir or default_lease_dir()) / str(port)
+    if lease_owner(lease) == os.getpid():
+        lease.unlink(missing_ok=True)
 
 
 def link_or_copy(source: Path, target: Path) -> None:
@@ -166,7 +223,7 @@ class ServerInstance:
     def __init__(self, scenario: str = "adhoc", *, base: Path | None = None, java: str | None = None,
                  memory: str = "3G", seed: str | None = None, chunky: bool = False,
                  run_id: str | None = None, run_root: Path | None = None, properties: dict[str, str] | None = None,
-                 lease_dir: Path = LEASE_DIR):
+                 lease_dir: Path | None = None):
         self.scenario = scenario
         self.run_id = run_id or new_run_id(scenario)
         self.base = base or default_base()
@@ -175,11 +232,12 @@ class ServerInstance:
         self.seed = seed
         self.chunky = chunky
         self.extra_properties = properties or {}
-        self.lease_dir = lease_dir
+        self.lease_dir = lease_dir or default_lease_dir()
         self.dir = (run_root or RUN_ROOT) / self.run_id
         self.proc: subprocess.Popen | None = None
         self.rcon_client: Rcon | None = None
         self.port = self.rcon_port = self.query_port = 0
+        self._leases: list[int] = []
         self.password = secrets.token_urlsafe(16)
         self._console = None
         self.boot_seconds: float | None = None
@@ -202,6 +260,7 @@ class ServerInstance:
         return self.world / "region"
 
     def __enter__(self) -> ServerInstance:
+        # start() cleans up after itself when it fails, which matters here: __exit__ does not run then.
         self.start()
         return self
 
@@ -213,6 +272,14 @@ class ServerInstance:
                 self.kill()
 
     def prepare(self) -> None:
+        """Clone the base install into the run directory and lease ports. If anything fails, the ports go back."""
+        try:
+            self._prepare()
+        except BaseException:
+            self._release_ports()
+            raise
+
+    def _prepare(self) -> None:
         self.dir.mkdir(parents=True, exist_ok=True)
         for entry in os.scandir(self.base):
             if entry.name in NOT_CLONED or entry.name in LINKED_DIRS:
@@ -227,7 +294,9 @@ class ServerInstance:
         if self.chunky:
             shutil.copy(cached_download(CHUNKY_URL, CHUNKY_SHA256), self.dir / "mods" / "chunky.jar")
         (self.dir / "eula.txt").write_text("eula=true\n")
-        self.port, self.rcon_port, self.query_port = (lease_port(self.lease_dir) for _ in range(3))
+        for _ in range(3):
+            self._leases.append(lease_port(self.lease_dir))
+        self.port, self.rcon_port, self.query_port = self._leases
         overrides = {"server-port": str(self.port), "query.port": str(self.query_port),
                      "rcon.port": str(self.rcon_port), "rcon.password": self.password, **self.extra_properties}
         if self.seed:
@@ -236,9 +305,17 @@ class ServerInstance:
         (self.dir / "user_jvm_args.txt").write_text(jvm_args(self.memory))
 
     def start(self, timeout: float = 600.0) -> float:
-        """Prepare the run directory, launch the server and wait for it to say Done."""
+        """Prepare the run directory, launch the server and wait until it says Done and answers RCON.
+        On any failure the process group is killed and the ports and pid file are released before it raises."""
         if self.proc:
             raise RuntimeError("already started")
+        try:
+            return self._start(timeout)
+        except BaseException:
+            self.kill()
+            raise
+
+    def _start(self, timeout: float) -> float:
         self.prepare()
         command = boot_server.server_command(self.java, neoforge_version(self.base))
         flags = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
@@ -246,12 +323,8 @@ class ServerInstance:
         started = time.monotonic()
         self.proc = subprocess.Popen(command, cwd=self.dir, stdin=subprocess.DEVNULL, stdout=self._console,
                                      stderr=subprocess.STDOUT, **flags)
-        self.pid_file.write_text(str(self.proc.pid))
-        try:
-            done = self.wait_for(boot_server.DONE_LINE, since=0, timeout=timeout, fail_on=CRASH_LINE)
-        except BaseException:
-            self.kill()
-            raise
+        self.pid_file.write_text(json.dumps({"pid": self.proc.pid, "started": process_start_token(self.proc.pid)}))
+        done = self.wait_for(boot_server.DONE_LINE, since=0, timeout=timeout, fail_on=CRASH_LINE)
         self.boot_seconds = round(time.monotonic() - started, 1)
         self.rcon("list")
         return float(done["seconds"])
@@ -286,14 +359,20 @@ class ServerInstance:
                 raise TimeoutError(f"no console line matching {compiled.pattern!r} within {timeout:.0f}s\n{tail(text)}")
             time.sleep(0.2)
 
-    def rcon(self, command: str) -> str:
+    def rcon(self, command: str, resend: bool | None = None) -> str:
+        """Send a command. If the connection drops, a read-only command (RESENDABLE, or resend=True) is sent
+        again on a new one; any other command raises, because it may already have run."""
         if self.rcon_client is None:
             self.rcon_client = Rcon("127.0.0.1", self.rcon_port, self.password)
             self.rcon_client.connect(wait=30)
         try:
             return self.rcon_client.command(command)
-        except (RconError, OSError):
+        except (RconError, OSError) as error:
             self.rcon_client.close()
+            self.rcon_client = None
+            if not (RESENDABLE.match(command) is not None if resend is None else resend):
+                raise RconError(f"the connection dropped during {command!r}, which may or may not have run") from error
+            self.rcon_client = Rcon("127.0.0.1", self.rcon_port, self.password)
             self.rcon_client.connect(wait=10)
             return self.rcon_client.command(command)
 
@@ -304,7 +383,11 @@ class ServerInstance:
         if self.proc.poll() is None:
             try:
                 self.rcon("save-all flush")
-                self.rcon("stop")
+            except (RconError, OSError):
+                pass
+            try:
+                # The server closes the connection as it stops, so a lost reply here is the expected outcome.
+                self.rcon("stop", resend=False)
             except (RconError, OSError):
                 pass
             try:
@@ -333,9 +416,12 @@ class ServerInstance:
             self._console.close()
             self._console = None
         self.pid_file.unlink(missing_ok=True)
-        for port in (self.port, self.rcon_port, self.query_port):
-            if port:
-                release_port(port, self.lease_dir)
+        self._release_ports()
+
+    def _release_ports(self) -> None:
+        while self._leases:
+            release_port(self._leases.pop(), self.lease_dir)
+        self.port = self.rcon_port = self.query_port = 0
 
 
 def tail(text: str, lines: int = 25) -> str:
@@ -352,25 +438,66 @@ def kill_group(pid: int) -> None:
         pass
 
 
-def recorded_cwd_matches(pid: int, run_dir: Path) -> bool:
-    proc_cwd = Path(f"/proc/{pid}/cwd")
-    if not sys.platform.startswith("linux"):
-        return True
+def process_start_token(pid: int) -> str | None:
+    """When a process started, as the OS tells it: with the pid it names one process, not a reused pid."""
     try:
-        return proc_cwd.resolve() == run_dir.resolve()
-    except OSError:
+        if sys.platform.startswith("linux"):
+            stat = Path(f"/proc/{pid}/stat").read_text()
+            return stat.rsplit(")", 1)[1].split()[19]
+        if os.name == "nt":
+            return _windows_creation_time(pid)
+        out = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True, check=False)
+        return out.stdout.strip() or None
+    except (OSError, IndexError):
+        return None
+
+
+def _windows_creation_time(pid: int) -> str | None:
+    import ctypes
+    from ctypes import wintypes
+    handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return None
+    try:
+        times = [wintypes.FILETIME() for _ in range(4)]
+        if not ctypes.windll.kernel32.GetProcessTimes(handle, *(ctypes.byref(t) for t in times)):
+            return None
+        return str((times[0].dwHighDateTime << 32) | times[0].dwLowDateTime)
+    finally:
+        ctypes.windll.kernel32.CloseHandle(handle)
+
+
+def recorded_process(pid_file: Path) -> tuple[int, str | None] | None:
+    """The pid and start token a run directory recorded; old pid files hold only the pid."""
+    try:
+        text = pid_file.read_text()
+        if text.lstrip().startswith("{"):
+            data = json.loads(text)
+            return int(data["pid"]), data.get("started")
+        return int(text), None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def still_that_process(pid: int, started: str | None) -> bool:
+    """Whether pid is still the server the run directory started, and not a reused pid of something else."""
+    if not pid_alive(pid):
         return False
+    if started is not None:
+        return process_start_token(pid) == started
+    return False
 
 
 def reap(run_root: Path = RUN_ROOT) -> list[int]:
-    """Kill servers left behind by dead harnesses. Only pids recorded in a run directory are touched."""
+    """Kill servers left behind by dead harnesses. Only a pid recorded in a run directory is touched, and only
+    while it is still the same process (its start time matches); a pid that cannot be told apart is left alone."""
     killed = []
     for pid_file in run_root.glob("*/server.pid"):
-        try:
-            pid = int(pid_file.read_text())
-        except (OSError, ValueError):
+        recorded = recorded_process(pid_file)
+        if recorded is None:
             continue
-        if pid_alive(pid) and recorded_cwd_matches(pid, pid_file.parent):
+        pid, started = recorded
+        if still_that_process(pid, started):
             kill_group(pid)
             killed.append(pid)
         pid_file.unlink(missing_ok=True)

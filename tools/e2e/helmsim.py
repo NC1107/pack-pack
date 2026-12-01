@@ -27,7 +27,7 @@ CONSTANTS_PATH = REPO / "tools" / "tweaks-mod" / "src" / "main" / "resources" / 
 TICK = 0.05
 # A stopped sub is treated as moving this fast by the climb budget, so it can always start to move.
 V_FLOOR = 0.25
-ARRIVED, CONTACT, STALLED = "arrived", "contact", "stalled"
+ARRIVED, CONTACT, STALLED, UNMAPPED = "arrived", "contact", "stalled", "unmapped"
 REASONS = ("ballast_blow", "unloaded", "wall", "rising_ground")
 
 
@@ -401,13 +401,17 @@ def simulate(field_: Heightfield, route: Route, mode: str, consts: Constants, st
 
         ux, uz = math.cos(heading), math.sin(heading)
         under = sense_under(field_, hull, x, z, ux, uz)
-        clearance = state.keel - under if not math.isnan(under) else math.inf
+        if math.isnan(under):
+            return SimResult(UNMAPPED, round(min_clearance, 2), (round(x), round(z)), governed_ticks * TICK, tick * TICK,
+                             keel=round(state.keel, 1), reason=f"the hull left the mapped floor at ({round(x)},{round(z)})",
+                             trace=trace)
+        clearance = state.keel - under
         if clearance < min_clearance:
             min_clearance, min_at = clearance, (round(x), round(z))
         t = tick * TICK
         if tick % round(trace_every_s / TICK) == 0:
             row = {"t": round(t, 2), "x": round(x, 1), "z": round(z, 1), "heading": round(math.degrees(heading), 1),
-                   "keel": round(state.keel, 2), "floor": None if math.isnan(under) else round(under, 1),
+                   "keel": round(state.keel, 2), "floor": round(under, 1),
                    "clearance": round(clearance, 2), "v": round(v_h, 2), "brake": gov_state.braking,
                    "reason": gov_state.reason}
             trace.append(row)

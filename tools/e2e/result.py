@@ -26,6 +26,15 @@ RESULT_LINE = re.compile(r"^RESULT (?P<id>\S+) (?P<verdict>[A-Z]+) checks=(?P<pa
                          r"artifacts=(?P<artifacts>.+)$")
 
 
+# Runs that printed their RUN line and have not printed RESULT yet, newest last. Whatever goes wrong
+# after Run.start, the entry point finishes the newest of these, so its id and result.json still appear.
+_ACTIVE: list[Run] = []
+
+
+def active_run() -> Run | None:
+    return _ACTIVE[-1] if _ACTIVE else None
+
+
 def new_run_id(scenario: str, now: float | None = None) -> str:
     stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(now))
     slug = re.sub(r"[^a-z0-9]+", "-", scenario.lower()).strip("-") or "run"
@@ -63,6 +72,7 @@ class Run:
         artifacts = (run_root or RUN_ROOT) / run_id
         artifacts.mkdir(parents=True, exist_ok=True)
         run = cls(scenario=scenario, run_id=run_id, artifacts=artifacts)
+        _ACTIVE.append(run)
         print(f"RUN {run_id}", flush=True)
         return run
 
@@ -89,6 +99,8 @@ class Run:
             "notes": self.notes,
             "seconds": round(time.time() - self.started, 1),
         })
+        if self in _ACTIVE:
+            _ACTIVE.remove(self)
         print(f"RESULT {self.run_id} {verdict} checks={passed}/{len(self.checks)} artifacts={self.artifacts}", flush=True)
         return verdict
 

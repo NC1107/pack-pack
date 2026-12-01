@@ -1,6 +1,8 @@
 import itertools
 import json
 import os
+import subprocess
+import sys
 
 import pytest
 
@@ -123,3 +125,156 @@ def test_sable_info_parses_the_ship_and_the_declared_count():
     assert ship.mass == 264.0 and len(ship.orientation) == 4
     assert sableinfo.declared_count(text) == 1
     assert sableinfo.parse("No sub-levels found\n") == []
+
+
+FAKE_SERVER = """import sys, time
+print("[Server thread/INFO]: Done (1.0s)! For help, type help", flush=True)
+time.sleep(600)
+"""
+
+
+def fake_java(tmp_path, monkeypatch):
+    """A "server" that says Done and then waits, so start() gets as far as RCON."""
+    script = tmp_path / "fake_server.py"
+    script.write_text(FAKE_SERVER)
+    monkeypatch.setattr(srv.boot_server, "server_command", lambda java, version: [sys.executable, str(script)])
+
+
+def test_start_that_fails_after_launch_leaks_no_process_and_no_lease(base, tmp_path, monkeypatch):
+    fake_java(tmp_path, monkeypatch)
+
+    def no_rcon(self, command, resend=None):
+        raise srv.RconError("login refused")
+
+    monkeypatch.setattr(srv.ServerInstance, "rcon", no_rcon)
+    s = instance(base, tmp_path)
+    with pytest.raises(srv.RconError):
+        with s:
+            pass
+    assert s.proc is not None and s.proc.poll() is not None, "the server process was left running"
+    assert not list((tmp_path / "leases").glob("[0-9]*")), "ports stayed leased"
+    assert not s.pid_file.exists()
+    assert (s.port, s.rcon_port, s.query_port) == (0, 0, 0)
+
+
+def test_prepare_that_fails_gives_its_ports_back(base, tmp_path, monkeypatch):
+    calls = []
+    real = srv.lease_port
+
+    def third_fails(lease_dir=None, low=20000, high=40000):
+        if len(calls) == 2:
+            raise RuntimeError("no free port to lease")
+        calls.append(real(lease_dir))
+        return calls[-1]
+
+    monkeypatch.setattr(srv, "lease_port", third_fails)
+    s = instance(base, tmp_path)
+    with pytest.raises(RuntimeError):
+        s.prepare()
+    assert len(calls) == 2
+    assert not list((tmp_path / "leases").glob("[0-9]*"))
+
+
+def test_a_lease_appears_whole_so_a_reader_never_sees_it_empty(tmp_path, monkeypatch):
+    leases = tmp_path / "leases"
+    seen = []
+    real_link = os.link
+
+    def watching_link(source, target):
+        real_link(source, target)
+        seen.append(open(target).read())
+
+    monkeypatch.setattr(srv.os, "link", watching_link)
+    srv.lease_port(leases)
+    assert seen and seen[0] == str(os.getpid())
+    assert not list(leases.glob(".claim-*")), "the claim file is cleaned up"
+
+
+def test_an_unreadable_lease_is_left_alone(tmp_path):
+    leases = tmp_path / "leases"
+    leases.mkdir()
+    (leases / "25000").write_text("")
+    srv.clear_stale_lease(leases / "25000")
+    assert (leases / "25000").exists()
+
+
+def test_a_stale_lease_taken_over_meanwhile_is_put_back(tmp_path, monkeypatch):
+    """Between reading a dead owner and moving the lease aside, a live process re-leased the port."""
+    leases = tmp_path / "leases"
+    leases.mkdir()
+    lease = leases / "25001"
+    lease.write_text("999999999")
+    real_rename = os.rename
+
+    def someone_else_first(source, target):
+        lease.write_text(str(os.getppid()))
+        real_rename(source, target)
+
+    monkeypatch.setattr(srv.os, "rename", someone_else_first)
+    srv.clear_stale_lease(lease)
+    assert lease.read_text() == str(os.getppid())
+
+
+def test_release_only_drops_our_own_lease(tmp_path):
+    leases = tmp_path / "leases"
+    leases.mkdir()
+    (leases / "25002").write_text(str(os.getppid()))
+    srv.release_port(25002, leases)
+    assert (leases / "25002").exists()
+
+
+def test_the_reaper_kills_a_recorded_server_and_spares_a_reused_pid(tmp_path):
+    alive = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"], start_new_session=True)
+    try:
+        ours, reused = tmp_path / "ours", tmp_path / "reused"
+        ours.mkdir()
+        reused.mkdir()
+        token = srv.process_start_token(alive.pid)
+        if token is None:
+            pytest.skip("this platform does not report process start times")
+        (reused / "server.pid").write_text(json.dumps({"pid": alive.pid, "started": "not-" + token}))
+        assert srv.reap(tmp_path) == []
+        assert alive.poll() is None
+        (ours / "server.pid").write_text(json.dumps({"pid": alive.pid, "started": token}))
+        assert srv.reap(tmp_path) == [alive.pid]
+        assert alive.wait(timeout=10) is not None
+    finally:
+        if alive.poll() is None:
+            alive.kill()
+
+
+class DroppingRcon:
+    """The first connection drops on its first command; later connections answer."""
+
+    def __init__(self, first: bool):
+        self.first = first
+        self.sent = []
+
+    def connect(self, wait=0):
+        pass
+
+    def close(self):
+        pass
+
+    def command(self, command):
+        self.sent.append(command)
+        if self.first:
+            raise OSError("connection reset")
+        return "ok"
+
+
+def test_rcon_resends_only_commands_that_change_nothing(base, tmp_path, monkeypatch):
+    clients = []
+    monkeypatch.setattr(srv, "Rcon", lambda *args: clients.append(DroppingRcon(not clients)) or clients[-1])
+    s = instance(base, tmp_path)
+    assert s.rcon("sable info @e") == "ok"
+    assert [c.sent for c in clients] == [["sable info @e"], ["sable info @e"]]
+    clients.clear()
+    s.rcon_client = None
+    with pytest.raises(srv.RconError, match="may or may not have run"):
+        s.rcon("tick sprint 200")
+    assert [c.sent for c in clients] == [["tick sprint 200"]]
+    for command in ("sable assemble area 0 0 0 1 1 1", "fill 0 0 0 1 1 1 minecraft:air", "stop"):
+        assert not srv.RESENDABLE.match(command)
+    for command in ("list", "data get block 0 0 0", "packpack ship json all", "save-all flush"):
+        assert srv.RESENDABLE.match(command)

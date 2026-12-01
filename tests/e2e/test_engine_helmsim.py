@@ -134,10 +134,19 @@ def test_the_real_ridge_grounds_a_flat_flight_near_x_90_and_follow_clears_it():
 
 
 def test_chunks_that_are_not_loaded_make_the_governor_brake():
+    """Unknown floor ahead is an unloaded chunk to the helm: it brakes before the hull gets there."""
+    short = build_field(flat, x1=120)
+    sim = helmsim.simulate(short, Route(((40.0, 0.0), (150.0, 0.0))), "follow", CONSTANTS, start_keel=-10.0)
+    assert sim.outcome == STALLED
+    assert "unloaded" in sim.reason
+
+
+def test_a_route_check_over_unmapped_floor_fails_instead_of_passing():
     short = build_field(flat, x1=120)
     report = fly(short, "follow", start=(40.0, 0.0), end=(150.0, 0.0))
-    assert report.sim.outcome == STALLED
-    assert "unloaded" in report.sim.reason
+    assert not report.ok and report.sim.outcome == helmsim.UNMAPPED
+    assert report.checks == {"floor mapped under the whole route": False}
+    assert report.line.startswith("ROUTE UNMAPPED at (")
 
 
 def test_the_pilot_turns_at_a_limited_rate_and_cuts_the_corner():

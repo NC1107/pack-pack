@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from e2e import helmsim
-from e2e.helmsim import ARRIVED, CONTACT, Constants, Route, SimResult
+from e2e.helmsim import ARRIVED, CONTACT, UNMAPPED, Constants, Route, SimResult
 from e2e.result import REPO
 from e2e.terrain import Heightfield
 
@@ -70,10 +70,24 @@ def route_bounds(route: Route, margin: int = MARGIN) -> tuple[int, int, int, int
 
 
 def start_keel(field: Heightfield, route: Route, consts: Constants) -> float:
+    """The keel after the launch phase: launch_clearance over the floor under the hull. NaN off the map."""
     x, z = route.points[0]
     heading = route.heading_at_start()
     under = helmsim.sense_under(field, consts.hull, x, z, math.cos(heading), math.sin(heading))
     return under + consts.governor.launch_clearance
+
+
+def unmapped(field: Heightfield, route: Route, consts: Constants, step: float = 2.0) -> list[tuple[int, int]]:
+    """Points along the route where the hull's footprint is not all on the heightfield."""
+    missing = []
+    for (x0, z0), (x1, z1) in zip(route.points, route.points[1:], strict=False):
+        length = math.dist((x0, z0), (x1, z1))
+        ux, uz = (x1 - x0) / length, (z1 - z0) / length
+        for i in range(int(length // step) + 1):
+            x, z = x0 + ux * i * step, z0 + uz * i * step
+            if math.isnan(helmsim.sense_under(field, consts.hull, x, z, ux, uz)):
+                missing.append((round(x), round(z)))
+    return missing
 
 
 @dataclass
@@ -89,9 +103,13 @@ class RouteReport:
 def check_route(field: Heightfield, route: Route, mode_spec: str, consts: Constants, governor_on: bool = True,
                 keel: float | None = None) -> RouteReport:
     mode, hold_depth = parse_mode(mode_spec)
+    gaps = unmapped(field, route, consts)
+    if gaps:
+        return unmapped_report(field, gaps)
     keel = start_keel(field, route, consts) if keel is None else keel
     sim = helmsim.simulate(field, route, mode, consts, keel, governor_on=governor_on, hold_depth=hold_depth)
     checks = {
+        "floor mapped under the whole route": sim.outcome != UNMAPPED,
         "route reached": sim.outcome == ARRIVED,
         "no floor contact": sim.outcome != CONTACT and sim.min_clearance >= 0,
         f"clearance at least {MIN_CLEARANCE:g}": sim.min_clearance >= MIN_CLEARANCE,
@@ -108,6 +126,16 @@ def check_route(field: Heightfield, route: Route, mode_spec: str, consts: Consta
         line = f"ROUTE BLOCKED floor y={floor} at ({at[0]},{at[1]}) keel {keel} clearance {sim.min_clearance:+.1f}"
         options = blocked_options(mode, sim, field)
     return RouteReport(sim.outcome == ARRIVED, line, options, sim, sim.governed_s, checks)
+
+
+def unmapped_report(field: Heightfield, gaps: list[tuple[int, int]]) -> RouteReport:
+    """A route the heightfield does not cover is not checked at all, so it fails rather than passing on air."""
+    x0, z0, x1, z1 = field.bounds
+    first = gaps[0]
+    line = f"ROUTE UNMAPPED at ({first[0]},{first[1]}): the floor is known for x {x0}..{x1 - 1}, z {z0}..{z1 - 1}"
+    sim = SimResult(UNMAPPED, math.nan, first, 0.0, 0.0, reason=f"{len(gaps)} route point(s) off the heightfield")
+    options = ["read a heightfield that covers the route and the hull around it (--pregen or --world)"]
+    return RouteReport(False, line, options, sim, 0.0, {"floor mapped under the whole route": False})
 
 
 def blocked_options(mode: str, sim: SimResult, field: Heightfield) -> list[str]:

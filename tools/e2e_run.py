@@ -8,7 +8,9 @@
 
 Every command prints its run id first and ends with one line:
     RESULT <id> <PASS|FAIL|ERROR|FLAKY|INVALID> checks=<passed>/<total> artifacts=<path>
-The exit code follows the verdict: 0 PASS, 1 FAIL, 2 ERROR, 3 INVALID, 75 FLAKY.
+The exit code follows the verdict: 0 PASS, 1 FAIL, 2 ERROR, 3 INVALID, 75 FLAKY. Anything that goes wrong
+after the RUN line (a server that dies, no free port) finishes that same run as ERROR with its result.json.
+A command line that cannot be read is a usage error: argparse prints why and exits 2, and no run starts.
 """
 
 from __future__ import annotations
@@ -20,13 +22,25 @@ import traceback
 from pathlib import Path
 
 from e2e import helmsim, route
-from e2e.result import ERROR, INVALID, Run, exit_code, write_json_atomically
+from e2e.result import ERROR, Run, active_run, exit_code, write_json_atomically
 from e2e.terrain import Heightfield, floor_heightfield, start_sub_mask
 
 
 def parse_pair(text: str) -> tuple[int, int]:
     x, z = text.split(",")
     return int(x), int(z)
+
+
+def argument(parse):
+    """An argparse type from a parser that raises ValueError, so bad input is a usage error before any run."""
+    def convert(text: str):
+        try:
+            parse(text)
+        except ValueError as error:
+            raise argparse.ArgumentTypeError(str(error)) from error
+        return text
+    convert.__name__ = parse.__name__
+    return convert
 
 
 def load_floor(args: argparse.Namespace, spec: route.Route, run: Run, start: route.Start) -> Heightfield:
@@ -47,22 +61,19 @@ def load_floor(args: argparse.Namespace, spec: route.Route, run: Run, start: rou
 
 def route_check(args: argparse.Namespace) -> str:
     run = Run.start("route-check")
-    try:
-        spec = route.parse_route(args.route)
-        mode = args.mode
-        route.parse_mode(mode)
-        consts = helmsim.load_constants(Path(args.constants) if args.constants else helmsim.CONSTANTS_PATH)
-        start = route.load_start()
-        field = load_floor(args, spec, run, start)
-    except (ValueError, FileNotFoundError, OSError) as error:
-        print(f"cannot set up the route check: {error}", file=sys.stderr)
-        return run.finish(INVALID if isinstance(error, ValueError) else ERROR, str(error))
+    spec = route.parse_route(args.route)
+    mode = args.mode
+    consts = helmsim.load_constants(Path(args.constants) if args.constants else helmsim.CONSTANTS_PATH)
+    start = route.load_start()
+    field = load_floor(args, spec, run, start)
     report = route.check_route(field, spec, mode, consts, governor_on=not args.no_governor)
     print(report.line)
     for option in report.options:
         print(f"  - {option}")
     expected_blocked = args.expect == "blocked"
     if expected_blocked:
+        mapped = "floor mapped under the whole route"
+        run.check(mapped, report.checks[mapped], "" if report.checks[mapped] else report.line)
         run.check("route is blocked, as expected", not report.ok, report.line)
     else:
         for name, passed in report.checks.items():
@@ -103,8 +114,10 @@ def build_parser() -> argparse.ArgumentParser:
                                      formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("route-check", help="can the sub get along a route? Reads the floor, replays the helm")
-    check.add_argument("--route", required=True, help="straight, east, south, or waypoints x,z;x,z;...")
-    check.add_argument("--mode", default="follow", help="follow, flat or hold:<metres of depth>")
+    check.add_argument("--route", required=True, type=argument(route.parse_route),
+                       help="straight, east, south, or waypoints x,z;x,z;...")
+    check.add_argument("--mode", default="follow", type=argument(route.parse_mode),
+                       help="follow, flat or hold:<metres of depth>")
     check.add_argument("--heights", help="a floor heightfield .npy (x by z); origin from its .json or -64,-192")
     check.add_argument("--origin", help="x,z of the first cell of --heights")
     check.add_argument("--keep-start", action="store_true", help="do not flatten the start sub out of --heights")
@@ -130,10 +143,10 @@ def main(argv: list[str] | None = None) -> int:
         verdict = args.handler(args)
     except KeyboardInterrupt:
         raise
-    except Exception:
+    except Exception as error:
         traceback.print_exc()
-        print(f"RESULT unknown {ERROR} checks=0/0 artifacts=none")
-        return exit_code(ERROR)
+        run = active_run() or Run.start(args.command)
+        return exit_code(run.finish(ERROR, f"{type(error).__name__}: {error}"))
     return exit_code(verdict)
 
 
