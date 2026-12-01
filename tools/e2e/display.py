@@ -25,7 +25,7 @@ import subprocess
 import tempfile
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from e2e.server import process_start_token
 
@@ -103,7 +103,8 @@ def socket_connections(pids: list[int]) -> list[tuple[int, str, str]]:
 
 def real_socket_names(real: dict[str, str]) -> set[str]:
     """The unix socket names of the real session: its Wayland socket, its session bus and its X display."""
-    runtime = Path(real.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+    # Unix socket names are POSIX paths whatever machine the inspection is unit-tested on.
+    runtime = PurePosixPath(real.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
     names = {str(runtime / "bus")}
     if "WAYLAND_DISPLAY" in real:
         names.add(str(runtime / real["WAYLAND_DISPLAY"]))
