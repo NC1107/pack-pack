@@ -106,7 +106,7 @@ Tick things off when they're handled, add new ones when they come up.
     The skiff's 2 propellers go to the dredge fan and the screw, so 8 are crafted: 32 sheets plus 5 ingots for the 9 blocks is 37 ingots, 9 of them salvaged, about 28 raw iron or about 140 washes.
     GregTech's by-hand route (an iron hammer from 6 ingots, then 2 ingots per plate) is about twice that iron and needs no press.
   - Zinc is 2 ingots for the relic power cell, 18 nuggets at 12%, about 150 to 200 washes, so one campaign of about 200 washes covers the zinc and the raw iron.
-  - Gravel: the sand floors now get gravel patches, about 2 per chunk, so sediment (2 sand and 2 gravel) can be dug without a long walk.
+  - Gravel: the sand floors now get gravel patches, about 2 per chunk, and in cold oceans (where the benchmark seed spawns) a gravel cover about 3 blocks deep lies over the sand, so sediment (2 sand and 2 gravel) can be dug without a long walk either way.
   - The relic thruster can spin the dredge fan on a lever before it goes into the sub.
   - Directions to the first dome are the airlock at x 575, z 127, bearing 102, about 590 blocks, and the Council Bearing compass points at it.
     Follow mode clears the ridges on the way, in hold mode stay at 120 m or shallower.

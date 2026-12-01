@@ -215,7 +215,7 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 4, 2, "minecraft:barrel", (item("create:propeller"),), after=("suit",)),
         Quest("sediment", "Sea Sediment", (
             "There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone.",
-            "Sand lies everywhere, with patches of gravel dotted over the sand floors.",
+            "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.",
         ), 2, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",), optional=True),
         Quest("andesite", "Andesite", (
             "Stone, gravel and a clay ball make 2 andesite: the start of everything Create.",

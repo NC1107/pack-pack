@@ -40,7 +40,7 @@ Three small wrecks lie within about 150 blocks of the sub, each with a sea lante
 Their barrels hold the parts you can't make yet: two propellers, iron, copper and redstone, and a mechanical press (its own recipe needs an iron block nobody can make down here).
 The courier's stern still holds a relic thruster.
 Stone starts as sea sediment, two sand and two gravel, which smelts into stone, and stone with gravel and a clay ball makes andesite for create.
-Sand is everywhere, with patches of gravel scattered over the sand floors.
+The floor is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.
 Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc: raw iron to smelt into ingots, iron nuggets for andesite alloy, and about one wash in eight gives a zinc nugget.
 The relic thruster can turn that fan on a lever until it goes into the sub.
 The sub's relic battery is flat and only gives power around noon, when a little light reaches the floor, until you repair it with a power cell made from copper, zinc and andesite alloy.
