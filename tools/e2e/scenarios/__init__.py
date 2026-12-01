@@ -23,6 +23,10 @@ class Skip(Exception):
     """This scenario cannot run on this build; the message says why."""
 
 
+class Invalid(Exception):
+    """The scenario could not set up what it claims to test, so its result proves nothing; the message says what."""
+
+
 @dataclass(frozen=True)
 class Spec:
     name: str

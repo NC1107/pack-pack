@@ -6,7 +6,7 @@ import pytest
 import e2e_run
 from e2e import result, runner, scenarios
 from e2e.rcon import RconError
-from e2e.scenarios import Spec
+from e2e.scenarios import Invalid, Spec
 from e2e.scenarios.context import Context, Options, rebase_contacts
 
 
@@ -241,3 +241,106 @@ def test_a_context_that_has_no_world_boots_nothing(registry, tmp_path):
     ctx = Context(run, Options())
     assert ctx.worlds == [] and ctx.flights() == []
     ctx.close(failed=False)
+
+
+def test_contacts_are_rebased_per_boot_so_a_restart_hides_nothing():
+    def sample(tick, boot, count, last=()):
+        return {"tick": tick, "boot_id": boot,
+                "contacts": {"count": count, "callbacks": 0, "terrain_callbacks": 0, "last": list(last)}}
+
+    hit = {"tick": 410, "impact_velocity": 2.0, "pos": [5, 0, 0], "terrain": True}
+    window = [sample(100, "a", 5000), sample(200, "a", 5001), sample(300, "a", 5001),
+              sample(400, "b", 0), sample(420, "b", 1, [hit]), sample(440, "b", 1)]
+    counts = [s["contacts"]["count"] for s in rebase_contacts(window)]
+    assert counts == [0, 1, 1, 1, 2, 2], "the restart's fresh counter adds to the first boot's, and never shrinks"
+    assert rebase_contacts(window)[4]["contacts"]["last"] == [hit]
+
+
+def test_a_contact_after_a_restart_is_seen_even_when_the_old_boot_counted_far_more():
+    def sample(tick, boot, count):
+        return {"tick": tick, "boot_id": boot, "contacts": {"count": count, "last": []}}
+
+    window = [sample(1, "a", 756), sample(2, "a", 756), sample(3, "b", 0), sample(4, "b", 2)]
+    assert [s["contacts"]["count"] for s in rebase_contacts(window)] == [0, 0, 0, 2]
+
+
+def test_an_unexpected_exception_is_this_scenarios_error_with_its_traceback_and_the_suite_goes_on(registry, capsys):
+    ran = []
+
+    def broken(ctx):
+        raise ValueError("a typo in the scenario")
+
+    add(registry, "a.broken", broken)
+    add(registry, "b.fine", lambda ctx: ran.append(1) or ctx.check("fine", True))
+    assert runner.run_suite(Options()) == "ERROR"
+    data = saved(lines_of(capsys))
+    assert data["notes"]["results"] == {"a.broken": "ERROR", "b.fine": "PASS"} and ran == [1]
+    folder = result.RUN_ROOT / data["run_id"] / "a.broken"
+    assert "ValueError: a typo in the scenario" in (folder / "traceback.txt").read_text()
+    assert json.loads((folder / "result.json").read_text())["verdict"] == "ERROR"
+
+
+def test_a_failure_of_the_runner_itself_on_one_scenario_does_not_end_the_suite(registry, capsys, monkeypatch):
+    add(registry, "a.one", lambda ctx: ctx.check("x", True))
+    add(registry, "b.two", lambda ctx: ctx.check("x", True))
+    real = runner.execute
+
+    def execute(spec, run, options):
+        if spec.name == "a.one":
+            raise RuntimeError("the runner tripped")
+        return real(spec, run, options)
+
+    monkeypatch.setattr(runner, "execute", execute)
+    assert runner.run_suite(Options()) == "ERROR"
+    assert saved(lines_of(capsys))["notes"]["results"] == {"a.one": "ERROR", "b.two": "PASS"}
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("no such file: ramp.png"), PermissionError("denied"), KeyError("k")])
+def test_a_scenarios_own_bug_is_not_retried_as_infrastructure(registry, error):
+    calls = []
+
+    def scenario(ctx):
+        calls.append(1)
+        raise error
+
+    add(registry, "t.bug", scenario)
+    assert runner.run_scenario("t.bug", Options()) == "ERROR"
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("error", [ConnectionResetError("reset"), BrokenPipeError("pipe"), TimeoutError("slow")])
+def test_connection_and_timeout_faults_are_still_infrastructure(registry, error):
+    calls = []
+
+    def scenario(ctx):
+        calls.append(1)
+        if len(calls) == 1:
+            raise error
+        ctx.check("ok", True)
+
+    add(registry, "t.infra", scenario)
+    assert runner.run_scenario("t.infra", Options()) == "FLAKY"
+    assert len(calls) == 2
+
+
+def test_a_scenario_that_could_not_set_up_its_test_is_invalid_and_not_retried(registry, capsys):
+    calls = []
+
+    def scenario(ctx):
+        calls.append(1)
+        raise Invalid("the ship never hovered")
+
+    add(registry, "t.invalid", scenario)
+    assert runner.run_scenario("t.invalid", Options()) == "INVALID"
+    assert len(calls) == 1
+    assert saved(lines_of(capsys))["reason"] == "the ship never hovered"
+
+
+def test_an_invalid_control_invalidates_the_moving_passes_of_its_suite(registry, capsys):
+    def control(ctx):
+        raise Invalid("not at floor+3")
+
+    add(registry, runner.NEGATIVE_CONTROL, control, control=True)
+    add(registry, "a.moving", lambda ctx: ctx.check("flew", True), moving=True)
+    assert runner.run_suite(Options()) == "INVALID"
+    assert saved(lines_of(capsys))["notes"]["results"] == {runner.NEGATIVE_CONTROL: "INVALID", "a.moving": "INVALID"}
