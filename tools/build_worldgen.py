@@ -18,6 +18,7 @@ import zipfile
 from pathlib import Path
 
 import lc_villages
+import salvage
 import start_sub
 import wrecks
 
@@ -195,7 +196,8 @@ def build_datapack(village_factor: float) -> str:
     write_structure_overrides()
     write_ocean_biomes()
     write_structure_set_filters()
-    write_underwater_air_filters()
+    write_underwater_processors()
+    write_salvaged_loot()
     write_disabled_mod_modifiers()
     write_hapi_spawns()
     write_cold_water_spawns()
@@ -469,6 +471,38 @@ def write_dome_loot() -> None:
                {"values": [{"factor": 1, "value": "packpack:chests/dome_city"}]})
 
 
+# The ruins, wrecks and buried chests of the open sea, whose loot tables hold iron, gold and copper ingots, diamonds,
+# tridents and TNT. Chapter 1's first iron comes from the wrecks near spawn, so these are rewritten with salvage
+# (tools/salvage.py). Whole namespaces for the structure mods, so a new table in an update is covered too, and the
+# vanilla tables the ocean's structures use. Dome loot and village chests stay: metal is what domes are for.
+SALVAGED_NAMESPACES = ("hopo", "mos", "underwater_village")
+SALVAGED_VANILLA = (
+    "minecraft:chests/shipwreck_supply", "minecraft:chests/shipwreck_treasure", "minecraft:chests/buried_treasure",
+    "minecraft:chests/underwater_ruin_big", "minecraft:chests/underwater_ruin_small", "minecraft:chests/ruined_portal",
+    "minecraft:archaeology/ocean_ruin_cold", "minecraft:archaeology/ocean_ruin_warm",
+    "minecraft:chests/stronghold_corridor", "minecraft:chests/stronghold_crossing", "minecraft:chests/stronghold_library",
+)
+
+
+def is_salvaged_table(table_id: str) -> bool:
+    return table_id in SALVAGED_VANILLA or table_id.split(":", 1)[0] in SALVAGED_NAMESPACES
+
+
+def write_salvaged_loot() -> int:
+    """Write a datapack copy of every table of the open sea with its early tier items swapped. Returns how many."""
+    sources = salvage.DataSources(SERVER, DATAPACK)
+    written = 0
+    for file in sources.loot_table_files():
+        table_id = salvage.table_id(file)
+        if not is_salvaged_table(table_id):
+            continue
+        table, swapped = salvage.salvage_table(table_id, sources.read(file, original=True))
+        if swapped:
+            write_json(DATAPACK / file, table)
+            written += 1
+    return written
+
+
 def write_life_support_loot() -> None:
     """The saucer's life support (start_sub.LIFE_SUPPORT) drops nothing, so it stays with the saucer."""
     block = start_sub.LIFE_SUPPORT.split(":")
@@ -572,11 +606,21 @@ def write_structure_set_filters() -> None:
 
 # Underwater structure mods whose templates place air blocks. Placed under water, that air
 # becomes floating air pockets, so their pieces skip air the way vanilla ocean ruins do.
+# Their templates also hold ore as decoration (coal in the fossils, diamond in a temple, ancient debris in the
+# long ships), which would be the only ore in the world, so every ore block becomes plain rock.
 UNDERWATER_STRUCTURE_MODS = {"underwater_village", "hopo", "mos", "hybrid_aquatic"}
 IGNORE_AIR = {"processor_type": "minecraft:block_ignore", "blocks": [{"Name": "minecraft:air"}]}
+ANYWHERE = {"predicate_type": "minecraft:always_true"}
+NO_ORE = {"processor_type": "minecraft:rule", "rules": [
+    {"input_predicate": {"predicate_type": "minecraft:tag_match", "tag": "c:ores_in_ground/deepslate"},
+     "location_predicate": ANYWHERE, "output_state": {"Name": "minecraft:deepslate"}},
+    {"input_predicate": {"predicate_type": "minecraft:tag_match", "tag": "c:ores"},
+     "location_predicate": ANYWHERE, "output_state": {"Name": "minecraft:stone"}},
+]}
+UNDERWATER_PROCESSORS = [IGNORE_AIR, NO_ORE]
 
 
-def write_underwater_air_filters() -> None:
+def write_underwater_processors() -> None:
     jars = {}
     for jar in sorted((SERVER / "mods").glob("*.jar")):
         with zipfile.ZipFile(jar) as z:
@@ -586,13 +630,13 @@ def write_underwater_air_filters() -> None:
 
     def processor_list(ref) -> object:
         if isinstance(ref, dict):
-            return {"processors": [*ref.get("processors", []), IGNORE_AIR]}
+            return {"processors": [*ref.get("processors", []), *UNDERWATER_PROCESSORS]}
         namespace, path = (ref.split(":", 1) + [""])[:2] if ":" in ref else ("minecraft", ref)
         source = f"data/{namespace}/worldgen/processor_list/{path}.json"
         base = json.loads(jars[source])["processors"] if source in jars else []
         if ref == "minecraft:empty":
             base = []
-        return {"processors": [*base, IGNORE_AIR]}
+        return {"processors": [*base, *UNDERWATER_PROCESSORS]}
 
     def fix(element: dict) -> None:
         if "elements" in element:
@@ -616,10 +660,14 @@ def write_underwater_air_filters() -> None:
 # these overrides the warm ocean has no reefs and half the sea floor has no kelp.
 # GregTech's raw oil sprout is a column of oil fluid from the ground up to the surface, which here
 # stands 175 blocks tall in open water. Oil still comes from GregTech's underground fluid veins.
+# Create's zinc ore and striated rock generate in the sea floor's sand and in city foundations (about 24000 zinc
+# ore blocks in 22500 chunks). Zinc is meant to be scarce (the relic power cell, brass): it comes out of the dredge.
 DISABLED_MOD_MODIFIERS = [
     "data/hybrid_aquatic/neoforge/biome_modifier/warm_ocean_modifiers.json",
     "data/hybrid_aquatic/neoforge/biome_modifier/deep_ocean_modifier.json",
     "data/gtceu/neoforge/biome_modifier/raw_oil_sprout.json",
+    "data/create/neoforge/biome_modifier/zinc_ore.json",
+    "data/create/neoforge/biome_modifier/striated_ores_overworld.json",
 ]
 
 

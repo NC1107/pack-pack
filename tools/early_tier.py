@@ -1,0 +1,40 @@
+"""What chapter 1 must not find lying around: metals, metal gear, diamonds and GregTech's tiers.
+
+Chapter 1 is built so the first iron comes from the wrecks near spawn and the dredge. Ruins, shipwrecks and
+buried treasure that hand out ingots or gear would be an easy way around it, so build_worldgen.py rewrites
+their loot tables and check_worldgen.py fails when one of these items can still come out of a table the world
+uses, or when ore is generated at all.
+"""
+
+from __future__ import annotations
+
+import re
+
+METALS = ("iron", "gold", "copper", "netherite")
+GEAR = ("sword", "axe", "pickaxe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots", "horse_armor")
+
+_EARLY_TIER = re.compile(
+    r"^(?:"
+    rf"minecraft:(?:iron|golden|diamond|netherite|chainmail)_(?:{'|'.join(GEAR)})"
+    rf"|minecraft:(?:{'|'.join(METALS)})_(?:ingot|nugget|block)"
+    r"|minecraft:raw_(?:iron|gold|copper)(?:_block)?"
+    r"|minecraft:(?:diamond|diamond_block|netherite_scrap|ancient_debris|netherite_upgrade_smithing_template"
+    r"|trident|tnt|ender_eye)"
+    r"|gtceu:.+"
+    r")$"
+)
+
+# Gold in the name, but food: not a way past chapter 1.
+FOOD = {"minecraft:golden_apple", "minecraft:enchanted_golden_apple", "minecraft:golden_carrot"}
+
+# Blocks of ore, as the world generation places them: vanilla and mod ores, and Create's striated rock,
+# which only comes with its ore veins.
+_ORE = re.compile(r"(?:^|[:_])ore(?:_|$)|_ore$|^create:(?:asurine|crimsite|ochrum|veridium)$|ancient_debris")
+
+
+def is_early_tier(item: str) -> bool:
+    return item not in FOOD and _EARLY_TIER.match(item) is not None
+
+
+def is_ore_block(block: str) -> bool:
+    return _ORE.search(block) is not None
