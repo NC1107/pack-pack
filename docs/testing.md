@@ -2,7 +2,8 @@
 
 The e2e engine lives in `tools/e2e/` and is driven by `tools/e2e_run.py`.
 It starts isolated servers, reads the sea floor from region files, replays the relic helm's laws over it and says why a ship did not do what it was asked.
-Everything here runs headless: no client, no prism, nothing that touches a game you are playing.
+Everything here runs headless, except the client tier (see "The client tier"), which runs a real client on an invisible display of its own.
+Nothing here uses prism's launcher or touches a game you are playing.
 
 ## The terrain-first rule
 
@@ -316,6 +317,86 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
 - The first backing run into a wall found that below 0.3 m/s the sensing read the ship's heading and so looked away from the wall it was backing onto: it flipped between BRAKE and a crawl 24 times and ground its stern on the ramp.
   Below that speed the sensing now reads the way the drive pushes the ship, and the same run has one flip and no contact.
 - `ch1.voyage_south` and `ch1.voyage_straight` arrive with 8 and 9 governor state changes, no stop for the terrain and an oracle minimum clearance of 3.6, where the south voyage braked and released about 40 times on the dome approach.
+
+## The client tier
+
+```
+python3 tools/e2e_run.py client-tier --java /path/to/java21 [--copy-to DIR] [--instance NAME] [--route straight] [--skip-voyage] [--keep]
+```
+
+The tier launches the real Minecraft client, joins a dedicated server started the way every other tier starts one (`ServerInstance`, online mode off), and does what only a client can show.
+It prints the same `RUN` and `RESULT` lines as every other command, and writes `result.json`, the checks and its files to `run/e2e/runs/<id>/`.
+
+What it checks:
+
+1. A real right-click on the pilot's seat sits the player on the launched ship, a real right-click on the linked typewriter starts controlling it, and holding W puts the AHEAD link at 15 on the receiver, read over RCON, with 0 before and after.
+2. A real right-click on the helm switches the action bar readout on.
+   The frames are grabbed from the display, the text is found by its white pixels and cropped to `crops/readout.png` (and `readout-x3.png`, enlarged), and the run checks that it is centred, not clipped and as wide as the server's own `packpack helm readout` text for its length (a raw lang key would be far narrower).
+   Whether it is legible is a judgement of the crop, which no check makes.
+3. The voyage: from the launch, FOLLOW and GOVERNOR on and AHEAD latched, with the PORT and STBD levers steering as in `ch1.voyage_*`, to within 20 blocks of the first airlock.
+   The whole run is recorded from the launch, repaired, and cut to `voyage.mp4` (1280x720, 25 fps, H.264, 60 to 120 s) from the launch, the typewriter, the readout, every stretch where the governor slows the ship and the arrival.
+   The cuts and what they show are in `result.json` under `video`.
+
+Everything except the clicks and keys goes over RCON: the pre-generation of the route, the launch, the levers, the telemetry.
+The player is op level 2, and the world is the same seed as the other tiers'.
+
+### What it needs
+
+- `kwin_wayland`, `Xwayland`, `dbus-run-session`, `xdotool`, `xprop`, `ffmpeg` and `ffprobe`, `ss` and (to read the renderer) `glxinfo`, and a GPU with OpenGL 3.2 core.
+  A software renderer is refused unless `--allow-software` is given, since a video from one would be a slideshow.
+- Java 21 (`--java` or `$PACK_JAVA`).
+- The client NeoForge install that `tools/boot_client.py` puts in `.cache/minecraft` (its libraries and version JSONs).
+  Its assets are placeholders, so the real ones are hardlinked from the Prism installation's `assets` (index 17).
+- A Prism instance of the pack to copy, `pack-pack-world-shot` by default (`--instance`).
+  Its `mods`, `config`, `defaultconfigs`, `kubejs` and `global_packs` are copied once to `run/e2e/client-base`, which is how a person has the pack installed, and each run hardlinks that and lays this checkout's `pack/mods/*.jar`, `pack/config` and `pack/kubejs` over it.
+  The run checks the copied jars against the client side of `pack/mods/*.pw.toml` and fails if one is missing.
+  The instance is only read.
+  `pack-pack-stable-test` is the owner's own and is refused by name.
+- About 11 GB of free memory (a 3 GB server and a 6 GB client): the tier ends as SKIP with the amount it saw, and starts nothing, if there is less.
+
+### How it stays off the real desktop
+
+The tier never opens a window on the desktop being used and never sends it input.
+
+- The display is a nested `kwin_wayland --virtual` (a framebuffer, no output on a monitor) with a rootful Xwayland inside it, from `tools/e2e/display.py`.
+  The game is an X client of that Xwayland, and xdotool and ffmpeg are aimed at that display number and nothing else.
+- Every process of the tier gets a scrubbed environment: no `WAYLAND_DISPLAY`, `DISPLAY`, `DBUS_SESSION_BUS_ADDRESS` or `XDG_*` of the real session, a private `XDG_RUNTIME_DIR` under the real one (mode 0700), and private config, cache, data and state homes inside it.
+  The private config home matters: kwin writes the output layout it ran with to `kwinoutputconfig.json` under `XDG_CONFIG_HOME`, which is the real desktop's file if it is inherited.
+- kwin runs under `dbus-run-session`, so it has a session bus of its own and never talks to the real KWin or the real bus.
+- Audio is switched off in the game (OpenAL's null device, every volume 0, `PULSE_SERVER` pointed nowhere).
+- Everything started is in a process group of its own, and is stopped by that group and its recorded start time, never by name.
+  Nothing is killed by a pattern, no launcher is involved (the game's command line is built from the version JSON and run directly) and nothing closes windows by title.
+- The tier proves the separation before it starts the game, instead of assuming it:
+  Xwayland must show as a client of the nested compositor's socket (the control, which shows that the inspection can see connections);
+  no socket of any process of ours may be connected to the real Wayland socket, the real session bus or the real X server (`ss -xap`, which names a client's peer by the listener's path);
+  no environment of ours may name the real session;
+  and the real X server's client list must be what it was before.
+  The result's `notes.isolation` holds what was checked.
+- If any of it cannot be set up or shown, the run ends as ERROR with the reason (a missing tool or prerequisite is SKIP), before the game is started.
+  There is no fallback to the real display.
+
+### What the first runs found
+
+- Typewriter: with the held item empty, a right-click on the linked typewriter says "Now controlling Linked Typewriter", and holding W reads 15 on the AHEAD receiver (0 before and after).
+  With the starter kit's quest book in the selected slot the same right-click opens the quest book instead, so the tier clears the inventory first.
+- Readout: `STOP 0.0 m/s | HDG 090 | DEPTH 189>189 | KEEL 5.4 | FOLLOW | Governor clear` reads cleanly at GUI scale 2, centred, 770 px of 1280 wide, with no raw lang keys.
+  Under way it reads for example `AHEAD 1.9 m/s | HDG 105 | DEPTH 153>132 | KEEL 41.0 | FOLLOW | Rising ground ahead: slowing`, about 925 px, so it still fits at GUI scale 2.
+- The straight route takes about 150 s in real time with the governor limiting (a drive step below full) for about 35 of 300 samples, no stop and no hull contact.
+- A player joining moves the shared world spawn three blocks down on a dedicated server (the cradle check read y -11 instead of -8; pre-generation does not do it, the join does).
+  The helm's launch checks read the spawn, so they look for the cradle, the screw and the cabin three blocks too low and refuse the launch.
+  The tier puts the spawn back with `setworldspawn` and records `spawn_shifted_by_join` in the result's notes.
+- A survival player standing in the cabin when the helm fires dies on that tick ("flattened by the crushing weight of the abyss"), seen twice with the real client.
+  The water is put back around the ship before the player is carried by it.
+  The tier launches with the player in creative mode for the launch and survival 1.5 s later, and then checks that the player is on the ship, 0.0 blocks from the cabin deck, with 20 health.
+  With Resistance V on instead of creative the player also survived and rose with the ship.
+  A player left dead there also left a gravestone block in the water at the cabin's old place, and the ship launched after it tilted and stuck on the floor.
+- A real right-click on the seat of the launched ship works: the player rides a `create:seat` entity on the ship.
+  Third person (F5, the first press) is a view from behind the seat inside the cabin, which is what the video uses; the first-person view from the seat is boxed in by the two pedestals.
+- Grabbing the display with `x11grab` returns an all-black frame now and then while the game swaps buffers: 546 of 4765 frames (about 11 percent) in the last voyage run, and none on a static screen.
+  `tools/e2e/video.py` finds them and replaces each with the frame before it, and a single screenshot is retried while it is black.
+- ffmpeg 9 no longer accepts `-filter_script:v`, and a flat sum of hundreds of `eq(n,...)` terms is too deep for its expression parser, so the repair builds a balanced sum.
+- Mouse look works with `xdotool mousemove_relative` at 0.15 degrees a pixel (sensitivity 0.5), but the game ignores the first moves for about a second after Escape leaves the typewriter, so `look` checks the rotation over RCON and repeats.
+
 
 ## CI
 

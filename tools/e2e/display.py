@@ -307,6 +307,39 @@ class Display:
         self.stop()
 
 
+@dataclass
+class Recorder:
+    """ffmpeg grabbing the invisible display into an H.264 file, stopped by SIGINT so the file is finished properly."""
+
+    display: Display
+    path: Path
+    fps: int = 25
+    crf: int = 18
+    window: str = ""
+    process: subprocess.Popen | None = field(init=False, default=None)
+
+    def start(self) -> Recorder:
+        command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "x11grab", "-draw_mouse", "0",
+                   "-framerate", str(self.fps), "-video_size", f"{self.display.width}x{self.display.height}",
+                   *(["-window_id", self.window] if self.window else []), "-i", self.display.display, "-c:v", "libx264", "-preset", "veryfast", "-crf", str(self.crf),
+                   "-pix_fmt", "yuv420p", "-g", str(self.fps * 2), str(self.path)]
+        log = open(self.path.with_suffix(".log"), "wb")  # noqa: SIM115 - the child owns it
+        self.process = subprocess.Popen(command, env=self.display.env(), stdin=subprocess.DEVNULL, stdout=log,
+                                        stderr=subprocess.STDOUT, start_new_session=True)
+        log.close()
+        return self
+
+    def stop(self, timeout: float = 60.0) -> Path:
+        if self.process and self.process.poll() is None:
+            self.process.send_signal(signal.SIGINT)
+            try:
+                self.process.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+        return self.path
+
+
 def names_real_session(pid: int, real: dict[str, str]) -> bool:
     """Whether a process's environment holds the real compositor socket, bus address or X display."""
     try:

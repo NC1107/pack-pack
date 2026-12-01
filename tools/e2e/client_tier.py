@@ -1,0 +1,642 @@
+"""The client tier: what only a real client can show, on an invisible display, driven like a player.
+
+One run boots a dedicated server and the real client, joins it, launches the start sub and then, with real clicks and
+keys (xdotool on the invisible display, never the person's desktop):
+
+1. sits on the pilot's seat, right-clicks the linked typewriter and holds W: the AHEAD link must read 15 on the
+   receiver (over RCON) while it is held and 0 before and after;
+2. right-clicks the helm: the action bar readout is captured, cropped and checked for where it sits on the screen;
+3. flies from the launch over the floor and the ridge to the first dome with FOLLOW and GOVERNOR on and AHEAD latched,
+   recorded, repaired and cut to a video.
+
+The server is the same ServerInstance the other tiers use, so everything except the clicks and keys goes over RCON.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+import start_sub
+from e2e import client, helmsman, helmsim, pregen, route, video
+from e2e.client import ClientError, GameClient, LaunchSpec
+from e2e.display import Display, IsolationError, Recorder, group_pids
+from e2e.result import ERROR, SKIP, Run
+from e2e.scenarios.context import prune
+from e2e.server import PACK_DIR, ServerInstance
+from e2e.ship import ORIGIN, World, forward_lever, helm_subcommands
+from e2e.telemetry import OracleFloor, TelemetryError, parse_json
+from e2e.clock import Clock
+from e2e.forceload import Corridor
+from e2e.plot import PlotMap
+
+PLAYER = client.USERNAME
+SEAT_YAW, SEAT_PITCH = -90.0, 25.0
+TYPEWRITER_PITCH = 59.5
+HELM_YAW, HELM_PITCH = 180.0, 29.0
+CAMERA_PITCH = 12.0
+DEGREES_PER_PIXEL = 0.15
+READOUT_BAND = (540, 620)
+READOUT_CHARACTER_PX = (8.0, 14.0)
+ARRIVE_BLOCKS = 20.0
+PATIENCE = 1.6
+EXTRA_S = 60.0
+SAMPLE_EVERY_S = 0.5
+MIN_VIDEO_S, MAX_VIDEO_S = 60.0, 120.0
+CUT_TARGET_S = (70.0, 105.0)
+FPS = 25
+LIFTOFF_CLEARANCE = 3.0
+TORN_RETRIES = 6
+
+
+@dataclass
+class Options:
+    java: str | None = None
+    memory: str = "3G"
+    seed: str | None = None
+    instance: str = client.DEFAULT_INSTANCE
+    route_name: str = "straight"
+    keep: bool = False
+    allow_software: bool = False
+    copy_to: Path | None = None
+    skip_voyage: bool = False
+
+
+class Refused(RuntimeError):
+    """The tier cannot run here, and says why; nothing was started."""
+
+
+@dataclass
+class Tier:
+    run: Run
+    options: Options
+    server: ServerInstance | None = None
+    world: World | None = None
+    display: Display | None = None
+    game: GameClient | None = None
+    recorder: Recorder | None = None
+    plot: PlotMap | None = None
+    clock0: float = 0.0
+    events: list[video.Window] = field(default_factory=list)
+    marks: dict[str, float] = field(default_factory=dict)
+    instance: Path = field(default_factory=Path)
+    java: str = ""
+
+    # ---- small helpers ----------------------------------------------------------------------------------------------
+
+    @property
+    def frames(self) -> Path:
+        path = self.run.artifacts / "frames"
+        path.mkdir(exist_ok=True)
+        return path
+
+    @property
+    def crops(self) -> Path:
+        path = self.run.artifacts / "crops"
+        path.mkdir(exist_ok=True)
+        return path
+
+    def rcon(self, command: str, resend: bool | None = None) -> str:
+        assert self.server
+        return self.server.rcon(command, resend=resend)
+
+    def stamp(self) -> float:
+        """Seconds into the recording, for placing an event in the video."""
+        return time.monotonic() - self.clock0
+
+    def note_event(self, start: float, label: str, keep: float = 1e9, end: float | None = None) -> None:
+        self.events.append(video.Window(start, self.stamp() if end is None else end, label, keep))
+
+    def entity(self, path: str) -> str:
+        reply = self.rcon(f"data get entity {PLAYER} {path}", resend=True)
+        return reply.split("data:", 1)[1].strip() if "data:" in reply else reply.strip()
+
+    def rotation(self) -> tuple[float, float]:
+        numbers = re.findall(r"(-?[\d.]+)f", self.entity("Rotation"))
+        return float(numbers[0]), float(numbers[1])
+
+    def player_position(self) -> tuple[float, float, float]:
+        numbers = re.findall(r"(-?[\d.]+)d", self.entity("Pos"))
+        return float(numbers[0]), float(numbers[1]), float(numbers[2])
+
+    def riding(self) -> str | None:
+        reply = self.entity("RootVehicle")
+        match = re.search(r'id: "([^"]+)"', reply)
+        return match[1] if match else None
+
+    def look(self, yaw: float, pitch: float, tolerance: float = 0.7, tries: int = 6) -> tuple[float, float]:
+        """Turn the player's view with relative mouse moves until the server says it points where asked."""
+        assert self.game
+        for _ in range(tries):
+            current_yaw, current_pitch = self.rotation()
+            d_yaw = (yaw - current_yaw + 180.0) % 360.0 - 180.0
+            d_pitch = pitch - current_pitch
+            if abs(d_yaw) < tolerance and abs(d_pitch) < tolerance:
+                break
+            dx, dy = round(d_yaw / DEGREES_PER_PIXEL), round(d_pitch / DEGREES_PER_PIXEL)
+            steps = max(1, max(abs(dx), abs(dy)) // 80)
+            for _step in range(steps):
+                self.game.move_relative(dx // steps, dy // steps)
+                time.sleep(0.03)
+            time.sleep(0.5)
+        return self.rotation()
+
+    def snapshot(self, name: str) -> Path:
+        """A frame of the display, retried while the grab caught the game between two buffers (a black frame)."""
+        assert self.game
+        path = self.frames / f"{name}.png"
+        for _ in range(TORN_RETRIES):
+            self.game.screenshot(path)
+            if not torn(path):
+                break
+            time.sleep(0.15)
+        return path
+
+    def receive(self, name: str) -> int | None:
+        assert self.plot
+        match = re.search(r"Receive: (\d+)", self.rcon(self.plot.data_get(name), resend=True))
+        return int(match[1]) if match else None
+
+    # ---- stages -----------------------------------------------------------------------------------------------------
+
+    def preflight(self) -> None:
+        o = self.options
+        if client.free_memory_gb() < client.MIN_FREE_GB:
+            raise Refused(f"only {client.free_memory_gb():.1f} GB of memory is free; the client tier wants "
+                          f"{client.MIN_FREE_GB:.0f} (a 3 GB server and a 6 GB client)")
+        if not (client.MINECRAFT_DIR / "versions").is_dir():
+            raise Refused(f"{client.MINECRAFT_DIR} has no installed client; run tools/boot_client.py once")
+        try:
+            self.instance = client.prism_instance_dir(o.instance)
+            client.prism_data_dir()
+        except ClientError as error:
+            raise Refused(str(error)) from error
+        java = o.java or os.environ.get("PACK_JAVA") or shutil.which("java")
+        if not java:
+            raise Refused("no Java 21: pass --java or set PACK_JAVA")
+        self.java = java
+
+    def start_display(self) -> None:
+        self.display = Display(self.run.artifacts / "display")
+        self.display.start()
+        renderer = self.display.gl_renderer(self.options.allow_software)
+        proof = self.display.proof
+        self.run.check("the invisible display is isolated from the real session", proof["leaks"] == 0,
+                       f"{proof['sockets_checked']} sockets of {len(proof['pids'])} processes checked against "
+                       f"{', '.join(proof['real_sockets_checked'])}; the nested compositor saw "
+                       f"{proof['nested_clients_seen']} client(s); the real X server's windows are unchanged")
+        self.run.check("the invisible display has OpenGL 3.2 core or newer", True, renderer)
+        self.run.notes["isolation"] = proof
+        self.run.notes["renderer"] = renderer
+
+    def boot_server(self) -> None:
+        self.server = ServerInstance("client-tier", java=self.java, memory=self.options.memory, seed=self.options.seed,
+                                     chunky=True, overlay=PACK_DIR, run_root=self.run.artifacts,
+                                     properties={"op-permission-level": "2"})
+        self.server.start()
+        self.world = World(self.server, Clock(self.server), "client-tier", Corridor(self.server),
+                           OracleFloor(self.server))
+        self.world.wait_built()
+        for rule, value in {"doDaylightCycle": "false", "doWeatherCycle": "false", "doMobSpawning": "false"}.items():
+            self.rcon(f"gamerule {rule} {value}", resend=True)
+        self.rcon("difficulty peaceful", resend=True)
+        self.rcon("time set 6000", resend=True)
+        self.world.commands = helm_subcommands(self.server)
+        self.run.check("the start sub is built", True, f"server up in {self.server.boot_seconds} s")
+
+    def preflight_route(self) -> tuple[route.Route, route.RouteReport]:
+        """The route check the voyage scenarios make, on the floor of a server of its own that is stopped (and so has
+        saved every chunk) before the one the client joins starts."""
+        spec = route.parse_route(self.options.route_name)
+        field_, failed, _ = pregen.pregenerated_floor(route.route_bounds(spec), self.java, self.options.seed)
+        self.run.check("the preflight corridor generated without chunk errors", not failed, f"{len(failed)} failed")
+        report = route.check_route(field_, spec, "follow", helmsim.load_constants())
+        self.run.check("route-check preflight: the floor allows the route", report.ok, report.line)
+        return spec, report
+
+    def pregenerate_route(self, spec: route.Route) -> None:
+        """Generate the corridor on the server the client joins, so the flight never waits for terrain."""
+        assert self.server
+        failed = pregen.generate_on(self.server, route.route_bounds(spec))
+        self.run.check("the corridor generated without chunk errors", not failed, f"{len(failed)} failed")
+
+    def spawn_cradle(self) -> str:
+        assert self.world
+        status = self.world.helm_status()
+        return next(c for c in status["checks"] if c["name"] == "thruster")["detail"]
+
+    def start_client(self) -> None:
+        assert self.display and self.server
+        base = client.build_base(self.instance)
+        missing, extra = client.mod_drift(base / "mods")
+        self.run.check("the client's mods are the pack's client set", not missing,
+                       f"missing {missing}" if missing else f"{len(extra)} jars beyond the pack's list" if extra else "")
+        version = client.read_version(client.MINECRAFT_DIR, "neoforge-21.1.267")
+        assets = client.prepare_assets(client.prism_data_dir(), version)
+        game_dir = client.prepare_game_dir(self.run.artifacts / "client", base)
+        spec = LaunchSpec(java=self.java, game_dir=game_dir, assets_dir=assets, host="127.0.0.1", port=self.server.port)
+        self.game = GameClient(self.display, spec, self.run.artifacts / "client-stdout.log").start()
+        self.game.wait_for_window()
+        self.server.wait_for(rf"{PLAYER} {client.JOINED}", timeout=300)
+        self.game.focus()
+        self.run.check("the client joined the server", True, f"window {self.game.window}, {PLAYER}")
+        self.rcon(f"op {PLAYER}")
+        self.rcon(f"clear {PLAYER}")
+
+    def fix_spawn(self) -> None:
+        """A player joining moves the shared world spawn three blocks down on this server, and the helm's launch checks
+        read the spawn, so they would look for the cradle and the screw in the wrong place. Put it back."""
+        assert self.server
+        expected = ", ".join(str(v) for v in self.cell_world(start_sub.named_blocks()["cradle"]))
+        found = self.spawn_cradle()
+        shifted = not found.endswith(expected)
+        self.run.notes["spawn_shifted_by_join"] = {"shifted": shifted, "cradle_found": found, "cradle_expected": expected}
+        if shifted:
+            x, y, z = self.cell_world(start_sub.SPAWN_REL)
+            self.rcon(f"setworldspawn {x} {y} {z}", resend=True)
+        self.run.check("the launch checks look where the build is", not shifted or self.spawn_cradle().endswith(expected),
+                       f"after joining they looked at {found}" + (", the spawn was set back" if shifted else ""))
+
+    @staticmethod
+    def cell_world(cell: tuple[int, int, int]) -> tuple[int, int, int]:
+        return cell[0] + ORIGIN[0], cell[1] + ORIGIN[1], cell[2] + ORIGIN[2]
+
+    def launch(self) -> dict:
+        """Launch with the player standing in the cabin, as a player would, in creative mode for the launch itself.
+
+        A survival player standing in the cabin when the helm fires dies on that tick ("flattened by the crushing weight
+        of the abyss"), because the water is put back around the ship before the player is carried by it; with damage
+        off for the launch they are carried along, which is what this checks."""
+        assert self.world and self.game
+        x, y, z = self.cell_world((7, start_sub.STAND_Y, 0))
+        self.rcon(f"tp {PLAYER} {x + 0.5} {y} {z + 0.5} {SEAT_YAW} {SEAT_PITCH}")
+        self.world.prepare_launch()
+        time.sleep(4.0)
+        status = self.world.helm_status()
+        failing = [c for c in status.get("checks", []) if not c["ok"]]
+        self.run.check("the helm is ready to launch", bool(status.get("ready")), f"failing {failing}" if failing else "")
+        self.rcon(f"gamemode creative {PLAYER}")
+        self.recorder = Recorder(self.display, self.run.artifacts / "voyage-raw.mp4", FPS).start()
+        self.clock0 = time.monotonic()
+        self.mark("launch")
+        result = self.world.launch()
+        launched = bool(result.get("launched"))
+        self.run.check("the helm launched the ship", launched, result.get("message", ""))
+        if not launched:
+            raise LaunchFailed(result.get("message", "no launch"))
+        deadline = time.monotonic() + 60
+        sample = None
+        while time.monotonic() < deadline:
+            try:
+                sample = parse_json(self.rcon("packpack ship json", resend=True))
+            except TelemetryError:
+                time.sleep(0.3)
+                continue
+            if sample.get("loaded") and sample.get("helm"):
+                break
+            time.sleep(0.3)
+        assert sample
+        self.plot = PlotMap.from_sample(sample)
+        time.sleep(1.5)
+        self.rcon(f"gamemode survival {PLAYER}")
+        return sample
+
+    def mark(self, label: str) -> None:
+        self.marks[label] = self.stamp()
+
+    def wait_for_liftoff(self) -> dict:
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            sample = parse_json(self.rcon("packpack ship json", resend=True))
+            clearance = sample.get("clearance_below")
+            governor = (sample.get("helm") or {}).get("nbt", {}).get("Governor", {})
+            if clearance is not None and clearance >= LIFTOFF_CLEARANCE and governor.get("Reason") != "ballast_blow":
+                return sample
+            time.sleep(0.5)
+        raise TimeoutError("the ship did not lift off the floor within 90 s")
+
+    def check_carried(self, sample: dict) -> None:
+        """The player is still in the cabin, which has moved with the ship, and is alive."""
+        pose_deck = self.deck_world(sample, (7, start_sub.STAND_Y, 0))
+        position = self.player_position()
+        gap = sum((a - b) ** 2 for a, b in zip(position, pose_deck, strict=True)) ** 0.5
+        health = float(re.search(r"(-?[\d.]+)f", self.entity("Health"))[1])
+        self.run.check("the player rides along on the launched ship", gap < 3.0 and health > 0,
+                       f"{gap:.1f} blocks from the cabin deck, health {health:g}")
+
+    def deck_world(self, sample: dict, cell: tuple[int, int, int]) -> tuple[float, float, float]:
+        assert self.plot
+        local = [cell[i] + self.plot.offset[i] + (0.5, 0.0, 0.5)[i] - sample["com_local"][i] for i in range(3)]
+        x, y, z = rotate(sample["quat"], local)
+        return sample["pos"][0] + x, sample["pos"][1] + y, sample["pos"][2] + z
+
+    def sit(self) -> None:
+        assert self.game
+        self.look(SEAT_YAW, SEAT_PITCH)
+        self.game.click(3)
+        time.sleep(1.5)
+        vehicle = self.riding()
+        self.run.check("a real right-click on the seat sits the player on the launched ship", vehicle == "create:seat",
+                       f"riding {vehicle}")
+        self.snapshot("boarded")
+
+    def typewriter(self) -> None:
+        assert self.game and self.plot
+        self.look(SEAT_YAW, TYPEWRITER_PITCH)
+        self.run.check("before the typewriter is used the AHEAD link reads 0", self.receive("receiver_ahead") == 0,
+                       f"{self.receive('receiver_ahead')}")
+        started = self.stamp()
+        self.game.click(3)
+        time.sleep(1.2)
+        self.snapshot("typewriter-controlling")
+        self.game.key_down("w")
+        held: list[int | None] = []
+        try:
+            time.sleep(0.5)
+            for _ in range(6):
+                held.append(self.receive("receiver_ahead"))
+                time.sleep(0.25)
+            self.snapshot("typewriter-w-held")
+        finally:
+            self.game.key_up("w")
+        time.sleep(0.6)
+        released = self.receive("receiver_ahead")
+        self.note_event(started, "the typewriter's W drives her ahead", keep=10.0)
+        self.run.check("holding W on the typewriter puts the AHEAD link at 15", held and all(v == 15 for v in held),
+                       f"read {held} while held")
+        self.run.check("releasing W puts the AHEAD link back to 0", released == 0, f"read {released}")
+        self.run.notes["typewriter"] = {"held": held, "released": released}
+        self.game.tap("Escape")
+        time.sleep(2.0)
+        self.rcon("packpack helm readout", resend=True)
+
+    def readout(self) -> None:
+        assert self.game
+        self.game.move_relative(1, 0)
+        self.look(HELM_YAW, HELM_PITCH)
+        started = self.stamp()
+        self.game.click(3)
+        found = None
+        for i in range(8):
+            time.sleep(0.6)
+            path = self.snapshot(f"readout-{i}")
+            band = text_band(path)
+            if band and found is None:
+                found = (path, band)
+        text = self.rcon("packpack helm readout", resend=True).strip()
+        self.note_event(started, "the helm's readout", keep=7.0)
+        self.run.check("a frame shows the action bar readout", found is not None, text)
+        if not found:
+            return
+        path, (x0, y0, x1, y1) = found
+        width = x1 - x0 + 1
+        per_character = width / max(1, len(text))
+        centre = (x0 + x1) / 2
+        self.save_crop(path, (x0, y0, x1, y1))
+        self.run.check("the readout is centred and not clipped", abs(centre - 640) <= 14 and x0 >= 8 and x1 <= 1272,
+                       f"spans x {x0}..{x1} of 1280, centre {centre:.0f}")
+        low, high = READOUT_CHARACTER_PX
+        self.run.check("the readout is as wide as its text (no raw lang keys)", low <= per_character <= high,
+                       f"{width} px for {len(text)} characters: {per_character:.1f} px each ({text!r})")
+        self.run.notes["readout"] = {"server_text": text, "frame": str(path), "bbox": [x0, y0, x1, y1]}
+
+    def save_crop(self, path: Path, bbox: tuple[int, int, int, int]) -> None:
+        from PIL import Image
+        x0, y0, x1, y1 = bbox
+        image = Image.open(path).convert("RGB")
+        box = (max(0, x0 - 24), max(0, y0 - 16), min(image.width, x1 + 25), min(image.height, y1 + 17))
+        crop = image.crop(box)
+        crop.save(self.crops / "readout.png")
+        crop.resize((crop.width * 3, crop.height * 3), Image.NEAREST).save(self.crops / "readout-x3.png")
+
+    # ---- the voyage -------------------------------------------------------------------------------------------------
+
+    def voyage(self, spec: route.Route, report: route.RouteReport) -> list[dict]:
+        assert self.game and self.plot
+        self.game.tap("F5")
+        time.sleep(0.8)
+        self.look(SEAT_YAW, CAMERA_PITCH)
+        for lever in ("FOLLOW", "GOVERNOR"):
+            self.rcon(self.plot.lever_command(lever, True), resend=True)
+        self.rcon(self.plot.lever_command(forward_lever(), True), resend=True)
+        begun = self.stamp()
+        airlock = (start_sub.FIRST_AIRLOCK[0], start_sub.FIRST_AIRLOCK[2])
+        waypoints = helmsman.Waypoints([*(tuple(p) for p in spec.points[1:-1]), airlock])
+        held = {"PORT": False, "STBD": False}
+        samples: list[dict] = []
+        limit = report.sim.eta_s * PATIENCE + EXTRA_S
+        started = time.monotonic()
+        while time.monotonic() - started < limit:
+            sample = parse_json(self.rcon("packpack ship json", resend=True))
+            sample["_t"] = self.stamp()
+            samples.append(sample)
+            for lever, on in waypoints.steer(sample).items():
+                if held[lever] != on:
+                    self.rcon(self.plot.lever_command(lever, on), resend=True)
+                    held[lever] = on
+            if waypoints.arrived((sample["pos"][0], sample["pos"][2]), ARRIVE_BLOCKS):
+                break
+            time.sleep(SAMPLE_EVERY_S)
+        self.note_event(begun, "AHEAD latched, under way", keep=12.0, end=begun + 12.0)
+        for lever in ("PORT", "STBD", forward_lever()):
+            self.rcon(self.plot.lever_command(lever, False), resend=True)
+        arrived = self.stamp()
+        self.snapshot("arrival")
+        time.sleep(6.0)
+        self.note_event(arrived - 12.0, "arrival at the first dome", keep=18.0, end=arrived + 5.0)
+        return samples
+
+    def governed_windows(self, samples: list[dict]) -> None:
+        """Windows of the recording where the governor slowed or stopped her for the ground, from the samples."""
+        run_start = None
+        reason = ""
+        for sample in samples:
+            governor = (sample.get("helm") or {}).get("nbt", {}).get("Governor", {})
+            governed = governor.get("State") in ("LIMIT", "BRAKE") and governor.get("Reason") != "ballast_blow"
+            if governed and run_start is None:
+                run_start, reason = sample["_t"], governor.get("Reason", "")
+            elif not governed and run_start is not None:
+                self.note_event(run_start, f"the governor slows her ({reason})", keep=40.0, end=sample["_t"])
+                run_start = None
+        if run_start is not None:
+            self.note_event(run_start, f"the governor slows her ({reason})", keep=40.0, end=samples[-1]["_t"])
+
+    def finish_video(self, samples: list[dict]) -> None:
+        assert self.recorder
+        raw = self.recorder.stop()
+        total = video.probe(raw)["seconds"]
+        repaired = self.run.artifacts / "voyage-full.mp4"
+        torn = video.repair(raw, repaired, FPS)
+        raw.unlink()
+        self.run.notes["recording"] = {"raw_seconds": round(total, 1), **torn}
+        self.governed_windows(samples)
+        self.events.append(video.Window(self.marks["launch"], self.marks["launch"] + 14.0, "the launch", 14.0))
+        low, high = CUT_TARGET_S
+        segments = video.plan_cuts(self.events, total, low, high)
+        final = self.run.artifacts / "voyage.mp4"
+        video.cut(repaired, segments, final, FPS)
+        info = video.probe(final)
+        self.run.notes["video"] = {"path": str(final), **info,
+                                   "segments": [[round(s.start, 1), round(s.end, 1), s.label] for s in segments]}
+        ok = (info["width"], info["height"]) == (1280, 720) and info["codec"] == "h264" \
+            and 20 <= info["fps"] <= 30 and MIN_VIDEO_S <= info["seconds"] <= MAX_VIDEO_S
+        self.run.check("the voyage video is 1280x720, 20-30 fps H.264 and 60-120 s", ok,
+                       f"{info['width']}x{info['height']} {info['fps']:g} fps {info['codec']} {info['seconds']:.1f} s "
+                       f"from {total:.0f} s of recording, {torn['black']} of {torn['frames']} grabbed frames were black "
+                       f"and were repaired")
+
+    def judge_voyage(self, samples: list[dict], airlock: tuple[int, int]) -> None:
+        last = samples[-1]
+        gap = ((last["pos"][0] - airlock[0]) ** 2 + (last["pos"][2] - airlock[1]) ** 2) ** 0.5
+        seconds = (last["tick"] - samples[0]["tick"]) / 20
+        self.run.check(f"the ship arrives within {ARRIVE_BLOCKS:g} blocks of the first airlock", gap <= ARRIVE_BLOCKS,
+                       f"{gap:.0f} blocks from {airlock} after {seconds:.0f} s")
+        known = [s["clearance_below"] for s in samples if s.get("clearance_below") is not None]
+        self.run.check("the keel kept at least 1 block over the floor", bool(known) and min(known) >= 1.0,
+                       f"minimum {min(known, default=float('nan')):.1f}")
+        states = [((s.get("helm") or {}).get("nbt", {}).get("Governor") or {}).get("State") for s in samples]
+        counts = {state: states.count(state) for state in ("CLEAR", "LIMIT", "BRAKE", "OFF")}
+        self.run.notes["governor_samples"] = counts
+        self.run.check("the governor slowed her somewhere on the way", counts["LIMIT"] + counts["BRAKE"] > 0, f"{counts}")
+        contacts = [(s.get("contacts") or {}).get("count", 0) for s in samples]
+        self.run.check("no hull contact after the voyage began", not contacts or contacts[-1] == contacts[0],
+                       f"count {contacts[0] if contacts else 0} -> {contacts[-1] if contacts else 0}")
+
+    # ---- the run ----------------------------------------------------------------------------------------------------
+
+    def execute(self) -> None:
+        self.preflight()
+        self.start_display()
+        spec, report = self.preflight_route()
+        self.boot_server()
+        self.pregenerate_route(spec)
+        self.start_client()
+        self.fix_spawn()
+        self.launch()
+        self.check_carried(self.wait_for_liftoff())
+        self.sit()
+        self.typewriter()
+        self.readout()
+        if self.options.skip_voyage or not report.ok:
+            self.recorder.stop()
+            return
+        samples = self.voyage(spec, report)
+        airlock = (start_sub.FIRST_AIRLOCK[0], start_sub.FIRST_AIRLOCK[2])
+        self.judge_voyage(samples, airlock)
+        self.finish_video(samples)
+        (self.run.artifacts / "voyage_samples.jsonl").write_text(
+            "".join(json.dumps(strip(s)) + "\n" for s in samples), encoding="utf-8")
+
+    def shutdown(self, failed: bool) -> None:
+        """Stop what this run started, by process group or pid, and say what was left."""
+        stopped: list[int] = []
+        if self.recorder:
+            self.recorder.stop()
+        if self.game:
+            stopped += self.game.stop()
+        if self.display:
+            stopped += self.display.stop()
+        if self.server:
+            try:
+                self.server.kill() if failed else self.server.stop()
+            except Exception:
+                self.server.kill()
+        left = []
+        if self.game and self.game.pgid and group_pids(self.game.pgid):
+            left += group_pids(self.game.pgid)
+        if self.server and self.server.proc and self.server.proc.poll() is None:
+            left.append(self.server.proc.pid)
+        if self.display and self.display.pids:
+            left += self.display.pids
+        self.run.check("nothing this run started is left running", not left, f"stopped {len(stopped)} client and display "
+                       f"processes and the server" + (f"; still running {left}" if left else ""))
+        if self.server and not failed and not self.options.keep:
+            prune(self.server.dir)
+
+
+class LaunchFailed(RuntimeError):
+    pass
+
+
+def rotate(q: list[float], v: list[float]) -> tuple[float, float, float]:
+    """The vector v turned by the unit quaternion q = (x, y, z, w)."""
+    x, y, z, w = q
+    tx, ty, tz = 2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])
+    return (v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx))
+
+
+def torn(path: Path) -> bool:
+    """Whether a grabbed frame is the black one a grab gets when it reads between two buffers."""
+    from PIL import Image
+    pixels = np.asarray(Image.open(path).convert("L"))
+    return float(pixels[:300].mean()) < video.BLACK_MEAN
+
+
+def text_band(path: Path) -> tuple[int, int, int, int] | None:
+    """The bounding box of the white text in the action bar's band of a frame, or None when there is none."""
+    from PIL import Image
+    pixels = np.asarray(Image.open(path).convert("RGB"))
+    top, bottom = READOUT_BAND
+    band = pixels[top:bottom]
+    white = np.all(band >= 250, axis=2)
+    rows = np.flatnonzero(white.sum(axis=1) >= 3)
+    if len(rows) == 0 or white.sum() < 200:
+        return None
+    columns = np.flatnonzero(white[rows.min():rows.max() + 1].sum(axis=0) > 0)
+    return int(columns.min()), top + int(rows.min()), int(columns.max()), top + int(rows.max())
+
+
+def strip(sample: dict) -> dict:
+    keep = ("tick", "_t", "pos", "heading", "hspeed", "vy", "clearance_below", "contacts", "helm")
+    slim = {key: sample.get(key) for key in keep}
+    slim["helm"] = {"nbt": (sample.get("helm") or {}).get("nbt")}
+    return slim
+
+
+def run_client_tier(options: Options) -> str:
+    run = Run.start("client-tier")
+    tier = Tier(run, options)
+    try:
+        try:
+            tier.execute()
+            return finish(tier)
+        except (Refused, IsolationError) as refusal:
+            kind = SKIP if isinstance(refusal, Refused) else ERROR
+            print(f"REFUSED: {refusal}", flush=True)
+            tier.shutdown(True)
+            return run.finish(kind, f"refused to run: {refusal}")
+        except Exception as error:
+            import traceback
+            text = traceback.format_exc()
+            print(text, flush=True)
+            (run.artifacts / "traceback.txt").write_text(text, encoding="utf-8")
+            tier.shutdown(True)
+            return run.finish(ERROR, f"{type(error).__name__}: {error}")
+    finally:
+        if tier.game and tier.game.pgid:
+            tier.game.stop()
+
+
+def finish(tier: Tier) -> str:
+    tier.shutdown(tier.run.verdict() != "PASS")
+    if tier.options.copy_to:
+        copy_outputs(tier)
+    return tier.run.finish()
+
+
+def copy_outputs(tier: Tier) -> None:
+    target = tier.options.copy_to
+    assert target
+    target.mkdir(parents=True, exist_ok=True)
+    wanted = [tier.run.artifacts / "voyage.mp4", tier.crops / "readout.png", tier.crops / "readout-x3.png",
+              tier.frames / "typewriter-w-held.png", tier.frames / "typewriter-controlling.png",
+              tier.frames / "boarded.png", tier.frames / "arrival.png"]
+    for path in wanted:
+        if path.is_file():
+            shutil.copy2(path, target / path.name)

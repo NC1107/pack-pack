@@ -45,10 +45,14 @@ COPIED_FROM_INSTANCE = ("mods", "config", "defaultconfigs", "kubejs", "global_pa
 OVERLAID_FROM_PACK = ("config", "kubejs")
 USERNAME = "Helmsman"
 CLIENT_MEMORY = "6G"
+# What a tier needs free before it starts (a 3 GB server and a 6 GB client with their overhead), and what the client
+# alone needs once the server is already running.
 MIN_FREE_GB = 11.0
+CLIENT_FREE_GB = 5.0
 WINDOW_TITLE = "Minecraft"
 JOINED = "joined the game"
 
+# fov is stored as (degrees - 70) / 40, so 0.0 is 70 degrees.
 OPTIONS = {
     "pauseOnLostFocus": "false", "onboardAccessibility": "false", "tutorialStep": "none", "narrator": "0",
     "skipMultiplayerWarning": "true", "joinedFirstServer": "true", "lang": "en_us", "fullscreen": "false",
@@ -59,6 +63,9 @@ OPTIONS = {
     "soundCategory_neutral": "0.0", "soundCategory_player": "0.0", "soundCategory_ambient": "0.0",
     "soundCategory_voice": "0.0",
 }
+# Settings of the person's own client that would be in the way of a test recording: Jade's block tooltip hangs at the
+# top of the screen, and what it names is not what the crosshair is on.
+JSON_CONFIG_OVERRIDES = {"config/jade/jade.json": {"general": {"displayTooltip": False, "previewOverlay": False}}}
 # OpenAL's null device: a test client must never make a sound on somebody's speakers.
 GAME_ENV = {"ALSOFT_DRIVERS": "null", "PULSE_SERVER": "unix:/nonexistent", "MESA_GLTHREAD": "false"}
 LIBRARY_SEPARATOR = ":"
@@ -275,8 +282,22 @@ def prepare_game_dir(target: Path, base: Path, pack: Path = PACK_DIR, overrides:
     for folder in OVERLAID_FROM_PACK:
         if (pack / folder).is_dir():
             shutil.copytree(pack / folder, target / folder, dirs_exist_ok=True)
+    apply_json_overrides(target)
     write_options(target, overrides, pack)
     return target
+
+
+def apply_json_overrides(game_dir: Path, overrides: dict[str, dict] = JSON_CONFIG_OVERRIDES) -> None:
+    """Merge the overrides into the JSON config files that exist; a file that is not there is left alone."""
+    for relative, sections in overrides.items():
+        path = game_dir / relative
+        if not path.is_file():
+            continue
+        data = json.loads(path.read_text("utf-8"))
+        for section, values in sections.items():
+            data.setdefault(section, {}).update(values)
+        path.unlink()
+        path.write_text(json.dumps(data, indent=2) + "\n", "utf-8")
 
 
 def prepare_assets(prism: Path, version: dict, target: Path = CLIENT_ASSETS) -> Path:
@@ -313,8 +334,8 @@ class GameClient:
     _token: str | None = field(default=None, repr=False)
 
     def start(self) -> GameClient:
-        if free_memory_gb() < MIN_FREE_GB:
-            raise ClientError(f"only {free_memory_gb():.1f} GB of memory is free, the client tier wants {MIN_FREE_GB:.0f}")
+        if free_memory_gb() < CLIENT_FREE_GB:
+            raise ClientError(f"only {free_memory_gb():.1f} GB of memory is free, the client wants {CLIENT_FREE_GB:.0f}")
         command = self.spec.command()
         env = self.display.env(**GAME_ENV)
         env["PATH"] = f"{Path(self.spec.java).parent}:{env['PATH']}"

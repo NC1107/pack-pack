@@ -6,6 +6,7 @@
     python3 tools/e2e_run.py scenarios
     python3 tools/e2e_run.py scenario sub.launch_hover --java /path/to/java21 [--repeat 3] [--keep]
     python3 tools/e2e_run.py suite --java /path/to/java21
+    python3 tools/e2e_run.py client-tier --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py spike-s0
     python3 tools/e2e_run.py soft-blocks [--update]
     python3 tools/e2e_run.py reap
@@ -146,6 +147,14 @@ def suite_command(args: argparse.Namespace) -> str:
     return runner.run_suite(options_of(args), args.only.split(",") if args.only else None)
 
 
+def client_tier_command(args: argparse.Namespace) -> str:
+    from e2e import client_tier
+    return client_tier.run_client_tier(client_tier.Options(
+        java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
+        keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
+        skip_voyage=args.skip_voyage))
+
+
 def list_scenarios(args: argparse.Namespace) -> str:
     from e2e import scenarios
     run = Run.start("scenarios")
@@ -215,6 +224,19 @@ def build_parser() -> argparse.ArgumentParser:
         sub.add_argument("--ignore-requires", action="store_true",
                          help="run scenarios that need helm commands this build lacks, to see how far they get")
         sub.set_defaults(handler=handler)
+    tier = commands.add_parser("client-tier", help="the real client on an invisible display: typewriter, readout, voyage video")
+    tier.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    tier.add_argument("--memory", default="3G", help="server heap")
+    tier.add_argument("--seed", help="world seed")
+    tier.add_argument("--instance", default="pack-pack-world-shot",
+                      help="the Prism instance whose mods and config the client is a copy of")
+    tier.add_argument("--route", default="straight", type=argument(route.parse_route),
+                      help="the voyage's route: a name from tests/e2e/routes.toml or waypoints")
+    tier.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    tier.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
+    tier.add_argument("--skip-voyage", action="store_true", help="stop after the typewriter and the readout")
+    tier.add_argument("--copy-to", help="copy the video and the best frames to this directory")
+    tier.set_defaults(handler=client_tier_command)
     listing = commands.add_parser("scenarios", help="list the scenarios")
     listing.set_defaults(handler=list_scenarios)
     clean = commands.add_parser("reap", help="kill servers left behind by dead runs")
