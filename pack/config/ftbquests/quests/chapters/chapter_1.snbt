@@ -104,7 +104,7 @@
 		}
 		{
 			dependencies: ["40BC90ED63EB9E60"]
-			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "Sand lies everywhere, with patches of gravel dotted over the sand floors."]
+			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel."]
 			icon: { count: 1, id: "packpack_tweaks:sea_sediment" }
 			id: "9F44F229946C285E"
 			optional: true
