@@ -5,9 +5,10 @@ import pytest
 import ship_samples as ss
 from e2e import diagnose as dg
 from e2e.diagnose import Settings, diagnose
+from e2e.dump import write_dump
 from e2e.schema import load_schema, validate
 
-DEAD_DRIVE = {"blocks": {"kinetics": {"thruster_speed": 0, "screw_speed": 0}}}
+DEAD_DRIVE = {"kinetics": {"thruster_speed": 0, "screw_speed": 0}}
 GROUNDED = {"clearance_below": 0.1, "contacts": {"count": 3, "last": [{"tick": 40, "impact_velocity": 2.0}]},
             "oracle": {"clearance": 0.2}}
 
@@ -21,8 +22,16 @@ def test_synthetic_samples_conform_to_the_schema():
     assert validate(ss.sample(), schema) == []
     assert validate({**ss.sample(), "tick": -1, "hspeed": "fast"}, schema)
     bad = ss.sample()
-    del bad["boot_id"]
-    assert any("boot_id" in line for line in validate(bad, schema))
+    del bad["floor_below"]
+    assert any("floor_below" in line for line in validate(bad, schema))
+
+
+def test_a_sample_without_the_harness_ids_is_not_this_runs():
+    for key in ("boot_id", "run_id"):
+        samples = ss.run(5)
+        for s in samples:
+            del s[key]
+        assert cause(samples) == dg.RUN_INVALID
 
 
 def test_a_healthy_run_has_no_cause_and_a_clear_terrain_line():
@@ -34,7 +43,7 @@ def test_a_healthy_run_has_no_cause_and_a_clear_terrain_line():
 @pytest.mark.parametrize("samples, settings", [
     ([], {}),
     (ss.run(5), {"boot_id": "another-boot"}),
-    ([{k: v for k, v in s.items() if k != "pose"} for s in ss.run(5)], {}),
+    ([{k: v for k, v in s.items() if k != "pos"} for s in ss.run(5)], {}),
     ([{**s, "schema": "packpack-ship/9"} for s in ss.run(5)], {}),
 ])
 def test_run_invalid(samples, settings):
@@ -62,7 +71,7 @@ def test_sensing_mismatch_when_mod_and_oracle_disagree_by_more_than_a_block():
 
 def test_a_grounded_stall_is_terrain_contact_even_when_everything_else_looks_broken():
     broken = {**DEAD_DRIVE, "hull": {"hermetic": False, "water_in_plot": True}, "crew": {"deaths": 1},
-              "helm": {"governor": {"state": "BRAKE", "reason": "rising_ground"}}, "mass": 1.0}
+              "helm": ss.governor(State="BRAKE", Reason="rising_ground"), "mass": 1.0}
     result = diagnose(ss.stalled(**GROUNDED, **copy.deepcopy(broken)))
     assert result.cause == dg.TERRAIN_CONTACT
     assert any("contact" in line for line in result.evidence)
@@ -80,14 +89,24 @@ def test_the_oracle_alone_can_convict_when_the_mod_saw_nothing():
     assert cause(samples) == dg.TERRAIN_CONTACT
 
 
-def test_a_swept_bounding_box_meeting_the_floor_is_contact():
-    samples = ss.run(10, oracle={"aabb_floor_max": 0.0}, aabb={"min": {"y": -0.2}})
+def test_a_grounding_between_two_samples_is_contact():
+    samples = ss.run(10, oracle={"swept_clearance": 0.2})
     result = diagnose(samples)
-    assert result.cause == dg.TERRAIN_CONTACT and "bounding box" in " ".join(result.evidence)
+    assert result.cause == dg.TERRAIN_CONTACT and "path" in " ".join(result.evidence)
+
+
+def test_the_contact_log_outranks_a_sensing_mismatch():
+    """A contact is the hull touching something: a clearance disagreement cannot explain it away."""
+    samples = ss.stalled(clearance_below=5.0, oracle={"clearance": 8.0}, contacts={"count": 2})
+    result = diagnose(samples)
+    assert result.cause == dg.TERRAIN_CONTACT
+    text = " ".join(result.evidence)
+    assert "contact log" in text and "oracle clearance 8.00" in text
+    assert cause(ss.stalled(clearance_below=5.0, oracle={"clearance": 8.0})) == dg.SENSING_MISMATCH
 
 
 def test_a_governed_stall_reports_where_and_when():
-    brake = {"helm": {"governor": {"state": "BRAKE", "reason": "rising_ground", "obstacle": {"x": 374, "y": 44, "z": 85}}}}
+    brake = {"helm": ss.governor(State="BRAKE", Reason="rising_ground", Obstacle=[374, 44, 85])}
     result = diagnose(ss.stalled(**brake))
     assert result.cause == dg.TERRAIN_GOVERNED
     text = " ".join(result.evidence)
@@ -109,12 +128,12 @@ def test_nothing_commanded_is_not_a_stall():
 
 
 FAULTS = {
-    "propulsion": ({"blocks": {"kinetics": {"thruster_seated": False}}}, dg.PROPULSION),
+    "propulsion": ({"kinetics": {"thruster_seated": False}}, dg.PROPULSION),
     "thruster dead": (DEAD_DRIVE, dg.PROPULSION),
-    "over stress": ({"blocks": {"kinetics": {"stress": 900}}}, dg.PROPULSION),
-    "wrong gearshift": ({"blocks": {"kinetics": {"gearshift": "REVERSE"}}}, dg.PROPULSION),
-    "depth": ({"blocks": {"computer": {"Depth": 190.0, "TargetDepth": 150.0, "Pumps": 0}}}, dg.DEPTH),
-    "ballast stuck": ({"blocks": {"computer": {"Depth": 190.0, "TargetDepth": 150.0, "Fill": 100}}}, dg.DEPTH),
+    "over stress": ({"kinetics": {"stress": 900}}, dg.PROPULSION),
+    "wrong gearshift": ({"kinetics": {"gearshift": "REVERSE"}}, dg.PROPULSION),
+    "depth": ({"blocks": ss.computer(Depth=190.0, TargetDepth=150.0, Pumps=0)}, dg.DEPTH),
+    "ballast stuck": ({"blocks": ss.computer(Depth=190.0, TargetDepth=150.0, Fill=100)}, dg.DEPTH),
     "leak": ({"hull": {"hermetic": False}}, dg.SEAL_CREW),
     "death": ({"crew": {"deaths": 1}}, dg.SEAL_CREW),
 }
@@ -145,10 +164,16 @@ def test_a_grounded_stall_never_gets_a_non_terrain_name(name):
     assert diagnose(samples).cause.startswith("TERRAIN_")
 
 
-def test_a_stall_nobody_can_explain_is_unknown_with_a_dump_of_the_last_samples():
+def test_a_stall_nobody_can_explain_is_unknown_with_a_dump_of_the_last_samples(tmp_path):
     result = diagnose(ss.stalled(60))
     assert result.cause == dg.UNKNOWN and result.terrain_status == "clear"
     assert len(result.dump) == 30 and result.dump[-1]["tick"] == 60 * 20
+    assert len(result.track) == 61 and result.track[0]["oracle_floor"] == -10
+    written = write_dump(result, tmp_path)
+    assert [p.name for p in written] == ["last_samples.jsonl", "terrain_track.png"]
+    assert len((tmp_path / "last_samples.jsonl").read_text().splitlines()) == 30
+    png = (tmp_path / "terrain_track.png").read_bytes()
+    assert png.startswith(b"\x89PNG\r\n\x1a\n") and b"IDAT" in png and png.endswith(b"IEND\xaeB`\x82")
 
 
 def test_unknown_without_a_second_source_is_unresolved_too():

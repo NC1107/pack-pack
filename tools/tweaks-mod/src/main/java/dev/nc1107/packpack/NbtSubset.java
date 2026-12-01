@@ -14,10 +14,19 @@ public final class NbtSubset {
     static final List<String> COMPUTER = List.of("Depth", "TargetDepth", "AutoTarget", "Fill", "Pumps", "Status", "SpeedMode", "Autopilot");
     static final List<String> KINETIC = List.of("Speed", "Network");
 
+    /**
+     * The relic helm's block entity fields, and the keys of its Governor compound. This is the contract the
+     * helm's HelmBlockEntity writes to and tests/e2e/fixtures/ship_v1.schema.json ($defs.helm_nbt) describes;
+     * HelmContractTest holds the two together, so a rename has to change both.
+     */
+    public static final List<String> HELM = List.of("Mode", "Target", "Clearance", "HoldDepth", "HeadingHold", "Writes",
+            "DistanceUnderWay", "Governor");
+    public static final List<String> HELM_GOVERNOR = List.of("State", "Reason", "Obstacle");
+
     /** Block entities named in the telemetry besides every kinetic one, with the fields to keep. */
     static final Map<String, List<String>> NAMED = Map.of(
             "create_submarine:command_sub", COMPUTER,
-            "packpack_tweaks:relic_helm", List.of("Mode", "Target", "Clearance", "HoldDepth", "HeadingHold", "Governor", "DistanceUnderWay"));
+            "packpack_tweaks:relic_helm", HELM);
 
     private NbtSubset() {
     }

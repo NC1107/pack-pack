@@ -1,5 +1,5 @@
 {
-  "_comment": "One governor check per case. The Java helm's JUnit tests and tests/e2e/test_engine_helmsim.py both run these, so the two implementations of the law cannot drift. samples are [distance from the bow, highest floor surface across the beam] pairs, null where the chunk is not loaded. walls maps a bumper ray to the distance of its first hit, null for no hit. Constants are the ones in helm_constants.json.",
+  "_comment": "One governor check per case. This is the only copy: the Java helm's JUnit tests read it from here (build.gradle passes tests/e2e/fixtures as the system property packpack.e2eFixtures, HelmContractTest checks it is there) and tests/e2e/test_engine_helmsim.py runs it too, so the two implementations of the law cannot drift. A floor surface here is the floor's top face, the mod's floor y + 1. samples are [distance from the bow, highest floor surface across the beam] pairs, null where the chunk is not loaded. walls maps a bumper ray to the distance of its first hit, null for no hit. Constants are the ones in helm_constants.json.",
   "version": 1,
   "cases": [
     {

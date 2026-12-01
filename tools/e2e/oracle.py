@@ -1,54 +1,57 @@
-"""Keel clearance from a ship's pose, its hull shape and the region files, sharing nothing with the mod.
+"""Keel clearance from a ship's pose, its hull's blocks and the region files, sharing nothing with the mod.
 
 The mod's own sensing (ShipSense, TerrainProbe) is what the helm trusts, so it cannot also be what
-checks the helm. This module takes the pose that Sable reports, the hull's underside as points, and the
-floor heightfield read from the world on disk, and computes the gap again with different code.
+checks the helm. This module takes the pose that Sable reports, the hull's underside from the start sub's
+block map (tools/start_sub.py, weighed by tools/hull_model.py), and the floor heightfield read from the world
+on disk, and computes the gap again with different code.
+
+Floors follow the mod's convention (ship_v1.schema.json): a floor y is the y of the highest hard block of a
+column, and a clearance counts from its top face, floor y + 1.
 """
 
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import numpy as np
 
 from e2e.terrain import Heightfield
 
-# The start sub's pose point, Sable's centre of mass, as an offset from the build origin
-# (x -10..14 long, keel at y 0, circular section centred at y 5). Telemetry may carry the real one.
-DEFAULT_COM = (2.0, 4.0, 0.0)
-HULL_X = range(-10, 15)
-HULL_RADIUS = 5.5
-HULL_CENTRE_Y = 5.0
-STERN_RADIUS = 4.0
-BOW_START = 8
-BOW_END = 14
+SWEEP_STEP = 0.5
 
 
-def cigar_radius(x: int) -> float:
-    """Section radius at x: a 5.5 cylinder, an elliptical nose over x 8..14, a cosine taper to 4.0 at the transom."""
-    if x > BOW_START:
-        return HULL_RADIUS * math.sqrt(max(0.0, 1 - ((x - BOW_START) / (BOW_END - BOW_START)) ** 2))
-    if x < -4:
-        blend = (x + 4) / -6
-        return STERN_RADIUS + (HULL_RADIUS - STERN_RADIUS) * (1 + math.cos(math.pi * blend)) / 2
-    return HULL_RADIUS
+@dataclass(frozen=True)
+class HullShape:
+    """The hull in build coordinates: the bottom corners of the lowest solid block of every column, the
+    centre of mass the hull model weighs, and the min corner of the solid blocks, which the plot's min corner
+    (plot_min in telemetry) is."""
+
+    underside: np.ndarray
+    com: tuple[float, float, float]
+    min_corner: tuple[int, int, int]
 
 
-def cigar_underside(com: tuple[float, float, float] = DEFAULT_COM, step: float = 0.5) -> np.ndarray:
-    """Points on the lower surface of the cigar hull relative to the pose point, one per half block of the
-    hull's length and width, as an (N, 3) array of x forward, y up, z to starboard."""
-    points = []
-    for x in HULL_X:
-        radius = cigar_radius(x)
-        for z in np.arange(-radius, radius + 1e-9, step):
-            drop = min(math.sqrt(max(0.0, radius**2 - z**2)), HULL_CENTRE_Y)
-            points.append((x - com[0], HULL_CENTRE_Y - drop - com[1], z - com[2]))
-    return np.array(points)
+def hull_shape(blocks: dict | None = None) -> HullShape:
+    """The shape of a launched start sub, or of any block map of the same form."""
+    import hull_model
+    import start_sub
+    blocks = start_sub.sub_blocks() if blocks is None else blocks
+    solid = hull_model.solid_cells(blocks)
+    lowest: dict[tuple[int, int], int] = {}
+    for x, y, z in solid:
+        lowest[(x, z)] = min(y, lowest.get((x, z), y))
+    corners = [(x + dx, y, z + dz) for (x, z), y in lowest.items() for dx in (0, 1) for dz in (0, 1)]
+    masses = np.array([hull_model.mass_of(blocks[c], hull_model.HULL_MASS) for c in solid])
+    centres = np.array([(x + 0.5, y + 0.5, z + 0.5) for x, y, z in solid])
+    com = tuple(float(v) for v in (centres * masses[:, None]).sum(axis=0) / masses.sum())
+    min_corner = tuple(min(c[i] for c in solid) for i in range(3))
+    return HullShape(np.unique(np.array(corners, dtype=float), axis=0), com, min_corner)
 
 
-def rotation(quaternion: dict) -> np.ndarray:
-    """Rotation matrix of a unit quaternion given as {x, y, z, w}."""
-    x, y, z, w = (quaternion[k] for k in "xyzw")
+def rotation(quat) -> np.ndarray:
+    """Rotation matrix of a unit quaternion given as [x, y, z, w]."""
+    x, y, z, w = quat
     norm = math.sqrt(x * x + y * y + z * z + w * w) or 1.0
     x, y, z, w = x / norm, y / norm, z / norm, w / norm
     return np.array([
@@ -58,52 +61,93 @@ def rotation(quaternion: dict) -> np.ndarray:
     ])
 
 
-def yaw_rotation(heading_degrees: float) -> np.ndarray:
-    """Rotation about the vertical axis that turns +x (the bow) to a compass heading in the x,z plane."""
-    a = math.radians(heading_degrees)
+def compass_rotation(heading: float) -> np.ndarray:
+    """Rotation about the vertical axis that turns the bow (+x) to a compass bearing (0 north, 90 east)."""
+    a = math.radians(heading - 90.0)
     return np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
 
 
 def pose_rotation(sample: dict) -> np.ndarray:
-    if sample.get("quaternion"):
-        return rotation(sample["quaternion"])
-    return yaw_rotation(sample.get("heading", 0.0))
+    if sample.get("quat"):
+        return rotation(sample["quat"])
+    return compass_rotation(sample.get("heading", 90.0))
 
 
-def clearance(sample: dict, field: Heightfield, underside: np.ndarray) -> tuple[float, tuple[int, int] | None]:
-    """The smallest gap between the hull's underside and the floor beneath it, and where it is.
-    NaN when any part of the hull is over columns the heightfield does not know."""
-    pose = sample["pose"]
-    origin = np.array([pose["x"], pose["y"], pose["z"]])
-    world = underside @ pose_rotation(sample).T + origin
-    surface = field.surface(world[:, 0], world[:, 2])
+def com_in_build(sample: dict, shape: HullShape) -> tuple[np.ndarray, str]:
+    """The centre of mass in build coordinates: the mod's own when telemetry carries it, else the model's."""
+    if sample.get("com_local") is not None and sample.get("plot_min") is not None:
+        offset = np.array(sample["com_local"], dtype=float) - np.array(sample["plot_min"], dtype=float)
+        return np.array(shape.min_corner, dtype=float) + offset, "telemetry"
+    return np.array(shape.com), "model"
+
+
+def world_points(sample: dict, shape: HullShape, pos=None, rot: np.ndarray | None = None) -> np.ndarray:
+    com, _ = com_in_build(sample, shape)
+    origin = np.array(sample["pos"] if pos is None else pos, dtype=float)
+    rot = pose_rotation(sample) if rot is None else rot
+    return (shape.underside - com) @ rot.T + origin
+
+
+def lowest_gap(points: np.ndarray, field: Heightfield) -> tuple[float, int | None, tuple[int, int, int] | None]:
+    """The smallest gap of points over the floor, the floor y there and that column. NaN if any point is unmapped."""
+    surface = field.surface(points[:, 0], points[:, 2])
     if np.isnan(surface).any():
-        return math.nan, None
-    gaps = world[:, 1] - surface
+        return math.nan, None, None
+    gaps = points[:, 1] - surface
     worst = int(np.argmin(gaps))
-    return float(gaps[worst]), (int(math.floor(world[worst, 0])), int(math.floor(world[worst, 2])))
+    floor = int(surface[worst]) - 1
+    return float(gaps[worst]), floor, (int(math.floor(points[worst, 0])), floor, int(math.floor(points[worst, 2])))
 
 
-def aabb_floor_max(sample: dict, field: Heightfield) -> float:
-    """Highest floor surface under the ship's world bounding box, NaN if any of it is unknown."""
-    box = sample.get("aabb")
-    if not box:
-        return math.nan
-    xs = np.arange(math.floor(box["min"]["x"]), math.floor(box["max"]["x"]) + 1)
-    zs = np.arange(math.floor(box["min"]["z"]), math.floor(box["max"]["z"]) + 1)
-    grid_x, grid_z = np.meshgrid(xs, zs, indexing="ij")
-    surface = field.surface(grid_x, grid_z)
-    return math.nan if np.isnan(surface).any() else float(surface.max())
+def clearance(sample: dict, field: Heightfield, shape: HullShape) -> tuple[float, int | None, tuple[int, int, int] | None]:
+    """The smallest gap between the hull's bottom corners and the floor's top face beneath them."""
+    return lowest_gap(world_points(sample, shape), field)
 
 
-def annotate(samples: list[dict], field: Heightfield, underside: np.ndarray | None = None) -> list[dict]:
-    """Add an `oracle` block to every sample: clearance, where, and the floor under the bounding box."""
-    underside = cigar_underside() if underside is None else underside
+def slerp(a, b, t: float) -> np.ndarray:
+    """Normalised linear interpolation of two [x, y, z, w] quaternions along the short way."""
+    a, b = np.array(a, dtype=float), np.array(b, dtype=float)
+    if np.dot(a, b) < 0:
+        b = -b
+    q = (1 - t) * a + t * b
+    return q / (np.linalg.norm(q) or 1.0)
+
+
+def swept_clearance(previous: dict | None, sample: dict, field: Heightfield, shape: HullShape) -> float:
+    """The smallest gap along the path from the previous sample's pose to this one, every half block of travel,
+    so a grounding between two samples is still seen."""
+    if previous is None or not previous.get("loaded", True):
+        return clearance(sample, field, shape)[0]
+    a, b = np.array(previous["pos"], dtype=float), np.array(sample["pos"], dtype=float)
+    steps = max(1, math.ceil(float(np.linalg.norm(b - a)) / SWEEP_STEP))
+    worst = math.inf
+    for i in range(steps + 1):
+        t = i / steps
+        if previous.get("quat") and sample.get("quat"):
+            rot = rotation(slerp(previous["quat"], sample["quat"], t))
+        else:
+            rot = pose_rotation(sample if t > 0.5 else previous)
+        gap = lowest_gap(world_points(sample, shape, a + (b - a) * t, rot), field)[0]
+        if math.isnan(gap):
+            return math.nan
+        worst = min(worst, gap)
+    return worst
+
+
+def annotate(samples: list[dict], field: Heightfield, shape: HullShape | None = None) -> list[dict]:
+    """Add an `oracle` block to every loaded sample: clearance, the floor under it, where, and the swept gap."""
+    shape = hull_shape() if shape is None else shape
+    previous = None
     for sample in samples:
-        gap, where = clearance(sample, field, underside)
+        if not sample.get("loaded", True):
+            previous = None
+            continue
+        gap, floor, at = clearance(sample, field, shape)
+        swept = swept_clearance(previous, sample, field, shape)
         known = not math.isnan(gap)
-        floor_max = aabb_floor_max(sample, field)
-        sample["oracle"] = {"known": known, "clearance": gap if known else None,
-                            "at": list(where) if where else None,
-                            "aabb_floor_max": None if math.isnan(floor_max) else floor_max}
+        sample["oracle"] = {"known": known, "clearance": gap if known else None, "floor_below": floor,
+                            "at": list(at) if at else None,
+                            "swept_clearance": None if math.isnan(swept) else swept,
+                            "com_source": com_in_build(sample, shape)[1]}
+        previous = sample
     return samples
