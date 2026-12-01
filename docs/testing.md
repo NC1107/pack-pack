@@ -95,6 +95,29 @@ The start sub and its pod are masked out when a world is read, because they are 
 Heightfields are cached in `run/e2e/cache` by the mtime of the region files under them and the digest of the soft list.
 A blocked route names the block it hit, so a block that is unexpectedly hard or soft shows up as a name.
 
+## Chapter 1 closure
+
+`tests/test_chapter1.py` checks the quest book against numbers worked out by hand.
+The closure checks the same numbers against the recipes the game really holds, since GregTech has removed recipes from under us more than once (iron nuggets into ingots, the iron block, the Create press).
+
+- `/packpack recipes dump` (op level 2) writes every recipe of the live RecipeManager to `logs/packpack/recipes.json` in the server directory, one recipe a line, sorted by id: its type, each ingredient slot as the item ids it accepts (tags resolved) with its count and whether it is kept (a tool), and its results with count and chance.
+  The reply is a JSON object with the path, the count and the sha256, like `terrain soft`.
+  GregTech's machine recipes keep their items outside the vanilla ingredient list, so they appear with no ingredients and the closure ignores them.
+- `tools/chapter1/` reads that dump.
+  `closure.py` is the solver, `analysis.py` is chapter 1's questions put to it, `sources.py` is what the world hands over, and `seabed.py` counts what a player can dig from the region files.
+- The sources are the start sub's chest, barrel and furnace, the three wrecks' barrels and the thruster in the courier's stern, the dome cache, and digs of sand, gravel and kelp.
+  The machines are the crafting table and the furnace, hands (Create's item application), the stonecutter, the survey sub's mechanical press and the encased fan with a hand crank or the relic thruster to turn it.
+  Create's saw, mixer and basin, the crushing wheels and every GregTech machine are not assumed.
+  A recipe type works once the item of its machine is itself reachable.
+- Reachability: every item a quest task asks for, and every item the advancements wait on, can be made or found, and the whole campaign plans with no item short.
+- Cost: the screw, the by-hand route, the power cell and the washes are planned from the cheapest runnable recipes, with the stock taken first, a chance recipe run as often as its expected output needs and its side products counted.
+  Each is compared with what the quest book, the README and `docs/plan.md` quote, and fails when it differs by more than 10 percent, naming the recipe chain.
+  A quote that moved out of its sentence fails too.
+- `python3 tools/chapter1/analysis.py [recipes.json]` prints every finding of a dump, by default the snapshot.
+- The snapshot is `tests/fixtures/chapter1_recipes.json`: only the recipes chapter 1 can run and depends on (the producers of every item the quests ask for, of what those are made from, and so on), so the pytest closure tests run without a server.
+  `python3 tools/e2e_run.py recipes` boots a server and fails, naming recipes, when the live ones differ from it, and `--update` rewrites it.
+  The `ch1.recipe_closure` scenario makes the same comparison in a suite and runs the findings on the live data.
+
 ## Isolated servers
 
 `tools/e2e/server.py` gives every run its own server.
@@ -214,6 +237,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
+| `ch1.recipe_closure` | the recipes chapter 1 depends on are `tests/fixtures/chapter1_recipes.json` (ids added, removed or changed are named), every closure finding of the chapter holds on the live recipes, and the floor within 3 chunks of the start sub holds sand and gravel within 8 blocks of the top and kelp | no |
 
 Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while `start_sub.BANK_FORWARD_SIDE` is `left` (AHEAD then drives the stern first) and AHEAD once it is `right`.
 

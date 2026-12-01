@@ -9,6 +9,7 @@
     python3 tools/e2e_run.py client-tier --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py spike-s0
     python3 tools/e2e_run.py soft-blocks [--update]
+    python3 tools/e2e_run.py recipes [--update]
     python3 tools/e2e_run.py reap
 
 Every command prints its run id first and ends with one line:
@@ -131,6 +132,35 @@ def soft_blocks_command(args: argparse.Namespace) -> str:
     return verdict
 
 
+def recipes_command(args: argparse.Namespace) -> str:
+    """Boot a server, dump its recipes and compare the ones chapter 1 depends on with the committed snapshot (or rewrite it)."""
+    from chapter1 import analysis
+    from chapter1 import recipes as rc
+    from e2e import recipelist
+    from e2e.scenarios.context import prune
+    from e2e.server import PACK_DIR, ServerInstance
+    run = Run.start("recipes")
+    with ServerInstance("recipes", java=args.java, memory=args.memory, overlay=PACK_DIR, run_root=run.artifacts) as server:
+        live = recipelist.live_entries(server)
+        server_dir = server.dir
+    relevant = analysis.Analysis(live).relevant()
+    added, removed, changed = recipelist.compare(live)
+    run.notes.update({"recipes": len(live), "chapter1_recipes": len(relevant), "added": added, "removed": removed,
+                      "changed": changed})
+    if args.update:
+        analysis.SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
+        analysis.SNAPSHOT.write_text(rc.render(relevant), encoding="utf-8")
+        print(f"wrote {analysis.SNAPSHOT} with {len(relevant)} of {len(live)} recipes"
+              + (f" ({rc.report(added, removed, changed)})" if added or removed or changed else ""))
+        added, removed, changed = recipelist.compare(live)
+    run.check("the committed chapter 1 recipes are the server's", not (added or removed or changed),
+              rc.report(added, removed, changed) or f"{len(relevant)} of {len(live)} recipes")
+    verdict = run.finish()
+    if verdict == "PASS":
+        prune(server_dir)
+    return verdict
+
+
 def options_of(args: argparse.Namespace):
     from e2e.scenarios.context import Options
     return Options(java=args.java, seed=args.seed, memory=args.memory, keep=args.keep,
@@ -204,6 +234,11 @@ def build_parser() -> argparse.ArgumentParser:
     soft.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     soft.add_argument("--memory", default="3G", help="server heap")
     soft.set_defaults(handler=soft_blocks_command)
+    recipes = commands.add_parser("recipes", help="the live server's recipes chapter 1 depends on, against the committed snapshot")
+    recipes.add_argument("--update", action="store_true", help="rewrite tests/fixtures/chapter1_recipes.json from the server")
+    recipes.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    recipes.add_argument("--memory", default="3G", help="server heap")
+    recipes.set_defaults(handler=recipes_command)
     s0 = commands.add_parser("spike-s0", help="isolated servers, RCON and Sable's clock")
     s0.add_argument("--java", help="Java 21")
     s0.set_defaults(handler=spike_s0)
