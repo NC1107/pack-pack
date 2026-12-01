@@ -1,6 +1,6 @@
 # pack-pack tweaks
 
-A small NeoForge mod with eight mixins and two event handlers, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
+A small NeoForge mod with ten mixins and two event handlers, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
 
 - `KelpFeatureMixin` makes generated kelp up to 75 blocks tall instead of 10.
 - `GrowingPlantHeadBlockMixin` keeps a growing kelp head from reaching the maximum age, so kelp keeps growing until it runs out of water.
@@ -61,7 +61,11 @@ A small NeoForge mod with eight mixins and two event handlers, shipped as `pack/
   `art/relic_textures.py` draws their textures.
   `data/packpack_tweaks/physics_block_properties/relic_plating.json` sets Sable's mass of the hull and glass (tag `#packpack_tweaks:relic_plating`) to 0.90 instead of 1.0, so the sub's weight and Sable's lift for it balance: a start sub made of them is not 13 percent heavy.
   `data/create/tags/block/non_breakable.json` keeps Create drills off the relic blocks and the dome blocks.
+- `ColliderBakeryMixin` gives every block state's Sable collider the contact log's callback, so a hull block that is not relic plating (a propeller, a Create part, glass from another mod) is heard touching the world too.
+  It replaces the callback lookup in Sable's `RapierVoxelColliderBakery.buildPhysicsDataForBlock`, and what a block brought itself (a bell's ring, a fragile block's break) still runs after the log.
 - `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
+- `SensingCommands` adds `/packpack terrain soft`, which writes every registered block whose states all have an empty collision shape to `logs/packpack/soft_blocks.json` in the server directory (a sorted JSON array, one id a line) and replies with the file's path, count and sha256, and `/packpack contacts reset`, which opens a new window for `contacts.first`.
+  `tools/e2e/soft_blocks.json` is that list as committed, and `python3 tools/e2e_run.py soft-blocks --update` rewrites it from a live server.
 - `HelmCommands` adds `/packpack helm ...` at op level 2, described below.
   The helm it finds is the nearest to the command source, in the start sub's footprint or on any loaded ship.
 - `HelmBlockEntity` is the helm of a launched sub, described below, and `HelmLaws` holds its laws as pure functions.
@@ -134,10 +138,11 @@ All of it needs the ship's chunks and the corridor ahead of it loaded, and with 
 | `bumpers`, `bumper_min`, `unloaded_ahead` | Distances to the first solid block along that direction from the end of the hull that leads along the direction (the bow, or the stern while backing) at keel height on the port side, centre and starboard side and from the sail (null for a clear ray), the nearest of them, and whether the look-ahead reached a chunk that is not loaded. |
 | `helm` | The relic helm's plot position and block state, with the NBT fields below when it has a block entity. Null without a helm. |
 | `deep_seas` | Deep Seas' view of the ship, read by reflection (null when it is not installed): `cabin_sealed` and `cabin_internal` of the compartment next to the cell above the helm (`hermetic` alone is true while any small compartment is sealed), `hull_limit`, the `weakest` block with its depth and shape factor, `cracks`, `breached` and `doomed`. |
-| `contacts` | `count` of the ship's contacts above 0.25 blocks per second, `callbacks` (every callback of any speed) and `terrain_callbacks` since the server started, and the `last` 8: tick, impact velocity, world position and whether the other side was terrain. |
+| `contacts` | `count` of the ship's contacts above 0.25 blocks per second, `callbacks` (every callback of any speed) and `terrain_callbacks` since the server started, the `last` 8, and `first`, the earliest since the server started or since `/packpack contacts reset`. Each contact has its tick, impact velocity, world position and whether the other side was terrain, and the ship block that was hit (`cell` in the plot and `block` id) and the terrain block it met (`world` and `world_block`). Any block of the hull is heard, not only the relic plating. |
 | `blocks` | Block entities by block id with their plot position and a few NBT fields read through `saveWithoutMetadata`: `Depth`, `TargetDepth`, `AutoTarget`, `Fill`, `Pumps`, `Status`, `SpeedMode` and `Autopilot` of `create_submarine:command_sub`, `Speed` and `Network` of every Create kinetic block, the frequency and `Transmit` and `Receive` of every redstone link, the typewriter's `Keys`, and the helm's own. The telegraph levers are listed under `minecraft:lever` with a `Powered` flag. |
 
-The floor is the highest block with `blocksMotion()` in a column, found by scanning down from the point, and only in chunks that are loaded.
+The floor is the highest run of blocks with a collision shape in a column (not `blocksMotion()`, which a small block like a tube sponge fails while Sable's hull still hits it), found by scanning down from the point, and only in chunks that are loaded.
+A scan that starts inside a wall (a dome shell, a cliff face) climbs it to the first open block, no higher than the sea surface, so a wall is read as its top and not as ground somewhere below the start.
 Readings are reused for 100 ticks.
 "Floor y" is the y of that block, like `floor_top.npy`; the surface is one higher, and clearance counts from the surface.
 
@@ -150,9 +155,11 @@ A ship that is not loaded gives a short line with `loaded` false, so a test sees
 `stop` ends every recording.
 The file, not the chat output, is what a test reads.
 
-`ContactLog` is fed by a Sable collision callback on the relic hull, glass and door.
+`ContactLog` is fed by a Sable collision callback, which every block state's collider carries through `ColliderBakeryMixin` (the relic blocks bring it themselves).
 It reports contacts of ships against terrain: dropping a ship 3 blocks onto the sea floor gave 196 contacts at 4.46 blocks per second in one tick, one per hull block, and all of them flagged as terrain.
 Sable names the terrain block as the "other" block too, so a contact is terrain unless the other block is in a ship's plot.
+A contact is logged from the ship block's side only, and the same contact reported by the terrain block's callback is not a second one.
+Backing the start sub into a stone wall stern first with the governor off logged the screw's propeller against the stone, where the relic-only log saw nothing (`sub.wall_contacts`).
 
 ## Tests
 

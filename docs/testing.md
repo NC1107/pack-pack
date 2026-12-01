@@ -10,6 +10,12 @@ No moving-ship result is reported, and no stall is blamed on a mod, until terrai
 The two sources are the mod's own clearance and contact log, and the oracle in `tools/e2e/oracle.py`, which computes clearance from the ship's pose, its hull shape and the region files on disk and shares no code with the mod.
 The oracle takes the hull's underside from the bottom corners of the lowest block of every column of `start_sub.sub_blocks()`, and its centre of mass from the mod's `com_local` and `plot_min` when a sample has them, else from `tools/hull_model.py`.
 Both sides count floors the same way: a floor y is the y of the highest hard block of a column, and clearance counts from its top face, floor y + 1.
+A hard block is one with a collision shape, which is what Sable's hull collides with, and the mod and the oracle get that from one list (see "What counts as floor").
+A scan that starts inside a wall (a dome shell, a cliff face) climbs it to the first open block, no higher than the sea surface, as the oracle's heightfield reads a column.
+
+The oracle also has a check of its own that does not look down: the hull's solid cells, each a unit cube turned by the pose, against a 3D occupancy of the hard blocks built from the region files, with a 0.05 inflation.
+It is exact (separating axes), so a hull's side against a wall is a touch like its keel on the floor, whatever block of the hull it is.
+Each sample's `oracle.touch` says how many hull cells touch the world and the first pair, and a touch from either source is `TERRAIN_CONTACT`.
 
 - Check the route before flying it: `route-check` below says whether the floor allows it.
 - A diagnosis other than a terrain one is only allowed when both sources are present, agree, and saw no contact.
@@ -68,12 +74,17 @@ The simulator is a pre-flight check, not the helm: values marked draft in the co
 ### What counts as floor
 
 `tools/e2e/terrain.py` takes, for every column, the highest block that is not soft.
-Soft blocks are water, air, light, bubble columns, kelp, seagrass, sea pickles, coral plants and fans (coral blocks are hard) and mod plants listed in `SOFT_NAMES`.
+A block is soft when none of its states has a collision shape: water, air, light, bubble columns, kelp, seagrass, coral plants and fans, glow lichen, and the mod plants and sponges that have none.
+Coral blocks, sea pickles and sponges that do have one (a tube sponge is a 8 by 12 by 8 pixel box) are hard, and the hull hits them.
+The list is not kept by hand: `/packpack terrain soft` writes it from the live registry (`state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)`, a block that throws counts as hard), `python3 tools/e2e_run.py soft-blocks --update` commits it as `tools/e2e/soft_blocks.json`, and `terrain.is_soft` compares the namespaced id (properties dropped, `minecraft:` added to a bare name) with that file.
+`python3 tools/e2e_run.py soft-blocks` without `--update` boots a server and fails, naming the ids, when the committed list is not the server's.
+The `world.soft_blocks` scenario makes the same comparison in a suite, so a mod update that changes a block's collision cannot move the oracle's idea of ground unnoticed.
+The mod's `TerrainProbe` asks the world for the collision shape of the block itself, so the two cannot disagree except where a block's shape depends on its state or its neighbours, and only the id is known to the oracle.
 It never uses the ocean floor heightmap.
 Hybrid Aquatic's delesseria is a kelp that grows 10 blocks tall on the ridge: a heightfield that counts it as ground, like the old `floor_top.npy` from the first corridor scan, shows a ridge about 20 blocks higher than the real one and phantom spikes near spawn.
 The start sub and its pod are masked out when a world is read, because they are not terrain.
-Heightfields are cached in `run/e2e/cache` by the mtime of the region files under them.
-A blocked route names the block it hit, so a plant that is missing from the soft list shows up as a name.
+Heightfields are cached in `run/e2e/cache` by the mtime of the region files under them and the digest of the soft list.
+A blocked route names the block it hit, so a block that is unexpectedly hard or soft shows up as a name.
 
 ## Isolated servers
 
@@ -139,9 +150,10 @@ A run that passed but could not make some of its checks on this build prints `PA
 2. `UNLOADED`: the ship or the chunks ahead are not loaded.
 3. `CLOCK`: frozen outside the harness's clock, or under 5 TPS when a sample carries `clock.tps`.
    The harness does not measure Sable's pause state or the TPS of a frozen game, so it does not write them: a field nothing measures would never fire and would only look like a check.
-4. `SENSING_MISMATCH`: the mod and the oracle disagree about clearance by more than a block (plus 0.05 for pose rounding, since two honest sources can differ by exactly one floor block).
-   A contact in the mod's contact log comes first, though: the hull touched something, which a disagreement cannot explain away, so that is `TERRAIN_CONTACT`.
-5. `TERRAIN_CONTACT`: contacts, clearance under 0.5, or the hull's path between two samples meeting the floor (the oracle's swept clearance).
+4. `SENSING_MISMATCH`: the mod and the oracle disagree about clearance by more than 0.1 block.
+   Both count from the same whole block's top face and share the hull's underside, so honest readings differ by pose rounding alone: at most 0.0015 over every sample of `sub.controls`, `sub.reload`, `sub.kinetics`, `sub.wall_contacts` and `ch1.voyage_straight` once the two collision rules matched, against 1.0 when one side counts a block the other does not (the tube sponge that the old name list and `blocksMotion()` split on).
+   A contact in the mod's contact log or a hull cell the oracle's 3D check finds against the world comes first, though: the hull touched something, which a disagreement cannot explain away, so that is `TERRAIN_CONTACT`.
+5. `TERRAIN_CONTACT`: contacts, a touching hull cell, clearance under 0.5, or the hull's path between two samples meeting the floor (the oracle's swept clearance).
 6. `TERRAIN_GOVERNED`: the governor braked during a stall, which is expected, reported with where and when.
 7. `PROPULSION`, 8. `DEPTH`, 9. `SEAL_CREW`, 10. `MASS`: faults in the drive, the ballast, the hull or the ship itself.
 11. `UNKNOWN`: a stall with no cause.
@@ -178,15 +190,17 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | --- | --- | --- |
 | `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
-| `sub.kinetics` | the screw's nine propellers are aboard, its centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
-| `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works | the helm NBT and hull checks |
+| `sub.kinetics` | the helm's launch phase ends (the governor leaves `ballast_blow`), the screw's centre joins the network within 2 s of that (and within 2 s of the lever after a reload), the nine propellers are aboard, the centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
+| `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works and the screw stays on the network unless the governor braked (its state and reason are in the check's detail) | the helm NBT and hull checks |
 | `sub.battery_after_assembly` | a battery that goes aboard in the launch keeps ticking (Bug A) | no |
 | `sub.controls` | PORT and STBD pivot at 10 to 14 deg/s and stop on release, RISE and DIVE in HOLD, the cruise speed band, heading hold, the stop distance, backwards, an arc | yes |
 | `sub.governor_ramp` | a 20 high ramp: HOLD brakes before it with no contact, FOLLOW climbs it with clearance >= 2 | yes |
+| `sub.wall_contacts` | the escape pod cleared, a 3 thick stone wall 20 blocks behind the stern, the governor off and the sub backed into it: the contact log names a ship block that is not relic plating (the screw's propeller) against `minecraft:stone` at the wall, the oracle's own 3D check sees the touch, and the diagnosis is `TERRAIN_CONTACT` | yes |
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
+| `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
 
 Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while `start_sub.BANK_FORWARD_SIDE` is `left` (AHEAD then drives the stern first) and AHEAD once it is `right`.
 
@@ -205,7 +219,8 @@ Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while
 
 With no player near, a server stops ticking the plot's block entities a few hundred ticks after it starts unless the world chunks around the ship are vanilla-forceloaded.
 `Sable forceload` does not help.
-`tools/e2e/forceload.py` keeps a window of chunks around the ship and ahead of it along its heading (48 behind, 96 ahead, 40 to the side), moves it as the ship goes, waits for the new chunks to load and gives back exactly what it took.
+`tools/e2e/forceload.py` keeps a window of chunks around the ship and along its heading (`reach()` ahead and behind, 40 to the side), moves it as the ship goes, waits for the new chunks to load and gives back exactly what it took.
+`reach()` is the helm's farthest look-ahead (`lookahead_max`) plus the hull's length from the pose point, the 24 blocks the ship may go before the window moves and a chunk, 101 blocks with the current constants, so the helm's look-ahead never runs into chunks the harness left unloaded and the governor never brakes for `unloaded` because of the harness.
 A frozen game loads chunks only as it ticks, so waiting nudges the clock by two ticks.
 
 ### Plot space
@@ -234,7 +249,9 @@ The mod's contact count is cumulative and floods while the hull rests on the flo
 The counter also starts again at 0 whenever the server restarts, so a window is rebased per boot: the first boot from its count at the window's start, a later boot from 0, and the boots add up.
 A contact after a `sub.reload` restart is therefore never hidden by the baseline of the boot before it.
 Each restart gives the world a new boot id for exactly this.
-Where a scenario asks where the hull first touched something it takes the oldest entry of the contact log at the moment the window's count first rose, not the newest.
+Where a scenario asks where the hull first touched something it reads the mod's `contacts.first`, the earliest contact since the window opened (the harness sends `/packpack contacts reset` when the launch phase ends), and for samples without it the oldest entry of the contact log at the moment the window's count first rose, not the newest.
+The log keeps only the 8 newest contacts, so at a one second sample period the oldest of them can already be a later contact than the first.
+The mod hears every block of the hull, not only the relic plating (`ColliderBakeryMixin`), and each contact names the ship block and the world block.
 `Context.terrain_budget` runs `diagnose` over the window, prints the diagnosis, and adds the checks that terrain was clear by both sources and that the diagnosis is healthy (or the one a scenario expects).
 A flight that never clears the floor has no budget: the run fails its launch phase check and says so, and nothing is blamed on a mod.
 
@@ -256,16 +273,18 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
 - `sub.battery_after_assembly` fails against a jar with the `afterMove` override removed and passes with it, so the scenario does see Bug A.
 - Only the centre block of the 3x3 screw is on the kinetic network and reports a speed; the other eight read 0 by design, and the network's added stress is 36, nine blades at 4 SU.
   The scenario asserts that and not "all nine spin".
-- On the integrated build the screw's centre joins the kinetic network 10 to 15 s after a launch (a reload brings it back in about a second), so `sub.kinetics` waits up to 20 s for it and checks the time.
-  Now and then the centre also drops off the network for a few seconds while the forward lever is held (seen about 25 s and 25 blocks into a drive), which `sub.reload` tolerates by looking for any sample with the drive working.
-  Both look like faults of the build and not of the harness, and are open.
+- The screw's centre joins the kinetic network 10 to 15 s after a launch only because the helm's launch phase brakes the drive (the governor reads `BRAKE`, `ballast_blow`) until the hull is 3 blocks off the floor.
+  The samples show it joining 0.25 s after the governor lets go, and 0.35 s after a reload.
+  A screw that drops off the network mid-drive is the governor braking, or a brake that was just released taking a second or two to hand the drive back; `sub.reload` fails on a drop with neither.
+  Both were first taken for faults of the build, and the assertions were loosened, before anyone read `helm.nbt.Governor` in the samples.
 - The pump controller turns at 192 rpm for the thruster's 48, the same way, so the ballast gearing is 4x.
 - Lootr replaces the wrecks' loot barrels with its own block the first time their chunk loads, so a check for `minecraft:barrel` fails at random.
 - A frozen game never finishes unloading a chunk that was forceloaded and released, and `save-all` leaves such a chunk out of the region files.
   A scenario that reads region files holds the chunks it needs loaded.
 - A link's `powered` follows its lever, and is not a difference from the build.
-- Stone placed with `fill` is solid to Sable: a sub driven at a wall of it stops with its bow against it, with the contact count climbing.
-  The oracle only looks down, so a bow touching a wall reads as the hull standing 28 blocks inside a 20 high floor; the contact log decides first, as the cascade orders it.
+- Stone placed with `fill` is solid to Sable: a sub driven at a wall of it stops against it, with the contact count climbing.
+  The clearance of both sources reads a hull inside a wall as the wall's top over the keel (about -28.5 for a 24 high wall), and the contact log and the oracle's 3D check decide first, as the cascade orders it.
+  A sub backed into such a wall by its screw logged no contact at all while only the relic blocks had a callback: 0 contacts in 60 s against the 19,668 of the same run with every block heard, the first of them the screw's propeller against the stone, while the oracle's 3D check saw it in both.
 - Without the helm's heading hold the sub yaws away from its line (the screw is off the centre of mass), so a flight east drifts toward the skiff wreck at (64, 24) before it meets a ramp at x 60.
   The ramp scenarios need the helm.
 

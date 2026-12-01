@@ -64,8 +64,10 @@ def test_clock_faults_are_not_blamed_on_the_ship():
 
 def test_sensing_mismatch_when_mod_and_oracle_disagree_by_more_than_a_block():
     assert cause(ss.run(10, clearance_below=5.0, oracle={"clearance": 8.0})) == dg.SENSING_MISMATCH
-    assert cause(ss.run(10, clearance_below=5.0, oracle={"clearance": 5.8})) == dg.HEALTHY
-    assert cause(ss.run(10, clearance_below=6.898, oracle={"clearance": 5.8977})) == dg.HEALTHY, "one block is not more than a block"
+    assert cause(ss.run(10, clearance_below=5.0, oracle={"clearance": 5.05})) == dg.HEALTHY
+    assert cause(ss.run(10, clearance_below=5.308, oracle={"clearance": 5.3085})) == dg.HEALTHY, "pose rounding is not a disagreement"
+    assert cause(ss.run(10, clearance_below=5.0, oracle={"clearance": 5.8})) == dg.SENSING_MISMATCH
+    assert cause(ss.run(10, clearance_below=6.898, oracle={"clearance": 5.8977})) == dg.SENSING_MISMATCH, "a whole floor block is one"
     assert cause(ss.run(10, clearance_below=60.0, oracle={"clearance": 90.0})) == dg.HEALTHY
 
 

@@ -45,7 +45,6 @@ REQUIRED_LOADED = ("pos", "hspeed")
 SCHEMA = "packpack-ship/1"
 COMPUTER = "create_submarine:command_sub"
 DUMP_SAMPLES = 30
-MISMATCH_EPSILON = 0.05
 
 
 @dataclass
@@ -58,7 +57,10 @@ class Settings:
     stall_floor_mps: float = 0.3
     stall_fraction: float = 0.25
     contact_clearance: float = 0.5
-    mismatch_blocks: float = 1.0
+    # Both sources count a floor from the same whole block's top face and share the hull's underside, so honest
+    # readings differ by pose rounding alone: 0.0015 at most over every sample of sub.controls, sub.reload,
+    # sub.kinetics and ch1.voyage_straight once the two collision rules matched. A different floor block is a block.
+    mismatch_blocks: float = 0.1
     sense_range: float = 24.0
     depth_error: float = 2.0
     depth_seconds: float = 60.0
@@ -190,8 +192,7 @@ def mismatches(samples: list[dict], settings: Settings) -> list[tuple[dict, floa
         mod, oracle = s.get("clearance_below"), dig(s, "oracle", "clearance")
         if mod is None or oracle is None or min(mod, oracle) > settings.sense_range:
             continue
-        # Floors are whole blocks, so two honest sources can differ by exactly one block, and the pose rounding of the two (a few thousandths) must not tip that over.
-        if abs(mod - oracle) > settings.mismatch_blocks + MISMATCH_EPSILON:
+        if abs(mod - oracle) > settings.mismatch_blocks:
             found.append((s, mod, oracle))
     return found
 

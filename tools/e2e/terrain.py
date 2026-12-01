@@ -62,6 +62,8 @@ def render_soft(ids: Iterable[str]) -> str:
     return "[\n" + ",\n".join(f'  "{i}"' for i in ordered) + "\n]\n" if ordered else "[]\n"
 
 
+# Not a list of plant names kept by hand: a name says nothing about collision (a tube sponge is hard, a harp sponge is
+# soft, a sea pickle is hard), and the hull collides with whatever has a collision shape.
 @cache
 def soft_blocks() -> frozenset[str]:
     if not SOFT_FILE.is_file():
