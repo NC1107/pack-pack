@@ -51,7 +51,7 @@ python3 tools/e2e_run.py route-check --route straight --mode follow --pregen --j
 It prints one of
 
 ```
-ROUTE OK min_clearance 3.0 at (2,0) governed 2 s eta 241 s
+ROUTE OK min_clearance 3.0 at (2,0) braked 0 s limited 12 s eta 241 s
 ROUTE BLOCKED floor y=-10 at (95,-6) keel -10.0 clearance -1.0
 ROUTE UNMAPPED at (30,0): the floor is known for x 20..189, z -30..29
 ```
@@ -64,6 +64,14 @@ A route the heightfield does not cover under the whole hull fails its `floor map
 The helm's laws are replayed from `tools/tweaks-mod/src/main/resources/packpack/helm_constants.json`, the same file the Java helm reads.
 `tools/e2e/helmsim.py` writes them as small pure functions at a fixed 20 Hz step so that the Java helm can do the same arithmetic.
 The simulator is a pre-flight check, not the helm: values marked draft in the constants file are calibrated by in-game spikes.
+
+The terrain governor is a speed limit, not a brake that is let go and put on again.
+Each check it takes the smallest of the cruise speed, `d / (lag_s + need / vy_climb)` for every look-ahead sample that needs a climb, and `(hit - bumper_margin) / stop_tau_s` for every bumper ray that hits, and picks the largest drive step (1, 1/2, 1/4, 1/8 of cruise) whose speed is inside it, or BRAKE under the smallest.
+It steps down at once and up one step at a time after `release_ticks` of checks that allowed a higher one.
+The look-ahead and the rays are sized for cruise, so the law does not depend on the speed the sub holds.
+The simulator's speed follows the step with `accel_tau_s`, and `route-check` reports the seconds braked and the seconds limited apart.
+`tests/e2e/fixtures/governor_cases.json` pins the law, case by case, for both implementations, including every step and the hysteresis.
+The Java helm sets the step as the speed ratio of the inner relic shaft seal, a Create split shaft, so the thruster and the ballast pump keep their speed when the sub slows.
 
 ### What counts as floor
 
@@ -137,12 +145,14 @@ A run that passed but could not make some of its checks on this build prints `PA
 
 1. `RUN_INVALID`: no telemetry, a missing field or another run's samples (a restart gives the server a new boot id, and the earlier boots of the same run still count as its own).
 2. `UNLOADED`: the ship or the chunks ahead are not loaded.
-3. `CLOCK`: frozen outside the harness's clock, or under 5 TPS when a sample carries `clock.tps`.
-   The harness does not measure Sable's pause state or the TPS of a frozen game, so it does not write them: a field nothing measures would never fire and would only look like a check.
+3. `CLOCK`: the game is frozen outside the harness's clock.
+   The harness does not measure Sable's pause state or the TPS of a frozen game, so the samples carry neither: a field nothing measures would never fire and would only look like a check.
 4. `SENSING_MISMATCH`: the mod and the oracle disagree about clearance by more than a block (plus 0.05 for pose rounding, since two honest sources can differ by exactly one floor block).
    A contact in the mod's contact log comes first, though: the hull touched something, which a disagreement cannot explain away, so that is `TERRAIN_CONTACT`.
 5. `TERRAIN_CONTACT`: contacts, clearance under 0.5, or the hull's path between two samples meeting the floor (the oracle's swept clearance).
-6. `TERRAIN_GOVERNED`: the governor braked during a stall, which is expected, reported with where and when.
+6. `TERRAIN_GOVERNED`: the governor limited the drive or braked during a stall, which is expected, reported with where and when.
+   A sample counts as governed from the one that read `Governor.State` LIMIT or BRAKE up to 40 ticks after it, because the screw takes about a second to spin up again after a release and a sample taken right then sees it stopped.
+   The stall is governed when it is still inside that window five seconds in, so a screw that stays at rest well after a release is still `PROPULSION`.
 7. `PROPULSION`, 8. `DEPTH`, 9. `SEAL_CREW`, 10. `MASS`: faults in the drive, the ballast, the hull or the ship itself.
 11. `UNKNOWN`: a stall with no cause.
     `e2e.dump.write_dump` writes the last 30 samples to `last_samples.jsonl` and `terrain_track.png`, the keel (blue) over the floor as the mod (red) and the oracle (green) read it, against the distance travelled.
@@ -182,9 +192,9 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works | the helm NBT and hull checks |
 | `sub.battery_after_assembly` | a battery that goes aboard in the launch keeps ticking (Bug A) | no |
 | `sub.controls` | PORT and STBD pivot at 10 to 14 deg/s and stop on release, RISE and DIVE in HOLD, the cruise speed band, heading hold, the stop distance, backwards, an arc | yes |
-| `sub.governor_ramp` | a 20 high ramp: HOLD brakes before it with no contact, FOLLOW climbs it with clearance >= 2 | yes |
+| `sub.governor_ramp` | a 20 high ramp: HOLD slows through the drive steps and stops short of it with no contact and at most 2 BRAKE/CLEAR flips, FOLLOW climbs it with clearance >= 2 and at most one stop, and the same backing stern first at it after a turn to the west; the screw turns at the step's share of the thruster's rpm and the network's stress drops with it | yes |
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
-| `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock | yes |
+| `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
 
