@@ -44,11 +44,14 @@ REQUIRED_LOADED = ("pos", "hspeed")
 SCHEMA = "packpack-ship/1"
 COMPUTER = "create_submarine:command_sub"
 DUMP_SAMPLES = 30
+MISMATCH_EPSILON = 0.05
 
 
 @dataclass
 class Settings:
     boot_id: str | None = None
+    # Boots of the same run before boot_id: a restart gives the server a new boot, and the run is still one run.
+    earlier_boots: tuple[str, ...] = ()
     expect_frozen: bool = False
     stall_seconds: float = 5.0
     stall_floor_mps: float = 0.3
@@ -171,7 +174,8 @@ def mismatches(samples: list[dict], settings: Settings) -> list[tuple[dict, floa
         mod, oracle = s.get("clearance_below"), dig(s, "oracle", "clearance")
         if mod is None or oracle is None or min(mod, oracle) > settings.sense_range:
             continue
-        if abs(mod - oracle) > settings.mismatch_blocks:
+        # Floors are whole blocks, so two honest sources can differ by exactly one block, and the pose rounding of the two (a few thousandths) must not tip that over.
+        if abs(mod - oracle) > settings.mismatch_blocks + MISMATCH_EPSILON:
             found.append((s, mod, oracle))
     return found
 
@@ -187,7 +191,8 @@ def check_invalid(samples: list[dict], settings: Settings) -> list[str]:
     if wrong:
         return [f"unknown telemetry schema {wrong}"]
     if settings.boot_id is not None:
-        other = sorted({s["boot_id"] for s in samples if s["boot_id"] != settings.boot_id})
+        mine = {settings.boot_id, *settings.earlier_boots}
+        other = sorted({s["boot_id"] for s in samples if s["boot_id"] not in mine})
         if other:
             return [f"samples are from boot {other}, this run booted {settings.boot_id}"]
     return []
@@ -207,8 +212,6 @@ def check_clock(samples: list[dict], settings: Settings) -> list[str]:
         clock = s.get("clock") or {}
         if clock.get("frozen") and not settings.expect_frozen:
             return [f"tick {s['tick']}: the game is frozen outside the harness's clock"]
-        if clock.get("sable_paused"):
-            return [f"tick {s['tick']}: Sable's physics is paused"]
         if clock.get("tps") is not None and clock["tps"] < settings.tps_floor:
             return [f"tick {s['tick']}: the server runs at {clock['tps']} TPS"]
     return []

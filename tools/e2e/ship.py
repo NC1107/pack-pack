@@ -73,6 +73,7 @@ class World:
     oracle_floor: OracleFloor
     commands: set[str] = field(default_factory=set)
     flight: Flight | None = None
+    earlier_boots: list[str] = field(default_factory=list)
 
     @classmethod
     def boot(cls, scenario: str, java: str | None = None, memory: str = "3G", seed: str | None = None,
@@ -88,6 +89,13 @@ class World:
             server.kill()
             raise
         return world
+
+    def rebooted(self) -> str:
+        """Give the restarted server its own boot id: the mod's contact counter starts again at 0 with it, so
+        samples from before and after a restart must be told apart."""
+        self.earlier_boots.append(self.boot_id)
+        self.boot_id = secrets.token_hex(4)
+        return self.boot_id
 
     def wait_built(self, timeout: float = BUILD_TIMEOUT_S) -> None:
         deadline = time.monotonic() + timeout
@@ -255,6 +263,7 @@ class Flight:
         ship that comes back. The forceloaded window is saved with the world, so the ship loads with it."""
         world = self.world
         world.server.restart()
+        self.sampler.boot_id = world.rebooted()
         world.clock.primed = False
         world.clock.freeze()
         self.followed_at = None

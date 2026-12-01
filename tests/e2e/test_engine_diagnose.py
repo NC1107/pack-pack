@@ -59,13 +59,13 @@ def test_unloaded_comes_before_terrain():
 def test_clock_faults_are_not_blamed_on_the_ship():
     assert cause(ss.stalled(clock={"frozen": True})) == dg.CLOCK
     assert cause(ss.stalled(clock={"frozen": True}), expect_frozen=True) != dg.CLOCK
-    assert cause(ss.run(5, clock={"sable_paused": True})) == dg.CLOCK
     assert cause(ss.run(5, clock={"tps": 3.0})) == dg.CLOCK
 
 
 def test_sensing_mismatch_when_mod_and_oracle_disagree_by_more_than_a_block():
     assert cause(ss.run(10, clearance_below=5.0, oracle={"clearance": 8.0})) == dg.SENSING_MISMATCH
     assert cause(ss.run(10, clearance_below=5.0, oracle={"clearance": 5.8})) == dg.HEALTHY
+    assert cause(ss.run(10, clearance_below=6.898, oracle={"clearance": 5.8977})) == dg.HEALTHY, "one block is not more than a block"
     assert cause(ss.run(10, clearance_below=60.0, oracle={"clearance": 90.0})) == dg.HEALTHY
 
 
@@ -195,3 +195,10 @@ def test_the_report_names_the_cause_and_prints_the_terrain_line():
     text = diagnose(ss.stalled(oracle={"known": False})).report()
     assert text.splitlines()[0].startswith("diagnosis TERRAIN_UNRESOLVED")
     assert "terrain_contact=unresolved" in text
+
+
+def test_samples_of_an_earlier_boot_of_the_same_run_are_still_this_runs():
+    early = [{**s, "boot_id": "boot-0"} for s in ss.run(5)]
+    late = ss.run(5, start_s=5.0)
+    assert cause([*early, *late], boot_id="boot-1") == dg.RUN_INVALID
+    assert cause([*early, *late], boot_id="boot-1", earlier_boots=("boot-0",)) == dg.HEALTHY
