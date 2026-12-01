@@ -87,6 +87,10 @@ Coral blocks, sea pickles and sponges that do have one (a tube sponge is a 8 by 
 The list is not kept by hand: `/packpack terrain soft` writes it from the live registry (`state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)`, a block that throws counts as hard), `python3 tools/e2e_run.py soft-blocks --update` commits it as `tools/e2e/soft_blocks.json`, and `terrain.is_soft` compares the namespaced id (properties dropped, `minecraft:` added to a bare name) with that file.
 `python3 tools/e2e_run.py soft-blocks` without `--update` boots a server and fails, naming the ids, when the committed list is not the server's.
 The `world.soft_blocks` scenario makes the same comparison in a suite, so a mod update that changes a block's collision cannot move the oracle's idea of ground unnoticed.
+
+`world.seabed_gravel` reads the biome of every floor column and counts only the ones whose cover is sand or mixed, because a cold ocean gets gravel everywhere instead.
+It runs on the seed `sand-c`, whose spawn is on sand, and is INVALID on a seed where fewer than 20 of the 81 chunks are.
+The default seed `pack-pack-benchmark` spawns in a cold ocean: 96 percent of the floor there is gravel and under 1 percent sand.
 The mod's `TerrainProbe` asks the world for the collision shape of the block itself, so the two cannot disagree except where a block's shape depends on its state or its neighbours, and only the id is known to the oracle.
 It never uses the ocean floor heightmap.
 Hybrid Aquatic's delesseria is a kelp that grows 10 blocks tall on the ridge: a heightfield that counts it as ground, like the old `floor_top.npy` from the first corridor scan, shows a ridge about 20 blocks higher than the real one and phantom spikes near spawn.
@@ -213,6 +217,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
+| `world.seabed_gravel` | on a fresh pregen of nine by nine chunks around spawn, the sand and mixed floors carry 1 to 3 gravel patches a chunk (build_worldgen places two disks, and overlapping ones join), and every gravel column is a column's top block with open water above it | no |
 
 Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while `start_sub.BANK_FORWARD_SIDE` is `left` (AHEAD then drives the stern first) and AHEAD once it is `right`.
 
