@@ -1,1 +1,1 @@
-{"origin": [20, -30], "source": "boot test seed, floor read by tools/e2e/terrain.py, x 20..189, z -30..29"}
+{"origin": [20, -30], "source": "boot test seed, floor read by tools/e2e/terrain.py, x 20..189, z -30..29 as first recorded; x 190..260 pregenerated and read the same way on 2026-12-01, so that the cruise-sized look-ahead of a route that ends at x 150 stays on the map"}

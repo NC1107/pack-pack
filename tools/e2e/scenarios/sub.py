@@ -544,6 +544,9 @@ def negative_control(ctx: Context) -> None:
     flight.set_lever("GOVERNOR", False)
     flight.set_lever("FOLLOW", False)
     hover_at_keel(ctx, flight, made.floor + 1 + 3)
+    # The mod keeps one first contact per window, and the launch phase's window may hold a scrape from the hover, which
+    # would make the control's first contact an old one: its own window starts where its window of samples does.
+    flight.open_contact_window()
     flight.set_lever(forward_lever(), True)
     mark = len(flight.samples)
     flight.run(90, until=lambda s: s["contacts"]["count"] > flight.samples[mark - 1]["contacts"]["count"]

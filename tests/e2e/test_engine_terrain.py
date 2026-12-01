@@ -131,7 +131,7 @@ def test_flattened_replaces_only_the_box():
 
 def test_the_real_ridge_slice_loads_with_its_origin():
     field = Heightfield.load(__import__("pathlib").Path(FIXTURES) / "ridge_slice.npy")
-    assert field.bounds == (20, -30, 190, 30)
+    assert field.bounds == (20, -30, 261, 30)
     assert -16 <= field.top(60, 0) <= -14 and field.top(150, 0) > 0
 
 
