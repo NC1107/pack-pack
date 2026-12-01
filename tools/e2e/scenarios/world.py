@@ -6,6 +6,7 @@ import time
 
 import wrecks
 from e2e import census as census_mod
+from e2e import softlist, terrain
 from e2e.forceload import chunk_of
 from e2e.scenarios import scenario
 from e2e.scenarios.context import Context
@@ -62,3 +63,15 @@ def wrecks_on_floor(ctx: Context) -> None:
         floating = [(x, z) for x, z in columns if (below := blocks.state(x, origin[1] - 1, z)) is None or is_soft(below.name)]
         ctx.check(f"{name}: the hull rests on the sea floor under all {len(columns)} columns", not floating,
                   f"{len(floating)} columns over water, first {floating[:1]}")
+
+
+@scenario("world.soft_blocks", "the live server's blocks without collision are the list the oracle was committed with")
+def soft_blocks(ctx: Context) -> None:
+    """The oracle's idea of ground is tools/e2e/soft_blocks.json; a mod update that changes a block's collision makes
+    the game and that file disagree, and this is where it shows."""
+    world = ctx.boot()
+    live = softlist.live_soft(world.server)
+    added, removed = softlist.compare(live)
+    ctx.check("the committed soft block list is the server's", not added and not removed,
+              terrain.soft_report(added, removed) + " (run `tools/e2e_run.py soft-blocks --update`)" if added or removed
+              else f"{len(live)} ids")

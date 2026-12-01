@@ -1,22 +1,27 @@
 """The sea floor as a heightfield, read from region files.
 
 A column's floor is its highest block that a ship can hit: everything except the soft blocks a hull
-sails through (water, plants, coral that is not a block, bubble columns, light). The ocean floor
-heightmap is not used, because it is computed from the world's own idea of "motion blocking" and
-differs from what Sable's collision sees, which is how a route ended up on a ridge nobody had mapped.
+sails through. A block is soft when none of its states has a collision shape, which is what Sable's
+hull collides with. The ocean floor heightmap is not used, because it is computed from the world's own
+idea of "motion blocking" and differs from what Sable's collision sees, which is how a route ended up
+on a ridge nobody had mapped.
 
-Blocks are told apart by name, and mods add plants, so the heightfield also remembers the name of the
-block on top of every column; a route that is blocked by something that turns out to be a plant says
-what it is, and the name goes into SOFT_NAMES.
+The soft list comes from the game, not from this file: `/packpack terrain soft` prints it from the live
+registry, `tools/e2e_run.py soft-blocks --update` commits it as soft_blocks.json beside this module,
+and the world.soft_blocks scenario fails when a server's list differs from the committed one, so a
+mod update that changes collision cannot silently move the oracle's idea of ground.
+
+Blocks are told apart by name, so the heightfield also remembers the name of the block on top of every
+column; a route that is blocked by something unexpected says what it is.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -25,27 +30,66 @@ from e2e.result import REPO
 from region import Region, section_ids
 
 NO_DATA = -999
-SOFT_VERSION = 3
+SOFT_FILE = Path(__file__).with_name("soft_blocks.json")
 DEFAULT_Y_MAX = 150
 CACHE_DIR = REPO / "run" / "e2e" / "cache"
 # The origin the committed floor_top.npy was written with: x -64..704, z -192..256.
 LEGACY_ORIGIN = (-64, -192)
 
-SOFT_NAMES = frozenset({
-    "air", "cave_air", "void_air", "water", "light", "bubble_column", "kelp", "kelp_plant", "seagrass",
-    "tall_seagrass", "sea_pickle", "short_grass", "tall_grass", "fern", "large_fern", "dandelion", "poppy", "vine",
-    "cobweb", "glow_lichen", "sculk_vein",
-    # Hybrid Aquatic's kelp-like plant, which stands 10 or more blocks tall on the floor.
-    "delesseria", "delesseria_plant",
-})
-# Coral plants and fans are soft, coral blocks are not: "tube_coral_block" must stay solid.
-SOFT_PATTERN = re.compile(r"^((dead_)?(tube|brain|bubble|fire|horn)_coral(_fan|_wall_fan)?|\w+_sapling|\w*torch|\w*rail"
-                          r"|\w+_pressure_plate|\w+_button)$")
+
+
+class SoftListMissing(FileNotFoundError):
+    pass
+
+
+def namespaced(block: str) -> str:
+    """The registry id of a block name: properties dropped, `minecraft:` added to a bare name."""
+    name = block.split("[", 1)[0]
+    return name if ":" in name else f"minecraft:{name}"
+
+
+def read_soft(path: Path) -> list[str]:
+    """The sorted ids of a soft block file: a JSON array of namespaced ids."""
+    ids = json.loads(path.read_text())
+    if not isinstance(ids, list) or not all(isinstance(i, str) and ":" in i for i in ids):
+        raise ValueError(f"{path} is not a JSON array of namespaced block ids")
+    return ids
+
+
+def render_soft(ids: Iterable[str]) -> str:
+    """The text of a soft block file: sorted, one id a line, the way the mod writes it."""
+    ordered = sorted(set(ids))
+    return "[\n" + ",\n".join(f'  "{i}"' for i in ordered) + "\n]\n" if ordered else "[]\n"
+
+
+@cache
+def soft_blocks() -> frozenset[str]:
+    if not SOFT_FILE.is_file():
+        raise SoftListMissing(f"{SOFT_FILE} is missing: run `python3 tools/e2e_run.py soft-blocks --update`")
+    return frozenset(read_soft(SOFT_FILE))
+
+
+def soft_digest() -> str:
+    """Names the committed list, for cache keys: a heightfield read with another list is another heightfield."""
+    return hashlib.sha256(SOFT_FILE.read_bytes()).hexdigest()[:12] if SOFT_FILE.is_file() else "none"
 
 
 def is_soft(block: str) -> bool:
-    name = block.split(":", 1)[-1].split("[", 1)[0]
-    return name in SOFT_NAMES or bool(SOFT_PATTERN.match(name))
+    return namespaced(block) in soft_blocks()
+
+
+def diff_soft(live: Iterable[str], committed: Iterable[str]) -> tuple[list[str], list[str]]:
+    """Ids the live server has and the committed list lacks, and the other way round, each sorted."""
+    live, committed = set(live), set(committed)
+    return sorted(live - committed), sorted(committed - live)
+
+
+def soft_report(added: list[str], removed: list[str], limit: int = 12) -> str:
+    """What changed in the soft list, naming ids: empty when nothing did."""
+    def part(label: str, ids: list[str]) -> str:
+        more = f" (+{len(ids) - limit} more)" if len(ids) > limit else ""
+        return f"{len(ids)} {label}: {', '.join(ids[:limit])}{more}" if ids else ""
+    return "; ".join(p for p in (part("now soft", added), part("no longer soft", removed)) if p)
 
 
 @dataclass
@@ -145,7 +189,7 @@ def chunk_tops(chunk: dict, chunk_x: int, chunk_z: int, mask: Iterable[tuple[int
 def cache_key(region_dir: Path, bounds: tuple[int, int, int, int], mask: frozenset, y_max: int) -> str:
     """Changes whenever a region file under the box is rewritten, or the box, mask or soft list change."""
     min_x, min_z, max_x, max_z = bounds
-    digest = hashlib.sha256(f"{SOFT_VERSION}|{bounds}|{y_max}|{sorted(mask)}".encode())
+    digest = hashlib.sha256(f"{soft_digest()}|{bounds}|{y_max}|{sorted(mask)}".encode())
     for rx in range(min_x >> 9, ((max_x - 1) >> 9) + 1):
         for rz in range(min_z >> 9, ((max_z - 1) >> 9) + 1):
             path = region_dir / f"r.{rx}.{rz}.mca"
@@ -184,6 +228,61 @@ def floor_heightfield(region_dir: Path, bounds: tuple[int, int, int, int], mask:
         cached.parent.mkdir(parents=True, exist_ok=True)
         np.savez(cached, tops=tops, ids=block_ids, names=np.array(name_list))
     return Heightfield(tops, min_x, min_z, block_ids, name_list)
+
+
+@dataclass
+class Occupancy:
+    """hard[x - x0, y - y0, z - z0] is True where the world has a block with a collision shape, as the soft list
+    tells them apart. Cells outside the box read as open, so a caller checks `covers` first."""
+
+    hard: np.ndarray
+    x0: int
+    y0: int
+    z0: int
+
+    def covers(self, x: float, z: float, margin: float = 0.0) -> bool:
+        return (self.x0 + margin <= x < self.x0 + self.hard.shape[0] - margin
+                and self.z0 + margin <= z < self.z0 + self.hard.shape[2] - margin)
+
+    def at(self, cells: np.ndarray) -> np.ndarray:
+        """Whether each integer world cell (n, 3) is a hard block."""
+        cells = np.asarray(cells)
+        i, j, k = cells[:, 0] - self.x0, cells[:, 1] - self.y0, cells[:, 2] - self.z0
+        inside = ((i >= 0) & (i < self.hard.shape[0]) & (j >= 0) & (j < self.hard.shape[1])
+                  & (k >= 0) & (k < self.hard.shape[2]))
+        out = np.zeros(len(cells), dtype=bool)
+        out[inside] = self.hard[i[inside], j[inside], k[inside]]
+        return out
+
+
+def occupancy(region_dir: Path, bounds: tuple[int, int, int, int], y_range: tuple[int, int] = (-64, DEFAULT_Y_MAX),
+              mask: Iterable[tuple[int, int, int]] = ()) -> Occupancy:
+    """The 3D hard blocks of the box (min x, min z, max x, max z, max exclusive) between y_range's two heights,
+    inclusive, read from region files. Blocks in mask (world x, y, z) count as open."""
+    min_x, min_z, max_x, max_z = bounds
+    y_lo, y_hi = y_range
+    hard = np.zeros((max_x - min_x, y_hi - y_lo + 1, max_z - min_z), dtype=bool)
+    region = Region(region_dir)
+    for cx in range(min_x >> 4, ((max_x - 1) >> 4) + 1):
+        for cz in range(min_z >> 4, ((max_z - 1) >> 4) + 1):
+            chunk = region.chunk(cx, cz)
+            if not chunk:
+                continue
+            x_lo, x_hi = max(cx * 16, min_x), min(cx * 16 + 16, max_x)
+            z_lo, z_hi = max(cz * 16, min_z), min(cz * 16 + 16, max_z)
+            for section in chunk["sections"]:
+                base = section["Y"] * 16
+                if base + 15 < y_lo or base > y_hi:
+                    continue
+                palette, ids = section_ids(section)
+                solid = (~np.array([is_soft(b) for b in palette]))[ids].transpose(2, 0, 1)  # x, y, z
+                y_from, y_to = max(base, y_lo), min(base + 15, y_hi)
+                hard[x_lo - min_x:x_hi - min_x, y_from - y_lo:y_to - y_lo + 1, z_lo - min_z:z_hi - min_z] = solid[
+                    x_lo - cx * 16:x_hi - cx * 16, y_from - base:y_to - base + 1, z_lo - cz * 16:z_hi - cz * 16]
+    for x, y, z in mask:
+        if min_x <= x < max_x and y_lo <= y <= y_hi and min_z <= z < max_z:
+            hard[x - min_x, y - y_lo, z - min_z] = False
+    return Occupancy(hard, min_x, y_lo, min_z)
 
 
 def start_sub_mask(origin: tuple[int, int, int] = (0, -13, 0)) -> frozenset[tuple[int, int, int]]:

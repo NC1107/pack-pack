@@ -7,6 +7,7 @@
     python3 tools/e2e_run.py scenario sub.launch_hover --java /path/to/java21 [--repeat 3] [--keep]
     python3 tools/e2e_run.py suite --java /path/to/java21
     python3 tools/e2e_run.py spike-s0
+    python3 tools/e2e_run.py soft-blocks [--update]
     python3 tools/e2e_run.py reap
 
 Every command prints its run id first and ends with one line:
@@ -104,6 +105,31 @@ def spike_s0(args: argparse.Namespace) -> str:
     return run_s0(args.java).verdict()
 
 
+def soft_blocks_command(args: argparse.Namespace) -> str:
+    """Boot a server, read its soft block list and compare it with tools/e2e/soft_blocks.json (or rewrite that)."""
+    from e2e import softlist, terrain
+    from e2e.scenarios.context import prune
+    from e2e.server import PACK_DIR, ServerInstance
+    run = Run.start("soft-blocks")
+    with ServerInstance("soft-blocks", java=args.java, memory=args.memory, overlay=PACK_DIR,
+                        run_root=run.artifacts) as server:
+        live = softlist.live_soft(server)
+        server_dir = server.dir
+    added, removed = softlist.compare(live)
+    run.notes.update({"count": len(live), "added": added, "removed": removed})
+    if args.update:
+        terrain.SOFT_FILE.write_text(terrain.render_soft(live), encoding="utf-8")
+        terrain.soft_blocks.cache_clear()
+        print(f"wrote {terrain.SOFT_FILE} with {len(live)} ids" + (f" ({terrain.soft_report(added, removed)})" if added or removed else ""))
+        added, removed = softlist.compare(live)
+    run.check("the committed soft block list is the server's", not added and not removed,
+              terrain.soft_report(added, removed) or f"{len(live)} ids")
+    verdict = run.finish()
+    if verdict == "PASS":
+        prune(server_dir)
+    return verdict
+
+
 def options_of(args: argparse.Namespace):
     from e2e.scenarios.context import Options
     return Options(java=args.java, seed=args.seed, memory=args.memory, keep=args.keep,
@@ -164,6 +190,11 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--expect", choices=("ok", "blocked"), default="ok", help="the verdict the run is checking for")
     check.add_argument("--constants", help="another helm_constants.json")
     check.set_defaults(handler=route_check)
+    soft = commands.add_parser("soft-blocks", help="the live server's blocks without collision, against soft_blocks.json")
+    soft.add_argument("--update", action="store_true", help="rewrite tools/e2e/soft_blocks.json from the server")
+    soft.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    soft.add_argument("--memory", default="3G", help="server heap")
+    soft.set_defaults(handler=soft_blocks_command)
     s0 = commands.add_parser("spike-s0", help="isolated servers, RCON and Sable's clock")
     s0.add_argument("--java", help="Java 21")
     s0.set_defaults(handler=spike_s0)
