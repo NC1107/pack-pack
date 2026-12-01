@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": {
+      "id": "packpack_tweaks:relic_helm"
+    },
+    "title": "Helmsman",
+    "description": "Take her 256 blocks under way with the typewriter and the telegraph",
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "packpack:chapter1/launch"
+}

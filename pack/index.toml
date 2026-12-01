@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "86a79ee9c4e908cc4ad9f1286fbab4c27a7fc945de1009c788f1084d47818718"
+hash = "95dc8f2a49f781c14a750720b6ec65b33c9c637501f571a4b3624ec208cbf78d"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -58,7 +58,7 @@ hash = "b55e21a78bbbebf52ed85df01b7c3a4e24ddac497462bece65ca701b2899df55"
 
 [[files]]
 file = "config/submarine_hull.json"
-hash = "6731b22439c1f618f4593e4abae43618eb550d8ee5285ab7095ff69689514b39"
+hash = "11243e931ff8340e513a778c58d81c437a8c9eca78ebba66a21f4cb806494405"
 
 [[files]]
 file = "config/warputils_config.json"
@@ -873,6 +873,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/dome.jso
 hash = "f9f2af3f7e8498456aafdc3d49bee74478133e1a96ef520161e2c4644f17a39d"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/helmsman.json"
+hash = "f1096c5df9f3b4158445522833b9845bd4cb9e61a78c0144553eaa5d476d3394"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/keycard.json"
 hash = "15320bf941326d42c5658c10be1f23ca809818c921050939c5cfb1631f6b020f"
 
@@ -885,8 +889,12 @@ file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/root.jso
 hash = "376f0e2db7d1f8b8a46f92c90bbf23255a221774a40a42ddcaf1f843875711a8"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/voyage.json"
+hash = "eb98ba4066d80063c11bb1ec46045952b09098cbc8dd22e9240c534490beb084"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start.mcfunction"
-hash = "d58f485d040d031c9c39ef7799be86de4a96a7d38c70198655499a831ea0e56f"
+hash = "217426e1f0c8a017e59a6d4d526f09625ef1f80c815d90395b4076588bc05c73"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
@@ -894,11 +902,11 @@ hash = "6547ecc7e6323f15714efa4a704f0f367ba8c3d06d133732d298f4b9f3f9c5b6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/refresh_start.mcfunction"
-hash = "9153f6ab2f66ce13a1052c8384167798c9e7f858cd3f2ca361752170ab436cd7"
+hash = "a14873b02f5a570f7267b4f9d0b756efbdc572506d2d3d3af5dbad523282df89"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/refresh_start_done.mcfunction"
-hash = "991e6f196c8bbb602b5baba6380c3b110be4f8cbd8407a30cc0687f4c377f7e3"
+hash = "f920173f0fd465c3d47831269aa7e1ad0b73958077a92b0f62df2aee6451090f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/settle_new_villagers.mcfunction"
@@ -962,11 +970,11 @@ hash = "0439d714b46f006d723db34048813cb36849a8cc3eba556c289bf4fb5d99dd99"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/wreck_supply_skiff.json"
-hash = "3023e5e22abf65ccc3330c687c0bc05389baac95c7c2b770f6bd821c611185ce"
+hash = "4a1548754d87a7597775182ef3509a1a108c1f653f5ec8fed12d62397b59ca39"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/wreck_survey_sub.json"
-hash = "3db8f5e32db759975b88de229ac11c4c5efd23ff38a3992067ce491323a1a06b"
+hash = "f6f57ea4f40c9a6bd75b3c9d2cecf3362f4330ecf5bc0895f24dfb06b3e9e067"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/cold_water_cold_ocean.json"
@@ -1670,7 +1678,7 @@ hash = "68f825ad0145e7b813485c018a2b397a8e5436ca8202908603b47503adeaebc6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/seabed_sand.json"
-hash = "b831557aab9ae23983a9e020f6b0d8e5780784d25f9d42ff12e08726abf559d4"
+hash = "a9ad7dd46a2b0efb458c1d49014d1fb694fbd2cbbd2c626707cf722599076a6d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/tags/block/wreck_sinks.json"
@@ -1806,7 +1814,7 @@ hash = "4af80690269df1580655446c016d82a3bcdc9f6c2173770bdeea94e2af1c97e5"
 
 [[files]]
 file = "kubejs/server_scripts/sediment.js"
-hash = "e9ad904ee51c24b7fde27c29bec81238f501109aa4b521fa1c76f9e8185d0c0b"
+hash = "925509c63812f1a6aafa99cf8a2f65757a701da3a368186c815078a7d3884e80"
 
 [[files]]
 file = "mods/ambientsounds.pw.toml"
@@ -2082,7 +2090,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "165774b6fa0042a9e908e9e51c87a0c7f73ebab09da6c2afd9a8e5cee52fc63c"
+hash = "93b14ebabfaba6d0efe51d82a7b6b85437526941fdb326d8fdd05e180a132592"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
