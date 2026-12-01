@@ -101,6 +101,8 @@ A blocked route names the block it hit, so a block that is unexpectedly hard or 
 
 - The run directory is `run/e2e/runs/<YYYYMMDD-HHMMSS>-<scenario>-<hex>/`, cloned from a base install: `$PACKPACK_E2E_BASE`, else `run/server` of this checkout or of the main one.
   The base install is only ever read.
+  `ServerInstance(name, base=..., overlay=<checkout>/pack).prepare()` makes the clone without starting it, and `tools/boot_server.py --server-dir <that dir> --no-install --report <file>` boots it with the boot test's own checks and budgets.
+  Pin the server to two cores (`taskset -c 0,1` in a wrapper script passed as `--java`) to see what a CI runner sees, since a dev machine's spare cores hide worldgen waits.
 - `mods` and `libraries` are hardlinked (copied if the filesystem will not link), config is copied, the world is fresh, and test-only mods such as Chunky stay out unless asked for.
 - Server, query and RCON ports are leased from `run/e2e/leases` of the main checkout, which all its worktrees share, bound to 127.0.0.1, with a random RCON password.
   A lease file appears with its pid already in it (a hard link of a finished claim file), and a lease of a dead process is taken over.

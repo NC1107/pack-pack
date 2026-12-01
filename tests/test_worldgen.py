@@ -1,3 +1,4 @@
+import json
 import re
 
 import build_worldgen as wg
@@ -112,3 +113,36 @@ def test_chapter1_quests_wait_on_advancements_that_exist():
     assert used and used <= names
     ids = [build_quests.object_id("chapter_1", q.key) for q in build_quests.CHAPTER1]
     assert len(set(ids)) == len(ids)
+
+
+def test_wrecks_are_started_one_after_another_never_in_the_same_tick():
+    import wrecks
+    assert wrecks.tick_lines() == ["execute unless data storage packpack:wrecks queued run function packpack:wreck_queue"]
+    queue = wrecks.queue_lines()
+    assert queue[-1] == f"schedule function packpack:wreck_{wrecks.WRECKS[0].name}_start {wrecks.START_GAP_TICKS}t"
+    for index, w in enumerate(wrecks.WRECKS):
+        lines = wrecks.start_lines(index)
+        assert sum(line.endswith(f"run forceload add {w.x} {w.z}") for line in lines) == 1
+        assert not any("forceload add" in line and f" {w.x} {w.z}" not in line for line in lines)
+        later = [line for line in lines if "schedule function" in line and "_start" in line and line.startswith("execute if")]
+        if index + 1 < len(wrecks.WRECKS):
+            assert later == [f"execute if data storage packpack:wrecks {w.name} run schedule function"
+                             f" packpack:wreck_{wrecks.WRECKS[index + 1].name}_start {wrecks.START_GAP_TICKS}t"]
+        else:
+            assert later == []
+    assert wrecks.START_GAP_TICKS >= 1
+
+
+def test_wreck_settling_stops_at_a_floor_or_at_the_search_limit(tmp_path, monkeypatch):
+    import wrecks
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_wrecks(tmp_path)
+    for w in wrecks.WRECKS:
+        lines = (tmp_path / f"wreck_{w.name}_settle.mcfunction").read_text().splitlines()
+        descend = [line for line in lines if "_settle" in line]
+        assert len(descend) == 1 and f"if predicate {wrecks.SEARCH_PREDICATE}" in descend[0]
+        builds = [line for line in lines if line.endswith(f"run function packpack:wreck_{w.name}")]
+        assert len(builds) == 2
+    predicate = json.loads((tmp_path / "data/packpack/predicate/wreck_search.json").read_text())
+    assert predicate["predicate"]["position"]["y"]["min"] == wrecks.SEARCH_UNTIL_Y
+    assert wrecks.SEARCH_UNTIL_Y < -14 < wrecks.SEARCH_FROM_Y
