@@ -1,12 +1,16 @@
-"""Chapter 1's rules against what a player can build: here, that dome glass keeps out a Create drill."""
+"""Chapter 1's rules against what a player can build: that dome glass keeps out a Create drill, and that the live
+recipes and the seabed still close the chapter."""
 
 from __future__ import annotations
 
 import re
 
+from chapter1 import analysis, seabed
+from chapter1 import recipes as rc
+from e2e import recipelist
 from e2e.scenarios import scenario
 from e2e.scenarios.context import Context
-from e2e.terrain import NO_DATA, floor_heightfield, start_sub_mask
+from e2e.terrain import NO_DATA, floor_heightfield, is_soft, start_sub_mask
 
 DRILL_TICKS = 2400
 DRILL_RPM = 64
@@ -63,3 +67,34 @@ def drill_dome_glass(ctx: Context) -> None:
               f"{intact(world, glass, GLASS)} of {len(glass)} glass blocks left")
     ctx.check("the drill at the glass is still turning at 64 rpm", drill_speed(world, x, y, z) == DRILL_RPM,
               f"speed {drill_speed(world, x, y, z)}")
+
+
+# A fresh world's floor within 3 chunks of the start sub, dug 8 blocks down. The closure solver takes sand, gravel and
+# kelp as digs, and a sub that rests on a floor with none of them near would leave a player stuck at the first recipe.
+MIN_DIGGABLE = {"minecraft:sand": 100, "minecraft:gravel": 100}
+MIN_KELP = 20
+MIN_CHUNKS = 25
+REFRESH = " (refresh with `python3 tools/e2e_run.py recipes --update` once the change is meant)"
+
+
+@scenario("ch1.recipe_closure", "the recipes chapter 1 depends on are the committed snapshot's, and chapter 1 closes over the live ones")
+def recipe_closure(ctx: Context) -> None:
+    world = ctx.boot()
+    live = recipelist.live_entries(world.server)
+    added, removed, changed = recipelist.compare(live)
+    drift = rc.report(added, removed, changed)
+    ctx.check("the recipes chapter 1 depends on are the committed snapshot's", not drift,
+              drift + REFRESH if drift else f"{len(live)} recipes")
+    chapter = analysis.Analysis(live)
+    for finding in chapter.findings():
+        ctx.check(f"live recipes: {finding.name}", finding.ok, finding.detail)
+    world.server.rcon("save-all flush", resend=True)
+    counts, kelp, chunks = seabed.census(world.server.region_dir, is_soft)
+    if chunks < MIN_CHUNKS:
+        raise RuntimeError(f"only {chunks} chunks around the start sub are saved, so the floor cannot be counted")
+    for block, least in MIN_DIGGABLE.items():
+        ctx.check(f"the floor near spawn holds {block} within {seabed.DIG_DEPTH} blocks of the top",
+                  counts[block] >= least, f"{counts[block]} blocks in {chunks} chunks")
+    ctx.check("kelp grows near spawn", kelp >= MIN_KELP, f"{kelp} blocks in {chunks} chunks")
+    ctx.note(recipes=len(live), chapter1_recipes=len(chapter.relevant()),
+             floor={block: counts[block] for block in (*MIN_DIGGABLE, "minecraft:clay")}, kelp=kelp)
