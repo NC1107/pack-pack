@@ -277,6 +277,8 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
   The samples show it joining 0.25 s after the governor lets go, and 0.35 s after a reload.
   A screw that drops off the network mid-drive is the governor braking, or a brake that was just released taking a second or two to hand the drive back; `sub.reload` fails on a drop with neither.
   Both were first taken for faults of the build, and the assertions were loosened, before anyone read `helm.nbt.Governor` in the samples.
+  Over every sample of the first full suite, each one with the forward lever held and the screw off the network came with a governor `BRAKE` (`rising_ground` or `wall`) or within 2 s after one, and the governor never read `unloaded`.
+  The forceload window is sized to keep it that way, not because `unloaded` was ever seen.
 - The pump controller turns at 192 rpm for the thruster's 48, the same way, so the ballast gearing is 4x.
 - Lootr replaces the wrecks' loot barrels with its own block the first time their chunk loads, so a check for `minecraft:barrel` fails at random.
 - A frozen game never finishes unloading a chunk that was forceloaded and released, and `save-all` leaves such a chunk out of the region files.
