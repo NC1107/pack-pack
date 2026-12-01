@@ -238,12 +238,11 @@ def test_the_thruster_can_turn_the_dredge_fan_first():
 def test_the_kelp_quest_names_the_barrel_fuel_the_start_sub_holds():
     assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD, 9, 4}
     assert "Fuel in the Barrel" == QUESTS["kelp"].title
-    if not hasattr(start_sub, "container_contents"):
-        pytest.skip("start_sub.container_contents lands with the start sub workstream")
+    placed = start_sub.blocks()
     held = {}
-    for cell, block in start_sub.furniture(start_sub.DECK_Y).items():
-        for _, item, count in start_sub.container_contents().get(cell, []):
-            held[(block.split("[")[0], item.split("[")[0])] = count
+    for cell, items in start_sub.container_contents().items():
+        for _, item, count in items:
+            held[(placed[cell].split("[")[0], item.split("[")[0])] = count
     assert held[("minecraft:furnace", "minecraft:dried_kelp_block")] == bq.START_FUEL_BLOCKS
     assert held[("minecraft:barrel", "minecraft:dried_kelp_block")] == bq.BARREL_KELP_BLOCKS
     assert held[("minecraft:barrel", "minecraft:dried_kelp")] == bq.BARREL_DRIED_KELP
