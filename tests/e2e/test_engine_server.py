@@ -76,7 +76,7 @@ def test_a_lease_of_a_dead_process_is_taken_over(tmp_path, monkeypatch):
     port = srv.lease_port(leases)
     srv.release_port(port, leases)
     (leases / str(port)).write_text("999999999")
-    monkeypatch.setattr(srv.random, "randint", lambda low, high: port)
+    monkeypatch.setattr(srv, "pick_port", lambda low, high: port)
     assert srv.lease_port(leases) == port
     assert (leases / str(port)).read_text() == str(os.getpid())
 
@@ -85,7 +85,7 @@ def test_a_lease_of_a_live_process_is_respected(tmp_path, monkeypatch):
     leases = tmp_path / "leases"
     first = srv.lease_port(leases)
     ports = itertools.chain([first, first], itertools.count(first + 1))
-    monkeypatch.setattr(srv.random, "randint", lambda low, high: next(ports))
+    monkeypatch.setattr(srv, "pick_port", lambda low, high: next(ports))
     assert srv.lease_port(leases) != first
 
 

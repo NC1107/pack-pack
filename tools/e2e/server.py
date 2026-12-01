@@ -151,6 +151,10 @@ def clear_stale_lease(lease: Path) -> None:
     aside.unlink(missing_ok=True)
 
 
+def pick_port(low: int, high: int) -> int:
+    return low + secrets.randbelow(high - low + 1)
+
+
 def lease_port(lease_dir: Path | None = None, low: int = 20000, high: int = 40000) -> int:
     """Claim a free local port with a lease file named after it, so parallel runs never share one."""
     lease_dir = lease_dir or default_lease_dir()
@@ -159,7 +163,7 @@ def lease_port(lease_dir: Path | None = None, low: int = 20000, high: int = 4000
     claim.write_text(str(os.getpid()))
     try:
         for _ in range(500):
-            port = low + secrets.randbelow(high - low + 1)
+            port = pick_port(low, high)
             lease = lease_dir / str(port)
             if not take_lease(claim, lease):
                 clear_stale_lease(lease)
