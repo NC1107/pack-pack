@@ -132,6 +132,22 @@
           "Fill": 40
         }
       }
+    ],
+    "create_submarine:pump_controller": [
+      {
+        "pos": [
+          6,
+          1,
+          2
+        ],
+        "nbt": {
+          "Speed": 192.0,
+          "Network": {
+            "Stress": 40.0,
+            "Capacity": 512.0
+          }
+        }
+      }
     ]
   }
 }

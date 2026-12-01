@@ -43,6 +43,7 @@ class NbtSubsetTest {
         assertTrue(NbtSubset.NAMED.get("create_submarine:command_sub").containsAll(List.of("TargetDepth", "AutoTarget", "Fill", "Pumps", "Status")));
         assertTrue(NbtSubset.NAMED.containsKey("packpack_tweaks:relic_helm"));
         assertEquals(List.of("Speed", "Network"), NbtSubset.KINETIC);
+        assertEquals(NbtSubset.KINETIC, NbtSubset.NAMED.get("create_submarine:pump_controller"), "the ballast pump's speed is named on purpose");
     }
 
     @Test

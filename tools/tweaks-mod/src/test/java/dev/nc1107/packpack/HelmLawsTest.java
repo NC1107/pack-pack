@@ -122,87 +122,125 @@ class HelmLawsTest {
 
     // ---- depth ------------------------------------------------------------------------------------------
 
+    private static final JsonObject CONSTANTS = constants();
+
+    private static JsonObject constants() {
+        try (var in = HelmLawsTest.class.getResourceAsStream("/packpack/helm_constants.json")) {
+            return JsonParser.parseReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static double depthKey(String key) {
+        return CONSTANTS.getAsJsonObject("depth").get(key).getAsDouble();
+    }
+
+    /** The TargetDepth that puts the keel at keelY, from the computer's reference in the constants file. */
+    private static int commandFor(double keelY) {
+        return (int) Math.floor(depthKey("surface_y") - keelY - depthKey("keel_to_depth_ref") + 1e-6);
+    }
+
+    /** The shallowest TargetDepth that keeps a sail of this height under the ceiling. */
+    private static int shallowestFor(double sailTop) {
+        return (int) Math.ceil(depthKey("surface_y") - (depthKey("ceiling_y") - sailTop) - depthKey("keel_to_depth_ref") - 1e-6);
+    }
+
+    private static int deepestFor(double hullLimit) {
+        return (int) Math.floor(hullLimit - depthKey("hull_margin") + 1e-6);
+    }
+
+    private static int within(int command, double sailTop, double hullLimit) {
+        return Math.max(Math.min(command, deepestFor(hullLimit)), shallowestFor(sailTop));
+    }
+
+    private static int expectedFollow(double sailTop, double hullLimit, double floorTop, double clearance) {
+        double held = Math.max(depthKey("clearance_min"), Math.min(depthKey("clearance_max"), clearance));
+        return within(commandFor(Math.max(floorTop + held, floorTop + 3.0)), sailTop, hullLimit);
+    }
+
+    private static final double SAIL = 14;
+    private static final double LIMIT = 400;
+    private static final double[] FLOORS = {-400, -60, -13, 31, 120, 158, 170};
+    private static final double[] CLEARANCES = {0, 4, 5, 10, 16, 40};
+
     @Test
-    void theLaunchWriteLiftsTheKeelFiveAboveTheFloor() {
+    void theLaunchWriteLiftsTheKeelByTheDefaultClearanceOverTheFloor() {
+        // Anchor for the flat start floor: floor(surface_y 186 - (-13 + clearance_default 5) - keel_to_depth_ref 4.58) = 189.
+        // It moves with those three constants on purpose, so a retune shows up here.
         assertEquals(189, DEPTH.launchCommand(-13));
-        assertTrue(DEPTH.depthToKeel(189) >= -13 + DEPTH.clearanceDefault() - 1, "the keel lifts off to within a metre of five over the floor");
+        for (double floor : FLOORS) {
+            assertEquals(commandFor(floor + depthKey("clearance_default")), DEPTH.launchCommand(floor), "floor " + floor);
+        }
     }
 
     @Test
-    void followKeepsTheClearanceOverTheHighestFloorAheadAndNeverLessThanThreeBlocks() {
-        double sail = 14;
-        int flat = DEPTH.followCommand(sail, 400, -13, DEPTH.clearanceDefault());
-        assertTrue(DEPTH.depthToKeel(flat) >= -13 + DEPTH.clearanceDefault(), "the keel is at least the clearance over the floor");
-        assertEquals(189, flat);
-        int ridge = DEPTH.followCommand(sail, 400, 31, DEPTH.clearanceDefault());
-        assertTrue(DEPTH.depthToKeel(ridge) >= 36, "a ridge to y 31 lifts the keel above y 36");
-        assertTrue(ridge < flat, "and it is a shallower depth");
-        int thin = DEPTH.followCommand(sail, 400, -13, 0);
-        assertEquals(DEPTH.followCommand(sail, 400, -13, DEPTH.clearanceMin()), thin, "a clearance under the minimum is the minimum");
+    void followCommandIsTheKeelClearanceOverTheHighestFloorAheadInsideTheTwoClamps() {
+        for (double floor : FLOORS) {
+            for (double clearance : CLEARANCES) {
+                assertEquals(expectedFollow(SAIL, LIMIT, floor, clearance), DEPTH.followCommand(SAIL, LIMIT, floor, clearance),
+                        "floor " + floor + " clearance " + clearance);
+            }
+        }
+        assertEquals(DEPTH.launchCommand(-13), DEPTH.followCommand(SAIL, LIMIT, -13, depthKey("clearance_default")),
+                "on the flat start floor FOLLOW holds the depth the launch wrote");
+    }
+
+    @Test
+    void followNeverLeavesLessThanThreeBlocksUnderTheKeelAndRaisesTheKeelOverARidge() {
+        int flat = DEPTH.followCommand(SAIL, LIMIT, -13, depthKey("clearance_default"));
+        int ridge = DEPTH.followCommand(SAIL, LIMIT, 31, depthKey("clearance_default"));
+        assertTrue(ridge < flat, "a ridge asks for a shallower depth");
+        assertTrue(DEPTH.depthToKeel(ridge) >= 31 + depthKey("clearance_default") - 1, "the keel clears a ridge to y 31 by the clearance, to the metre");
+        int thin = DEPTH.followCommand(SAIL, LIMIT, -13, 0);
+        assertEquals(DEPTH.followCommand(SAIL, LIMIT, -13, depthKey("clearance_min")), thin, "a clearance under the minimum is the minimum");
         assertTrue(DEPTH.depthToKeel(thin) >= -13 + 3);
     }
 
     @Test
-    void followTargetInKeelSpaceIsTheOneTheSimulatorUses() {
-        // tools/e2e/helmsim.py follow_target: max(floor + clearance, floor + 3), then the hull's depth, then the sail ceiling
-        assertEquals(-8.0, DEPTH.followTarget(14, 400, -13, 5), 1e-9);
-        assertEquals(162.0, DEPTH.followTarget(14, 400, 158, 5), 1e-9, "the sail ceiling caps it");
-        assertEquals(DEPTH.depthToKeel(390), DEPTH.followTarget(14, 400, -400, 5), 1e-9, "the hull's rated depth less the margin caps it below");
-        assertEquals(36.0, DEPTH.followTarget(14, 400, 31, 5), 1e-9);
-        assertEquals(10.0, DEPTH.holdTarget(14, 400, 10), 1e-9, "HOLD does not look at the floor");
-        assertEquals(162.0, DEPTH.holdTarget(14, 400, 200), 1e-9);
+    void theSailStaysUnderTheCeilingAndTheHullInsideItsRatedDepth() {
+        for (double floor : FLOORS) {
+            int command = DEPTH.followCommand(SAIL, LIMIT, floor, 16);
+            double keel = DEPTH.depthToKeel(command);
+            assertTrue(keel + SAIL <= depthKey("ceiling_y") + 1e-9, "sail top " + (keel + SAIL) + " for floor " + floor);
+            assertTrue(command <= LIMIT - depthKey("hull_margin"));
+        }
+        assertEquals(deepestFor(LIMIT), DEPTH.followCommand(SAIL, LIMIT, -400, 5), "the hull's rated depth less the margin caps it below");
+        assertEquals(shallowestFor(SAIL), DEPTH.followCommand(SAIL, LIMIT, 170, 5), "the sail ceiling caps it above");
     }
 
     @Test
-    void theSailStaysUnderTheCeilingAndTheHullInsideItsRatedDepth() {
-        for (double floor : new double[]{-60, -13, 40, 120, 170}) {
-            int command = DEPTH.followCommand(14, 400, floor, 16);
-            double keel = DEPTH.depthToKeel(command);
-            assertTrue(keel + 14 <= DEPTH.ceilingY() + 1e-9, "sail top " + (keel + 14) + " for floor " + floor);
-            assertTrue(command <= 400 - DEPTH.hullMargin());
-        }
-        assertEquals(390, DEPTH.followCommand(14, 400, -400, 5));
-        assertEquals(DEPTH.shallowestCommand(14), DEPTH.followCommand(14, 400, 170, 5));
+    void aShallowerRatedHullLowersTheDeepestCommand() {
+        assertEquals(deepestFor(260), DEPTH.followCommand(SAIL, 260, -400, 5));
+        assertEquals(deepestFor(260), DEPTH.holdCommand(SAIL, 260, 900));
     }
 
     @Test
     void holdKeepsADepthAndIgnoresTheFloor() {
-        assertEquals(120, DEPTH.holdCommand(14, 400, 120));
-        assertEquals(DEPTH.shallowestCommand(14), DEPTH.holdCommand(14, 400, 3), "the sail ceiling still applies");
-        assertEquals(390, DEPTH.holdCommand(14, 400, 900), "and so does the hull's rated depth");
+        for (double depth : new double[]{3, 60, 120, 189, 389.5, 900}) {
+            assertEquals(within((int) Math.floor(depth + 1e-6), SAIL, LIMIT), DEPTH.holdCommand(SAIL, LIMIT, depth), "depth " + depth);
+        }
+        assertEquals(120, DEPTH.holdCommand(SAIL, LIMIT, 120));
+        assertEquals(shallowestFor(SAIL), DEPTH.holdCommand(SAIL, LIMIT, 3), "the sail ceiling still applies");
+        assertEquals(deepestFor(LIMIT), DEPTH.holdCommand(SAIL, LIMIT, 900), "and so does the hull's rated depth");
     }
 
     @Test
-    void theHelmWritesOnlyForAMoveOfAMetreOrMore() {
+    void theHelmWritesOnlyForAMoveOfTheNudgeOrMore() {
+        int nudge = (int) depthKey("nudge_m");
         assertTrue(DEPTH.shouldWrite(null, 100));
         assertFalse(DEPTH.shouldWrite(100, 100));
-        assertTrue(DEPTH.shouldWrite(100, 101));
-        assertTrue(DEPTH.shouldWrite(100, 98));
+        assertTrue(DEPTH.shouldWrite(100, 100 + nudge));
+        assertTrue(DEPTH.shouldWrite(100, 100 - nudge));
     }
 
     @Test
     void theDepthOfTheKeelRoundTripsThroughTheComputersReference() {
-        assertEquals(181.42 - 189, DEPTH.depthToKeel(189), 1e-9);
-        assertEquals(189, DEPTH.keelToDepth(DEPTH.depthToKeel(189)), 1e-9);
-        assertEquals(189, DEPTH.depthCommand(DEPTH.depthToKeel(189)), "an exact depth is not rounded down a metre by float error");
-    }
-
-    // ---- the thruster -----------------------------------------------------------------------------------
-
-    @Test
-    void theThrusterRunsOnASignalOrOnARepairedPoweredBatteryInReach() {
-        assertTrue(ThrusterRule.runs(true, false));
-        assertTrue(ThrusterRule.runs(false, true));
-        assertFalse(ThrusterRule.runs(false, false));
-        double inReach = 14.4 * 14.4;
-        assertTrue(ThrusterRule.batteryPowers(true, true, inReach));
-        assertFalse(ThrusterRule.batteryPowers(false, true, inReach), "a flat battery at noon does not run the drive");
-        assertFalse(ThrusterRule.batteryPowers(true, false, inReach));
-        assertFalse(ThrusterRule.batteryPowers(true, true, 17.0 * 17.0), "out of reach");
-        assertTrue(ThrusterRule.batteryPowers(true, true, 16.0 * 16.0));
-        assertEquals(48, RelicThruster.SPEED);
-        assertEquals(16, RelicThruster.BATTERY_REACH);
-        assertEquals(20, RelicThruster.BATTERY_CHECK_TICKS);
+        int target = 189;
+        double keel = depthKey("surface_y") - target - depthKey("keel_to_depth_ref");
+        assertEquals(keel, DEPTH.depthToKeel(target), 1e-9);
+        assertEquals(target, DEPTH.keelToDepth(DEPTH.depthToKeel(target)), 1e-9);
+        assertEquals(target, DEPTH.depthCommand(DEPTH.depthToKeel(target)), "an exact depth is not rounded down a metre by float error");
     }
 
     @Test

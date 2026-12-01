@@ -25,6 +25,8 @@ class ShipJsonTest {
         JsonObject named = new JsonObject();
         named.add("create_submarine:command_sub", new com.google.gson.JsonArray());
         named.getAsJsonArray("create_submarine:command_sub").add(entry(nbt));
+        named.add("create_submarine:pump_controller", new com.google.gson.JsonArray());
+        named.getAsJsonArray("create_submarine:pump_controller").add(pump());
         ShipJson.Contacts contacts = new ShipJson.Contacts(1, 4, 1,
                 List.of(new ContactLog.Contact(1200, null, 2.5, 3.0, -15.0, 4.0, true)));
         return new ShipJson.Sample(1234, "6a8f0f3c-0000-4000-8000-000000000001", null, false,
@@ -50,6 +52,21 @@ class ShipJsonTest {
         out.addProperty("breached", false);
         out.addProperty("doomed", false);
         return out;
+    }
+
+    /** The ballast pump controller as a kinetic block entity: its rotation is what the engine asserts is four times the thruster's. */
+    private static JsonObject pump() {
+        CompoundTag network = new CompoundTag();
+        network.putFloat("Stress", 40.0f);
+        network.putFloat("Capacity", 512.0f);
+        CompoundTag nbt = new CompoundTag();
+        nbt.putFloat("Speed", 192.0f);
+        nbt.put("Network", network);
+        nbt.putString("id", "create_submarine:pump_controller");
+        JsonObject entry = new JsonObject();
+        entry.add("pos", ShipJson.array(new int[]{6, 1, 2}));
+        entry.add("nbt", NbtSubset.of(nbt, NbtSubset.NAMED.get("create_submarine:pump_controller")));
+        return entry;
     }
 
     private static JsonObject entry(CompoundTag nbt) {
@@ -106,6 +123,15 @@ class ShipJsonTest {
                 .getAsJsonArray("create_submarine:command_sub").get(0).getAsJsonObject().getAsJsonObject("nbt");
         assertEquals(194, nbt.get("TargetDepth").getAsInt());
         assertEquals(40, nbt.get("Fill").getAsInt());
+        assertEquals(2, nbt.size());
+    }
+
+    @Test
+    void theBallastPumpControllersSpeedIsInTheCensus() {
+        JsonObject nbt = ShipJson.toJson(sample(7.0, List.of())).getAsJsonObject("blocks")
+                .getAsJsonArray("create_submarine:pump_controller").get(0).getAsJsonObject().getAsJsonObject("nbt");
+        assertEquals(192.0, nbt.get("Speed").getAsDouble());
+        assertEquals(512.0, nbt.getAsJsonObject("Network").get("Capacity").getAsDouble());
         assertEquals(2, nbt.size());
     }
 

@@ -17,4 +17,9 @@ final class ThrusterRule {
     static boolean batteryPowers(boolean repaired, boolean powered, double distanceSqr) {
         return repaired && powered && distanceSqr <= (double) BATTERY_REACH * BATTERY_REACH;
     }
+
+    /** The block state is brought in line on the first check after a load, and afterwards only when the battery's say changed. */
+    static boolean needsRefresh(boolean reconciled, boolean batteryWas, boolean batteryIs) {
+        return !reconciled || batteryWas != batteryIs;
+    }
 }
