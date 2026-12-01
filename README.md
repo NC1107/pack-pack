@@ -48,7 +48,7 @@ Once the battery is repaired, the relic computer on the bridge decrypts the coun
 Dome glass only gives to a netherite-grade pickaxe, so the way in is the council airlock, set into every dome on the side facing spawn under a sea lantern.
 The keycard cycles you through it without letting the sea in, and leaving needs no card.
 Every airlock tube has a barrel of relic hull plating, glass and a relic door, the only way to get more of what the sub is made of, and the chests in the cities hold salvage (metal, create parts, food) instead of vanilla loot.
-The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal, and once it sits in the engine bay's cradle it seats itself on the drive, a gearbox and a gearshift that turns a 3 by 3 screw of nine submarine propellers on the transom, at about three blocks a second.
+The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal, and once it sits in the engine bay's cradle it seats itself on the drive, a gearbox and a gearshift that turns a 3 by 3 screw of nine submarine propellers on the transom, at about four blocks a second.
 The screw costs about 37 iron ingots, 9 of them in the survey sub's barrel, so roughly 140 washes of raw iron; the mechanical press from the wreck turns the ingots into the sheets for the propellers, and GregTech's iron hammer plates are the by-hand alternative at about twice the iron.
 It also takes about 10 andesite alloy, more than the wrecks hold, so the stone branch (sediment, then andesite) is worth doing.
 The sub has relic shaft seals where the drive meets the hull, so nothing has to be cut through it.
@@ -57,7 +57,8 @@ You drive from the typewriter in front of the pilot's seat: right-click it, then
 Eight telegraph levers on the cabin walls do the same hands-free: AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR.
 FOLLOW, on from the start, keeps the keel about five blocks over the floor ahead, and GOVERNOR, also on, brakes for rising ground and walls before the hull finds them; you can switch it off at your own risk.
 The depth itself is Deep Seas' onboard computer, pump and ballast tanks in the bilge, and its screen also sets a depth by hand.
-The keys and levers are wired to the drive already; the helm's turning, floor following and governor are still being built.
+The helm turns her with a council gyro and holds her heading when you let go, and with FOLLOW off she holds the depth she had, which RISE and DIVE nudge.
+Right-click the helm once she's under way for a readout of speed, heading, depth and clearance, and the dome's bearing once you have the keycard.
 The first dome's airlock is at x 575, z 127, bearing 102 degrees and about 590 blocks from the sub, and the Council Bearing compass the relic computer prints points at it.
 Walking to the dome works too, the sub is just faster and dry, and the escape pod stays behind as your respawn until you reach a dome.
 The quest book (chapter 1, lost below) walks through all of it.

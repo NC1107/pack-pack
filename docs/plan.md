@@ -119,13 +119,20 @@ Tick things off when they're handled, add new ones when they come up.
 - **2026-12-01, the relic cigar replaces the saucer.**
   The saucer's flat rims rated badly for pressure, it had no room for a drive, and grounding it on the ridge east of spawn showed nothing could see the floor ahead.
   - The start sub is a 25 block cigar with a round section 11 wide: ribbed relic glass over the upper half, a glass chin and bow so the pilot sees the floor ahead, and a glass sail you climb into by ladder.
-    The hull is at most two blocks thick everywhere, so Sable gives every hull block lift, and at a plating mass of 1.0 the dead sub is about 4% heavy and stays on the floor.
+    The hull is at most two blocks thick everywhere, so Sable gives every hull block lift, and at a plating mass of 0.985 the dead sub is about 3% heavy and stays on the floor.
   - Stern to bow: the engine bay (two relic shaft seals through the transom, a directional gearshift, a gearbox, the empty thruster cradle and the ballast pump, geared up to four times the thruster's speed, with its vent and four half full tanks), the utility bay (life support, the air pump, crafting, furnace, stores, a hatch to the bilge), midship (the airlock to starboard, the bunk, the ladder into the sail) and the bridge (seat, typewriter, onboard computer and sonar, helm, relic computer, battery and the log).
   - The player brings the relic thruster for the cradle and mounts nine submarine propellers on the transom as the screw.
     The helm launches her once the battery is repaired, the thruster is seated, the screw is whole and the cabin is dry.
   - Controls are upstream redstone links on fixed frequencies (`helm_constants.json`): the typewriter keys W, S, A, D, Space and Left Shift, and eight telegraph levers on the cabin walls, AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR, with FOLLOW and GOVERNOR on from the start.
     AHEAD and ASTERN drive the gearshift through receivers; the helm listens for the rest.
-  - Still to build: the helm block entity that turns her (the council gyro), sets the computer's target depth in FOLLOW and HOLD, brakes for terrain while GOVERNOR is on, and shows the readout.
+  - The helm is a Sable actor (built 2026-12-01, measured in game):
+    - The council gyro applies yaw torque with a drag feed-forward: 12.2 degrees a second either way, the turn stops within 5 s of letting go, and heading hold keeps her within 0.1 degrees under way.
+    - In FOLLOW it writes the computer's target depth to keep the keel 5 blocks over the floor ahead; in HOLD it keeps the captured depth, and RISE and DIVE nudge either.
+    - The launch writes a target that lifts her 5 blocks off the floor and holds the drive until she is 3 blocks clear.
+    - GOVERNOR is the terrain governor; with it on she stopped short of a 20 high ramp in HOLD and climbed it in FOLLOW, and with it off she ran into the ramp, which is the e2e suite's negative control.
+    - Right-clicking the helm toggles an action bar readout.
+  - Depth authority: Deep Seas' default ballast climbed about 0.4 m/s after a 19 s lag, far too slow for the ridges, so the pump runs at four times the thruster through cogs, and the pack sets ballastForceMultiplier and ballastVerticalSpeed to 3.0.
+    She now climbs at about 1.5 m/s with a lag of about 5 s, and cruises at about 4 blocks a second at the thruster's 48 rpm.
   - Where the launch box, cabin, cradle, screw and escape pod are is written to the command storage `packpack:start` at world creation, and the tweaks mod reads it there; worlds from before it fall back to the saucer's numbers.
   - The e2e engine (`docs/testing.md`) checks routes against the real floor before anyone flies them and has telemetry from the mod to diagnose a run that goes wrong.
 
