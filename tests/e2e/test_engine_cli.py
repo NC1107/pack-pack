@@ -28,7 +28,7 @@ def final(lines):
 
 
 def test_follow_over_the_ridge_passes_and_prints_the_contract(capsys):
-    code, lines = run_cli(capsys, "route-check", "--route", "50,0;125,0", "--mode", "follow", "--heights", RIDGE)
+    code, lines = run_cli(capsys, "route-check", "--route", "50,0;150,0", "--mode", "follow", "--heights", RIDGE)
     assert lines[0].startswith("RUN ")
     assert any(line.startswith("ROUTE OK min_clearance") for line in lines)
     match = final(lines)

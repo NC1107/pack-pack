@@ -114,11 +114,51 @@ def test_a_governed_stall_reports_where_and_when():
     assert "rising_ground" in text and "374" in text and "tick 0" in text
 
 
+def limited(screw: float, limit: float = 0.125, **changes) -> dict:
+    """A stalled stretch under LIMIT with the screw at a given speed and the thruster at 64."""
+    return {"helm": ss.governor(State="LIMIT", Reason="rising_ground", Limit=limit),
+            "kinetics": {"thruster_speed": 64, "screw_speed": screw}, **changes}
+
+
 def test_a_stall_under_a_limit_says_the_step_the_drive_was_limited_to():
-    limit = {"helm": ss.governor(State="LIMIT", Reason="rising_ground", Limit=0.125)}
-    result = diagnose(ss.stalled(**limit))
+    result = diagnose(ss.stalled(**limited(8)))
     assert result.cause == dg.TERRAIN_GOVERNED
     assert "limited the drive to 0.125" in " ".join(result.evidence)
+
+
+def test_a_stopped_screw_under_a_limit_is_the_drive_even_right_after_the_limit_began():
+    """Only a brake excuses a screw at rest: under LIMIT it must turn at the step's share."""
+    samples = [ss.sample(0, hspeed=0.0, helm=ss.governor(State="CLEAR", Reason="", Limit=1.0)),
+               *ss.run(12, start_s=0.5, hspeed=0.0, **limited(0))]
+    result = diagnose(samples)
+    assert result.cause == dg.PROPULSION
+    assert "tick 10: the screw is not turning" in " ".join(result.evidence)
+
+
+def test_the_release_after_a_brake_excuses_a_screw_that_is_still_spinning_up():
+    samples = [ss.sample(0, hspeed=0.0, helm=ss.governor(State="BRAKE", Reason="wall", Limit=0.0)),
+               ss.sample(20, hspeed=0.0, **limited(0, limit=0.125))]
+    assert dg.limited_screw_faults(samples, Settings()) == []
+    assert dg.limited_screw_faults([*samples, ss.sample(80, hspeed=0.0, **limited(0, limit=0.125))], Settings())
+
+
+def test_a_screw_far_from_the_limit_share_is_the_drive():
+    result = diagnose(ss.stalled(**limited(32, limit=0.125)))
+    assert result.cause == dg.PROPULSION
+    assert "under LIMIT 0.125 the screw turns at 32 against 8" in " ".join(result.evidence)
+
+
+def test_an_astern_screw_at_the_limit_share_is_not_a_fault():
+    samples = ss.stalled(**limited(-16, limit=0.25), command={"ahead": False, "astern": True, "expected_hspeed": 3.2})
+    assert diagnose(samples).cause == dg.TERRAIN_GOVERNED
+
+
+def test_the_step_after_a_change_of_limit_is_given_the_time_the_screw_needs_to_follow():
+    samples = [*ss.run(2, hspeed=0.0, **limited(8, limit=0.125)),
+               *ss.run(1, start_s=2.0, hspeed=0.0, **limited(8, limit=0.5))]
+    assert dg.limited_screw_faults(samples, Settings()) == []
+    late = [*samples, *ss.run(1, start_s=4.0, hspeed=0.0, **limited(8, limit=0.5))]
+    assert [s["tick"] for s in dg.limited_screw_faults(late, Settings())] == [100]
 
 
 def stopped_screw_after_a_brake(gap_s: float) -> list[dict]:

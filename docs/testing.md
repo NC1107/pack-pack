@@ -88,6 +88,10 @@ Coral blocks, sea pickles and sponges that do have one (a tube sponge is a 8 by 
 The list is not kept by hand: `/packpack terrain soft` writes it from the live registry (`state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)`, a block that throws counts as hard), `python3 tools/e2e_run.py soft-blocks --update` commits it as `tools/e2e/soft_blocks.json`, and `terrain.is_soft` compares the namespaced id (properties dropped, `minecraft:` added to a bare name) with that file.
 `python3 tools/e2e_run.py soft-blocks` without `--update` boots a server and fails, naming the ids, when the committed list is not the server's.
 The `world.soft_blocks` scenario makes the same comparison in a suite, so a mod update that changes a block's collision cannot move the oracle's idea of ground unnoticed.
+
+`world.seabed_gravel` reads the biome of every floor column and counts only the ones whose cover is sand or mixed, because a cold ocean gets gravel everywhere instead.
+It runs on the seed `sand-c`, whose spawn is on sand, and is INVALID on a seed where fewer than 20 of the 81 chunks are.
+The default seed `pack-pack-benchmark` spawns in a cold ocean: 96 percent of the floor there is gravel and under 1 percent sand.
 The mod's `TerrainProbe` asks the world for the collision shape of the block itself, so the two cannot disagree except where a block's shape depends on its state or its neighbours, and only the id is known to the oracle.
 It never uses the ocean floor heightmap.
 Hybrid Aquatic's delesseria is a kelp that grows 10 blocks tall on the ridge: a heightfield that counts it as ground, like the old `floor_top.npy` from the first corridor scan, shows a ridge about 20 blocks higher than the real one and phantom spikes near spawn.
@@ -189,8 +193,10 @@ A run that passed but could not make some of its checks on this build prints `PA
    A contact in the mod's contact log or a hull cell the oracle's 3D check finds against the world comes first, though: the hull touched something, which a disagreement cannot explain away, so that is `TERRAIN_CONTACT`.
 5. `TERRAIN_CONTACT`: contacts, a touching hull cell, clearance under 0.5, or the hull's path between two samples meeting the floor (the oracle's swept clearance).
 6. `TERRAIN_GOVERNED`: the governor limited the drive or braked during a stall, which is expected, reported with where and when.
-   A sample counts as governed from the one that read `Governor.State` LIMIT or BRAKE up to 40 ticks after it, because the screw takes about a second to spin up again after a release and a sample taken right then sees it stopped.
-   The stall is governed when it is still inside that window five seconds in, so a screw that stays at rest well after a release is still `PROPULSION`.
+   A sample counts as governed from the one that read `Governor.State` LIMIT or BRAKE up to 40 ticks after it.
+   Only BRAKE, and the 40 ticks after it, excuse a screw at rest, because the screw takes about a second to spin up again after a release and a sample taken right then sees it stopped.
+   Under LIMIT the screw must turn at the step's share, `Governor.Limit` times the thruster's speed within 40 percent, once 40 ticks have passed since the step changed: a stopped screw, or one far from its share, is `PROPULSION`, and a stall that has one is not called governed.
+   The stall is governed when it is still inside the window five seconds in, so a screw that stays at rest well after a release is still `PROPULSION`.
 7. `PROPULSION`, 8. `DEPTH`, 9. `SEAL_CREW`, 10. `MASS`: faults in the drive, the ballast, the hull or the ship itself.
 11. `UNKNOWN`: a stall with no cause.
     `e2e.dump.write_dump` writes the last 30 samples to `last_samples.jsonl` and `terrain_track.png`, the keel (blue) over the floor as the mod (red) and the oracle (green) read it, against the distance travelled.
@@ -232,12 +238,15 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.controls` | PORT and STBD pivot at 10 to 14 deg/s and stop on release, RISE and DIVE in HOLD, the cruise speed band, heading hold, the stop distance, backwards, an arc | yes |
 | `sub.governor_ramp` | a 20 high ramp: HOLD slows through the drive steps and stops short of it with no contact and at most 2 BRAKE/CLEAR flips, FOLLOW climbs it with clearance >= 2 and at most one stop, and the same backing stern first at it after a turn to the west; the screw turns at the step's share of the thruster's rpm and the network's stress drops with it | yes |
 | `sub.wall_contacts` | the escape pod cleared, a 3 thick stone wall 20 blocks behind the stern, the governor off and the sub backed into it: the contact log names a ship block that is not relic plating (the screw's propeller) against `minecraft:stone` at the wall, the oracle's own 3D check sees the touch, and the diagnosis is `TERRAIN_CONTACT` | yes |
+| `sub.seal_ratio` | a restart under LIMIT brings the seal back at the step it held (or one step up after the governor's own release) with the helm limiting at the same step, then the seal follows the governor's step at every sample, and with the helm broken it goes back to 1 and the screw to the thruster's speed. The helm's lever is not heard on its first tick after a load, and that silence used to read as the governor switched off: the saved step was dropped and the seal given 1 at once (`HelmLaws.governorSwitch` keeps the last word while a limiting helm settles) | yes |
+| `sub.seal_helm_stands_down` | a helm that is still aboard but no longer launched stops renewing the seal: it keeps the step for the lease (a second's sample later) and is back at 1 within the next. The build before the lease reset it at once. A ship taken apart cannot be tested live: Sable's `assemble shatter` makes one ship of every block, so only `RatioLeaseTest` covers the ship going away | yes |
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
 | `ch1.recipe_closure` | the recipes chapter 1 depends on are `tests/fixtures/chapter1_recipes.json` (ids added, removed or changed are named), every closure finding of the chapter holds on the live recipes, and the floor within 3 chunks of the start sub holds sand and gravel within 8 blocks of the top and kelp | no |
+| `world.seabed_gravel` | on a fresh pregen of nine by nine chunks around spawn, the sand and mixed floors carry 1 to 3 gravel patches a chunk (build_worldgen places two disks, and overlapping ones join), and every gravel column is a column's top block with open water above it | no |
 
 Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while `start_sub.BANK_FORWARD_SIDE` is `left` (AHEAD then drives the stern first) and AHEAD once it is `right`.
 
@@ -286,9 +295,10 @@ The mod's contact count is cumulative and floods while the hull rests on the flo
 The counter also starts again at 0 whenever the server restarts, so a window is rebased per boot: the first boot from its count at the window's start, a later boot from 0, and the boots add up.
 A contact after a `sub.reload` restart is therefore never hidden by the baseline of the boot before it.
 Each restart gives the world a new boot id for exactly this.
-Where a scenario asks where the hull first touched something it reads the mod's `contacts.first`, the earliest contact since the window opened (the harness sends `/packpack contacts reset` when the launch phase ends), and for samples without it the oldest entry of the contact log at the moment the window's count first rose, not the newest.
+Where a scenario asks where the hull first touched something it reads the mod's `contacts.first`, the earliest contact since the window opened (the harness sends `/packpack contacts reset` when the launch phase ends, and the negative control sends it again at its own mark, so a scrape while it hovers cannot be its first contact), and for samples without it the oldest entry of the contact log at the moment the window's count first rose, not the newest.
 The log keeps only the 8 newest contacts, so at a one second sample period the oldest of them can already be a later contact than the first.
 The mod hears every block of the hull, not only the relic plating (`ColliderBakeryMixin`), and each contact names the ship block and the world block.
+That is on only for servers started with `-Dpackpack.contactsAll=true`, which `tools/e2e/server.py` sets in `user_jvm_args.txt`: the terrain shares its colliders with the ships, so the mixin doubles the native-to-Java calls of a hull at rest (278k against 137k callbacks in 100 ticks) for about 0.4 ms of a server tick, and a player's game has no use for the log.
 `Context.terrain_budget` runs `diagnose` over the window, prints the diagnosis, and adds the checks that terrain was clear by both sources and that the diagnosis is healthy (or the one a scenario expects).
 A flight that never clears the floor has no budget: the run fails its launch phase check and says so, and nothing is blamed on a mod.
 

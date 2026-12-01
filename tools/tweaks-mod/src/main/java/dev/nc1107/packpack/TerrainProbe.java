@@ -51,10 +51,16 @@ public final class TerrainProbe {
 
         /** Whether this scan answers a scan from fromY down to minY: it started at or above fromY, and it either
          *  found a floor at or below fromY and at or above minY, or found none all the way down to minY or deeper.
-         *  A floor above fromY came from climbing a wall the scan started inside, which only a scan with the same
-         *  ceiling can repeat. */
+         *  A floor above the start came from climbing a wall the scan started inside, which only a scan from that
+         *  same start and ceiling repeats: from a lower start the climb may end elsewhere. */
         boolean answers(int fromY, int minY, int topY) {
-            if (this.fromY < fromY || this.topY != topY) {
+            if (this.topY != topY) {
+                return false;
+            }
+            if (floorY != NO_FLOOR && floorY > this.fromY) {
+                return this.fromY == fromY && fromY >= minY;
+            }
+            if (this.fromY < fromY) {
                 return false;
             }
             return floorY == NO_FLOOR ? this.minY <= minY : floorY <= fromY && floorY >= minY;

@@ -153,8 +153,6 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     private volatile Snapshot snapshot = Snapshot.NONE;
     private BlockPos computerPos;
     private BlockPos sealPos;
-    /** Whether the helm has left the seal's ratio under 1, which it gives back when it stops acting. */
-    private boolean driveEased;
     private boolean autopilot;
     private int hullLimit = DeepSeas.DEFAULT_HULL_LIMIT;
     private Boolean governorOverride;
@@ -259,9 +257,6 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     @Override
     public void setRemoved() {
         unlink();
-        if (level instanceof ServerLevel server && sealPos != null && server.getBlockEntity(sealPos) instanceof RelicShaftSeal.SealBlockEntity seal) {
-            seal.setRatio(1.0f);
-        }
         super.setRemoved();
     }
 
@@ -317,20 +312,19 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         wasAboard = aboard;
         boolean active = ship != null && getBlockState().getValue(RelicHelm.LAUNCHED) && batteryRepaired;
         servoActive = active;
-        governorOn = governorOverride != null ? governorOverride : held("GOVERNOR");
+        boolean settling = activeTicks < SETTLE_TICKS;
+        governorOn = governorOverride != null ? governorOverride
+                : HelmLaws.governorSwitch(governorOn, held("GOVERNOR"), active && settling, governor);
         if (!active) {
             setBrake(server, false);
-            if (ship != null && driveEased) {
-                driveAt(server, ship, 1.0f);
-            }
             governor = HelmLaws.State.CLEAR;
             activeTicks = 0;
             return;
         }
         // The helm acts on its first tick aboard (Sable adds the new ship after the launch command returns) and counts its
         // cadence from there. The telegraph's links join their networks a tick after the ship does, so the first ticks all
-        // check and write: the lever that gates the governor is not heard before then.
-        boolean settling = activeTicks < SETTLE_TICKS;
+        // check and write. A helm reloaded under a step must not read the silence of the lever that gates the governor as the
+        // governor switched off: that drops the saved step and gives the screw full speed, so the last word stands until it is heard.
         if (activeTicks == 0) {
             ticks = 0;
         }
@@ -487,13 +481,12 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         }
     }
 
-    /** Sets the screw's speed ratio at the seal, once the ratio differs from what it holds. */
+    /** Asks the seal for the screw's speed ratio, which it keeps only while the helm renews the ask at every check. */
     private void driveAt(ServerLevel server, ServerSubLevel ship, float ratio) {
         RelicShaftSeal.SealBlockEntity seal = seal(server, ship);
         if (seal != null) {
-            seal.setRatio(ratio);
+            seal.lease(ratio);
         }
-        driveEased = ratio != 1.0f;
     }
 
     /** The seal the drive leaves the hull through, the one nearest the bow of the two on the shaft. */
@@ -712,7 +705,6 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             CompoundTag gov = tag.getCompound("Governor");
             String reason = gov.getString("Reason");
             governor = gov.contains("Limit") ? new HelmLaws.State(gov.getDouble("Limit"), reason.isEmpty() ? null : reason, 0) : HelmLaws.State.CLEAR;
-            driveEased = governor.limiting();
         }
         launching = !tag.contains("Launching") || tag.getBoolean("Launching");
     }

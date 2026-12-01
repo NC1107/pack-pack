@@ -29,8 +29,8 @@ import java.util.concurrent.atomic.LongAdder;
  * inside the physics step, so nothing here may throw or block.
  *
  * <p>Sable only calls back blocks that carry a callback. The relic blocks bring {@link #CALLBACK}, and
- * the mixin on the collider bakery wraps the callback of every other block state in {@link #around}, so a
- * propeller, a Create part or a pane of glass from another mod is heard too. A ship's block is reported
+ * on a server started with {@link #EVERY_BLOCK_PROPERTY} the mixin on the collider bakery wraps the callback of every
+ * other block state in {@link #around}, so a propeller, a Create part or a pane of glass from another mod is heard too. A ship's block is reported
  * when the callback on it fires; the same contact reported from the terrain block's side is not a second
  * contact.
  */
@@ -82,6 +82,23 @@ public final class ContactLog {
                 LOGGER.error("Recording a ship contact failed; further failures are not logged", e);
             }
         }
+    }
+
+    /** The JVM property that turns on hearing every block state, for the e2e harness's servers. */
+    public static final String EVERY_BLOCK_PROPERTY = "packpack.contactsAll";
+
+    /**
+     * The callback to bake into a block state's collider. Hearing every state costs a native-to-Java call for every
+     * contact point of terrain and ship alike (the collider is shared by both, so the bake cannot tell them apart), about
+     * 1.4 ms a server tick while the hull rests on the floor, which the telemetry needs and a player's game does not.
+     * Without {@link #EVERY_BLOCK_PROPERTY} a state keeps the callback it brought itself, and the relic blocks still log.
+     */
+    public static @Nullable BlockSubLevelCollisionCallback callbackFor(@Nullable BlockSubLevelCollisionCallback own, boolean everyBlock) {
+        return everyBlock ? around(own) : own;
+    }
+
+    public static boolean hearsEveryBlock() {
+        return Boolean.getBoolean(EVERY_BLOCK_PROPERTY);
     }
 
     /**

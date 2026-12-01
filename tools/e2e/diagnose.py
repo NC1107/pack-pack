@@ -73,6 +73,9 @@ class Settings:
     mass_drift: float = 0.05
     hermetic_grace_s: float = 10.0
     expected_hspeed: float | None = None
+    # Under LIMIT the screw turns at Limit times the thruster's speed. Neighbouring steps are a factor of two apart, so
+    # a screw 40 percent off the share is a step off or stopped, and the shaft's own rounding is far inside it.
+    limit_tolerance: float = 0.4
 
 
 @dataclass
@@ -128,6 +131,56 @@ def governed_at(samples: list[dict]) -> Callable[[int], bool]:
         return at > 0 and tick - ticks[at - 1] <= GOVERNED_AFTERGLOW_TICKS
 
     return governed
+
+
+def braked_at(samples: list[dict]) -> Callable[[int], bool]:
+    """Whether the governor was braking at a tick, or within the afterglow after it: the only time a screw at rest is the
+    governor's doing. Under LIMIT the screw turns at the step's share, so a stopped one is a fault of the drive."""
+    ticks = sorted(s["tick"] for s in samples if governor(s).get("State") == "BRAKE")
+
+    def braked(tick: int) -> bool:
+        at = bisect_right(ticks, tick)
+        return at > 0 and tick - ticks[at - 1] <= GOVERNED_AFTERGLOW_TICKS
+
+    return braked
+
+
+def limit_changed_at(samples: list[dict]) -> Callable[[int], bool]:
+    """Whether the governor's step changed at a tick or within the afterglow before it, while the screw follows."""
+    ticks = []
+    previous = None
+    for s in samples:
+        limit = governor(s).get("Limit")
+        if previous is not None and limit != previous:
+            ticks.append(s["tick"])
+        previous = limit
+
+    def changed(tick: int) -> bool:
+        at = bisect_right(ticks, tick)
+        return at > 0 and tick - ticks[at - 1] <= GOVERNED_AFTERGLOW_TICKS
+
+    return changed
+
+
+def limited_screw_faults(samples: list[dict], settings: Settings) -> list[dict]:
+    """Samples under LIMIT whose screw is far from Limit times the thruster, a stopped one included, once a release
+    from BRAKE or a change of step has had its afterglow."""
+    braked = braked_at(samples)
+    changed = limit_changed_at(samples)
+    faults = []
+    for s in samples:
+        state = governor(s)
+        drive = s.get("kinetics") or {}
+        if state.get("State") != "LIMIT" or not commanded(s) or state.get("Limit") is None:
+            continue
+        if drive.get("screw_speed") is None or not drive.get("thruster_speed"):
+            continue
+        if braked(s["tick"]) or changed(s["tick"]):
+            continue
+        share = state["Limit"] * abs(drive["thruster_speed"])
+        if abs(abs(drive["screw_speed"]) - share) > settings.limit_tolerance * share:
+            faults.append(s)
+    return faults
 
 
 def contact_count(samples: list[dict]) -> int:
@@ -276,7 +329,7 @@ def check_governed(samples: list[dict], stall: tuple[int, int] | None, settings:
     if not stall:
         return []
     governed = governed_at(samples)
-    if not governed(stall[1]):
+    if not governed(stall[1]) or limited_screw_faults(samples, settings):
         return []
     window = [s for s in samples if stall[0] <= s["tick"] <= stall[1] and governed(s["tick"])]
     first = window[0]
@@ -293,20 +346,26 @@ def check_governed(samples: list[dict], stall: tuple[int, int] | None, settings:
 
 def check_propulsion(samples: list[dict], settings: Settings) -> list[str]:
     weak = [s for s in samples if commanded(s) and below_expected(s, settings)]
-    governed = governed_at(samples)
+    braked = braked_at(samples)
     for s in weak:
         drive = s.get("kinetics") or {}
         if drive.get("thruster_seated") is False:
             return [f"tick {s['tick']}: the thruster is not seated in its cradle"]
         if drive.get("thruster_speed") == 0:
             return [f"tick {s['tick']}: the thruster is not turning"]
-        if drive.get("screw_speed") == 0 and not governed(s["tick"]):
+        if drive.get("screw_speed") == 0 and not braked(s["tick"]):
             return [f"tick {s['tick']}: the screw is not turning"]
         if drive.get("stress") is not None and drive.get("capacity") is not None and drive["stress"] > drive["capacity"]:
             return [f"tick {s['tick']}: stress {drive['stress']} is over capacity {drive['capacity']}"]
         wanted = "FORWARD" if dig(s, "command", "ahead") else "REVERSE"
         if drive.get("gearshift") not in (None, wanted):
             return [f"tick {s['tick']}: the gearshift is {drive['gearshift']}, the command needs {wanted}"]
+    if faults := limited_screw_faults(samples, settings):
+        s = faults[0]
+        drive = s["kinetics"]
+        state = governor(s)
+        return [f"tick {s['tick']}: under LIMIT {state['Limit']:g} the screw turns at {drive['screw_speed']:g} "
+                f"against {state['Limit'] * abs(drive['thruster_speed']):g} (the thruster's {drive['thruster_speed']:g})"]
     return []
 
 

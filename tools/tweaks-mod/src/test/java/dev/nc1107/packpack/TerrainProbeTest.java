@@ -219,4 +219,32 @@ class TerrainProbeTest {
         assertEquals(40, probe.floorTop(0, 0, 30, MIN_Y, 0).y());
         assertEquals(40, probe.floorTop(0, 0, 25, MIN_Y, 1).y());
     }
+
+    @Test
+    void aReadingThatClimbedAWallIsReusedForTheSameStart() {
+        FakeColumn world = new FakeColumn((x, z) -> 40);
+        TerrainProbe probe = new TerrainProbe(world, TOP_Y);
+        assertEquals(40, probe.floorTop(0, 0, 30, MIN_Y, 0).y());
+        int reads = world.solidReads;
+        assertEquals(40, probe.floorTop(0, 0, 30, MIN_Y, 1).y());
+        assertEquals(reads, world.solidReads);
+    }
+
+    @Test
+    void aClimbedReadingIsNotReusedForAScanWhoseBottomIsAboveTheStart() {
+        FakeColumn world = new FakeColumn((x, z) -> 40);
+        TerrainProbe probe = new TerrainProbe(world, TOP_Y);
+        assertEquals(40, probe.floorTop(0, 0, 30, MIN_Y, 0).y());
+        assertFalse(probe.floorTop(0, 0, 30, 35, 1).found());
+    }
+
+    @Test
+    void aClimbedReadingIsNotReusedForAHigherStart() {
+        FakeColumn world = new FakeColumn((x, z) -> 40);
+        TerrainProbe probe = new TerrainProbe(world, TOP_Y);
+        assertEquals(40, probe.floorTop(0, 0, 30, MIN_Y, 0).y());
+        int reads = world.solidReads;
+        assertEquals(40, probe.floorTop(0, 0, 100, MIN_Y, 1).y());
+        assertTrue(world.solidReads > reads);
+    }
 }

@@ -30,6 +30,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * It is also a split shaft, like Create's gearshift: the helm's terrain governor sets a speed ratio on the
  * face away from the incoming rotation, so the screw turns at a fraction of the thruster's speed while the
  * thruster and the ballast pump branch ahead of the seal keep theirs. The ratio never changes the direction.
+ * <p>
+ * The helm owns the ratio and only leases it ({@link RatioLease}): a seal whose helm stopped renewing it goes back to 1
+ * by itself, wherever the helm went.
  */
 public final class RelicShaftSeal {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
@@ -77,8 +80,11 @@ public final class RelicShaftSeal {
 
     public static final class SealBlockEntity extends SplitShaftBlockEntity {
         private static final String RATIO = "Ratio";
+        /** Four governor checks: the helm renews the ratio at every check, so only a helm that stopped lets it lapse. */
+        private static final int LEASE_TICKS = 4 * HelmConstants.integer("governor", "check_every_ticks");
 
-        private float ratio = 1.0f;
+        private final RatioLease lease = new RatioLease();
+        private float ratio = RatioLease.FULL;
 
         public SealBlockEntity(BlockPos pos, BlockState state) {
             super(BLOCK_ENTITY.get(), pos, state);
@@ -94,11 +100,26 @@ public final class RelicShaftSeal {
             return ratio;
         }
 
+        /** The helm asks for a ratio, for as long as it keeps asking: it lapses to 1 a few governor checks after the last ask. */
+        public void lease(float wanted) {
+            lease.grant(wanted, LEASE_TICKS);
+            apply(wanted);
+        }
+
+        /** Only a loaded seal ever changes its ratio, so nothing here touches the kinetics while a chunk unloads. */
+        @Override
+        public void tick() {
+            super.tick();
+            if (level != null && !level.isClientSide) {
+                apply(lease.tick());
+            }
+        }
+
         /**
-         * Sets the ratio and lets the network settle at the new speeds. Create works the speeds out when a block joins
-         * the network, so the seal leaves it and joins again around the change, as a clutch does.
+         * Lets the network settle at the new speeds. Create works the speeds out when a block joins the network, so the
+         * seal leaves it and joins again around the change, as a clutch does.
          */
-        public void setRatio(float wanted) {
+        private void apply(float wanted) {
             if (wanted == ratio) {
                 return;
             }
@@ -123,7 +144,8 @@ public final class RelicShaftSeal {
         @Override
         protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
             super.read(tag, registries, clientPacket);
-            ratio = tag.contains(RATIO) ? tag.getFloat(RATIO) : 1.0f;
+            ratio = tag.contains(RATIO) ? tag.getFloat(RATIO) : RatioLease.FULL;
+            lease.grant(ratio, LEASE_TICKS);
         }
     }
 }
