@@ -367,7 +367,7 @@
 		}
 		{
 			dependencies: ["69C256244DE84789"]
-			description: ["Right-click the typewriter to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go." "The telegraph levers do the same hands-free: AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR. Latch FOLLOW and the sub keeps her keel about 5 blocks over the floor, and RISE and DIVE change that." "GOVERNOR is on: it brakes for rising ground and walls before the hull finds them. You can switch it off at your own risk, and the readout then warns Governor off." "The helm never takes the sail within 10 m of the surface, the air up there burns." "Right-click the helm once she's under way for the readout: depth, heading, keel clearance and the dome bearing." "Take her 256 blocks to finish."]
+			description: ["Right-click the typewriter to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go." "The telegraph levers do the same hands-free: AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR. Latch FOLLOW and the sub keeps her keel about 5 blocks over the floor, and RISE and DIVE change that." "GOVERNOR is on: it slows her down for rising ground and walls, and stops her short of them, before the hull finds them. You can switch it off at your own risk, and the readout then warns Governor off." "The helm never takes the sail within 10 m of the surface, the air up there burns." "Right-click the helm once she's under way for the readout: depth, heading, keel clearance and the dome bearing." "Take her 256 blocks to finish."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "78AE596B5E6A2FAF"
 			optional: true
