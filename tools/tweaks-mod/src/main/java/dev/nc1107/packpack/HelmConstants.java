@@ -40,12 +40,6 @@ public final class HelmConstants {
         return ROOT.getAsJsonObject(section).get(key).getAsInt();
     }
 
-    /** A number the file does not have to carry: the default is what the e2e simulator assumes for it. */
-    public static double number(String section, String key, double fallback) {
-        JsonObject object = ROOT.has(section) ? ROOT.getAsJsonObject(section) : null;
-        return object != null && object.has(key) ? object.get(key).getAsDouble() : fallback;
-    }
-
     /** The two items that make up a link frequency, by name (AHEAD, BRAKE and the rest). */
     public static String[] frequency(String name) {
         var items = ROOT.getAsJsonObject("frequencies").getAsJsonArray(name);

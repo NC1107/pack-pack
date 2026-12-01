@@ -131,27 +131,6 @@ public final class HelmLaws {
         }
 
         /**
-         * FOLLOW: the keel height that clears the highest floor surface under and ahead of the hull. The floor
-         * clamp (3 blocks) applies here only; the sail ceiling and the hull's rated depth cap how far up or down it goes.
-         */
-        public double followTarget(double sailTop, double hullLimit, double floorMax, double clearance) {
-            double target = Math.max(floorMax + clampClearance(clearance), floorMax + 3.0);
-            target = Math.max(target, depthToKeel(deepestDepth(hullLimit)));
-            return Math.min(target, ceilingY - sailTop);
-        }
-
-        /** HOLD: the captured keel height, kept inside the sail ceiling and the hull's rated depth. */
-        public double holdTarget(double sailTop, double hullLimit, double heldKeel) {
-            double target = Math.max(heldKeel, depthToKeel(deepestDepth(hullLimit)));
-            return Math.min(target, ceilingY - sailTop);
-        }
-
-        /** HOLD's depth in metres, kept inside the same two clamps. */
-        public double holdDepth(double sailTop, double hullLimit, double depthM) {
-            return clamp(depthM, shallowestDepth(sailTop), deepestDepth(hullLimit));
-        }
-
-        /**
          * The TargetDepth that keeps the keel at or above a keel height: rounded towards the surface, since the
          * computer takes whole metres and the keel sits at (surface - ref - T) at a hover.
          */
