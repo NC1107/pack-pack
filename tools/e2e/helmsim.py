@@ -131,7 +131,7 @@ def keel_to_depth(depth: Depth, keel_y: float) -> float:
     return depth.surface_y - keel_y - depth.keel_to_depth_ref
 
 
-def follow_target(depth: Depth, hull: Hull, floor_max: float, clearance: float = None) -> float:
+def follow_target(depth: Depth, hull: Hull, floor_max: float, clearance: float | None = None) -> float:
     """FOLLOW: the keel height that clears the highest floor surface under and ahead of the hull.
     The floor clamp keeps 3 blocks, the sail ceiling and the hull's rated depth cap how far down or up it goes."""
     clearance = depth.clearance_default if clearance is None else clamp(clearance, depth.clearance_min,

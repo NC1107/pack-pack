@@ -113,7 +113,8 @@ def check_route(field: Heightfield, route: Route, mode_spec: str, consts: Consta
 def blocked_options(mode: str, sim: SimResult, field: Heightfield) -> list[str]:
     options = []
     if sim.floor_at and (block := field.block(*sim.floor_at)):
-        options.append(f"the obstacle's top block is {block}; if that is a plant, add it to SOFT_NAMES in terrain.py")
+        hint = "" if block.startswith("minecraft:") else "; if that is a plant, add it to SOFT_NAMES in terrain.py"
+        options.append(f"the obstacle's top block is {block}{hint}")
     if mode != "follow":
         options.append("fly it with --mode follow, which climbs over rising floor")
     if sim.outcome != CONTACT:
