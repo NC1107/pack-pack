@@ -20,7 +20,7 @@ from pathlib import Path
 
 from e2e import oracle, sableinfo, schema
 from e2e.plot import PlotMap
-from e2e.terrain import Heightfield, floor_heightfield, start_sub_mask
+from e2e.terrain import Heightfield, Occupancy, floor_heightfield, occupancy, start_sub_mask
 
 THRUSTER = "packpack_tweaks:relic_thruster"
 PROPELLER = "create_submarine:submarine_propeller"
@@ -57,6 +57,7 @@ class OracleFloor:
         self.server = server
         self.radius = radius
         self.field: Heightfield | None = None
+        self.occupancy: Occupancy | None = None
         self.refreshes = 0
 
     def covers(self, x: float, z: float, margin: float = ORACLE_MARGIN) -> bool:
@@ -68,7 +69,9 @@ class OracleFloor:
     def refresh(self, x: float, z: float, bounds: tuple[int, int, int, int] | None = None) -> Heightfield:
         self.server.rcon("save-all flush", resend=True)
         bounds = bounds or (int(x) - self.radius, int(z) - self.radius, int(x) + self.radius, int(z) + self.radius)
-        self.field = floor_heightfield(self.server.region_dir, bounds, start_sub_mask(), cache_dir=None)
+        mask = start_sub_mask()
+        self.field = floor_heightfield(self.server.region_dir, bounds, mask, cache_dir=None)
+        self.occupancy = occupancy(self.server.region_dir, bounds, mask=mask)
         self.refreshes += 1
         return self.field
 
@@ -175,7 +178,8 @@ class Sampler:
         chunks = getattr(self.corridor, "held", None)
         field_ = self.oracle_floor.ensure(sample["pos"][0], sample["pos"][2], bounds_of_chunks(chunks) if chunks else None)
         self.shape = self.shape or oracle.hull_shape()
-        oracle.annotate_sample(sample, previous, field_, self.shape)
+        oracle.annotate_sample(sample, previous, field_, self.shape,
+                               getattr(self.oracle_floor, "occupancy", None))
 
 
 def hull_gate(sample: dict) -> dict | None:

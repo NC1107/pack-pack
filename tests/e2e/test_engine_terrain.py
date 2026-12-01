@@ -1,6 +1,7 @@
 import os
 
 import numpy as np
+import pytest
 
 from e2e import terrain
 from e2e.terrain import NO_DATA, Heightfield
@@ -11,11 +12,70 @@ FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
 def test_soft_blocks_are_what_a_hull_sails_through():
     soft = ["minecraft:water", "minecraft:kelp_plant", "minecraft:seagrass", "minecraft:tall_seagrass",
             "minecraft:tube_coral", "minecraft:dead_horn_coral_fan", "minecraft:fire_coral_wall_fan",
-            "minecraft:bubble_column", "minecraft:light", "hybrid_aquatic:delesseria_plant", "minecraft:sea_pickle"]
+            "minecraft:bubble_column", "minecraft:light", "hybrid_aquatic:delesseria_plant", "hybrid_aquatic:harp_sponge",
+            "hybrid_aquatic:ping_pong_sponge"]
     hard = ["minecraft:gravel", "minecraft:tube_coral_block", "minecraft:sea_lantern", "minecraft:grass_block",
-            "minecraft:stone_brick_slab", "packpack_tweaks:relic_hull", "hybrid_aquatic:oyster_block"]
+            "minecraft:stone_brick_slab", "packpack_tweaks:relic_hull", "hybrid_aquatic:oyster_block",
+            "minecraft:sea_pickle", "hybrid_aquatic:tube_sponge"]
     assert all(terrain.is_soft(b) for b in soft)
     assert not any(terrain.is_soft(b) for b in hard)
+
+
+def test_the_committed_soft_list_is_sorted_namespaced_and_read_whole():
+    ids = terrain.read_soft(terrain.SOFT_FILE)
+    assert ids == sorted(set(ids)) and all(":" in i for i in ids)
+    assert terrain.SOFT_FILE.read_text() == terrain.render_soft(ids)
+
+
+def test_a_block_is_matched_by_its_namespaced_id_with_properties_dropped(tmp_path, monkeypatch):
+    listed = tmp_path / "soft_blocks.json"
+    listed.write_text(terrain.render_soft(["minecraft:water", "mod:kelp", "other:kelp"]))
+    monkeypatch.setattr(terrain, "SOFT_FILE", listed)
+    terrain.soft_blocks.cache_clear()
+    try:
+        assert terrain.is_soft("minecraft:water[level=0]") and terrain.is_soft("water")
+        assert terrain.is_soft("mod:kelp") and terrain.is_soft("other:kelp")
+        assert not terrain.is_soft("kelp") and not terrain.is_soft("minecraft:kelp") and not terrain.is_soft("mod:water")
+    finally:
+        terrain.soft_blocks.cache_clear()
+
+
+def test_a_missing_or_malformed_soft_list_says_how_to_make_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(terrain, "SOFT_FILE", tmp_path / "none.json")
+    terrain.soft_blocks.cache_clear()
+    try:
+        with pytest.raises(terrain.SoftListMissing, match="soft-blocks --update"):
+            terrain.is_soft("minecraft:water")
+    finally:
+        terrain.soft_blocks.cache_clear()
+    bad = tmp_path / "bad.json"
+    bad.write_text('["water"]')
+    with pytest.raises(ValueError, match="namespaced"):
+        terrain.read_soft(bad)
+
+
+def test_the_mismatch_report_names_the_added_and_removed_ids():
+    added, removed = terrain.diff_soft(["a:x", "a:y", "b:z"], ["a:x", "b:w"])
+    assert (added, removed) == (["a:y", "b:z"], ["b:w"])
+    report = terrain.soft_report(added, removed)
+    assert "2 now soft: a:y, b:z" in report and "1 no longer soft: b:w" in report
+    assert terrain.soft_report([], []) == ""
+    many = terrain.soft_report([f"m:b{i}" for i in range(20)], [])
+    assert "(+8 more)" in many and "m:b11" in many and "m:b12" not in many
+
+
+def test_rendering_a_soft_list_is_sorted_unique_and_stable():
+    text = terrain.render_soft(["b:b", "a:a", "b:b"])
+    assert text == '[\n  "a:a",\n  "b:b"\n]\n'
+    assert terrain.render_soft([]) == "[]\n"
+
+
+def test_the_soft_digest_follows_the_committed_file(tmp_path, monkeypatch):
+    first = terrain.soft_digest()
+    other = tmp_path / "soft_blocks.json"
+    other.write_text("[]\n")
+    monkeypatch.setattr(terrain, "SOFT_FILE", other)
+    assert terrain.soft_digest() != first
 
 
 def section(y: int, layers: dict[int, str], default: str = "minecraft:water") -> dict:

@@ -42,6 +42,8 @@ public final class ShipSense {
     /** Below this horizontal speed the ship's heading, not its drift, says what is ahead. */
     private static final double HEADING_SPEED = 0.3;
     private static final int LAST_CONTACTS = 8;
+    /** The sea surface: a scan that starts inside a wall climbs it no higher than this, because nothing above is ground. */
+    private static final int SEA_TOP = (int) HelmConstants.number("depth", "surface_y");
     private static final String PLATING_GLASS = "packpack_tweaks:relic_glass";
     private static final String PLATING_HULL = "packpack_tweaks:relic_hull";
 
@@ -114,7 +116,7 @@ public final class ShipSense {
     public static ShipJson.Sample sample(ServerLevel level, ServerSubLevel ship) {
         long tick = level.getGameTime();
         Hull hull = currentHull(level, ship, tick, false);
-        TerrainProbe probe = PROBES.computeIfAbsent(level, l -> new TerrainProbe(TerrainProbe.columnOf(l)));
+        TerrainProbe probe = PROBES.computeIfAbsent(level, l -> new TerrainProbe(TerrainProbe.columnOf(l), SEA_TOP));
 
         Pose3d pose = ship.logicalPose();
         Quaterniondc q = pose.orientation();
@@ -136,7 +138,8 @@ public final class ShipSense {
         ShipJson.Terrain terrain = terrain(level, probe, pose, hull, bottom, velocity, forward, hspeed, aabb[1][1], tick);
 
         ShipJson.Contacts contacts = new ShipJson.Contacts(ContactLog.count(ship.getUniqueId()), ContactLog.callbacks(),
-                ContactLog.terrainCallbacks(), ContactLog.last(ship.getUniqueId(), LAST_CONTACTS));
+                ContactLog.terrainCallbacks(), ContactLog.last(ship.getUniqueId(), LAST_CONTACTS),
+                ContactLog.first(ship.getUniqueId()));
         JsonObject named = named(level, hull);
         return new ShipJson.Sample(tick, ship.getUniqueId().toString(), ship.getName(), forceloaded(level, ship.getUniqueId()),
                 xyz(pose.position()), new double[]{q.x(), q.y(), q.z(), q.w()}, attitude,
@@ -167,7 +170,7 @@ public final class ShipSense {
     public static Sensing sensing(ServerLevel level, ServerSubLevel ship, HelmLaws.Governor gov, int ceilingY) {
         long tick = level.getGameTime();
         Hull hull = currentHull(level, ship, tick, false);
-        TerrainProbe probe = PROBES.computeIfAbsent(level, l -> new TerrainProbe(TerrainProbe.columnOf(l)));
+        TerrainProbe probe = PROBES.computeIfAbsent(level, l -> new TerrainProbe(TerrainProbe.columnOf(l), SEA_TOP));
         Pose3d pose = ship.logicalPose();
         Quaterniondc q = pose.orientation();
         Vector3d forward = q.transform(new Vector3d(LOCAL_FORWARD));
@@ -224,7 +227,7 @@ public final class ShipSense {
             distances[i] = (i + 1) * gov.step();
         }
         double[] surfaces = TerrainProbe.surfaceProfile(probe.column(), lead.x, lead.z, dir[0], dir[1], distances, gov.columns(), beam,
-                fromY, minY);
+                fromY, minY, SEA_TOP);
 
         double reach = gov.bumperReach(hspeed) + 1;
         double keelRay = hull.plotMin()[1] + 1;
@@ -273,7 +276,7 @@ public final class ShipSense {
         double beam = hull.plotMax()[2] - hull.plotMin()[2] + 1;
         TerrainProbe.Ahead floorAhead = TerrainProbe.floorMaxAhead(probe.column(), pose.position().x(), pose.position().z(),
                 dir[0], dir[1], look, HelmConstants.number("governor", "step"), HelmConstants.integer("governor", "columns"),
-                beam, (int) Math.floor(topY), minY);
+                beam, (int) Math.floor(topY), minY, SEA_TOP);
 
         List<Double> bumpers = new ArrayList<>();
         boolean unloadedAhead = floorAhead.unloaded();

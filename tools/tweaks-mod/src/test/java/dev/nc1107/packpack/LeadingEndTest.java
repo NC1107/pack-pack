@@ -73,8 +73,8 @@ class LeadingEndTest {
         }
         LeadingEnd end = LeadingEnd.of(WEST, 1, 0, PLOT_MIN_X, PLOT_MAX_X);
 
-        double[] fromStern = TerrainProbe.surfaceProfile(ridge, worldX(end.plotX()), 0, WEST[0], WEST[1], distances, GOV.columns(), 11, 200, -64);
-        double[] fromBow = TerrainProbe.surfaceProfile(ridge, worldX(PLOT_MAX_X + 1), 0, WEST[0], WEST[1], distances, GOV.columns(), 11, 200, -64);
+        double[] fromStern = TerrainProbe.surfaceProfile(ridge, worldX(end.plotX()), 0, WEST[0], WEST[1], distances, GOV.columns(), 11, 200, -64, 200);
+        double[] fromBow = TerrainProbe.surfaceProfile(ridge, worldX(PLOT_MAX_X + 1), 0, WEST[0], WEST[1], distances, GOV.columns(), 11, 200, -64, 200);
 
         assertEquals("rising_ground", HelmLaws.decide(GOV, input(v, distances, fromStern)).reason(), "the climb is seen in time");
         assertNull(HelmLaws.decide(GOV, input(v, distances, fromBow)).reason(), "from the bow the look-ahead ends before the ridge");

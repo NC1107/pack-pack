@@ -23,8 +23,12 @@ CRUISE_BAND = (0.75, 1.25)
 PIVOT_BAND = (10.0, 14.0)
 STOP_BLOCKS = 6.0
 PUMP_GEARING_MIN = 3.5
-# The screw's centre joins the kinetic network some seconds after a launch (measured: 10 to 15 s on the integrated build).
-SCREW_JOIN_S = 20.0
+# The screw's centre is on the network about a second after the helm lets go of the brake (measured 1.1 s at the end
+# of the launch phase, 1 s after a reload); the helm brakes for the whole launch phase, so the clock starts there.
+SCREW_JOIN_S = 2.0
+JOIN_STEP_TICKS = 5
+# A screw that stops while it is driven is the governor's when it braked this recently: it lets go over 1 to 2 s.
+GOVERNED_GRACE_TICKS = 40
 HOVER_BAND = 1.5
 HOVER_SETTLE_S = 40.0
 BOW_REACH = 14.0
@@ -54,6 +58,44 @@ def launch_phase(ctx: Context, flight: Flight) -> None:
     ok = wait_for_clearance(flight)
     ctx.check(f"the launch phase clears the floor by 3 blocks within {LAUNCH_PHASE_S:g} s", ok,
               f"clearance {flight.last.get('clearance_below')} at tick {flight.last['tick']}")
+    if ok:
+        flight.open_contact_window()
+
+
+def blowing_ballast(sample: dict) -> bool:
+    """The helm is in its launch phase, which brakes the drive until the hull is 3 blocks off the floor."""
+    state = diagnose.governor(sample)
+    return state.get("State") == "BRAKE" and state.get("Reason") == "ballast_blow"
+
+
+def governor_line(sample: dict) -> str:
+    state = diagnose.governor(sample)
+    return f"governor {state.get('State')} {state.get('Reason') or '-'}"
+
+
+def screw_on(sample: dict) -> bool:
+    return sample["kinetics"].get("screw_centre_speed", 0) > 0
+
+
+def unexplained_drops(samples: list[dict]) -> list[dict]:
+    """Samples where the forward lever is held and the screw has come off the network after it first joined, with no
+    governor brake in the sample or in the GOVERNED_GRACE_TICKS before it to say why. The governor braking is the
+    helm doing its job and a brake that was just released takes a moment to hand the drive back; anything else is a
+    fault of the build, which the screw dropping off was once taken for before the governor's samples were read."""
+    joined = next((i for i, s in enumerate(samples) if screw_on(s)), None)
+    if joined is None:
+        return []
+    braked_at = None
+    found = []
+    for sample in samples[joined:]:
+        state = diagnose.governor(sample).get("State")
+        if state == "BRAKE":
+            braked_at = sample["tick"]
+        held = diagnose.commanded(sample)
+        recently = braked_at is not None and sample["tick"] - braked_at <= GOVERNED_GRACE_TICKS
+        if held and not screw_on(sample) and state != "BRAKE" and not recently:
+            found.append(sample)
+    return found
 
 
 def hull_gate(ctx: Context, samples: list[dict], within_ticks: int = 200, label: str = "") -> None:
@@ -134,12 +176,20 @@ def kinetics(ctx: Context) -> None:
     flight = ctx.start_flight(world)
     flight.set_lever(forward_lever(), True)
 
+    def await_launch_phase_over() -> None:
+        """The helm brakes the drive until the hull is 3 blocks off the floor; the screw cannot join before that."""
+        flight.run(LAUNCH_PHASE_S, step_ticks=JOIN_STEP_TICKS,
+                   until=lambda s: (s.get("clearance_below") or 0.0) >= 3.0 and not blowing_ballast(s))
+        ctx.check("the helm's launch phase ends (the governor leaves ballast_blow) within "
+                  f"{LAUNCH_PHASE_S:g} s", not blowing_ballast(flight.last) and (flight.last.get("clearance_below") or 0) >= 3.0,
+                  f"{governor_line(flight.last)}, clearance {flight.last.get('clearance_below')}")
+
     def await_screw(label: str) -> None:
         started = flight.last["tick"]
-        flight.run(SCREW_JOIN_S, until=lambda s: s["kinetics"].get("screw_centre_speed", 0) > 0)
+        flight.run(SCREW_JOIN_S * 2, step_ticks=JOIN_STEP_TICKS, until=screw_on)
         waited = (flight.last["tick"] - started) / 20
-        ctx.check(f"{label}: the screw's centre is on the network within {SCREW_JOIN_S:g} s", waited < SCREW_JOIN_S,
-                  f"{waited:.1f} s")
+        ctx.check(f"{label}: the screw's centre is on the network within {SCREW_JOIN_S:g} s of the helm releasing the drive",
+                  screw_on(flight.last) and waited <= SCREW_JOIN_S, f"{waited:.2f} s, {governor_line(flight.last)}")
 
     def drive_checks(label: str) -> None:
         drive = flight.last["kinetics"]
@@ -160,6 +210,7 @@ def kinetics(ctx: Context) -> None:
         ctx.check(f"{label}: stress is under capacity", stress is not None and capacity is not None and stress < capacity,
                   f"stress {stress} of {capacity}")
 
+    await_launch_phase_over()
     await_screw("fresh")
     drive_checks("fresh")
     flight.set_lever(forward_lever(), False)
@@ -198,11 +249,16 @@ def reload(ctx: Context) -> None:
     flight.run(10)
     hull_gate(ctx, flight.samples[resumed:], label="after the restart")
     flight.set_lever(forward_lever(), True)
-    driven = flight.run(8)
-    # Any sample will do: the screw is seen dropping off the network for a moment now and then (see docs/testing.md).
-    ctx.check("the drive works again after the restart",
-              any(s["kinetics"].get("screw_speed", 0) > 0 and s["hspeed"] > 1.0 for s in driven),
-              f"screw {driven[-1]['kinetics'].get('screw_speed')}, hspeed {driven[-1]['hspeed']}")
+    driven = flight.run(8, step_ticks=JOIN_STEP_TICKS * 2)
+    joined = next((s for s in driven if screw_on(s)), None)
+    ctx.check("the drive works again after the restart: the screw joins the network and the ship moves",
+              joined is not None and any(s["hspeed"] > 1.0 for s in driven),
+              f"screw {driven[-1]['kinetics'].get('screw_speed')}, hspeed {driven[-1]['hspeed']}, {governor_line(driven[-1])}")
+    dropped = unexplained_drops(driven)
+    ctx.check("the screw stays on the network while driven, or the governor says why it did not", not dropped,
+              "; ".join(f"tick {s['tick']}: {governor_line(s)}, hspeed {s['hspeed']:.2f}" for s in dropped[:3])
+              or "the governor braked: " + (", ".join(sorted({governor_line(s) for s in driven
+                                                               if diagnose.governor(s).get("State") == "BRAKE"})) or "never"))
     if flight.after_launch_phase():
         ctx.terrain_budget(flight)
 
@@ -306,11 +362,15 @@ def ramp_and_ship(ctx: Context, tag: str = "") -> tuple[World, Flight, ramp.Ramp
 
 
 def first_contact(window: list[dict]) -> list[float] | None:
-    """Where the hull first touched something in a window: the oldest entry of the contact log the first time the
-    window's count rose (the log lists a ship's contacts oldest first)."""
+    """Where the hull first touched something in a window: the mod's own record of its earliest contact since the
+    window opened (`contacts.first`), which a one second sample period cannot lose. Without it, the oldest entry of the
+    contact log the first time the window's count rose (the log lists a ship's contacts oldest first, and keeps few)."""
     for sample in rebase_contacts(window):
-        if sample["contacts"]["count"] > 0 and sample["contacts"]["last"]:
-            return sample["contacts"]["last"][0]["pos"]
+        contacts = sample["contacts"]
+        if contacts["count"] > 0 and contacts.get("first"):
+            return contacts["first"]["pos"]
+        if contacts["count"] > 0 and contacts["last"]:
+            return contacts["last"][0]["pos"]
     return None
 
 

@@ -105,7 +105,7 @@ def test_only_the_centre_of_the_screw_is_on_the_network():
 
 def test_the_hull_gate_comes_from_the_deep_seas_block_when_the_mod_prints_one():
     ship = dict(CIGAR)
-    assert sampler(FakeServer(ship)).take()["hull"] == {"limit": 400, "hermetic": True, "cabin_internal": 852,
+    assert sampler(FakeServer(ship)).take()["hull"] == {"limit": 400, "hermetic": True, "cabin_internal": ship["deep_seas"]["cabin_internal"],
                                                         "cracks": 0, "breached": False}
     ship["deep_seas"] = dict(ship["deep_seas"], cabin_sealed=False, hermetic=True)
     assert sampler(FakeServer(ship)).take()["hull"]["hermetic"] is False

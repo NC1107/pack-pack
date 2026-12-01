@@ -16,9 +16,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from e2e.terrain import Heightfield
+from e2e.terrain import Heightfield, Occupancy
 
 SWEEP_STEP = 0.5
+# A hull cell counts as touching a world block when they come this close: the mod's pose and Sable's differ by less.
+TOUCH_INFLATE = 0.05
+CELL_REACH = 1.42
 
 
 @dataclass(frozen=True)
@@ -30,6 +33,7 @@ class HullShape:
     underside: np.ndarray
     com: tuple[float, float, float]
     min_corner: tuple[int, int, int]
+    cells: np.ndarray | None = None
 
 
 def hull_shape(blocks: dict | None = None) -> HullShape:
@@ -46,7 +50,8 @@ def hull_shape(blocks: dict | None = None) -> HullShape:
     centres = np.array([(x + 0.5, y + 0.5, z + 0.5) for x, y, z in solid])
     com = tuple(float(v) for v in (centres * masses[:, None]).sum(axis=0) / masses.sum())
     min_corner = tuple(min(c[i] for c in solid) for i in range(3))
-    return HullShape(np.unique(np.array(corners, dtype=float), axis=0), com, min_corner)
+    return HullShape(np.unique(np.array(corners, dtype=float), axis=0), com, min_corner,
+                     np.array(sorted(solid), dtype=int))
 
 
 def rotation(quat) -> np.ndarray:
@@ -134,9 +139,63 @@ def swept_clearance(previous: dict | None, sample: dict, field: Heightfield, sha
     return worst
 
 
-def annotate_sample(sample: dict, previous: dict | None, field: Heightfield, shape: HullShape) -> dict:
+def separating_axes(rot: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The 15 candidate separating axes of a hull cell (a unit cube turned by rot) against an axis-aligned world
+    cube, and the cell's own half-extent along each: the world's three axes, the cell's three, and their nine
+    cross products. They depend on the pose only, so one set serves every cell of the hull."""
+    ship = [rot[:, j] for j in range(3)]
+    world = list(np.eye(3))
+    axes = [*world, *ship, *(np.cross(u, e) for u in ship for e in world)]
+    kept = [a / np.linalg.norm(a) for a in axes if np.linalg.norm(a) > 1e-9]
+    axes = np.array(kept)
+    reach = 0.5 * np.abs(axes @ rot).sum(axis=1)
+    return axes, reach
+
+
+def touching_cells(sample: dict, occupancy: Occupancy, shape: HullShape, inflate: float = TOUCH_INFLATE):
+    """The hull's cells that touch a hard world block: (ship cell in build coordinates, world cell) pairs.
+
+    Every solid cell of the hull is a unit cube turned by the pose, and it is tested exactly (separating axes)
+    against every hard world cube within reach, each inflated by `inflate`. This is the 3D check that does not look
+    down: a hull's side against a wall is a touch like its keel on the floor, whatever block of the hull it is."""
+    if shape.cells is None or not len(shape.cells):
+        return []
+    com, _ = com_in_build(sample, shape)
+    rot = pose_rotation(sample)
+    centres = (shape.cells + 0.5 - com) @ rot.T + np.array(sample["pos"], dtype=float)
+    base = np.floor(centres).astype(int)
+    offsets = np.array([(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)])
+    pair_cells = (base[:, None, :] + offsets[None, :, :]).reshape(-1, 3)
+    pair_ship = np.repeat(np.arange(len(shape.cells)), len(offsets))
+    hard = occupancy.at(pair_cells)
+    pair_cells, pair_ship = pair_cells[hard], pair_ship[hard]
+    if not len(pair_cells):
+        return []
+    delta = (pair_cells + 0.5) - centres[pair_ship]
+    near = np.abs(delta).max(axis=1) <= CELL_REACH + inflate
+    delta, pair_cells, pair_ship = delta[near], pair_cells[near], pair_ship[near]
+    axes, reach = separating_axes(rot)
+    world_reach = (0.5 + inflate) * np.abs(axes).sum(axis=1)
+    separated = (np.abs(delta @ axes.T) > (reach + world_reach)[None, :]).any(axis=1)
+    return [(tuple(int(v) for v in shape.cells[i]), tuple(int(v) for v in c))
+            for i, c in zip(pair_ship[~separated], pair_cells[~separated], strict=True)]
+
+
+def touch_block(sample: dict, occupancy: Occupancy, shape: HullShape) -> dict:
+    """The `touch` entry of a sample's oracle block: how many hull cells touch the world, and the first pair."""
+    if not occupancy.covers(sample["pos"][0], sample["pos"][2]):
+        return {"known": False, "cells": 0, "first": None}
+    pairs = touching_cells(sample, occupancy, shape)
+    first = min(pairs, key=lambda p: (p[1][1], p[1][0], p[1][2])) if pairs else None
+    return {"known": True, "cells": len({p[0] for p in pairs}), "first": None if first is None
+            else {"cell": list(first[0]), "world": list(first[1])}}
+
+
+def annotate_sample(sample: dict, previous: dict | None, field: Heightfield, shape: HullShape,
+                    occupancy: Occupancy | None = None) -> dict:
     """Add an `oracle` block to a loaded sample: clearance, the floor under it, where, and the swept gap
-    from the previous sample's pose (None when there is none)."""
+    from the previous sample's pose (None when there is none). With an occupancy it also says which cells of the
+    hull touch the world, in `touch`."""
     gap, floor, at = clearance(sample, field, shape)
     swept = swept_clearance(previous, sample, field, shape)
     known = not math.isnan(gap)
@@ -144,10 +203,13 @@ def annotate_sample(sample: dict, previous: dict | None, field: Heightfield, sha
                         "at": list(at) if at else None,
                         "swept_clearance": None if math.isnan(swept) else swept,
                         "com_source": com_in_build(sample, shape)[1]}
+    if occupancy is not None:
+        sample["oracle"]["touch"] = touch_block(sample, occupancy, shape)
     return sample
 
 
-def annotate(samples: list[dict], field: Heightfield, shape: HullShape | None = None) -> list[dict]:
+def annotate(samples: list[dict], field: Heightfield, shape: HullShape | None = None,
+             occupancy: Occupancy | None = None) -> list[dict]:
     """annotate_sample over a run's samples in time order."""
     shape = hull_shape() if shape is None else shape
     previous = None
@@ -155,6 +217,6 @@ def annotate(samples: list[dict], field: Heightfield, shape: HullShape | None = 
         if not sample.get("loaded", True):
             previous = None
             continue
-        annotate_sample(sample, previous, field, shape)
+        annotate_sample(sample, previous, field, shape, occupancy)
         previous = sample
     return samples
