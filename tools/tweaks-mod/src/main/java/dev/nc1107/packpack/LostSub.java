@@ -45,8 +45,8 @@ public final class LostSub {
     private static final int SEARCH_OFFSET = 128;
     private static final int SEARCH_RINGS = 24;
     private static final int DOMES_TO_PICK_FROM = 4;
-    /** Where a player stands in the escape pod, from the world spawn (tools/start_sub.py pod_feet). */
-    private static final BlockPos POD_OFFSET = new BlockPos(-16, -1, 0);
+    /** Where a player stands in the escape pod of the old saucer, from the world spawn (tools/start_sub.py pod_feet). */
+    static final BlockPos POD_OFFSET = new BlockPos(-16, -1, 0);
     static final String REACHED_DOME = "packpack_reached_dome";
     private static final int DOME_CHECK_TICKS = 100;
 
@@ -83,7 +83,7 @@ public final class LostSub {
             return;
         }
         boolean ownSpawn = hasOwnSpawn(player);
-        BlockPos pod = level.getSharedSpawnPos().offset(POD_OFFSET);
+        BlockPos pod = level.getSharedSpawnPos().offset(StartStorage.current(level.getServer()).pod());
         if (!player.getTags().contains(REACHED_DOME) && isDry(level, pod)) {
             LOGGER.info("{} respawned in the sea before reaching a dome: moved to the escape pod at {}",
                     player.getName().getString(), pod);
