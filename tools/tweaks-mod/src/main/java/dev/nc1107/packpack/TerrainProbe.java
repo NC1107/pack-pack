@@ -47,12 +47,14 @@ public final class TerrainProbe {
         }
     }
 
-    private record Reading(long tick, int fromY, int minY, int floorY) {
+    private record Reading(long tick, int fromY, int minY, int topY, int floorY) {
 
         /** Whether this scan answers a scan from fromY down to minY: it started at or above fromY, and it either
-         *  found a floor at or below fromY and at or above minY, or found none all the way down to minY or deeper. */
-        boolean answers(int fromY, int minY) {
-            if (this.fromY < fromY) {
+         *  found a floor at or below fromY and at or above minY, or found none all the way down to minY or deeper.
+         *  A floor above fromY came from climbing a wall the scan started inside, which only a scan with the same
+         *  ceiling can repeat. */
+        boolean answers(int fromY, int minY, int topY) {
+            if (this.fromY < fromY || this.topY != topY) {
                 return false;
             }
             return floorY == NO_FLOOR ? this.minY <= minY : floorY <= fromY && floorY >= minY;
@@ -60,10 +62,13 @@ public final class TerrainProbe {
     }
 
     private final Column column;
+    private final int topY;
     private final Map<Long, Reading> readings = new HashMap<>();
 
-    public TerrainProbe(Column column) {
+    /** topY is the highest y a scan that starts inside a wall climbs to: the sea surface, above which nothing is ground. */
+    public TerrainProbe(Column column, int topY) {
         this.column = column;
+        this.topY = topY;
     }
 
     public static Column columnOf(ServerLevel level) {
@@ -88,14 +93,14 @@ public final class TerrainProbe {
         return column;
     }
 
-    /** {@link #floorTop(Column, int, int, int, int)} with the answer kept for {@link #CACHE_TICKS}. */
+    /** {@link #floorTop(Column, int, int, int, int, int)} with the answer kept for {@link #CACHE_TICKS}. */
     public Floor floorTop(int x, int z, int fromY, int minY, long tick) {
         long key = ((long) x << 32) ^ (z & 0xffffffffL);
         Reading kept = readings.get(key);
-        if (kept != null && tick - kept.tick() < CACHE_TICKS && kept.answers(fromY, minY)) {
+        if (kept != null && tick - kept.tick() < CACHE_TICKS && kept.answers(fromY, minY, topY)) {
             return new Floor(kept.floorY(), false);
         }
-        Floor floor = floorTop(column, x, z, fromY, minY);
+        Floor floor = floorTop(column, x, z, fromY, minY, topY);
         if (!floor.unloaded()) {
             if (readings.size() >= CACHE_LIMIT) {
                 readings.values().removeIf(r -> tick - r.tick() >= CACHE_TICKS);
@@ -103,16 +108,28 @@ public final class TerrainProbe {
                     readings.clear();
                 }
             }
-            readings.put(key, new Reading(tick, fromY, minY, floor.y()));
+            readings.put(key, new Reading(tick, fromY, minY, topY, floor.y()));
         }
         return floor;
     }
 
-    public static Floor floorTop(Column column, int x, int z, int fromY, int minY) {
+    /**
+     * The top of the highest solid run at or below fromY. A scan that starts inside a wall (a dome shell, a cliff face)
+     * climbs it to the first open block, no higher than topY: the column's surface is the wall's top, as the oracle's
+     * heightfield reads it, and not whatever solid block lies just below the start.
+     */
+    public static Floor floorTop(Column column, int x, int z, int fromY, int minY, int topY) {
         if (!column.loaded(x, z)) {
             return new Floor(NO_FLOOR, true);
         }
-        for (int y = fromY; y >= minY; y--) {
+        if (fromY >= minY && column.solid(x, fromY, z)) {
+            int y = fromY;
+            while (y < topY && column.solid(x, y + 1, z)) {
+                y++;
+            }
+            return new Floor(y, false);
+        }
+        for (int y = fromY - 1; y >= minY; y--) {
             if (column.solid(x, y, z)) {
                 return new Floor(y, false);
             }
@@ -125,7 +142,7 @@ public final class TerrainProbe {
      * direction up to length. The origin counts too, so a ship that is already over a ridge sees it.
      */
     public static Ahead floorMaxAhead(Column column, double ox, double oz, double dx, double dz, double length, double step,
-                                      int columns, double beam, int fromY, int minY) {
+                                      int columns, double beam, int fromY, int minY, int topY) {
         double norm = Math.hypot(dx, dz);
         if (norm < 1e-9) {
             return new Ahead(NO_FLOOR, 0, false);
@@ -144,7 +161,7 @@ public final class TerrainProbe {
                 if (!seen.add(((long) x << 32) ^ (z & 0xffffffffL))) {
                     continue;
                 }
-                Floor floor = floorTop(column, x, z, fromY, minY);
+                Floor floor = floorTop(column, x, z, fromY, minY, topY);
                 unloaded |= floor.unloaded();
                 if (floor.found() && floor.y() > best) {
                     best = floor.y();
@@ -161,7 +178,7 @@ public final class TerrainProbe {
      * not loaded reads NaN; where there is no floor at all, a very low surface.
      */
     public static double[] surfaceProfile(Column column, double ox, double oz, double dx, double dz, double[] distances,
-                                          int columns, double beam, int fromY, int minY) {
+                                          int columns, double beam, int fromY, int minY, int topY) {
         double norm = Math.hypot(dx, dz);
         double[] out = new double[distances.length];
         if (norm < 1e-9) {
@@ -177,7 +194,7 @@ public final class TerrainProbe {
                 double across = columns == 1 ? 0 : (k - (columns - 1) / 2.0) * beam / (columns - 1);
                 int x = (int) Math.floor(ox + dx * distances[i] - dz * across);
                 int z = (int) Math.floor(oz + dz * distances[i] + dx * across);
-                Floor floor = floorTop(column, x, z, fromY, minY);
+                Floor floor = floorTop(column, x, z, fromY, minY, topY);
                 unloaded = floor.unloaded();
                 if (floor.found()) {
                     best = Math.max(best, floor.y() + 1.0);
