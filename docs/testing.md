@@ -8,6 +8,8 @@ Everything here runs headless: no client, no prism, nothing that touches a game 
 
 No moving-ship result is reported, and no stall is blamed on a mod, until terrain contact has been ruled out by two independent sources.
 The two sources are the mod's own clearance and contact log, and the oracle in `tools/e2e/oracle.py`, which computes clearance from the ship's pose, its hull shape and the region files on disk and shares no code with the mod.
+The oracle takes the hull's underside from the bottom corners of the lowest block of every column of `start_sub.sub_blocks()`, and its centre of mass from the mod's `com_local` and `plot_min` when a sample has them, else from `tools/hull_model.py`.
+Both sides count floors the same way: a floor y is the y of the highest hard block of a column, and clearance counts from its top face, floor y + 1.
 
 - Check the route before flying it: `route-check` below says whether the floor allows it.
 - A diagnosis other than a terrain one is only allowed when both sources are present, agree, and saw no contact.
@@ -26,8 +28,10 @@ ruff check .
 
 The engine's tests are `tests/e2e/test_engine_*.py`.
 They cover the RCON packet codec (against a fake server that splits replies like Minecraft does), run directories and port leases, the floor reader, the helm simulator, the diagnosis cascade, the oracle and the CLI.
-`tests/e2e/fixtures/governor_cases.json` holds single governor checks that the Java helm's JUnit tests are meant to pass too, so the two implementations of the law cannot drift.
-`tests/e2e/fixtures/ship_v1.schema.json` pins the telemetry the mod prints.
+`tests/e2e/fixtures/governor_cases.json` holds single governor checks that the Java helm's JUnit tests must pass too, so the two implementations of the law cannot drift.
+It is the only copy: `tools/tweaks-mod/build.gradle` passes `tests/e2e/fixtures` to JUnit as the system property `packpack.e2eFixtures`, and the helm's law tests read the file from there.
+`tests/e2e/fixtures/ship_v1.schema.json` pins the telemetry the mod prints: it validates the mod's golden sample (`tools/tweaks-mod/src/test/resources/ship_v1_sample.json`), its required keys are `ShipJson.KEYS` in order, and its `helm_nbt` names the helm block entity's NBT keys that `NbtSubset.HELM` copies.
+JUnit's `HelmContractTest` holds the Java side to both.
 
 ## Route check
 
@@ -42,16 +46,19 @@ python3 tools/e2e_run.py route-check --route straight --mode follow --pregen --j
   - `--world <dir>`: an existing world, for example `run/e2e/runs/<id>-pregen-<hex>/world`;
   - `--heights <file.npy>`: a saved heightfield, indexed `[x - x0, z - z0]`, with `x0, z0` from a `.json` beside it or -64,-192.
 - `--no-governor` replays with the governor lever off, `--expect blocked` makes a blocked route the passing outcome.
+- A route or mode that cannot be read is a usage error: argparse says why and exits 2, and no run starts.
 
 It prints one of
 
 ```
 ROUTE OK min_clearance 3.0 at (2,0) governed 2 s eta 241 s
 ROUTE BLOCKED floor y=-10 at (95,-6) keel -10.0 clearance -1.0
+ROUTE UNMAPPED at (30,0): the floor is known for x 20..189, z -30..29
 ```
 
 and then the run contract below.
 A blocked route also prints what it hit and what to try.
+A route the heightfield does not cover under the whole hull fails its `floor mapped under the whole route` check, whatever `--expect` says, because nothing about it was checked.
 `trace.csv` in the artifacts directory has the simulated flight one row a second.
 
 The helm's laws are replayed from `tools/tweaks-mod/src/main/resources/packpack/helm_constants.json`, the same file the Java helm reads.
@@ -75,11 +82,13 @@ A blocked route names the block it hit, so a plant that is missing from the soft
 - The run directory is `run/e2e/runs/<YYYYMMDD-HHMMSS>-<scenario>-<hex>/`, cloned from a base install: `$PACKPACK_E2E_BASE`, else `run/server` of this checkout or of the main one.
   The base install is only ever read.
 - `mods` and `libraries` are hardlinked (copied if the filesystem will not link), config is copied, the world is fresh, and test-only mods such as Chunky stay out unless asked for.
-- Server, query and RCON ports are leased from `run/e2e/leases`, bound to 127.0.0.1, with a random RCON password.
-  A lease of a dead process is taken over.
+- Server, query and RCON ports are leased from `run/e2e/leases` of the main checkout, which all its worktrees share, bound to 127.0.0.1, with a random RCON password.
+  A lease file appears with its pid already in it (a hard link of a finished claim file), and a lease of a dead process is taken over.
+- If starting fails at any point, the server's process group is killed and its leases and pid file are released before the error is raised.
+- RCON resends a command after a dropped connection only when it changes nothing (`list`, `data get`, `sable info`, `packpack ship json` and the like); anything else raises, since it may already have run.
 - The server runs in its own process group with a pid file, its console goes to `console.log`, and heap is 1 GB to 3 GB without pre-touch.
 - Log reads are offsets: `mark()` before the command, `wait_for(pattern, since=mark)` after.
-- `python3 tools/e2e_run.py reap` kills servers left behind by dead runs, and only the pids recorded in run directories.
+- `python3 tools/e2e_run.py reap` kills servers left behind by dead runs: only pids recorded in run directories, and only while the process still has the start time recorded with it.
 - `$PACK_JAVA` or `--java` picks Java 21.
 
 `python3 tools/e2e_run.py spike-s0` boots two servers at once and checks RCON, a long `sable info @e` and Sable's clock.
@@ -101,6 +110,7 @@ RESULT <id> <verdict> checks=<passed>/<total> artifacts=<path>
 ```
 
 `result.json` in the artifacts directory has the checks and notes and is written atomically.
+Whatever goes wrong after the `RUN` line, a server that dies or no free port, finishes that same run as ERROR with its `result.json`.
 The verdicts and exit codes are:
 
 | verdict | meaning | exit |
@@ -108,7 +118,7 @@ The verdicts and exit codes are:
 | PASS | every check passed | 0 |
 | FAIL | an assertion failed, and a rerun will not change it | 1 |
 | ERROR | the infrastructure or environment broke | 2 |
-| INVALID | the run could not mean anything (bad input, a negative control that did not fire) | 3 |
+| INVALID | the run could not mean anything (a negative control that did not fire) | 3 |
 | FLAKY | passed only after an infrastructure retry | 75 |
 
 The policy for the scenario runner, which is not built yet, is that an infrastructure error is retried once with the same seed and a pass after a retry is FLAKY.
@@ -117,16 +127,18 @@ The engine already prints, writes and exits with all five verdicts.
 
 ## The diagnosis cascade
 
-`tools/e2e/diagnose.py` is pure: it takes the run's telemetry samples (schema `packpack-ship/1`, one JSON object per sample) and the first matching step wins.
+`tools/e2e/diagnose.py` is pure: it takes the run's telemetry samples (schema `packpack-ship/1` as the mod prints it, plus the blocks the harness adds) and the first matching step wins.
 
 1. `RUN_INVALID`: no telemetry, a missing field or another boot's samples.
 2. `UNLOADED`: the ship or the chunks ahead are not loaded.
 3. `CLOCK`: frozen outside the harness's clock, Sable paused, or under 5 TPS.
 4. `SENSING_MISMATCH`: the mod and the oracle disagree about clearance by more than a block.
-5. `TERRAIN_CONTACT`: contacts, clearance under 0.5, or the swept bounding box meets the floor.
+   A contact in the mod's contact log comes first, though: the hull touched something, which a disagreement cannot explain away, so that is `TERRAIN_CONTACT`.
+5. `TERRAIN_CONTACT`: contacts, clearance under 0.5, or the hull's path between two samples meeting the floor (the oracle's swept clearance).
 6. `TERRAIN_GOVERNED`: the governor braked during a stall, which is expected, reported with where and when.
 7. `PROPULSION`, 8. `DEPTH`, 9. `SEAL_CREW`, 10. `MASS`: faults in the drive, the ballast, the hull or the ship itself.
-11. `UNKNOWN`: a stall with no cause, with the last 30 samples dumped.
+11. `UNKNOWN`: a stall with no cause.
+    `e2e.dump.write_dump` writes the last 30 samples to `last_samples.jsonl` and `terrain_track.png`, the keel (blue) over the floor as the mod (red) and the oracle (green) read it, against the distance travelled.
 
 A stall is hspeed under the larger of 0.3 and a quarter of the expected speed for 5 seconds or more while AHEAD or ASTERN is commanded.
 Steps 7 to 11 apply the hard rule above.

@@ -218,12 +218,16 @@ def screw_cells() -> list[Cell]:
     return [(XMIN - 1, y, z) for y in (CY - 1, CY, CY + 1) for z in (-1, 0, 1)]
 
 
+# Create's LinkBehaviour saves a link's two frequency slots as item stacks named FrequencyFirst and FrequencyLast,
+# so a link placed with them in its NBT is already tuned when the sub is built.
 def _link(facing: str, receiver: bool, frequency: tuple[str, str]) -> str:
     first, last = frequency
     return (f"create:redstone_link[facing={facing},powered=false,receiver={str(receiver).lower()}]"
             f"{{FrequencyFirst:{{id:\"{first}\",count:1}},FrequencyLast:{{id:\"{last}\",count:1}}}}")
 
 
+# Simulated's LinkedTypewriterEntries.KeyboardEntry codec: Keys is a list of {FirstItem, SecondItem, GLFWKey}, one per
+# bound key, so the typewriter drives the helm's frequencies before the player binds anything.
 def _typewriter_keys() -> str:
     entries = []
     for name, key in TYPEWRITER_KEYS.items():
@@ -291,6 +295,8 @@ def _bridge_and_telegraph() -> dict[Cell, str]:
         (9, STAND_Y, 0): "create:black_seat",
         (10, STAND_Y, 0): f"simulated:linked_typewriter[facing=west]{{{_typewriter_keys()}}}",
         (10, STAND_Y, 1): HULL,
+        # Deep Seas' CommandSubBlockEntity defaults TargetDepth to 20 m, which would float her to the toxic surface the moment
+        # a pump reports; 194 holds her where she lies, and Autopilot stays off so the helm is the one setting the depth.
         (10, CY, 1): "create_submarine:command_sub[facing=west]{TargetDepth:194,SpeedMode:2,Autopilot:0b}",
         (10, STAND_Y, -1): HULL,
         (10, CY, -1): "create_submarine:sonar[face=floor,facing=west]",

@@ -18,14 +18,15 @@ There's a map and minimap (ftb chunks, it also does land claims for multiplayer)
 ## The world
 
 Pretty much the whole overworld is ocean, 200 blocks of water over a sea floor with ridges, trenches and hills.
-You start in your own sub lying dead on the sea floor, a dark relic saucer with pressure glass all the way round so you can see out in every direction, and an airlock on the side that keeps the water out.
+You start in your own sub lying dead on the sea floor, a 25 block relic cigar with a dark hull, ribbed pressure glass over the whole upper half, a glass bow and a glass sail you climb into, so you can see out in every direction.
+An airlock on the starboard side keeps the water out, and an engine bay at the stern waits for a thruster and a screw.
 There's nothing else close by on purpose.
 It's your own sub, the log on the bridge lectern tells how you ended up down there.
 You respawn in it when you die.
 If it's ever flooded or gone you wake up in the escape pod next to it with a fresh diving suit, and once you've made it to a dome, in one of the nearest domes instead.
 The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit from the chest (and keep the backtank in your inventory) before you go out.
 The suit is good to 220 m, so the floor but not the deeper trenches, and the air above the water is toxic, you run out of breath up there in about 15 seconds.
-A tank is about 15 minutes of air, and the hand pump by the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
+A tank is about 15 minutes of air, and the hand pump across from the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
 Create and create deep seas are in, so submarines with pressure and oxygen are a thing.
@@ -47,12 +48,16 @@ Once the battery is repaired, the relic computer on the bridge decrypts the coun
 Dome glass only gives to a netherite-grade pickaxe, so the way in is the council airlock, set into every dome on the side facing spawn under a sea lantern.
 The keycard cycles you through it without letting the sea in, and leaving needs no card.
 Every airlock tube has a barrel of relic hull plating, glass and a relic door, the only way to get more of what the sub is made of, and the chests in the cities hold salvage (metal, create parts, food) instead of vanilla loot.
-The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal, and nine submarine propellers in a 3 by 3 on the transom cruise at about three blocks a second.
+The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal, and once it sits in the engine bay's cradle it seats itself on the drive, a gearbox and a gearshift that turns a 3 by 3 screw of nine submarine propellers on the transom, at about three blocks a second.
 The screw costs about 37 iron ingots, 9 of them in the survey sub's barrel, so roughly 140 washes of raw iron; the mechanical press from the wreck turns the ingots into the sheets for the propellers, and GregTech's iron hammer plates are the by-hand alternative at about twice the iron.
+It also takes about 10 andesite alloy, more than the wrecks hold, so the stone branch (sediment, then andesite) is worth doing.
 The sub has relic shaft seals where the drive meets the hull, so nothing has to be cut through it.
 With the battery repaired, the thruster in its cradle and the screw mounted, the relic helm on the bridge frees her from the bottom, and her relic life support keeps the cabin dry once she's under way.
-You drive from the typewriter (W and S ahead and astern, A and D port and starboard, Space up, Left Shift down) or the telegraph levers beside it, and the GOVERNOR lever, on by default, brakes for rising ground and walls before the hull finds them.
-You can switch it off at your own risk.
+You drive from the typewriter in front of the pilot's seat: right-click it, then W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives, and Esc lets go.
+Eight telegraph levers on the cabin walls do the same hands-free: AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR.
+FOLLOW, on from the start, keeps the keel about five blocks over the floor ahead, and GOVERNOR, also on, brakes for rising ground and walls before the hull finds them; you can switch it off at your own risk.
+The depth itself is Deep Seas' onboard computer, pump and ballast tanks in the bilge, and its screen also sets a depth by hand.
+The keys and levers are wired to the drive already; the helm's turning, floor following and governor are still being built.
 The first dome's airlock is at x 575, z 127, bearing 102 degrees and about 590 blocks from the sub, and the Council Bearing compass the relic computer prints points at it.
 Walking to the dome works too, the sub is just faster and dry, and the escape pod stays behind as your respawn until you reach a dome.
 The quest book (chapter 1, lost below) walks through all of it.

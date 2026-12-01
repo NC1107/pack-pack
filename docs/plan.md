@@ -29,8 +29,8 @@ Tick things off when they're handled, add new ones when they come up.
   - All biomes are ocean variants picked by temperature, deep ones where vanilla has ocean basins.
   - Terrain is flattened to a floor at y=64, which only matters inside domes, so an empty dome is a dry floor and not a hill filling the glass.
   - Cities inside domes are dry, cities between them are drowned, nothing within 500 blocks of spawn, and lost cities' railway tunnels are off since they floated through open water as a grid.
-  - You start in a dark relic saucer on the sea floor under spawn (`tools/start_sub.py`), built from relic hull plating and pressure glass from our mod, with an airlock, a diving suit and the expedition log.
-    It replaced the first copper wreck on 2026-11-28.
+  - You start in a dark relic sub on the sea floor under spawn (`tools/start_sub.py`), built from relic hull plating and pressure glass from our mod, with an airlock, a diving suit and the expedition log.
+    A relic saucer replaced the first copper wreck on 2026-11-28, and the relic cigar replaced the saucer on 2026-12-01 (see that entry).
     It's built once when the server starts (a storage flag keeps it from ever overwriting changes) and spawn is set inside it.
     A spare backtank under a hand crank by the bunks is the air supply, about two minutes of cranking for a 15 minute tank.
     The plan is to swap it for a real create sub later.
@@ -66,11 +66,11 @@ Tick things off when they're handled, add new ones when they come up.
     The end goal is closing whatever is in the abyss, chapters from now.
   - You're a scientist who left the home dome to find out what's flooding the world and poisoning the air, and your sub broke far from home.
   The mission is the pack's end goal.
-    It's a dark saucer with glass all around (custom relic hull and glass blocks from our mod).
+    It's a dark relic sub with glass all around (custom relic hull and glass blocks from our mod): a saucer at first, the cigar since 2026-12-01.
     It's static at first, and you launch it into a real sable ship once the hull check passes.
     Built 2026-11-29: the relic helm on the bridge launches it once the battery is repaired and the relic thruster from the council courier wreck is aboard.
     At 200 m every hull block has to be rated for it or it cracks and the cabin stops counting as sealed, so the airlock has relic doors and submarine propellers are rated 400 m.
-    A launched sub only keeps its cabin dry with life support aboard (deep seas' diffuser needs nether quartz), so the saucer carries deep seas' creative oxygenator as its relic life support, renamed and dropping nothing.
+    A launched sub only keeps its cabin dry with life support aboard (deep seas' diffuser needs nether quartz), so the sub carries deep seas' creative oxygenator as its relic life support, renamed and dropping nothing.
   - The relic battery bank only charges around noon (light reaching the floor) until you repair it.
   - Air starts with the hand crank, then an automated refill is the first unlock.
   - The suit holds 220 m, so the 200 m floor and not the trenches (down to about 240 m).
@@ -116,6 +116,18 @@ Tick things off when they're handled, add new ones when they come up.
     The advice to bring the shaft through the hull as an encased shaft is gone, since the sub has relic shaft seals.
   - Multiplayer for the start sub and the wrecks (a per-team set, quest progress per team) is future work.
     Cheap now: the keycard reprints per player and launching awards everyone within 24 blocks.
+- **2026-12-01, the relic cigar replaces the saucer.**
+  The saucer's flat rims rated badly for pressure, it had no room for a drive, and grounding it on the ridge east of spawn showed nothing could see the floor ahead.
+  - The start sub is a 25 block cigar with a round section 11 wide: ribbed relic glass over the upper half, a glass chin and bow so the pilot sees the floor ahead, and a glass sail you climb into by ladder.
+    The hull is at most two blocks thick everywhere, so Sable gives every hull block lift, and at a plating mass of 1.0 the dead sub is about 4% heavy and stays on the floor.
+  - Stern to bow: the engine bay (two relic shaft seals through the transom, a directional gearshift, a gearbox, the empty thruster cradle and the ballast pump with its vent and six tanks), the utility bay (life support, the air pump, crafting, furnace, stores, a hatch to the bilge), midship (the airlock to starboard, the bunk, the ladder into the sail) and the bridge (seat, typewriter, onboard computer and sonar, helm, relic computer, battery and the log).
+  - The player brings the relic thruster for the cradle and mounts nine submarine propellers on the transom as the screw.
+    The helm launches her once the battery is repaired, the thruster is seated, the screw is whole and the cabin is dry.
+  - Controls are upstream redstone links on fixed frequencies (`helm_constants.json`): the typewriter keys W, S, A, D, Space and Left Shift, and eight telegraph levers on the cabin walls, AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR, with FOLLOW and GOVERNOR on from the start.
+    AHEAD and ASTERN drive the gearshift through receivers; the helm listens for the rest.
+  - Still to build: the helm block entity that turns her (the council gyro), sets the computer's target depth in FOLLOW and HOLD, brakes for terrain while GOVERNOR is on, and shows the readout.
+  - Where the launch box, cabin, cradle, screw and escape pod are is written to the command storage `packpack:start` at world creation, and the tweaks mod reads it there; worlds from before it fall back to the saucer's numbers.
+  - The e2e engine (`docs/testing.md`) checks routes against the real floor before anyone flies them and has telemetry from the mod to diagnose a run that goes wrong.
 
 ## Open questions and gaps
 
