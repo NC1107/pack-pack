@@ -22,12 +22,16 @@ public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos>
     public static final int SCREW_SIZE = 3;
     public static final int SCREW_BLADES = SCREW_SIZE * SCREW_SIZE;
 
-    private static final BlockPos LEGACY_FIRST_AIRLOCK = new BlockPos(575, -12, 127);
+    /** The saucer's cabin, which the flood check looks for water in: this radius around the spawn, this tall. */
+    static final int LEGACY_CABIN_RADIUS = 9;
+    static final int LEGACY_CABIN_HEIGHT = 5;
 
+    /** The saucer's footprint around the spawn on its deck, reaching the south airlock and stopping short of
+     *  the escape pod on the west, and where a player stands in that pod. Only worlds without the storage use it. */
     public static final Start LEGACY = new Start(
-            new IntBox(-RelicHelm.WEST_REACH, -RelicHelm.BELOW_SPAWN, -RelicHelm.REACH,
-                    RelicHelm.REACH, RelicHelm.ABOVE_SPAWN, RelicHelm.REACH),
-            Optional.empty(), Optional.empty(), Optional.empty(), LostSub.POD_OFFSET, LEGACY_FIRST_AIRLOCK);
+            new IntBox(-13, -2, -14, 14, 8, 14),
+            Optional.empty(), Optional.empty(), Optional.empty(),
+            new BlockPos(-16, -1, 0), new BlockPos(575, -12, 127));
 
     /** Empty unless the storage holds a launch box, which every version of it has. */
     public static Optional<Start> parse(CompoundTag storage) {

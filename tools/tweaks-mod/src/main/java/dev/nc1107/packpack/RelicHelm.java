@@ -42,23 +42,13 @@ import java.util.Optional;
  * aboard and the cabin is dry, it frees the saucer from the bottom: everything in its footprint
  * becomes one Sable ship, which the thruster can drive. The footprint, the cabin, the thruster's
  * cradle and the screw come from the command storage packpack:start ({@link StartStorage}); a world
- * made before that has the saucer's fixed box around the spawn below (tests/test_worldgen.py keeps
- * it in step with tools/start_sub.py). The escape pod stays behind, outside the box, as the
- * respawn until a dome is reached.
+ * made before that has the saucer's fixed box ({@link Start#LEGACY}). The escape pod stays behind,
+ * outside the box, as the respawn until a dome is reached.
  */
 public final class RelicHelm {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
 
-    /** The old saucer's footprint around the world spawn, which stands on its deck. It reaches out to
-     *  the airlock on the south side and stops short of the escape pod on the west. */
-    static final int REACH = 14;
-    static final int WEST_REACH = 13;
-    static final int BELOW_SPAWN = 2;
-    static final int ABOVE_SPAWN = 8;
-    /** The cabin the hull check looks for water in: within this radius, spawn height and up. */
-    static final int CABIN_RADIUS = 9;
-    static final int CABIN_HEIGHT = 5;
     /** Players this close to the spawn when she launches are aboard. */
     private static final double CREW_REACH = 24.0;
     /** Plants that would otherwise come along as loose bits of ship. */
@@ -233,11 +223,11 @@ public final class RelicHelm {
             }
             return false;
         }
-        for (BlockPos p : BlockPos.betweenClosed(spawn.offset(-CABIN_RADIUS, 0, -CABIN_RADIUS),
-                spawn.offset(CABIN_RADIUS, CABIN_HEIGHT - 1, CABIN_RADIUS))) {
+        int r = Start.LEGACY_CABIN_RADIUS;
+        for (BlockPos p : BlockPos.betweenClosed(spawn.offset(-r, 0, -r), spawn.offset(r, Start.LEGACY_CABIN_HEIGHT - 1, r))) {
             int dx = p.getX() - spawn.getX();
             int dz = p.getZ() - spawn.getZ();
-            if (dx * dx + dz * dz <= CABIN_RADIUS * CABIN_RADIUS && level.getFluidState(p).is(Fluids.WATER)) {
+            if (dx * dx + dz * dz <= r * r && level.getFluidState(p).is(Fluids.WATER)) {
                 return true;
             }
         }

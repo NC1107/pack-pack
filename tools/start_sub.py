@@ -79,7 +79,7 @@ TELEGRAPH = {
 LEVERS_ON = ("FOLLOW", "GOVERNOR")
 
 # An escape pod beside the sub: where you wake up if the sub is flooded or gone before you've reached a
-# dome (tweaks mod LostSub, POD_OFFSET there), so breaking your own sub isn't a free trip to the domes.
+# dome (tweaks mod LostSub, which reads the pod from storage()), so breaking your own sub isn't a free trip to the domes.
 # A separate sealed room with one door out to sea and a light.
 POD_X = range(-18, -13)
 POD_Y = range(0, 5)
@@ -92,7 +92,8 @@ DOOR = f"{RELIC_DOOR}[facing=south,hinge=left,open=false,powered=false"
 AIR_PUMP_TANK = "create:copper_backtank"
 AIR_PUMP_CRANK = "create:hand_crank[facing=up]"
 
-# Where the first dome's council airlock is (absolute), for the log and the helm readout.
+# Where the first dome's council airlock is (absolute), measured in game: it faces spawn on the west side of the
+# dome at check_worldgen.FIRST_SLOT. The one source for the log, storage(), the quest text and the helm readout.
 FIRST_AIRLOCK = (575, -12, 127)
 
 # Deep Seas crushes players swimming past 120 m (dead at 180 m) unless they wear the full
@@ -461,8 +462,8 @@ LOG_PAGES = [
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. A kelp block lasts a long time.",
     "The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, "
     "and iron for them is in the sediment. The telegraph levers on the bridge walls drive her.",
-    "The nearest dome: airlock at x 575, z 127, about 590 blocks, bearing about 102. "
-    "Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
+    f"The nearest dome: airlock at x {FIRST_AIRLOCK[0]}, z {FIRST_AIRLOCK[2]}, about {bearing_and_distance()[1]} blocks, "
+    f"bearing about {bearing_and_distance()[0]}. Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
 ]
 
 

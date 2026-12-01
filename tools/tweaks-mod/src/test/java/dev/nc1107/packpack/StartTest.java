@@ -2,8 +2,16 @@ package dev.nc1107.packpack;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -11,6 +19,41 @@ import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.Test;
 
 class StartTest {
+
+    /** tools/start_sub.py storage(), which build_worldgen writes into packpack:start; tests/test_start_sub.py keeps this copy equal. */
+    private static CompoundTag worldgen() throws IOException {
+        try (InputStream in = StartTest.class.getResourceAsStream("/start_storage.json")) {
+            assertTrue(in != null, "start_storage.json is missing");
+            JsonObject json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            CompoundTag tag = new CompoundTag();
+            for (var entry : json.entrySet()) {
+                if (entry.getValue().isJsonArray()) {
+                    JsonArray values = entry.getValue().getAsJsonArray();
+                    int[] ints = new int[values.size()];
+                    for (int i = 0; i < ints.length; i++) {
+                        ints[i] = values.get(i).getAsInt();
+                    }
+                    tag.putIntArray(entry.getKey(), ints);
+                } else {
+                    tag.putInt(entry.getKey(), entry.getValue().getAsInt());
+                }
+            }
+            return tag;
+        }
+    }
+
+    @Test
+    void theWorldgenStorageDescribesTheCigarNotTheLegacySaucer() throws IOException {
+        Start start = Start.parse(worldgen()).orElseThrow();
+        assertNotEquals(Start.LEGACY.launchBox(), start.launchBox());
+        assertNotEquals(Start.LEGACY.pod(), start.pod());
+        assertTrue(start.cabin().isPresent() && start.cradle().isPresent() && start.screw().isPresent());
+        Start.IntBox box = start.launchBox();
+        assertTrue(box.contains(start.cradle().get()));
+        assertTrue(Start.screwCells(start.screw().get()).stream().allMatch(box::contains));
+        assertTrue(box.contains(start.cabin().get().min()) && box.contains(start.cabin().get().max()));
+        assertFalse(box.contains(start.pod()));
+    }
 
     private static CompoundTag full() {
         CompoundTag tag = new CompoundTag();

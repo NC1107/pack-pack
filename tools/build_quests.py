@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import start_sub
 import wrecks
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,9 +57,7 @@ HELM = json.loads((TWEAKS_RESOURCES / "helm_constants.json").read_text())
 
 # The world spawn is the origin, and the wrecks are placed relative to it.
 SPAWN = (0, 0)
-# The first dome's airlock, measured in game: the airlock faces spawn on the dome's west side.
-# Centre of the dome is check_worldgen.FIRST_SLOT, and the radius is random within a range.
-FIRST_AIRLOCK = (575, 127)
+FIRST_AIRLOCK = start_sub.FIRST_AIRLOCK
 
 # Recipe facts measured with a KubeJS dump on a headless server (spike S8, 2026-12-01).
 SHEETS_PER_PROPELLER = 4
@@ -132,11 +131,6 @@ def iron_budget() -> dict[str, int]:
             "by_hand_raw": by_hand - salvaged}
 
 
-def bearing_and_distance() -> tuple[int, int]:
-    dx, dz = FIRST_AIRLOCK[0] - SPAWN[0], FIRST_AIRLOCK[1] - SPAWN[1]
-    return round(math.degrees(math.atan2(dx, -dz))) % 360, 10 * round(math.hypot(dx, dz) / 10)
-
-
 def direction(x: int, z: int) -> str:
     if abs(x) >= abs(z):
         return "east" if x > 0 else "west"
@@ -164,8 +158,8 @@ def build_chapter() -> tuple[Quest, ...]:
     iron = iron_budget()
     zinc_nuggets = CELL_ZINC_INGOTS * NUGGETS_PER_INGOT
     zinc_washes = washes_for("create:zinc_nugget", zinc_nuggets)
-    bearing, distance = bearing_and_distance()
-    airlock_x, airlock_z = FIRST_AIRLOCK
+    bearing, distance = start_sub.bearing_and_distance()
+    airlock_x, _, airlock_z = FIRST_AIRLOCK
     skiff_propellers = loot("supply_skiff")["create:propeller"]
     cruise = round(HELM["plant"]["cruise_mps"])
     clearance = HELM["depth"]["clearance_default"]

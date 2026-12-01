@@ -24,5 +24,9 @@
   "create_submarine:submarine_propeller": {
     "maxWaterDepth": 400,
     "implosionChance": 0.02
+  },
+  "create_submarine:ballast_vent": {
+    "maxWaterDepth": 400,
+    "implosionChance": 0.02
   }
 }

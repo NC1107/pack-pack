@@ -1,6 +1,8 @@
+import json
 import math
 import re
 from collections import deque
+from pathlib import Path
 
 import build_worldgen as wg
 import hull_model
@@ -432,3 +434,28 @@ def test_build_function_places_the_sub_stores_the_contract_and_sets_the_spawn(tm
     assert max(walls) < min(levers) and max(levers) < min(links), "links read their levers, levers hang on the hull"
     first_upper = min(i for i, line in enumerate(lines) if "half=upper" in line)
     assert all(i < first_upper for i, line in enumerate(lines) if "half=lower" in line)
+
+
+JAVA = Path(__file__).resolve().parents[1] / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack"
+STORAGE_FIXTURE = Path(__file__).resolve().parents[1] / "tools/tweaks-mod/src/test/resources/start_storage.json"
+
+
+def test_the_java_tests_parse_the_storage_worldgen_writes():
+    """StartTest parses this copy of storage(); keep it equal so the Java side reads what the datapack stores."""
+    assert json.loads(STORAGE_FIXTURE.read_text()) == sub.storage(), \
+        "tools/tweaks-mod/src/test/resources/start_storage.json is stale: write start_sub.storage() into it"
+
+
+def test_the_saucer_constants_are_only_the_legacy_fallback():
+    """The launch, the cabin check and the pod read packpack:start; the saucer's numbers live only in Start.LEGACY,
+    which StartStorage.current falls back to when a world has no storage."""
+    sources = {path.name: path.read_text() for path in JAVA.glob("*.java")}
+    for name in ("RelicHelm.java", "LostSub.java", "HelmCommands.java", "RelicSystems.java"):
+        assert "LEGACY" not in sources[name] or "Start.LEGACY_CABIN" in sources[name], name
+    assert "StartStorage.current(" in sources["RelicHelm.java"] and "StartStorage.current(" in sources["LostSub.java"]
+    assert re.search(r"return read\(server\)\.orElse\(Start\.LEGACY\);", sources["StartStorage.java"])
+    users = [name for name, text in sources.items() if re.search(r"\bStart\.LEGACY\b(?!_)", text) and name != "Start.java"]
+    assert users == ["StartStorage.java"], users
+    assert not re.search(r"POD_OFFSET|\bREACH\s*=|WEST_REACH|BELOW_SPAWN|ABOVE_SPAWN", "".join(sources.values()))
+    stored = sub.storage()
+    assert stored["pod"] != [-16, -1, 0], "the cigar's pod is not where the saucer's was"

@@ -21,10 +21,12 @@ class DataFilesTest {
     }
 
     @Test
-    void relicPlatingMassIsTheNumberTheBuoyancyTestsUse() throws IOException {
+    void relicPlatingSetsAMassOnTheTag() throws IOException {
         JsonObject definition = resource("/data/packpack_tweaks/physics_block_properties/relic_plating.json");
         assertEquals("#packpack_tweaks:relic_plating", definition.get("selector").getAsString());
-        assertEquals(0.90, definition.getAsJsonObject("properties").get("sable:mass").getAsDouble());
+        // The number itself is tools/start_sub.py HULL_MASS, which tests/test_hull_model.py holds this file to.
+        double mass = definition.getAsJsonObject("properties").get("sable:mass").getAsDouble();
+        assertTrue(mass > 0.5 && mass <= 1.5, "sable:mass " + mass);
     }
 
     @Test

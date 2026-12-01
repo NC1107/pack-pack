@@ -65,8 +65,9 @@ def cell_zinc() -> int:
 
 
 def dome_bearing_and_distance() -> tuple[int, int]:
-    x, z = 575, 127
-    return round(math.degrees(math.atan2(x, -z))), int(round(math.hypot(x, z), -1))
+    """Compass bearing and distance from the spawn to the stored airlock, worked out here and not by start_sub."""
+    x, _, z = start_sub.storage()["first_airlock"]
+    return round(math.degrees(math.atan2(x, -z))) % 360, int(round(math.hypot(x, z), -1))
 
 
 def test_the_quest_graph_has_no_loops_and_no_missing_quests():
@@ -185,8 +186,20 @@ def test_the_salvage_text_matches_the_wrecks():
     assert numbers("salvage") == expected
 
 
+def test_the_first_airlock_has_one_source():
+    """The log, the packpack:start storage the helm and computer read, and the quest book all say the same place."""
+    stored = start_sub.storage()["first_airlock"]
+    assert tuple(stored) == start_sub.FIRST_AIRLOCK == bq.FIRST_AIRLOCK
+    x, _, z = stored
+    bearing, distance = dome_bearing_and_distance()
+    assert start_sub.bearing_and_distance() == (bearing, distance)
+    assert f"x {x}, z {z}, about {distance} blocks, bearing about {bearing}" in start_sub.LOG_PAGES[-1]
+    for key in ("dome", "voyage"):
+        assert f"x {x}, z {z}, bearing {bearing} degrees, about {distance} blocks" in text(key)
+
+
 def test_the_dome_directions_match_the_dome_grid():
-    x, z = bq.FIRST_AIRLOCK
+    x, _, z = bq.FIRST_AIRLOCK
     centre_x, centre_z = check_worldgen.FIRST_SLOT
     low = int(wg.DOME_CITY_RADIUS[0] * wg.DOME_SPHERE_FACTOR)
     high = math.ceil(wg.DOME_CITY_RADIUS[1] * wg.DOME_SPHERE_FACTOR)

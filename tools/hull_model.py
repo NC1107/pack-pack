@@ -8,13 +8,21 @@ mistakes before anyone boots a server. The pressure half ports the upstream code
   with s the short side of the patch and t the solid thickness behind it. SubmarinePressureSystem
   .scanWeakest only looks at blocks within four solid layers of a sealed compartment that face the sea.
 
-Calibration against the game (the game wins):
-- Doors and propellers in a one-block doorway read x1.30 in `/submarine info`, which the port reproduces (a patch of
-  one block has no bending ratio, so it gets the maximum factor).
-- The old saucer read "Hull depth limit 390" with its weakest block at x0.98. This port reads 200 for the same blocks,
-  because its 25 wide one-block plates under the rim come out at the 0.5 floor. The cause is not found in the Deep
-  Seas source (it reads the same as this port), so treat the port as a lower bound and the reading as the gate.
-  The cigar has no flat patch wider than nine blocks, so both readings are expected to agree there.
+Calibration against the game (the game wins), replayed by tests/test_hull_model.py on the old saucer
+(tests/fixtures/saucer_blocks.json, the start sub as built until the cigar replaced it):
+- Dark oak airlock doors: the game read "Hull depth limit: 64, weakest minecraft:dark_oak_door 49 m x 1.30".
+  The port reads 63.7 on the door at x1.30: a door alone in its doorway is a one-block patch with no bending
+  ratio, so it gets the maximum factor.
+- Doorways sealed with relic_hull, a 3x3 screw rated at Deep Seas' default: the game read 131 on
+  create_submarine:submarine_propeller 101 m x 1.30. The port reads 131.3 on a propeller at x1.30.
+- Relic doors and 400 m propellers: the game read 390 on packpack_tweaks:relic_thruster 400 m x 0.98, so every relic
+  plate scored at least 0.975 in game. The port reads 200: 418 exposed plates of the two rims and the roof step
+  (y 1, 6 and 7) sit in flat patches up to 25 blocks across at one block thick, and 7 x 1 / 25 is below the 0.5
+  floor. The Deep Seas 3.4.6 source and the
+  3.4.8 bytecode of HullShapeFactor and SolverCore compute the same ratio as this port, so the gap is not in the
+  formula as read; what the game does differently is not known, and the port cannot be fitted to it without that.
+  The port is therefore a lower bound and the in-game reading is the gate. On the cigar the port scores no exposed
+  block below x1.0, because no flat patch there is wider than seven blocks at one block thick.
 
 Sable buoyancy (sable_rapier buoyancy.rs): every solid block that is not Interior-state lifts 10.5 times its
   volume, gravity is 11 times its mass. Interior-state means full solid on both sides along all three axes.
@@ -26,6 +34,8 @@ import collections
 import math
 import re
 from dataclasses import dataclass, field
+
+from start_sub import HULL_MASS
 
 Cell = tuple[int, int, int]
 
@@ -192,9 +202,12 @@ def sealed_envelope(solid: set[Cell], air: set[Cell], outside: set[Cell]) -> set
     return envelope
 
 
-def pressure(blocks: dict[Cell, str], extra: dict[Cell, str] | None = None) -> PressureReport:
-    """Hull depth limit as `/submarine info` would print it, and every exposed block that has no rating."""
+def pressure(blocks: dict[Cell, str], extra: dict[Cell, str] | None = None,
+             rated: dict[str, float] | None = None) -> PressureReport:
+    """Hull depth limit as `/submarine info` would print it, and every exposed block that has no rating.
+    `rated` replaces RATED, for replaying a hull config the pack no longer ships."""
     placed = {**blocks, **(extra or {})}
+    rated = RATED if rated is None else rated
     solid = solid_cells(placed)
     outside = flood_outside(solid)
     air = {cell for cell in _bbox(solid) if cell not in solid}
@@ -206,7 +219,7 @@ def pressure(blocks: dict[Cell, str], extra: dict[Cell, str] | None = None) -> P
         if cell not in factors:
             continue
         name = block_id(placed[cell])
-        base = RATED.get(name)
+        base = rated.get(name)
         if base is None:
             unrated.append((cell, name))
             continue
@@ -245,7 +258,7 @@ def mass_of(block: str, hull_mass: float) -> float:
     return LIGHT_MASS.get(name, 1.0)
 
 
-def buoyancy(blocks: dict[Cell, str], hull_mass: float = 0.90) -> Buoyancy:
+def buoyancy(blocks: dict[Cell, str], hull_mass: float = HULL_MASS) -> Buoyancy:
     solid = solid_cells(blocks)
     interior = interior_state({c for c in solid if is_full_block(blocks[c])})
     weight = GRAVITY * sum(mass_of(blocks[c], hull_mass) for c in solid)
