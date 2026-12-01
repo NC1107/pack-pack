@@ -99,17 +99,31 @@ public final class RelicSystems {
 
         @Override
         protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+            if (!level.isClientSide) {
+                BatteryTracking.of(level).add(pos);
+            }
             level.scheduleTick(pos, this, 1);
+        }
+
+        @Override
+        protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
+            if (!state.is(replacement.getBlock()) && !level.isClientSide) {
+                BatteryTracking.of(level).remove(pos);
+            }
+            super.onRemove(state, level, pos, replacement, moved);
         }
 
         /** Assembly places blocks without onPlace, so a battery on a new ship would never start ticking. */
         @Override
         public void afterMove(ServerLevel originLevel, ServerLevel resultingLevel, BlockState newState, BlockPos oldPos, BlockPos newPos) {
+            BatteryTracking.of(originLevel).remove(oldPos);
+            BatteryTracking.of(resultingLevel).add(newPos);
             resultingLevel.scheduleTick(newPos, this, 1);
         }
 
         @Override
         protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+            BatteryTracking.of(level).add(pos);
             boolean powered = state.getValue(REPAIRED) || isNoon(level);
             if (powered != state.getValue(POWERED)) {
                 level.setBlockAndUpdate(pos, state.setValue(POWERED, powered));
