@@ -1,0 +1,172 @@
+import copy
+
+import pytest
+
+import ship_samples as ss
+from e2e import diagnose as dg
+from e2e.diagnose import Settings, diagnose
+from e2e.schema import load_schema, validate
+
+DEAD_DRIVE = {"blocks": {"kinetics": {"thruster_speed": 0, "screw_speed": 0}}}
+GROUNDED = {"clearance_below": 0.1, "contacts": {"count": 3, "last": [{"tick": 40, "impact_velocity": 2.0}]},
+            "oracle": {"clearance": 0.2}}
+
+
+def cause(samples, **settings) -> str:
+    return diagnose(samples, Settings(**settings)).cause
+
+
+def test_synthetic_samples_conform_to_the_schema():
+    schema = load_schema()
+    assert validate(ss.sample(), schema) == []
+    assert validate({**ss.sample(), "tick": -1, "hspeed": "fast"}, schema)
+    bad = ss.sample()
+    del bad["boot_id"]
+    assert any("boot_id" in line for line in validate(bad, schema))
+
+
+def test_a_healthy_run_has_no_cause_and_a_clear_terrain_line():
+    result = diagnose(ss.run(30))
+    assert (result.cause, result.terrain_status) == (dg.HEALTHY, "clear")
+    assert result.terrain_line == "terrain_contact=none (mod + oracle)"
+
+
+@pytest.mark.parametrize("samples, settings", [
+    ([], {}),
+    (ss.run(5), {"boot_id": "another-boot"}),
+    ([{k: v for k, v in s.items() if k != "pose"} for s in ss.run(5)], {}),
+    ([{**s, "schema": "packpack-ship/9"} for s in ss.run(5)], {}),
+])
+def test_run_invalid(samples, settings):
+    assert cause(samples, **settings) == dg.RUN_INVALID
+
+
+def test_unloaded_comes_before_terrain():
+    samples = ss.stalled(loaded=False, **GROUNDED)
+    assert cause(samples) == dg.UNLOADED
+    assert cause(ss.run(10, unloaded_ahead=True)) == dg.UNLOADED
+
+
+def test_clock_faults_are_not_blamed_on_the_ship():
+    assert cause(ss.stalled(clock={"frozen": True})) == dg.CLOCK
+    assert cause(ss.stalled(clock={"frozen": True}), expect_frozen=True) != dg.CLOCK
+    assert cause(ss.run(5, clock={"sable_paused": True})) == dg.CLOCK
+    assert cause(ss.run(5, clock={"tps": 3.0})) == dg.CLOCK
+
+
+def test_sensing_mismatch_when_mod_and_oracle_disagree_by_more_than_a_block():
+    assert cause(ss.run(10, clearance_below=5.0, oracle={"clearance": 8.0})) == dg.SENSING_MISMATCH
+    assert cause(ss.run(10, clearance_below=5.0, oracle={"clearance": 5.8})) == dg.HEALTHY
+    assert cause(ss.run(10, clearance_below=60.0, oracle={"clearance": 90.0})) == dg.HEALTHY
+
+
+def test_a_grounded_stall_is_terrain_contact_even_when_everything_else_looks_broken():
+    broken = {**DEAD_DRIVE, "hull": {"hermetic": False, "water_in_plot": True}, "crew": {"deaths": 1},
+              "helm": {"governor": {"state": "BRAKE", "reason": "rising_ground"}}, "mass": 1.0}
+    result = diagnose(ss.stalled(**GROUNDED, **copy.deepcopy(broken)))
+    assert result.cause == dg.TERRAIN_CONTACT
+    assert any("contact" in line for line in result.evidence)
+    assert result.stall is not None
+
+
+def test_contact_alone_fails_a_run_that_never_stalled():
+    assert cause(ss.run(10, contacts={"count": 1})) == dg.TERRAIN_CONTACT
+    assert cause(ss.run(10, clearance_below=5.0, oracle={"clearance": 0.3})) == dg.SENSING_MISMATCH
+    assert cause(ss.run(10, clearance_below=0.3, oracle={"clearance": 0.3})) == dg.TERRAIN_CONTACT
+
+
+def test_the_oracle_alone_can_convict_when_the_mod_saw_nothing():
+    samples = ss.stalled(clearance_below=None, oracle={"clearance": 0.1})
+    assert cause(samples) == dg.TERRAIN_CONTACT
+
+
+def test_a_swept_bounding_box_meeting_the_floor_is_contact():
+    samples = ss.run(10, oracle={"aabb_floor_max": 0.0}, aabb={"min": {"y": -0.2}})
+    result = diagnose(samples)
+    assert result.cause == dg.TERRAIN_CONTACT and "bounding box" in " ".join(result.evidence)
+
+
+def test_a_governed_stall_reports_where_and_when():
+    brake = {"helm": {"governor": {"state": "BRAKE", "reason": "rising_ground", "obstacle": {"x": 374, "y": 44, "z": 85}}}}
+    result = diagnose(ss.stalled(**brake))
+    assert result.cause == dg.TERRAIN_GOVERNED
+    text = " ".join(result.evidence)
+    assert "rising_ground" in text and "374" in text and "tick 0" in text
+
+
+def test_a_brief_stop_is_not_a_stall():
+    samples = ss.run(30)
+    for s in samples[10:13]:
+        s["hspeed"] = 0.0
+    assert dg.find_stall(samples, Settings()) is None
+    for s in samples[10:20]:
+        s["hspeed"] = 0.0
+    assert dg.find_stall(samples, Settings()) is not None
+
+
+def test_nothing_commanded_is_not_a_stall():
+    assert dg.find_stall(ss.stalled(command={"ahead": False}), Settings()) is None
+
+
+FAULTS = {
+    "propulsion": ({"blocks": {"kinetics": {"thruster_seated": False}}}, dg.PROPULSION),
+    "thruster dead": (DEAD_DRIVE, dg.PROPULSION),
+    "over stress": ({"blocks": {"kinetics": {"stress": 900}}}, dg.PROPULSION),
+    "wrong gearshift": ({"blocks": {"kinetics": {"gearshift": "REVERSE"}}}, dg.PROPULSION),
+    "depth": ({"blocks": {"computer": {"Depth": 190.0, "TargetDepth": 150.0, "Pumps": 0}}}, dg.DEPTH),
+    "ballast stuck": ({"blocks": {"computer": {"Depth": 190.0, "TargetDepth": 150.0, "Fill": 100}}}, dg.DEPTH),
+    "leak": ({"hull": {"hermetic": False}}, dg.SEAL_CREW),
+    "death": ({"crew": {"deaths": 1}}, dg.SEAL_CREW),
+}
+
+
+@pytest.mark.parametrize("name", FAULTS)
+def test_a_fault_over_clear_terrain_keeps_its_own_name(name):
+    changes, expected = FAULTS[name]
+    result = diagnose(ss.stalled(120, **copy.deepcopy(changes)) if expected == dg.DEPTH else
+                      ss.stalled(**copy.deepcopy(changes)))
+    assert result.cause == expected and result.terrain_status == "clear" and result.rewritten_from is None
+
+
+@pytest.mark.parametrize("name", FAULTS)
+def test_the_same_fault_without_a_second_terrain_source_is_unresolved(name):
+    changes, expected = FAULTS[name]
+    seconds = 120 if expected == dg.DEPTH else 12
+    samples = ss.stalled(seconds, oracle={"known": False, "clearance": None}, **copy.deepcopy(changes))
+    result = diagnose(samples)
+    assert result.cause == dg.TERRAIN_UNRESOLVED and result.rewritten_from == expected
+    assert result.terrain_line != "terrain_contact=none (mod + oracle)"
+
+
+@pytest.mark.parametrize("name", FAULTS)
+def test_a_grounded_stall_never_gets_a_non_terrain_name(name):
+    changes, _ = FAULTS[name]
+    samples = ss.stalled(120, **copy.deepcopy(changes), **copy.deepcopy(GROUNDED))
+    assert diagnose(samples).cause.startswith("TERRAIN_")
+
+
+def test_a_stall_nobody_can_explain_is_unknown_with_a_dump_of_the_last_samples():
+    result = diagnose(ss.stalled(60))
+    assert result.cause == dg.UNKNOWN and result.terrain_status == "clear"
+    assert len(result.dump) == 30 and result.dump[-1]["tick"] == 60 * 20
+
+
+def test_unknown_without_a_second_source_is_unresolved_too():
+    samples = ss.stalled(20, clearance_below=None)
+    result = diagnose(samples)
+    assert (result.cause, result.rewritten_from) == (dg.TERRAIN_UNRESOLVED, dg.UNKNOWN)
+
+
+def test_the_ship_splitting_and_mass_drift_are_mass_faults():
+    samples = ss.run(10)
+    samples[-1]["uuid"] = "ship-2"
+    assert cause(samples) == dg.MASS
+    drift = ss.run(10)
+    drift[-1]["mass"] = 1200.0
+    assert cause(drift) == dg.MASS
+
+
+def test_the_report_names_the_cause_and_prints_the_terrain_line():
+    text = diagnose(ss.stalled(oracle={"known": False})).report()
+    assert text.splitlines()[0].startswith("diagnosis TERRAIN_UNRESOLVED")
+    assert "terrain_contact=unresolved" in text
