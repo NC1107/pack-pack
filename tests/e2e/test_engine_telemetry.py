@@ -148,3 +148,19 @@ def test_the_oracle_floor_refreshes_only_when_the_ship_nears_its_edge():
     floor.field = Heightfield(np.zeros((200, 200), np.int16), -100, -100)
     assert floor.covers(0, 0) and not floor.covers(90, 0)
     assert floor.ensure(0, 0) is floor.field
+
+
+def test_the_pump_and_the_thruster_are_read_signed_so_the_gearing_can_be_checked():
+    ship = json.loads(json.dumps(CIGAR))
+    ship["blocks"]["create_submarine:pump_controller"][0]["nbt"]["Speed"] = -192.0
+    ship["blocks"]["packpack_tweaks:relic_thruster"][0]["nbt"]["Speed"] = -48.0
+    drive = sampler(FakeServer(ship)).take()["kinetics"]
+    assert drive["pump_rpm"] == -192.0 and drive["thruster_rpm"] == -48.0 and drive["thruster_speed"] == 48.0
+
+
+def test_the_clock_block_holds_only_what_the_harness_measures():
+    class Clock:
+        def is_frozen(self):
+            return True
+
+    assert sampler(FakeServer(dict(CIGAR)), clock=Clock()).take()["clock"] == {"frozen": True}

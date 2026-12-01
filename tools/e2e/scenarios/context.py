@@ -30,18 +30,26 @@ class Options:
 def rebase_contacts(window: list[dict]) -> list[dict]:
     """The samples of a window with the contact count counted from the window's first sample, which is how the
     terrain budget starts after the launch phase: the count in telemetry is cumulative and floods while the hull
-    rests on the floor before it lifts off."""
+    rests on the floor before it lifts off.
+
+    The mod's counter starts again at 0 on every server boot, so each boot gets its own baseline: the first
+    boot's is its count at the window's start, a later boot's is 0 (its counter began with the restart). Counts
+    of the boots before add up, so the result still only grows and a contact after a restart is never hidden by
+    the baseline of the boot before it."""
     if not window:
         return []
-    base = window[0].get("contacts", {}).get("count", 0)
     first_tick = window[0]["tick"]
+    boot, base, carried, in_boot = window[0].get("boot_id"), window[0].get("contacts", {}).get("count", 0), 0, 0
     rebased = []
     for sample in window:
+        if sample.get("boot_id") != boot:
+            boot, base, carried, in_boot = sample.get("boot_id"), 0, carried + in_boot, 0
         copied = copy.copy(sample)
         contacts = copy.copy(sample.get("contacts") or {})
         if contacts:
-            contacts["count"] = max(0, contacts.get("count", 0) - base)
-            contacts["last"] = [c for c in contacts.get("last", []) if c["tick"] >= first_tick]
+            in_boot = max(0, contacts.get("count", 0) - base)
+            contacts["count"] = carried + in_boot
+            contacts["last"] = [c for c in contacts.get("last", []) if c["tick"] > first_tick]
             copied["contacts"] = contacts
         rebased.append(copied)
     return rebased
@@ -111,7 +119,8 @@ class Context:
             self.check("the launch phase cleared the floor (clearance at least 3)", False,
                        "no sample had the hull 3 blocks off the floor, so there is no terrain budget to hold")
             return None
-        settings = diagnose.Settings(boot_id=flight.world.boot_id, expect_frozen=True)
+        settings = diagnose.Settings(boot_id=flight.world.boot_id, earlier_boots=tuple(flight.world.earlier_boots),
+                                     expect_frozen=True)
         diagnosis = diagnose.diagnose(window, settings)
         print(diagnosis.report(), flush=True)
         self.run.notes.setdefault("diagnoses", []).append({"cause": diagnosis.cause, "terrain": diagnosis.terrain_line,

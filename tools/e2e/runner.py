@@ -19,14 +19,16 @@ from e2e import scenarios
 from e2e.clock import ClockError
 from e2e.rcon import RconError
 from e2e.result import ERROR, FAIL, FLAKY, INVALID, PASS, SKIP, Run
-from e2e.scenarios import Skip, Spec
+from e2e.scenarios import Invalid, Skip, Spec
 from e2e.scenarios.context import Context, Options
 from e2e.server import ServerDied
 from e2e.ship import LaunchRefused
 from e2e.telemetry import TelemetryError
 
-# Faults of the harness or the machine, which a rerun can clear. Everything else a scenario raises is its own bug.
-INFRA = (ServerDied, RconError, ClockError, TelemetryError, TimeoutError, ConnectionError, OSError)
+# Faults of the harness or the machine, which a rerun can clear. Everything else a scenario raises is its own bug:
+# OSError is left out on purpose, since a FileNotFoundError or PermissionError is a wrong path in the scenario and
+# only its ConnectionError and TimeoutError subclasses say the machine or the server went away.
+INFRA = (ServerDied, RconError, ClockError, TelemetryError, TimeoutError, ConnectionError)
 NEGATIVE_CONTROL = "sub.negative_control"
 ATTEMPTS = 2
 
@@ -37,6 +39,13 @@ def worst(verdicts: list[str]) -> str:
         if verdict in verdicts:
             return verdict
     return SKIP if verdicts and all(v == SKIP for v in verdicts) else PASS
+
+
+def record_traceback(run: Run) -> None:
+    """Print the exception being handled and keep it with the run's artifacts."""
+    text = traceback.format_exc()
+    print(text, end="", flush=True)
+    (run.artifacts / "traceback.txt").write_text(text, encoding="utf-8")
 
 
 def attempt(spec: Spec, run: Run, options: Options, number: int) -> tuple[str, str, Exception | None]:
@@ -57,9 +66,15 @@ def attempt(spec: Spec, run: Run, options: Options, number: int) -> tuple[str, s
         except LaunchRefused as refused:
             run.check("the helm launched the ship", False, str(refused))
             return FAIL, str(refused), None
+        except Invalid as invalid:
+            run.check("the scenario started from the state it claims to test", False, str(invalid))
+            return INVALID, str(invalid), None
         except INFRA as error:
-            traceback.print_exc()
+            record_traceback(run)
             return ERROR, f"{type(error).__name__}: {error}", error
+        except Exception as error:
+            record_traceback(run)
+            return ERROR, f"{type(error).__name__}: {error}", None
     finally:
         ctx.close(failed)
 
@@ -91,6 +106,16 @@ def execute(spec: Spec, run: Run, options: Options) -> tuple[str, str]:
         run.notes["flaky"] = f"passed on the second attempt after: {reason}"
         return FLAKY, run.notes["flaky"]
     return retried, retry_reason or reason
+
+
+def guarded_execute(spec: Spec, run: Run, options: Options) -> tuple[str, str]:
+    """`execute`, with anything the runner itself trips over turned into this scenario's ERROR, so the rest of a
+    suite still runs."""
+    try:
+        return execute(spec, run, options)
+    except Exception as error:
+        record_traceback(run)
+        return ERROR, f"{type(error).__name__}: {error}"
 
 
 def run_scenario(name: str, options: Options, repeat: int = 1, control_first: bool = False) -> str:
@@ -154,7 +179,7 @@ def run_suite(options: Options, only: list[str] | None = None) -> str:
         for name in names:
             spec = registry[name]
             child = Run.child(name, run.artifacts / name)
-            verdict, reason = execute(spec, child, options)
+            verdict, reason = guarded_execute(spec, child, options)
             if name == NEGATIVE_CONTROL:
                 control = verdict
             final = invalidated(spec, verdict, control)
