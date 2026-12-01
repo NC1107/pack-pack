@@ -1,0 +1,22 @@
+# Routes for the route preflight (tools/e2e_run.py route-check).
+# Points are x,z of the sub's pose point, which the hull extends 12 blocks ahead of and 13 behind.
+# Every route starts at the deck centre of the start sub, (2,0).
+# Terrain figures are from tests/e2e/fixtures/ or a pregenerated corridor of the boot test seed.
+
+# The floor the start sub stands on, and the columns its blocks and the escape pod cover in a
+# heightfield that was recorded with them in place (floor_top.npy was).
+[start]
+floor = -14
+box = [-22, -12, 20, 12]
+
+# Straight to the first dome's airlock: crosses the ridge, which peaks near (374,85).
+[routes.straight]
+points = [[2, 0], [560, 127]]
+
+# East along z 0, over the ridge at about (290,0), then south to the airlock.
+[routes.east]
+points = [[2, 0], [560, 0], [560, 127]]
+
+# South around the ridge's end through z 170, then north to the airlock.
+[routes.south]
+points = [[2, 0], [2, 170], [560, 170], [560, 127]]
