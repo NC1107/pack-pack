@@ -471,6 +471,69 @@ def governor_ramp(ctx: Context) -> None:
         fly_ramp(ctx, mode)
 
 
+SEAL = "packpack_tweaks:relic_shaft_seal"
+# The helm's smallest drive step, which the seal keeps under BRAKE so that it does not churn around the full stop.
+BRAKE_RATIO = 0.125
+RATIO_TOLERANCE = 1e-6
+HELM_GONE_S = 6.0
+
+
+def seal_ratio(sample: dict) -> float | None:
+    """The Ratio of the seal nearest the bow, the one the helm drives."""
+    seals = (sample.get("blocks") or {}).get(SEAL) or []
+    nearest = max(seals, key=lambda seal: seal["pos"][0], default=None)
+    return None if nearest is None else nearest["nbt"].get("Ratio")
+
+
+def ratio_wanted(sample: dict) -> float:
+    """The ratio the helm asks of the seal for the governor's state: the step under LIMIT, the smallest under BRAKE."""
+    governor = governor_of(sample)
+    return BRAKE_RATIO if governor.get("State") == "BRAKE" else governor.get("Limit", 1.0)
+
+
+@scenario("sub.seal_ratio", "the shaft seal follows the governor's step through a reload and goes back to 1 when the helm is broken",
+          requires=("helm_set",), moving=True)
+def seal_ratio_lease(ctx: Context) -> None:
+    world, flight, made = ramp_and_ship(ctx)
+    flight.set_lever("FOLLOW", False)
+    flight.set_lever("GOVERNOR", True)
+    flight.set_lever(forward_lever(), True)
+    flight.run(120, until=lambda s: governor_of(s).get("State") == "LIMIT" and governor_of(s).get("Limit", 1.0) <= 0.25
+               and seal_ratio(s) == governor_of(s).get("Limit"))
+    before = flight.last
+    limited = governor_of(before).get("State") == "LIMIT" and seal_ratio(before) == governor_of(before).get("Limit")
+    ctx.check("the sub is under LIMIT with the seal at the step", limited,
+              f"{governor_line(before)}, Limit {governor_of(before).get('Limit')}, seal Ratio {seal_ratio(before)}")
+    if not limited:
+        raise Invalid("the sub never reached a LIMIT step with the seal at it, so there is no ratio to carry through a reload")
+    after = flight.reload()
+    # A restart gives the helm and the seal back as they were when the plot was last written, not as they were running
+    # (the helm's Governor reads CLEAR again, on the build before the lease as well), so what the reload must keep is that
+    # the seal and the helm agree, not the step itself.
+    ctx.note(before_the_reload={"governor": governor_of(before).get("State"), "limit": governor_of(before).get("Limit"),
+                                "seal_ratio": seal_ratio(before)},
+             after_the_reload={"governor": governor_of(after).get("State"), "limit": governor_of(after).get("Limit"),
+                               "seal_ratio": seal_ratio(after)})
+    ctx.check("the seal and the helm come back agreeing", abs(seal_ratio(after) - ratio_wanted(after)) <= RATIO_TOLERANCE,
+              f"seal Ratio {seal_ratio(after)}, {governor_line(after)} Limit {governor_of(after).get('Limit')}")
+    resumed = flight.run(30, until=lambda s: governor_of(s).get("State") == "LIMIT" and governor_of(s).get("Limit", 1.0) < 1.0)
+    off = [s for s in resumed if abs(seal_ratio(s) - ratio_wanted(s)) > RATIO_TOLERANCE]
+    ctx.check("after the reload the seal's ratio is the one the governor asks for at every sample", not off,
+              "; ".join(f"tick {s['tick']}: Ratio {seal_ratio(s)}, {governor_line(s)} Limit {governor_of(s).get('Limit')}"
+                        for s in off[:3]) or f"{len(resumed)} samples, last Ratio {seal_ratio(resumed[-1])}")
+    stepped = governor_of(flight.last).get("State") == "LIMIT" and governor_of(flight.last).get("Limit", 1.0) < 1.0
+    ctx.check("the governor limits the drive again after the reload, so the helm's break finds the seal under a step",
+              stepped and seal_ratio(flight.last) < 1.0, f"{governor_line(flight.last)}, seal Ratio {seal_ratio(flight.last)}")
+    x, y, z = flight.plot.at("helm")
+    world.server.rcon(f"setblock {x} {y} {z} minecraft:air", resend=True)
+    gone = flight.run(HELM_GONE_S)
+    ctx.check("with the helm broken the seal goes back to 1", seal_ratio(gone[-1]) == 1.0,
+              f"seal Ratio {seal_ratio(gone[-1])} {HELM_GONE_S:g} s after the helm was broken, from {seal_ratio(gone[0])}")
+    drive = gone[-1]["kinetics"]
+    ctx.check("the screw turns at the thruster's speed again", drive.get("screw_centre_speed") == drive.get("thruster_speed"),
+              f"centre {drive.get('screw_centre_speed')}, thruster {drive.get('thruster_speed')}")
+
+
 def turn_round(flight: Flight) -> None:
     """Pivot the bow to the west and let the heading hold settle, so that backing drives the stern at the ramp."""
     flight.set_lever("PORT", True)
