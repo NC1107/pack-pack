@@ -25,6 +25,8 @@ STOP_BLOCKS = 6.0
 PUMP_GEARING_MIN = 3.5
 # The screw's centre joins the kinetic network some seconds after a launch (measured: 10 to 15 s on the integrated build).
 SCREW_JOIN_S = 20.0
+# After the launch's ballast blow the governor steps the seal through 1/8, 1/4 and 1/2 before full drive (measured: 3 to 6 s).
+DRIVE_RECOVERY_S = 15.0
 HOVER_BAND = 1.5
 HOVER_SETTLE_S = 40.0
 BOW_REACH = 14.0
@@ -80,6 +82,11 @@ def hull_gate(ctx: Context, samples: list[dict], within_ticks: int = 200, label:
 
 def governor_of(sample: dict) -> dict:
     return ((sample.get("helm") or {}).get("nbt") or {}).get("Governor", {})
+
+
+def at_full_drive(sample: dict) -> bool:
+    """Whether the governor leaves the drive whole: the reason outlives the recovery steps, so only the limit says."""
+    return governor_of(sample).get("Limit", 1.0) == 1.0
 
 
 def terrain_braking(sample: dict) -> bool:
@@ -205,6 +212,11 @@ def kinetics(ctx: Context) -> None:
         waited = (flight.last["tick"] - started) / 20
         ctx.check(f"{label}: the screw's centre is on the network within {SCREW_JOIN_S:g} s", waited < SCREW_JOIN_S,
                   f"{waited:.1f} s")
+        flight.run(DRIVE_RECOVERY_S, until=at_full_drive)
+        governor = governor_of(flight.last)
+        ctx.check(f"{label}: the governor is back at full drive within {DRIVE_RECOVERY_S:g} s",
+                  at_full_drive(flight.last), f"Limit {governor.get('Limit')}, state {governor.get('State')}, "
+                  f"reason {governor.get('Reason')}")
 
     def drive_checks(label: str) -> None:
         drive = flight.last["kinetics"]

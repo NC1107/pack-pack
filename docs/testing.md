@@ -188,7 +188,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | --- | --- | --- |
 | `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
-| `sub.kinetics` | the screw's nine propellers are aboard, its centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
+| `sub.kinetics` | the screw's nine propellers are aboard, its centre turns with the thruster and the network carries nine blades' stress, the governor is back at full drive (the seal ratio steps back up over a few seconds after the launch's ballast blow) before the centre must equal the thruster, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
 | `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works | the helm NBT and hull checks |
 | `sub.battery_after_assembly` | a battery that goes aboard in the launch keeps ticking (Bug A) | no |
 | `sub.controls` | PORT and STBD pivot at 10 to 14 deg/s and stop on release, RISE and DIVE in HOLD, the cruise speed band, heading hold, the stop distance, backwards, an arc | yes |
@@ -267,6 +267,7 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
 - Only the centre block of the 3x3 screw is on the kinetic network and reports a speed; the other eight read 0 by design, and the network's added stress is 36, nine blades at 4 SU.
   The scenario asserts that and not "all nine spin".
 - On the integrated build the screw's centre joins the kinetic network 10 to 15 s after a launch (a reload brings it back in about a second), so `sub.kinetics` waits up to 20 s for it and checks the time.
+  It then waits up to 15 s for `Governor.Limit` to be 1, since the governor steps the seal through 1/8, 1/4 and 1/2 after the launch recovery and the centre only equals the thruster at full drive.
   Now and then the centre also drops off the network for a few seconds while the forward lever is held (seen about 25 s and 25 blocks into a drive), which `sub.reload` tolerates by looking for any sample with the drive working.
   Both look like faults of the build and not of the harness, and are open.
 - The pump controller turns at 192 rpm for the thruster's 48, the same way, so the ballast gearing is 4x.
