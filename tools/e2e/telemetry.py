@@ -174,11 +174,13 @@ class Sampler:
 
 
 def hull_gate(sample: dict) -> dict | None:
-    """The hull block (limit, hermetic, cracks) from the mod's deep_seas block, when the telemetry has one."""
+    """The hull block from the mod's deep_seas block (ship_v1.schema.json), or None when Deep Seas is absent.
+
+    hermetic here is the cabin's seal, not CompartmentTracker.hasAnySealed: the small sealed pockets keep that
+    true with the canopy holed, so only cabin_sealed says the crew can breathe.
+    """
     deep = sample.get("deep_seas")
     if not isinstance(deep, dict):
         return None
-    pick = lambda *names: next((deep[n] for n in names if n in deep), None)  # noqa: E731
-    gate = {"limit": pick("hull_limit", "limit"), "hermetic": pick("cabin_sealed", "hermetic", "sealed"),
-            "cracks": pick("cracks", "crack_count")}
-    return {key: value for key, value in gate.items() if value is not None}
+    return {"limit": deep["hull_limit"], "hermetic": deep["cabin_sealed"], "cabin_internal": deep["cabin_internal"],
+            "cracks": deep["cracks"], "breached": deep["breached"]}

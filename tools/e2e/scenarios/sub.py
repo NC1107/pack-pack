@@ -18,6 +18,7 @@ HOVER_S = 15.0
 LAUNCH_PHASE_S = 15.0
 MASS_TOLERANCE = 0.03
 HULL_LIMIT_MIN = 260
+CABIN_INTERNAL_MIN = 800
 CRUISE_BAND = (0.75, 1.25)
 PIVOT_BAND = (10.0, 14.0)
 STOP_BLOCKS = 6.0
@@ -51,19 +52,25 @@ def launch_phase(ctx: Context, flight: Flight) -> None:
 
 
 def hull_gate(ctx: Context, samples: list[dict], within_ticks: int = 200, label: str = "") -> None:
-    """Cabin sealed, hull limit and cracks, from the telemetry's deep_seas block once the mod prints one."""
+    """Cabin sealed, hull limit, cracks and breach, from the telemetry's deep_seas block.
+
+    The pack ships Deep Seas, so a missing block means the mod's reflection broke, which is a failure.
+    """
     prefix = f"{label}: " if label else ""
     gated = [s for s in samples if s.get("hull")]
+    ctx.check(f"{prefix}the telemetry reads Deep Seas", bool(gated), "no deep_seas block in any sample")
     if not gated:
-        for name in ("the cabin is sealed", f"the hull depth limit is at least {HULL_LIMIT_MIN}", "no cracks"):
-            ctx.skip_check(prefix + name, "the telemetry has no deep_seas block in this build")
         return
-    sealed = [s for s in gated if s["tick"] <= samples[0]["tick"] + within_ticks and s["hull"].get("hermetic")]
-    ctx.check(f"{prefix}the cabin is sealed within {within_ticks} ticks", bool(sealed), str(gated[-1]["hull"]))
-    limit = gated[-1]["hull"].get("limit")
-    ctx.check(f"{prefix}the hull depth limit is at least {HULL_LIMIT_MIN}", limit is not None and limit >= HULL_LIMIT_MIN,
-              f"limit {limit}")
-    ctx.check(f"{prefix}no cracks", gated[-1]["hull"].get("cracks", 0) == 0, f"cracks {gated[-1]['hull'].get('cracks')}")
+    sealed = [s for s in gated if s["tick"] <= samples[0]["tick"] + within_ticks
+              and s["hull"]["hermetic"] and s["hull"]["cabin_internal"] >= CABIN_INTERNAL_MIN]
+    last = gated[-1]["hull"]
+    ctx.check(f"{prefix}the cabin is sealed within {within_ticks} ticks", bool(sealed), str(last))
+    ctx.check(f"{prefix}the cabin is still sealed at the end", last["hermetic"] and last["cabin_internal"] >= CABIN_INTERNAL_MIN,
+              str(last))
+    ctx.check(f"{prefix}the hull depth limit is at least {HULL_LIMIT_MIN}", last["limit"] >= HULL_LIMIT_MIN,
+              f"limit {last['limit']}")
+    ctx.check(f"{prefix}no cracks and no breach", last["cracks"] == 0 and not last["breached"],
+              f"cracks {last['cracks']} breached {last['breached']}")
 
 
 @scenario("sub.build_static", "the world holds exactly the blocks start_sub names, and packpack:start matches")
@@ -88,7 +95,8 @@ def build_static(ctx: Context) -> None:
         ctx.check(f"the container at {cell} holds its items", not missing, f"missing {missing}" if missing else "")
 
 
-@scenario("sub.launch_hover", "launch, lift off the floor, hover: sealed, rated, no contacts after the launch phase")
+@scenario("sub.launch_hover", "launch, lift off the floor, hover: sealed, rated, no contacts after the launch phase",
+          moving=True)
 def launch_hover(ctx: Context) -> None:
     world = ctx.boot()
     flight = ctx.start_flight(world)
@@ -145,7 +153,8 @@ def kinetics(ctx: Context) -> None:
     drive_checks("after a reload")
 
 
-@scenario("sub.reload", "save, stop and restart: pose, uuid, helm state and the sealed cabin come back")
+@scenario("sub.reload", "save, stop and restart: pose, uuid, helm state and the sealed cabin come back",
+          moving=True)
 def reload(ctx: Context) -> None:
     world = ctx.boot()
     flight = ctx.start_flight(world)
