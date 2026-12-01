@@ -29,5 +29,11 @@
   "message.packpack_tweaks.helm.no_thruster": "Hull check passed, but nothing aboard can drive her. She needs a relic thruster",
   "message.packpack_tweaks.helm.flooded": "The hull check fails: there's water in the cabin",
   "message.packpack_tweaks.helm.launch": "Hull check passed. The ballast lets go and she lifts off the bottom. Power the relic thruster to get under way",
-  "block.packpack_tweaks.relic_door": "Relic Door"
+  "block.packpack_tweaks.relic_door": "Relic Door",
+  "block.packpack_tweaks.relic_shaft_seal": "Relic Shaft Seal",
+  "message.packpack_tweaks.helm.thruster_not_seated": "Hull check passed, but the relic thruster isn't in its cradle. Seat it against the gearbox in the engine bay",
+  "message.packpack_tweaks.helm.screw_incomplete": "The screw is not finished: %1$s propellers are mounted on the transom",
+  "message.packpack_tweaks.computer.reprint": "The computer prints a fresh keycard and a council bearing, a compass tuned to the first dome's airlock",
+  "message.packpack_tweaks.computer.cooldown": "The printer is still cooling. Try again in %1$s seconds",
+  "item.packpack_tweaks.council_bearing": "Council Bearing"
 }

@@ -42,8 +42,8 @@ public final class RelicThruster {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, PackPackTweaks.MOD_ID);
 
     static final int SPEED = 64;
-    /** Stress units per RPM, plenty for a 3x3 of propellers with a pump on the same shaft. */
-    static final float CAPACITY = 256.0f;
+    /** Stress units per RPM: a 3x3 of propellers is about 324 on its own, and a pump and a gearshift share the shaft. */
+    static final float CAPACITY = 512.0f;
 
     public static final DeferredBlock<ThrusterBlock> BLOCK = BLOCKS.register("relic_thruster", () -> new ThrusterBlock(
             BlockBehaviour.Properties.of()
@@ -80,9 +80,14 @@ public final class RelicThruster {
             super.createBlockStateDefinition(builder.add(POWERED));
         }
 
+        /** Seats itself: its shaft faces the neighbour that offers a shaft back, the gearbox in its cradle. */
         @Override
         public BlockState getStateForPlacement(BlockPlaceContext context) {
-            BlockState state = super.getStateForPlacement(context);
+            Direction preferred = getPreferredFacing(context);
+            boolean sneaking = context.getPlayer() != null && context.getPlayer().isShiftKeyDown();
+            BlockState state = preferred != null && !sneaking
+                    ? defaultBlockState().setValue(FACING, preferred)
+                    : super.getStateForPlacement(context);
             return state == null ? null : state.setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()));
         }
 

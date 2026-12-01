@@ -13,6 +13,10 @@
     "maxWaterDepth": 400,
     "implosionChance": 0.02
   },
+  "packpack_tweaks:relic_shaft_seal": {
+    "maxWaterDepth": 400,
+    "implosionChance": 0.02
+  },
   "packpack_tweaks:relic_thruster": {
     "maxWaterDepth": 400,
     "implosionChance": 0.02

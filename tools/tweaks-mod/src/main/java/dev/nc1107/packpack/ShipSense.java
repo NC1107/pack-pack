@@ -1,0 +1,360 @@
+package dev.nc1107.packpack;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
+import dev.ryanhcode.sable.companion.math.Pose3d;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniondc;
+import org.joml.Vector3d;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+
+/**
+ * Reads a Sable ship's state for the telemetry: pose, motion, mass, hull bounds, the floor below
+ * and ahead, and a few named blocks. It only reads, and only from the server thread. Everything
+ * the ship's hull needs a block scan for is kept for {@link #REFRESH_TICKS}.
+ */
+public final class ShipSense {
+    /** The plot axis the ship's bow points along: the drive shaft runs along x with the screw on the low side. */
+    static final Vector3d LOCAL_FORWARD = new Vector3d(1, 0, 0);
+    static final int REFRESH_TICKS = 100;
+    /** Below this horizontal speed the ship's heading, not its drift, says what is ahead. */
+    private static final double HEADING_SPEED = 0.3;
+    private static final int LAST_CONTACTS = 8;
+    private static final String PLATING_GLASS = "packpack_tweaks:relic_glass";
+    private static final String PLATING_HULL = "packpack_tweaks:relic_hull";
+
+    private static final Map<UUID, Hull> HULLS = new HashMap<>();
+    private static final Map<ServerLevel, TerrainProbe> PROBES = new HashMap<>();
+
+    /** What a block scan of the ship found, reused until it is stale. */
+    private record Hull(long tick, int[] plotMin, int[] plotMax, List<int[]> bottomCells, List<BlockPos> blockEntities,
+                        BlockPos helm) {
+    }
+
+    private ShipSense() {
+    }
+
+    static void forget() {
+        HULLS.clear();
+        PROBES.clear();
+    }
+
+    /** The loaded ships to report on: the nearest to a point, all of them, or one by id. */
+    public static List<ServerSubLevel> select(ServerLevel level, Vec3 from, String who) {
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container == null) {
+            return List.of();
+        }
+        List<ServerSubLevel> ships = new ArrayList<>(container.getAllSubLevels());
+        ships.sort(Comparator.comparingDouble(s -> s.logicalPose().position().distanceSquared(from.x, from.y, from.z)));
+        switch (who) {
+            case "all":
+                return ships;
+            case "nearest":
+                return ships.isEmpty() ? List.of() : List.of(ships.get(0));
+            default:
+                UUID id = parseUuid(who);
+                return ships.stream().filter(s -> s.getUniqueId().equals(id)).toList();
+        }
+    }
+
+    static UUID parseUuid(String text) {
+        try {
+            return UUID.fromString(text);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** Where the ship's relic helm is in its plot, or null if it has none. */
+    static BlockPos helmPos(ServerLevel level, ServerSubLevel ship) {
+        return hull(level, ship, level.getGameTime()).helm();
+    }
+
+    public static boolean forceloaded(ServerLevel level, UUID id) {
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+        return container != null && container.getAllTickets().containsKey(id);
+    }
+
+    public static ShipJson.Sample sample(ServerLevel level, ServerSubLevel ship) {
+        long tick = level.getGameTime();
+        Hull hull = hull(level, ship, tick);
+        TerrainProbe probe = PROBES.computeIfAbsent(level, l -> new TerrainProbe(TerrainProbe.columnOf(l)));
+
+        Pose3d pose = ship.logicalPose();
+        Quaterniondc q = pose.orientation();
+        Vector3d forward = q.transform(new Vector3d(LOCAL_FORWARD));
+        Vector3d up = q.transform(new Vector3d(0, 1, 0));
+        Attitude attitude = Attitude.of(xyz(forward), xyz(up));
+
+        RigidBodyHandle handle = RigidBodyHandle.of(ship);
+        Vector3d velocity = handle != null ? handle.getLinearVelocity(new Vector3d()) : new Vector3d(ship.latestLinearVelocity);
+        Vector3d omega = handle != null ? handle.getAngularVelocity(new Vector3d()) : new Vector3d(ship.latestAngularVelocity);
+        Vector3d velocityLocal = q.transformInverse(new Vector3d(velocity), new Vector3d());
+        double hspeed = Math.hypot(velocity.x, velocity.z);
+
+        Vector3d com = ship.getMassTracker().getCenterOfMass() == null ? new Vector3d() : new Vector3d(ship.getMassTracker().getCenterOfMass());
+        double[][] aabb = worldBounds(pose, hull);
+
+        List<Vector3d> bottom = bottomPoints(pose, hull);
+        double keel = bottom.stream().mapToDouble(p -> p.y).min().orElse(aabb[0][1]);
+        ShipJson.Terrain terrain = terrain(level, probe, pose, hull, bottom, velocity, forward, hspeed, aabb[1][1], tick);
+
+        ShipJson.Contacts contacts = new ShipJson.Contacts(ContactLog.count(ship.getUniqueId()), ContactLog.callbacks(),
+                ContactLog.terrainCallbacks(), ContactLog.last(ship.getUniqueId(), LAST_CONTACTS));
+        JsonObject named = named(level, hull);
+        return new ShipJson.Sample(tick, ship.getUniqueId().toString(), ship.getName(), forceloaded(level, ship.getUniqueId()),
+                xyz(pose.position()), new double[]{q.x(), q.y(), q.z(), q.w()}, attitude,
+                xyz(velocity), xyz(velocityLocal), hspeed, -Math.toDegrees(omega.y), xyz(omega),
+                ship.getMassTracker().getMass(), xyz(com), hull.plotMin(), hull.plotMax(),
+                aabb[0], aabb[1],
+                keel, terrain, helm(level, hull, named), contacts, named);
+    }
+
+    private static ShipJson.Terrain terrain(ServerLevel level, TerrainProbe probe, Pose3d pose, Hull hull, List<Vector3d> bottom,
+                                            Vector3d velocity, Vector3d forward, double hspeed, double topY, long tick) {
+        int minY = level.getMinBuildHeight();
+        Double clearance = null;
+        Integer floorBelow = null;
+        double[] clearanceAt = null;
+        boolean unloadedBelow = false;
+        Map<Long, Vector3d> columns = new HashMap<>();
+        for (Vector3d p : bottom) {
+            long key = ((long) (int) Math.floor(p.x) << 32) ^ ((int) Math.floor(p.z) & 0xffffffffL);
+            columns.merge(key, p, (a, b) -> a.y <= b.y ? a : b);
+        }
+        for (Vector3d p : columns.values()) {
+            TerrainProbe.Floor floor = probe.floorTop((int) Math.floor(p.x), (int) Math.floor(p.z), (int) Math.floor(p.y), minY, tick);
+            unloadedBelow |= floor.unloaded();
+            if (floor.found() && (clearance == null || p.y - (floor.y() + 1) < clearance)) {
+                clearance = p.y - (floor.y() + 1);
+                floorBelow = floor.y();
+                clearanceAt = xyz(p);
+            }
+        }
+
+        double ahead = HelmConstants.number("governor", "lookahead_s");
+        double lookMin = HelmConstants.number("governor", "lookahead_min");
+        double lookMax = HelmConstants.number("governor", "lookahead_max");
+        double dx = hspeed >= HEADING_SPEED ? velocity.x : forward.x;
+        double dz = hspeed >= HEADING_SPEED ? velocity.z : forward.z;
+        double norm = Math.hypot(dx, dz);
+        double[] dir = norm < 1e-9 ? new double[]{0, 0} : new double[]{dx / norm, dz / norm};
+        double look = Math.max(lookMin, Math.min(lookMax, ahead * hspeed));
+        double beam = hull.plotMax()[2] - hull.plotMin()[2] + 1;
+        TerrainProbe.Ahead floorAhead = TerrainProbe.floorMaxAhead(probe.column(), pose.position().x(), pose.position().z(),
+                dir[0], dir[1], look, HelmConstants.number("governor", "step"), HelmConstants.integer("governor", "columns"),
+                beam, (int) Math.floor(topY), minY);
+
+        List<Double> bumpers = new ArrayList<>();
+        boolean unloadedAhead = floorAhead.unloaded();
+        for (Vector3d from : bumperOrigins(pose, hull)) {
+            TerrainProbe.Hit hit = TerrainProbe.rayDistance(probe.column(), from.x, from.y, from.z, dir[0], dir[1], look);
+            bumpers.add(hit.blocked() ? hit.distance() : null);
+            unloadedAhead |= hit.unloaded();
+        }
+        return new ShipJson.Terrain(clearance, floorBelow, clearanceAt, unloadedBelow, dir,
+                floorAhead.floorY() == TerrainProbe.NO_FLOOR ? null : floorAhead.floorY(), floorAhead.distance(), bumpers, unloadedAhead);
+    }
+
+    /**
+     * The world box around the ship's plot bounds. Sable's own box is only refreshed once per server
+     * tick, so it is empty on a ship made in the current tick and stale while the server is frozen.
+     */
+    private static double[][] worldBounds(Pose3d pose, Hull hull) {
+        double[] min = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
+        double[] max = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+        for (int i = 0; i < 8; i++) {
+            Vector3d corner = pose.transformPosition(new Vector3d(
+                    (i & 1) == 0 ? hull.plotMin()[0] : hull.plotMax()[0] + 1,
+                    (i & 2) == 0 ? hull.plotMin()[1] : hull.plotMax()[1] + 1,
+                    (i & 4) == 0 ? hull.plotMin()[2] : hull.plotMax()[2] + 1));
+            double[] c = xyz(corner);
+            for (int k = 0; k < 3; k++) {
+                min[k] = Math.min(min[k], c[k]);
+                max[k] = Math.max(max[k], c[k]);
+            }
+        }
+        return new double[][]{min, max};
+    }
+
+    /** The bow at keel height on the port side, centre and starboard side, and the top of the ship. */
+    private static List<Vector3d> bumperOrigins(Pose3d pose, Hull hull) {
+        double bow = hull.plotMax()[0] + 1;
+        double keel = hull.plotMin()[1] + 1;
+        double z0 = hull.plotMin()[2] + 0.5;
+        double z1 = hull.plotMax()[2] + 0.5;
+        double midX = (hull.plotMin()[0] + hull.plotMax()[0] + 1) / 2.0;
+        double midZ = (z0 + z1) / 2.0;
+        List<Vector3d> origins = new ArrayList<>();
+        for (double z : new double[]{z0, midZ, z1}) {
+            origins.add(pose.transformPosition(new Vector3d(bow, keel, z)));
+        }
+        origins.add(pose.transformPosition(new Vector3d(midX, hull.plotMax()[1] + 0.5, midZ)));
+        return origins;
+    }
+
+    /** The lowest corners of the hull in world space: four per column, from the lowest solid block of each. */
+    private static List<Vector3d> bottomPoints(Pose3d pose, Hull hull) {
+        List<Vector3d> points = new ArrayList<>(hull.bottomCells().size() * 4);
+        for (int[] c : hull.bottomCells()) {
+            for (int dx = 0; dx <= 1; dx++) {
+                for (int dz = 0; dz <= 1; dz++) {
+                    points.add(pose.transformPosition(new Vector3d(c[0] + dx, c[1], c[2] + dz)));
+                }
+            }
+        }
+        return points;
+    }
+
+    private static Hull hull(ServerLevel level, ServerSubLevel ship, long tick) {
+        BoundingBox3ic b = ship.getPlot().getBoundingBox();
+        int[] min = {b.minX(), b.minY(), b.minZ()};
+        int[] max = {b.maxX(), b.maxY(), b.maxZ()};
+        Hull kept = HULLS.get(ship.getUniqueId());
+        if (kept != null && tick - kept.tick() < REFRESH_TICKS && java.util.Arrays.equals(kept.plotMin(), min)
+                && java.util.Arrays.equals(kept.plotMax(), max)) {
+            return kept;
+        }
+        List<int[]> bottom = new ArrayList<>();
+        List<BlockPos> blockEntities = new ArrayList<>();
+        BlockPos helm = null;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = min[0]; x <= max[0]; x++) {
+            for (int z = min[2]; z <= max[2]; z++) {
+                boolean lowest = true;
+                for (int y = min[1]; y <= max[1]; y++) {
+                    BlockState state = level.getBlockState(pos.set(x, y, z));
+                    if (state.isAir()) {
+                        continue;
+                    }
+                    if (lowest && state.blocksMotion()) {
+                        bottom.add(new int[]{x, y, z});
+                        lowest = false;
+                    }
+                    if (state.hasBlockEntity()) {
+                        blockEntities.add(pos.immutable());
+                    }
+                    if (state.is(RelicHelm.BLOCK.get())) {
+                        helm = pos.immutable();
+                    }
+                }
+            }
+        }
+        Hull hull = new Hull(tick, min, max, bottom, blockEntities, helm);
+        HULLS.put(ship.getUniqueId(), hull);
+        return hull;
+    }
+
+    /** The block entities worth reporting, by block id, with the fields to keep. */
+    private static JsonObject named(ServerLevel level, Hull hull) {
+        Map<String, JsonArray> byId = new TreeMap<>();
+        for (BlockPos pos : hull.blockEntities()) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be == null) {
+                continue;
+            }
+            String id = BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).toString();
+            List<String> keys = NbtSubset.NAMED.get(id);
+            if (keys == null && be instanceof KineticBlockEntity) {
+                keys = NbtSubset.KINETIC;
+            }
+            if (keys == null) {
+                continue;
+            }
+            CompoundTag tag = be.saveWithoutMetadata(level.registryAccess());
+            JsonObject entry = new JsonObject();
+            entry.add("pos", ShipJson.array(new int[]{pos.getX(), pos.getY(), pos.getZ()}));
+            entry.add("nbt", NbtSubset.of(tag, keys));
+            byId.computeIfAbsent(id, k -> new JsonArray()).add(entry);
+        }
+        JsonObject out = new JsonObject();
+        byId.forEach(out::add);
+        return out;
+    }
+
+    private static JsonObject helm(ServerLevel level, Hull hull, JsonObject named) {
+        if (hull.helm() == null) {
+            return null;
+        }
+        BlockState state = level.getBlockState(hull.helm());
+        JsonObject out = new JsonObject();
+        out.add("pos", ShipJson.array(new int[]{hull.helm().getX(), hull.helm().getY(), hull.helm().getZ()}));
+        out.add("state", properties(state));
+        JsonArray entries = named.has("packpack_tweaks:relic_helm") ? named.getAsJsonArray("packpack_tweaks:relic_helm") : null;
+        if (entries != null && entries.size() > 0) {
+            out.add("nbt", entries.get(0).getAsJsonObject().get("nbt"));
+        }
+        return out;
+    }
+
+    /** The ship's block census and where every block that is not hull or glass sits, in plot coordinates. */
+    public static JsonObject blocks(ServerLevel level, ServerSubLevel ship) {
+        BoundingBox3ic b = ship.getPlot().getBoundingBox();
+        Map<String, Integer> census = new TreeMap<>();
+        Map<String, JsonArray> positions = new TreeMap<>();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = b.minX(); x <= b.maxX(); x++) {
+            for (int y = b.minY(); y <= b.maxY(); y++) {
+                for (int z = b.minZ(); z <= b.maxZ(); z++) {
+                    BlockState state = level.getBlockState(pos.set(x, y, z));
+                    if (state.isAir()) {
+                        continue;
+                    }
+                    String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+                    census.merge(id, 1, Integer::sum);
+                    if (!id.equals(PLATING_HULL) && !id.equals(PLATING_GLASS)) {
+                        JsonObject entry = new JsonObject();
+                        entry.add("pos", ShipJson.array(new int[]{x, y, z}));
+                        entry.add("state", properties(state));
+                        positions.computeIfAbsent(id, k -> new JsonArray()).add(entry);
+                    }
+                }
+            }
+        }
+        JsonObject out = new JsonObject();
+        out.addProperty("schema", ShipJson.SCHEMA);
+        out.addProperty("uuid", ship.getUniqueId().toString());
+        out.add("plot_min", ShipJson.array(new int[]{b.minX(), b.minY(), b.minZ()}));
+        out.add("plot_max", ShipJson.array(new int[]{b.maxX(), b.maxY(), b.maxZ()}));
+        JsonObject counts = new JsonObject();
+        census.forEach(counts::addProperty);
+        out.add("census", counts);
+        JsonObject where = new JsonObject();
+        positions.forEach(where::add);
+        out.add("positions", where);
+        return out;
+    }
+
+    private static JsonObject properties(BlockState state) {
+        JsonObject out = new JsonObject();
+        for (Property<?> property : state.getProperties()) {
+            out.addProperty(property.getName(), state.getValue(property).toString());
+        }
+        return out;
+    }
+
+    private static double[] xyz(org.joml.Vector3dc v) {
+        return new double[]{v.x(), v.y(), v.z()};
+    }
+}

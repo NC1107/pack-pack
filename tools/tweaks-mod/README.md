@@ -34,16 +34,78 @@ A small NeoForge mod with eight mixins and two event handlers, shipped as `pack/
   Dome glass only breaks with a pickaxe that can mine `#neoforge:needs_netherite_tool` blocks; anything less makes no progress at all.
   The airlock is a door the patched Lost Cities sets into every dome (`airlockDoor` in the profile): used with the council keycard from the sea side it moves the player three blocks in, and used from inside it moves them one block out, so no water ever gets in.
 - `RelicThruster` is a Create rotation source (64 RPM, so Create is a required dependency) that runs while it gets a redstone signal, the drive the player salvages from the council courier wreck.
+  It carries 512 stress units per RPM, enough for a 3x3 screw of submarine propellers with a pump and a gearshift on the same shaft.
+  When placed it faces the neighbour that offers a shaft back (the gearbox), so it seats itself in its cradle.
+- `RelicShaftSeal` is where the drive shaft leaves the hull: a full block of relic plating with an axis, a Create kinetic block that carries rotation straight through like an encased shaft.
+  Unlike the plating it drops itself, so it can be moved, and `pack/config/submarine_hull.json` rates it 400 m.
 - `RelicHelm` is the launch on the saucer's bridge. With the battery repaired, a relic thruster aboard and the cabin dry, it drains the saucer's footprint around the world spawn, assembles it into a Sable ship with `sable assemble area`, and refills the water around it.
   `Chapter1` completes the chapter's advancements it knows about (the launch, and reaching a dome).
+  The footprint, the cabin box, the thruster's cradle and the centre of the screw come from the command storage `packpack:start` (`StartStorage`, written by `tools/build_worldgen.py`): `version`, `launch_box`, `cabin`, `cradle`, `screw`, `pod` and `first_airlock`.
+  Boxes are `[I; x1, y1, z1, x2, y2, z2]` and points `[I; x, y, z]`, all relative to the world spawn except `first_airlock`, which is absolute.
+  A world without it falls back to `Start.LEGACY`, the old saucer's box, pod offset and airlock, and then skips the cradle, screw and cabin box checks, so old worlds launch as before.
+  With a cradle stored, the launch needs a relic thruster in it (`thruster_not_seated` otherwise, `no_thruster` if there is none aboard at all).
+  With a screw stored, it needs all nine `create_submarine:submarine_propeller` in the 3x3 of cells across the ship's length around the stored centre (`screw_incomplete`, with the count as n/9).
+  `LostSub` reads the pod offset from the same storage.
 - `RelicBlocks` also has the relic door, opened by hand and rated for 400 m in `pack/config/submarine_hull.json`: a wooden door is rated 49 m, cracks at the floor and leaves the cabin counted as open to the sea.
 - `RelicSystems` adds the start sub's relic battery and relic computer, a relic power cell and the council keycard.
   The battery only gives power around noon (10:00 to 14:00 in game time) until it's repaired with a power cell, crafted from what the dredge brings up (`pack/kubejs/server_scripts/relic_power_cell.js`); then it works day and night.
-  With a repaired battery within 8 blocks, the relic computer decrypts the council records and prints one keycard per player, which opens the first dome's airlock.
+  With a repaired battery within 8 blocks, the relic computer decrypts the council records and prints a keycard, which opens the first dome's airlock, and a Council Bearing: a compass that points at the first airlock (`first_airlock` in the storage) from anywhere in the overworld.
+  The computer prints again for a player who holds no keycard, at most once per 600 ticks (`packpack_keycard_cooldown` in the player's persistent data); `packpack_keycard_printed` only tells the first print from a reprint.
+  The battery implements Sable's `BlockSubLevelAssemblyListener`: assembly places blocks without `onPlace`, so without it a battery on a launched ship never started its tick loop and an unrepaired one stayed dark at noon.
 - `RelicBlocks` adds the start sub's relic hull plating and relic pressure glass, made by the civilisation that built the domes.
   They're as hard as obsidian and drop nothing, so the start sub can't be stripped for deep-rated plating, and they're not unbreakable because the sub has to assemble into a Sable ship later.
   Deep Seas would rate the glass like normal glass (30 m), so `pack/config/submarine_hull.json` sets both to 400 m, the most it allows for blocks from other mods. Deep Seas fills in every other block itself.
   `art/relic_textures.py` draws their textures.
+  `data/packpack_tweaks/physics_block_properties/relic_plating.json` sets Sable's mass of the hull and glass (tag `#packpack_tweaks:relic_plating`) to 0.90 instead of 1.0, so the sub's weight and Sable's lift for it balance: a start sub made of them is not 13 percent heavy.
+  `data/create/tags/block/non_breakable.json` keeps Create drills off the relic blocks and the dome blocks.
+- `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
+- `HelmCommands` adds `/packpack helm launch`, which runs exactly what a right-click on the nearest relic helm runs, and `/packpack helm status`, which prints each launch check as JSON (`aboard`, `battery_repaired`, `thruster`, `screw`, `cabin_dry`) and whether she is ready.
+  The helm it finds is the nearest to the command source, in the start sub's footprint or on any loaded ship.
+
+## Ship telemetry
+
+`/packpack ship [json|blocks|record <every> <run_id>|stop] [nearest|all|<uuid>]` needs op level 2.
+`json` is the default and prints one line per ship: schema `packpack-ship/1`, built by `ShipJson` from what `ShipSense` reads.
+`src/test/resources/ship_v1_sample.json` is the golden sample of a line, and `ShipJson.KEYS` is the key list in order.
+`nearest` is the ship closest to the command source, and a ship that is not loaded is not found.
+
+| Field | Meaning |
+| --- | --- |
+| `tick`, `uuid`, `name`, `loaded`, `forceloaded` | Game time of the level, identity, whether Sable holds a force-load ticket. |
+| `pos`, `quat` | World position of the centre of mass, and the orientation as x, y, z, w. |
+| `heading`, `yaw`, `pitch`, `roll` | Degrees. Heading is a compass bearing (north -z is 0, east +x is 90), yaw is the same direction in Minecraft's convention, nose up is positive pitch, starboard side down is positive roll. The ship's bow is its plot +x. |
+| `velocity`, `velocity_local`, `hspeed`, `vy`, `yaw_rate`, `angular_velocity` | Blocks per second in the world and ship frames, the horizontal speed, the vertical speed, the turn rate in degrees per second (positive to starboard), and the world angular velocity in radians per second. |
+| `mass`, `com_local` | Sable's mass of the ship, and its centre of mass in plot coordinates. |
+| `plot_min`, `plot_max`, `aabb_min`, `aabb_max` | Plot bounds (inclusive blocks) and the world box around them, worked out from the pose so it is current even in the tick the ship was made or while ticking is frozen. |
+| `keel_min_y` | The lowest world y of the hull, from the lowest solid block of every plot column. |
+| `clearance_below`, `floor_below`, `clearance_at`, `unloaded_below` | The smallest gap between the hull's lowest corners and the floor below them, the y of the floor block that gives it, where, and whether a column below was not loaded and so left out. Negative or zero when she rests on the floor. Null when no floor was found. |
+| `ahead_dir`, `floor_max_ahead`, `floor_max_ahead_dist` | The horizontal direction (the velocity, or the bow below 0.3 blocks per second), the y of the highest floor block in a 5 column band across the beam over the look-ahead (6 seconds of speed, 16 to 48 blocks, from `helm_constants.json`), and how far along it is. |
+| `bumpers`, `bumper_min`, `unloaded_ahead` | Distances to the first solid block along that direction from the bow at keel height on the port side, centre and starboard side and from the sail (null for a clear ray), the nearest of them, and whether the look-ahead reached a chunk that is not loaded. |
+| `helm` | The relic helm's plot position and block state, with the NBT fields below when it has a block entity. Null without a helm. |
+| `contacts` | `count` of the ship's contacts above 0.25 blocks per second, `callbacks` (every callback of any speed) and `terrain_callbacks` since the server started, and the `last` 8: tick, impact velocity, world position and whether the other side was terrain. |
+| `blocks` | Block entities by block id with their plot position and a few NBT fields read through `saveWithoutMetadata`: `Depth`, `TargetDepth`, `AutoTarget`, `Fill`, `Pumps`, `Status`, `SpeedMode` and `Autopilot` of `create_submarine:command_sub`, `Speed` and `Network` of every Create kinetic block, and the helm's own. |
+
+The floor is the highest block with `blocksMotion()` in a column, found by scanning down from the point, and only in chunks that are loaded.
+Readings are reused for 100 ticks.
+"Floor y" is the y of that block, like `floor_top.npy`; the surface is one higher, and clearance counts from the surface.
+
+`blocks` prints the ship's block census and the plot position and block state of everything except hull and glass, which is how a test finds a lever or the helm to drive.
+
+`record <every> <run_id>` appends one line per sample, every `every` server ticks, to `logs/packpack-ship/<run_id>.jsonl`.
+Each line is the `json` line plus `run_id` and `wall_ms`.
+A ship that is not loaded gives a short line with `loaded` false, so a test sees a ship that unloaded.
+`nearest` is resolved once, to the ship's id, when the recording starts; `all` records every loaded ship.
+`stop` ends every recording.
+The file, not the chat output, is what a test reads.
+
+`ContactLog` is fed by a Sable collision callback on the relic hull, glass and door.
+It reports contacts of ships against terrain: dropping a ship 3 blocks onto the sea floor gave 196 contacts at 4.46 blocks per second in one tick, one per hull block, and all of them flagged as terrain.
+Sable names the terrain block as the "other" block too, so a contact is terrain unless the other block is in a ship's plot.
+
+## Tests
+
+`./gradlew test` runs the JUnit 5 tests in `src/test`: the terrain column logic over a fake column, the JSON shape against `ship_v1_sample.json`, the storage parse with its legacy fallback, the attitude maths and the data files.
+`./gradlew build` runs them too.
 
 To rebuild: run `./gradlew build` here with `JAVA_HOME` pointing at Java 21, copy `build/libs/packpack-tweaks-1.0.0.jar` over the one in `pack/mods`, and run `packwiz refresh` in `pack/`.
 The build is reproducible and CI compares its own build with the committed jar, so a jar that doesn't match the source fails.

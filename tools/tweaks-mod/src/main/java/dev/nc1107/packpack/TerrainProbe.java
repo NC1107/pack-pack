@@ -1,0 +1,165 @@
+package dev.nc1107.packpack;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Where the sea floor is, from the loaded world only. The scans work on a {@link Column} so the
+ * logic is testable without a level, and never ask a chunk that is not loaded: reading one would
+ * make the server load or generate it in the middle of a tick.
+ */
+public final class TerrainProbe {
+    public static final int NO_FLOOR = Integer.MIN_VALUE;
+    /** How long a floor reading is reused. The floor does not move; a ship does, so readings are kept by column. */
+    static final int CACHE_TICKS = 100;
+    private static final int CACHE_LIMIT = 50_000;
+    private static final double RAY_STEP = 0.5;
+
+    /** A view of the world's blocks by column. */
+    public interface Column {
+        boolean loaded(int x, int z);
+
+        /** True when the block stops a moving body: what the sea floor and the walls of a canyon are made of. */
+        boolean solid(int x, int y, int z);
+    }
+
+    /** The y of the highest solid block found, or {@link #NO_FLOOR}; unloaded when the column could not be read. */
+    public record Floor(int y, boolean unloaded) {
+        public boolean found() {
+            return y != NO_FLOOR;
+        }
+    }
+
+    public record Ahead(int floorY, double distance, boolean unloaded) {
+    }
+
+    /** How far a ray travelled before a solid block; distance is infinite when it travelled free. */
+    public record Hit(double distance, boolean unloaded) {
+        public boolean blocked() {
+            return Double.isFinite(distance);
+        }
+    }
+
+    private record Reading(long tick, int fromY, int floorY) {
+    }
+
+    private final Column column;
+    private final Map<Long, Reading> readings = new HashMap<>();
+
+    public TerrainProbe(Column column) {
+        this.column = column;
+    }
+
+    public static Column columnOf(ServerLevel level) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        return new Column() {
+            @Override
+            public boolean loaded(int x, int z) {
+                return level.hasChunkAt(x, z);
+            }
+
+            @Override
+            public boolean solid(int x, int y, int z) {
+                return level.getBlockState(pos.set(x, y, z)).blocksMotion();
+            }
+        };
+    }
+
+    public Column column() {
+        return column;
+    }
+
+    /** {@link #floorTop(Column, int, int, int, int)} with the answer kept for {@link #CACHE_TICKS}. */
+    public Floor floorTop(int x, int z, int fromY, int minY, long tick) {
+        long key = ((long) x << 32) ^ (z & 0xffffffffL);
+        Reading kept = readings.get(key);
+        if (kept != null && tick - kept.tick() < CACHE_TICKS && kept.fromY() >= fromY && kept.floorY() <= fromY) {
+            return new Floor(kept.floorY(), false);
+        }
+        Floor floor = floorTop(column, x, z, fromY, minY);
+        if (!floor.unloaded()) {
+            if (readings.size() >= CACHE_LIMIT) {
+                readings.values().removeIf(r -> tick - r.tick() >= CACHE_TICKS);
+                if (readings.size() >= CACHE_LIMIT) {
+                    readings.clear();
+                }
+            }
+            readings.put(key, new Reading(tick, fromY, floor.y()));
+        }
+        return floor;
+    }
+
+    public static Floor floorTop(Column column, int x, int z, int fromY, int minY) {
+        if (!column.loaded(x, z)) {
+            return new Floor(NO_FLOOR, true);
+        }
+        for (int y = fromY; y >= minY; y--) {
+            if (column.solid(x, y, z)) {
+                return new Floor(y, false);
+            }
+        }
+        return new Floor(NO_FLOOR, false);
+    }
+
+    /**
+     * The highest floor in a band ahead: columns spread across the beam, every step along the
+     * direction up to length. The origin counts too, so a ship that is already over a ridge sees it.
+     */
+    public static Ahead floorMaxAhead(Column column, double ox, double oz, double dx, double dz, double length, double step,
+                                      int columns, double beam, int fromY, int minY) {
+        double norm = Math.hypot(dx, dz);
+        if (norm < 1e-9) {
+            return new Ahead(NO_FLOOR, 0, false);
+        }
+        dx /= norm;
+        dz /= norm;
+        int best = NO_FLOOR;
+        double bestDistance = 0;
+        boolean unloaded = false;
+        Set<Long> seen = new HashSet<>();
+        for (double d = 0; d <= length + 1e-9; d += step) {
+            for (int k = 0; k < columns; k++) {
+                double across = columns == 1 ? 0 : (k - (columns - 1) / 2.0) * beam / (columns - 1);
+                int x = (int) Math.floor(ox + dx * d - dz * across);
+                int z = (int) Math.floor(oz + dz * d + dx * across);
+                if (!seen.add(((long) x << 32) ^ (z & 0xffffffffL))) {
+                    continue;
+                }
+                Floor floor = floorTop(column, x, z, fromY, minY);
+                unloaded |= floor.unloaded();
+                if (floor.found() && floor.y() > best) {
+                    best = floor.y();
+                    bestDistance = d;
+                }
+            }
+        }
+        return new Ahead(best, bestDistance, unloaded);
+    }
+
+    /** Marches a horizontal ray at height y and reports where it first meets a solid block. */
+    public static Hit rayDistance(Column column, double ox, double y, double oz, double dx, double dz, double max) {
+        double norm = Math.hypot(dx, dz);
+        if (norm < 1e-9) {
+            return new Hit(Double.POSITIVE_INFINITY, false);
+        }
+        dx /= norm;
+        dz /= norm;
+        int by = (int) Math.floor(y);
+        for (double d = 0; d <= max; d += RAY_STEP) {
+            int x = (int) Math.floor(ox + dx * d);
+            int z = (int) Math.floor(oz + dz * d);
+            if (!column.loaded(x, z)) {
+                return new Hit(Double.POSITIVE_INFINITY, true);
+            }
+            if (column.solid(x, by, z)) {
+                return new Hit(d, false);
+            }
+        }
+        return new Hit(Double.POSITIVE_INFINITY, false);
+    }
+}

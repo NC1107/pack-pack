@@ -1,0 +1,58 @@
+package dev.nc1107.packpack;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Test;
+
+class DataFilesTest {
+
+    private static JsonObject resource(String path) throws IOException {
+        try (InputStream in = DataFilesTest.class.getResourceAsStream(path)) {
+            assertTrue(in != null, path + " is missing");
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+
+    @Test
+    void relicPlatingMassIsTheNumberTheBuoyancyTestsUse() throws IOException {
+        JsonObject definition = resource("/data/packpack_tweaks/physics_block_properties/relic_plating.json");
+        assertEquals("#packpack_tweaks:relic_plating", definition.get("selector").getAsString());
+        assertEquals(0.90, definition.getAsJsonObject("properties").get("sable:mass").getAsDouble());
+    }
+
+    @Test
+    void relicPlatingIsHullAndGlass() throws IOException {
+        var values = resource("/data/packpack_tweaks/tags/block/relic_plating.json").getAsJsonArray("values");
+        assertEquals(2, values.size());
+        assertTrue(values.contains(new com.google.gson.JsonPrimitive("packpack_tweaks:relic_hull")));
+        assertTrue(values.contains(new com.google.gson.JsonPrimitive("packpack_tweaks:relic_glass")));
+    }
+
+    @Test
+    void createDrillsLeaveTheStartSubAndTheDomesAlone() throws IOException {
+        var values = resource("/data/create/tags/block/non_breakable.json").getAsJsonArray("values");
+        for (String id : new String[]{"dome_glass", "dome_airlock", "relic_hull", "relic_glass", "relic_door",
+                "relic_shaft_seal", "relic_helm", "relic_battery", "relic_computer"}) {
+            assertTrue(values.contains(new com.google.gson.JsonPrimitive("packpack_tweaks:" + id)), id);
+        }
+        assertEquals(9, values.size());
+    }
+
+    @Test
+    void theLangKeysTheLaunchAndTheComputerNeedAreThere() throws IOException {
+        JsonObject lang = resource("/assets/packpack_tweaks/lang/en_us.json");
+        for (String key : new String[]{
+                "message.packpack_tweaks.helm.thruster_not_seated", "message.packpack_tweaks.helm.screw_incomplete",
+                "message.packpack_tweaks.computer.reprint", "message.packpack_tweaks.computer.cooldown",
+                "item.packpack_tweaks.council_bearing", "block.packpack_tweaks.relic_shaft_seal"}) {
+            assertTrue(lang.has(key), key);
+        }
+    }
+}
