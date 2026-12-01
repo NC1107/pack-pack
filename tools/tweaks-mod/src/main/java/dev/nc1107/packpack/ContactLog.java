@@ -51,11 +51,9 @@ public final class ContactLog {
     private static BlockSubLevelCollisionCallback.CollisionResult onCollision(BlockPos hit, @Nullable BlockPos other, Vector3d at, double impactVelocity) {
         try {
             CALLBACKS.incrementAndGet();
-            if (other == null) {
-                TERRAIN_CALLBACKS.incrementAndGet();
-            }
-            if (Math.abs(impactVelocity) >= MIN_IMPACT) {
-                record(hit, other, at, impactVelocity);
+            SubLevelPhysicsSystem system = SubLevelPhysicsSystem.getCurrentlySteppingSystem();
+            if (system != null && Math.abs(impactVelocity) >= MIN_IMPACT) {
+                record(system.getLevel(), hit, other, at, impactVelocity);
             }
         } catch (RuntimeException e) {
             if (!failed) {
@@ -66,19 +64,19 @@ public final class ContactLog {
         return BlockSubLevelCollisionCallback.CollisionResult.NONE;
     }
 
-    private static void record(BlockPos hit, @Nullable BlockPos other, Vector3d at, double impactVelocity) {
-        SubLevelPhysicsSystem system = SubLevelPhysicsSystem.getCurrentlySteppingSystem();
-        if (system == null) {
-            return;
+    /** Sable reports the terrain block it hit as the other block too, so only a plot position means another ship. */
+    private static void record(ServerLevel level, BlockPos hit, @Nullable BlockPos other, Vector3d at, double impactVelocity) {
+        boolean terrain = other == null || Sable.HELPER.getContaining(level, other) == null;
+        if (terrain) {
+            TERRAIN_CALLBACKS.incrementAndGet();
         }
-        ServerLevel level = system.getLevel();
         SubLevel ship = Sable.HELPER.getContaining(level, hit);
         Vector3d world = new Vector3d(at);
         if (ship != null) {
             ship.logicalPose().transformPosition(world);
         }
         Contact contact = new Contact(level.getGameTime(), ship == null ? null : ship.getUniqueId(), impactVelocity,
-                world.x, world.y, world.z, other == null);
+                world.x, world.y, world.z, terrain);
         if (contact.ship() != null) {
             COUNTS.computeIfAbsent(contact.ship(), id -> new LongAdder()).increment();
         }
@@ -90,11 +88,12 @@ public final class ContactLog {
         }
     }
 
-    /** Every callback since the server started, hits of any speed, and how many were against terrain. */
+    /** Every callback since the server started, hits of any speed. */
     public static long callbacks() {
         return CALLBACKS.get();
     }
 
+    /** The hits above {@link #MIN_IMPACT} against terrain since the server started. */
     public static long terrainCallbacks() {
         return TERRAIN_CALLBACKS.get();
     }

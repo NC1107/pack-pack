@@ -6,7 +6,6 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
-import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -115,11 +114,11 @@ public final class ShipSense {
         double hspeed = Math.hypot(velocity.x, velocity.z);
 
         Vector3d com = ship.getMassTracker().getCenterOfMass() == null ? new Vector3d() : new Vector3d(ship.getMassTracker().getCenterOfMass());
-        BoundingBox3dc aabb = ship.boundingBox();
+        double[][] aabb = worldBounds(pose, hull);
 
         List<Vector3d> bottom = bottomPoints(pose, hull);
-        double keel = bottom.stream().mapToDouble(p -> p.y).min().orElse(aabb.minY());
-        ShipJson.Terrain terrain = terrain(level, probe, pose, hull, bottom, velocity, forward, hspeed, aabb.maxY(), tick);
+        double keel = bottom.stream().mapToDouble(p -> p.y).min().orElse(aabb[0][1]);
+        ShipJson.Terrain terrain = terrain(level, probe, pose, hull, bottom, velocity, forward, hspeed, aabb[1][1], tick);
 
         ShipJson.Contacts contacts = new ShipJson.Contacts(ContactLog.count(ship.getUniqueId()), ContactLog.callbacks(),
                 ContactLog.terrainCallbacks(), ContactLog.last(ship.getUniqueId(), LAST_CONTACTS));
@@ -128,7 +127,7 @@ public final class ShipSense {
                 xyz(pose.position()), new double[]{q.x(), q.y(), q.z(), q.w()}, attitude,
                 xyz(velocity), xyz(velocityLocal), hspeed, -Math.toDegrees(omega.y), xyz(omega),
                 ship.getMassTracker().getMass(), xyz(com), hull.plotMin(), hull.plotMax(),
-                new double[]{aabb.minX(), aabb.minY(), aabb.minZ()}, new double[]{aabb.maxX(), aabb.maxY(), aabb.maxZ()},
+                aabb[0], aabb[1],
                 keel, terrain, helm(level, hull, named), contacts, named);
     }
 
@@ -176,6 +175,27 @@ public final class ShipSense {
         }
         return new ShipJson.Terrain(clearance, floorBelow, clearanceAt, unloadedBelow, dir,
                 floorAhead.floorY() == TerrainProbe.NO_FLOOR ? null : floorAhead.floorY(), floorAhead.distance(), bumpers, unloadedAhead);
+    }
+
+    /**
+     * The world box around the ship's plot bounds. Sable's own box is only refreshed once per server
+     * tick, so it is empty on a ship made in the current tick and stale while the server is frozen.
+     */
+    private static double[][] worldBounds(Pose3d pose, Hull hull) {
+        double[] min = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
+        double[] max = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+        for (int i = 0; i < 8; i++) {
+            Vector3d corner = pose.transformPosition(new Vector3d(
+                    (i & 1) == 0 ? hull.plotMin()[0] : hull.plotMax()[0] + 1,
+                    (i & 2) == 0 ? hull.plotMin()[1] : hull.plotMax()[1] + 1,
+                    (i & 4) == 0 ? hull.plotMin()[2] : hull.plotMax()[2] + 1));
+            double[] c = xyz(corner);
+            for (int k = 0; k < 3; k++) {
+                min[k] = Math.min(min[k], c[k]);
+                max[k] = Math.max(max[k], c[k]);
+            }
+        }
+        return new double[][]{min, max};
     }
 
     /** The bow at keel height on the port side, centre and starboard side, and the top of the ship. */
