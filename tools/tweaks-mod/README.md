@@ -1,6 +1,6 @@
 # pack-pack tweaks
 
-A small NeoForge mod with ten mixins and two event handlers, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
+A small NeoForge mod with eleven mixins and two event handlers, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
 
 - `KelpFeatureMixin` makes generated kelp up to 75 blocks tall instead of 10.
 - `GrowingPlantHeadBlockMixin` keeps a growing kelp head from reaching the maximum age, so kelp keeps growing until it runs out of water.
@@ -61,6 +61,10 @@ A small NeoForge mod with ten mixins and two event handlers, shipped as `pack/mo
   `art/relic_textures.py` draws their textures.
   `data/packpack_tweaks/physics_block_properties/relic_plating.json` sets Sable's mass of the hull and glass (tag `#packpack_tweaks:relic_plating`) to 0.90 instead of 1.0, so the sub's weight and Sable's lift for it balance: a start sub made of them is not 13 percent heavy.
   `data/create/tags/block/non_breakable.json` keeps Create drills off the relic blocks and the dome blocks.
+- `ChunkMapShutdownMixin` bounds vanilla's unload loop once the server is stopping (`ShutdownDrain`).
+  Vanilla stops by ticking the chunk sources with "always time left", and an unload whose chunk a generation task still holds queues itself again on the queue it is draining, so the call never returns and the tasks that would release the chunk never run.
+  The server thread then spins for as long as the process lives: client-boot hung 900 s after "Successfully finished." in 6 of 149 runs, and a player who quits a singleplayer world right after joining can hit it.
+  Each call now gets 25 ms, and the stop loop pumps the main thread's tasks between calls.
 - `ColliderBakeryMixin` gives every block state's Sable collider the contact log's callback, so a hull block that is not relic plating (a propeller, a Create part, glass from another mod) is heard touching the world too.
   It replaces the callback lookup in Sable's `RapierVoxelColliderBakery.buildPhysicsDataForBlock`, and what a block brought itself (a bell's ring, a fragile block's break) still runs after the log.
 - `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
