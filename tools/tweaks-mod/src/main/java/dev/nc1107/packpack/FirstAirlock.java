@@ -50,6 +50,8 @@ public final class FirstAirlock {
     static final int MAX_RINGS = 24;
 
     private static volatile ILostCities lostCities;
+    /** The last search found no dome, so the readout does not repeat a scan of the whole grid every time it asks. */
+    private static volatile boolean searchedInVain;
 
     private FirstAirlock() {
     }
@@ -139,13 +141,14 @@ public final class FirstAirlock {
      */
     public static Optional<BlockPos> of(MinecraftServer server) {
         Optional<BlockPos> stored = parse(server.getCommandStorage().get(StartStorage.ID));
-        return stored.isPresent() ? stored : record(server);
+        return stored.isPresent() || searchedInVain ? stored : record(server);
     }
 
     /** Works the airlock out from the generator and writes it over whatever the storage held. */
     static Optional<BlockPos> record(MinecraftServer server) {
         ServerLevel overworld = server.overworld();
         Optional<BlockPos> airlock = locate(overworld);
+        searchedInVain = airlock.isEmpty();
         if (airlock.isEmpty()) {
             LOGGER.warn("No dome with an airlock was found in the overworld (Lost Cities API {}): the compass has nothing to point at",
                     lostCities == null ? "missing" : "present");

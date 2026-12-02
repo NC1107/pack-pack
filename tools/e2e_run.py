@@ -12,6 +12,7 @@
     python3 tools/e2e_run.py recipes [--update]
     python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG]
     python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
+    python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py reap
 
@@ -200,6 +201,14 @@ def first_airlock_command(args: argparse.Namespace) -> str:
     return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
 
 
+def spawn_check_command(args: argparse.Namespace) -> str:
+    from e2e import spawn_check
+    return spawn_check.run_spawn_check(spawn_check.SpawnOptions(
+        java=args.java, memory=args.memory, keep=args.keep,
+        lost_cities_jar=Path(args.lost_cities_jar) if args.lost_cities_jar else None,
+        load_resets_spawn=args.load_resets_spawn))
+
+
 def launch_crush_command(args: argparse.Namespace) -> str:
     from e2e import launch_crush
     return launch_crush.run(java=args.java, launches=args.launches, control=args.control, memory=args.memory)
@@ -310,6 +319,14 @@ def build_parser() -> argparse.ArgumentParser:
     crush.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     crush.add_argument("--memory", default="3G", help="server heap")
     crush.set_defaults(handler=launch_crush_command)
+    spawn = commands.add_parser("spawn-check", help="a real client joins a fresh dedicated server: nothing may move the world spawn")
+    spawn.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    spawn.add_argument("--memory", default="3G", help="server heap")
+    spawn.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    spawn.add_argument("--lost-cities-jar", help="run this Lost Cities jar instead of the checkout's (the negative control: the old one)")
+    spawn.add_argument("--load-resets-spawn", action="store_true",
+                       help="put the old load function back, which set the world spawn again on every load (the negative control)")
+    spawn.set_defaults(handler=spawn_check_command)
     airlock = commands.add_parser("first-airlock", help="the stored first airlock and the compass against the door in the region files")
     airlock.add_argument("--seed", help="world seed")
     airlock.add_argument("--java", help="Java 21 (else $PACK_JAVA)")

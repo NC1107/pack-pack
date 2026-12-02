@@ -369,6 +369,24 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
   Below that speed the sensing now reads the way the drive pushes the ship, and the same run has one flip and no contact.
 - `ch1.voyage_south` and `ch1.voyage_straight` arrive with 8 and 9 governor state changes, no stop for the terrain and an oracle minimum clearance of 3.6, where the south voyage braked and released about 40 times on the dome approach.
 
+## The first airlock and the world spawn
+
+```
+python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
+python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
+```
+
+`first-airlock` generates the chunks around the first dome on a server of its own and reads the council airlock door blocks out of the region files (`e2e/airlock.py`).
+The first dome's door depends on the seed, because the patched Lost Cities moves a dome's centre inside its chunk and rolls its radius.
+The run checks that the stored `packpack:start first_airlock`, the airlock the server works out from the Lost Cities API now, and the target of the Council Bearing compass (`/packpack start airlock` prints all three) are the lower block of that door.
+On the benchmark seed (`pack-pack-benchmark`) the door is at 575, -12, 127 and on 5512634387803135143 at 574, -12, 132, the one the old hard-coded position (575, -12, 127) was off by five blocks on.
+The preflight routes end at (560, 127), which is within reach of the door of any seed (`airlock.door_box`), and the voyage steers to the stored airlock for the last stretch.
+
+`spawn-check` needs a real client, so it holds a client slot like the client tier.
+It boots a dedicated server, sets a spawn with `/setworldspawn`, restarts the server and reads it back, then lets a client join the fresh world and reads the spawn again.
+The checkout's `place_new_player` sets the spawn for each new player, which would hide a mod moving it, so this run uses a copy of the datapack without that line.
+With the old Lost Cities jar and the old load function (`--lost-cities-jar`, `--load-resets-spawn`) both checks fail, which is the negative control.
+
 ## The client tier
 
 ```

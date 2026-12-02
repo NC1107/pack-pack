@@ -83,6 +83,7 @@ class Options:
     skip_voyage: bool = False
     skip_crew: bool = False
     server_jvm: tuple[str, ...] = ()
+    overlay: Path | None = None
 
 
 class Refused(RuntimeError):
@@ -219,7 +220,7 @@ class Tier:
 
     def boot_server(self) -> None:
         self.server = ServerInstance("client-tier", java=self.java, memory=self.options.memory, seed=self.options.seed,
-                                     chunky=True, overlay=PACK_DIR, run_root=self.run.artifacts,
+                                     chunky=True, overlay=self.options.overlay or PACK_DIR, run_root=self.run.artifacts,
                                      properties={"op-permission-level": "2"}, extra_jvm=self.options.server_jvm)
         self.server.start()
         self.world = World(self.server, Clock(self.server), "client-tier", Corridor(self.server),
