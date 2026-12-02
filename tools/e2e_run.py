@@ -10,6 +10,7 @@
     python3 tools/e2e_run.py spike-s0
     python3 tools/e2e_run.py soft-blocks [--update]
     python3 tools/e2e_run.py recipes [--update]
+    python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py reap
 
@@ -183,7 +184,14 @@ def client_tier_command(args: argparse.Namespace) -> str:
     return client_tier.run_client_tier(client_tier.Options(
         java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
         keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
-        skip_voyage=args.skip_voyage))
+        skip_voyage=args.skip_voyage, server_jvm=tuple(args.server_jvm_flag or ())))
+def respawn_probe_command(args: argparse.Namespace) -> str:
+    from e2e import respawn_probe
+    return respawn_probe.run_probe(respawn_probe.ProbeOptions(
+        java=args.java, memory=args.memory, deaths=args.deaths, server_jvm=tuple(args.server_jvm_flag or ()),
+        before=tuple(args.rcon_before or ()), keep=args.keep))
+
+
 def launch_crush_command(args: argparse.Namespace) -> str:
     from e2e import launch_crush
     return launch_crush.run(java=args.java, launches=args.launches, control=args.control, memory=args.memory)
@@ -275,7 +283,18 @@ def build_parser() -> argparse.ArgumentParser:
     tier.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
     tier.add_argument("--skip-voyage", action="store_true", help="stop after the typewriter and the readout")
     tier.add_argument("--copy-to", help="copy the video and the best frames to this directory")
+    tier.add_argument("--server-jvm-flag", action="append",
+                      help="an extra JVM flag for the server (repeatable); the run records it in its notes")
     tier.set_defaults(handler=client_tier_command)
+    probe = commands.add_parser("respawn-probe", help="a real client dies and respawns on a dedicated server: the JVM must survive")
+    probe.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    probe.add_argument("--memory", default="3G", help="server heap")
+    probe.add_argument("--deaths", type=int, default=3, help="deaths and respawns in a row")
+    probe.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server, to try a cause (repeatable)")
+    probe.add_argument("--rcon-before", action="append",
+                       help="an RCON command to run after the join and before the first death, {player} for the name (repeatable)")
+    probe.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    probe.set_defaults(handler=respawn_probe_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
     crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
     crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")

@@ -399,9 +399,7 @@ The player is op level 2, and the world is the same seed as the other tiers'.
 - `kwin_wayland`, `Xwayland`, `dbus-run-session`, `xdotool`, `xprop`, `ffmpeg` and `ffprobe`, `ss` and (to read the renderer) `glxinfo`, and a GPU with OpenGL 3.2 core.
   A software renderer is refused unless `--allow-software` is given, since a video from one would be a slideshow.
 - Java 21 (`--java` or `$PACK_JAVA`).
-  The test server runs with the JIT's compilation of `InventoryChangeTrigger` and `SimpleCriterionTrigger.trigger` excluded (`jvm_args` in `tools/e2e/server.py`):
-  without that, the first respawn after a join crashed the server JVM in 3 of 6 client runs (SIGSEGV in a C2-compiled `InventoryChangeTrigger` lambda under `PlayerList.respawn`), on Temurin 21.0.5 and 21.0.12 alike, and no crash since.
-  Many advancements in the pack listen to that trigger, so the same crash may be possible on a real server; it is not understood.
+  The server runs with the JVM flags a real server has and nothing more, so a crash of its JVM shows as a failed check, "the server JVM did not crash", with the frame and the `hs_err` report (see "Known issue: the server JVM can crash on a respawn").
 - The client NeoForge install that `tools/boot_client.py` puts in `.cache/minecraft` (its libraries and version JSONs).
   Its assets are placeholders, so the real ones are hardlinked from the Prism installation's `assets` (index 17).
 - A Prism instance of the pack to copy, `pack-pack-world-shot` by default (`--instance`).
@@ -459,6 +457,51 @@ The tier never opens a window on the desktop being used and never sends it input
 - ffmpeg 9 no longer accepts `-filter_script:v`, and a flat sum of hundreds of `eq(n,...)` terms is too deep for its expression parser, so the repair builds a balanced sum.
 - Mouse look works with `xdotool mousemove_relative` at 0.15 degrees a pixel (sensitivity 0.5), but the game ignores the first moves for about a second after Escape leaves the typewriter, so `look` checks the rotation over RCON and repeats.
 
+
+### Known issue: the server JVM can crash on a respawn
+
+The first respawn after a join killed the server's JVM in about half of the client tier's runs: SIGSEGV in `InventoryChangeTrigger$$Lambda.test`, a method C2 had just compiled, under `PlayerList.respawn` and `initInventoryMenu`.
+Nothing in the tier hides it: the run fails with the check "the server JVM did not crash", the frame and the `hs_err` report.
+`python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG] [--rcon-before COMMAND]` repeats only that part (the client joins, dies and respawns), so a cause or a mitigation can be measured.
+`client-tier` takes `--server-jvm-flag` too, and both record the extra flags in `result.json`.
+
+What the thirteen reports the runs left show, all alike (Temurin 21.0.5 and 21.0.12, a Ryzen 9 9950X3D host):
+
+- The fault is a read at address 0xe4 through a null register, 46 to 52 s into the server's life, in code C2 installed a few milliseconds earlier.
+- The debug info of the faulting instruction names the source: the `Entity.level` read of `SpoilContext.<init>`, inlined from GregTech CEu's `ItemStackMixin.gtceu$injectedFreshnessUpdate`.
+  That mixin adds a call to `ItemStack.getItem()` that builds a `SpoilContext` from `getEntityRepresentation()` only when it is not null, and nearly every stack has none.
+- C2 inlined `ItemPredicate.test`, `ItemStack.is`, `getItem` and that handler into the trigger's lambda, and put the loads of `Entity.level` and `Entity.blockPosition` ahead of the null test, with no implicit null check registered for them (the report's annotated machine code has one on the neighbouring loads and none on these).
+  The first stack without an entity representation faults, and the VM cannot turn that into an exception.
+  The Java source is correct, so this is a miscompilation.
+
+Measured on this machine with `respawn-probe` (the join and three deaths, after the same route preflight and pre-generation the client tier does):
+
+| server | extra | runs | crashed |
+| --- | --- | --- | --- |
+| `02ff8e3` as it is: its start gives the quest book with `give` | none | 5 | 0 |
+| `02ff8e3` | `-XX:CompileThresholdScaling=0.25` | 5 | 0 |
+| `02ff8e3` with this branch's mod jar | none | 6 | 0 |
+| `02ff8e3`, with the one line `give @s ftbquests:book` changed to `item replace entity @s hotbar.8 with ftbquests:book` | none | 6 | 3 |
+| this branch | none | 7 | 4 |
+| this branch | `-XX:+PrintCompilation` | 4 | 1 |
+| this branch without `QuestBookHand` (its class removed from the jar) | none | 6 | 2 |
+| this branch | `--rcon-before "give {player} minecraft:stick"` | 6 | 0 |
+| this branch | `-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate`, with `PrintCompilation` and `PrintInlining` on the lambda | 6 | 0 |
+
+What follows from it:
+
+- The crash is not this branch's.
+  The parent crashes about as often once its book is given by `item replace`, and this branch's jar on the parent's datapack does not crash.
+  The parent was protected by an accident: `give` makes the game drop a fake item entity for the stack it gave, `ItemEntity.setItem` sets that stack's entity representation, and so the JIT has seen a stack that has one before it compiles the trigger.
+  A world in which no item entity has been through `getItem()` yet (a fresh test server with mob spawning off) leaves the profile with nulls only, and the compiled lambda is the one that crashes.
+  That is the reading the numbers support (a `give` before the first death removes the crash); the profile itself was not dumped.
+- Why this branch changed the book to `item replace`: a book given with `give` lands in the selected slot, and a right-click with it in hand opens the book instead of taking control of the typewriter.
+- A real server or a person's own game (an integrated server) runs the same code, so the first death of a session before any item entity has been handled could crash it the same way.
+  In normal play item entities appear within minutes (a block broken drops one), which is probably why it has not been seen outside the tests; nothing here was run on Nick's game.
+- With the handler not inlined (`dontinline`, whose effect the `PrintInlining` output confirms: "disallowed by CompileCommand") no run crashed.
+  Six runs without a crash would be seen about one time in 160 if the rate were this branch's 4 in 7.
+
+What would remove it, all of them Nick's calls: update or replace the GregTech CEu snapshot (its handler is the code C2 mishandles), give the JVM the `dontinline` flag above (a dedicated server's start script, or a Prism instance's Java arguments for a person's own game), or report it to GregTech CEu and to Adoptium with the kept reports.
 
 ## CI
 

@@ -76,6 +76,7 @@ class Options:
     allow_software: bool = False
     copy_to: Path | None = None
     skip_voyage: bool = False
+    server_jvm: tuple[str, ...] = ()
 
 
 class Refused(RuntimeError):
@@ -208,7 +209,7 @@ class Tier:
     def boot_server(self) -> None:
         self.server = ServerInstance("client-tier", java=self.java, memory=self.options.memory, seed=self.options.seed,
                                      chunky=True, overlay=PACK_DIR, run_root=self.run.artifacts,
-                                     properties={"op-permission-level": "2"})
+                                     properties={"op-permission-level": "2"}, extra_jvm=self.options.server_jvm)
         self.server.start()
         self.world = World(self.server, Clock(self.server), "client-tier", Corridor(self.server),
                            OracleFloor(self.server))
@@ -218,6 +219,7 @@ class Tier:
         self.rcon("difficulty peaceful", resend=True)
         self.rcon("time set 6000", resend=True)
         self.world.commands = helm_subcommands(self.server)
+        self.run.notes["server_jvm_extra"] = list(self.options.server_jvm)
         self.run.check("the start sub is built", True, f"server up in {self.server.boot_seconds} s")
 
     def preflight_route(self) -> tuple[route.Route, route.RouteReport]:
@@ -768,6 +770,14 @@ def strip(sample: dict) -> dict:
     return slim
 
 
+def server_jvm_crashed(tier: Tier) -> bool:
+    """Record a crash of the server's own JVM as the failure it is, instead of the refused connection it shows up as."""
+    crash = tier.server.jvm_crash() if tier.server else None
+    if crash:
+        tier.run.check("the server JVM did not crash", False, f"{crash[1]} (report {crash[0]})")
+    return crash is not None
+
+
 def run_client_tier(options: Options) -> str:
     run = Run.start("client-tier")
     tier = Tier(run, options)
@@ -785,8 +795,9 @@ def run_client_tier(options: Options) -> str:
             text = traceback.format_exc()
             print(text, flush=True)
             (run.artifacts / "traceback.txt").write_text(text, encoding="utf-8")
+            crashed = server_jvm_crashed(tier)
             tier.shutdown(True)
-            return run.finish(ERROR, f"{type(error).__name__}: {error}")
+            return run.finish() if crashed else run.finish(ERROR, f"{type(error).__name__}: {error}")
     finally:
         if tier.game and tier.game.pgid:
             tier.game.stop()

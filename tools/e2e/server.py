@@ -226,21 +226,19 @@ def server_properties(overrides: dict[str, str]) -> str:
     return "".join(f"{key}={value}\n" for key, value in properties.items())
 
 
-def jvm_args(memory: str) -> str:
+def jvm_args(memory: str, extra: tuple[str, ...] = ()) -> str:
     flags = [flag for flag in boot_server.SERVER_GC_FLAGS if flag != "-XX:+AlwaysPreTouch"]
     # The mod hears every block state's contacts only when asked: that costs a call into Java per contact point.
-    # The JIT compiled advancement trigger that runs when a player respawns crashed the JVM (SIGSEGV in a compiled
-    # InventoryChangeTrigger lambda), on Temurin 21.0.5 and 21.0.12 alike, so the harness keeps it interpreted.
-    jit = ["-XX:CompileCommand=quiet", "-XX:CompileCommand=exclude,net.minecraft.advancements.critereon.InventoryChangeTrigger*::*",
-           "-XX:CompileCommand=exclude,net.minecraft.advancements.critereon.SimpleCriterionTrigger::trigger"]
-    return "\n".join(["-Xms1G", f"-Xmx{memory}", "-Dpackpack.contactsAll=true", "-Dpackpack.testProbes=true", *jit, *flags]) + "\n"
+    # `extra` is for experiments (respawn-probe) and never set by a tier, so what a tier runs is what a server runs.
+    return "\n".join(["-Xms1G", f"-Xmx{memory}", "-Dpackpack.contactsAll=true", "-Dpackpack.testProbes=true",
+                      *extra, *flags]) + "\n"
 
 
 class ServerInstance:
     def __init__(self, scenario: str = "adhoc", *, base: Path | None = None, java: str | None = None,
                  memory: str = "3G", seed: str | None = None, chunky: bool = False,
                  run_id: str | None = None, run_root: Path | None = None, properties: dict[str, str] | None = None,
-                 lease_dir: Path | None = None, overlay: Path | None = None):
+                 lease_dir: Path | None = None, overlay: Path | None = None, extra_jvm: tuple[str, ...] = ()):
         self.scenario = scenario
         self.run_id = run_id or new_run_id(scenario)
         self.base = base or default_base()
@@ -251,6 +249,7 @@ class ServerInstance:
         self.extra_properties = properties or {}
         self.lease_dir = lease_dir or default_lease_dir()
         self.overlay = overlay
+        self.extra_jvm = extra_jvm
         self.dir = (run_root or RUN_ROOT) / self.run_id
         self.proc: subprocess.Popen | None = None
         self.rcon_client: Rcon | None = None
@@ -316,7 +315,7 @@ class ServerInstance:
             apply_overlay(self.overlay, self.dir)
         (self.dir / "eula.txt").write_text("eula=true\n")
         self._lease_ports()
-        (self.dir / "user_jvm_args.txt").write_text(jvm_args(self.memory))
+        (self.dir / "user_jvm_args.txt").write_text(jvm_args(self.memory, self.extra_jvm))
 
     def _lease_ports(self) -> None:
         for _ in range(3):
@@ -462,6 +461,13 @@ class ServerInstance:
             except subprocess.TimeoutExpired:
                 self.proc.kill()
         self._release()
+
+    def jvm_crash(self) -> tuple[Path, str] | None:
+        """The report the JVM wrote when it died on a fatal signal, and the frame it names, or None."""
+        for report in sorted(self.dir.glob("hs_err_pid*.log")):
+            frame = re.search(r"^# Problematic frame:\n# (.+)$", report.read_text("utf-8", errors="replace"), re.M)
+            return report, frame[1].strip() if frame else "no problematic frame in the report"
+        return None
 
     def _release(self) -> None:
         if self.rcon_client:
