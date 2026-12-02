@@ -6,7 +6,9 @@ logged, the fair-mode breaches, the findings and the windows in which the harnes
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import threading
 import time
 from collections import Counter
@@ -21,6 +23,27 @@ SUSPECT_WINDOW_TICKS = 100
 REDACTED = "<redacted>"
 
 
+@contextlib.contextmanager
+def _exclusive(handle):
+    """Hold an exclusive lock on the open file, so two processes appending to one ledger take turns."""
+    if os.name == "nt":
+        import msvcrt
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            yield
+        finally:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        return
+    import fcntl
+    fcntl.flock(handle, fcntl.LOCK_EX)
+    try:
+        yield
+    finally:
+        fcntl.flock(handle, fcntl.LOCK_UN)
+
+
 class Ledger:
     """A thread-safe JSONL file. Secrets handed to `hide` never reach the file."""
 
@@ -33,7 +56,8 @@ class Ledger:
         self._secrets: list[str] = []
         self._lock = threading.Lock()
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._seq = len(path.read_text("utf-8").splitlines()) if path.is_file() else 0
+        self._seq = 0
+        self._offset = 0
 
     def hide(self, *secrets: str) -> None:
         self._secrets.extend(s for s in secrets if s)
@@ -44,14 +68,22 @@ class Ledger:
         return line
 
     def append(self, kind: str, **fields) -> dict:
-        with self._lock:
+        with self._lock, self.path.open("a+b") as handle, _exclusive(handle):
+            self._catch_up(handle)
             self._seq += 1
             record = {"seq": self._seq, "t": round(time.time(), 3), "tick": self.clock(), "step": self.step,
                       "mode": self.mode, "kind": kind, **fields}
             line = self._scrub(json.dumps(record, default=str, separators=(",", ":")))
-            with self.path.open("a", encoding="utf-8") as handle:
-                handle.write(line + "\n")
+            handle.write((line + "\n").encode("utf-8"))
+            handle.flush()
+            self._offset = handle.tell()
         return record
+
+    def _catch_up(self, handle) -> None:
+        """Count the lines another writer added since this one last looked, so a sequence number is never reused."""
+        handle.seek(self._offset)
+        self._seq += handle.read().count(b"\n")
+        handle.seek(0, os.SEEK_END)
 
     def config(self, echo: dict, ops: list[str], extra: dict | None = None) -> dict:
         return self.append("config", echo=echo, ops=ops, **(extra or {}))

@@ -98,3 +98,32 @@ def test_a_second_writer_on_the_same_file_carries_on_the_sequence(tmp_path):
     first.event("two")
     second = Ledger(tmp_path / "ledger.jsonl", "r1", "fair")
     assert second.setup("power_cell", "harness side")["seq"] == 3
+
+
+def test_two_ledgers_on_one_file_never_reuse_a_sequence_number(tmp_path):
+    path = tmp_path / "run" / "ledger.jsonl"
+    first = Ledger(path, "run-1", "fair")
+    second = Ledger(path, "run-1", "fair")
+    for index in range(5):
+        (first if index % 2 == 0 else second).event(f"e{index}")
+    first.event("again")
+    seqs = [json.loads(line)["seq"] for line in path.read_text().splitlines()]
+    assert seqs == list(range(1, 7))
+
+
+def test_two_threads_on_two_ledgers_interleave_without_a_gap_or_a_repeat(tmp_path):
+    import threading
+    path = tmp_path / "ledger.jsonl"
+    ledgers = [Ledger(path, "run-1", "fair"), Ledger(path, "run-1", "fair")]
+
+    def write(led):
+        for index in range(50):
+            led.event(f"e{index}")
+
+    threads = [threading.Thread(target=write, args=(led,)) for led in ledgers]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    seqs = sorted(json.loads(line)["seq"] for line in path.read_text().splitlines())
+    assert seqs == list(range(1, 101))

@@ -256,6 +256,13 @@ def kill_entries(entries: list[dict], grace_s: float = 5.0) -> list[int]:
                 known.add((member["pid"], member["started"]))
 
     for sig in (signal.SIGTERM, signal.SIGKILL):
+        if sig == signal.SIGKILL:
+            # A process forked into the group during the grace period is still reachable while the leader is the recorded one.
+            for leader in [e for e in victims if e.get("group") and _live(e["pid"], e["started"])]:
+                for member in _group_members(leader):
+                    if (member["pid"], member["started"]) not in known:
+                        victims.append(member)
+                        known.add((member["pid"], member["started"]))
         for entry in victims:
             if not _live(entry["pid"], entry["started"]):
                 continue

@@ -52,6 +52,7 @@ Nick's own game, display and Prism instances are never touched: every child runs
 - God mode also lets the harness run RCON commands, each written to the ledger as a cheat, and allows named `goto` targets.
 - `use_block` and the aim `goto` makes at doors act only on a block the game reports under the crosshair, so a chest behind a wall is `not_visible` even within reach.
   While the player stands on a Sable ship the scene and the grid use different frames, and fair mode refuses `use_block` and `goto` there with `frame_unsupported`.
+  Both refusals apply in god mode too.
 - The commands the harness itself may run over RCON are matched whole, and any read that carries `run` or `store` is refused.
 - A command that reaches the server from the agent's player is logged as `PPFAIR` and ends the run with the verdict `fair_breach`.
 - Things a player would have got elsewhere in the chapter (the relic power cell, the launch prerequisites) are put in by `Session.setup`.

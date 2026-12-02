@@ -272,6 +272,38 @@ def test_a_group_id_is_not_signalled_once_its_leader_is_gone_and_the_id_may_be_r
     assert all(pid != 4242 for pid, _ in pid_signals)
 
 
+def test_a_process_forked_into_the_group_during_the_grace_period_is_killed_too(monkeypatch):
+    leader = {"pid": 4242, "started": "t-leader", "role": "launcher", "group": True}
+    alive = {(4242, "t-leader")}
+    tokens = {4242: "t-leader"}
+    members = {"now": [4242]}
+    signalled = []
+
+    def kill(pid, sig):
+        signalled.append((pid, sig))
+        if sig == procs.signal.SIGTERM and pid == 4242:
+            # The leader ignores the grace period's signal long enough for a straggler to be forked.
+            alive.add((4400, "t-late"))
+            tokens[4400] = "t-late"
+            members["now"] = [4242, 4400]
+        if sig == procs.signal.SIGKILL:
+            alive.discard((pid, tokens[pid]))
+
+    monkeypatch.setattr(procs.os, "killpg", lambda pgid, sig: kill(pgid, sig))
+    monkeypatch.setattr(procs.os, "kill", kill)
+    monkeypatch.setattr(procs.os, "waitpid", lambda *a: (0, 0))
+    monkeypatch.setattr(procs.display_mod, "group_pids", lambda pgid: members["now"])
+    monkeypatch.setattr(procs.server_mod, "process_start_token", lambda pid: tokens.get(pid))
+    monkeypatch.setattr(procs.server_mod, "still_that_process", lambda pid, started: (pid, started) in alive)
+    monkeypatch.setattr(procs, "_live", lambda pid, started: (pid, started) in alive)
+
+    killed = procs.kill_entries([leader], grace_s=0.2)
+
+    assert (4400, procs.signal.SIGKILL) in signalled
+    assert 4400 in killed
+    assert not alive
+
+
 def test_a_group_whose_leader_is_not_the_recorded_process_is_left_alone(monkeypatch):
     stale = {"pid": 4242, "started": "t-old", "role": "launcher", "group": True}
     monkeypatch.setattr(procs.server_mod, "still_that_process", lambda pid, started: False)
