@@ -15,7 +15,7 @@
     python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
-    python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,newcomer]
+    python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,newcomer]
     python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
     python3 tools/e2e_run.py reap
 
@@ -368,11 +368,11 @@ def build_parser() -> argparse.ArgumentParser:
     crush.add_argument("--memory", default="3G", help="server heap")
     crush.set_defaults(handler=launch_crush_command)
     robust = commands.add_parser("robustness-tier", help="a real client breaks the one-of-a-kind blocks, meets a failed launch, "
-                                                         "and a second player joins after the launch")
+                                                         "the agent rescue keeps a tagged player alive, and a second player joins after the launch")
     robust.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     robust.add_argument("--memory", default="3G", help="server heap")
-    robust.add_argument("--phases", default="origin,hand,launch,newcomer", type=argument(parse_phases),
-                        help="which parts to run, in this order: origin, hand, launch, newcomer")
+    robust.add_argument("--phases", default="origin,hand,launch,rescue,newcomer", type=argument(parse_phases),
+                        help="which parts to run, in this order: origin, hand, launch, rescue, newcomer")
     robust.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server (repeatable)")
     robust.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     robust.set_defaults(handler=robustness_tier_command)

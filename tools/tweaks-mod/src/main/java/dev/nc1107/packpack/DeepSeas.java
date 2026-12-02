@@ -16,6 +16,8 @@ import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.locks.LockSupport;
@@ -157,6 +159,26 @@ final class DeepSeas {
             LOGGER.warn("Deep Seas' compartment scan could not be run early for {}", id, e);
             return false;
         }
+    }
+
+    /** The plot cells of every sealed compartment Deep Seas has scanned in a ship, which is where a person can be dry. */
+    static List<BlockPos> sealedCells(UUID ship) {
+        List<BlockPos> cells = new ArrayList<>();
+        try {
+            for (Object compartment : (List<?>) invoke(COMPARTMENT_TRACKER, "getCompartments", SHIP, ship)) {
+                if (Boolean.TRUE.equals(call(compartment, "sealed"))) {
+                    for (Object cell : (Set<?>) call(compartment, "internal")) {
+                        if (cell instanceof BlockPos pos) {
+                            cells.add(pos);
+                        }
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOGGER.debug("Deep Seas' sealed cells of {} are unreadable", ship, e);
+            return List.of();
+        }
+        return cells;
     }
 
     /** What Deep Seas has worked out about a ship, as one log line: the scan it is running and what the last one found. */

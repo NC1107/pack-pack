@@ -130,6 +130,10 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   The standing crew check of the client tier reads them (`tools/e2e/crew.py`).
 - `SealedProbe` is test only too: `/packpack probe sealed <x0> <y0> <z0> <x1> <y1> <z1>` (plot coordinates) asks Deep Seas about every air block in the box of the one launched ship, with the middle of the block taken to the world as a player's eye would be, and answers with how many it checked and the ones it does not count as sealed, each with what its three tests said (`c` the cell is in a compartment, `s` and `a` the position is in the ship's and in the all-ships world box).
   `sub.cabin_sealed_everywhere` drives it over the band of cells above the deck.
+- `AgentRescue` is test only, for the LLM agents that play the pack: with `-Dpackpack.agentRescue=true` (the e2e harness sets it, the shipped pack never does) it watches the players tagged `packpack_agent` and, in `act` mode, warns them, refills their air and takes them to a safe anchor when `RescueRules` finds one of its triggers (air, pressure, depth, health, stuck under a motion lease, void); in `observe_only` mode it only records.
+  Every trigger and action is a `PPRESCUE {json}` log line (`RescueLog`), and the commands are `/packpack agent status|mode|lease|reset|anchor` at op level 4.
+  `RescueSwitch` holds the property and the tag, `SuitRating` the depth the diving suit is rated for, which the diver pressure mixin shares.
+  The whole design is in docs/testing.md, "The agent rescue".
 - `HelmCommands` adds `/packpack helm ...` at op level 2, described below.
   The helm it finds is the nearest to the command source, in the start sub's footprint or on any loaded ship.
 - `HelmBlockEntity` is the helm of a launched sub, described below, and `HelmLaws` holds its laws as pure functions.

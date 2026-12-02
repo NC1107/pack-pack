@@ -62,6 +62,7 @@ def test_properties_enable_rcon_on_leased_local_ports(base, tmp_path):
     assert "-Xmx3G" in (s.dir / "user_jvm_args.txt").read_text()
     assert "-Dpackpack.contactsAll=true" in (s.dir / "user_jvm_args.txt").read_text()
     assert "-Dpackpack.testProbes=true" in (s.dir / "user_jvm_args.txt").read_text()
+    assert "-Dpackpack.agentRescue=true" in (s.dir / "user_jvm_args.txt").read_text()
 
 
 def test_a_tier_server_runs_with_the_jit_untouched(base, tmp_path):
