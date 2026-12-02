@@ -70,6 +70,17 @@ def test_sensing_mismatch_when_mod_and_oracle_disagree_by_more_than_a_block():
     assert cause(ss.run(10, clearance_below=60.0, oracle={"clearance": 90.0})) == dg.HEALTHY
 
 
+def test_a_corner_on_a_column_edge_is_not_a_disagreement_while_the_mod_is_inside_the_oracles_range():
+    """Seed 5512634387803135143, tick 501: a bottom corner 0.0005 from a column edge over a floating coral block, which the
+    rounded telemetry put in one column and the mod's exact pose in the next. Clearance 8.44 against 7.52."""
+    edge = {"clearance": 7.52, "clearance_range": [7.52, 8.44]}
+    assert cause(ss.run(10, clearance_below=8.44, oracle=edge)) == dg.HEALTHY
+    assert cause(ss.run(10, clearance_below=7.52, oracle=edge)) == dg.HEALTHY
+    assert cause(ss.run(10, clearance_below=8.6, oracle=edge)) == dg.SENSING_MISMATCH, "beyond the range is still one"
+    assert cause(ss.run(10, clearance_below=7.3, oracle=edge)) == dg.SENSING_MISMATCH
+    assert cause(ss.run(10, clearance_below=8.44, oracle={"clearance": 7.52})) == dg.SENSING_MISMATCH, "no range, no excuse"
+
+
 def test_a_grounded_stall_is_terrain_contact_even_when_everything_else_looks_broken():
     broken = {**DEAD_DRIVE, "hull": {"hermetic": False, "water_in_plot": True}, "crew": {"deaths": 1},
               "helm": ss.governor(State="BRAKE", Reason="rising_ground"), "mass": 1.0}

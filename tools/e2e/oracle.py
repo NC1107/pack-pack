@@ -22,6 +22,9 @@ SWEEP_STEP = 0.5
 # A hull cell counts as touching a world block when they come this close: the mod's pose and Sable's differ by less.
 TOUCH_INFLATE = 0.05
 CELL_REACH = 1.42
+# Telemetry rounds the position and the quaternion to four decimals, and a bottom corner is up to 13 blocks from the
+# pose point, so a corner's place is only known to about this many blocks.
+POSE_RESOLUTION = 0.002
 
 
 @dataclass(frozen=True)
@@ -102,6 +105,20 @@ def lowest_gap(points: np.ndarray, field: Heightfield) -> tuple[float, int | Non
     worst = int(np.argmin(gaps))
     floor = int(surface[worst]) - 1
     return float(gaps[worst]), floor, (int(math.floor(points[worst, 0])), floor, int(math.floor(points[worst, 2])))
+
+
+def gap_range(points: np.ndarray, field: Heightfield, resolution: float = POSE_RESOLUTION) -> tuple[float, float] | None:
+    """The smallest gap again with every corner allowed to be anywhere within the pose's resolution.
+
+    A corner that sits within the resolution of a column's edge is over either column as far as the telemetry says,
+    and a block's height of floor between them is a whole block of clearance. The least and the greatest the smallest
+    gap can be are the answer; None when a column the corners might be over is unknown."""
+    surfaces = np.stack([field.surface(points[:, 0] + dx, points[:, 2] + dz)
+                         for dx in (-resolution, resolution) for dz in (-resolution, resolution)])
+    if np.isnan(surfaces).any():
+        return None
+    gaps = points[:, 1] - surfaces
+    return float(gaps.min()), float(gaps.max(axis=0).min())
 
 
 def clearance(sample: dict, field: Heightfield, shape: HullShape) -> tuple[float, int | None, tuple[int, int, int] | None]:
@@ -193,14 +210,15 @@ def touch_block(sample: dict, occupancy: Occupancy, shape: HullShape) -> dict:
 
 def annotate_sample(sample: dict, previous: dict | None, field: Heightfield, shape: HullShape,
                     occupancy: Occupancy | None = None) -> dict:
-    """Add an `oracle` block to a loaded sample: clearance, the floor under it, where, and the swept gap
-    from the previous sample's pose (None when there is none). With an occupancy it also says which cells of the
+    """Add an `oracle` block to a loaded sample: clearance, the range it can have within the pose's resolution, the
+    floor under it, where, and the swept gap from the previous sample's pose (None when there is none). With an occupancy it also says which cells of the
     hull touch the world, in `touch`."""
     gap, floor, at = clearance(sample, field, shape)
     swept = swept_clearance(previous, sample, field, shape)
     known = not math.isnan(gap)
+    spread = gap_range(world_points(sample, shape), field) if known else None
     sample["oracle"] = {"known": known, "clearance": gap if known else None, "floor_below": floor,
-                        "at": list(at) if at else None,
+                        "at": list(at) if at else None, "clearance_range": list(spread) if spread else None,
                         "swept_clearance": None if math.isnan(swept) else swept,
                         "com_source": com_in_build(sample, shape)[1]}
     if occupancy is not None:

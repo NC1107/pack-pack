@@ -213,6 +213,7 @@
         "clearance": {"type": ["number", "null"], "description": "Smallest gap from the hull's bottom corners to the floor's top face."},
         "floor_below": {"type": ["integer", "null"], "description": "Floor y under the point of that gap."},
         "at": {"oneOf": [{"$ref": "#/$defs/cell"}, {"type": "null"}], "description": "World x, floor y, z of that point's column."},
+        "clearance_range": {"oneOf": [{"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, {"type": "null"}], "description": "The least and the greatest that gap can be with each corner anywhere within the telemetry's pose rounding, which matters for a corner on a column's edge."},
         "swept_clearance": {"type": ["number", "null"], "description": "Smallest gap over the path from the previous sample's pose to this one."},
         "com_source": {"enum": ["telemetry", "model"], "description": "Whether the hull was placed by the mod's com_local or by the hull model's centre of mass."}
       }

@@ -106,9 +106,56 @@ def test_annotate_adds_an_oracle_block():
     assert block["swept_clearance"] == pytest.approx(3.0) and block["com_source"] == "model"
     unknown = oracle.annotate([level_sample(3.0)], Heightfield(np.full((4, 4), NO_DATA, np.int16), 0, 0), SHAPE)
     assert unknown[0]["oracle"] == {"known": False, "clearance": None, "floor_below": None, "at": None,
-                                    "swept_clearance": None, "com_source": "model"}
+                                    "swept_clearance": None, "com_source": "model", "clearance_range": None}
     skipped = oracle.annotate([{"loaded": False}], flat_field(), SHAPE)
     assert "oracle" not in skipped[0]
+
+
+def on_a_column_edge(sample: dict, past_by: float) -> dict:
+    """The sample moved along x so that every bottom corner is past_by blocks over a column boundary."""
+    points = oracle.world_points(sample, SHAPE)
+    shift = past_by - (points[0, 0] - math.floor(points[0, 0]))
+    return {**sample, "pos": [sample["pos"][0] + shift, *sample["pos"][1:]]}
+
+
+def next_column_beyond_the_stern(points: np.ndarray) -> int:
+    """The column just past the hull's far end, which no corner is over unless it is within the pose's resolution."""
+    return int(math.floor(points[:, 0].min())) - 1
+
+
+def test_a_corner_on_a_column_edge_has_a_range_that_holds_both_columns():
+    """The telemetry rounds the pose to four decimals, so a corner 0.0005 over an edge is over the next column as well:
+    a rise there is clearance the mod, with the exact pose, may or may not have seen."""
+    sample = on_a_column_edge(level_sample(3.0), 0.0005)
+    points = oracle.world_points(sample, SHAPE)
+    field = flat_field()
+    beyond = next_column_beyond_the_stern(points)
+    field.tops[beyond + 150, 100:200] = FLOOR_TOP + 10
+    stern = points[points[:, 0] < beyond + 1.5]
+    low, high = oracle.gap_range(points, field)
+    assert gap(sample, field) == pytest.approx(3.0)
+    assert high == pytest.approx(3.0)
+    assert low == pytest.approx(stern[:, 1].min() - (FLOOR_TOP + 11)) and low < 3.0
+    block = oracle.annotate([sample], field, SHAPE)[0]["oracle"]
+    assert block["clearance_range"] == [pytest.approx(low), pytest.approx(high)]
+
+
+def test_a_corner_well_inside_its_column_has_no_range():
+    sample = on_a_column_edge(level_sample(3.0), 0.5)
+    points = oracle.world_points(sample, SHAPE)
+    field = flat_field()
+    field.tops[next_column_beyond_the_stern(points) + 150, 100:200] = FLOOR_TOP + 10
+    low, high = oracle.gap_range(points, field)
+    assert (low, high) == (pytest.approx(3.0), pytest.approx(3.0))
+
+
+def test_the_range_is_unknown_where_a_column_it_might_be_over_is_unknown():
+    sample = on_a_column_edge(level_sample(3.0), 0.0005)
+    points = oracle.world_points(sample, SHAPE)
+    field = flat_field()
+    field.tops[next_column_beyond_the_stern(points) + 150, 100:200] = NO_DATA
+    assert oracle.gap_range(points, field) is None
+    assert not math.isnan(gap(sample, field))
 
 
 def test_the_oracle_agrees_with_the_mod_on_a_real_launch():

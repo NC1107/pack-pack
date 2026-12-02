@@ -261,7 +261,8 @@ def mismatches(samples: list[dict], settings: Settings) -> list[tuple[dict, floa
         mod, oracle = s.get("clearance_below"), dig(s, "oracle", "clearance")
         if mod is None or oracle is None or min(mod, oracle) > settings.sense_range:
             continue
-        if abs(mod - oracle) > settings.mismatch_blocks:
+        low, high = dig(s, "oracle", "clearance_range", default=None) or (oracle, oracle)
+        if mod < low - settings.mismatch_blocks or mod > high + settings.mismatch_blocks:
             found.append((s, mod, oracle))
     return found
 
