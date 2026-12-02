@@ -307,11 +307,24 @@ def write_start_refresh(functions: Path, water: list) -> None:
 
 
 def expedition_log() -> str:
+    """The macro line that places the log; its dome line is substituted from the start storage when it runs."""
     (x, y, z), block = start_sub.lectern()
     pages = ",".join(f"'{json.dumps(page)}'" for page in start_sub.LOG_PAGES)
     book = (f'{{id:"minecraft:written_book",count:1,components:{{"minecraft:written_book_content":'
             f'{{title:"{start_sub.LOG_TITLE}",author:"{start_sub.LOG_AUTHOR}",pages:[{pages}]}}}}}}')
-    return f"setblock ~{x} ~{y} ~{z} {block.replace(']', ',has_book=true]')}{{Book:{book},Page:0}} replace"
+    return f"$setblock ~{x} ~{y} ~{z} {block.replace(']', ',has_book=true]')}{{Book:{book},Page:0}} replace"
+
+
+def write_place_log(functions: Path) -> None:
+    """Bakes the seed's dome direction into the book. A macro with a missing key does not run at all, so the
+    fallback goes in first and the tweaks mod's command overwrites it when it knows the airlock."""
+    key = start_sub.DOME_LINE_KEY
+    (functions / "place_log.mcfunction").write_text(expedition_log() + "\n")
+    (functions / "start_log.mcfunction").write_text("\n".join([
+        f'data modify storage packpack:start {key} set value "{start_sub.DOME_LINE_FALLBACK}"',
+        f"packpack start {key}",
+        "function packpack:place_log with storage packpack:start",
+    ]) + "\n")
 
 
 # The chapter 1 milestones as an advancement tab, which the chapter's quests wait on. The tweaks
@@ -400,18 +413,19 @@ def write_start_functions() -> list[str]:
         *[line for block, cells in bulk.items() for line in fill_runs(cells, block)],
         *[f"setblock ~{x} ~{y} ~{z} {block}" for (x, y, z), block in detail],
         *container_commands(),
-        expedition_log(),
         start_storage_command(),
         f"setworldspawn ~{sx} ~{sy} ~{sz}",
         f"summon minecraft:marker ~{sx} ~{sy} ~{sz} {{Tags:[\"packpack_start\"]}}",
         *[f"execute store result storage packpack:start {key} int 1 run data get entity"
           f" @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[{axis}]" for axis, key in enumerate("xyz")],
         "kill @e[type=minecraft:marker,tag=packpack_start]",
+        "function packpack:start_log",
         "data modify storage packpack:start built set value 1b",
         "forceload remove -17 -17 17 17",
     ]
     (functions / "build_start.mcfunction").write_text("\n".join(build) + "\n")
     write_start_refresh(functions, [cell for cell in clear if cell not in sub])
+    write_place_log(functions)
     # In a new world the load tag runs before the chunks under spawn exist, so the wreck is
     # built from the tick tag instead: force-load the chunks around 0,0, wait until they are
     # loaded, then build once at the sea floor (a storage flag keeps it from ever overwriting
@@ -509,7 +523,8 @@ def is_salvaged_table(table_id: str) -> bool:
 
 
 def write_salvaged_loot() -> int:
-    """Write a datapack copy of every table of the open sea with its early tier items swapped. Returns how many."""
+    """Write a datapack copy of every table of the open sea with its early tier items swapped and its logs taken out
+    (the fishing crates keep their driftwood) and its saplings made rare. Returns how many."""
     sources = salvage.DataSources(SERVER, DATAPACK)
     written = 0
     for file in sources.loot_table_files():
@@ -517,7 +532,9 @@ def write_salvaged_loot() -> int:
         if not is_salvaged_table(table_id):
             continue
         table, swapped = salvage.salvage_table(table_id, sources.read(file, original=True))
-        if swapped:
+        table, logs = salvage.without_logs(table)
+        table, saplings = salvage.rare_saplings(table)
+        if swapped or logs or saplings:
             write_json(DATAPACK / file, table)
             written += 1
     return written

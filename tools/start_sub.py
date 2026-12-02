@@ -485,6 +485,10 @@ def storage() -> dict:
 # the world and poisons the air, ran out of fuel, and sank when something broke. No quotes or apostrophes, it is embedded in SNBT.
 LOG_TITLE = "Expedition Log"
 LOG_AUTHOR = "You"
+# The last page opens with the tweaks mod's line about where the nearest dome lies, which depends on the seed. The
+# datapack's place_log macro puts it there from the storage key, and keeps the fallback when the mod stored none.
+DOME_LINE_KEY = "dome_line"
+DOME_LINE_FALLBACK = "The nearest dome is a long way out."
 LOG_PAGES = [
     "Day 1. Left the dome at first light. The water rises every year and the air above it burns. "
     "The council says no answer lies past the glass. I mean to find one. Fuel for nine days, air for twenty.",
@@ -501,7 +505,7 @@ LOG_PAGES = [
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. A kelp block lasts a long time.",
     "The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, "
     "and iron for them is in the sediment. The telegraph levers on the bridge walls drive her.",
-    "The nearest dome is a long way out. The relic computer prints a compass that points at its airlock. "
+    f"$({DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock. "
     "Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
 ]
 

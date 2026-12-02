@@ -33,4 +33,10 @@ class CompassTest {
         assertEquals("100 blocks to the north-west, bearing 315", Compass.describe(100, 100, 100 - 70.71, 100 - 70.71));
         assertEquals("right here", Compass.describe(1, 1, 1.2, 0.8));
     }
+
+    @Test
+    void directionNamesThePointOrNothingOnTheSameBlock() {
+        assertEquals(java.util.Optional.of("south-east"), Compass.direction(0, 0, 10, 10));
+        assertEquals(java.util.Optional.empty(), Compass.direction(1, 1, 1.2, 0.8));
+    }
 }
