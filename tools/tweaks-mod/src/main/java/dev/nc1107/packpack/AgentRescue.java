@@ -230,6 +230,7 @@ public final class AgentRescue {
         JsonObject json = new JsonObject();
         json.addProperty("enabled", ENABLED);
         json.addProperty("mode", mode.id);
+        json.addProperty("fair", AgentFair.on());
         json.addProperty("max_rescues", RescueRules.MAX_RESCUES);
         JsonArray players = new JsonArray();
         WATCHES.forEach((id, watch) -> {
@@ -412,7 +413,7 @@ public final class AgentRescue {
         }
     }
 
-    private static ServerSubLevel shipAround(ServerLevel level, ServerPlayer player) {
+    static ServerSubLevel shipAround(ServerLevel level, ServerPlayer player) {
         SubLevel tracking = Sable.HELPER.getTrackingSubLevel(player);
         if (tracking instanceof ServerSubLevel ship) {
             return ship;
