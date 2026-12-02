@@ -190,6 +190,9 @@ A run that passed but could not make some of its checks on this build prints `PA
    The harness does not measure Sable's pause state or the TPS of a frozen game, so it does not write them: a field nothing measures would never fire and would only look like a check.
 4. `SENSING_MISMATCH`: the mod and the oracle disagree about clearance by more than 0.1 block.
    Both count from the same whole block's top face and share the hull's underside, so honest readings differ by pose rounding alone: at most 0.0015 over every sample of `sub.controls`, `sub.reload`, `sub.kinetics`, `sub.wall_contacts` and `ch1.voyage_straight` once the two collision rules matched, against 1.0 when one side counts a block the other does not (the tube sponge that the old name list and `blocksMotion()` split on).
+   The one exception is a hull corner within that rounding of a column's edge, over a step in the floor: the mod reads one column and the oracle's rebuilt corner the other (CI suite 20261202-034828, a corner at z 87.0002 against 86.9994 over a two block step).
+   So the oracle also gives `clearance_range`, the lowest and highest clearance any point within `pose_precision` (about 0.003 block for this hull) of its rebuilt corners could give, and the check fails only when the mod's reading is more than 0.1 outside that range.
+   Away from column edges the range is the oracle's own reading plus or minus the precision, so the check is as strict as before.
    A contact in the mod's contact log or a hull cell the oracle's 3D check finds against the world comes first, though: the hull touched something, which a disagreement cannot explain away, so that is `TERRAIN_CONTACT`.
 5. `TERRAIN_CONTACT`: contacts, a touching hull cell, clearance under 0.5, or the hull's path between two samples meeting the floor (the oracle's swept clearance).
 6. `TERRAIN_GOVERNED`: the governor limited the drive or braked during a stall, which is expected, reported with where and when.

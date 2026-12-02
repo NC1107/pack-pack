@@ -22,6 +22,10 @@ SWEEP_STEP = 0.5
 # A hull cell counts as touching a world block when they come this close: the mod's pose and Sable's differ by less.
 TOUCH_INFLATE = 0.05
 CELL_REACH = 1.42
+# Telemetry rounds pos, quat and com_local to this many decimals (ShipJson.array), so the hull points rebuilt here can
+# sit a little off the mod's own. A point that close to a column's edge may be over either column, and over a step in
+# the floor the two readings differ by a whole block, so the oracle says how far its clearance can move.
+TELEMETRY_DECIMALS = 4
 
 
 @dataclass(frozen=True)
@@ -109,6 +113,28 @@ def clearance(sample: dict, field: Heightfield, shape: HullShape) -> tuple[float
     return lowest_gap(world_points(sample, shape), field)
 
 
+def pose_precision(shape: HullShape) -> float:
+    """How far a hull point rebuilt from rounded telemetry can be from the mod's: the rounding of pos and of
+    com_local on each axis, plus the turn a rounded quaternion makes (at most twice its error) over the hull's reach."""
+    unit = 0.5 * 10.0 ** -TELEMETRY_DECIMALS
+    reach = float(np.linalg.norm(shape.underside - np.array(shape.com), axis=1).max())
+    turn = 2.0 * math.sqrt(4.0) * unit
+    return 2.0 * math.sqrt(3.0) * unit + turn * reach
+
+
+def clearance_range(sample: dict, field: Heightfield, shape: HullShape) -> tuple[float, float]:
+    """The lowest and highest value the clearance can take when every hull point may be anywhere within
+    pose_precision of where the rounded pose puts it. NaN if any point is unmapped."""
+    points = world_points(sample, shape)
+    precision = pose_precision(shape)
+    offsets = (-precision, 0.0, precision)
+    surfaces = np.stack([field.surface(points[:, 0] + dx, points[:, 2] + dz) for dx in offsets for dz in offsets])
+    if np.isnan(surfaces).any():
+        return math.nan, math.nan
+    gaps = points[:, 1] - surfaces
+    return float(gaps.min()) - precision, float(gaps.max(axis=0).min()) + precision
+
+
 def slerp(a, b, t: float) -> np.ndarray:
     """Normalised linear interpolation of two [x, y, z, w] quaternions along the short way."""
     a, b = np.array(a, dtype=float), np.array(b, dtype=float)
@@ -193,13 +219,15 @@ def touch_block(sample: dict, occupancy: Occupancy, shape: HullShape) -> dict:
 
 def annotate_sample(sample: dict, previous: dict | None, field: Heightfield, shape: HullShape,
                     occupancy: Occupancy | None = None) -> dict:
-    """Add an `oracle` block to a loaded sample: clearance, the floor under it, where, and the swept gap
-    from the previous sample's pose (None when there is none). With an occupancy it also says which cells of the
+    """Add an `oracle` block to a loaded sample: clearance, the range the telemetry's rounding leaves it in, the floor
+    under it, where, and the swept gap from the previous sample's pose (None when there is none). With an occupancy it also says which cells of the
     hull touch the world, in `touch`."""
     gap, floor, at = clearance(sample, field, shape)
+    low, high = clearance_range(sample, field, shape)
     swept = swept_clearance(previous, sample, field, shape)
     known = not math.isnan(gap)
     sample["oracle"] = {"known": known, "clearance": gap if known else None, "floor_below": floor,
+                        "clearance_range": [low, high] if known else None,
                         "at": list(at) if at else None,
                         "swept_clearance": None if math.isnan(swept) else swept,
                         "com_source": com_in_build(sample, shape)[1]}

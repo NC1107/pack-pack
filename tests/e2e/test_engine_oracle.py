@@ -105,8 +105,8 @@ def test_annotate_adds_an_oracle_block():
     assert block["known"] and block["clearance"] == pytest.approx(3.0) and block["floor_below"] == FLOOR_TOP
     assert block["swept_clearance"] == pytest.approx(3.0) and block["com_source"] == "model"
     unknown = oracle.annotate([level_sample(3.0)], Heightfield(np.full((4, 4), NO_DATA, np.int16), 0, 0), SHAPE)
-    assert unknown[0]["oracle"] == {"known": False, "clearance": None, "floor_below": None, "at": None,
-                                    "swept_clearance": None, "com_source": "model"}
+    assert unknown[0]["oracle"] == {"known": False, "clearance": None, "clearance_range": None, "floor_below": None,
+                                    "at": None, "swept_clearance": None, "com_source": "model"}
     skipped = oracle.annotate([{"loaded": False}], flat_field(), SHAPE)
     assert "oracle" not in skipped[0]
 
@@ -123,3 +123,36 @@ def test_the_oracle_agrees_with_the_mod_on_a_real_launch():
     gap, floor, _ = oracle.clearance(line, flat_field(), SHAPE)
     assert floor == line["floor_below"] == FLOOR_TOP
     assert gap == pytest.approx(line["clearance_below"], abs=0.1)
+
+
+def test_the_pose_precision_covers_what_rounding_the_telemetry_moves_a_hull_point():
+    rng = np.random.default_rng(7)
+    precision = oracle.pose_precision(SHAPE)
+    assert 0.001 < precision < 0.01
+    for _ in range(200):
+        quat = rng.normal(size=4)
+        quat /= np.linalg.norm(quat)
+        exact = {"pos": list(rng.uniform(-500, 500, size=3)), "quat": list(quat)}
+        rounded = {"pos": [round(v, 4) for v in exact["pos"]], "quat": [round(v, 4) for v in exact["quat"]]}
+        moved = np.linalg.norm(oracle.world_points(exact, SHAPE) - oracle.world_points(rounded, SHAPE), axis=1)
+        assert moved.max() <= precision
+
+
+def test_a_corner_just_short_of_a_step_reads_both_columns_in_the_range():
+    """The hull's widest corners sit 0.0005 short of a column edge, and the floor steps up just past it."""
+    z_max = SHAPE.underside[:, 2].max()
+    edge_y = SHAPE.underside[SHAPE.underside[:, 2] == z_max][:, 1].min()
+    step = int(edge_y) + 2
+    sample = level_sample(3.0)
+    sample["pos"][2] = SHAPE.com[2] - 0.0005
+    field = flat_field()
+    tops = field.tops.copy()
+    tops[:, int(z_max) - field.z0:] = FLOOR_TOP + step
+    stepped = Heightfield(tops, field.x0, field.z0)
+    precision = oracle.pose_precision(SHAPE)
+    assert gap(sample, stepped) == pytest.approx(3.0)
+    low, high = oracle.clearance_range(sample, stepped, SHAPE)
+    assert low == pytest.approx(3.0 + edge_y - step - precision)
+    assert high == pytest.approx(3.0 + precision)
+    far = level_sample(3.0)
+    assert oracle.clearance_range(far, stepped, SHAPE)[0] == pytest.approx(3.0 - precision)

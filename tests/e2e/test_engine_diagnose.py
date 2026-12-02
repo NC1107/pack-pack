@@ -70,6 +70,16 @@ def test_sensing_mismatch_when_mod_and_oracle_disagree_by_more_than_a_block():
     assert cause(ss.run(10, clearance_below=60.0, oracle={"clearance": 90.0})) == dg.HEALTHY
 
 
+def test_a_corner_on_a_column_edge_is_judged_against_the_oracles_rounding_range():
+    """CI suite 20261202-034828: the mod read a corner at z 87.0002 over a floor two blocks higher than the column the
+    oracle's rounded pose put it in (z 86.9994). Its range spans both columns, so that is not a disagreement."""
+    on_the_edge = {"clearance": 13.49, "clearance_range": [12.51, 13.49]}
+    assert cause(ss.run(10, clearance_below=12.518, oracle=on_the_edge)) == dg.HEALTHY
+    clear_of_edges = {"clearance": 13.49, "clearance_range": [13.48, 13.50]}
+    assert cause(ss.run(10, clearance_below=12.518, oracle=clear_of_edges)) == dg.SENSING_MISMATCH
+    assert cause(ss.run(10, clearance_below=14.7, oracle=on_the_edge)) == dg.SENSING_MISMATCH
+
+
 def test_a_grounded_stall_is_terrain_contact_even_when_everything_else_looks_broken():
     broken = {**DEAD_DRIVE, "hull": {"hermetic": False, "water_in_plot": True}, "crew": {"deaths": 1},
               "helm": ss.governor(State="BRAKE", Reason="rising_ground"), "mass": 1.0}

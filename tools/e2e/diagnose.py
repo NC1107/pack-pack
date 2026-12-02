@@ -261,7 +261,8 @@ def mismatches(samples: list[dict], settings: Settings) -> list[tuple[dict, floa
         mod, oracle = s.get("clearance_below"), dig(s, "oracle", "clearance")
         if mod is None or oracle is None or min(mod, oracle) > settings.sense_range:
             continue
-        if abs(mod - oracle) > settings.mismatch_blocks:
+        low, high = dig(s, "oracle", "clearance_range") or (oracle, oracle)
+        if mod < low - settings.mismatch_blocks or mod > high + settings.mismatch_blocks:
             found.append((s, mod, oracle))
     return found
 
@@ -306,7 +307,9 @@ def check_mismatch(samples: list[dict], settings: Settings) -> list[str]:
     if not found:
         return []
     sample, mod, oracle = found[0]
-    return [f"tick {sample['tick']}: mod clearance {mod:.2f}, oracle clearance {oracle:.2f}, "
+    low, high = dig(sample, "oracle", "clearance_range") or (oracle, oracle)
+    return [f"tick {sample['tick']}: mod clearance {mod:.2f}, oracle clearance {oracle:.2f} "
+            f"(within the telemetry's rounding {low:.2f} to {high:.2f}), "
             f"{len(found)} sample(s) differ by more than {settings.mismatch_blocks:g}"]
 
 
