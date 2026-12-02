@@ -183,7 +183,7 @@ def client_tier_command(args: argparse.Namespace) -> str:
     return client_tier.run_client_tier(client_tier.Options(
         java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
         keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
-        skip_voyage=args.skip_voyage))
+        skip_voyage=args.skip_voyage, skip_crew=args.skip_crew))
 def launch_crush_command(args: argparse.Namespace) -> str:
     from e2e import launch_crush
     return launch_crush.run(java=args.java, launches=args.launches, control=args.control, memory=args.memory)
@@ -274,6 +274,7 @@ def build_parser() -> argparse.ArgumentParser:
     tier.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     tier.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
     tier.add_argument("--skip-voyage", action="store_true", help="stop after the typewriter and the readout")
+    tier.add_argument("--skip-crew", action="store_true", help="leave the standing crew check out of the voyage")
     tier.add_argument("--copy-to", help="copy the video and the best frames to this directory")
     tier.set_defaults(handler=client_tier_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")

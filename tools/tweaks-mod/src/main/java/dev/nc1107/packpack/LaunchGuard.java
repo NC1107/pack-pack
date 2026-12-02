@@ -169,7 +169,7 @@ public final class LaunchGuard {
     }
 
     /** Whether the player is inside the box of the ship's blocks, a block wider than they are, however the ship is turned. */
-    private static boolean aboard(ServerSubLevel ship, ServerPlayer player) {
+    static boolean aboard(ServerSubLevel ship, ServerPlayer player) {
         Vector3d local = new Vector3d(player.getX(), player.getY(), player.getZ());
         ship.logicalPose().transformPositionInverse(local);
         BoundingBox3ic box = ship.getPlot().getBoundingBox();

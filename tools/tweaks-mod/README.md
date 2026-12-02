@@ -89,6 +89,14 @@ A small NeoForge mod with thirteen mixins and two event handlers, shipped as `pa
   `probe launch <lagMs> <lagTicks> [stallMs]` arms a watch on the next launch: from the tick "Under Way" is awarded it logs `PPPROBE` lines with what Deep Seas knows about the ship and the players, sleeps the server thread for lagMs after each of the first lagTicks ticks, and parks Deep Seas' scan thread from the arming until the launch and then for stallMs more, which is what a loaded machine does to the scan.
   `probe join` watches the next login the same way, and `probe guard off|on` switches `LaunchGuard` off and on, for the negative control.
   The end to end launch check in `tools/e2e/launch_crush.py` drives them.
+- `CrewReturn` keeps a player who logs in aboard a moving ship with it until their client has the ship.
+  Sable freezes a returning player to the ship they left: once the ship has loaded it puts them at their place in it and tracks them, which is what carries them with the hull.
+  The client is frozen until it has the ship itself and sends the position it was given at login in world coordinates, and Sable takes that for a player on no ship and drops the tracking about 10 ticks later.
+  With the sub under way the player then stood still in the water while the hull left them (a player standing amidships was 8 blocks astern of their place after 2.5 s, still inside the hull; one at the stern was out of it, 6.6 blocks astern of the transom after 2 s, wet and not sealed with the air running down), until the client had the ship and put them back.
+  `CrewReturn` records the ship a player is frozen to at login (`PlayerFreezeExtension`) and, at the start of every tick for at most 160 ticks (the time Sable itself waits for a client), sets the tracking again for a player who is inside that ship's plot box, loaded and not tracked; the players tick after it and Sable carries them as it does any player on a ship.
+  `ReturnWindow` holds the decision as a pure function.
+- `CrewProbe` is test only, like `LaunchProbe`: `/packpack probe crew <everyTicks>` logs a `PPCREW` line for every player every few ticks (position in the world and in the ship's plot, whether Sable tracks them, what Deep Seas says about their eye and feet, air, health, vehicle) and each hit they really take, and `probe crew off` stops it.
+  The standing crew check of the client tier reads them (`tools/e2e/crew.py`).
 - `HelmCommands` adds `/packpack helm ...` at op level 2, described below.
   The helm it finds is the nearest to the command source, in the start sub's footprint or on any loaded ship.
 - `HelmBlockEntity` is the helm of a launched sub, described below, and `HelmLaws` holds its laws as pure functions.

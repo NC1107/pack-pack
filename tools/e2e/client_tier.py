@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 import start_sub
-from e2e import client, helmsman, helmsim, pregen, route, video
+from e2e import client, crew, helmsman, helmsim, pregen, route, video
 from e2e.client import ClientError, GameClient, LaunchSpec
 from e2e.display import Display, IsolationError, Recorder, group_pids
 from e2e.result import ERROR, SKIP, Run
@@ -51,7 +51,11 @@ SAMPLE_EVERY_S = 0.5
 MIN_VIDEO_S, MAX_VIDEO_S = 60.0, 120.0
 CUT_TARGET_S = (70.0, 105.0)
 FPS = 25
+# "Back to Server List" on the Connection Lost screen, then "Direct Connection" on the multiplayer screen, as fractions
+# of the window (measured on a frame of each).
+DISCONNECT_CLICKS = ((0.5, 0.579), (0.5, 0.876))
 LIFTOFF_CLEARANCE = 3.0
+CONTROL_LIFT = 25.0
 TORN_RETRIES = 6
 
 
@@ -66,6 +70,7 @@ class Options:
     allow_software: bool = False
     copy_to: Path | None = None
     skip_voyage: bool = False
+    skip_crew: bool = False
 
 
 class Refused(RuntimeError):
@@ -87,6 +92,11 @@ class Tier:
     marks: dict[str, float] = field(default_factory=dict)
     instance: Path = field(default_factory=Path)
     java: str = ""
+    launch_tick: int = 0
+    crew_mark: int = 0
+    crew_ticks: dict[float, int] = field(default_factory=dict)
+    crew_events: list[tuple[float, str]] = field(default_factory=list)
+    crew_offset: tuple[int, int, int] = (0, 0, 0)
 
     # ---- small helpers ----------------------------------------------------------------------------------------------
 
@@ -304,6 +314,7 @@ class Tier:
             time.sleep(0.3)
         assert sample
         self.plot = PlotMap.from_sample(sample)
+        self.launch_tick = sample["tick"]
         time.sleep(1.5)
         health = re.search(r"(-?[\d.]+)f", self.entity("Health"))
         alive = health is not None and float(health[1]) >= 20.0
@@ -429,32 +440,155 @@ class Tier:
         for lever in ("FOLLOW", "GOVERNOR"):
             self.rcon(self.plot.lever_command(lever, True), resend=True)
         self.rcon(self.plot.lever_command(forward_lever(), True), resend=True)
+        choreography = None if self.options.skip_crew else crew.Choreography()
+        if choreography:
+            self.rcon(f"packpack probe crew {crew.EVERY_TICKS}", resend=True)
+            self.crew_mark = self.server.mark()
         begun = self.stamp()
         airlock = (start_sub.FIRST_AIRLOCK[0], start_sub.FIRST_AIRLOCK[2])
         waypoints = helmsman.Waypoints([*(tuple(p) for p in spec.points[1:-1]), airlock])
-        held = {"PORT": False, "STBD": False}
+        held = {"PORT": False, "STBD": False, "RISE": False, "DIVE": False}
         samples: list[dict] = []
         limit = report.sim.eta_s * PATIENCE + EXTRA_S
         started = time.monotonic()
-        while time.monotonic() - started < limit:
-            sample = parse_json(self.rcon("packpack ship json", resend=True))
-            sample["_t"] = self.stamp()
-            samples.append(sample)
-            for lever, on in waypoints.steer(sample).items():
-                if held[lever] != on:
-                    self.rcon(self.plot.lever_command(lever, on), resend=True)
-                    held[lever] = on
-            if waypoints.arrived((sample["pos"][0], sample["pos"][2]), ARRIVE_BLOCKS):
-                break
-            time.sleep(SAMPLE_EVERY_S)
+        keys_down: set[str] = set()
+        try:
+            while time.monotonic() - started < limit:
+                sample = parse_json(self.rcon("packpack ship json", resend=True))
+                sample["_t"] = self.stamp()
+                samples.append(sample)
+                levers = {**{name: False for name in held}, **waypoints.steer(sample)}
+                if choreography:
+                    seconds = time.monotonic() - started
+                    self.crew_ticks[round(seconds, 1)] = sample["tick"]
+                    forced = choreography.forced_levers(seconds)
+                    if "PORT" in forced or "STBD" in forced:
+                        levers["PORT"] = levers["STBD"] = False
+                    levers.update(forced)
+                    self.drive_crew(choreography, seconds, keys_down)
+                for lever, on in levers.items():
+                    if held[lever] != on:
+                        self.rcon(self.plot.lever_command(lever, on), resend=True)
+                        held[lever] = on
+                if waypoints.arrived((sample["pos"][0], sample["pos"][2]), ARRIVE_BLOCKS):
+                    break
+                time.sleep(SAMPLE_EVERY_S)
+        finally:
+            for key in sorted(keys_down):
+                self.game.key_up(key)
         self.note_event(begun, "AHEAD latched, under way", keep=12.0, end=begun + 12.0)
-        for lever in ("PORT", "STBD", forward_lever()):
+        for lever in ("PORT", "STBD", "RISE", "DIVE", forward_lever()):
             self.rcon(self.plot.lever_command(lever, False), resend=True)
         arrived = self.stamp()
         self.snapshot("arrival")
         time.sleep(6.0)
         self.note_event(arrived - 12.0, "arrival at the first dome", keep=18.0, end=arrived + 5.0)
         return samples
+
+    def drive_crew(self, choreography: crew.Choreography, seconds: float, keys_down: set[str]) -> None:
+        """Press and release the crew member's keys for this moment of the voyage, and note what the ship was doing."""
+        assert self.game
+        if choreography.dismount_now(seconds):
+            self.game.tap("shift", hold_s=0.3)
+            self.crew_events.append((seconds, "step off the seat"))
+            # Third person from behind the player puts the camera inside the hull's plating at the cabin's ends.
+            self.game.tap("F5")
+            self.game.tap("F5")
+        wanted = choreography.wanted_keys(seconds)
+        for key in sorted(wanted - keys_down):
+            self.game.key_down(key)
+            keys_down.add(key)
+        for key in sorted(keys_down - wanted):
+            self.game.key_up(key)
+            keys_down.discard(key)
+        if choreography.jump_now(seconds):
+            self.game.tap("space", hold_s=0.1)
+        if choreography.relog_now(seconds):
+            for key in sorted(keys_down):
+                self.game.key_up(key)
+            keys_down.clear()
+            self.relog()
+            self.crew_events.append((seconds, "log out and back in"))
+
+    def relog(self) -> None:
+        """Drop the connection the way a lost one does and join again through the multiplayer screen, with real clicks.
+
+        The server list of the invisible display's client lists whatever LAN worlds it hears, so the joining is by
+        Direct Connection to this run's own port, never by a list entry."""
+        assert self.game and self.server
+        mark = self.server.mark()
+        self.rcon(f"kick {PLAYER}", resend=True)
+        time.sleep(2.0)
+        self.game.focus()
+        width, height = self.game.display.width, self.game.display.height
+        for fraction in DISCONNECT_CLICKS:
+            self.game.move_mouse(round(width * fraction[0]), round(height * fraction[1]))
+            time.sleep(0.4)
+            self.game.click(1)
+            time.sleep(1.5)
+        self.game.xdotool("type", "--delay", "40", f"127.0.0.1:{self.server.port}")
+        time.sleep(0.5)
+        self.snapshot("relog-typed")
+        self.game.tap("Return")
+        self.server.wait_for(rf"{PLAYER} {client.JOINED}", since=mark, timeout=120)
+        time.sleep(3.0)
+        self.game.focus()
+        self.snapshot("relogged")
+
+    def judge_crew(self, samples: list[dict], choreography: crew.Choreography) -> None:
+        """The standing crew member stayed in the cabin, dry, sealed and unhurt, in the ship's own frame."""
+        assert self.server and self.plot
+        log = self.server.log_since(self.crew_mark)
+        (self.run.artifacts / "crew.log").write_text("".join(line + "\n" for line in log.splitlines() if "PPCREW" in line), "utf-8")
+        found, damage = crew.parse_samples(log, PLAYER)
+        windows = {p.label: choreography.window(p.label, self.crew_ticks) for p in choreography.phases if p.walk_axis is not None}
+        verdict = crew.judge(found, damage, self.plot.offset, self.launch_tick, {k: w for k, w in windows.items() if w})
+        self.run.notes["crew"] = {"summary": crew.say(verdict), "walked": verdict.walked, "damage": verdict.hurt,
+                                  "events": self.crew_events}
+        headings = [s["heading"] for s in samples if s["_t"] - samples[0]["_t"] >= 40.0]
+        self.run.check("the crew member stepped off the seat and stood on the deck of the moving ship",
+                       verdict.stepped_off and verdict.samples > 0, crew.say(verdict))
+        self.run.check("walking fore and aft moved the crew member along the ship",
+                       bool(verdict.walked) and all(w >= crew.MIN_WALK_BLOCKS for w in verdict.walked.values()),
+                       f"plot x travelled in each walk {verdict.walked}")
+        self.run.check("the crew member stays inside the cabin through the cruise, the turns, the rise and the dive",
+                       not verdict.outside,
+                       f"{len(verdict.outside)} samples outside the cabin" + (f", first {verdict.outside[:3]}" if verdict.outside else "")
+                       + f"; heading {min(headings, default=0):.0f}..{max(headings, default=0):.0f}")
+        self.run.check("the crew member is never in water and Deep Seas counts their eye as sealed",
+                       not verdict.wet and not verdict.unsealed,
+                       f"{len(verdict.wet)} wet samples, {len(verdict.unsealed)} unsealed (lowest air {verdict.lowest_air})")
+        self.run.check("the crew member takes no damage", not verdict.hurt and verdict.lowest_health >= 20.0,
+                       f"{verdict.hurt[:3]}, lowest health {verdict.lowest_health:g}")
+        self.run.check("a crew member who logs out and back in while she moves comes back into the cabin, sealed and unhurt",
+                       len(verdict.relogs) == 1 and all(
+                           r.in_cabin and not r.drifted and r.sealed_after is not None and r.sealed_after <= crew.RELOG_SETTLE_TICKS
+                           and not r.hurt and r.lowest_health >= 20.0 for r in verdict.relogs),
+                       "; ".join(f"back at tick {r.tick}, in the cabin {r.in_cabin}, {len(r.drifted)} ticks outside it afterwards "
+                                 f"(first {r.drifted[:1]}), sealed after {r.sealed_after} ticks, lowest health {r.lowest_health:g}, "
+                                 f"hurt {r.hurt[:2]}" for r in verdict.relogs)
+                       or "the player never came back")
+
+    def crew_control(self) -> None:
+        """The negative control: a player put out in the water above the ship, and brought back, is seen outside the
+        cabin, in water and unsealed, so a pass of the check above is a crew member who stayed and not one the check
+        cannot see."""
+        assert self.server and self.plot
+        mark = self.server.mark()
+        sample = parse_json(self.rcon("packpack ship json", resend=True))
+        x, y, z = sample["pos"]
+        self.rcon(f"tp {PLAYER} {x} {y + CONTROL_LIFT} {z}")
+        time.sleep(1.2)
+        deck = self.deck_world(parse_json(self.rcon("packpack ship json", resend=True)), (7, start_sub.STAND_Y, 0))
+        self.rcon(f"tp {PLAYER} {deck[0]} {deck[1]} {deck[2]}")
+        time.sleep(2.0)
+        found, damage = crew.parse_samples(self.server.log_since(mark), PLAYER)
+        verdict = crew.judge(found, damage, self.plot.offset, -crew.SETTLE_TICKS, {})
+        self.run.check("negative control: a player put outside the hull is seen outside, in water and unsealed",
+                       bool(verdict.outside) and bool(verdict.wet) and bool(verdict.unsealed),
+                       f"{len(verdict.outside)} samples outside, {len(verdict.wet)} wet, {len(verdict.unsealed)} unsealed, "
+                       f"{len(damage)} hit(s) taken")
+        self.rcon("packpack probe crew off", resend=True)
 
     def governed_windows(self, samples: list[dict]) -> None:
         """Windows of the recording where the governor slowed or stopped her for the ground, from the samples."""
@@ -531,9 +665,13 @@ class Tier:
             self.recorder.stop()
             return
         samples = self.voyage(spec, report)
+        if not self.options.skip_crew:
+            self.judge_crew(samples, crew.Choreography())
         airlock = (start_sub.FIRST_AIRLOCK[0], start_sub.FIRST_AIRLOCK[2])
         self.judge_voyage(samples, airlock)
         self.finish_video(samples)
+        if not self.options.skip_crew:
+            self.crew_control()
         (self.run.artifacts / "voyage_samples.jsonl").write_text(
             "".join(json.dumps(strip(s)) + "\n" for s in samples), encoding="utf-8")
 

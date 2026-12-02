@@ -1,0 +1,147 @@
+"""The standing crew check reads the server's PPCREW lines; these are lines like a real run's and hand made ones."""
+
+import start_sub
+from e2e import crew
+
+OFFSET = (1000, 2000, 3000)
+PLAYER = "Helmsman"
+
+
+def line(tick, plot, **fields):
+    values = {"health": "20.0", "air": "300", "ground": "true", "water": "false", "eye_water": "false", "sealed_eye": "true",
+              "sealed_feet": "true", "vehicle": "none", "tracking": "true", **fields}
+    x, y, z = plot
+    return (f"[19:00:00.000] [Server thread/INFO] [dev.nc1107.packpack.CrewProbe/]: PPCREW tick={tick} player={PLAYER} "
+            f"pos=1.000,-90.000,2.000 plot={x:.3f},{y:.3f},{z:.3f} tracking={values['tracking']} ship=aa0a925d-9ebf-4688-aecb-63d15d28c25e "
+            f"health={values['health']} air={values['air']} onGround={values['ground']} inWater={values['water']} "
+            f"eyeInWater={values['eye_water']} sealedEye={values['sealed_eye']} sealedFeet={values['sealed_feet']} "
+            f"vehicle={values['vehicle']} motion=0.000,-0.078,0.000")
+
+
+def inside(x, y=start_sub.STAND_Y, z=0.0):
+    return (OFFSET[0] + x, OFFSET[1] + y, OFFSET[2] + z)
+
+
+def test_a_sample_line_is_read_back_with_its_ship_frame_position():
+    samples, damage = crew.parse_samples(line(1500, inside(7.5, z=0.5), vehicle="create:seat"), PLAYER)
+    assert damage == []
+    assert samples[0].tick == 1500
+    assert samples[0].plot == (1007.5, 2004.0, 3000.5)
+    assert samples[0].vehicle == "create:seat"
+    assert samples[0].sealed_eye and not samples[0].in_water
+
+
+def test_other_players_and_other_lines_are_left_out():
+    log = line(10, inside(7.5)).replace(PLAYER, "Someone") + "\nPPCREW unrelated\n"
+    assert crew.parse_samples(log, PLAYER) == ([], [])
+
+
+def test_a_damage_event_is_kept():
+    log = f"PPCREW damage tick=77 player={PLAYER} type=create_submarine.crushed amount=3.4E38 health=20.0"
+    assert crew.parse_samples(log, PLAYER)[1] == [{"tick": 77, "type": "create_submarine.crushed", "amount": "3.4E38", "health": "20.0"}]
+
+
+def test_the_deck_of_the_cabin_counts_as_inside_and_the_open_sea_does_not():
+    air = crew.cabin_air()
+    on_deck = crew.parse_samples(line(1, inside(0.5, z=0.5)), PLAYER)[0][0]
+    in_sea = crew.parse_samples(line(1, inside(0.5, y=start_sub.STAND_Y + 30, z=0.5)), PLAYER)[0][0]
+    assert crew.in_cabin(on_deck, OFFSET, air)
+    assert not crew.in_cabin(in_sea, OFFSET, air)
+    assert crew.distance_outside(on_deck, OFFSET, air) == 0
+    assert crew.distance_outside(in_sea, OFFSET, air) > 10
+
+
+def walk(ticks, xs, **fields):
+    log = "\n".join(line(t, inside(x, z=0.5), **fields) for t, x in zip(ticks, xs, strict=True))
+    return crew.parse_samples(log, PLAYER)[0]
+
+
+def test_a_crew_member_who_walks_the_deck_and_stays_dry_passes():
+    samples = walk(range(200, 260, 2), [0.5 + 0.1 * i for i in range(30)])
+    verdict = crew.judge(samples, [], OFFSET, 100, {"walk fore": (200, 260)})
+    assert not verdict.outside and not verdict.wet and not verdict.unsealed and not verdict.hurt
+    assert verdict.walked == {"walk fore": 2.9}
+    assert verdict.lowest_health == 20.0
+
+
+def test_a_player_who_drifts_out_of_the_sealed_volume_is_found():
+    samples = walk(range(200, 220, 2), [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5])
+    drifted = crew.parse_samples(line(220, inside(0.5, y=start_sub.STAND_Y + 12, z=0.5), water="true", sealed_eye="false",
+                                      health="14.0"), PLAYER)[0]
+    verdict = crew.judge(samples + drifted, [{"tick": 221, "type": "create_submarine.crushed", "amount": "1", "health": "14.0"}],
+                         OFFSET, 100, {})
+    assert [tick for tick, _ in verdict.outside] == [220]
+    assert verdict.wet == [220] and verdict.unsealed == [220]
+    assert verdict.lowest_health == 14.0 and len(verdict.hurt) == 1
+
+
+def test_samples_in_the_launch_settling_time_are_not_judged():
+    samples = walk(range(100, 110, 2), [0.5] * 5, sealed_eye="false", water="true")
+    assert crew.judge(samples, [], OFFSET, 100, {}).unsealed == []
+
+
+def test_stepping_off_the_seat_is_a_seated_sample_and_a_standing_one_after():
+    seated = walk(range(200, 210, 2), [9.5] * 5, vehicle="create:seat")
+    standing = walk(range(210, 220, 2), [8.5] * 5)
+    assert crew.judge(seated + standing, [], OFFSET, 100, {}).stepped_off
+    assert not crew.judge(seated, [], OFFSET, 100, {}).stepped_off
+
+
+def test_the_choreography_holds_keys_and_forces_levers_in_their_windows_and_jumps_at_a_pace():
+    plan = crew.Choreography()
+    assert plan.wanted_keys(5.0) == set() and plan.wanted_keys(22.0) == {"w"} and plan.wanted_keys(28.0) == {"s"}
+    assert plan.forced_levers(44.0) == {"PORT": True} and plan.forced_levers(62.0) == {"RISE": True}
+    assert plan.forced_levers(70.0) == {"DIVE": True} and plan.forced_levers(10.0) == {}
+    assert plan.dismount_now(6.2) and not plan.dismount_now(6.7)
+    jumps = [t / 10 for t in range(300, 370) if plan.jump_now(t / 10)]
+    assert 3 <= len(jumps) <= 5 and all(b - a >= crew.JUMP_EVERY_S for a, b in zip(jumps, jumps[1:], strict=False))
+    assert plan.length >= 60.0
+
+
+def test_a_phase_window_is_the_ticks_it_spanned():
+    plan = crew.Choreography()
+    ticks = {20.0: 1000, 26.0: 1120}
+    assert plan.window("walk fore", ticks) == (1000, 1120)
+    assert plan.window("no such phase", ticks) is None
+
+
+def test_a_player_who_logs_out_and_back_in_is_judged_on_the_return_and_not_as_a_drift():
+    before = walk(range(200, 240, 2), [9.5] * 20)
+    back = crew.parse_samples("\n".join([
+        line(1000, inside(9.5, z=0.5), water="true", sealed_eye="false", tracking="false"),
+        line(1002, inside(9.5, z=0.5), water="true", sealed_eye="false", tracking="false"),
+        line(1004, inside(9.5, z=0.5)),
+        line(1030, inside(9.5, z=0.5))]), PLAYER)[0]
+    verdict = crew.judge(before + back, [], OFFSET, 100, {})
+    assert crew.returns(before + back) == [1000]
+    assert verdict.wet == [] and verdict.unsealed == []
+    [relog] = verdict.relogs
+    assert (relog.tick, relog.in_cabin, relog.sealed_after, relog.drifted, relog.hurt, relog.lowest_health) == (1000, True, 4, [], [], 20.0)
+
+
+def test_a_player_who_comes_back_outside_or_hurt_is_a_failed_relog():
+    before = walk(range(200, 240, 2), [9.5] * 20)
+    back = crew.parse_samples(line(1000, inside(9.5, y=start_sub.STAND_Y + 30, z=0.5), water="true", sealed_eye="false",
+                                   health="12.0"), PLAYER)[0]
+    damage = [{"tick": 1003, "type": "create_submarine.pressure", "amount": "2.4", "health": "12.0"}]
+    [relog] = crew.judge(before + back, damage, OFFSET, 100, {}).relogs
+    assert not relog.in_cabin and relog.sealed_after is None and len(relog.hurt) == 1 and relog.lowest_health == 12.0
+
+
+def test_the_choreography_logs_out_once_after_the_standing_is_done():
+    plan = crew.Choreography()
+    assert not plan.relog_now(60.0) and plan.relog_now(92.2) and not plan.relog_now(92.6)
+
+
+def test_a_player_left_behind_in_the_water_after_coming_back_is_a_drift():
+    before = walk(range(200, 240, 2), [-7.0] * 20)
+    back = crew.parse_samples("\n".join([
+        line(1000, inside(-7.0, z=0.5)),
+        line(1010, inside(-7.0, z=0.5)),
+        line(1020, inside(-9.0, y=start_sub.STAND_Y + 0.3, z=0.5), water="true", sealed_eye="false", tracking="false"),
+        line(1030, inside(-13.0, y=start_sub.STAND_Y + 1.5, z=0.5), water="true", sealed_eye="false", tracking="false"),
+        line(1040, inside(-7.0, z=0.5))]), PLAYER)[0]
+    verdict = crew.judge(before + back, [], OFFSET, 100, {})
+    [relog] = verdict.relogs
+    assert relog.drifted == [1020, 1030]
+    assert [tick for tick, _ in verdict.outside] == [1020, 1030] and verdict.wet == [1020, 1030]
