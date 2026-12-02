@@ -540,6 +540,7 @@ What it found:
   The run checks the copied jars against the client side of `pack/mods/*.pw.toml` and fails if one is missing.
   The instance is only read.
   A client mod the pack lists that the copy lacks (a mod added since the person last launched) is downloaded into the base from its packwiz file, checked against its hash, and noted as `mods_fetched_into_the_base`.
+  The jars the pack ships itself (GregTech CEu, the tweaks mod, the patched worldgen mods) are copied over the base's when its bytes differ, and jars the pack does not list any more (the previous GregTech or JEI of an older install) are removed, noted as `pack_jars_copied_into_the_base` and `stale_jars_removed_from_the_base`; otherwise the client under test is not the pack this checkout builds.
   `pack-pack-stable-test` is the owner's own and is refused by name.
 - About 11 GB of free memory (a 3 GB server and a 6 GB client): the tier ends as SKIP with the amount it saw, and starts nothing, if there is less.
 
@@ -629,7 +630,8 @@ It logs `JIT guard installed: C2 will not inline *.*injectedFreshnessUpdate*` on
 `-Dpackpack.jitGuard=false` switches it off, which is the negative control.
 `check_jit_guard` in the client tier and in the probe checks that both JVMs say so (and that a control server says it is off).
 A directive names its target by pattern, so it is installed just the same when nothing matches: a GregTech that renamed the handler would turn the guard into nothing and the log would still say "installed".
-When loading completes, in a client as well as in a server (a client that only joins a dedicated server never starts an integrated one), the guard looks for a method of `ItemStack` that the pattern matches and logs `JIT guard target found: ItemStack has [handler$...$injectedFreshnessUpdate]`, or warns `JIT guard target not found`; `check_jit_guard_target` requires the first line in both JVMs.
+When loading completes, in a client as well as in a server (a client that only joins a dedicated server never starts an integrated one), the guard looks for a method of `ItemStack` that the pattern matches and logs `JIT guard target found: ItemStack has [handler$...$injectedFreshnessUpdate]`, or `JIT guard target absent` (info, not a warning) when nothing matches; `check_jit_guard_target` requires one of the two lines in both JVMs.
+Absent is the pack's state since the update to GregTech CEu build `4b71606`: that build has no `ItemStackMixin`, so the directive changes nothing and stays only in case a later build brings a handler back.
 `JitGuardTest` covers the install path that matters on a JVM without the DiagnosticCommand bean or the management module (an exception and an `Error` from the supplier both end as "not installed" and never reach the mod constructor) and the pattern against a class that has, and one that has not, such a method.
 
 Measured with `respawn-probe` and no extra flags (the join and three deaths, after the same route preflight and pre-generation the client tier does), the guard against the same build with it switched off:
@@ -654,8 +656,9 @@ Before this the same probe measured 0 crashes in 6 with `-XX:CompileCommand=dont
 #### What is left
 
 - A JVM that is not HotSpot, or where the management module is missing, is unprotected, and says so in its log.
-- A newer GregTech CEu snapshot would remove the cause rather than guard it: the `1.21` branch removed this mixin on 2026-11-25 ("Rework spoilage to remove invasive mixins", GregTech-Modern #5656, the day after the `ddc74f1` snapshot the pack has), and 16 commits after that snapshot the branch has no `ItemStackMixin`.
-  Whether to update is Nick's call, and it was not tried here.
+- The pack moved to GregTech CEu build `4b71606` (2026-11-28), which has no `ItemStackMixin` and no `injectedFreshnessUpdate`: the `1.21` branch removed the mixin on 2026-11-25 ("Rework spoilage to remove invasive mixins", GregTech-Modern #5656, the day after the `ddc74f1` snapshot the pack had before).
+  The guard stays installed (Nick's call) and logs `JIT guard target absent`.
+  With the guard switched off on that build (`respawn-probe --server-jvm-flag=-Dpackpack.jitGuard=false`, the control that crashed in 6 of 12 runs on the old build) 6 runs of 6 survived their respawns, which at that 50 percent rate happens by chance about once in 64; the probe with the guard on passed too.
 - The mechanism and the reports are written up as drafts for GregTech CEu and for Adoptium, not posted.
 
 ## The robustness tier

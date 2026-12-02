@@ -273,6 +273,8 @@ class Tier:
         assert self.display and self.server
         base = client.build_base(self.instance)
         self.run.notes["mods_fetched_into_the_base"] = client.complete_base(base)
+        self.run.notes["pack_jars_copied_into_the_base"], self.run.notes["stale_jars_removed_from_the_base"] = (
+            client.sync_pack_jars(base))
         missing, extra = client.mod_drift(base / "mods")
         self.run.check("the client's mods are the pack's client set", not missing,
                        f"missing {missing}" if missing else f"{len(extra)} jars beyond the pack's list" if extra else "")
@@ -343,16 +345,18 @@ class Tier:
         self.check_jit_guard_target()
 
     def check_jit_guard_target(self) -> None:
-        """The directive matches a method of ItemStack in both JVMs: GregTech CEu still has the handler it names.
+        """Both JVMs report whether the directive's target exists on ItemStack, found or absent.
 
-        A directive that matches nothing is installed all the same, so a GregTech that renames the handler would turn the
-        guard into nothing while the log kept saying so. It is looked for when loading completes, so a client that only
-        joins a dedicated server logs it too (its integrated server, the JVM a player's own game crashes in, never starts)."""
+        A directive that matches nothing is installed all the same, so the guard says what it matches when loading
+        completes (a client that only joins a dedicated server logs it too, its integrated server never starts). Absent is
+        the expected answer with a GregTech CEu build after 2026-11-25, which has no freshness handler; either line
+        proves the look ran, and the line is kept in the check's detail."""
         assert self.server and self.game
         for who, log in (("dedicated server", self.server.log_since(0)), ("client", self.game.log_text())):
-            self.run.check(f"the {who}'s JVM finds the handler the JIT guard names on ItemStack",
-                           "JIT guard target found" in log and "JIT guard target not found" not in log,
-                           next((line for line in log.splitlines() if "JIT guard target" in line), "no line about the target"))
+            verdict = next((line for line in log.splitlines()
+                            if "JIT guard target found" in line or "JIT guard target absent" in line), "")
+            self.run.check(f"the {who}'s JVM reports whether the JIT guard's target is on ItemStack", bool(verdict),
+                           verdict or "no line about the target")
 
     def respawn_at_the_spawn(self) -> None:
         """A death before the launch, in the water outside, puts the player back where the build set the spawn.
