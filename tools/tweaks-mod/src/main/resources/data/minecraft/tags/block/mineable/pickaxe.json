@@ -4,6 +4,10 @@
     "packpack_tweaks:relic_glass",
     "packpack_tweaks:relic_battery",
     "packpack_tweaks:relic_computer",
-    "packpack_tweaks:dome_glass"
+    "packpack_tweaks:dome_glass",
+    "packpack_tweaks:relic_thruster",
+    "packpack_tweaks:relic_helm",
+    "packpack_tweaks:relic_door",
+    "packpack_tweaks:relic_shaft_seal"
   ]
 }

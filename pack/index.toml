@@ -10,11 +10,27 @@ hash = "c6406f3e491aef05e7cd09a3287c12b2020526757125cdc9d6aeecc03c4ba8f1"
 
 [[files]]
 file = "config/create_submarine-server.toml"
-hash = "87780fd63dd3fd5a6a02a000c3fe25d5bbc2322cbd533b5b385a2ebac1707f1b"
+hash = "a9462ee3099adc85af63422a3b817b0d8a931139a2927420fb5731da08e6d7ac"
 
 [[files]]
 file = "config/create_submarine_client_state.json"
 hash = "51b4703e09e929354b3ff5389e18af2cd2ca69c08cde2c2ff2781b61615519a7"
+
+[[files]]
+file = "config/ftbquests/quests/chapter_groups.snbt"
+hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
+
+[[files]]
+file = "config/ftbquests/quests/chapters/chapter_1.snbt"
+hash = "b5d34f9a1eb72beeb385cb13e7b1610b9eaaaf37d6189d9102f1cffa220974b5"
+
+[[files]]
+file = "config/ftbquests/quests/data.snbt"
+hash = "57405c63865a1591fca42397269da3e379db44081ceea8ed9cce9498ece4a6e0"
+
+[[files]]
+file = "config/gtceu.yaml"
+hash = "41f16e2f38a1de5e86cd71718379126b9b0bc8c2aacc33f021d2435e42448901"
 
 [[files]]
 file = "config/hybrid_aquatic.json"
@@ -34,11 +50,11 @@ hash = "4c4a57c7efb7336653a68809bbfa9a3d68e04533b51b3ca120fe0580ac78801b"
 
 [[files]]
 file = "config/lostcities/profiles/waterworld.json"
-hash = "524c74a183b920ae9c4f35f96f36f5200aedb86c4082876864a35d1dc36d48b7"
+hash = "3d0a85c66e79ad7eb10c76cd84961aea1088f777b5d0a5f1f99cf7bada5b58b7"
 
 [[files]]
 file = "config/lostcities/profiles/waterworld_domes.json"
-hash = "3fa55f9acf27df0d2f6978c6c0915644941266341386a89ee0f72e6b83fc7531"
+hash = "62ff10dfdeead367cc0ad06d901c18397de9ddd055a7c3f80abe1409b1985d4a"
 
 [[files]]
 file = "config/modernfix-mixins.properties"
@@ -46,15 +62,87 @@ hash = "b55e21a78bbbebf52ed85df01b7c3a4e24ddac497462bece65ca701b2899df55"
 
 [[files]]
 file = "config/submarine_hull.json"
-hash = "c431bf4ffb3aaeba371a55b2c3d366291fb0fe7c984fb8c963ef5674dd7e58d1"
+hash = "11243e931ff8340e513a778c58d81c437a8c9eca78ebba66a21f4cb806494405"
 
 [[files]]
 file = "config/warputils_config.json"
 hash = "38c49856e0c70023a1ae62a91883a59bf0c3ce2e0977ced63f1f022d1a390a33"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/create/loot_table/blocks/black_seat.json"
+hash = "5473d5464cb109442b006f22b42dc03d307e0872393e64d57eb56d27480a7786"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create/neoforge/biome_modifier/striated_ores_overworld.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create/neoforge/biome_modifier/zinc_ore.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/ballast_vent.json"
+hash = "29178520be3d2d147a01970cd8749d95a9da7ea338bc8e27c8ea6dd13ac4ccd9"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/command_sub.json"
+hash = "9a6a4bdcfab922923bf584ae6555879ef63208d82cf1bf725529fcc011c864d3"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/creative_oxygenator.json"
+hash = "f2ef2d7bc8fa2d343b0a7dd834f0eb550f84937bc0ce41f37b2cbae81c945496"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/pump_controller.json"
+hash = "3f7d462727057ceaf38f688c8a59b3bc52a434ad48d02a6fc7e062c575bfb3bb"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/sonar.json"
+hash = "6f89c0cedc882f1ed40d431a2fbf2d8f73c5c180a0eb83a1ae1fae48692fdd02"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/gtceu/neoforge/biome_modifier/raw_oil_sprout.json"
 hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/archaeology/small_ruins.json"
+hash = "c00fcd00ecf8d1a94ad9ce1d07cf2243d0848abaeffc5a9392b9e2b6f69c8ba7"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/archaeology/warm_small_ruins.json"
+hash = "7d121fabd733a10f22afadd3d3929287ecde20b50127492fe2b0c341c0af5afb"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/copper.json"
+hash = "583cded3f345aea8911d5a0b726a94165db3447b1759f3f77e94be02118ce591"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/coral.json"
+hash = "7d9b4d9b4c67a1b3d3d5bca2b3d8f3612a12465b029736797986a67651fb5ff1"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/food.json"
+hash = "292b209a6fdcaf7396fb547b1c856ed69c203dc4456fed58d97d7631b59d6fc8"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/materials.json"
+hash = "8475d0b3a6cfef58f9bd22a9f6b00fe0859f42667dd09ac66a0be0979eb4eef3"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/prismarine.json"
+hash = "8fbe36672bd6f7d4780e5d687fbf00b30b39e7a4e0cceba810bfcfffc7ebe962"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/small_ruin_cold.json"
+hash = "871629e0999cf8bfcb58921762b094abf35130c71115e19f780b0dde5944fa2f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/small_ruin_warm.json"
+hash = "48760972ad9e3905d2a36a7c112433b6f7cef08d3097e5a532cf230891993444"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/pots/underwater_ruins/small_ruins.json"
+hash = "d10a0eaef0b8a50ef249b5f9d4477afece13c4ca4ba018cfbc5d9f522a852704"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/features/coral.json"
@@ -66,55 +154,99 @@ hash = "749636af4d27b6813f613461f870be282e55d51e3c11cf92330d3f254a4912e7"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/mobs/dolphin.json"
-hash = "e485adfb3796cd176487449f27d02628a3377c75cb8cb56487daa758dba4d914"
+hash = "20ac7317723b1c8c77605ab7132b49d5bc61a5d0587eb6fa7b9c4706b107f74d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/mobs/drowned.json"
-hash = "5a791290890f3a62ef9cf6fde37e68b5ee286bb0a47e19e428773fd378df546d"
+hash = "e2b69642a7970b6b7453ee2a90c493630aa81392c3721b094b31469511b1b015"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/mobs/drowned_trident.json"
-hash = "e20317b527dde5690f2c7579f8450760233818427257ca7b61dfe97ffa154879"
+hash = "d06b7ed47f4d7161c1710a8a85bf8a377a80015d30b712b08814f47e9fcbf7e5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/mobs/fast_drowned.json"
-hash = "96282c72410204e73f11407bff38cb07a21a7ba05fd16981e9a9f67e9acb22ab"
+hash = "d55ff6a87ae01aecd514e9a3f2b43eec25e56c4e0695c6b3753a04d126483032"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/mobs/gold_drowned.json"
-hash = "0999bc2e4132bbf76c882add37938dc6a33dcab60606203bd7a98f3d67281842"
+hash = "7c42c4e0b3dade5d62328a0d7a4736c4a05f0491f33914556942b3eb4a5fb2dd"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/mobs/guardian.json"
-hash = "c8b27eb41d48bbc4aad5247b5b4f49b203ee5a72ad0c7ef3e21fc4b7c4343d81"
+hash = "a8af3e45421ff475e08d7c4b6988c147462d00d3db40b16c9a6b650fa0994738"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/mobs/pufferfish.json"
-hash = "edf937be676e9b8eb31785a158802d3fbf7c6460cb962dfa5e69328f62a77b04"
+hash = "bd5920b0a4179055a398e2062360dc89538e15f0f4f86a3cb02bf1781fd3ef2c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/mobs/skeleton.json"
-hash = "bdd07f3e6f434ec372f3328a5237ccf25d721ec20db5a4df85efa79c586b7758"
+hash = "0aba940899d6698d49392383f5a8abd7f3574737f60111c2b7b5ee9cc3672ec1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/mobs/turtle.json"
-hash = "eb33d4baff631d2aafe0435feae389e8d33d061ae72bda9ccd559f2eb399d8ec"
+hash = "4e38114558d9172a982cff10f93725a3a6fa7444f19dc10c7f3f2863cff5bc18"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/underwater_city.json"
-hash = "d3e465f69836aa01e1b9d3a07932b34b1244c25d70a46418d7f36887f9590a0a"
+hash = "3a330f19a3e4bdbc1b0bf7227576b912c72bbd0eeb6c4c545d1ede7676c27f38"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/underwater_fossils.json"
-hash = "2e420f2cb96023b624ce6965cc59eade9d34664bbb7d07e5a6a46bfb0f4ef9b8"
+hash = "f0fee53f1b3a156d661f9d9641b3359c281e1e7e019b24097c41317c3d6c0b7b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/underwater_small_ruins.json"
-hash = "1c5a2e5e497994407ebb4c04545e18f86fa7fd9e5f0edff63e92503d5bd3b8c6"
+hash = "fff83199d2f57087b14993b652bc8de1145a1c6a421b6af38542ed70bee5a72a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/underwater_warm_small_ruins.json"
-hash = "becbc86015cad0efdbcb24dd16e232d3f02a32fbafb3b0560504a611771fce23"
+hash = "fd402fadfda3fed66ab564389dcc32332539b737c7edbbab5ccda045733a4084"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/acacia_crate_treasure.json"
+hash = "16ca922f7babb33781864207ac4fbf70951a848aee578b1de3d70fe662efa925"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/bamboo_crate_treasure.json"
+hash = "dc790066fed8685b0ea585f424f6acc66ed4403f6c4f906fdbcfef2925b2a76b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/birch_crate_treasure.json"
+hash = "5e2fa6b4dac9535f5c43768aa7833cf326a0dd819c7889a217d56b61b3a37ba4"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/cherry_crate_treasure.json"
+hash = "e35d88884156c8e88a3e0e68c21d2a8ec8385a8b98668e039c90ef7075c2db9c"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/dark_oak_crate_treasure.json"
+hash = "f5672664c80acf5c1b98300546c7153546b11f08e3fe48177ce3cd7d9a68f364"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/jungle_crate_treasure.json"
+hash = "57178d4098fea97b0e33faab21fa24f5fa87d7b8376f66ba547432b7d49bd45b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/mangrove_crate_treasure.json"
+hash = "79d128d11a76f39b2a51e370e802f7e8917e56d7d728350647f4fcdeb3bbf642"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/oak_crate_treasure.json"
+hash = "ec12f2fa8fad114f48b4f821b4ee9a016017686158b5a08bd2a5b66f6f35c12b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/placer_river_archaeology.json"
+hash = "3405740ec5f0612be8571c170b43858602c5605d0bd79bd003cc71db93f223be"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/spruce_crate_treasure.json"
+hash = "41032da99ceb160cc9a97069155a11cbf05d3a47a06a9b394445ec21c19477e6"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/vent_drops.json"
+hash = "c1e49bd456dfbd2f1bd8ce5705010f964d37dfc5ae91ff20696b8f79a341cb14"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/neoforge/biome_modifier/deep_ocean_modifier.json"
@@ -126,7 +258,7 @@ hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/worldgen/template_pool/whale_fall.json"
-hash = "ed03a7979142012567995e03f9e95170e0401d1923a9cbacb11ced9f90396060"
+hash = "c2faf3fc6a563638d8109a98b9c582c60754e915a1b941d540aa3e93433889c5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/buildings/packpack_village_plains_accessory_1.json"
@@ -271,6 +403,10 @@ hash = "733422e075e082311d4b4dcae7d3b10ed3ad1a78c435e1771e76fec340d63669"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/citystyles/citystyle_packpack_village.json"
 hash = "d07c7c50acaba9fa2a437bb32fea73e41d96502191539213f7b43d02690d0369"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/conditions/chestloot.json"
+hash = "6b559e341e2bd265e0a0f4173142eab6cac8ae41809b4ac793c51fce1483527c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/multibuildings/packpack_village_cluster.json"
@@ -569,12 +705,52 @@ file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/worldstyles/pack
 hash = "838e384d5bff323b89cf50f14b1cb27c1079089c126a7b58baa738ac3f34116e"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/archaeology/ocean_ruin_cold.json"
+hash = "414d08ddd9e6d87616f794cf51d5eaab39c9228589cf198a44da6a6cda7ed5e5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/archaeology/ocean_ruin_warm.json"
+hash = "c696dadaa068e232aa3ebd68817054ab887bac809f3a9c3c221f98473c033e21"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/buried_treasure.json"
+hash = "0ae18fec03abc2f98f119a2b5d16805721436d2953b9af99467d64faf2376371"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/ruined_portal.json"
+hash = "5cc47d3cdb4ebf7e463e1ff92fd962a972cccfc266312e392d1120be260a98d3"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/shipwreck_supply.json"
+hash = "94a40cd344cfe2d4d246baf1e6d723a3aa5a170abb9d81b784f9867dd47ecd79"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/shipwreck_treasure.json"
+hash = "f977f1793d796002d5dec7cb0c4ad26cb101d3d5840a89e051c79d621b450b09"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/stronghold_corridor.json"
+hash = "695832739debfbf6aa0b4e4d0e0e57c6df1d6a471bc679a097fdf8f315ea4269"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/stronghold_crossing.json"
+hash = "85bd371906ee9c656c7da1b09ef357141247f7063d13faabc3d2e3a512a0e08d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/underwater_ruin_big.json"
+hash = "0d4afe41ec8fc8bedebf9f7c2babbfc16896f06d8f6ed06f7c1ad06fda65ef39"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/underwater_ruin_small.json"
+hash = "b2d052c78d96baca64c3bbbec19149f31890c58e647fc8563ae8edcf0321d7cd"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/tags/function/load.json"
 hash = "802452e0ed26aa8d7139802ed1bd03898cded646fe6ab48e90bcbc8d2b6a7c2d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/tags/function/tick.json"
-hash = "f57815d1c8d41f574c13bb0a9e0b4cd80a22f62a098f0a4527d1f79a4439234b"
+hash = "36e356cf6f4f7f87597d41b9b953c14fedd43d17e7e72b06f7beec2a07dcad71"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/cold_ocean.json"
@@ -629,240 +805,448 @@ file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/world_preset/normal
 hash = "cd3ed2c00abd6ed95d4d90d962fcdc27ffa0f458405d722d9f60360dd18a8dac"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/church/church_alms.json"
+hash = "a2982ff54bb4e5eca72b0244eb5e56dd073578b5d192cdb31845e1af04e20eef"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/church/church_reliquary.json"
+hash = "1f60ef8254c067987c8333574a036591e3a570764c09b1dc9213bde6bf3ccf6f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/church/church_sacristy.json"
+hash = "45b64541d7e43b1f52c39616009ca6da83872e8d21aa0d5f1e27d914ba6ea079"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/decor/clam_shell.json"
+hash = "331f295e5e8388f0e76e3c17c2ebe5e351355b2ab5cad28a3426730d973203ac"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/decor/conduit_arch.json"
+hash = "6af9a493f308ec2dc693331b6b76f408ae5412280980a67fe81bd7184c194e30"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/decor/ruined_wall_gravel.json"
+hash = "f6aa5d3cb275fdd39c3ca19e9561a443c81061e9a72d13cbb46f554041e7c66d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/domes/pufferfish_dome.json"
+hash = "bf92e21e4bb37f8c3f31062025f3437bcc49163a915eb349e04623418fbe1619"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/atlantis_common.json"
+hash = "120a7abad673b641eb0098ae0977b956e64e31f16f30aa937113decbc94cabf6"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/atlantis_rare.json"
+hash = "8335d54e1b3ade0264eac6badf8f60f4579c1f2ad2934b91f9e63611f32e4cb2"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/atlantis_ultra_rare.json"
+hash = "d5d42e02ebf865938cc4993a7c0ba8453ba130c4437682894e7724acc7811546"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/ruined_common.json"
+hash = "087e65699111ffeac74c8703fcf215f1f821a1b9941252ca3fcfbdeb6a84af0f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/ruined_rare.json"
+hash = "387aac22d66bf6f4cbf9bf841992986a4db0fe7e6154f029a478c1c5ebe29675"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/portal_archway/portal_gold.json"
+hash = "9006f00353ff83e748c6cddc9d64456d736e1029838ce3de84b89bf7c9a23700"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/portal_archway/portal_treasure.json"
+hash = "14abf78b25ac45011b9e58e9edc9b880f7f5452d85d36b28c18edebe4d7a3308"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/portal_archway/wreck_hold.json"
+hash = "f9f3b9e4f00984de5b77944ec825594522bf973a475dba9b9208c3f0b89d572b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/acacia.json"
+hash = "863309c05b3a42a20219970deab98e8fcd54223505a95963ebd9d5b513b45ddc"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ruins/castle_common.json"
+hash = "49e0100d8a2bc2e4df98301aa91dbeda5961031c446dea2f989a30da7a15fcb5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ruins/castle_treasure.json"
+hash = "a97f4853c95549158f404b1f2b4590f58e34c3931ee1d5d47a28730c1f232a3c"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/docked_cargo.json"
+hash = "d973bf9528c60c39314db33c1fee839e64b66af2413070bec20670bf6c823588"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/shipwreck_dark_oak.json"
+hash = "7979e26d311cdf543bb02271a93091a63f6204b45e907858a0f7c1bcbd3bc89c"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/shipwreck_oak.json"
+hash = "d611988b35e2ce664c14c90b35b70885669603086a30a2a9d5bb5de9d05f36c8"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/shipwreck_spruce.json"
+hash = "d3e3764ed47cf2ee347d6e2f926b01d283234b4933ef579ceeeff2d9a2cdb0ef"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/small_ship_stores.json"
+hash = "041f000e23e71346653c577bb1bc45b133b4c808eee63058ee49b58a95f77549"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/sunken_cabin.json"
+hash = "c243798b932d31094336012a98ba7cc6879b770635c3deb5e1a7b3720fc282ce"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/sunken_captain.json"
+hash = "b6ef9ea97461e8e652fd0cc07c77d6ff951655bb8bc5e6d7beaa2a3c82a79025"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/sunken_hold.json"
+hash = "590f9f1b35832deba60b49e27d6357752699b19ac9944520486f4788ce8c77ca"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_cannon.json"
+hash = "a36e720ed984cc9fb31ecf888d35eb47aadab9a0bf3198c8a97da0ddd3e96026"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_captain.json"
+hash = "df6fec52d953483d530d64ebf58994dde9fd6ed7dbe8e5832c750eab59347220"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_cargo.json"
+hash = "7327342003407ec6adadb0c1b826ed8440afe5b24a81fe249507cb50a0f8925f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_hold.json"
+hash = "c7f4598d5e6562b190e3f2ba86822a6eab3c63c96a3f10b0337f2be2c66c3f09"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_pot.json"
+hash = "084f8729fc180f4dab6a7c728c59b2fb8ac4fe8cd02ee122dcbe05f17e4b3abe"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_quarters.json"
+hash = "49c73e25042a06a04eb6b0ed624ea93fe6ae3ffa121a2813f47bd86e4f90c455"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/skeleton/dragon_gravel.json"
+hash = "19a51836df8bf369328739c2982fe306e496d4ecbf86901385cdc807c5c9a3ce"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/skeleton/dragon_gut.json"
+hash = "f9d99705c1eb1d2fae6610a832725cafb46dde261028d33f3829821949e46474"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/skeleton/dragon_hoard.json"
+hash = "f72fbd90ae6956062b0a000be32dd60494f265f588a3ec5fe067fd5889e9ca19"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/spawners/atlantis_tribune/trial_reward.json"
+hash = "4e44c10657ab19510d3bea2e41ca561df33e80823d0ad4d5df49115a3a3e7d6f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/spawners/atlantis_tribune/trial_reward_ominous.json"
+hash = "a1288db1b5f82117eed0cf66c4aaa83df5a02e334bf377f661c5f015f20445aa"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/spawners/small_ocean_temple/trial_reward.json"
+hash = "ed731e4939ae2ec399c14f6508629dc0ac9c7bcf9aefbd95ae86797fa76ee31c"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/spawners/small_ocean_temple/trial_reward_ominous.json"
+hash = "9475459aad5224ab75f1e8b3d2acecb7cf4e4889e14b28dfd54a5f7689bcdaa2"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/temple/temple_inner.json"
+hash = "012e2469ac3b9e2e79197d4da1780bd5de0fd76df11e215c49df826f874fc8fa"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/temple/temple_offering.json"
+hash = "89631d7c583165766fe6d12d214f1ffbf23683b3be2a59ae304d451cd68ef60d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/temple/temple_stores.json"
+hash = "50544eddb36e38490e350edf4331f32d1931127103ff0eaca8f2927db3177fd1"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/treasure/buried_treasure_1.json"
+hash = "633700a1cf3a563610605101b68119c87254d3a4b6401cdaa7d055c730445a5f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/vaults/atlantis_tribune/main.json"
+hash = "63cce172cbd0f4917f21ee523ad2959d4c1a6b109bffe6d455708d6489816038"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/vaults/atlantis_tribune/main_ominous.json"
+hash = "03ff461de31c5a91fce5b9405e31383968c55e62d61d515e9fb3d415ef508ef8"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/structure_set/ocean_oddities.json"
 hash = "66dfd67e47598d349a069002370a6f46970be8c839db5f383366fcc603f3cabc"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/acacia_long_ship/left_sail.json"
-hash = "48353cd8f8756b97f5598125fff00b65327513c79af277f2a9e0990ee000ed6d"
+hash = "31bbc63ae7745e5a25f3e61a8409c4a49a9899d0de5f97750f9860f74e672ba9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/acacia_long_ship/rear.json"
-hash = "a67fe9d94e1ac88f7b2eeca6b60416dc48f8b0793a1c7ed6b5accb393e595a9e"
+hash = "95b7ec4850412d9e4d8f71f1a7735dba8a70786230f37dda809b0b99e63b4457"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/acacia_long_ship/right_sail.json"
-hash = "dfe7eba1fe2d6053f3b25335edb3dc0687d38e46ee634a9f671280ab8c791385"
+hash = "d37ae48dbbefa79fe2417cd3dbc9a007008c8c9b1f10160c150ae13a17ef7577"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/atlantis_tribune/main.json"
-hash = "00fe07738348049df2e24f580ed768e56020e152e1e1441bebf716e2b8f19bfc"
+hash = "cd90a3f44cfbf0180a629298e0dbe87a0bb168dc03d0b0ef6a472364546fcf7c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/atlantis_tribune/wing_a.json"
-hash = "0094fa8f7b786f9e185ea00e4e293bc8e232e22753b5281a9ab2b850854874cc"
+hash = "ab168a8f6dc1ef90071c54d358f834ce6e7ba30aaa6e817a76c2e35158ac029f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/atlantis_tribune/wing_b.json"
-hash = "448691fb5cfbd4637c57794cc5cace49cc86ac14534518f6510f6878fd152193"
+hash = "f33f1fe05385010043a5ac2b7519918c54170d0acda888a7be6debb6a8031f60"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/buried_treasure.json"
-hash = "bfd9e8e2a69383013adf657eaa324e937a610fb0f61d58a8d4b12825131c5990"
+hash = "4a35ed71f3f8dc5b928fc33a7449ca3c2089e4594448bc5cff04de175995df9f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/cherry_long_ship/left_sail.json"
-hash = "400aa6c2d81aa8fe3e767b928f5e6035712a55c59c717e61e7b9ebb1b1a8be92"
+hash = "6ba0b3a4c3ab196d0c72ac218fe7141a7279e9abe990dafdfc1811d819f51db1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/cherry_long_ship/rear.json"
-hash = "0b328939d7de5099fe348ef16a9245294823edc028cac6371b203d120e6e807e"
+hash = "e3fefa0216f1d33c00cf6b69a478114bb3ac801c336a80725ec5414c72b3d4f6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/cherry_long_ship/right_sail.json"
-hash = "3dbf93fa6dc721b75501600d914b1d6d55a798cb87464b80cc6adf619a9c8583"
+hash = "a303951e9fa1d515a4477511e8787c1ea52fa6517e03a7a732c50303c172f17b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/conduit_arch_pool.json"
-hash = "547eb113dea4c558fa10ffc6b77a01ee81dc1ad4c325c1f126955ea06aedf366"
+hash = "524cff751917186418e095b429ddce2d2611e4f71bdda589f959de1b5bf25fc4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/dark_oak_long_ship/left_sail.json"
-hash = "6abad355de793a75d2a8c5c238629f728e1eeb39cf7713a0b63c756a0711b069"
+hash = "b4897b5753a254bc733a23e26a8c91651eed118f4b83c918e1e8ef48dc183a00"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/dark_oak_long_ship/rear.json"
-hash = "3f444b9b8df2efb2732578570141f9a547f01061c4ca2099f8c0bafa7f5723ec"
+hash = "9808a67b2353c619104aa61b162b534609d8d8083a96c25e6db58f74a5bed7aa"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/dark_oak_long_ship/right_sail.json"
-hash = "3deb3e89eeb7427027ce9fb69adea7ffe115abcb02fb006293ea39c469445e22"
+hash = "55773a653c2f6fa16aac1d04775072012a0b500fddd73fa096e80d872bb5fd0b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/dragon_skeleton_pool.json"
-hash = "1ec88315e36b33426a74de215ea5656d48f396dc14160e80cb66c2970203704f"
+hash = "0c350c6c80784e81eab7cbc1b98860e27d95c9c54f4e717d2c061b289882165e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/hauling_ship_1_pool.json"
-hash = "7f424857f5fa70686f2cb668212b9de62787ff3bfe0aae1ed7ec46accb1b8b41"
+hash = "0cb8e0cc505338e5d02decbe3586d3b70b8034ee372daf9f393f30276b14c6c9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/long_ship.json"
-hash = "0655de78219db4ddc98431808f389db2123c7ec29172bc2b49c83270f5dcf7cd"
+hash = "949267533f82d372e9677d0dc105df269062f0f703d3db6c5d29ef4a04e92f4c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/magma_block_ravine_pool.json"
-hash = "5a5d52f0ec9417db96b0267c0c299618c2166dc23370825df09107ec732e05f0"
+hash = "cb7b560e59497f86cd8b542f8a5374f283d904cdc3e3e26d9d1978c3b845cb75"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/mobs/axolotl.json"
-hash = "f947c28bc686e7038c654d07e0157e3a7e1e180380e48465080c7f41a7d0d855"
+hash = "cbc3693bf1ce274e61faa6374386d691cce377543b1c3efdcc18e0bd98d99b3d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/mobs/captain.json"
-hash = "414c4acc77ce1675a6e0147fbf877adeaf1a320b7398e91ac0422233fe648fb5"
+hash = "db599c3a2cfc8aeca6f1ab014abc3bb2025005de0d9213786f7853042b05b6f6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/mobs/cat.json"
-hash = "cd5d862ead220c93d7eeeb1658c024e9b090465545131ad17399f33e1a43c124"
+hash = "9ff2f9bd8739ab8d3bdc9e4e4248c7b77010c16dfa4a2ae1175dbcba9b8f1407"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/mobs/drowned.json"
-hash = "da371cac8465747241696b4c086e9d20837ca21c97411670d19728d6c16134f6"
+hash = "cd48f45169e77daf6b83e0cb038a31ddf508e88033eae54e8d05f93aaca4dfd7"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/mobs/elder_guardian.json"
-hash = "6ccde47494c1013194045b77f43abfd7e380bc192bd65165531abfa3583c7a85"
+hash = "dbcec07d8d021d25f5bc35c627bf7225b953f26bc0f11597987ae67a3d3a4ef4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/mobs/raider.json"
-hash = "8ca858549a0fd32a34775998c8924a640319fb05053638dc1c4cf02466b6e46a"
+hash = "1a10ce8660dad027dd42f72c1026bcd7fb59101da044f2616601b9f0297aacf0"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/mobs/wandering_trader.json"
-hash = "2977db3f16c65660abe1156d41e34a1a9946763dfbe74df31505946fbdcc5172"
+hash = "6dcf32624000d41e7370a33668b7bcaf384f3e742c6164880e13d11148eb002d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/nether_portal_archway/abovewater_bottom.json"
-hash = "0db8679d49c7c35cd73a2b823264299ef7b7c13d33a52d3acc5a3b6e041259b7"
+hash = "1c9d74e75708987bf1cf8a9bca064632eb4122f8cf95fc9a209017a96e99339c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/nether_portal_archway/abovewater_bottom_side.json"
-hash = "60ee354383a28ef10072a9ec26f0929099618571847b0cd03a13c39d2f884ecd"
+hash = "3c5b900d1913ea065f7dbaf0cf5cb0a65122549213110d0301892190d84eaa61"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/nether_portal_archway/abovewater_left.json"
-hash = "e4bd1bb412cc926898b767092f97126cce9ea26ce7b855d1501fc2fef27ee32b"
+hash = "cc92a2e49b81c58156a5a23675b9e44393b9102cf8e24b89e2a5c8d89e7fb3b8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/nether_portal_archway/abovewater_top.json"
-hash = "6f7045dffa98f4161e10ad46d544273bf133ee937158afab52177651249f263b"
+hash = "33b6a85041df16cf4d79df87510b429403b788d301497635d262fbd6d0aecdf7"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/nether_portal_archway/below_water_bottom.json"
-hash = "35f6c0f80fed00063ac320372fae5b3e52187873d8b6f673dcef810052876edd"
+hash = "cdf386f64770834f28d3710fb09e202e9fa574115ca9523111d126e0d521b6c6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/oak_long_ship/left_sail.json"
-hash = "cb4273bc2d499faaf7e153030e2dced3710661dadc4282f29e4137e43eec5e64"
+hash = "1fe2343a33310a4886d4365cd204237f93c6e0166c1d3eca9a5185957df0a2c1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/oak_long_ship/rear.json"
-hash = "15cd3898558eb0e70a9e84bac9eac382f3f439466fab9cef7caad506c4c5ea3d"
+hash = "874f26eb5ef94a58a772051f56a0307fb3cddf0df3efe0626ca79d39a4211291"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/oak_long_ship/right_sail.json"
-hash = "bb0169113496599418bfdef9e0a2e0f19e4a6a4e4f89040bbb30fd8f63945cc0"
+hash = "ca61d6c5b565b1c95cba2e26f5e231178a4bec5e531e03f37be1d125d0697828"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/ocean_decor_pool.json"
-hash = "0504303cd68d14e1fb52065bf3fee564853abcb0aed57d5985ceee194fe7331b"
+hash = "7ef67844cdc5d5592974da0be00ff8f53b2e41acbbe348b394a6f79c1d68c15b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/prismarine_dog_statue_pool.json"
-hash = "467654ac8280cfe0cf5971edfee90bcb7e623b64d64e178405deee00a1b6264a"
+hash = "4319a67df4b32033efc7df6657ae9e24d5eeaba84522fccd4d867bde2c426f3a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/rare_travel_ship/front.json"
-hash = "bc9fed813e8e8d20fed39da72d6f53cf12b0e7d94acc55cbff2721205e01bec9"
+hash = "48f68b4befa7db9dd14d4ad02e79ccdd38dd8c443648f57933896f86845cc715"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/rare_travel_ship/rear.json"
-hash = "e57911be0b4dc88e3ed29c73bbec58bfd4ef230dc9ca76b598915d1dda366e05"
+hash = "d90ab6c68e7ff190f773ce1898671f761dd59370579fda7f2a181f19bd37877f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/ruined_archway_pool.json"
-hash = "14ddc875d02135fd8608a9801f44a5bd6a213cdd7b5e1a1d23c7dcc3dbfa9e2b"
+hash = "5cd6a49ee6f7ffbfa069a3f747b974ae0ee90aa362de4d4473ce03495014ae01"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/ruined_castle_pool.json"
-hash = "2dc51ca23cba0a39171c959455f9c31cd4a35b317577ad2eaab35ddb4987fc31"
+hash = "5caef928e7e4ac1963bcdaddabc606cc8b1417bf6d5526986f79b5fcf39f16bb"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/ruined_church_pool.json"
-hash = "9919b774c76bcdb56b6ca60fc0bec4385a62eb43f149a9cf58fd7071e18a75ad"
+hash = "80105068722280a610ed1240915ae0fecfd500fa01bff9bdc70a7d867eafa91c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/ruined_house_pool.json"
-hash = "0d50de53d10e5a506e6ba2c82524fca75217d374a32be8c01f23169906de94eb"
+hash = "afb3990adafd2a3a35304d0f5ba85883fbd797d12b123ab2cfff530855b55fed"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/ruins_atlantis_pool.json"
-hash = "f59f3d601933de357e3e8319ce9c9c7b33fdaae07d54a11635e0071bb01cfa9b"
+hash = "aab4e4dd5d0e4b74e14a13acea33ad20e4bb1000d3fb93b764462dd8da5d659a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/sea_dragon_skeleton_pool.json"
-hash = "f5508e3e23bee02823f411e09325b52616579d223aecadac3f4cdca2add02938"
+hash = "e94d28bdb1595cf741708f2f2874366b3a34dbe7d034c797b1dae1fa6156ec10"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/ship_small_pool.json"
-hash = "108b8c5d5520b1e44b13050e447f3c80a89e5744579d0055eabc4476bbcc7408"
+hash = "528e31b2af15739e9a6854cd1528204d32daf3a55ff96e33432294c417f83884"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/ship_wreck_dark_oak_pool.json"
-hash = "d3d96e44d0b0666da1d7957b6ca3167a777e82be296d74c0fa195b0b7679ac12"
+hash = "9e71ee92186028ef5228917fe0fa6f54e50f7657e6e076a524674495e7b8abba"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/ship_wreck_oak_pool.json"
-hash = "980050a0c7c34dbb451f352feed5ed5ce36a9615c89602923f0c5abf3979ca30"
+hash = "05ad95f972bfcaf1dd93ed37b4d9116b35a12e91bc363367d390da2f58630499"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/ship_wreck_spruce_pool.json"
-hash = "1ba0f4e5894b96d993559d31633f181d34ba280b81203d3e563a9286775e6d19"
+hash = "9e315675fcbc28e21915c4e57c69445e1a826f8367440614b542da278209cfa3"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/small_ocean_temple.json"
-hash = "83180ef176561a8c852757981c1e007e9ce721e9ae356e034cf1681cbe716a29"
+hash = "cdd34ce738be2a6cb06e76123c97ad3087841f3a909651f8690eb9e144f93d71"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/sunken_birch_ship/front.json"
-hash = "3fbb35898958567b0dd460726a432bc790dbe05b6cac71f837919fecb819998d"
+hash = "34a9dc3c24ceb44ab9141f7a44d7c268a78b691f9e98edd7b8941d3f277e8f59"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/sunken_ship.json"
-hash = "b7dfcaec49bbef39debdd46a31203b8930be686d6e13cf23f8ced84d472a9028"
+hash = "0e8e929ca3f4a556e05adf9a95ab5f538c35177b7d1c52e53fd11247b8db336f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/sunken_spruce_ship/front.json"
-hash = "93918f72be3f54fcb4c64049f08929edb58d048fe069d5a5c7726b746217fc7c"
+hash = "55308e1006e3b25ee46912e4c942b204d6832b8b8df9de0fda55be1e2099dda6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/underwater_garden_pool.json"
-hash = "2af02bf2b91eb90ad13d86f0eb202daf2a9d87d051cb2b286687570222629438"
+hash = "6108eb50b47c18b8b6fe1d2c39b7330dc7325caaea78512ade417748e85767c9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/underwater_shrine_pool.json"
-hash = "92bd384284def51f64af0a3e580caea08f8b4948776e0f73942e3122a6d11d29"
+hash = "c0cf86783030b10945bb85952e1738e56e962bf86e29c2f7e2f0edc234b46f81"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/wanderer_raft_pool.json"
-hash = "8be69d5b06bbb93d1e1d5ca0b70aa4510323a5bdcf1d6de2d8a400d347e4b8b0"
+hash = "838669da8a123924019589feb69c029b045ab65810bf446ea5fd50717f0f2007"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/dome.json"
+hash = "f9f2af3f7e8498456aafdc3d49bee74478133e1a96ef520161e2c4644f17a39d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/helmsman.json"
+hash = "f1096c5df9f3b4158445522833b9845bd4cb9e61a78c0144553eaa5d476d3394"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/keycard.json"
+hash = "15320bf941326d42c5658c10be1f23ca809818c921050939c5cfb1631f6b020f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/launch.json"
+hash = "0c1fab94ad319f86e88393d3f16c37b49d97823e39ac6687303665d8415e6600"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/root.json"
+hash = "376f0e2db7d1f8b8a46f92c90bbf23255a221774a40a42ddcaf1f843875711a8"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/voyage.json"
+hash = "eb98ba4066d80063c11bb1ec46045952b09098cbc8dd22e9240c534490beb084"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/arrive_after_launch.mcfunction"
+hash = "af77434b8af1ee45ef5e9824e9a35321098eb4a0ff1fc3ad0f4ff5b6443b301d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start.mcfunction"
-hash = "4ded319e7b67b5d522e98e5271b8158955d535b357edc177d00c079e7357f311"
+hash = "488fb5269abd0760db4c68db610e4c4659ea9dad76f8dc351f78323726e8cf7e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
-hash = "6547ecc7e6323f15714efa4a704f0f367ba8c3d06d133732d298f4b9f3f9c5b6"
+hash = "0f5bc6e2287012967afa1be743b5aff3991f31d05868e2f97c98959950ab9f2f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/refresh_start.mcfunction"
-hash = "9153f6ab2f66ce13a1052c8384167798c9e7f858cd3f2ca361752170ab436cd7"
+hash = "d656393376b9c379e50b89908ccb76da27ce611d95cfc3c194c823c819571ae6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/refresh_start_done.mcfunction"
-hash = "991e6f196c8bbb602b5baba6380c3b110be4f8cbd8407a30cc0687f4c377f7e3"
+hash = "707dd4799e8cbada222a3c6a22e35539d168ffd2b4e40f232223e86201b59eb2"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/settle_new_villagers.mcfunction"
@@ -870,7 +1254,7 @@ hash = "ad464ac8dea2c1f5e3b618be236aa5772b8adf4de6f8eff35dd21fbb944063ba"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/start.mcfunction"
-hash = "1251e9d34ba489c3d88ab8e11c17bf94e64a5671b251fe6b7245f836b0c28fc4"
+hash = "9d4ec8d1111c0d45c01cfc2aa9ba60c1116877cb194b01baf39f84e1f29c25ba"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/start_tick.mcfunction"
@@ -883,6 +1267,70 @@ hash = "6cb60d9a9aa8b403a8ef9e03855911bbdaf5991eec3d714c93867f7b35ed98af"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/test_sub_build.mcfunction"
 hash = "9a46e876e16ed29a82581e14e6ef93727023504d8e704ebb661cbe03ff784339"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier.mcfunction"
+hash = "870155697a37aa0194606ecdddb959f3edbea6068efad63ed593c264e7b8ed6b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier_settle.mcfunction"
+hash = "1ee9a8fc33fc917d515e8ed8be666b982413535f173d1e07e1fc9a8a2fb833e5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier_start.mcfunction"
+hash = "144c71cd880df8f916341008db8364e40feec675be2fd1c0bfa5cedb908dc826"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_queue.mcfunction"
+hash = "f1cee30b60b1ca6490446e448781ff038ac5deae3eb4186fb9927c729415df44"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff.mcfunction"
+hash = "3646c0cfabb4bac1e72c3cbf5b4822b2e6f95e02b53422a51a163668ddb31017"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff_settle.mcfunction"
+hash = "bab61fd1f9e13437ca55ab100da12ac1862b503e8455b0efc85178fcf77c280f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff_start.mcfunction"
+hash = "a62e5fd268f1cad281cc0830b7c7e3488068a5b34e39c488335db17aa531e614"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub.mcfunction"
+hash = "db3165536fef4402fec3028cf6b6a3dd7be51852f0d90475a664a4ad70cc5ce5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub_settle.mcfunction"
+hash = "c45c45dfc582963b7b8eb4b3728103de94432de78fe5e663e5f7d85039fbc0d1"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub_start.mcfunction"
+hash = "bc2ab96823aeafbf0fdd2f5238e70b459bd409d6973ae7e49c96f78426df95ee"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_tick.mcfunction"
+hash = "6b85c6ed634e524b6cc3d476017a3b756f723d36fc4120a1407f99c9a99fc20a"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_cache.json"
+hash = "b61ea31c879fc001268c0a9f674a14f440062248d4efbb0fa601695309976db3"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_city.json"
+hash = "56086d64007cfef3a3f2893b909b2f0fc84a81f02b7d14014ea7b2392a82f645"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/wreck_council_courier.json"
+hash = "0439d714b46f006d723db34048813cb36849a8cc3eba556c289bf4fb5d99dd99"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/wreck_supply_skiff.json"
+hash = "4a1548754d87a7597775182ef3509a1a108c1f653f5ec8fed12d62397b59ca39"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/wreck_survey_sub.json"
+hash = "f6f57ea4f40c9a6bd75b3c9d2cecf3362f4330ecf5bc0895f24dfb06b3e9e067"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/cold_water_cold_ocean.json"
@@ -1586,7 +2034,15 @@ hash = "68f825ad0145e7b813485c018a2b397a8e5436ca8202908603b47503adeaebc6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/seabed_sand.json"
-hash = "b831557aab9ae23983a9e020f6b0d8e5780784d25f9d42ff12e08726abf559d4"
+hash = "a9ad7dd46a2b0efb458c1d49014d1fb694fbd2cbbd2c626707cf722599076a6d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/predicate/wreck_search.json"
+hash = "17d690737f2fa4c0b127e9047c8a329304256309fb9d73291ad1721d8cf0bdb8"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/tags/block/wreck_sinks.json"
+hash = "a3dc4218606c138af9a5baf7711bdcde32b59e78b905162b2e59d1051827d260"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/tags/entity_type/drowned_hunters.json"
@@ -1625,76 +2081,92 @@ file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/seabe
 hash = "9aad253b50aa762825587120214a2c0ca66330fcef14487efbe6ce7c05c3f8d6"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/simulated/loot_table/blocks/linked_typewriter.json"
+hash = "b567d28c25bad5c297f228451d470e105e507b97aea8bd92353b37a226ef69c9"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/underwater_village/loot_table/chests/underwatervillage_loot_common.json"
+hash = "0c2bbebb74ee5c6bc534f2beb7f62c1cf439550102367d397d8b279f601f6d58"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/underwater_village/loot_table/lib.json"
+hash = "1523fec280128e22cb49a7f826577b1d1b8a18167ebfcb306b30859f75db0aa7"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/cold_big_gate.json"
-hash = "e8c49219c03c13046cd0808a395017d04f726d08a55ada1b6d441061e04317ad"
+hash = "85c0caa807329343bff927df83a49a2a083977cb60a29811e32b705760f76c79"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/cold_broken_house.json"
-hash = "5cf001a8a49fd9095e1014c88b34ded884bd00eb470c0eb239e82c607bd534c2"
+hash = "66f6c343ed9626c4afcaea63e30341355f94d58892b08a4bf852d9a57c983a03"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/cold_fountain.json"
-hash = "2b5ff05455c2f16fd92c0e157b05b9213a4a99323f5caf5f6a7ac3003a8cfd1c"
+hash = "15bc23e068a8aaf5996cd9eda044f89d0ddd056c54f7834aae849a7bb69d7aa1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/cold_gate.json"
-hash = "6e63d0758b62d4da49e126809d08e2652b3a292a319175322d7a973794b1b78d"
+hash = "8105e9b7dfc51df9735f3d2d25f7326835a03eccae105d8f476c275d68eaa147"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/dungeon.json"
-hash = "fd9ef9ce3dffd67c9f7775cfb05eb2c2fbf63124728d306c0948c14ca8678d6c"
+hash = "a72da42f006902e310993abbe75ddb853b24757659f1bfd58ec6fec4c6b3596c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/library.json"
-hash = "bdaa9a9151f5136a6b52d5908b9d284474f1859e762b2aaa9ba03dea0b681ccb"
+hash = "62b9f44e527027b695018597bad3fd8c4a80f132e0d82e08c9b663ec6bb5ab7b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/ruins.json"
-hash = "5cd955c5f7ec71fc28bc04912c5e09c97221c19a8743f417ca755c4a45d98219"
+hash = "6e97e4f1618dfef648b7765939dfd2a7bb58b2353e286e21502dab22dee8929c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/shrine.json"
-hash = "b57b0cc0cd4c6a8531f179d179e3177af55752f7f59f43765b44d21c7295cf59"
+hash = "c48f1670c502134cf73a164c019102eac544678229a9cc99db65833277b16f87"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/small_gate.json"
-hash = "2b8ae1a29788f4feb0e96baa6e82c6e37916d29c8d13161c90993e3679cc2005"
+hash = "53514d8dd7b0a37d1f76af46fdb9e10ab91e9e4d759c691c156e6a1e69cc089d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/temple.json"
-hash = "d98dffe5ecc868c2f6c537a94cb7b871403a4891bef79cebfb0abe0cbf63e299"
+hash = "3e7ccaf9c409f3f3a9d5f732411ba22d226fdb29c2369eba63f4e46b71d08e0f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/temple_broken.json"
-hash = "8f832cc76d8f3b450eab7fe1273151dce1a5965803fd006a60156dbae2c203b3"
+hash = "9177ebe1d0ef398f6053f5b6017fb5a3a69ed0d0477faff5bb3aa4c8eb6a8512"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/temple_ruins.json"
-hash = "f58af51c89c9cbe4b3e410e4ca9e0d0eec76e61e038c08b248ae8e1db0c62239"
+hash = "bd6754c186bfb182ddb2fbb43c58e508dc6dfad85359370514250c05f9e3fda7"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/tower.json"
-hash = "bf161010fddba634928647a952c53fd82afcf9c6767ea7462c6398c56e3d828a"
+hash = "e9b84378ec73bcaa8f7c662b5f5d035beeb6ab947d8e394cac9caf41cf9acdfe"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/warm_big_gate.json"
-hash = "e3dbeb483b667406a0938cb82fb9695556f3cb1593de063111900fead8fbbd9b"
+hash = "dab57a601fb656f52f04a2eef38e9f6a8b2b702c2ea9dbd160ed82a957490976"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/warm_broken_house.json"
-hash = "c9abd0b3c79ff2b762f4611d0e3e2f881530c84f02c419ce404fc47fa7ac1963"
+hash = "8925341a424d11b2bb827bd3d56f4b2019b7952aa57e5d22b54d0a806a57025d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/warm_fountain.json"
-hash = "3359c237666bb00ba09811bad4eee454cc11bd1404bcd8e65bedeb7a14813da4"
+hash = "6ff65a62f9d7f0723802ea3469214ef34f416c35503609188c5f8a7f48817566"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/warm_gate.json"
-hash = "83abe6342bc7b5577e63d36226dca2299bb6d86e1f9d337f78776a3085c1f4f3"
+hash = "4d22b9eaba81e47e786fade0d65fb2aeb30f6dffa0e6bbeef3a593b8164eb96a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/pack.mcmeta"
 hash = "29f2e8953af463f8b2dac584dd34f3ef795271da0375ec07c992d4ec5a1b25bd"
+
+[[files]]
+file = "kubejs/assets/create_submarine/lang/en_us.json"
+hash = "d3e26b7701e2e890c3ed7c2275303df9bf03c45dd3dd999e819c5bda60d86351"
 
 [[files]]
 file = "kubejs/config/web_server.json"
@@ -1702,7 +2174,7 @@ hash = "31cd1319ffa7a1ef3c029b40f3e8fe7141a2016acb29eb71df4cc8b25cd04cc4"
 
 [[files]]
 file = "kubejs/server_scripts/kelp_planks.js"
-hash = "b1e8665592145b9d43fd5aaa4ef7dcda8fac7d35ed22beb4273855950cc93127"
+hash = "171f6790bf06f83445486a8ca6e48e1ddda35311d5d4a433bb33d6cc4192db57"
 
 [[files]]
 file = "kubejs/server_scripts/no_ore_veins.js"
@@ -1714,7 +2186,7 @@ hash = "4af80690269df1580655446c016d82a3bcdc9f6c2173770bdeea94e2af1c97e5"
 
 [[files]]
 file = "kubejs/server_scripts/sediment.js"
-hash = "e9ad904ee51c24b7fde27c29bec81238f501109aa4b521fa1c76f9e8185d0c0b"
+hash = "925509c63812f1a6aafa99cf8a2f65757a701da3a368186c815078a7d3884e80"
 
 [[files]]
 file = "mods/ambientsounds.pw.toml"
@@ -1906,6 +2378,11 @@ hash = "d24d01bc01bb095d47c905a778ebe27d14a568cd9e39e63a614b1223b33a7254"
 metafile = true
 
 [[files]]
+file = "mods/jade-sable-compat.pw.toml"
+hash = "673bc79f4d42c7de3343a8e2933a3fbd355ba34e8a7ca06ffdae659bd57a8231"
+metafile = true
+
+[[files]]
 file = "mods/jade.pw.toml"
 hash = "4de3e4a1a49e332c1ad313283e0403c4273b628d634c17a9ff0c9da3d6b67f9a"
 metafile = true
@@ -1947,7 +2424,7 @@ metafile = true
 
 [[files]]
 file = "mods/lostcities-1.21-8.4.8-packpack.jar"
-hash = "9172bfddf7319bfd5102689c67002e011bda2481ac1f08117089f8f5717355b8"
+hash = "5c9e35ba63bc1159655a71062e8c86bbbbe8a370c8f0da64dbdcda1c2df84241"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
@@ -1990,7 +2467,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "a045cfbf6805402c73180f144904cbf9d7799d697458cbb979907c399b7ed76c"
+hash = "35504e89e97fecdd55e2d4c7dddd8f73a7f914f27a4cb862eadaa6d0d47175a7"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

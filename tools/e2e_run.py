@@ -1,0 +1,419 @@
+#!/usr/bin/env python3
+"""Entry point of the end to end engine.
+
+    python3 tools/e2e_run.py route-check --route straight --mode follow --pregen
+    python3 tools/e2e_run.py route-check --route east --mode flat --heights floor_top.npy
+    python3 tools/e2e_run.py scenarios
+    python3 tools/e2e_run.py scenario sub.launch_hover --java /path/to/java21 [--repeat 3] [--keep]
+    python3 tools/e2e_run.py suite --java /path/to/java21
+    python3 tools/e2e_run.py client-tier --java /path/to/java21 [--copy-to DIR]
+    python3 tools/e2e_run.py spike-s0
+    python3 tools/e2e_run.py soft-blocks [--update]
+    python3 tools/e2e_run.py recipes [--update]
+    python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG]
+    python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
+    python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
+    python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
+    python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
+    python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,newcomer]
+    python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
+    python3 tools/e2e_run.py reap
+
+Every command prints its run id first and ends with one line:
+    RESULT <id> <PASS|FAIL|ERROR|FLAKY|INVALID|SKIP> checks=<passed>/<total> artifacts=<path>
+The exit code follows the verdict: 0 PASS, 1 FAIL, 2 ERROR, 3 INVALID, 4 SKIP, 75 FLAKY. Anything that goes wrong
+after the RUN line (a server that dies, no free port) finishes that same run as ERROR with its result.json.
+A command line that cannot be read is a usage error: argparse prints why and exits 2, and no run starts.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import sys
+import traceback
+from pathlib import Path
+
+from e2e import helmsim, route
+from e2e.result import ERROR, Run, active_run, exit_code, write_json_atomically
+from e2e.terrain import Heightfield, floor_heightfield, start_sub_mask
+
+
+def parse_pair(text: str) -> tuple[int, int]:
+    x, z = text.split(",")
+    return int(x), int(z)
+
+
+def argument(parse):
+    """An argparse type from a parser that raises ValueError, so bad input is a usage error before any run."""
+    def convert(text: str):
+        try:
+            parse(text)
+        except ValueError as error:
+            raise argparse.ArgumentTypeError(str(error)) from error
+        return text
+    convert.__name__ = parse.__name__
+    return convert
+
+
+def parse_phases(text: str) -> tuple[str, ...]:
+    from e2e import robustness_tier
+    phases = tuple(text.split(","))
+    unknown = [p for p in phases if p not in robustness_tier.PHASES]
+    if unknown:
+        raise ValueError(f"unknown phase {unknown}, the phases are {', '.join(robustness_tier.PHASES)}")
+    return phases
+
+
+def load_floor(args: argparse.Namespace, spec: route.Route, run: Run, start: route.Start) -> Heightfield:
+    bounds = route.route_bounds(spec)
+    if args.heights:
+        field = Heightfield.load(Path(args.heights), parse_pair(args.origin) if args.origin else None)
+        run.notes["floor"] = f"heights {args.heights}"
+        return field.flattened(start.box, start.floor) if not args.keep_start else field
+    if args.world:
+        run.notes["floor"] = f"world {args.world}"
+        return floor_heightfield(Path(args.world) / "region", bounds, start_sub_mask())
+    from e2e.pregen import describe, pregenerated_floor
+    field, failed, region_dir = pregenerated_floor(bounds, args.java, args.seed)
+    run.notes["floor"] = f"pregenerated into {region_dir}"
+    run.check("corridor generated without chunk errors", not failed, describe(failed))
+    return field
+
+
+def route_check(args: argparse.Namespace) -> str:
+    run = Run.start("route-check")
+    spec = route.parse_route(args.route)
+    mode = args.mode
+    consts = helmsim.load_constants(Path(args.constants) if args.constants else helmsim.CONSTANTS_PATH)
+    start = route.load_start()
+    field = load_floor(args, spec, run, start)
+    report = route.check_route(field, spec, mode, consts, governor_on=not args.no_governor)
+    print(report.line)
+    for option in report.options:
+        print(f"  - {option}")
+    expected_blocked = args.expect == "blocked"
+    if expected_blocked:
+        mapped = "floor mapped under the whole route"
+        run.check(mapped, report.checks[mapped], "" if report.checks[mapped] else report.line)
+        run.check("route is blocked, as expected", not report.ok, report.line)
+    else:
+        for name, passed in report.checks.items():
+            run.check(name, passed, report.line if not passed else "")
+    run.notes.update({"route": list(spec.points), "mode": mode, "governor": not args.no_governor,
+                      "line": report.line, "outcome": report.sim.outcome, "min_clearance": report.sim.min_clearance,
+                      "braked_s": report.sim.braked_s, "limited_s": report.sim.limited_s, "eta_s": report.sim.eta_s})
+    write_trace(run.artifacts / "trace.csv", report.sim.trace)
+    write_json_atomically(run.artifacts / "route.json", {"line": report.line, "options": report.options,
+                                                          "reason": report.sim.reason})
+    return run.finish()
+
+
+def write_trace(path: Path, rows: list[dict]) -> None:
+    if not rows:
+        return
+    with open(path, "w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def spike_s0(args: argparse.Namespace) -> str:
+    from e2e.spike_s0 import run_s0
+    return run_s0(args.java).verdict()
+
+
+def soft_blocks_command(args: argparse.Namespace) -> str:
+    """Boot a server, read its soft block list and compare it with tools/e2e/soft_blocks.json (or rewrite that)."""
+    from e2e import softlist, terrain
+    from e2e.scenarios.context import prune
+    from e2e.server import PACK_DIR, ServerInstance
+    run = Run.start("soft-blocks")
+    with ServerInstance("soft-blocks", java=args.java, memory=args.memory, overlay=PACK_DIR,
+                        run_root=run.artifacts) as server:
+        live = softlist.live_soft(server)
+        server_dir = server.dir
+    added, removed = softlist.compare(live)
+    run.notes.update({"count": len(live), "added": added, "removed": removed})
+    if args.update:
+        terrain.SOFT_FILE.write_text(terrain.render_soft(live), encoding="utf-8")
+        terrain.soft_blocks.cache_clear()
+        print(f"wrote {terrain.SOFT_FILE} with {len(live)} ids" + (f" ({terrain.soft_report(added, removed)})" if added or removed else ""))
+        added, removed = softlist.compare(live)
+    run.check("the committed soft block list is the server's", not added and not removed,
+              terrain.soft_report(added, removed) or f"{len(live)} ids")
+    verdict = run.finish()
+    if verdict == "PASS":
+        prune(server_dir)
+    return verdict
+
+
+def recipes_command(args: argparse.Namespace) -> str:
+    """Boot a server, dump its recipes and compare the ones chapter 1 depends on with the committed snapshot (or rewrite it)."""
+    from chapter1 import analysis
+    from chapter1 import recipes as rc
+    from e2e import recipelist
+    from e2e.scenarios.context import prune
+    from e2e.server import PACK_DIR, ServerInstance
+    run = Run.start("recipes")
+    with ServerInstance("recipes", java=args.java, memory=args.memory, overlay=PACK_DIR, run_root=run.artifacts) as server:
+        live = recipelist.live_entries(server)
+        server_dir = server.dir
+    relevant = analysis.Analysis(live).relevant()
+    added, removed, changed = recipelist.compare(live)
+    run.notes.update({"recipes": len(live), "chapter1_recipes": len(relevant), "added": added, "removed": removed,
+                      "changed": changed})
+    if args.update:
+        analysis.SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
+        analysis.SNAPSHOT.write_text(rc.render(relevant), encoding="utf-8")
+        print(f"wrote {analysis.SNAPSHOT} with {len(relevant)} of {len(live)} recipes"
+              + (f" ({rc.report(added, removed, changed)})" if added or removed or changed else ""))
+        added, removed, changed = recipelist.compare(live)
+    run.check("the committed chapter 1 recipes are the server's", not (added or removed or changed),
+              rc.report(added, removed, changed) or f"{len(relevant)} of {len(live)} recipes")
+    verdict = run.finish()
+    if verdict == "PASS":
+        prune(server_dir)
+    return verdict
+
+
+def options_of(args: argparse.Namespace):
+    from e2e.scenarios.context import Options
+    return Options(java=args.java, seed=args.seed, memory=args.memory, keep=args.keep,
+                   ignore_requires=args.ignore_requires)
+
+
+def scenario_command(args: argparse.Namespace) -> str:
+    from e2e import runner
+    return runner.run_scenario(args.name, options_of(args), repeat=args.repeat, control_first=args.with_control)
+
+
+def suite_command(args: argparse.Namespace) -> str:
+    from e2e import runner
+    return runner.run_suite(options_of(args), args.only.split(",") if args.only else None)
+
+
+def client_tier_command(args: argparse.Namespace) -> str:
+    from e2e import client_tier
+    return client_tier.run_client_tier(client_tier.Options(
+        java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
+        keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
+        skip_voyage=args.skip_voyage, skip_crew=args.skip_crew, server_jvm=tuple(args.server_jvm_flag or ())))
+
+
+def milestones_command(args: argparse.Namespace) -> str:
+    from e2e import client_tier, milestones
+    return milestones.run_milestones(client_tier.Options(
+        java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
+        keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
+        skip_voyage=args.skip_voyage, server_jvm=tuple(args.server_jvm_flag or ())))
+
+
+def respawn_probe_command(args: argparse.Namespace) -> str:
+    from e2e import respawn_probe
+    return respawn_probe.run_probe(respawn_probe.ProbeOptions(
+        java=args.java, memory=args.memory, deaths=args.deaths, server_jvm=tuple(args.server_jvm_flag or ()),
+        before=tuple(args.rcon_before or ()), keep=args.keep))
+
+
+def first_airlock_command(args: argparse.Namespace) -> str:
+    from e2e import airlock
+    return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
+
+
+def spawn_check_command(args: argparse.Namespace) -> str:
+    from e2e import spawn_check
+    return spawn_check.run_spawn_check(spawn_check.SpawnOptions(
+        java=args.java, memory=args.memory, keep=args.keep,
+        lost_cities_jar=Path(args.lost_cities_jar) if args.lost_cities_jar else None,
+        load_resets_spawn=args.load_resets_spawn))
+
+
+def singleplayer_check_command(args: argparse.Namespace) -> str:
+    from e2e import singleplayer
+    return singleplayer.run_singleplayer_check(singleplayer.SingleplayerOptions(
+        java=args.java, keep=args.keep, tweaks_jar=Path(args.tweaks_jar) if args.tweaks_jar else None))
+
+
+def launch_crush_command(args: argparse.Namespace) -> str:
+    from e2e import launch_crush
+    return launch_crush.run(java=args.java, launches=args.launches, control=args.control, memory=args.memory)
+
+
+def robustness_tier_command(args: argparse.Namespace) -> str:
+    from e2e import robustness_tier
+    return robustness_tier.run_robustness(robustness_tier.RobustnessOptions(
+        java=args.java, memory=args.memory, keep=args.keep, phases=tuple(args.phases.split(",")),
+        server_jvm=tuple(args.server_jvm_flag or ())))
+
+
+def list_scenarios(args: argparse.Namespace) -> str:
+    from e2e import scenarios
+    run = Run.start("scenarios")
+    for name, spec in scenarios.load().items():
+        needs = f" [needs {', '.join(spec.requires)}]" if spec.requires else ""
+        flags = " (moving)" if spec.moving else " (negative control)" if spec.control else ""
+        print(f"  {name}{flags}{needs}: {spec.summary}")
+    run.check("scenarios listed", True, f"{len(scenarios.REGISTRY)} scenarios")
+    return run.finish()
+
+
+def reap(args: argparse.Namespace) -> str:
+    from e2e.server import reap as reap_servers
+    killed = reap_servers()
+    run = Run.start("reap")
+    run.check("stale servers killed", True, f"{len(killed)} killed: {killed}")
+    return run.finish()
+
+
+def scenario_names() -> list[str]:
+    from e2e import scenarios
+    return list(scenarios.load())
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0],
+                                     formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("route-check", help="can the sub get along a route? Reads the floor, replays the helm")
+    check.add_argument("--route", required=True, type=argument(route.parse_route),
+                       help="straight, east, south, or waypoints x,z;x,z;...")
+    check.add_argument("--mode", default="follow", type=argument(route.parse_mode),
+                       help="follow, flat or hold:<metres of depth>")
+    check.add_argument("--heights", help="a floor heightfield .npy (x by z); origin from its .json or -64,-192")
+    check.add_argument("--origin", help="x,z of the first cell of --heights")
+    check.add_argument("--keep-start", action="store_true", help="do not flatten the start sub out of --heights")
+    check.add_argument("--world", help="read the floor from an existing world directory")
+    check.add_argument("--pregen", action="store_true", help="pregenerate the corridor on an isolated server (default)")
+    check.add_argument("--seed", help="world seed for --pregen")
+    check.add_argument("--java", help="Java 21 for --pregen")
+    check.add_argument("--no-governor", action="store_true", help="replay with the governor lever off")
+    check.add_argument("--expect", choices=("ok", "blocked"), default="ok", help="the verdict the run is checking for")
+    check.add_argument("--constants", help="another helm_constants.json")
+    check.set_defaults(handler=route_check)
+    soft = commands.add_parser("soft-blocks", help="the live server's blocks without collision, against soft_blocks.json")
+    soft.add_argument("--update", action="store_true", help="rewrite tools/e2e/soft_blocks.json from the server")
+    soft.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    soft.add_argument("--memory", default="3G", help="server heap")
+    soft.set_defaults(handler=soft_blocks_command)
+    recipes = commands.add_parser("recipes", help="the live server's recipes chapter 1 depends on, against the committed snapshot")
+    recipes.add_argument("--update", action="store_true", help="rewrite tests/fixtures/chapter1_recipes.json from the server")
+    recipes.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    recipes.add_argument("--memory", default="3G", help="server heap")
+    recipes.set_defaults(handler=recipes_command)
+    s0 = commands.add_parser("spike-s0", help="isolated servers, RCON and Sable's clock")
+    s0.add_argument("--java", help="Java 21")
+    s0.set_defaults(handler=spike_s0)
+    names = sorted(scenario_names())
+    for command, handler, help_text in (("scenario", scenario_command, "run one scenario"),
+                                        ("suite", suite_command, "run every scenario, the negative control first")):
+        sub = commands.add_parser(command, help=help_text)
+        if command == "scenario":
+            sub.add_argument("name", choices=names)
+            sub.add_argument("--repeat", type=int, default=1, help="run it N times and report the worst verdict")
+            sub.add_argument("--with-control", action="store_true", help="run the negative control first")
+        else:
+            sub.add_argument("--only", help="comma separated scenario names")
+        sub.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+        sub.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+        sub.add_argument("--seed", help="world seed")
+        sub.add_argument("--memory", default="3G", help="server heap")
+        sub.add_argument("--ignore-requires", action="store_true",
+                         help="run scenarios that need helm commands this build lacks, to see how far they get")
+        sub.set_defaults(handler=handler)
+    tier = commands.add_parser("client-tier", help="the real client on an invisible display: typewriter, readout, voyage video")
+    tier.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    tier.add_argument("--memory", default="3G", help="server heap")
+    tier.add_argument("--seed", help="world seed")
+    tier.add_argument("--instance", default="pack-pack-world-shot",
+                      help="the Prism instance whose mods and config the client is a copy of")
+    tier.add_argument("--route", default="straight", type=argument(route.parse_route),
+                      help="the voyage's route: a name from tests/e2e/routes.toml or waypoints")
+    tier.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    tier.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
+    tier.add_argument("--skip-voyage", action="store_true", help="stop after the typewriter and the readout")
+    tier.add_argument("--skip-crew", action="store_true", help="leave the standing crew check out of the voyage")
+    tier.add_argument("--copy-to", help="copy the video and the best frames to this directory")
+    tier.add_argument("--server-jvm-flag", action="append",
+                      help="an extra JVM flag for the server (repeatable); the run records it in its notes")
+    tier.set_defaults(handler=client_tier_command)
+    milestones = commands.add_parser(
+        "milestones", help="the real client plays chapter 1's milestones: keycard, airlock, dome, voyage and the quest book")
+    milestones.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    milestones.add_argument("--memory", default="3G", help="server heap")
+    milestones.add_argument("--seed", help="world seed")
+    milestones.add_argument("--instance", default="pack-pack-world-shot",
+                            help="the Prism instance whose mods and config the client is a copy of")
+    milestones.add_argument("--route", default="straight", type=argument(route.parse_route),
+                            help="the voyage's route: a name from tests/e2e/routes.toml or waypoints")
+    milestones.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    milestones.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
+    milestones.add_argument("--skip-voyage", action="store_true", help="stop after the airlock, before the launch")
+    milestones.add_argument("--copy-to", help="copy the frames to this directory")
+    milestones.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server (repeatable)")
+    milestones.set_defaults(handler=milestones_command)
+    probe = commands.add_parser("respawn-probe", help="a real client dies and respawns on a dedicated server: the JVM must survive")
+    probe.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    probe.add_argument("--memory", default="3G", help="server heap")
+    probe.add_argument("--deaths", type=int, default=3, help="deaths and respawns in a row")
+    probe.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server, to try a cause (repeatable)")
+    probe.add_argument("--rcon-before", action="append",
+                       help="an RCON command to run after the join and before the first death, {player} for the name (repeatable)")
+    probe.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    probe.set_defaults(handler=respawn_probe_command)
+    crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
+    crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
+    crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")
+    crush.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    crush.add_argument("--memory", default="3G", help="server heap")
+    crush.set_defaults(handler=launch_crush_command)
+    robust = commands.add_parser("robustness-tier", help="a real client breaks the one-of-a-kind blocks, meets a failed launch, "
+                                                         "and a second player joins after the launch")
+    robust.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    robust.add_argument("--memory", default="3G", help="server heap")
+    robust.add_argument("--phases", default="origin,hand,launch,newcomer", type=argument(parse_phases),
+                        help="which parts to run, in this order: origin, hand, launch, newcomer")
+    robust.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server (repeatable)")
+    robust.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    robust.set_defaults(handler=robustness_tier_command)
+    spawn = commands.add_parser("spawn-check", help="a real client joins a fresh dedicated server: nothing may move the world spawn")
+    spawn.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    spawn.add_argument("--memory", default="3G", help="server heap")
+    spawn.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    spawn.add_argument("--lost-cities-jar", help="run this Lost Cities jar instead of the checkout's (the negative control: the old one)")
+    spawn.add_argument("--load-resets-spawn", action="store_true",
+                       help="put the old load function back, which set the world spawn again on every load (the negative control)")
+    spawn.set_defaults(handler=spawn_check_command)
+    singleplayer = commands.add_parser("singleplayer-check", help="a real client makes a new singleplayer world and the player must live in it")
+    singleplayer.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    singleplayer.add_argument("--keep", action="store_true", help="keep the client's game directory and world after a pass")
+    singleplayer.add_argument("--tweaks-jar", help="run this tweaks mod build instead of the checkout's (the negative control: one from before NewWorldGrace)")
+    singleplayer.set_defaults(handler=singleplayer_check_command)
+    airlock = commands.add_parser("first-airlock", help="the stored first airlock and the compass against the door in the region files")
+    airlock.add_argument("--seed", help="world seed")
+    airlock.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    airlock.add_argument("--memory", default="3G", help="server heap")
+    airlock.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    airlock.set_defaults(handler=first_airlock_command)
+    listing = commands.add_parser("scenarios", help="list the scenarios")
+    listing.set_defaults(handler=list_scenarios)
+    clean = commands.add_parser("reap", help="kill servers left behind by dead runs")
+    clean.set_defaults(handler=reap)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        verdict = args.handler(args)
+    except KeyboardInterrupt:
+        raise
+    except Exception as error:
+        traceback.print_exc()
+        run = active_run() or Run.start(args.command)
+        return exit_code(run.finish(ERROR, f"{type(error).__name__}: {error}"))
+    return exit_code(verdict)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

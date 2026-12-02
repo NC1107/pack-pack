@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "packpack_tweaks:block/relic_hull",
+    "north": "packpack_tweaks:block/relic_thruster_front_on",
+    "south": "packpack_tweaks:block/relic_thruster_back",
+    "east": "packpack_tweaks:block/relic_thruster_side",
+    "west": "packpack_tweaks:block/relic_thruster_side",
+    "up": "packpack_tweaks:block/relic_thruster_side",
+    "down": "packpack_tweaks:block/relic_thruster_side"
+  }
+}

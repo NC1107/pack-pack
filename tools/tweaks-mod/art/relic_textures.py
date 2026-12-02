@@ -144,6 +144,117 @@ def airlock() -> Image.Image:
     return img
 
 
+def thruster_front(lit: bool) -> Image.Image:
+    """The drive's face: a ring around the shaft hole, teal when it has power."""
+    img = hull()
+    ring = (60, 210, 200, 255) if lit else (30, 70, 76, 255)
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+            if 4.5 <= d < 6.2:
+                img.putpixel((x, y), ring)
+            elif d < 4.5:
+                img.putpixel((x, y), (12, 14, 18, 255))
+    return img
+
+
+def thruster_side() -> Image.Image:
+    """Hull plating with cooling fins."""
+    img = hull()
+    for y in (3, 6, 9, 12):
+        for x in range(2, 14):
+            img.putpixel((x, y), (14, 16, 20, 255))
+    return img
+
+
+def thruster_back() -> Image.Image:
+    """Hull plating with a grille and the teal intake."""
+    img = hull()
+    for y in range(4, 12):
+        for x in range(4, 12):
+            img.putpixel((x, y), (14, 16, 20, 255) if (x + y) % 2 else (36, 110, 118, 255))
+    return img
+
+
+def seal_end() -> Image.Image:
+    """Hull plating with a collar around the shaft where it passes through the hull."""
+    img = hull()
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+            if d < 2.2:
+                img.putpixel((x, y), (150, 150, 160, 255))
+            elif d < 3.2:
+                img.putpixel((x, y), (14, 16, 20, 255))
+            elif d < 5.4:
+                img.putpixel((x, y), (40, 110, 120, 255))
+            elif d < 6.4:
+                img.putpixel((x, y), (14, 16, 20, 255))
+    return img
+
+
+def seal_side() -> Image.Image:
+    """Hull plating with a sealing band across the middle."""
+    img = hull()
+    for y in range(5, 11):
+        for x in range(16):
+            img.putpixel((x, y), (14, 16, 20, 255) if y in (5, 10) else (40, 110, 120, 255))
+    return img
+
+
+def helm(lit: bool) -> Image.Image:
+    """The relic computer's dark screen with a depth ring, lit once she is under way."""
+    img = computer()
+    ring = (60, 210, 200, 255) if lit else (30, 70, 76, 255)
+    for y in range(3, 9):
+        for x in range(3, 13):
+            d = ((x - 7.5) ** 2 + ((y - 5.5) * 1.6) ** 2) ** 0.5
+            img.putpixel((x, y), ring if 3.5 <= d < 4.8 else (20, 50, 56, 255))
+    return img
+
+
+def helm_top() -> Image.Image:
+    """Hull plating with a wheel of handles."""
+    img = hull()
+    for i in range(3, 13):
+        img.putpixel((i, 7), (120, 90, 60, 255))
+        img.putpixel((7, i), (120, 90, 60, 255))
+    return img
+
+
+def door(top: bool) -> Image.Image:
+    """Hull plating in a heavier frame: a round port in the top half, a lever handle in the bottom."""
+    img = hull()
+    frame = (14, 16, 20, 255)
+    for i in range(16):
+        img.putpixel((0, i), frame)
+        img.putpixel((15, i), frame)
+        img.putpixel((i, 15 if not top else 0), frame)
+    if top:
+        for y in range(16):
+            for x in range(16):
+                d = ((x - 7.5) ** 2 + (y - 8.5) ** 2) ** 0.5
+                if d < 3.6:
+                    img.putpixel((x, y), (30, 90, 100, 255))
+                elif d < 4.6:
+                    img.putpixel((x, y), (40, 140, 150, 255))
+    else:
+        for y in range(3, 8):
+            img.putpixel((12, y), (120, 120, 128, 255))
+        img.putpixel((11, 3), (120, 120, 128, 255))
+    return img
+
+
+def door_item() -> Image.Image:
+    img = Image.new("RGBA", (16, 16))
+    top, bottom = door(True), door(False)
+    for y in range(16):
+        for x in range(4, 12):
+            src = top if y < 8 else bottom
+            img.putpixel((x, y), src.getpixel((x * 2 - 8, (y % 8) * 2)))
+    return img
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     hull().save(OUT / "relic_hull.png")
@@ -154,6 +265,18 @@ if __name__ == "__main__":
     computer().save(OUT / "relic_computer.png")
     dome_glass().save(OUT / "dome_glass.png")
     airlock().save(OUT / "dome_airlock.png")
+    thruster_front(False).save(OUT / "relic_thruster_front.png")
+    thruster_front(True).save(OUT / "relic_thruster_front_on.png")
+    thruster_side().save(OUT / "relic_thruster_side.png")
+    thruster_back().save(OUT / "relic_thruster_back.png")
+    seal_end().save(OUT / "relic_shaft_seal_end.png")
+    seal_side().save(OUT / "relic_shaft_seal_side.png")
+    helm(False).save(OUT / "relic_helm.png")
+    helm(True).save(OUT / "relic_helm_on.png")
+    helm_top().save(OUT / "relic_helm_top.png")
+    door(True).save(OUT / "relic_door_top.png")
+    door(False).save(OUT / "relic_door_bottom.png")
+    door_item().save(OUT.parent / "item" / "relic_door.png")
     items = OUT.parent / "item"
     items.mkdir(exist_ok=True)
     power_cell().save(items / "relic_power_cell.png")

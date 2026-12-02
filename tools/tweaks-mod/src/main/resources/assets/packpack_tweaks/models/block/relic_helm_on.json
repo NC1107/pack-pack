@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "packpack_tweaks:block/relic_helm_on",
+    "side": "packpack_tweaks:block/relic_hull",
+    "top": "packpack_tweaks:block/relic_helm_top"
+  }
+}

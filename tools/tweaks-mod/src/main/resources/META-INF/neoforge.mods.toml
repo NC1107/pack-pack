@@ -31,3 +31,19 @@ type = "optional"
 versionRange = "[1.21-8.4,)"
 ordering = "NONE"
 side = "BOTH"
+
+# The relic thruster is a Create kinetic block, so its classes extend Create's.
+[[dependencies.packpack_tweaks]]
+modId = "create"
+type = "required"
+versionRange = "[6.0.10,6.1)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Ships are Sable sub-levels: the telemetry reads their physics and the relic blocks hook into its API.
+[[dependencies.packpack_tweaks]]
+modId = "sable"
+type = "required"
+versionRange = "[2.0.6,2.1)"
+ordering = "AFTER"
+side = "BOTH"

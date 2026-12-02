@@ -6,6 +6,7 @@
     "minecraft:deep_lukewarm_ocean"
   ],
   "features": [
+    "packpack:seabed_gravel_patch",
     "packpack:seabed_clay_patch"
   ],
   "step": "underground_decoration"

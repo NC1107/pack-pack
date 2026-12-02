@@ -5,7 +5,11 @@ Works the same on Linux, Windows and CI:
     python3 tools/boot_server.py --java /path/to/java21/bin/java
 
 Writes run/boot-report.json and exits 1 if the server fails to reach "Done",
-crashes, or logs more errors than --max-errors allows.
+crashes, logs more errors than --max-errors allows, or is over a budget.
+
+After "Done" it waits for the pack's one-time world setup, records its wall time and worst tick, and only
+then samples ten seconds of an idle server. --server-dir and --no-install boot a clone of an installed
+server instead of run/server (docs/testing.md says how to make one).
 """
 
 from __future__ import annotations
@@ -25,6 +29,8 @@ from pathlib import Path
 
 import gamelog
 import nbt
+import wrecks
+from e2e import snbt
 from downloads import cached_download, fetch, packwiz_bootstrap, packwiz_installer
 
 REPO = Path(__file__).resolve().parent.parent
@@ -37,7 +43,8 @@ NEOFORGE_MAVEN = "https://maven.neoforged.net/releases/net/neoforged/neoforge"
 
 DONE_LINE = re.compile(r"Done \((?P<seconds>[\d.]+)s\)! For help")
 HEALTH_TPS = re.compile(r"^\s*(?P<tps>[\d.*]+),")
-HEALTH_TICKS = re.compile(r"^\s*(?P<min>[\d.]+)/(?P<med>[\d.]+)/(?P<p95>[\d.]+)/(?P<max>[\d.]+);")
+HEALTH_TICKS = re.compile(r"^\s*(?P<min>[\d.]+)/(?P<med>[\d.]+)/(?P<p95>[\d.]+)/(?P<max>[\d.]+);"
+                          r"(?:\s*[\d.]+/[\d.]+/[\d.]+/(?P<max_1m>[\d.]+))?")
 HEALTH_MEMORY = re.compile(r"^\s*(?P<used>[\d.]+) (?P<unit>[KMG]B) / (?P<total>[\d.]+) [KMG]B")
 
 # Fixed settings so boot time and tick numbers are comparable between runs and machines.
@@ -49,18 +56,23 @@ simulation-distance=10
 online-mode=false
 spawn-protection=0
 """
+# The idle sample: how long a steady server is watched, starting once the world setup is done.
 HEALTH_WAIT_SECONDS = 10
+# One-time world setup (see WorldSetup) is waited for, not sampled as idle, and gets its own report fields.
+SETUP_POLL_SECONDS = 0.25
+SETUP_TIMEOUT_SECONDS = 180
+SETUP_QUERIES = ("data get storage packpack:start built", "data get storage packpack:wrecks")
 # Sable's physics runs in a native library that is only loaded once a ship exists, so the boot
 # assembles a small iron block into one: proof the library loads on this OS (it has failed on
 # Windows, Sable #1307 and #1616). Its chunk is force-loaded so the ship keeps ticking.
 # It runs after the idle health sample, so building the ship doesn't count against the tick budget.
 PHYSICS_SMOKE = [
-    (HEALTH_WAIT_SECONDS + 1, "forceload add 48 48"),
-    (HEALTH_WAIT_SECONDS + 2, "fill 48 100 48 49 101 49 minecraft:iron_block"),
-    (HEALTH_WAIT_SECONDS + 3, "sable assemble area 48 100 48 49 101 49"),
-    (HEALTH_WAIT_SECONDS + 8, "sable info @e"),
+    (1, "forceload add 48 48"),
+    (2, "fill 48 100 48 49 101 49 minecraft:iron_block"),
+    (3, "sable assemble area 48 100 48 49 101 49"),
+    (8, "sable info @e"),
 ]
-STOP_AFTER_SECONDS = HEALTH_WAIT_SECONDS + 10
+STOP_AFTER_PHYSICS_SECONDS = 10
 SUB_LEVELS = re.compile(r"Found (?P<count>\d+) sub-levels")
 
 # Every new world's overworld is meant to generate with The Lost Cities. Its in-game
@@ -96,37 +108,38 @@ def java_major_version(java: str) -> int | None:
     return int(match[1]) if match else None
 
 
-def install_server(java: str, neoforge_version: str) -> None:
-    marker = SERVER / ".neoforge-version"
+def install_server(java: str, neoforge_version: str, server: Path) -> None:
+    marker = server / ".neoforge-version"
     if marker.is_file() and marker.read_text().strip() == neoforge_version:
         return
-    if SERVER.exists():
-        shutil.rmtree(SERVER)
-    SERVER.mkdir(parents=True)
+    if server.exists():
+        shutil.rmtree(server)
+    server.mkdir(parents=True)
     installer = neoforge_installer(neoforge_version)
     log(f"installing NeoForge {neoforge_version} server")
-    subprocess.run([java, "-jar", str(installer), "--install-server", str(SERVER)],
-                   cwd=SERVER, check=True, stdout=subprocess.DEVNULL)
+    # An argument list, no shell: java is checked to be an executable by java_executable() when it is parsed.
+    subprocess.run([java, "-jar", str(installer), "--install-server", str(server)],  # NOSONAR
+                   cwd=server, check=True, stdout=subprocess.DEVNULL)
     marker.write_text(neoforge_version)
 
 
-def install_pack(java: str) -> None:
+def install_pack(java: str, server: Path) -> None:
     installer = packwiz_installer()
     bootstrap = packwiz_bootstrap()
     # The bootstrap would otherwise self-update packwiz-installer from GitHub;
     # handing it the pinned jar keeps runs reproducible and offline-friendly.
-    shutil.copy(installer, SERVER / "packwiz-installer.jar")
+    shutil.copy(installer, server / "packwiz-installer.jar")
     log("installing server-side mods with packwiz-installer")
     subprocess.run([java, "-jar", str(bootstrap), "--bootstrap-no-update", "-g", "-s", "server",
-                    PACK_TOML.as_uri()], cwd=SERVER, check=True)
+                    PACK_TOML.as_uri()], cwd=server, check=True)
 
 
-def prepare_world(memory: str) -> None:
-    (SERVER / "eula.txt").write_text("eula=true\n")
-    (SERVER / "server.properties").write_text(SERVER_PROPERTIES)
-    (SERVER / "user_jvm_args.txt").write_text("\n".join([f"-Xms{memory}", f"-Xmx{memory}", *SERVER_GC_FLAGS]) + "\n")
+def prepare_world(memory: str, server: Path) -> None:
+    (server / "eula.txt").write_text("eula=true\n")
+    (server / "server.properties").write_text(SERVER_PROPERTIES)
+    (server / "user_jvm_args.txt").write_text("\n".join([f"-Xms{memory}", f"-Xmx{memory}", *SERVER_GC_FLAGS]) + "\n")
     for stale in ("world", "logs", "crash-reports"):
-        shutil.rmtree(SERVER / stale, ignore_errors=True)
+        shutil.rmtree(server / stale, ignore_errors=True)
 
 
 def server_command(java: str, neoforge_version: str) -> list[str]:
@@ -147,30 +160,66 @@ def send(proc: subprocess.Popen, command: str) -> None:
         proc.stdin.flush()
 
 
-def parse_health(lines: list[str]) -> dict:
-    """Pull the numbers out of spark's `health` console report."""
-    health: dict = {}
+def parse_health_reports(lines: list[str]) -> list[dict]:
+    """Pull the numbers out of each of spark's `health` console reports, in the order they were printed."""
+    reports: list[dict] = []
     section = None
     for line in lines:
         if line.startswith("> TPS"):
+            reports.append({})
             section = "tps"
+        elif not reports:
+            continue
         elif line.startswith("> Tick durations"):
             section = "ticks"
         elif line.startswith("> Memory"):
             section = "memory"
         elif section == "tps" and (m := HEALTH_TPS.match(line)):
-            health["tps_5s"] = float(m["tps"].strip("*"))
+            reports[-1]["tps_5s"] = float(m["tps"].strip("*"))
             section = None
         elif section == "ticks" and (m := HEALTH_TICKS.match(line)):
-            health["mspt_10s"] = {k: float(m[k]) for k in ("min", "med", "p95", "max")}
+            reports[-1]["mspt_10s"] = {k: float(m[k]) for k in ("min", "med", "p95", "max")}
+            if m["max_1m"] is not None:
+                reports[-1]["max_mspt_1m"] = float(m["max_1m"])
             section = None
         elif section == "memory" and (m := HEALTH_MEMORY.match(line)):
-            health["heap_used"] = f"{m['used']} {m['unit']}"
+            reports[-1]["heap_used"] = f"{m['used']} {m['unit']}"
             section = None
-    return health
+    return reports
 
 
-def save_thread_dump(java: str, pid: int) -> None:
+def parse_health(lines: list[str]) -> dict:
+    """The last health report in the lines, or {} when there is none."""
+    reports = parse_health_reports(lines)
+    return reports[-1] if reports else {}
+
+
+class WorldSetup:
+    """The pack's one-time world setup, read from the console: the start sub is built and every wreck is placed.
+
+    Both are done by datapack functions in the first ticks after "Done" and flag themselves in command storage
+    (packpack:start built, packpack:wrecks), which is what SETUP_QUERIES ask for.
+    """
+
+    BUILT = re.compile(r"Storage packpack:start has the following contents: 1b")
+    WRECKS = re.compile(r"Storage packpack:wrecks has the following contents: \{(?P<flags>[^}]*)\}")
+
+    def __init__(self) -> None:
+        self.built = False
+        self.wrecks: set[str] = set()
+
+    def feed(self, line: str) -> None:
+        if self.BUILT.search(line):
+            self.built = True
+        elif m := self.WRECKS.search(line):
+            self.wrecks.update(snbt.flags("{" + m["flags"] + "}"))
+
+    @property
+    def done(self) -> bool:
+        return self.built and {w.name for w in wrecks.WRECKS} <= self.wrecks
+
+
+def save_thread_dump(java: str, pid: int, server: Path) -> None:
     """Leave evidence of what a hung server was doing before it gets killed."""
     resolved = shutil.which(java) or java
     jcmd = Path(resolved).resolve().parent / ("jcmd.exe" if os.name == "nt" else "jcmd")
@@ -180,20 +229,44 @@ def save_thread_dump(java: str, pid: int) -> None:
         dump = result.stdout + result.stderr
     except (OSError, subprocess.TimeoutExpired) as error:
         dump = f"could not take a thread dump: {error}\n"
-    (RUN / "server-threads.txt").write_text(dump)
-    log("saved a thread dump of the hung server to run/server-threads.txt")
+    (server.parent / "server-threads.txt").write_text(dump)
+    log(f"saved a thread dump of the hung server to {server.parent.name}/server-threads.txt")
 
 
-def run_server(cmd: list[str], timeout: int, quiet: bool) -> dict:
+def drive_after_done(proc: subprocess.Popen, setup_done: threading.Event, setup_timeout: float) -> None:
+    """Run the boot's script once the server says Done: wait for the world setup, then sample, then the physics smoke.
+
+    The first health report is taken the moment the setup is done, so its one-minute maximum is the setup's
+    worst tick. The second is taken HEALTH_WAIT_SECONDS later and is the idle sample.
+    """
+    deadline = time.monotonic() + setup_timeout
+    while not setup_done.wait(SETUP_POLL_SECONDS) and time.monotonic() < deadline:
+        for query in SETUP_QUERIES:
+            send(proc, query)
     started = time.monotonic()
-    proc = subprocess.Popen(cmd, cwd=SERVER, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    schedule = [(0, "spark health"), (HEALTH_WAIT_SECONDS, "spark health"),
+                *((HEALTH_WAIT_SECONDS + delay, command) for delay, command in PHYSICS_SMOKE),
+                (HEALTH_WAIT_SECONDS + STOP_AFTER_PHYSICS_SECONDS, "stop")]
+    for delay, command in schedule:
+        time.sleep(max(0.0, started + delay - time.monotonic()))
+        send(proc, command)
+
+
+def run_server(cmd: list[str], timeout: int, quiet: bool, server: Path, setup_timeout: float) -> dict:
+    started = time.monotonic()
+    # An argument list, no shell, built from the checked --java and --memory (java_executable, heap_size).
+    proc = subprocess.Popen(cmd, cwd=server, stdin=subprocess.PIPE, stdout=subprocess.PIPE,  # NOSONAR
                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     lines: queue.Queue = queue.Queue()
     threading.Thread(target=pump, args=(proc.stdout, lines), daemon=True).start()
 
     result = {"reached_done": False, "server_reported_seconds": None,
               "wall_seconds_to_done": None, "timed_out": False, "crashed": False}
+    world_setup = {"done": False, "seconds": None, "worst_tick_ms": None}
     after_done: list[str] = []
+    setup = WorldSetup()
+    setup_done = threading.Event()
+    done_at = started
     deadline = started + timeout
 
     while True:
@@ -201,7 +274,7 @@ def run_server(cmd: list[str], timeout: int, quiet: bool) -> dict:
             line = lines.get(timeout=max(0.1, deadline - time.monotonic()))
         except queue.Empty:
             result["timed_out"] = True
-            save_thread_dump(cmd[0], proc.pid)
+            save_thread_dump(cmd[0], proc.pid, server)
             proc.kill()
             break
         if line is None:
@@ -215,27 +288,33 @@ def run_server(cmd: list[str], timeout: int, quiet: bool) -> dict:
             break
         if result["reached_done"]:
             after_done.append(line.rstrip())
+            setup.feed(line)
+            if setup.done and not setup_done.is_set():
+                world_setup["done"] = True
+                world_setup["seconds"] = round(time.monotonic() - done_at, 2)
+                setup_done.set()
         elif match := DONE_LINE.search(line):
             result["reached_done"] = True
             result["server_reported_seconds"] = float(match["seconds"])
-            result["wall_seconds_to_done"] = round(time.monotonic() - started, 1)
-            for delay, command in PHYSICS_SMOKE:
-                threading.Timer(delay, send, (proc, command)).start()
-            # Let the server tick for a while so spark has real samples, then stop.
-            threading.Timer(HEALTH_WAIT_SECONDS, send, (proc, "spark health")).start()
-            threading.Timer(STOP_AFTER_SECONDS, send, (proc, "stop")).start()
+            done_at = time.monotonic()
+            result["wall_seconds_to_done"] = round(done_at - started, 1)
+            threading.Thread(target=drive_after_done, args=(proc, setup_done, setup_timeout), daemon=True).start()
 
     try:
         proc.wait(timeout=60)
     except subprocess.TimeoutExpired:
         # Hung while saving or stopping.
         result["timed_out"] = True
-        save_thread_dump(cmd[0], proc.pid)
+        save_thread_dump(cmd[0], proc.pid, server)
         proc.kill()
         proc.wait()
     result["exit_code"] = proc.returncode
     result["clean_stop"] = result["reached_done"] and proc.returncode == 0
-    result["health"] = parse_health(after_done)
+    reports = parse_health_reports(after_done)
+    # With fewer than two reports the script never got to its idle sample, so there is nothing to judge.
+    result["health"] = reports[1] if len(reports) > 1 else {}
+    world_setup["worst_tick_ms"] = reports[0].get("max_mspt_1m") if reports else None
+    result["world_setup"] = world_setup
     result["physics"] = parse_physics(after_done)
     return result
 
@@ -246,9 +325,9 @@ def parse_physics(lines: list[str]) -> dict:
             "sub_levels": counts[-1] if counts else None}
 
 
-def lost_cities_dimensions() -> dict:
+def lost_cities_dimensions(server: Path) -> dict:
     """Map each dimension with Lost Cities data to how many of its city hubs hold a city."""
-    path = SERVER / LOST_CITIES_DATA
+    path = server / LOST_CITIES_DATA
     if not path.is_file():
         return {}
     dimensions = nbt.read(path).get("data", {}).get("dimensions", {})
@@ -256,26 +335,35 @@ def lost_cities_dimensions() -> dict:
             for dim, info in dimensions.items()}
 
 
-def scan_logs() -> dict:
-    errors = gamelog.error_lines(gamelog.read_log(SERVER))
+def scan_logs(server: Path) -> dict:
+    log = gamelog.read_log(server)
+    errors = gamelog.error_lines(log)
     return {
+        "first_airlock": gamelog.first_airlock(log),
         "error_lines": [line for line in errors if not gamelog.known_upstream(line)],
         "known_upstream_error_lines": [line for line in errors if gamelog.known_upstream(line)],
-        "crash_reports": gamelog.crash_reports(SERVER),
-        "server_mods": gamelog.mod_jars(SERVER),
+        "crash_reports": gamelog.crash_reports(server),
+        "server_mods": gamelog.mod_jars(server),
     }
 
 
-# What a freshly booted, idle server may cost. CI runners are slower than a dev machine:
-# on 2026-11-25 CI booted in 7 to 12 s at 20 TPS, median tick 1 to 2 ms, 95th percentile
-# about 3 ms and about 1 GB of heap, so these leave a lot of room and still catch a mod
-# that makes the server crawl.
+# What a freshly booted server may cost. The idle numbers are for a steady server and catch a mod that makes
+# it crawl: CI runners are slower than a dev machine, on 2026-11-25 CI booted in 7 to 12 s at 20 TPS, median
+# tick 1 to 2 ms, 95th percentile about 3 ms and about 1 GB of heap, so these leave a lot of room.
+# The world setup (the start sub and the wrecks) happens once, in the first seconds, and is measured apart
+# from the idle sample, which only starts when it is done. Its numbers come from 2026-12-01, on a server
+# pinned to two cores like a CI runner: seven runs with the wrecks started 20 ticks apart took 6.3 to 6.5 s
+# with a worst tick of 341 to 755 ms (the start sub's fills are the biggest tick left, 703 ms on main's CI
+# run). With all three wrecks generated in the same tick the worst tick was 2.1 to 2.4 s there and 3.2 to
+# 3.4 s on CI's runs of this branch, which must stay over the budget. The seconds are mostly the gaps.
 BUDGETS = {
     "server_seconds": 60.0,
     "min_tps": 19.5,
     "median_mspt": 10.0,
     "p95_mspt": 25.0,
     "heap_mb": 3072.0,
+    "world_setup_seconds": 30.0,
+    "world_setup_worst_tick_ms": 1500.0,
 }
 
 
@@ -301,18 +389,73 @@ def over_budget(report: dict) -> list[str]:
     heap = heap_mb(health.get("heap_used", ""))
     if heap is not None and heap > BUDGETS["heap_mb"]:
         problems.append(f"heap {heap:.0f} MB after boot (budget {BUDGETS['heap_mb']:.0f} MB)")
+    problems.extend(world_setup_over_budget(report.get("world_setup")))
     return problems
+
+
+def world_setup_over_budget(world_setup: dict | None) -> list[str]:
+    if world_setup is None:
+        return []
+    if not world_setup["done"]:
+        return ["world setup did not finish (the start sub or a wreck was never built)"]
+    problems = []
+    seconds, worst = world_setup["seconds"], world_setup["worst_tick_ms"]
+    if seconds is not None and seconds > BUDGETS["world_setup_seconds"]:
+        problems.append(f"world setup took {seconds}s (budget {BUDGETS['world_setup_seconds']}s)")
+    if worst is not None and worst > BUDGETS["world_setup_worst_tick_ms"]:
+        problems.append(f"world setup worst tick {worst} ms (budget {BUDGETS['world_setup_worst_tick_ms']} ms)")
+    return problems
+
+
+HEAP = re.compile(r"[1-9][0-9]{0,2}G|[1-9][0-9]{0,5}M")
+
+
+def java_executable(value: str) -> str:
+    """--java must name an executable, so a mistyped path fails here and never reaches the installer's command line."""
+    found = shutil.which(value)
+    if not found:
+        raise argparse.ArgumentTypeError(f"not an executable: {value}")
+    return found
+
+
+def heap_size(value: str) -> str:
+    if not HEAP.fullmatch(value):
+        raise argparse.ArgumentTypeError(f"a heap size like 4G or 3072M, not {value!r}")
+    return value
+
+
+def server_dir(value: str) -> Path:
+    path = Path(value).resolve()
+    if path.exists() and not path.is_dir():
+        raise argparse.ArgumentTypeError(f"not a directory: {path}")
+    return path
+
+
+def report_file(value: str) -> Path:
+    path = Path(value).resolve()
+    if path.suffix != ".json" or path.is_dir():
+        raise argparse.ArgumentTypeError(f"the report is a .json file, not {path}")
+    return path
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Boot the pack on a dedicated server and report the result.")
-    parser.add_argument("--java", default=os.environ.get("PACK_JAVA", "java"),
+    parser.add_argument("--java", type=java_executable, default=os.environ.get("PACK_JAVA", "java"),
                         help="Java 21 executable (default: $PACK_JAVA or java on PATH)")
     parser.add_argument("--timeout", type=int, default=600, help="seconds to wait for the server to finish booting")
-    parser.add_argument("--memory", default="4G", help="server heap size")
+    parser.add_argument("--memory", type=heap_size, default="4G", help="server heap size")
     parser.add_argument("--max-errors", type=int, default=0, help="error/fatal log lines tolerated before failing")
     parser.add_argument("--quiet", action="store_true", help="do not echo server output")
+    parser.add_argument("--server-dir", type=server_dir, default=SERVER,
+                        help="where the server lives (default: run/server); its world and logs are wiped on every run")
+    parser.add_argument("--no-install", action="store_true",
+                        help="boot --server-dir as it is instead of installing neoforge and the pack into it, "
+                             "for a clone of an installed server")
+    parser.add_argument("--setup-timeout", type=float, default=SETUP_TIMEOUT_SECONDS,
+                        help="seconds to wait for the world setup before sampling anyway; 0 samples right after Done")
+    parser.add_argument("--report", type=report_file, default=REPORT, help="where to write the report (default: run/boot-report.json)")
     args = parser.parse_args()
+    server = args.server_dir.resolve()
 
     pack = tomllib.loads(PACK_TOML.read_text("utf-8"))
     neoforge_version = pack["versions"]["neoforge"]
@@ -320,23 +463,24 @@ def main() -> int:
     major = java_major_version(args.java)
     if major != 21:
         log(f"warning: Java {major} found; Minecraft 1.21.1 targets Java 21, so results may differ from players'")
-    install_server(args.java, neoforge_version)
-    install_pack(args.java)
-    prepare_world(args.memory)
+    if not args.no_install:
+        install_server(args.java, neoforge_version, server)
+        install_pack(args.java, server)
+    prepare_world(args.memory, server)
     log("starting server")
-    run = run_server(server_command(args.java, neoforge_version), args.timeout, args.quiet)
+    run = run_server(server_command(args.java, neoforge_version), args.timeout, args.quiet, server, args.setup_timeout)
     report = {
         "pack_version": pack["version"],
         "minecraft": pack["versions"]["minecraft"],
         "neoforge": neoforge_version,
         **run,
-        **scan_logs(),
-        "lost_cities": lost_cities_dimensions(),
+        **scan_logs(server),
+        "lost_cities": lost_cities_dimensions(server),
     }
 
     failures = []
     if report["crashed"]:
-        failures.append("server crashed (see run/server/crash-reports)")
+        failures.append(f"server crashed (see {server}/crash-reports)")
     if not report["reached_done"]:
         failures.append("server never reached Done" + (" (timed out)" if report["timed_out"] else ""))
     if report["crash_reports"]:
@@ -347,17 +491,22 @@ def main() -> int:
         failures.append(f"{len(report['error_lines'])} error line(s) in latest.log (allowed {args.max_errors})")
     if report["reached_done"] and not report["lost_cities"].get("minecraft:overworld"):
         failures.append(f"overworld has no Lost Cities cities near spawn (city hubs per dimension: {report['lost_cities']})")
+    if report["reached_done"] and not report["first_airlock"]:
+        failures.append("the server never worked out the first dome's airlock (a world without domes, or Lost Cities is not the patched build)")
     if report["reached_done"] and not (report["physics"]["assembled"] and report["physics"]["sub_levels"]):
         failures.append(f"Sable could not assemble a ship, its physics library may not load here: {report['physics']}")
     if report["reached_done"]:
         failures.extend(over_budget(report))
     report["failures"] = failures
 
-    REPORT.write_text(json.dumps(report, indent=2))
-    log(f"report written to {REPORT.relative_to(REPO)}")
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    # The developer's own --report, checked by report_file() to be a .json file.
+    args.report.write_text(json.dumps(report, indent=2))  # NOSONAR
+    log(f"report written to {args.report}")
     if report["reached_done"]:
         log(f"boot: {report['server_reported_seconds']}s (server), {report['wall_seconds_to_done']}s (wall)")
     log(f"{len(report['server_mods'])} server mods, {len(report['error_lines'])} error line(s)")
+    log(f"world setup: {json.dumps(report['world_setup'])}")
     log(f"health: {json.dumps(report['health'])}")
     log(f"lost cities: {json.dumps(report['lost_cities'])}")
     log(f"physics: {json.dumps(report['physics'])}")

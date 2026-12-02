@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,launched=false": {
+      "model": "packpack_tweaks:block/relic_helm"
+    },
+    "facing=north,launched=true": {
+      "model": "packpack_tweaks:block/relic_helm_on"
+    },
+    "facing=east,launched=false": {
+      "model": "packpack_tweaks:block/relic_helm",
+      "y": 90
+    },
+    "facing=east,launched=true": {
+      "model": "packpack_tweaks:block/relic_helm_on",
+      "y": 90
+    },
+    "facing=south,launched=false": {
+      "model": "packpack_tweaks:block/relic_helm",
+      "y": 180
+    },
+    "facing=south,launched=true": {
+      "model": "packpack_tweaks:block/relic_helm_on",
+      "y": 180
+    },
+    "facing=west,launched=false": {
+      "model": "packpack_tweaks:block/relic_helm",
+      "y": 270
+    },
+    "facing=west,launched=true": {
+      "model": "packpack_tweaks:block/relic_helm_on",
+      "y": 270
+    }
+  }
+}

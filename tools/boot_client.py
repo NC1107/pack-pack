@@ -48,6 +48,11 @@ RUNTIME_TEST_SHA256 = "95a54e65f4e4b61cf663c652f0eacefdda05ce57de25c796a6bd8d126
 NEOFORGE_MAVEN = "https://maven.neoforged.net/releases/net/neoforged/neoforge"
 
 SUCCESS_LINE = "Successfully finished."
+# The test quits right after the success line, and a healthy shutdown takes seconds. A client that is still
+# running this long after it is a hang, not a slow save: 6 of 149 runs once sat 900 s with the server thread
+# spinning in ChunkMap.processUnloads.
+SHUTDOWN_GRACE_SECONDS = 120
+POLL_SECONDS = 2.0
 
 # Errors that come from the test environment rather than the pack: CI plays with an
 # offline account and has no audio device. Anything else still fails the run.
@@ -141,6 +146,32 @@ def dump_threads(game_java: str) -> None:
     log(f"saved thread dumps of {len(dumps)} JVM(s) to run/client-threads.txt")
 
 
+def wait_for_exit(proc, finished, timeout: float, grace: float = SHUTDOWN_GRACE_SECONDS,
+                  clock=time.monotonic, sleep=time.sleep) -> str:
+    """Wait for the launcher to exit: "exited", or "shutdown_hang" if it outlives `grace` seconds past the moment
+    `finished()` first returned true, or "timeout" if it outlives `timeout` seconds in all."""
+    start = clock()
+    finished_at = None
+    while True:
+        try:
+            proc.wait(timeout=0)
+            return "exited"
+        except subprocess.TimeoutExpired:
+            pass
+        now = clock()
+        if finished_at is None and finished():
+            finished_at = now
+        if finished_at is not None and now - finished_at > grace:
+            return "shutdown_hang"
+        if now - start > timeout:
+            return "timeout"
+        sleep(POLL_SECONDS)
+
+
+def success_logged() -> bool:
+    return SUCCESS_LINE in gamelog.read_log(GAME_DIR)
+
+
 def launch(hmc_java: str, game_java: str, hmc: Path, env: dict, minecraft: str, memory: str, timeout: int) -> dict:
     # The runtime test would also run every gametest that mods register (Create and Sable ship
     # dozens, some of which fail headless); this test only checks that the pack joins a world.
@@ -155,14 +186,25 @@ def launch(hmc_java: str, game_java: str, hmc: Path, env: dict, minecraft: str, 
     with launcher_log.open("w", encoding="utf-8") as out:
         proc = subprocess.Popen(cmd, cwd=RUN, env=env, stdin=subprocess.DEVNULL, stdout=out,
                                 stderr=subprocess.STDOUT, start_new_session=True)
-        try:
-            exit_code, timed_out = proc.wait(timeout=timeout), False
-        except subprocess.TimeoutExpired:
+        outcome = wait_for_exit(proc, success_logged, timeout)
+        if outcome == "exited":
+            exit_code = proc.returncode
+        else:
             dump_threads(game_java)
             os.killpg(proc.pid, signal.SIGKILL)
             proc.wait()
-            exit_code, timed_out = None, True
-    return {"exit_code": exit_code, "timed_out": timed_out, "wall_seconds": round(time.monotonic() - started, 1)}
+            exit_code = None
+    return {"exit_code": exit_code, "timed_out": outcome == "timeout", "shutdown_hang": outcome == "shutdown_hang",
+            "wall_seconds": round(time.monotonic() - started, 1)}
+
+
+def announce_shutdown_hang() -> None:
+    """A counter a person sees: an annotation on the run and a line in its summary."""
+    print(f"::error title=shutdown_hang::the client hung at shutdown after {SUCCESS_LINE}", flush=True)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as out:
+            out.write("shutdown_hang: 1\n")
 
 
 def main() -> int:
@@ -200,6 +242,7 @@ def main() -> int:
         "finished": SUCCESS_LINE in game_log,
         "startup_seconds": gamelog.seconds(gamelog.GAME_TOOK, game_log),
         "menu_to_world_seconds": gamelog.seconds(gamelog.MENU_TO_WORLD, game_log),
+        "first_airlock": gamelog.first_airlock(game_log),
         "client_mods": gamelog.mod_jars(GAME_DIR),
         "error_lines": [line for line in all_errors if line not in environment_errors + upstream_errors],
         "environment_error_lines": environment_errors,
@@ -210,8 +253,14 @@ def main() -> int:
     failures = []
     if run["timed_out"]:
         failures.append(f"client did not finish within {args.timeout}s")
+    if run["shutdown_hang"]:
+        failures.append(f"shutdown_hang: the client was still running {SHUTDOWN_GRACE_SECONDS}s after "
+                        f"'{SUCCESS_LINE}', thread dump in run/client-threads.txt")
     if not report["finished"]:
         failures.append("client never joined a world and finished the runtime test")
+    if report["finished"] and not report["first_airlock"]:
+        failures.append("the integrated server never worked out the first dome's airlock "
+                        "(a world without domes, or Lost Cities is not the patched build)")
     if run["exit_code"] not in (0, None):
         failures.append(f"launcher exited with code {run['exit_code']}")
     if report["crash_reports"]:
@@ -229,6 +278,8 @@ def main() -> int:
         log(f"error: {line}")
     for failure in failures:
         log(f"FAIL: {failure}")
+    if run["shutdown_hang"]:
+        announce_shutdown_hang()
     return 1 if failures else 0
 
 

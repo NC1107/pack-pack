@@ -29,8 +29,8 @@ Tick things off when they're handled, add new ones when they come up.
   - All biomes are ocean variants picked by temperature, deep ones where vanilla has ocean basins.
   - Terrain is flattened to a floor at y=64, which only matters inside domes, so an empty dome is a dry floor and not a hill filling the glass.
   - Cities inside domes are dry, cities between them are drowned, nothing within 500 blocks of spawn, and lost cities' railway tunnels are off since they floated through open water as a grid.
-  - You start in a dark relic saucer on the sea floor under spawn (`tools/start_sub.py`), built from relic hull plating and pressure glass from our mod, with an airlock, a diving suit and the expedition log.
-    It replaced the first copper wreck on 2026-11-28.
+  - You start in a dark relic sub on the sea floor under spawn (`tools/start_sub.py`), built from relic hull plating and pressure glass from our mod, with an airlock, a diving suit and the expedition log.
+    A relic saucer replaced the first copper wreck on 2026-11-28, and the relic cigar replaced the saucer on 2026-12-01 (see that entry).
     It's built once when the server starts (a storage flag keeps it from ever overwriting changes) and spawn is set inside it.
     A spare backtank under a hand crank by the bunks is the air supply, about two minutes of cranking for a 15 minute tank.
     The plan is to swap it for a real create sub later.
@@ -40,6 +40,7 @@ Tick things off when they're handled, add new ones when they come up.
   Within 500 blocks you mostly get the small hopo ruins plus vanilla ocean ruins and a shipwreck, the bigger stuff starts around 850 to 1250 blocks out.
 - **2026-11-24, villages in domes.**
   `tools/lc_villages.py` turns vanilla's plains village houses into a lost cities city style, about 1 in 9 dome cities.
+  Raised to about 1 in 4 the next day (2026-11-25, `DOME_VILLAGE_FACTOR` 0.17 against 0.5 for an ordinary city), which is what the README says.
   Lost cities picks a city style per world, not per dome, so a village city outside a dome comes out drowned, those have loot and no villagers.
   Each house has a trial spawner that spawns one villager once, and a tick function removes a new villager standing in water, so only dome villages keep villagers.
   `python3 tools/build_worldgen.py --preview-villages` makes every city a village with no spawn radius, for looking at them.
@@ -47,6 +48,7 @@ Tick things off when they're handled, add new ones when they come up.
   Picked from the actual mod lists of the 20 most downloaded 1.21.1 neoforge packs on modrinth (61 to 311 mods each), only stuff that doesn't change gameplay:
   jei, jade, appleskin, mouse tweaks, controlling, FTB Chunks map and minimap (replaced Xaero's, see below), reese's sodium options, better advancements, shulker box tooltip, clumps, badoptimizations, no chat reports, and lootr so loot chests in the cities are per player in multiplayer.
   Left out on purpose since they're design calls: waystones, backpacks, curios, voice chat.
+  Jade Sable Compat (client only, MIT, 1.3.0 for jade 15.10.x and sable 2.x) was added on 2026-12-01: aboard the launched sub Jade named the Onboard Computer whatever the crosshair was on, and with the mod it names the block under it (the client tier showed both, six views each).
 - **2026-11-24, iris with three shader packs to try.**
   Complementary reimagined, photon, and makeup ultra fast for weaker machines, all off by default, you pick one in video settings.
   All three compile with no errors over a lost city.
@@ -66,9 +68,12 @@ Tick things off when they're handled, add new ones when they come up.
     The end goal is closing whatever is in the abyss, chapters from now.
   - You're a scientist who left the home dome to find out what's flooding the world and poisoning the air, and your sub broke far from home.
   The mission is the pack's end goal.
-    It's a dark saucer with glass all around (custom relic hull and glass blocks from our mod).
+    It's a dark relic sub with glass all around (custom relic hull and glass blocks from our mod): a saucer at first, the cigar since 2026-12-01.
     It's static at first, and you launch it into a real sable ship once the hull check passes.
-  - The relic battery bank only charges around noon (a solar buoy at the surface) until you repair it.
+    Built 2026-11-29: the relic helm on the bridge launches it once the battery is repaired and the relic thruster from the council courier wreck is aboard.
+    At 200 m every hull block has to be rated for it or it cracks and the cabin stops counting as sealed, so the airlock has relic doors and submarine propellers are rated 400 m.
+    A launched sub only keeps its cabin dry with life support aboard (deep seas' diffuser needs nether quartz), so the sub carries deep seas' creative oxygenator as its relic life support, renamed and dropping nothing.
+  - The relic battery bank only charges around noon (light reaching the floor) until you repair it.
   - Air starts with the hand crank, then an automated refill is the first unlock.
   - The suit holds 220 m, so the 200 m floor and not the trenches (down to about 240 m).
     Better suits come with gregtech tiers.
@@ -94,6 +99,44 @@ Tick things off when they're handled, add new ones when they come up.
   - Gregtech is frozen for all of 1.x, a major version means a new world.
   - C2ME goes server-side only.
   - Order of work: pin the physics mods and add a windows client boot, try launching a sub and soak it through saves and reloads, then the saucer, then hazards and suits, domes, the dredge and the quests.
+- **2026-12-01, chapter 1 content fixes.**
+  Found by auditing the chapter against the recipes the pack really has after GregTech's removals (a KubeJS dump on a headless server).
+  - Iron: GregTech removes nugget compression, so iron nuggets never become ingots (only feed andesite alloy).
+    The dredge also washes raw iron (1 in 5 per sediment), which has no splashing recipe and smelts straight to an ingot.
+    The survey sub's barrel also holds a mechanical press, since its own recipe needs an iron block nobody can make, and the skiff holds a second propeller.
+  - The screw's real iron bill: a create propeller is 4 iron plates (sheets) and an andesite alloy, and an industrial iron block is cut from an ingot by a stonecutter, 2 per ingot.
+    The skiff's 2 propellers go to the dredge fan and the screw, so 8 are crafted: 32 sheets plus 5 ingots for the 9 blocks is 37 ingots, 9 of them salvaged, about 28 raw iron or about 140 washes.
+    GregTech's by-hand route (an iron hammer from 6 ingots, then 2 ingots per plate) is about twice that iron and needs no press.
+  - Zinc is 2 ingots for the relic power cell, 18 nuggets at 12%, about 150 to 200 washes, so one campaign of about 200 washes covers the zinc and the raw iron.
+  - Gravel: the sand floors now get gravel patches, about 2 per chunk, and in cold oceans (where the benchmark seed spawns) a gravel cover about 3 blocks deep lies over the sand, so sediment (2 sand and 2 gravel) can be dug without a long walk either way.
+  - The relic thruster can spin the dredge fan on a lever before it goes into the sub.
+  - The first dome's airlock depends on the seed (the benchmark seed's is at x 575, z 127): the tweaks mod works it out from Lost Cities when the server starts, and the Council Bearing compass and the helm readout point at it. No text gives its position.
+    Follow mode clears the ridges on the way, in hold mode stay at 120 m or shallower.
+  - Controls: the typewriter (W, A, S, D, Space, Left Shift) and the telegraph levers, including GOVERNOR, which is on by default and which the player may switch off at their own risk.
+  - The quest book gained Wake Up, Fuel in the Barrel (the furnace and barrel hold the first fuel and food), Iron from the Deep, The Screw, Helmsman and Voyage.
+    The sediment and andesite quests are an optional stone branch, and the alloy depends only on the salvage.
+    The advice to bring the shaft through the hull as an encased shaft is gone, since the sub has relic shaft seals.
+  - Multiplayer for the start sub and the wrecks (a per-team set, quest progress per team) is future work.
+    Cheap now: the keycard reprints per player and launching awards everyone within 24 blocks.
+- **2026-12-01, the relic cigar replaces the saucer.**
+  The saucer's flat rims rated badly for pressure, it had no room for a drive, and grounding it on the ridge east of spawn showed nothing could see the floor ahead.
+  - The start sub is a 25 block cigar with a round section 11 wide: ribbed relic glass over the upper half, a glass chin and bow so the pilot sees the floor ahead, and a glass sail you climb into by ladder.
+    The hull is at most two blocks thick everywhere, so Sable gives every hull block lift, and at a plating mass of 0.985 the dead sub is about 3% heavy and stays on the floor.
+  - Stern to bow: the engine bay (two relic shaft seals through the transom, a directional gearshift, a gearbox, the empty thruster cradle and the ballast pump, geared up to four times the thruster's speed, with its vent and four half full tanks), the utility bay (life support, the air pump, crafting, furnace, stores, a hatch to the bilge), midship (the airlock to starboard, the bunk, the ladder into the sail) and the bridge (seat, typewriter, onboard computer and sonar, helm, relic computer, battery and the log).
+  - The player brings the relic thruster for the cradle and mounts nine submarine propellers on the transom as the screw.
+    The helm launches her once the battery is repaired, the thruster is seated, the screw is whole and the cabin is dry.
+  - Controls are upstream redstone links on fixed frequencies (`helm_constants.json`): the typewriter keys W, S, A, D, Space and Left Shift, and eight telegraph levers on the cabin walls, AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR, with FOLLOW and GOVERNOR on from the start.
+    AHEAD and ASTERN drive the gearshift through receivers; the helm listens for the rest.
+  - The helm is a Sable actor (built 2026-12-01, measured in game):
+    - The council gyro applies yaw torque with a drag feed-forward: 12.2 degrees a second either way, the turn stops within 5 s of letting go, and heading hold keeps her within 0.1 degrees under way.
+    - In FOLLOW it writes the computer's target depth to keep the keel 5 blocks over the floor ahead; in HOLD it keeps the captured depth, and RISE and DIVE nudge either.
+    - The launch writes a target that lifts her 5 blocks off the floor and holds the drive until she is 3 blocks clear.
+    - GOVERNOR is the terrain governor; with it on she stopped short of a 20 high ramp in HOLD and climbed it in FOLLOW, and with it off she ran into the ramp, which is the e2e suite's negative control.
+    - Right-clicking the helm toggles an action bar readout.
+  - Depth authority: Deep Seas' default ballast climbed about 0.4 m/s after a 19 s lag, far too slow for the ridges, so the pump runs at four times the thruster through cogs, and the pack sets ballastForceMultiplier and ballastVerticalSpeed to 3.0.
+    She now climbs at about 1.5 m/s with a lag of about 5 s, and cruises at about 4 blocks a second at the thruster's 48 rpm.
+  - Where the launch box, cabin, cradle, screw and escape pod are is written to the command storage `packpack:start` at world creation, and the tweaks mod reads it there, measured from the absolute origin it stores (never the world spawn, which Lost Cities moves on a dedicated server's first join); worlds from before it fall back to the saucer's numbers.
+  - The e2e engine (`docs/testing.md`) checks routes against the real floor before anyone flies them and has telemetry from the mod to diagnose a run that goes wrong.
 
 ## Open questions and gaps
 
@@ -110,14 +153,14 @@ Tick things off when they're handled, add new ones when they come up.
   Early power should feel like the ocean, a kelp boiler or gregtech's solar boiler.
   Where we need a machine gregtech doesn't have (like filling backtanks with oxygen), we make our own on gregtech's machine api, from kubejs or our mod.
   Metals come from mob drops and city loot, plus some way of our own to pull elements out of the minerals around you.
-  Gregtech's own ore veins still generate where there's stone or tuff under the sea floor, keeping or dropping them is still open.
+  Gregtech's ore veins are off on the overworld floor (2026-11-27 direction), maybe back later in vents or the abyss.
   Its raw oil sprouts are off, in open water they were oil columns 175 blocks tall (sea level 160 then), oil comes from its underground fluid veins instead.
   The tier map and the open questions are on the pack-pack canvas board for now.
 - [ ] **(critical) Why play this over monifactory, star technology, gregtech odyssey or atm.**
   There's already a bunch of good expert tech packs, so it needs some kind of hook, a theme, a mechanic, a mod mix nobody else has, etc.
-- [ ] **(critical) Content vs team size.**
+- [x] **(critical) Content vs team size.**
   gtnh's length is a decade of work from a big team.
-  With two people we probably want to ship one tier at a time and extend.
+  Decided: ship one chapter at a time and only build the next after the last one plays well (see "2026-11-27, the direction, and chapter 1 first").
 - [ ] **Modes.**
   Nomi and moni ship normal and expert modes, moni adds hard mode.
   Every mode multiplies testing and quest work, so decide early if it's one mode or more.
@@ -130,10 +173,13 @@ Tick things off when they're handled, add new ones when they come up.
 - [x] **Domes are dark between buildings.**
   No daylight gets through the sea, so the patched lost cities puts invisible light blocks three blocks above the ground on a six block grid in every dome, and in control keeps hostile mobs out of domes.
   Inside buildings it's still dark, which is on purpose.
-- [ ] **Loot near spawn.**
-  Hopo ruins (one right at spawn), vanilla ocean ruins and a shipwreck 35 blocks out all have loot inside the 500 block ring, check those loot tables against the tier plan.
-- [ ] **Something has to gate the 500 block swim.**
-  The idea is a crafted item you need before you can make it out to the cities.
+- [x] **Loot near spawn.**
+  Hopo ruins, vanilla ocean ruins, shipwrecks, buried treasure, the structure mods' wrecks and GregTech's chest loot all held iron, gold and copper, diamonds, tridents, TNT and steel.
+  The ocean's loot tables are rewritten with salvage (`tools/salvage.py`), GregTech's chest loot is off (`pack/config/gtceu.yaml`), Create's zinc and striated ore and the ore in structure templates are gone, and no structure starts within 64 blocks of a dome.
+  `tools/check_worldgen.py` fails if any of it comes back, see `docs/dev.md`.
+- [x] **Something has to gate the 500 block swim.**
+  Done as a chain of crafted things: the relic thruster from the courier wreck, the screw of nine propellers, and the council keycard the repaired battery lets the relic computer print, which is what opens the first dome's airlock (see "2026-11-27, the direction, and chapter 1 first" and "2026-12-01, chapter 1 content fixes").
+  Walking the 500 blocks stays possible, the airlock is what stays shut.
 - [x] **Coral reefs.**
   Hybrid Aquatic removed vanilla coral from warm oceans and kelp and seagrass from deep oceans, expecting its own reef biomes, which are off here.
   Those two removals are overridden, and a warm ocean sample went from 16 live coral blocks to about 30,000.
@@ -149,7 +195,9 @@ Tick things off when they're handled, add new ones when they come up.
   Generation is measured (median 38, longest 76), and planted kelp grew 174 blocks to the surface in the real client.
 - [ ] **Lost cities sometimes stalls worldgen.**
   One pre-generation hit a 60 second server tick and the watchdog killed the server, and once the client hung saving the world on quit.
-  Two causes are fixed since: the quit hang was xaero's world map (gone), and lost cities growing saplings into chunks that weren't loaded stalled exploring (patched).
+  Two causes are fixed since: one quit hang was xaero's world map (gone), and lost cities growing saplings into chunks that weren't loaded stalled exploring (patched).
+  The quit hang came back without xaero: client-boot sat 900 s after "Successfully finished." in 6 of 149 runs (2026-11-28 to 12-01), the server thread spinning in `ChunkMap.processUnloads` while stopping.
+  The cause is vanilla's stop loop (an unload of a chunk a generation task still holds re-queues itself on the queue it is draining), and `ChunkMapShutdownMixin` in the tweaks mod bounds it; `boot_client.py` now fails such a hang after 120 s as `shutdown_hang` with a thread dump.
   Leave this open until a long soak comes back clean.
 - [x] **Worldgen is slow.**
   It was 11 to 22 chunks a second before C2ME, the worldgen check now reports about 60 a second for its test square (2026-11-25, same machine).
@@ -168,13 +216,14 @@ Tick things off when they're handled, add new ones when they come up.
 - [ ] **Unification.**
   A bunch of mods add their own copper, tin, steel, etc.
   almostunified or kubejs should merge them early, otherwise you get conversion loops and a cluttered recipe viewer.
-- [ ] **Curseforge distribution opt-outs.**
+- [x] **Curseforge distribution opt-outs.**
   Some curseforge authors block third-party downloads, and packwiz can't fetch those mods.
-  Prefer modrinth versions and check any curseforge-only mod before adding it.
+  Decided: prefer modrinth versions and check any curseforge-only mod before adding it (the github-only distribution in "2026-11-23, the pack lives on github only").
+  The server and client boots in CI download every mod in the index, so one that opts out would fail there.
   Lost cities is curseforge only and it downloads fine.
 - [ ] **Lost cities spawner bug.**
   Lost cities sometimes saves a spawner where the block ended up as air, vanilla throws it away and logs an error the first time that chunk loads.
-  It's [LostCities#786](https://github.com/McJty/LostCities/issues/786), still open, so the boot tests list that one error in `tools/gamelog.py` and skip it.
+  It's [LostCities#786](https://github.com/McJtyMods/LostCities/issues/786), still open, so the boot tests list that one error in `tools/gamelog.py` and skip it.
   Take it out of that list once it's fixed upstream.
 - [ ] **Recipe viewer.**
   Jei is what most packs ship (60% vs emi's 30% in that sample), but emi's recipe tree is really nice for long processing chains.
@@ -231,6 +280,9 @@ Tick things off when they're handled, add new ones when they come up.
   The client gets 2-6GB and java 21's default G1, there's no java 21 data showing custom client flags help, so we'll revisit once the pack is big.
 - [x] **Budgets for an idle server.**
   The boot test records boot time, tps, tick times and heap on a fixed seed, and since 2026-11-25 fails over budget: boot 60 s, idle TPS 19.5, median tick 10 ms, 95th percentile 25 ms, heap 3 GB (`BUDGETS` in `tools/boot_server.py`, set well above CI's numbers).
+  The start sub and the wrecks are built once right after the server is up, and since 2026-12-01 they get their own measurement and budgets (setup 30 s, worst tick 1500 ms), taken before the idle sample starts.
+  Before that the wrecks were force-loaded in one tick: on two cores that was a 2.4 s freeze, on CI 3.2 to 3.4 s, which put the idle 95th percentile at 16.7 and 28.3 ms (budget 25) on this branch against 6.4 on main.
+  `forceload add` waits for the chunk on the server thread, so the wrecks now start 20 ticks apart (worst tick 341 to 755 ms).
   Numbers so far (2026-11-23, fedora, java 21, rtx 5080):
   - server: about 4s to start, median tick 0.5ms, 95th percentile around 4-8ms
   - client with 4 mods: about 9.3s to the main menu
@@ -371,5 +423,6 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [x] Tests and lint for `tools/` (pytest and ruff in the hygiene job).
 - A static check of mod metadata and dependencies before booting.
 - [x] A scheduled mod update workflow (weekly, checked before the PR opens).
-- Performance budgets with baselines.
+- [x] Performance budgets with baselines (`BUDGETS` in `tools/boot_server.py`, see "Budgets for an idle server").
+- [x] An e2e engine: isolated servers, a terrain oracle, route checks and a nightly scenario suite, `docs/testing.md`.
 - Recipe dump, overlap report, progression solvability graph and quest validator, in that order, once the tier map exists.

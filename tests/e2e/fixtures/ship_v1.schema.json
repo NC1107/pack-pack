@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "packpack-ship/1",
+  "title": "One telemetry sample of a launched ship (packpack-ship/1)",
+  "description": "What `/packpack ship json` prints and `/packpack ship record` appends one line per sample to logs/packpack-ship/<run_id>.jsonl (tweaks mod ShipJson; the golden sample is tools/tweaks-mod/src/test/resources/ship_v1_sample.json). The mod's keys for a loaded ship are exactly the `required` list of the first oneOf branch, in ShipJson.KEYS order, and a JUnit test holds the two together. The harness adds the blocks marked 'harness' after the fact; the mod never prints them. Units: blocks, blocks per second, degrees, server ticks (20 per second). heading is a compass bearing of the bow (0 north, 90 east), yaw is Minecraft's (0 south, 90 west), pitch is positive nose up and roll positive starboard down. Floors follow the mod: a floor y is the y of the highest blocksMotion block of a column, and a clearance counts from its top face (floor y + 1).",
+  "type": "object",
+  "required": ["schema", "tick", "uuid", "loaded", "forceloaded"],
+  "oneOf": [
+    {
+      "description": "A loaded ship.",
+      "properties": {"loaded": {"const": true}},
+      "required": ["schema", "tick", "uuid", "name", "loaded", "forceloaded",
+                   "pos", "quat", "heading", "yaw", "pitch", "roll",
+                   "velocity", "velocity_local", "hspeed", "vy", "yaw_rate", "angular_velocity",
+                   "mass", "com_local", "plot_min", "plot_max", "aabb_min", "aabb_max", "keel_min_y",
+                   "clearance_below", "floor_below", "clearance_at", "unloaded_below",
+                   "ahead_dir", "floor_max_ahead", "floor_max_ahead_dist", "bumpers", "bumper_min", "unloaded_ahead",
+                   "helm", "deep_seas", "contacts", "blocks"]
+    },
+    {
+      "description": "A ship the server knows of but does not have in memory: nothing else can be read.",
+      "properties": {"loaded": {"const": false}}
+    }
+  ],
+  "$defs": {
+    "vec2": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "vec3": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "cell": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
+    "contact": {
+      "type": "object",
+      "description": "One hit Sable reported against a block of the ship. cell and block name the ship's block that was hit, world and world_block the terrain block on the other side (absent when Sable named none).",
+      "required": ["tick", "impact_velocity", "pos", "terrain"],
+      "properties": {
+        "tick": {"type": "integer"}, "impact_velocity": {"type": "number"},
+        "pos": {"$ref": "#/$defs/vec3", "description": "World position of the impact."},
+        "terrain": {"type": "boolean"},
+        "cell": {"$ref": "#/$defs/cell", "description": "Plot position of the ship's block that was hit."},
+        "block": {"type": "string", "description": "Its block id."},
+        "world": {"$ref": "#/$defs/cell"},
+        "world_block": {"type": "string"}
+      }
+    },
+    "helm_nbt": {
+      "type": "object",
+      "description": "The relic helm's block entity fields the telemetry copies (NbtSubset.HELM, NbtSubset.HELM_GOVERNOR). The HelmBlockEntity writes exactly these names, plus a Launching flag it keeps for itself that the telemetry does not copy.",
+      "properties": {
+        "Mode": {"enum": ["FOLLOW", "HOLD"]},
+        "Target": {"type": "number", "description": "The TargetDepth the helm last wrote into the onboard computer, metres below the surface."},
+        "Clearance": {"type": "number", "description": "FOLLOW's keel clearance over the floor ahead, blocks (depth.clearance_min..clearance_max)."},
+        "HoldDepth": {"type": "number", "description": "HOLD's captured depth, metres below the surface."},
+        "HeadingHold": {"type": "number", "description": "The compass bearing heading hold steers for, degrees; absent while PORT or STBD is held."},
+        "Writes": {"type": "integer", "minimum": 0, "description": "How many times the helm has written TargetDepth since it was placed or loaded."},
+        "DistanceUnderWay": {"type": "number", "minimum": 0, "description": "Blocks travelled since launch (the Helmsman advancement needs 256)."},
+        "Governor": {
+          "type": "object",
+          "properties": {
+            "State": {"enum": ["CLEAR", "LIMIT", "BRAKE", "OFF"], "description": "CLEAR at full drive, LIMIT while the screw runs at a step under full (the seal's ratio), BRAKE for the full stop (the BRAKE link), OFF while the GOVERNOR lever is off."},
+            "Reason": {"enum": ["", "ballast_blow", "unloaded", "wall", "rising_ground"], "description": "What limits or brakes the drive, and what it was last while the drive steps back up; empty at full drive. The order is the precedence tools/e2e/helmsim.py REASONS and governor_cases.json pin."},
+            "Limit": {"enum": [0, 0.125, 0.25, 0.5, 1], "description": "The drive step in force: the fraction of the cruise speed the screw is turned for. 0 is BRAKE, 1 is CLEAR or OFF."},
+            "Obstacle": {"$ref": "#/$defs/cell", "description": "World cell of what it limits or brakes for; absent when there is none."}
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema": {"const": "packpack-ship/1"},
+    "tick": {"type": "integer", "minimum": 0},
+    "uuid": {"type": "string"},
+    "name": {"type": ["string", "null"]},
+    "loaded": {"type": "boolean"},
+    "forceloaded": {"type": "boolean"},
+    "pos": {"$ref": "#/$defs/vec3", "description": "World position of the centre of mass."},
+    "quat": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "Orientation x, y, z, w, turning plot-local (bow +x) into world."},
+    "heading": {"type": "number"},
+    "yaw": {"type": "number"},
+    "pitch": {"type": "number"},
+    "roll": {"type": "number"},
+    "velocity": {"$ref": "#/$defs/vec3"},
+    "velocity_local": {"$ref": "#/$defs/vec3"},
+    "hspeed": {"type": "number", "minimum": 0},
+    "vy": {"type": "number"},
+    "yaw_rate": {"type": "number", "description": "Degrees per second, positive turning to starboard."},
+    "angular_velocity": {"$ref": "#/$defs/vec3"},
+    "mass": {"type": "number", "minimum": 0},
+    "com_local": {"$ref": "#/$defs/vec3", "description": "Centre of mass in the plot's frame, the same frame as plot_min."},
+    "plot_min": {"$ref": "#/$defs/cell"},
+    "plot_max": {"$ref": "#/$defs/cell"},
+    "aabb_min": {"$ref": "#/$defs/vec3"},
+    "aabb_max": {"$ref": "#/$defs/vec3"},
+    "keel_min_y": {"type": "number"},
+    "clearance_below": {"type": ["number", "null"], "description": "Smallest gap from the hull's bottom corners down to the floor's top face; null when no floor was found."},
+    "floor_below": {"type": ["integer", "null"], "description": "Floor y under the point of that smallest gap."},
+    "clearance_at": {"oneOf": [{"$ref": "#/$defs/vec3"}, {"type": "null"}]},
+    "unloaded_below": {"type": "boolean"},
+    "ahead_dir": {"$ref": "#/$defs/vec2", "description": "Unit x, z the look-ahead runs along: the velocity, or the bow below 0.3 m/s."},
+    "floor_max_ahead": {"type": ["integer", "null"], "description": "Highest floor y over the look-ahead across the beam."},
+    "floor_max_ahead_dist": {"type": "number"},
+    "bumpers": {"type": "array", "items": {"type": ["number", "null"]}, "minItems": 4, "maxItems": 4, "description": "Distance to the first hit of the port, centre, starboard and sail rays, null for none."},
+    "bumper_min": {"type": ["number", "null"]},
+    "unloaded_ahead": {"type": "boolean"},
+    "helm": {
+      "type": ["object", "null"],
+      "required": ["pos", "state"],
+      "properties": {
+        "pos": {"$ref": "#/$defs/cell", "description": "Plot position of the relic helm."},
+        "state": {"type": "object", "description": "The helm's blockstate properties."},
+        "nbt": {"$ref": "#/$defs/helm_nbt"}
+      }
+    },
+    "deep_seas": {
+      "type": ["object", "null"],
+      "description": "Deep Seas' view of the ship, read by reflection from the plot and the helm's cell (DeepSeas.telemetry); null when Deep Seas is not installed. The cabin is the compartment next to the cell above the helm: `hermetic` alone is true while any small compartment is sealed, so a verdict on the cabin uses cabin_sealed and cabin_internal (about 851 for the start sub).",
+      "properties": {
+        "cabin_sealed": {"type": "boolean"},
+        "cabin_internal": {"type": "integer", "minimum": 0, "description": "Interior cells of the cabin compartment; 0 when the helm has none."},
+        "hermetic": {"type": "boolean", "description": "CompartmentTracker.hasAnySealed."},
+        "hull_limit": {"type": "integer", "description": "SubmarinePressureSystem.getWeakestHullDepth, metres; -1 until the hull has been scanned."},
+        "weakest": {
+          "type": "object",
+          "properties": {
+            "block": {"type": "string"},
+            "depth": {"type": "integer"},
+            "factor": {"type": "number", "description": "HullShapeAnalyzer's shape factor of that block."}
+          }
+        },
+        "cracks": {"type": "integer", "minimum": 0},
+        "breached": {"type": "boolean"},
+        "doomed": {"type": "boolean"}
+      }
+    },
+    "contacts": {
+      "type": "object",
+      "required": ["count", "callbacks", "terrain_callbacks", "last"],
+      "properties": {
+        "count": {"type": "integer", "minimum": 0, "description": "Contacts of this ship above 0.25 m/s since the server started."},
+        "callbacks": {"type": "integer", "minimum": 0},
+        "terrain_callbacks": {"type": "integer", "minimum": 0},
+        "last": {"type": "array", "items": {"$ref": "#/$defs/contact"}, "description": "The 8 newest contacts, oldest first."},
+        "first": {"$ref": "#/$defs/contact", "description": "The earliest contact since the server started or since `/packpack contacts reset` opened a window; absent while there is none. Any block of the hull counts, not only the relic plating."}
+      }
+    },
+    "blocks": {
+      "type": "object",
+      "description": "Block entities by block id: the onboard computer, the helm, the typewriter, every redstone link and every kinetic one, each with its plot position and a subset of its NBT (NbtSubset); the telegraph levers are listed under minecraft:lever with a Powered flag. The ballast pump controller is a kinetic block entity named on purpose: its Speed is the network's rotation in rpm (the thruster turns at 48 and the 4x large-to-small cog gearing makes the pump turn at about 192), which is what gives the sub its depth authority.",
+      "properties": {
+        "create_submarine:pump_controller": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["pos", "nbt"],
+            "properties": {
+              "pos": {"$ref": "#/$defs/cell"},
+              "nbt": {"type": "object", "required": ["Speed"], "properties": {"Speed": {"type": "number"}, "Network": {"type": "object"}}}
+            }
+          }
+        }
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["pos", "nbt"],
+          "properties": {"pos": {"$ref": "#/$defs/cell"}, "nbt": {"type": "object"}}
+        }
+      }
+    },
+    "run_id": {"type": "string", "description": "Added by `/packpack ship record` to every recorded line."},
+    "wall_ms": {"type": "integer", "description": "Added by `/packpack ship record`: wall clock milliseconds."},
+    "boot_id": {"type": "string", "description": "harness: the id the harness gave this server boot; a sample of another boot is not this run's."},
+    "command": {
+      "type": "object",
+      "description": "harness: what the harness had commanded when it took the sample.",
+      "properties": {
+        "ahead": {"type": "boolean"}, "astern": {"type": "boolean"}, "port": {"type": "boolean"},
+        "stbd": {"type": "boolean"}, "rise": {"type": "boolean"}, "dive": {"type": "boolean"},
+        "expected_hspeed": {"type": "number", "minimum": 0}
+      }
+    },
+    "clock": {
+      "type": "object",
+      "description": "harness: whether the game is frozen, which is all the harness measures of its clock.",
+      "properties": {"frozen": {"type": "boolean"}}
+    },
+    "kinetics": {
+      "type": "object",
+      "description": "harness: the drive line read from `blocks` at the cells start_sub.named_blocks() names.",
+      "properties": {
+        "thruster_seated": {"type": "boolean"}, "thruster_speed": {"type": "number"},
+        "screw_speed": {"type": "number"}, "gearshift": {"enum": ["FORWARD", "REVERSE", "NEUTRAL"]},
+        "stress": {"type": "number"}, "capacity": {"type": "number"}
+      }
+    },
+    "hull": {
+      "type": "object",
+      "description": "harness: /submarine info.",
+      "properties": {
+        "limit": {"type": "number"}, "hermetic": {"type": "boolean"}, "cracks": {"type": "integer"},
+        "water_in_plot": {"type": "boolean"}
+      }
+    },
+    "crew": {"type": "object", "description": "harness", "properties": {"deaths": {"type": "integer", "minimum": 0}}},
+    "sable": {
+      "type": "object",
+      "description": "harness: the same pose and mass as /sable info @e reports, for the cross-check.",
+      "properties": {"pos": {"$ref": "#/$defs/vec3"}, "mass": {"type": "number"}}
+    },
+    "oracle": {
+      "type": "object",
+      "description": "harness: tools/e2e/oracle.py, from the region files and the hull's blocks, sharing no code with the mod.",
+      "properties": {
+        "known": {"type": "boolean"},
+        "clearance": {"type": ["number", "null"], "description": "Smallest gap from the hull's bottom corners to the floor's top face."},
+        "floor_below": {"type": ["integer", "null"], "description": "Floor y under the point of that gap."},
+        "at": {"oneOf": [{"$ref": "#/$defs/cell"}, {"type": "null"}], "description": "World x, floor y, z of that point's column."},
+        "clearance_range": {"oneOf": [{"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, {"type": "null"}], "description": "The least and the greatest that gap can be with each corner anywhere within the telemetry's pose rounding, which matters for a corner on a column's edge."},
+        "swept_clearance": {"type": ["number", "null"], "description": "Smallest gap over the path from the previous sample's pose to this one."},
+        "com_source": {"enum": ["telemetry", "model"], "description": "Whether the hull was placed by the mod's com_local or by the hull model's centre of mass."}
+      }
+    }
+  }
+}

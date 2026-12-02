@@ -6,6 +6,10 @@ default) holding domes on the patched Lost Cities' 1024 block grid, then reads t
 shell is complete, no air touches the water (in the dome or in the tunnels out of it), there is no
 other air in the water outside it, nothing floats in the drowned city between the domes, and the ground outside the rim is level with the ground inside. It also fails if a mod's biome shows up, since Lost Cities does not
 build in those (that is how domes lost their glass before).
+
+The same patch is then read for what chapter 1's scarcity depends on (see worldgen_scan.py and early_tier.py): no ore,
+no structure reaching into a dome, and no container outside a dome whose loot table can give out metal, diamonds, a
+trident or TNT. The biome mix and Hybrid Aquatic's features that never place are only reported.
 """
 
 from __future__ import annotations
@@ -24,6 +28,8 @@ from dataclasses import dataclass
 import numpy as np
 
 import boot_server
+import salvage
+import worldgen_scan
 from downloads import cached_download
 from region import Region, section_ids
 
@@ -36,6 +42,9 @@ FIRST_SLOT = (640, 128)
 SLOT_SPACING = 1024
 # Around the outermost slots, room for a dome's window.
 MARGIN = 164
+# The patch also reaches back to the spawn, so the wrecks and the route to the first dome are read too: the leaks
+# that matter most are the ones a player passes in chapter 1.
+SPAWN_REACH = 160
 WINDOW = 135
 Y_MIN, Y_MAX = -70, 125
 GROUND = {"sand", "gravel", "dirt", "grass_block", "clay"}
@@ -65,7 +74,7 @@ class Area:
     def bounds(self) -> tuple[int, int, int, int]:
         """min x, min z, max x, max z in blocks."""
         x0, z0 = FIRST_SLOT
-        return (x0 - MARGIN, z0 - MARGIN,
+        return (min(x0 - MARGIN, -SPAWN_REACH), min(z0 - MARGIN, -SPAWN_REACH),
                 x0 + SLOT_SPACING * (self.across - 1) + MARGIN, z0 + SLOT_SPACING * (self.down - 1) + MARGIN)
 
     @property
@@ -252,7 +261,8 @@ def check_dome(region: Region, gx: int, gz: int) -> dict:
         problems.append(f"{under_floor} water blocks below the floor around the dome")
     if sum(h in RIM_GROUND for h in rim if h is not None) < 10:
         problems.append(f"ground outside the rim is not level with the dome: {rim}")
-    return {"dome": [gx, gz], "present": True, "radius": round(radius, 1), "shell_missing": round(shell_missing, 4),
+    return {"dome": [gx, gz], "present": True, "centre": [round(float(centre[0]), 1), round(float(centre[2]), 1)],
+            "radius": round(radius, 1), "shell_missing": round(shell_missing, 4),
             "air_outside": air_outside, "leaks": leaks, "water_under_floor": under_floor, "rim_ground": rim, "problems": problems}
 
 
@@ -325,6 +335,124 @@ def foreign_biomes(region: Region, area: Area) -> list[str]:
     return sorted(found)
 
 
+def in_dome(domes: list[dict], x: float, z: float, margin: float = 0.0) -> bool:
+    return any(d["present"] and np.hypot(x - d["centre"][0], z - d["centre"][1]) <= d["radius"] + margin for d in domes)
+
+
+def structure_failures(scan: worldgen_scan.Scan, domes: list[dict]) -> list[str]:
+    """Structures whose pieces reach into a dome: they pass through its glass and put their chests in its streets."""
+    return [f"{start.id} started at chunk {start.chunk} and reaches into the dome at {d['dome']}"
+            for start in scan.starts for d in domes
+            if d["present"] and worldgen_scan.start_overlaps_dome(start, tuple(d["centre"]), d["radius"])]
+
+
+def leaky_containers(scan: worldgen_scan.Scan, domes: list[dict], sources: salvage.DataSources) -> int:
+    """Containers outside the domes, and not the wrecks' own, whose table can give out the early tier."""
+    leaky = {table for table in scan.containers if not table.startswith("packpack:")
+             and (loot := sources.read(salvage.table_file(table))) and salvage.early_tier_items(loot)}
+    return sum(1 for table, x, _, z in scan.sites if table in leaky and not in_dome(domes, x, z))
+
+
+def loot_failures(scan: worldgen_scan.Scan, domes: list[dict], sources: salvage.DataSources) -> list[str]:
+    """Containers whose loot table can give out what chapter 1 is built to withhold.
+
+    The wrecks near spawn and the domes hand out metal on purpose (`packpack:` tables), and a dome holds
+    whatever its villages and buildings do, except GregTech's tiers, which come from nowhere before chapter 2.
+    Everything else, the ruins and wrecks of the open sea, may only hold salvage."""
+    failures = []
+    for table in sorted(scan.containers):
+        loot = sources.read(salvage.table_file(table))
+        if loot is None:
+            failures.append(f"{scan.containers[table]} containers use {table}, which no mod or datapack has")
+            continue
+        items = salvage.early_tier_items(loot)
+        if not items or table.startswith("packpack:"):
+            continue
+        sites = [site for site in scan.sites if site[0] == table]
+        outside = [site for site in sites if not in_dome(domes, site[1], site[3])]
+        gregtech = sorted(item for item in items if item.startswith("gtceu:"))
+        if gregtech:
+            failures.append(f"{len(sites)} containers use {table}, which can give out GregTech's {gregtech[:3]}")
+        elif outside:
+            failures.append(f"{len(outside)} containers outside the domes use {table}, which can give out "
+                            f"{sorted(items)[:4]}, the first at {outside[0][1:]}")
+    return failures
+
+
+def gregtech_flag(config: str, field: str) -> bool:
+    """A true or false setting of config/gtceu.yaml by its dotted name, on (GregTech's default) when it is not there."""
+    section, key = field.split(".", 1)
+    body = re.search(rf"(?m)^{section}:\n((?:[ \t]+.*\n|\n)*)", config)
+    found = re.search(rf"(?m)^[ \t]+{key}:\s*(true|false)\b", body.group(1)) if body else None
+    return found is None or found.group(1) == "true"
+
+
+def gregtech_failures(scan: worldgen_scan.Scan, sources: salvage.DataSources, config: str) -> list[str]:
+    """Containers whose table GregTech adds steel and more to when it rolls (a loot modifier, so the table itself
+    looks clean), while the setting that switches that off is on."""
+    failures = []
+    for name in sorted(sources.index):
+        if not name.startswith("data/gtceu/loot_modifiers/chests/"):
+            continue
+        conditions = {c["condition"]: c for c in (sources.read(name) or {}).get("conditions", [])}
+        table = conditions.get("neoforge:loot_table_id", {}).get("loot_table_id")
+        field = conditions.get("gtceu:config_value", {}).get("config_field")
+        if table in scan.containers and field and gregtech_flag(config, field):
+            failures.append(f"{scan.containers[table]} containers use {table}, and GregTech adds its tiers to it "
+                            f"while {field} is on in config/gtceu.yaml")
+    return failures
+
+
+def fishing_failures(sources: salvage.DataSources) -> list[str]:
+    """Early tier items a fishing line can bring up, directly or in a crate it hands over: no container holds them,
+    so the scan of the world cannot see them."""
+    found = salvage.reachable_early_tier(sources, salvage.fishing_roots(sources))
+    return [f"fishing can give out {item}: {' -> '.join(chain)}" for item, chain in sorted(found.items())]
+
+
+def leak_failures(scan: worldgen_scan.Scan, domes: list[dict], sources: salvage.DataSources,
+                  gregtech_config: str = "") -> list[str]:
+    failures = [*gregtech_failures(scan, sources, gregtech_config), *fishing_failures(sources)]
+    if scan.ores:
+        failures.append(f"{sum(scan.ores.values())} ore blocks were generated, there is no ore in this world: "
+                        f"{dict(scan.ores.most_common(5))}")
+    return [*failures, *structure_failures(scan, domes), *loot_failures(scan, domes, sources)]
+
+
+def hybrid_aquatic_report(sources: salvage.DataSources, scan: worldgen_scan.Scan) -> dict:
+    """How many of Hybrid Aquatic's feature modifiers can place anything in this world. Only reported: most of them
+    target its own biomes or the tags that hold them, and those biomes are off in this pack."""
+    prefix = "data/hybrid_aquatic/neoforge/biome_modifier/"
+    present = set(scan.biomes)
+
+    def biomes_of(tag: str, seen=frozenset()) -> set[str]:
+        namespace, path = tag.removeprefix("#").split(":", 1)
+        found = sources.read(f"data/{namespace}/tags/worldgen/biome/{path}.json")
+        result = set()
+        for value in (found or {}).get("values", []):
+            value = value if isinstance(value, str) else value["id"]
+            if value.startswith("#") and value not in seen:
+                result |= biomes_of(value, seen | {tag})
+            elif not value.startswith("#"):
+                result.add(value)
+        return result
+
+    total = reaching = 0
+    for name in sources.index:
+        if not name.startswith(prefix):
+            continue
+        modifier = sources.read(name)
+        if modifier["type"] != "neoforge:add_features":
+            continue
+        total += 1
+        targets = modifier["biomes"]
+        targets = biomes_of(targets) if isinstance(targets, str) and targets.startswith("#") else set(
+            [targets] if isinstance(targets, str) else targets)
+        reaching += bool(targets & present)
+    return {"feature_modifiers": total, "reaching_a_biome_here": reaching, "never_place": total - reaching,
+            "block_kinds_placed": len(scan.mod_blocks)}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--java", default="java", help="Java 21 for the server")
@@ -345,8 +473,18 @@ def main() -> int:
     floating = floating_blocks(region)
     loose = loose_over_water(region)
     holes = holes_in_bedrock(region, area)
+    scan = worldgen_scan.scan_chunks(region, area.chunks())
+    sources = salvage.DataSources(boot_server.SERVER, boot_server.SERVER / "datapacks" / "pack-pack-worldgen")
+    gregtech_config = (boot_server.SERVER / "config" / "gtceu.yaml").read_text(encoding="utf-8")
+    leaks = leak_failures(scan, domes, sources, gregtech_config)
+    share, commonest = scan.biome_monoculture()
+    hybrid = hybrid_aquatic_report(sources, scan)
     report = {"domes": domes, "foreign_biomes": biomes, "floating_blocks": floating, "loose_over_water": loose,
               "holes_in_bedrock": holes,
+              "scan": {"chunks": scan.chunks, "loot_tables": dict(scan.containers.most_common()),
+                       "ores": dict(scan.ores), "structure_starts": len(scan.starts),
+                       "biome_monoculture": round(share, 3), "commonest_biome": commonest,
+                       "biomes": dict(scan.biomes.most_common()), "hybrid_aquatic": hybrid},
               "chunks_per_second": round(speed, 1) if speed else None}
     (boot_server.RUN / "worldgen-report.json").write_text(json.dumps(report, indent=2) + "\n")
 
@@ -363,6 +501,7 @@ def main() -> int:
         failures.append(f"{holes} blocks of the bottom layer are not bedrock, sand there falls out of the world")
     if loose > MAX_LOOSE_OVER_WATER:
         failures.append(f"{loose} sand or gravel blocks rest on water between the domes, they will fall")
+    failures.extend(leaks)
     for d in domes:
         state = "absent" if not d["present"] else (
             f"radius {d['radius']}, shell missing {d['shell_missing']:.1%}, air outside {d['air_outside']}, "
@@ -370,6 +509,14 @@ def main() -> int:
         print(f"[worldgen] dome {d['dome']}: {state}")
     print(f"[worldgen] floating blocks between the domes: {floating}, loose ground over water: {loose}, "
           f"holes in the bedrock: {holes}")
+    print(f"[worldgen] scanned {scan.chunks} chunks: {sum(scan.containers.values())} containers using "
+          f"{len(scan.containers)} loot tables, {sum(scan.ores.values())} ore blocks, {len(scan.starts)} structure starts")
+    print(f"[worldgen] early tier: {leaky_containers(scan, domes, sources)} containers outside the domes can give out "
+          f"metal, diamonds, a trident or TNT, {len(structure_failures(scan, domes))} structures reach into a dome")
+    print(f"[worldgen] biome monoculture: {share:.1%} of the sampled sea floor is {commonest}, "
+          f"{len(scan.biomes)} biomes in all")
+    print(f"[worldgen] Hybrid Aquatic: {hybrid['reaching_a_biome_here']} of {hybrid['feature_modifiers']} feature "
+          f"modifiers reach a biome here, {hybrid['block_kinds_placed']} of its block kinds were placed (report only)")
     if speed:
         print(f"[worldgen] generation: {speed:.0f} chunks a second")
     for failure in failures:

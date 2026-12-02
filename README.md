@@ -1,7 +1,7 @@
 # pack-pack
 
 A long, hard tech modpack for minecraft 1.21.1 on neoforge.
-It's early, the world and the start are there but there's no progression to play through yet.
+It's early: the world, the start sub and chapter 1 (from the sub to the first dome) are there, and nothing past the first dome is.
 
 ## Playing it
 
@@ -18,27 +18,51 @@ There's a map and minimap (ftb chunks, it also does land claims for multiplayer)
 ## The world
 
 Pretty much the whole overworld is ocean, 200 blocks of water over a sea floor with ridges, trenches and hills.
-You start in your own sub lying dead on the sea floor, a dark relic saucer with pressure glass all the way round so you can see out in every direction, and an airlock on the side that keeps the water out.
+You start in your own sub lying dead on the sea floor, a 25 block relic cigar with a dark hull, ribbed pressure glass over the whole upper half, a glass bow and a glass sail you climb into, so you can see out in every direction.
+An airlock on the starboard side keeps the water out, and an engine bay at the stern waits for a thruster and a screw.
 There's nothing else close by on purpose.
 It's your own sub, the log on the bridge lectern tells how you ended up down there.
 You respawn in it when you die.
 If it's ever flooded or gone you wake up in the escape pod next to it with a fresh diving suit, and once you've made it to a dome, in one of the nearest domes instead.
+After you've launched, the sub is no longer there, so the message says so and gives the distance and bearing to where she is now.
 The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit from the chest (and keep the backtank in your inventory) before you go out.
 The suit is good to 220 m, so the floor but not the deeper trenches, and the air above the water is toxic, you run out of breath up there in about 15 seconds.
-A tank is about 15 minutes of air, and the hand pump by the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
+A tank is about 15 minutes of air, and the hand pump across from the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
-Create and create deep seas are in, so submarines with pressure and oxygen are a thing, but there's no progression around them yet.
+Create and create deep seas are in, so submarines with pressure and oxygen are a thing.
 GregTech Modern is in too as the tech backbone, the 8.0 beta for 1.21.1, but nothing is gated around it yet either.
 To try one out, `/function packpack:test_sub` (cheats on) builds a small working sub at the surface above you: levers at the stern start and reverse the propeller, and the relic computer screen sets how deep it goes (good to about 68 m).
 Under the floor it's sand down to bedrock, so there's no mining your way around anything, and gregtech's ore veins are off.
 There are no trees either, wood starts as kelp: smelt it in the sub's furnace, pack the dried kelp into a block, and a block crafts into four oak planks.
+The furnace starts with a dried kelp block for fuel, and the barrel by the bunks holds two more, sixteen dried kelp and four cooked cod.
+A placed dried kelp block also stands in for a stripped log when you make create's casings.
+Three small wrecks lie within about 150 blocks of the sub, each with a sea lantern still burning: a supply skiff east, a survey sub north and a council courier west.
+Their barrels hold the parts you can't make yet: two propellers, iron, copper and redstone, and a mechanical press (its own recipe needs an iron block nobody can make down here).
+The courier's stern still holds a relic thruster: mine it out, quickest with a pickaxe.
 Stone starts as sea sediment, two sand and two gravel, which smelts into stone, and stone with gravel and a clay ball makes andesite for create.
-Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc.
+The floor is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.
+Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc: raw iron to smelt into ingots, iron nuggets for andesite alloy, and about one wash in eight gives a zinc nugget.
+The relic thruster can turn that fan on a lever until it goes into the sub.
 The sub's relic battery is flat and only gives power around noon, when a little light reaches the floor, until you repair it with a power cell made from copper, zinc and andesite alloy.
 Once the battery is repaired, the relic computer on the bridge decrypts the council records and prints a keycard for the dome to the east; the noon charge alone does not hold long enough.
 Dome glass only gives to a netherite-grade pickaxe, so the way in is the council airlock, set into every dome on the side facing spawn under a sea lantern.
 The keycard cycles you through it without letting the sea in, and leaving needs no card.
+Every airlock tube has a barrel of relic hull plating, glass and a relic door, the only way to get more of what the sub is made of, and the chests in the cities hold salvage (metal, create parts, food) instead of vanilla loot.
+The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal, and once it sits in the engine bay's cradle it seats itself on the drive, a gearbox and a gearshift that turns a 3 by 3 screw of nine submarine propellers on the transom, at about four blocks a second.
+The screw costs about 37 iron ingots, 9 of them in the survey sub's barrel, so roughly 140 washes of raw iron; the mechanical press from the wreck turns the ingots into the sheets for the propellers, and GregTech's iron hammer plates are the by-hand alternative at about twice the iron.
+It also takes about 10 andesite alloy, more than the wrecks hold, so the stone branch (sediment, then andesite) is worth doing.
+The sub has relic shaft seals where the drive meets the hull, so nothing has to be cut through it.
+With the battery repaired, the thruster in its cradle and the screw mounted, the relic helm on the bridge frees her from the bottom, and her relic life support keeps the cabin dry once she's under way.
+You drive from the typewriter in front of the pilot's seat: right-click it with an empty hand, then W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives, and Esc lets go.
+Eight telegraph levers on the cabin walls do the same hands-free: AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR.
+FOLLOW, on from the start, keeps the keel about five blocks over the floor ahead, and GOVERNOR, also on, slows her down for rising ground and walls and stops her short of them; you can switch it off at your own risk.
+The depth itself is Deep Seas' onboard computer, pump and ballast tanks in the bilge, and its screen also sets a depth by hand.
+The helm turns her with a council gyro and holds her heading when you let go, and with FOLLOW off she holds the depth she had, which RISE and DIVE nudge.
+Right-click the helm once she's under way for a readout of speed, heading, depth and clearance, and the dome's bearing once you have the keycard.
+The Council Bearing compass the relic computer prints points at the first dome's airlock, wherever the seed put it, and the helm's readout gives the bearing and the distance once you hold the keycard.
+Walking to the dome works too, the sub is just faster and dry, and the escape pod stays behind as your respawn until you reach a dome.
+The quest book (chapter 1, lost below) walks through all of it.
 If you die down there your stuff goes into a gravestone you can find again.
 The sea life spawns by biome, reef fish over the warm reefs, deep species down in the trenches, dolphins and orcas up at the surface, and now and then a boss in a trench that stays near where you found it.
 Dropped items sink to the floor instead of floating off to the surface.
@@ -64,6 +88,14 @@ Every push and PR runs these on github:
 - `tools/check_worldgen.py` generates a patch of ocean with the first two domes on two seeds and fails on broken glass, leaks, air pockets, floating blocks, or a chunk that failed to generate.
   The same job regenerates the datapack and fails if it isn't what's committed.
 - Our own small mod gets rebuilt from source and has to come out byte for byte the same as the jar in `pack/mods`.
+- The e2e engine's unit tests (`tests/e2e`, no Java needed) run on linux and windows, and the route checks fly the voyage routes over the real floor in a pregenerated world.
+
+Two more run on a schedule, and on a pull request that carries the `e2e` label:
+
+- The `e2e` workflow runs the scenario suite from `tools/e2e_run.py` every night: the start sub launched, driven and reloaded on headless servers, with a negative control that has to ground the ship first.
+- The `worldgen soak` workflow checks a 3 by 3 square of dome slots every Wednesday, for the rare things that two slots miss.
+
+How the e2e engine works, how to run a scenario and what the real runs found is in [docs/testing.md](docs/testing.md).
 
 The bigger checks (recipe overlap, dupes, quests you can't finish, etc) come later once there's content to check.
 

@@ -1,0 +1,176 @@
+{
+  "schema": "packpack-ship/1",
+  "tick": 1234,
+  "uuid": "6a8f0f3c-0000-4000-8000-000000000001",
+  "name": null,
+  "loaded": true,
+  "forceloaded": false,
+  "pos": [
+    10.5,
+    3.2,
+    0.5
+  ],
+  "quat": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+  ],
+  "heading": 90.0,
+  "yaw": -90.0,
+  "pitch": 0.0,
+  "roll": 0.0,
+  "velocity": [
+    3.0,
+    -0.1,
+    0.0
+  ],
+  "velocity_local": [
+    3.0,
+    -0.1,
+    0.0
+  ],
+  "hspeed": 3.0,
+  "vy": -0.1,
+  "yaw_rate": 0.0,
+  "angular_velocity": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "mass": 9800.0,
+  "com_local": [
+    12.5,
+    4.0,
+    12.5
+  ],
+  "plot_min": [
+    0,
+    0,
+    0
+  ],
+  "plot_max": [
+    26,
+    9,
+    24
+  ],
+  "aabb_min": [
+    -2.0,
+    -9.0,
+    -12.0
+  ],
+  "aabb_max": [
+    25.0,
+    1.0,
+    13.0
+  ],
+  "keel_min_y": -9.0,
+  "clearance_below": 7.0,
+  "floor_below": -16,
+  "clearance_at": [
+    10.5,
+    3.2,
+    0.5
+  ],
+  "unloaded_below": false,
+  "ahead_dir": [
+    1.0,
+    0.0
+  ],
+  "floor_max_ahead": 27,
+  "floor_max_ahead_dist": 22.0,
+  "bumpers": [
+    12.0,
+    null,
+    30.5,
+    null
+  ],
+  "bumper_min": 12.0,
+  "unloaded_ahead": false,
+  "helm": {
+    "pos": [21, 4, 5],
+    "state": {
+      "facing": "south",
+      "launched": "true"
+    },
+    "nbt": {
+      "Mode": "FOLLOW",
+      "Target": 190.0,
+      "Clearance": 5.0,
+      "Writes": 3,
+      "DistanceUnderWay": 40.5,
+      "Governor": {
+        "State": "LIMIT",
+        "Reason": "rising_ground",
+        "Limit": 0.25,
+        "Obstacle": [
+          374,
+          44,
+          85
+        ]
+      }
+    }
+  },
+  "deep_seas": {
+    "cabin_sealed": true,
+    "cabin_internal": 851,
+    "hermetic": true,
+    "hull_limit": 400,
+    "weakest": {
+      "block": "packpack_tweaks:relic_hull",
+      "depth": 400,
+      "factor": 1.0
+    },
+    "cracks": 0,
+    "breached": false,
+    "doomed": false
+  },
+  "contacts": {
+    "count": 1,
+    "callbacks": 4,
+    "terrain_callbacks": 1,
+    "last": [
+      {
+        "tick": 1200,
+        "impact_velocity": 2.5,
+        "pos": [
+          3.0,
+          -15.0,
+          4.0
+        ],
+        "terrain": true
+      }
+    ]
+  },
+  "blocks": {
+    "create_submarine:command_sub": [
+      {
+        "pos": [
+          4,
+          4,
+          4
+        ],
+        "nbt": {
+          "TargetDepth": 194,
+          "Fill": 40
+        }
+      }
+    ],
+    "create_submarine:pump_controller": [
+      {
+        "pos": [
+          6,
+          1,
+          2
+        ],
+        "nbt": {
+          "Speed": 192.0,
+          "Network": {
+            "Stress": 40.0,
+            "Capacity": 512.0
+          }
+        }
+      }
+    ]
+  }
+}

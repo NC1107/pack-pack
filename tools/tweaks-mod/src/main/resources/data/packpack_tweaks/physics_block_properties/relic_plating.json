@@ -1,0 +1,6 @@
+{
+  "selector": "#packpack_tweaks:relic_plating",
+  "properties": {
+    "sable:mass": 0.985
+  }
+}

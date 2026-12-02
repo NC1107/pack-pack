@@ -52,3 +52,19 @@ def section_ids(section: dict) -> tuple[list[str], np.ndarray]:
     shifts = np.arange(per_long, dtype=np.uint64) * np.uint64(bits)
     ids = ((words[:, None] >> shifts[None, :]) & np.uint64((1 << bits) - 1)).reshape(-1)[:4096]
     return palette, ids.astype(np.int32).reshape(16, 16, 16)
+
+
+def biome_at(chunk: dict, x: int, y: int, z: int) -> str | None:
+    """The biome of the 4x4x4 cell holding a block, by world position, or None where the chunk has no section there."""
+    section = next((s for s in chunk["sections"] if s["Y"] == y >> 4), None)
+    if section is None:
+        return None
+    biomes = section.get("biomes", {})
+    palette = biomes.get("palette", [])
+    if len(palette) == 1:
+        return palette[0]
+    bits = max(1, math.ceil(math.log2(len(palette))))
+    per_long = 64 // bits
+    cell = (((y & 15) >> 2) << 4) | (((z & 15) >> 2) << 2) | ((x & 15) >> 2)
+    word = biomes["data"][cell // per_long] & ((1 << 64) - 1)
+    return palette[(word >> ((cell % per_long) * bits)) & ((1 << bits) - 1)]

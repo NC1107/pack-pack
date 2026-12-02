@@ -18,7 +18,9 @@ import zipfile
 from pathlib import Path
 
 import lc_villages
+import salvage
 import start_sub
+import wrecks
 
 REPO = Path(__file__).resolve().parent.parent
 SERVER = REPO / "run" / "server"
@@ -194,7 +196,8 @@ def build_datapack(village_factor: float) -> str:
     write_structure_overrides()
     write_ocean_biomes()
     write_structure_set_filters()
-    write_underwater_air_filters()
+    write_underwater_processors()
+    write_salvaged_loot()
     write_disabled_mod_modifiers()
     write_hapi_spawns()
     write_cold_water_spawns()
@@ -286,6 +289,7 @@ def write_test_sub(functions: Path) -> None:
 # little after a player is placed, one water block in every section the wreck touches becomes
 # an invisible light block for a moment.
 REFRESH_DELAY_TICKS = 60
+QUEST_BOOK_SLOT = 8
 
 
 def write_start_refresh(functions: Path, water: list) -> None:
@@ -310,6 +314,68 @@ def expedition_log() -> str:
     return f"setblock ~{x} ~{y} ~{z} {block.replace(']', ',has_book=true]')}{{Book:{book},Page:0}} replace"
 
 
+# The chapter 1 milestones as an advancement tab, which the chapter's quests wait on. The tweaks
+# mod completes the ones only its blocks know about (Chapter1.java: the launch and reaching a dome).
+CHAPTER1_ADVANCEMENTS = {
+    "root": ("packpack_tweaks:relic_computer", "Chapter 1: Lost Below", "Get the lost sub working and reach the dome to the east",
+             None, {"joined": {"trigger": "minecraft:tick"}}),
+    "keycard": ("packpack_tweaks:council_keycard", "Council Records", "Repair the relic battery and print the council keycard",
+                "root", {"done": {"trigger": "minecraft:inventory_changed",
+                                  "conditions": {"items": [{"items": "packpack_tweaks:council_keycard"}]}}}),
+    "launch": ("packpack_tweaks:relic_helm", "Under Way", "Free the sub from the bottom with the relic helm",
+               "root", {"done": {"trigger": "minecraft:impossible"}}),
+    "helmsman": ("packpack_tweaks:relic_helm", "Helmsman", "Take her 256 blocks under way with the typewriter and the telegraph",
+                 "launch", {"done": {"trigger": "minecraft:impossible"}}),
+    "voyage": ("packpack_tweaks:dome_airlock", "Voyage", "Reach a dome aboard your own sub",
+               "helmsman", {"done": {"trigger": "minecraft:impossible"}}),
+    "dome": ("packpack_tweaks:dome_airlock", "Under Glass", "Make it inside a dome",
+             "root", {"done": {"trigger": "minecraft:impossible"}}),
+}
+
+
+def write_chapter1_advancements() -> None:
+    for name, (icon, title, description, parent, criteria) in CHAPTER1_ADVANCEMENTS.items():
+        display = {"icon": {"id": icon}, "title": title, "description": description,
+                   "announce_to_chat": parent is not None, "show_toast": parent is not None}
+        advancement = {"display": display, "criteria": criteria}
+        if parent:
+            advancement["parent"] = f"packpack:chapter1/{parent}"
+        else:
+            display["background"] = "minecraft:textures/block/deepslate_tiles.png"
+        write_json(DATAPACK / f"data/packpack/advancement/chapter1/{name}.json", advancement)
+
+
+def int_array(values: list[int]) -> str:
+    return f"[I;{','.join(str(v) for v in values)}]"
+
+
+def start_storage_command() -> str:
+    """The packpack:start storage the tweaks mod reads to find the launch box, cradle, screw and pod."""
+    stored = start_sub.storage()
+    fields = ",".join(f"{key}:{int_array(value) if isinstance(value, list) else value}" for key, value in stored.items())
+    return f"data merge storage packpack:start {{{fields}}}"
+
+
+# Blocks that hang on or read their neighbours go in after everything they depend on: levers on the wall,
+# then the transmitters that read the levers, then the second halves of doors and beds.
+def placement_phase(block: str) -> int:
+    if "half=upper" in block or "part=foot" in block:
+        return 3
+    if block.startswith("create:redstone_link"):
+        return 2
+    if block.startswith(("minecraft:lever", "minecraft:ladder", "minecraft:oak_trapdoor")):
+        return 1
+    return 0
+
+
+BULK_BLOCKS = {start_sub.HULL, start_sub.WINDOW, start_sub.CEILING_LIGHT, "minecraft:air"}
+
+
+def container_commands() -> list[str]:
+    return [f"item replace block ~{x} ~{y} ~{z} container.{slot} with {item} {count}"
+            for (x, y, z), items in start_sub.container_contents().items() for slot, item, count in items]
+
+
 def write_start_functions() -> list[str]:
     """Write the start submarine functions and return the function ids the tick tag must run."""
     functions = DATAPACK / "data/packpack/function"
@@ -319,24 +385,27 @@ def write_start_functions() -> list[str]:
     xs, ys, zs = (sorted({c[i] for c in sub}) for i in range(3))
     clear = [(x, y, z) for x in range(xs[0] - 2, xs[-1] + 3) for y in range(0, ys[-1] + 3)
              for z in range(zs[0] - 2, zs[-1] + 3)]
-    by_block: dict[str, list] = {}
+    bulk: dict[str, list] = {}
+    detail: list[tuple[start_sub.Cell, str]] = []
     for cell, block in sub.items():
-        by_block.setdefault(block, []).append(cell)
-    # Doors and beds are two blocks that only stay when both halves exist, so they are placed
-    # one block at a time, lower half or head first, after everything around them.
-    two_part = {b for b in by_block if "_door[" in b or "_bed[" in b}
+        if block in BULK_BLOCKS:
+            bulk.setdefault(block, []).append(cell)
+        else:
+            detail.append((cell, block))
+    detail.sort(key=lambda item: (placement_phase(item[1]), item[1], item[0]))
+    sx, sy, sz = start_sub.SPAWN_REL
     build = [
+        "data remove storage packpack:start launched",
         *fill_runs(clear, "minecraft:water"),
-        *[line for block, cells in by_block.items() if block not in two_part for line in fill_runs(cells, block)],
-        *[f"setblock ~{x} ~{y} ~{z} {block}" for block in sorted(two_part, key=lambda b: ("upper" in b or "foot" in b, b))
-          for x, y, z in by_block[block]],
-        *[f"item replace block ~{start_sub.starter_chest()[0]} ~{start_sub.starter_chest()[1]} ~{start_sub.starter_chest()[2]}"
-          f" container.{slot} with {item}" for slot, item in enumerate(start_sub.STARTER_KIT)],
+        *[line for block, cells in bulk.items() for line in fill_runs(cells, block)],
+        *[f"setblock ~{x} ~{y} ~{z} {block}" for (x, y, z), block in detail],
+        *container_commands(),
         expedition_log(),
-        f"setworldspawn ~ ~{start_sub.DECK_Y + 1} ~",
-        f"summon minecraft:marker ~ ~{start_sub.DECK_Y + 1} ~ {{Tags:[\"packpack_start\"]}}",
-        "execute store result storage packpack:start y int 1 run data get entity"
-        " @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[1]",
+        start_storage_command(),
+        f"setworldspawn ~{sx} ~{sy} ~{sz}",
+        f"summon minecraft:marker ~{sx} ~{sy} ~{sz} {{Tags:[\"packpack_start\"]}}",
+        *[f"execute store result storage packpack:start {key} int 1 run data get entity"
+          f" @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[{axis}]" for axis, key in enumerate("xyz")],
         "kill @e[type=minecraft:marker,tag=packpack_start]",
         "data modify storage packpack:start built set value 1b",
         "forceload remove -17 -17 17 17",
@@ -356,16 +425,142 @@ def write_start_functions() -> list[str]:
         "execute if data storage packpack:start built as @a[tag=!packpack_started]"
         " run function packpack:place_new_player with storage packpack:start",
     ]) + "\n")
+    # The quest book goes in the last hotbar slot: in the selected one it would open the book instead of
+    # letting the first right-click on the typewriter take control.
     (functions / "place_new_player.mcfunction").write_text("\n".join([
-        "$tp @s 0.5 $(y) 0.5",
-        "give @s ftbquests:book",
+        "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch",
+        "$tp @s $(x) $(y) $(z)",
+        f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
         "tag @s add packpack_started",
         f"schedule function packpack:refresh_start {REFRESH_DELAY_TICKS}t",
     ]) + "\n")
-    (functions / "start.mcfunction").write_text("gamerule spawnRadius 0\n")
+    # Where the start was is open water once the sub has left, so a player who joins after the launch comes to in the
+    # escape pod with the kit (the tweaks mod's /packpack arrive) and is told so.
+    (functions / "arrive_after_launch.mcfunction").write_text("\n".join([
+        f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
+        "tag @s add packpack_started",
+        "packpack arrive",
+    ]) + "\n")
+    # A world built before the storage had x and z has the build at 0,0. The world spawn is not touched on a load:
+    # nothing moves it any more (the patched Lost Cities keeps its hands off it), so whatever an operator set stays.
+    (functions / "start.mcfunction").write_text("\n".join([
+        "gamerule spawnRadius 0",
+        *[f"execute if data storage packpack:start built unless data storage packpack:start {axis}"
+          f" run data modify storage packpack:start {axis} set value 0" for axis in "xz"],
+    ]) + "\n")
     write_test_sub(functions)
+    write_chapter1_advancements()
     write_json(DATAPACK / "data/minecraft/tags/function/load.json", {"values": ["packpack:start"]})
-    return ["packpack:start_tick"]
+    write_wrecks(functions)
+    write_life_support_loot()
+    write_kept_loot()
+    write_dome_loot()
+    return ["packpack:start_tick", "packpack:wreck_tick"]
+
+
+def entry(item: str, weight: int, low: int, high: int) -> dict:
+    return {"type": "minecraft:item", "name": item, "weight": weight,
+            "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}}]}
+
+
+# What chests in the cities hold. Lost Cities' own condition rolls vanilla structure loot (end city
+# diamond gear, dungeons, mansions), which skips chapter 1 and GregTech's tiers alike, so it points
+# at these instead: salvage from a civilisation that ran on Create, and now and then relic plating.
+CITY_LOOT = [
+    ("minecraft:iron_ingot", 10, 1, 3), ("minecraft:copper_ingot", 10, 2, 5), ("create:zinc_nugget", 8, 2, 6),
+    ("minecraft:redstone", 8, 2, 6), ("create:andesite_alloy", 8, 2, 6), ("create:cogwheel", 5, 1, 3),
+    ("create:shaft", 5, 2, 4), ("create:iron_sheet", 4, 1, 2), ("create:copper_sheet", 4, 1, 3),
+    ("minecraft:clay_ball", 6, 2, 6), ("minecraft:cooked_cod", 8, 2, 5), ("minecraft:bread", 6, 1, 3),
+    ("minecraft:dried_kelp_block", 6, 1, 3), ("minecraft:gold_nugget", 5, 2, 8), ("packpack_tweaks:relic_hull", 2, 1, 4),
+]
+# Every dome's airlock tube holds a cache of the plating the start sub is made of: the way to
+# expand it, since the sub's own plating drops nothing.
+DOME_CACHE = [("packpack_tweaks:relic_hull", 32), ("packpack_tweaks:relic_glass", 16), ("packpack_tweaks:relic_door", 1)]
+DOME_CACHE_TABLE = "packpack:chests/dome_cache"
+
+
+def write_dome_loot() -> None:
+    write_json(DATAPACK / "data/packpack/loot_table/chests/dome_city.json", {"type": "minecraft:chest", "pools": [
+        {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 6}, "entries": [entry(*e) for e in CITY_LOOT]}]})
+    write_json(DATAPACK / "data/packpack/loot_table/chests/dome_cache.json", {"type": "minecraft:chest", "pools": [
+        {"rolls": 1, "entries": [{"type": "minecraft:item", "name": item,
+                                  "functions": [{"function": "minecraft:set_count", "count": count}]}]}
+        for item, count in DOME_CACHE]})
+    write_json(DATAPACK / "data/lostcities/lostcities/conditions/chestloot.json",
+               {"values": [{"factor": 1, "value": "packpack:chests/dome_city"}]})
+
+
+# The ruins, wrecks and buried chests of the open sea, whose loot tables hold iron, gold and copper ingots, diamonds,
+# tridents and TNT. Chapter 1's first iron comes from the wrecks near spawn, so these are rewritten with salvage
+# (tools/salvage.py). Whole namespaces for the structure mods, so a new table in an update is covered too, and the
+# vanilla tables the ocean's structures use. Hybrid Aquatic's fishing crates (and its vents and river finds) are the same
+# kind of leak, reached with a rod instead of a chest. Dome loot and village chests stay: metal is what domes are for.
+SALVAGED_NAMESPACES = ("hopo", "mos", "underwater_village", "hybrid_aquatic")
+SALVAGED_VANILLA = (
+    "minecraft:chests/shipwreck_supply", "minecraft:chests/shipwreck_treasure", "minecraft:chests/buried_treasure",
+    "minecraft:chests/underwater_ruin_big", "minecraft:chests/underwater_ruin_small", "minecraft:chests/ruined_portal",
+    "minecraft:archaeology/ocean_ruin_cold", "minecraft:archaeology/ocean_ruin_warm",
+    "minecraft:chests/stronghold_corridor", "minecraft:chests/stronghold_crossing", "minecraft:chests/stronghold_library",
+)
+
+
+def is_salvaged_table(table_id: str) -> bool:
+    return table_id in SALVAGED_VANILLA or table_id.split(":", 1)[0] in SALVAGED_NAMESPACES
+
+
+def write_salvaged_loot() -> int:
+    """Write a datapack copy of every table of the open sea with its early tier items swapped. Returns how many."""
+    sources = salvage.DataSources(SERVER, DATAPACK)
+    written = 0
+    for file in sources.loot_table_files():
+        table_id = salvage.table_id(file)
+        if not is_salvaged_table(table_id):
+            continue
+        table, swapped = salvage.salvage_table(table_id, sources.read(file, original=True))
+        if swapped:
+            write_json(DATAPACK / file, table)
+            written += 1
+    return written
+
+
+def write_life_support_loot() -> None:
+    """The saucer's life support (start_sub.LIFE_SUPPORT) drops nothing, so it stays with the saucer."""
+    block = start_sub.LIFE_SUPPORT.split(":")
+    write_json(DATAPACK / f"data/{block[0]}/loot_table/blocks/{block[1]}.json", {"type": "minecraft:block", "pools": []})
+
+
+KEPT_BLOCKS_TAG = REPO / "tools/tweaks-mod/src/main/resources/data/packpack_tweaks/tags/block/kept_blocks.json"
+
+
+def kept_blocks() -> list[str]:
+    """The other mods' blocks the start sub is built from that a player cannot make again, or that carry her setup."""
+    return [value["id"] for value in json.loads(KEPT_BLOCKS_TAG.read_text())["values"]]
+
+
+def write_kept_loot() -> None:
+    """Each of them drops itself whole, with the data it carries, however it is broken: no tool, no blast takes it. The
+    tweaks mod lets a bare hand harvest them (KeptBlocks) and supplies the function that keeps the data."""
+    for block in kept_blocks():
+        namespace, name = block.split(":")
+        write_json(DATAPACK / f"data/{namespace}/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{
+            "rolls": 1, "entries": [{"type": "minecraft:item", "name": block,
+                                     "functions": [{"function": "packpack_tweaks:keep_block_entity_data"}]}]}]})
+
+
+def write_wrecks(functions: Path) -> None:
+    """The salvage wrecks near spawn (tools/wrecks.py), each built once, one after the other."""
+    for index, wreck in enumerate(wrecks.WRECKS):
+        (functions / f"wreck_{wreck.name}.mcfunction").write_text(
+            "\n".join(wrecks.build_function(wreck) + wrecks.finish_lines(wreck)) + "\n")
+        write_json(DATAPACK / f"data/packpack/loot_table/chests/wreck_{wreck.name}.json", wrecks.loot_table(wreck))
+        (functions / f"wreck_{wreck.name}_settle.mcfunction").write_text("\n".join(wrecks.settle_lines(wreck)) + "\n")
+        (functions / f"wreck_{wreck.name}_start.mcfunction").write_text("\n".join(wrecks.start_lines(index)) + "\n")
+    # Not required: a block a mod update removed must not make the game drop the whole tag.
+    write_json(DATAPACK / "data/packpack/tags/block/wreck_sinks.json",
+               {"values": [{"id": block, "required": False} for block in wrecks.sinks()]})
+    write_json(DATAPACK / "data/packpack/predicate/wreck_search.json", wrecks.search_predicate())
+    (functions / "wreck_queue.mcfunction").write_text("\n".join(wrecks.queue_lines()) + "\n")
+    (functions / "wreck_tick.mcfunction").write_text("\n".join(wrecks.tick_lines()) + "\n")
 
 
 def disk(block: str, radius: tuple[int, int], half_height: int, target: dict) -> dict:
@@ -451,11 +646,21 @@ def write_structure_set_filters() -> None:
 
 # Underwater structure mods whose templates place air blocks. Placed under water, that air
 # becomes floating air pockets, so their pieces skip air the way vanilla ocean ruins do.
+# Their templates also hold ore as decoration (coal in the fossils, diamond in a temple, ancient debris in the
+# long ships), which would be the only ore in the world, so every ore block becomes plain rock.
 UNDERWATER_STRUCTURE_MODS = {"underwater_village", "hopo", "mos", "hybrid_aquatic"}
 IGNORE_AIR = {"processor_type": "minecraft:block_ignore", "blocks": [{"Name": "minecraft:air"}]}
+ANYWHERE = {"predicate_type": "minecraft:always_true"}
+NO_ORE = {"processor_type": "minecraft:rule", "rules": [
+    {"input_predicate": {"predicate_type": "minecraft:tag_match", "tag": "c:ores_in_ground/deepslate"},
+     "location_predicate": ANYWHERE, "output_state": {"Name": "minecraft:deepslate"}},
+    {"input_predicate": {"predicate_type": "minecraft:tag_match", "tag": "c:ores"},
+     "location_predicate": ANYWHERE, "output_state": {"Name": "minecraft:stone"}},
+]}
+UNDERWATER_PROCESSORS = [IGNORE_AIR, NO_ORE]
 
 
-def write_underwater_air_filters() -> None:
+def write_underwater_processors() -> None:
     jars = {}
     for jar in sorted((SERVER / "mods").glob("*.jar")):
         with zipfile.ZipFile(jar) as z:
@@ -465,13 +670,13 @@ def write_underwater_air_filters() -> None:
 
     def processor_list(ref) -> object:
         if isinstance(ref, dict):
-            return {"processors": [*ref.get("processors", []), IGNORE_AIR]}
+            return {"processors": [*ref.get("processors", []), *UNDERWATER_PROCESSORS]}
         namespace, path = (ref.split(":", 1) + [""])[:2] if ":" in ref else ("minecraft", ref)
         source = f"data/{namespace}/worldgen/processor_list/{path}.json"
         base = json.loads(jars[source])["processors"] if source in jars else []
         if ref == "minecraft:empty":
             base = []
-        return {"processors": [*base, IGNORE_AIR]}
+        return {"processors": [*base, *UNDERWATER_PROCESSORS]}
 
     def fix(element: dict) -> None:
         if "elements" in element:
@@ -495,10 +700,14 @@ def write_underwater_air_filters() -> None:
 # these overrides the warm ocean has no reefs and half the sea floor has no kelp.
 # GregTech's raw oil sprout is a column of oil fluid from the ground up to the surface, which here
 # stands 175 blocks tall in open water. Oil still comes from GregTech's underground fluid veins.
+# Create's zinc ore and striated rock generate in the sea floor's sand and in city foundations (about 24000 zinc
+# ore blocks in 22500 chunks). Zinc is meant to be scarce (the relic power cell, brass): it comes out of the dredge.
 DISABLED_MOD_MODIFIERS = [
     "data/hybrid_aquatic/neoforge/biome_modifier/warm_ocean_modifiers.json",
     "data/hybrid_aquatic/neoforge/biome_modifier/deep_ocean_modifier.json",
     "data/gtceu/neoforge/biome_modifier/raw_oil_sprout.json",
+    "data/create/neoforge/biome_modifier/zinc_ore.json",
+    "data/create/neoforge/biome_modifier/striated_ores_overworld.json",
 ]
 
 
@@ -606,7 +815,7 @@ def write_seabed_cover() -> None:
         write_json(worldgen / "configured_feature" / f"{name}.json", feature)
         write_json(worldgen / "placed_feature" / f"{name}.json", on_seabed(f"packpack:{name}", *placed[name]))
     features = {
-        "sand": ["seabed_clay_patch"],
+        "sand": ["seabed_gravel_patch", "seabed_clay_patch"],
         "mixed": ["seabed_gravel_patch", "seabed_clay_patch"],
         "gravel": ["seabed_gravel", "seabed_clay_patch"],
     }
@@ -756,6 +965,7 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
         "airlockDoor": "packpack_tweaks:dome_airlock",
         "airlockFrame": "packpack_tweaks:relic_hull",
         "airlockLight": "minecraft:sea_lantern",
+        "airlockLoot": DOME_CACHE_TABLE,
     })
     write_json(PROFILES_OUT / "waterworld_domes.json", domes)
 

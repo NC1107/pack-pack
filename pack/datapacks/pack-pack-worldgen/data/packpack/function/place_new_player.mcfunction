@@ -1,4 +1,5 @@
-$tp @s 0.5 $(y) 0.5
-give @s ftbquests:book
+execute if data storage packpack:start launched run return run function packpack:arrive_after_launch
+$tp @s $(x) $(y) $(z)
+item replace entity @s hotbar.8 with ftbquests:book
 tag @s add packpack_started
 schedule function packpack:refresh_start 60t

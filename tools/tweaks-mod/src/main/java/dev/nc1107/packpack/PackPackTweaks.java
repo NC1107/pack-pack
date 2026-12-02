@@ -9,13 +9,20 @@ public class PackPackTweaks {
     public static final String MOD_ID = "packpack_tweaks";
 
     public PackPackTweaks(IEventBus modBus) {
+        JitGuard.register(modBus);
         RelicBlocks.register(modBus);
         SeaSediment.register(modBus);
         RelicSystems.register(modBus);
+        RelicShaftSeal.register(modBus);
         DomeAirlock.register(modBus);
+        RelicThruster.register(modBus);
+        RelicHelm.register(modBus);
         NeoForge.EVENT_BUS.register(SeaLife.class);
         NeoForge.EVENT_BUS.register(LostSub.class);
         NeoForge.EVENT_BUS.register(ToxicAir.class);
+        NeoForge.EVENT_BUS.register(DomeClearance.class);
         modBus.addListener(LostSub::requestLostCities);
+        modBus.addListener(DomeClearance::requestLostCities);
+        modBus.addListener(FirstAirlock::requestLostCities);
     }
 }

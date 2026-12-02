@@ -1,0 +1,82 @@
+"""tools/hull_model.py against the game: the in-game /submarine info readings of the old saucer (spike results,
+2026-11-29), and the mod data files the model's numbers stand for."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+import hull_model
+import start_sub
+
+ROOT = Path(__file__).resolve().parents[1]
+SAUCER = ROOT / "tests" / "fixtures" / "saucer_blocks.json"
+PLATING = ROOT / "tools/tweaks-mod/src/main/resources/data/packpack_tweaks/physics_block_properties/relic_plating.json"
+HULL_CONFIG = ROOT / "pack/config/submarine_hull.json"
+OAK_DOOR = "minecraft:dark_oak_door"
+# Deep Seas' own rating of a submarine propeller before the pack gave it a 400 m row (the 131 m reading / 1.30).
+DEFAULT_PROPELLER = 101
+
+
+def saucer() -> dict:
+    blocks = json.loads(SAUCER.read_text())["blocks"]
+    return {tuple(cell): block for block, cells in blocks.items() for cell in cells}
+
+
+def saucer_screw(blocks: dict) -> dict:
+    """A 3x3 of propellers on the saucer's west rim at deck height, where the launch test mounted its screw."""
+    west = min(x for (x, y, z), block in blocks.items() if y == 3 and z == 0)
+    return {(west - 1, y, z): start_sub.PROPELLER for y in (2, 3, 4) for z in (-1, 0, 1)}
+
+
+def test_dark_oak_airlock_doors_read_64_as_in_game():
+    """In game: Hull depth limit 64, weakest minecraft:dark_oak_door 49 m x 1.30 (shape)."""
+    blocks = {cell: block.replace(start_sub.RELIC_DOOR, OAK_DOOR) for cell, block in saucer().items()}
+    report = hull_model.pressure(blocks, rated={**hull_model.RATED, OAK_DOOR: 49})
+    assert round(report.limit) == 64
+    assert report.weakest_block == OAK_DOOR and report.factor == pytest.approx(1.30)
+
+
+def test_sealed_doorways_and_a_default_rated_screw_read_131_as_in_game():
+    """In game: Hull depth limit 131, weakest create_submarine:submarine_propeller 101 m x 1.30."""
+    blocks = {cell: start_sub.HULL if "_door[" in block else block for cell, block in saucer().items()}
+    rated = {**hull_model.RATED, start_sub.PROPELLER: DEFAULT_PROPELLER}
+    report = hull_model.pressure(blocks, saucer_screw(blocks), rated=rated)
+    assert round(report.limit) == 131
+    assert report.weakest_block == start_sub.PROPELLER and report.factor == pytest.approx(1.30)
+
+
+def test_the_port_stays_a_lower_bound_where_it_cannot_match_the_game():
+    """In game the fully rated saucer read 390 (relic_thruster 400 m x 0.98). The port reads 200, because it puts
+    the rims' 25-wide plates at the 0.5 floor and the game does not (see the hull_model docstring). This pins the
+    gap: if the port ever reads above the game, it stops being a safe pre-check."""
+    blocks = saucer()
+    report = hull_model.pressure(blocks, saucer_screw(blocks))
+    assert report.limit == pytest.approx(200.0)
+    assert report.factor == hull_model.FACTOR_MIN
+    assert report.limit <= 390
+
+
+def test_the_plating_mass_in_the_mod_is_the_hull_mass_the_model_uses():
+    definition = json.loads(PLATING.read_text())
+    assert definition["selector"] == "#packpack_tweaks:relic_plating"
+    assert definition["properties"]["sable:mass"] == start_sub.HULL_MASS
+    blocks = start_sub.sub_blocks()
+    assert hull_model.buoyancy(blocks) == hull_model.buoyancy(blocks, start_sub.HULL_MASS)
+
+
+def test_every_400_m_block_the_model_assumes_has_its_row_in_the_hull_config():
+    config = json.loads(HULL_CONFIG.read_text())
+    for block, depth in hull_model.RATED.items():
+        if depth == 400:
+            assert config.get(block, {}).get("maxWaterDepth") == 400, block
+
+
+def test_the_buoyancy_model_matches_the_launched_sub_measured_in_game():
+    """The tanks' neutral fill at hull masses 1.0, 0.985 and 0.97 (0.476, 0.484 and 0.493 with the tanks at their
+    measured gain) puts the launched sub neutral at 0.957 and so 4.5, 2.9 and 1.4 percent heavy."""
+    blocks = start_sub.launched_blocks()
+    for mass, measured in ((1.0, 0.045), (0.985, 0.029), (0.97, 0.014)):
+        assert hull_model.buoyancy(blocks, mass).heavy == pytest.approx(measured, abs=0.003), mass
+    assert abs(hull_model.buoyancy(blocks, 0.957).heavy) < 0.01
+    assert start_sub.HULL_MASS == 0.985

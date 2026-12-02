@@ -1,0 +1,816 @@
+{
+  "_comment": "One governor check per case. This is the only copy: the Java helm's JUnit tests read it from here (build.gradle passes tests/e2e/fixtures as the system property packpack.e2eFixtures, HelmContractTest checks it is there) and tests/e2e/test_engine_helmsim.py runs it too, so the two implementations of the law cannot drift. The expected values are worked out by hand from the constants in helm_constants.json (cruise 4.2 m/s; a rise limits to d / (5.5 + need / 1.5) with need = surface + 2 - keel; a wall to (hit - 3) / 0.7, and to 0 inside the 3 block margin; the drive steps are 1, 1/2, 1/4, 1/8 of cruise and 0 under 1/8). A floor surface here is the floor's top face, the mod's floor y + 1. samples are [distance from the bow, highest floor surface across the beam] pairs, null where the chunk is not loaded. walls maps a bumper ray to the distance of its first hit, null for no hit. state and expect are the governor's step in force (limit: 1 full drive, 0 the brake), what limits it (reason) and how many ticks a higher step has been allowed (up_ticks).",
+  "version": 2,
+  "cases": [
+    {
+      "name": "open water ahead",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            -13
+          ],
+          [
+            6,
+            -13
+          ],
+          [
+            8,
+            -13
+          ],
+          [
+            10,
+            -13
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a rise too steep for the time left only allows the smallest step",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            -9
+          ],
+          [
+            6,
+            -5
+          ],
+          [
+            8,
+            -1
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 0.125,
+        "reason": "rising_ground",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a rise right ahead stops the sub",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -6
+          ],
+          [
+            4,
+            -13
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 0,
+        "reason": "rising_ground",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a rise far ahead only asks for half speed",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            10,
+            -13
+          ],
+          [
+            20,
+            -11
+          ],
+          [
+            30,
+            -9
+          ],
+          [
+            40,
+            -7
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 0.5,
+        "reason": "rising_ground",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a rise beyond what cruise can fail to climb does not limit",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            10,
+            -13
+          ],
+          [
+            40,
+            -7
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a rise that is already cleared by the keel",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": 30,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            8,
+            27
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a chunk ahead is not loaded",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            null
+          ],
+          [
+            6,
+            null
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 0,
+        "reason": "unloaded",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a bumper ray hits at four blocks and allows a quarter",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ]
+        ],
+        "walls": {
+          "port": null,
+          "centre": 4.0,
+          "starboard": null,
+          "sail": null
+        }
+      },
+      "expect": {
+        "limit": 0.25,
+        "reason": "wall",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a bumper ray hits at five blocks and allows a half",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ]
+        ],
+        "walls": {
+          "port": null,
+          "centre": 5.0,
+          "starboard": null,
+          "sail": null
+        }
+      },
+      "expect": {
+        "limit": 0.5,
+        "reason": "wall",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a bumper ray hits where the sub could stop from cruise",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ]
+        ],
+        "walls": {
+          "port": null,
+          "centre": 6.0,
+          "starboard": null,
+          "sail": null
+        }
+      },
+      "expect": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a bumper ray inside the margin stops the sub",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ]
+        ],
+        "walls": {
+          "port": null,
+          "centre": 3.0,
+          "starboard": null,
+          "sail": null
+        }
+      },
+      "expect": {
+        "limit": 0,
+        "reason": "wall",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a bumper ray just outside the margin is still too close for the smallest step",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ]
+        ],
+        "walls": {
+          "port": null,
+          "centre": 3.3,
+          "starboard": null,
+          "sail": null
+        }
+      },
+      "expect": {
+        "limit": 0,
+        "reason": "wall",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a wall is the reason when a rise limits too",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            -9
+          ]
+        ],
+        "walls": {
+          "port": null,
+          "centre": 4.0,
+          "starboard": null,
+          "sail": null
+        }
+      },
+      "expect": {
+        "limit": 0.125,
+        "reason": "wall",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "launch phase brakes until there is room below",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -13,
+        "samples": [],
+        "walls": {},
+        "launching": true,
+        "clearance_below": 1.0
+      },
+      "expect": {
+        "limit": 0,
+        "reason": "ballast_blow",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "launch phase ends once clearance below reaches 3, and the drive starts at the smallest step",
+      "state": {
+        "limit": 0,
+        "reason": "ballast_blow",
+        "up_ticks": 20
+      },
+      "input": {
+        "keel": -10,
+        "samples": [],
+        "walls": {},
+        "launching": true,
+        "clearance_below": 3.0
+      },
+      "expect": {
+        "limit": 0.125,
+        "reason": "ballast_blow",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a brake is held for two clear checks",
+      "state": {
+        "limit": 0,
+        "reason": "rising_ground",
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            -13
+          ],
+          [
+            6,
+            -13
+          ],
+          [
+            8,
+            -13
+          ],
+          [
+            10,
+            -13
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 0,
+        "reason": "rising_ground",
+        "up_ticks": 10
+      }
+    },
+    {
+      "name": "and steps up to the smallest step at the second",
+      "state": {
+        "limit": 0,
+        "reason": "rising_ground",
+        "up_ticks": 10
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            -13
+          ],
+          [
+            6,
+            -13
+          ],
+          [
+            8,
+            -13
+          ],
+          [
+            10,
+            -13
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 0.125,
+        "reason": "rising_ground",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "the next step up takes two more clear checks",
+      "state": {
+        "limit": 0.125,
+        "reason": "rising_ground",
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            -13
+          ],
+          [
+            6,
+            -13
+          ],
+          [
+            8,
+            -13
+          ],
+          [
+            10,
+            -13
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 0.125,
+        "reason": "rising_ground",
+        "up_ticks": 10
+      }
+    },
+    {
+      "name": "and then comes",
+      "state": {
+        "limit": 0.125,
+        "reason": "rising_ground",
+        "up_ticks": 10
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            -13
+          ],
+          [
+            6,
+            -13
+          ],
+          [
+            8,
+            -13
+          ],
+          [
+            10,
+            -13
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 0.25,
+        "reason": "rising_ground",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a quarter steps up to a half",
+      "state": {
+        "limit": 0.25,
+        "reason": "wall",
+        "up_ticks": 10
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            -13
+          ],
+          [
+            6,
+            -13
+          ],
+          [
+            8,
+            -13
+          ],
+          [
+            10,
+            -13
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 0.5,
+        "reason": "wall",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a half steps up to full drive and the reason is gone",
+      "state": {
+        "limit": 0.5,
+        "reason": "wall",
+        "up_ticks": 10
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ],
+          [
+            4,
+            -13
+          ],
+          [
+            6,
+            -13
+          ],
+          [
+            8,
+            -13
+          ],
+          [
+            10,
+            -13
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a higher step allowed on one check only is not enough",
+      "state": {
+        "limit": 0.25,
+        "reason": "wall",
+        "up_ticks": 10
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ]
+        ],
+        "walls": {
+          "port": null,
+          "centre": 4.0,
+          "starboard": null,
+          "sail": null
+        }
+      },
+      "expect": {
+        "limit": 0.25,
+        "reason": "wall",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a limit that allows a higher step than the one held starts the count",
+      "state": {
+        "limit": 0.125,
+        "reason": "wall",
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ]
+        ],
+        "walls": {
+          "port": null,
+          "centre": 4.0,
+          "starboard": null,
+          "sail": null
+        }
+      },
+      "expect": {
+        "limit": 0.125,
+        "reason": "wall",
+        "up_ticks": 10
+      }
+    },
+    {
+      "name": "a tighter limit while stepping up drops the step at once",
+      "state": {
+        "limit": 0.5,
+        "reason": "rising_ground",
+        "up_ticks": 10
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ]
+        ],
+        "walls": {
+          "port": null,
+          "centre": 4.0,
+          "starboard": null,
+          "sail": null
+        }
+      },
+      "expect": {
+        "limit": 0.25,
+        "reason": "wall",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "full drive drops straight to the brake",
+      "state": {
+        "limit": 1,
+        "reason": null,
+        "up_ticks": 0
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            -13
+          ]
+        ],
+        "walls": {
+          "port": null,
+          "centre": 3.0,
+          "starboard": null,
+          "sail": null
+        }
+      },
+      "expect": {
+        "limit": 0,
+        "reason": "wall",
+        "up_ticks": 0
+      }
+    },
+    {
+      "name": "a new reason while braking restarts the count",
+      "state": {
+        "limit": 0,
+        "reason": "rising_ground",
+        "up_ticks": 10
+      },
+      "input": {
+        "keel": -10,
+        "samples": [
+          [
+            2,
+            null
+          ]
+        ],
+        "walls": {}
+      },
+      "expect": {
+        "limit": 0,
+        "reason": "unloaded",
+        "up_ticks": 0
+      }
+    }
+  ]
+}

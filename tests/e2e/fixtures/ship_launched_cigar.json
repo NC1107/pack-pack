@@ -1,0 +1,874 @@
+{
+  "schema": "packpack-ship/1",
+  "tick": 154,
+  "uuid": "8d76065e-b465-4a42-abaa-b006a5be8937",
+  "name": null,
+  "loaded": true,
+  "forceloaded": false,
+  "pos": [
+    0.9285,
+    -7.4522,
+    0.842
+  ],
+  "quat": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+  ],
+  "heading": 90.0,
+  "yaw": -90.0,
+  "pitch": 0.0,
+  "roll": 0.0,
+  "velocity": [
+    0.0,
+    0.0147,
+    -0.0009
+  ],
+  "velocity_local": [
+    0.0,
+    0.0147,
+    -0.0009
+  ],
+  "hspeed": 0.001,
+  "vy": 0.015,
+  "yaw_rate": 0.0,
+  "angular_velocity": [
+    -0.0002,
+    0.0,
+    0.0
+  ],
+  "mass": 1007.275,
+  "com_local": [
+    20481044.9285,
+    133.5478,
+    20481038.842
+  ],
+  "plot_min": [
+    20481033,
+    128,
+    20481033
+  ],
+  "plot_max": [
+    20481057,
+    141,
+    20481047
+  ],
+  "aabb_min": [
+    -11.0,
+    -13.0,
+    -5.0
+  ],
+  "aabb_max": [
+    14.0,
+    1.0,
+    10.0
+  ],
+  "keel_min_y": -13.0,
+  "clearance_below": 0.0,
+  "floor_below": -14,
+  "clearance_at": [
+    -4.0,
+    -13.0,
+    -2.0
+  ],
+  "unloaded_below": false,
+  "ahead_dir": [
+    1.0,
+    0.0
+  ],
+  "floor_max_ahead": -14,
+  "floor_max_ahead_dist": 0.0,
+  "bumpers": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "bumper_min": null,
+  "unloaded_ahead": false,
+  "helm": {
+    "pos": [
+      20481053,
+      132,
+      20481036
+    ],
+    "state": {
+      "facing": "south",
+      "launched": "true"
+    },
+    "nbt": {
+      "Mode": "FOLLOW",
+      "Target": 189.0,
+      "Clearance": 5.0,
+      "HeadingHold": 89.99999979710009,
+      "Writes": 1,
+      "DistanceUnderWay": 4.595975454010543e-05,
+      "Governor": {
+        "Reason": "ballast_blow",
+        "State": "BRAKE"
+      }
+    }
+  },
+  "deep_seas": {
+    "cabin_sealed": true,
+    "cabin_internal": 851,
+    "hermetic": true,
+    "hull_limit": 400,
+    "weakest": {
+      "block": "packpack_tweaks:relic_hull",
+      "depth": 400,
+      "factor": 1.0
+    },
+    "cracks": 0,
+    "breached": false,
+    "doomed": false
+  },
+  "contacts": {
+    "count": 0,
+    "callbacks": 247634,
+    "terrain_callbacks": 0,
+    "last": []
+  },
+  "blocks": {
+    "create:cogwheel": [
+      {
+        "pos": [
+          20481039,
+          131,
+          20481039
+        ],
+        "nbt": {
+          "Speed": 96.0,
+          "Network": {
+            "Capacity": 24576.0,
+            "Stress": 768.0,
+            "Id": 5629785216248766597,
+            "Size": 9
+          }
+        }
+      }
+    ],
+    "create:copper_backtank": [
+      {
+        "pos": [
+          20481041,
+          132,
+          20481041
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      }
+    ],
+    "create:gearbox": [
+      {
+        "pos": [
+          20481038,
+          133,
+          20481038
+        ],
+        "nbt": {
+          "Speed": -48.0,
+          "Network": {
+            "Capacity": 24576.0,
+            "Stress": 768.0,
+            "Id": 5629785216248766597,
+            "Size": 9
+          }
+        }
+      }
+    ],
+    "create:hand_crank": [
+      {
+        "pos": [
+          20481041,
+          133,
+          20481041
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      }
+    ],
+    "create:large_cogwheel": [
+      {
+        "pos": [
+          20481038,
+          131,
+          20481038
+        ],
+        "nbt": {
+          "Speed": -48.0,
+          "Network": {
+            "Capacity": 24576.0,
+            "Stress": 768.0,
+            "Id": 5629785216248766597,
+            "Size": 9
+          }
+        }
+      },
+      {
+        "pos": [
+          20481039,
+          129,
+          20481039
+        ],
+        "nbt": {
+          "Speed": 96.0,
+          "Network": {
+            "Capacity": 24576.0,
+            "Stress": 768.0,
+            "Id": 5629785216248766597,
+            "Size": 9
+          }
+        }
+      }
+    ],
+    "create:redstone_link": [
+      {
+        "pos": [
+          20481037,
+          132,
+          20481037
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_power_cell"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "Transmit": 0,
+          "Receive": 15
+        }
+      },
+      {
+        "pos": [
+          20481037,
+          134,
+          20481037
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_power_cell"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "Transmit": 0,
+          "Receive": 15
+        }
+      },
+      {
+        "pos": [
+          20481037,
+          132,
+          20481039
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "minecraft:lime_dye"
+          },
+          "Transmit": 0,
+          "Receive": 0
+        }
+      },
+      {
+        "pos": [
+          20481037,
+          134,
+          20481039
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "minecraft:red_dye"
+          },
+          "Transmit": 0,
+          "Receive": 0
+        }
+      },
+      {
+        "pos": [
+          20481040,
+          132,
+          20481034
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "minecraft:light_blue_dye"
+          },
+          "Transmit": 0,
+          "Receive": 0
+        }
+      },
+      {
+        "pos": [
+          20481040,
+          132,
+          20481042
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "minecraft:orange_dye"
+          },
+          "Transmit": 15,
+          "Receive": 0
+        }
+      },
+      {
+        "pos": [
+          20481047,
+          132,
+          20481042
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "minecraft:green_dye"
+          },
+          "Transmit": 15,
+          "Receive": 0
+        }
+      },
+      {
+        "pos": [
+          20481049,
+          132,
+          20481034
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "minecraft:yellow_dye"
+          },
+          "Transmit": 0,
+          "Receive": 0
+        }
+      },
+      {
+        "pos": [
+          20481050,
+          132,
+          20481042
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "minecraft:black_dye"
+          },
+          "Transmit": 0,
+          "Receive": 0
+        }
+      },
+      {
+        "pos": [
+          20481052,
+          132,
+          20481034
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "minecraft:red_dye"
+          },
+          "Transmit": 0,
+          "Receive": 0
+        }
+      },
+      {
+        "pos": [
+          20481055,
+          132,
+          20481035
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "minecraft:lime_dye"
+          },
+          "Transmit": 0,
+          "Receive": 0
+        }
+      },
+      {
+        "pos": [
+          20481055,
+          132,
+          20481041
+        ],
+        "nbt": {
+          "FrequencyFirst": {
+            "count": 1,
+            "id": "packpack_tweaks:relic_glass"
+          },
+          "FrequencyLast": {
+            "count": 1,
+            "id": "minecraft:white_dye"
+          },
+          "Transmit": 0,
+          "Receive": 0
+        }
+      }
+    ],
+    "create:shaft": [
+      {
+        "pos": [
+          20481036,
+          133,
+          20481038
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      },
+      {
+        "pos": [
+          20481038,
+          132,
+          20481038
+        ],
+        "nbt": {
+          "Speed": -48.0,
+          "Network": {
+            "Capacity": 24576.0,
+            "Stress": 768.0,
+            "Id": 5629785216248766597,
+            "Size": 9
+          }
+        }
+      },
+      {
+        "pos": [
+          20481039,
+          130,
+          20481039
+        ],
+        "nbt": {
+          "Speed": 96.0,
+          "Network": {
+            "Capacity": 24576.0,
+            "Stress": 768.0,
+            "Id": 5629785216248766597,
+            "Size": 9
+          }
+        }
+      }
+    ],
+    "create_submarine:command_sub": [
+      {
+        "pos": [
+          20481054,
+          133,
+          20481039
+        ],
+        "nbt": {
+          "Depth": 194,
+          "TargetDepth": 189,
+          "AutoTarget": -1,
+          "Fill": 48,
+          "Pumps": 1,
+          "Status": 0,
+          "SpeedMode": 2,
+          "Autopilot": 0
+        }
+      }
+    ],
+    "create_submarine:pump_controller": [
+      {
+        "pos": [
+          20481038,
+          129,
+          20481038
+        ],
+        "nbt": {
+          "Speed": -192.0,
+          "Network": {
+            "AddedStress": 4.0,
+            "Capacity": 24576.0,
+            "Stress": 768.0,
+            "Id": 5629785216248766597,
+            "Size": 9
+          }
+        }
+      }
+    ],
+    "create_submarine:submarine_propeller": [
+      {
+        "pos": [
+          20481033,
+          132,
+          20481037
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      },
+      {
+        "pos": [
+          20481033,
+          133,
+          20481037
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      },
+      {
+        "pos": [
+          20481033,
+          134,
+          20481037
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      },
+      {
+        "pos": [
+          20481033,
+          132,
+          20481038
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      },
+      {
+        "pos": [
+          20481033,
+          133,
+          20481038
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      },
+      {
+        "pos": [
+          20481033,
+          134,
+          20481038
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      },
+      {
+        "pos": [
+          20481033,
+          132,
+          20481039
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      },
+      {
+        "pos": [
+          20481033,
+          133,
+          20481039
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      },
+      {
+        "pos": [
+          20481033,
+          134,
+          20481039
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      }
+    ],
+    "minecraft:lever": [
+      {
+        "pos": [
+          20481039,
+          132,
+          20481034
+        ],
+        "nbt": {
+          "Powered": 0
+        }
+      },
+      {
+        "pos": [
+          20481039,
+          132,
+          20481042
+        ],
+        "nbt": {
+          "Powered": 1
+        }
+      },
+      {
+        "pos": [
+          20481046,
+          132,
+          20481042
+        ],
+        "nbt": {
+          "Powered": 1
+        }
+      },
+      {
+        "pos": [
+          20481048,
+          132,
+          20481034
+        ],
+        "nbt": {
+          "Powered": 0
+        }
+      },
+      {
+        "pos": [
+          20481049,
+          132,
+          20481042
+        ],
+        "nbt": {
+          "Powered": 0
+        }
+      },
+      {
+        "pos": [
+          20481051,
+          132,
+          20481034
+        ],
+        "nbt": {
+          "Powered": 0
+        }
+      },
+      {
+        "pos": [
+          20481054,
+          132,
+          20481035
+        ],
+        "nbt": {
+          "Powered": 0
+        }
+      },
+      {
+        "pos": [
+          20481054,
+          132,
+          20481041
+        ],
+        "nbt": {
+          "Powered": 0
+        }
+      }
+    ],
+    "packpack_tweaks:relic_helm": [
+      {
+        "pos": [
+          20481053,
+          132,
+          20481036
+        ],
+        "nbt": {
+          "Mode": "FOLLOW",
+          "Target": 189.0,
+          "Clearance": 5.0,
+          "HeadingHold": 89.99999979710009,
+          "Writes": 1,
+          "DistanceUnderWay": 4.595975454010543e-05,
+          "Governor": {
+            "Reason": "ballast_blow",
+            "State": "BRAKE"
+          }
+        }
+      }
+    ],
+    "packpack_tweaks:relic_shaft_seal": [
+      {
+        "pos": [
+          20481034,
+          133,
+          20481038
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      },
+      {
+        "pos": [
+          20481035,
+          133,
+          20481038
+        ],
+        "nbt": {
+          "Speed": 0.0
+        }
+      }
+    ],
+    "packpack_tweaks:relic_thruster": [
+      {
+        "pos": [
+          20481039,
+          133,
+          20481038
+        ],
+        "nbt": {
+          "Speed": -48.0,
+          "Network": {
+            "Capacity": 24576.0,
+            "Stress": 768.0,
+            "Id": 5629785216248766597,
+            "AddedCapacity": 512.0,
+            "Size": 9
+          }
+        }
+      }
+    ],
+    "simulated:directional_gearshift": [
+      {
+        "pos": [
+          20481037,
+          133,
+          20481038
+        ],
+        "nbt": {
+          "Speed": 48.0,
+          "Network": {
+            "Capacity": 24576.0,
+            "Stress": 768.0,
+            "Id": 5629785216248766597,
+            "Size": 9
+          }
+        }
+      }
+    ],
+    "simulated:linked_typewriter": [
+      {
+        "pos": [
+          20481054,
+          132,
+          20481038
+        ],
+        "nbt": {
+          "Keys": [
+            {
+              "FirstItem": {
+                "count": 1,
+                "id": "packpack_tweaks:relic_glass"
+              },
+              "GLFWKey": 87,
+              "SecondItem": {
+                "count": 1,
+                "id": "minecraft:lime_dye"
+              }
+            },
+            {
+              "FirstItem": {
+                "count": 1,
+                "id": "packpack_tweaks:relic_glass"
+              },
+              "GLFWKey": 83,
+              "SecondItem": {
+                "count": 1,
+                "id": "minecraft:red_dye"
+              }
+            },
+            {
+              "FirstItem": {
+                "count": 1,
+                "id": "packpack_tweaks:relic_glass"
+              },
+              "GLFWKey": 65,
+              "SecondItem": {
+                "count": 1,
+                "id": "minecraft:yellow_dye"
+              }
+            },
+            {
+              "FirstItem": {
+                "count": 1,
+                "id": "packpack_tweaks:relic_glass"
+              },
+              "GLFWKey": 68,
+              "SecondItem": {
+                "count": 1,
+                "id": "minecraft:light_blue_dye"
+              }
+            },
+            {
+              "FirstItem": {
+                "count": 1,
+                "id": "packpack_tweaks:relic_glass"
+              },
+              "GLFWKey": 32,
+              "SecondItem": {
+                "count": 1,
+                "id": "minecraft:white_dye"
+              }
+            },
+            {
+              "FirstItem": {
+                "count": 1,
+                "id": "packpack_tweaks:relic_glass"
+              },
+              "GLFWKey": 340,
+              "SecondItem": {
+                "count": 1,
+                "id": "minecraft:black_dye"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

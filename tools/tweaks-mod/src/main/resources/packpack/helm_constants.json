@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "_comment": "Shared by the relic helm (Java, loaded from the classpath) and the e2e route simulator (tools/e2e). Values are measured in game (spikes 2026-12-01, scratchpad spikes.json) unless a _todo says otherwise.",
+  "frequencies": {
+    "AHEAD": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:lime_dye"
+    ],
+    "ASTERN": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:red_dye"
+    ],
+    "PORT": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:yellow_dye"
+    ],
+    "STBD": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:light_blue_dye"
+    ],
+    "RISE": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:white_dye"
+    ],
+    "DIVE": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:black_dye"
+    ],
+    "FOLLOW": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:green_dye"
+    ],
+    "GOVERNOR": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:orange_dye"
+    ],
+    "BRAKE": [
+      "packpack_tweaks:relic_power_cell",
+      "packpack_tweaks:relic_glass"
+    ]
+  },
+  "yaw": {
+    "omega_max": 0.21,
+    "k_psi": 1.0,
+    "k_w": 4.0,
+    "k_ff": 1.945,
+    "tau_max": 30000.0,
+    "i_yaw_fallback": 54200.0,
+    "_why": "Drag k 1.90/s makes a P-only rate loop settle at K_W/(K_W+k) of the target, so k_ff feeds the drag forward. k_ff = (e^(k*dt)-1)/dt at 2 physics substeps per tick. tau_max is 1.36x the steady drag torque at omega_max. Torque +y local (counter-clockwise from above) turns to port."
+  },
+  "depth": {
+    "clearance_default": 5,
+    "clearance_min": 4,
+    "clearance_max": 16,
+    "nudge_m": 1,
+    "nudge_every_ticks": 10,
+    "ceiling_y": 176,
+    "surface_y": 186,
+    "hull_margin": 10,
+    "keel_to_depth_ref": 4.58,
+    "write_every_ticks": 10,
+    "_why": "Hovering at TargetDepth T the keel sits at surface_y - T - keel_to_depth_ref (181.42 - T); the computer's Depth is 187 - pose.y with pose.y - keel 5.56."
+  },
+  "governor": {
+    "lookahead_s": 10.0,
+    "lookahead_min": 16,
+    "lookahead_max": 48,
+    "step": 2,
+    "columns": 5,
+    "c_min": 2,
+    "vy_climb": 1.5,
+    "lag_s": 5.5,
+    "stop_tau_s": 0.7,
+    "bumper_margin": 3,
+    "release_ticks": 20,
+    "launch_clearance": 3,
+    "check_every_ticks": 10,
+    "_why": "vy_climb and lag_s are a line fitted to the time the launched sub takes to rise 5 to 27 m after a TargetDepth step (4.6 s of lag, 1.55 m/s), rounded to the safe side so every measured point arrives earlier. lookahead_s must outlast that lag, or every rise brakes: route-check on the three routes at 6 s governed 26, 43 and 22 s, and at 10 s (42 m at cruise) 8, 13 and 7 s with the same minimum clearance. stop_tau_s is stop path over hspeed at 64 rpm, y 57.",
+    "_todo": "stop_tau_s is still the 64 rpm measurement; the thruster now turns at 48."
+  },
+  "plant": {
+    "cruise_mps": 4.2,
+    "rpm": 48,
+    "k_rpm_floor": 0.0846,
+    "lin_drag_k": 1.91,
+    "yaw_drag_k": 1.9,
+    "yaw_inertia": 54200.0,
+    "mass": 1007.3,
+    "accel_tau_s": 0.7,
+    "vb": 3.0,
+    "fill_rate": 0.048,
+    "vy_gain": 3.77,
+    "fill_neutral": 0.4844,
+    "tau_vy": 0.22,
+    "braking_margin": 0.6,
+    "trim_band": 2.0,
+    "trim_speed": 0.6,
+    "trim_gain": 0.6,
+    "trim_accel": 1.5,
+    "surface_top": 187.0,
+    "pose_above_keel": 5.56,
+    "settle_below": 0.02,
+    "_why": "Speed is linear in rpm (k_rpm 0.0846 m/s per rpm at y 2, falling with altitude); telemetry hspeed reads about 5% under the pose-derived rate. The depth stack is measured on the launched sub with ballastVerticalSpeed 3, ballastForceMultiplier 3, four prefilled tanks, hull mass 0.985 and the pump at 192 rpm: vy_gain 3.77 m/s per unit of fill (three masses agree to 0.1 percent), fill_neutral 0.4844 (0.476 at mass 1.0, and it rises 0.56 per unit of mass removed), the pump slews 4.8 percent of the four tanks a second in both directions (Deep Seas lets a tank cluster take 81 mB a tick, 5.1 percent; the pump reaches it at about 200 rpm, so the thruster at 48 or 64 rpm fills at 4.8 or 5.1), and tau_vy is hull mass over tank force plus drag. The trim numbers are Deep Seas' own constants. helmsim reproduces ten recorded 5 to 30 m steps (tests/e2e/fixtures/plant_steps.json) to a mean rms of 0.09 m."
+  },
+  "chapter1": {
+    "keycard_cooldown_ticks": 600,
+    "voyage_margin_blocks": 40,
+    "voyage_window_ticks": 6000,
+    "helmsman_blocks": 256,
+    "_comment": "The quest text (tools/build_quests.py) quotes these, and the mod uses them."
+  }
+}

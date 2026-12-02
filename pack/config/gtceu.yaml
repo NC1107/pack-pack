@@ -1,0 +1,5 @@
+worldgen:
+  # GregTech adds steel, manganese, bronze, brass and damascus steel ingots and chromium and neodymium dust to
+  # vanilla chests, and steel is a gate the pack hands out on purpose.
+  addLoot: false
+  increaseDungeonLoot: false

@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": {
+      "id": "packpack_tweaks:relic_computer"
+    },
+    "title": "Chapter 1: Lost Below",
+    "description": "Get the lost sub working and reach the dome to the east",
+    "announce_to_chat": false,
+    "show_toast": false,
+    "background": "minecraft:textures/block/deepslate_tiles.png"
+  },
+  "criteria": {
+    "joined": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

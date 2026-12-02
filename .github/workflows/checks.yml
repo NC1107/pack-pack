@@ -35,9 +35,12 @@ jobs:
         with:
           python-version: "3.13"
       - run: python tools/check_repo.py
-      - run: python -m pip install --quiet pytest==9.2.0 ruff==0.17.6 numpy==2.5.5
+      - run: python -m pip install --quiet pytest==9.2.0 ruff==0.17.6 numpy==2.5.5 pyyaml==6.0.4 pillow==12.3.0
       - run: python -m ruff check tools tests
-      - run: python -m pytest -q tests
+      - run: python -m pytest -q tests --ignore=tests/e2e
+      # The e2e engine's unit tests: the RCON codec, run directories, the floor reader, the helm simulator, the
+      # diagnosis cascade, the clock, the scenario runner. They need neither Java nor a network, so they run on both OSes.
+      - run: python -m pytest -q tests/e2e
 
   tweaks-mod:
     # The mod ships as a jar built by hand, so rebuild it and make sure the jar is this source.
@@ -125,12 +128,17 @@ jobs:
           restore-keys: worldgen-
       - run: python -m pip install --quiet numpy==2.5.5
       - run: python tools/boot_server.py --java java --quiet
-      # The datapack and profiles in the repo have to be what the generator writes
+      # The datapack, profiles and quest book in the repo have to be what the generators write
       - run: python tools/build_worldgen.py
+      - run: python tools/build_quests.py
       - run: git diff --exit-code -- pack
       - run: python tools/check_worldgen.py --java java
       # A second seed with warm ocean between its domes, so reefs are covered too
       - run: python tools/check_worldgen.py --java java --seed 5512634387803135143
+      # The routes the voyage scenarios fly must have floor the helm can get over, in the world this pack generates.
+      # Each pregenerates its own corridor on an isolated server, because the dome slots above are far off the route.
+      - run: python tools/e2e_run.py route-check --route south --mode follow --pregen --java java
+      - run: python tools/e2e_run.py route-check --route straight --mode follow --pregen --java java
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -139,6 +147,9 @@ jobs:
             run/worldgen-report.json
             run/server/logs/latest.log
             run/server/crash-reports/
+            run/e2e/runs/*/result.json
+            run/e2e/runs/*/route.json
+            run/e2e/runs/*/trace.csv
           if-no-files-found: ignore
 
   client-boot:

@@ -78,6 +78,17 @@ cd pack && packwiz refresh
 
 `--preview-villages` makes every city a village and allows them near spawn, handy for looking at villages, just don't commit that build.
 
+### What the ocean's chests hold
+
+Chapter 1 gets its first iron from the wrecks near spawn and the dredge, so nothing else in the open sea may hand out the early tier.
+
+- `tools/salvage.py` rewrites the loot tables of the ruins and wrecks (all of `hopo`, `mos` and `underwater_village`, and the vanilla shipwreck, ruin, buried treasure, ruined portal, ocean archaeology and stronghold tables) when `build_worldgen.py` runs: every metal, metal gear, diamond, trident or TNT entry becomes rope, flint, clay, food or a Create part, with the entry's weight kept.
+  The same item always becomes the same salvage, so a rebuild changes nothing.
+  Dome loot (`packpack:chests/dome_city`) and village chests keep their metal on purpose.
+- `pack/config/gtceu.yaml` turns off GregTech's chest loot (`worldgen.addLoot`, read in `GTConfigValueCondition`, and `worldgen.increaseDungeonLoot`).
+- Create's zinc ore and striated rock biome modifiers are switched off like the other unwanted ones, so zinc only comes out of the dredge.
+- The tweaks mod's `StructureMixin` keeps structure starts away from domes (see its README entry).
+
 ### Things that fooled us when testing world generation
 
 - A pregenerated world never ticks, so nothing falls or flows in it.
@@ -95,6 +106,9 @@ cd pack && packwiz refresh
 
 - `tools/check_repo.py` checks line endings, case collisions, windows-reserved names, path length, and that the packwiz index matches the files. `--json` gives output an agent can read.
 - `tools/check_worldgen.py` generates a patch of the ocean with four domes (after `boot_server.py` has installed the server) and fails if a dome's glass is missing, there is air in the water outside it, the ground around it is not level, there is water under the floor at its edge, blocks float in the drowned city between the domes, or a mod's biome got into the ocean.
+  The patch reaches back to the spawn, so the wrecks and the route to the first dome are read too.
+  It also reads every chunk once more (`tools/worldgen_scan.py`) and fails on anything that would break chapter 1's scarcity: any ore block, a structure reaching into a dome, a container outside the domes whose loot table can still give out metal, diamonds, a trident or TNT (`tools/early_tier.py` says what counts), and GregTech's loot modifiers while `worldgen.addLoot` is on.
+  It prints the biome monoculture (the commonest biome's share of the sampled sea floor) and how many of Hybrid Aquatic's feature modifiers can reach a biome here, which are only reported.
   CI runs it on every PR with two seeds.
   `--seed` picks another seed, `--skip-generation` checks the world that is already there, and it prints how many chunks a second the generation took.
   By default it checks the first two dome slots side by side, `--slots 3` checks a square of nine instead, which is what the weekly `worldgen soak` workflow runs to catch the rare stuff (domes are 1024 blocks apart, so that's about as many chunks as 25 slots used to be).
@@ -103,6 +117,17 @@ cd pack && packwiz refresh
   The physics stack is pinned because the checks only boot a fresh world, and a bump there can break subs saved in a real one.
   Move those on purpose with `packwiz unpin <mod>`, `packwiz update <mod>` and a test in an old world.
 - `tests/` has pytest tests for the tools (the start dome is watertight, the fill commands cover it exactly, log and spark parsing). Run `python3 -m pytest -q tests` and `python3 -m ruff check tools tests`, CI runs both.
-- `tools/boot_server.py` installs neoforge and the server side of the pack into `run/server`, boots it on a fixed seed, grabs a spark health report, and writes `run/boot-report.json`.
+- `tools/boot_server.py` installs neoforge and the server side of the pack into `run/server`, boots it on a fixed seed, grabs spark health reports, and writes `run/boot-report.json`.
+  - The pack builds its start sub and its wrecks in the first seconds after "Done", one wreck at a time (`wreck_tick` queues them, each `wreck_<name>_start` force-loads one chunk and schedules the next).
+    The boot test waits until `packpack:start built` and every wreck in `packpack:wrecks` read back from the server, which is `world_setup.done` in the report.
+  - `world_setup.seconds` and `world_setup.worst_tick_ms` are that setup's wall time and its worst tick (spark's one minute maximum, read the moment the setup is done), each with its own budget in `BUDGETS`, with the measurements the numbers came from written beside them.
+  - Only after that does it take the ten second idle sample (`health`), which still has the 25 ms 95th percentile budget, so one-time world generation can neither hide in it nor push it over.
+    A setup that never finishes fails the boot test.
+  - `--server-dir DIR --no-install` boots a clone of an installed server instead of `run/server`, and `--report PATH` writes the report elsewhere, so a measurement never touches the server another run or another agent is using.
+    `--setup-timeout 0` samples right after "Done" like the check did before the setup got its own budget, to compare.
+- `tools/e2e_run.py` is the e2e engine's one entry point: `route-check` (can the sub fly a route over the real floor), `suite` and the scenarios (the start sub on isolated headless servers), `soft-blocks`, `reap` and `client-tier` (a real client on an invisible display).
+  It never touches a game you are playing.
+  The `e2e` workflow runs the suite every night and on a pull request labelled `e2e`, and `docs/testing.md` has the rest.
+  Its unit tests run with the others, `python3 -m pytest -q tests` (they need no Java).
 - `tools/boot_client.py` does the same for the client, it launches the game with headlessmc on a virtual display, mc-runtime-test makes a world and joins it, then it writes `run/client-report.json`.
 - `tools/build_instance.py` builds the prism instance zips into `dist/`.

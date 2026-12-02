@@ -1,8 +1,13 @@
 package dev.nc1107.packpack;
 
+import dev.ryanhcode.sable.api.block.BlockSubLevelAssemblyListener;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -11,6 +16,8 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -28,6 +35,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import javax.annotation.Nullable;
+import java.util.Optional;
 
 /**
  * The start sub's own systems. The relic battery is flat: it only gives power around noon, when
@@ -50,12 +58,12 @@ public final class RelicSystems {
     static final String PRINTED_KEYCARD = "packpack_keycard_printed";
 
     private static final BlockBehaviour.Properties RELIC = BlockBehaviour.Properties.of()
-            .mapColor(MapColor.COLOR_BLACK).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK).noLootTable();
+            .mapColor(MapColor.COLOR_BLACK).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK);
 
     public static final DeferredBlock<RelicBattery> BATTERY = BLOCKS.register("relic_battery", () -> new RelicBattery(RELIC));
     public static final DeferredBlock<RelicComputer> COMPUTER = BLOCKS.register("relic_computer", () -> new RelicComputer(RELIC));
     public static final DeferredItem<Item> POWER_CELL = ITEMS.registerSimpleItem("relic_power_cell", new Item.Properties().stacksTo(16));
-    public static final DeferredItem<Item> KEYCARD = ITEMS.registerSimpleItem("council_keycard", new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> KEYCARD = ITEMS.register("council_keycard", () -> new Item(new Item.Properties().stacksTo(1)));
 
     static {
         ITEMS.registerSimpleBlockItem(BATTERY);
@@ -75,7 +83,7 @@ public final class RelicSystems {
         return time >= NOON_START && time < NOON_END;
     }
 
-    public static final class RelicBattery extends Block {
+    public static final class RelicBattery extends Block implements BlockSubLevelAssemblyListener {
         public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
         public static final BooleanProperty REPAIRED = BooleanProperty.create("repaired");
 
@@ -91,11 +99,31 @@ public final class RelicSystems {
 
         @Override
         protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+            if (!level.isClientSide) {
+                BatteryTracking.of(level).add(pos);
+            }
             level.scheduleTick(pos, this, 1);
         }
 
         @Override
+        protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
+            if (!state.is(replacement.getBlock()) && !level.isClientSide) {
+                BatteryTracking.of(level).remove(pos);
+            }
+            super.onRemove(state, level, pos, replacement, moved);
+        }
+
+        /** Assembly places blocks without onPlace, so a battery on a new ship would never start ticking. */
+        @Override
+        public void afterMove(ServerLevel originLevel, ServerLevel resultingLevel, BlockState newState, BlockPos oldPos, BlockPos newPos) {
+            BatteryTracking.of(originLevel).remove(oldPos);
+            BatteryTracking.of(resultingLevel).add(newPos);
+            resultingLevel.scheduleTick(newPos, this, 1);
+        }
+
+        @Override
         protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+            BatteryTracking.of(level).add(pos);
             boolean powered = state.getValue(REPAIRED) || isNoon(level);
             if (powered != state.getValue(POWERED)) {
                 level.setBlockAndUpdate(pos, state.setValue(POWERED, powered));
@@ -152,22 +180,67 @@ public final class RelicSystems {
                 player.displayClientMessage(Component.translatable("message.packpack_tweaks.computer.dark"), true);
             } else if (!battery.getValue(RelicBattery.REPAIRED)) {
                 player.displayClientMessage(Component.translatable("message.packpack_tweaks.computer.flicker"), false);
-            } else if (player.getTags().contains(PRINTED_KEYCARD)) {
+            } else if (hasKeycard(player)) {
                 player.displayClientMessage(Component.translatable("message.packpack_tweaks.computer.done"), true);
             } else {
-                player.addTag(PRINTED_KEYCARD);
-                player.getInventory().placeItemBackInInventory(new ItemStack(KEYCARD.get()));
-                player.displayClientMessage(Component.translatable("message.packpack_tweaks.computer.keycard"), false);
+                printKeycard(level, player);
             }
             return InteractionResult.CONSUME;
         }
 
+        /**
+         * Prints a keycard and a bearing for a player holding no keycard. The first print is the story
+         * beat; later ones are for a lost card, held back by a cooldown so the printer cannot flood a
+         * world with cards.
+         */
+        private static void printKeycard(Level level, Player player) {
+            long now = level.getGameTime();
+            CompoundTag persisted = PlayerPersisted.of(player);
+            long seconds = KeycardPrinter.secondsUntilReady(now, KeycardPrinter.readyAt(persisted));
+            if (seconds > 0) {
+                player.displayClientMessage(Component.translatable("message.packpack_tweaks.computer.cooldown", seconds), true);
+                return;
+            }
+            boolean first = !player.getTags().contains(PRINTED_KEYCARD);
+            player.addTag(PRINTED_KEYCARD);
+            KeycardPrinter.startCooldown(persisted, now);
+            player.getInventory().placeItemBackInInventory(new ItemStack(KEYCARD.get()));
+            player.getInventory().placeItemBackInInventory(councilBearing(level.getServer()));
+            player.displayClientMessage(Component.translatable(first ? "message.packpack_tweaks.computer.keycard"
+                    : "message.packpack_tweaks.computer.reprint"), false);
+        }
+
+        private static boolean hasKeycard(Player player) {
+            return player.getInventory().contains(stack -> stack.is(KEYCARD.get()));
+        }
+
+        /** A compass tuned to the first dome's airlock, wherever the player is. */
+        static ItemStack councilBearing(MinecraftServer server) {
+            ItemStack compass = new ItemStack(Items.COMPASS);
+            FirstAirlock.of(server).ifPresent(airlock -> compass.set(DataComponents.LODESTONE_TRACKER,
+                    new LodestoneTracker(Optional.of(GlobalPos.of(Level.OVERWORLD, airlock)), false)));
+            compass.set(DataComponents.CUSTOM_NAME, Component.translatable("item.packpack_tweaks.council_bearing")
+                    .withStyle(style -> style.withItalic(false)));
+            return compass;
+        }
+
         /** The best battery in reach: a repaired one over a powered one over a flat one. */
         @Nullable
-        private static BlockState batteryNear(Level level, BlockPos pos) {
+        static BlockState batteryNear(Level level, BlockPos pos) {
+            return bestOf(level, BlockPos.betweenClosed(pos.offset(-BATTERY_REACH, -BATTERY_REACH, -BATTERY_REACH),
+                    pos.offset(BATTERY_REACH, BATTERY_REACH, BATTERY_REACH)));
+        }
+
+        /** The same, from the registry's short list instead of a scan of the blocks around, for what asks every second. */
+        @Nullable
+        static BlockState batteryRegistered(Level level, BlockPos pos) {
+            return bestOf(level, BatteryTracking.of(level).within(pos, BATTERY_REACH));
+        }
+
+        @Nullable
+        private static BlockState bestOf(Level level, Iterable<BlockPos> candidates) {
             BlockState best = null;
-            for (BlockPos p : BlockPos.betweenClosed(pos.offset(-BATTERY_REACH, -BATTERY_REACH, -BATTERY_REACH),
-                    pos.offset(BATTERY_REACH, BATTERY_REACH, BATTERY_REACH))) {
+            for (BlockPos p : candidates) {
                 BlockState s = level.getBlockState(p);
                 if (s.is(BATTERY.get()) && (best == null || rank(s) > rank(best))) {
                     best = s;
