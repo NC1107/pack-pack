@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.26.0](https://github.com/NC1107/pack-pack/compare/v0.25.0...v0.26.0) (2026-12-02)
+
+
+### Features
+
+* an escape pod beside the start sub until you reach a dome ([3c999b8](https://github.com/NC1107/pack-pack/commit/3c999b8b6d5bf9452a1214dfe4459103184983eb))
+* chapter 1 beta, the relic cigar sub with its helm and governor, the milestones, and a terrain-first e2e engine ([#130](https://github.com/NC1107/pack-pack/issues/130)) ([6d611a6](https://github.com/NC1107/pack-pack/commit/6d611a6d536e702101fbcc64c001131e3bbf2dd5))
+* council airlocks in every dome and glass only netherite can cut ([#126](https://github.com/NC1107/pack-pack/issues/126)) ([31b2a86](https://github.com/NC1107/pack-pack/commit/31b2a86fe060446dd6d618c901a3fa8cff4c958e))
+* fewer, richer domes 1024 blocks apart, the first one east of spawn ([46fa80a](https://github.com/NC1107/pack-pack/commit/46fa80a888b5a4b86d69b5bbadd9e3223237ccaa))
+* kubejs, kelp planks, gravestones and no gregtech ore veins ([4834482](https://github.com/NC1107/pack-pack/commit/4834482c9bf25b49c2e129aa29625868df89765e))
+* put the sea floor 200 m down ([45b22d9](https://github.com/NC1107/pack-pack/commit/45b22d9b13953377dd8f0ac46d190f564fbcaa35))
+* relic hull plating and pressure glass for the start sub ([6f1d7bf](https://github.com/NC1107/pack-pack/commit/6f1d7bfd5c11ef740901adbbc3987e9ffe902291))
+* sea sediment, stone and andesite from the floor, and a dredge on create ([cfce5e3](https://github.com/NC1107/pack-pack/commit/cfce5e37a4ba61eb85369133334f5903caa618c5))
+* start in a dark relic saucer instead of the copper wreck ([3534ac7](https://github.com/NC1107/pack-pack/commit/3534ac7e5d9196d66c2ea95cf138527847117446))
+* the relic battery, onboard computer and council keycard ([6f461fb](https://github.com/NC1107/pack-pack/commit/6f461fbb76c882dd2d785f070f60b082e668ea30))
+* toxic air above the sea, a 220 m suit and weaker hull shapes ([1a0b9bb](https://github.com/NC1107/pack-pack/commit/1a0b9bb2561135543a7c5f800ac09fd6f7543166))
+
+
+### Bug Fixes
+
+* the keycard needs the repaired battery, and the relic computer gets its own name ([#127](https://github.com/NC1107/pack-pack/issues/127)) ([3a8ccab](https://github.com/NC1107/pack-pack/commit/3a8ccab46b2d28ae2e9dbbb588623f30110396c6))
+* turn off the KubeJS web server ([#128](https://github.com/NC1107/pack-pack/issues/128)) ([4491176](https://github.com/NC1107/pack-pack/commit/44911761750f533f6aef7d4ef0a1ffc89bc47ef4))
+
 ## [0.25.0](https://github.com/NC1107/pack-pack/compare/v0.24.0...v0.25.0) (2026-11-27)
 
 
