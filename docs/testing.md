@@ -564,6 +564,48 @@ The tier never opens a window on the desktop being used and never sends it input
 - If any of it cannot be set up or shown, the run ends as ERROR with the reason (a missing tool or prerequisite is SKIP), before the game is started.
   There is no fallback to the real display.
 
+### The agent look and fair mode
+
+The agent play harness (an LLM that plays the pack through a bridge to the client) cannot see the blocks around a player the way the player can, and has to be kept to what a player can do.
+Two more commands of the tweaks mod serve that.
+Like the rescue, they are test tools: registered only when the server JVM has the rescue's property, at op level 4, for the harness's RCON and never for the agent.
+
+`/packpack agent look <player> [radius]` (`AgentLook`, radius 1 to 8, default 4) changes nothing and prints one line, `PPLOOK {json}`, to the server log and the same JSON as the command's feedback.
+The harness reads the log line, since a radius 8 grid is more than one RCON packet.
+The fields are `tick`, `player`, `frame`, `ship`, `feet`, `eye_in_water`, `radius`, `layers`, `legend` and `notable`.
+
+- `frame` is `ship` when the player stands on or in a Sable ship (the ship Sable tracks them to, else the one whose plot box they are in, as the rescue finds it), else `world`.
+  `ship` is then `{"id", "pose": {"pos": [x, y, z], "quat": [x, y, z, w]}}` and otherwise null.
+- The cells are read in that frame.
+  A launched ship's blocks are in its plot, not where the sea around the hull is, so `feet` is the integer cell of the player's feet in ship-local coordinates through the ship's inverse pose, and every cell is read at that cell plus its offset.
+  `notable` gives its cells in the frame too.
+- `layers` is a list of `{"dy", "rows"}` for `dy` from `-radius` to `+radius`.
+  Each layer has one row per `dz` from `-radius` to `+radius`, and each row one character per `dx` from `-radius` to `+radius`.
+- The characters are `a` air, `w` water, `s` solid, `d` door or openable, `c` climbable, `x` danger and `?` unloaded, and `legend` says so.
+  A cell is classified from its collision shape and its fluid, in the order unloaded, danger (lava, fire, magma, cactus, sweet berry bush, wither rose, campfire, powder snow), openable (door, trapdoor, fence gate, shut or open), climbable, solid, water, air.
+- `notable` lists `{"id", "at"}` for every block in the radius that is a lectern, bed (each half), seat, door, trapdoor, chest or barrel, or any `packpack_tweaks` block except `relic_hull` and `relic_glass`.
+- `eye_in_water` is the world's fluid at the eye, whatever the frame.
+  Aboard a ship it describes the sea around the hull, not the cabin.
+
+`/packpack agent fair on|off` (`AgentFair`) switches fair mode, off at server start.
+While it is on, every command sent by a player carrying the tag `packpack_agent` is cancelled before it runs (NeoForge's `CommandEvent`, by the source entity) and logged as one line, `PPFAIR {"tick","player","command"}`, with the command as typed and without its slash.
+RCON and the console have no player as their source and are never blocked, which is how fair mode is turned off again.
+`/packpack agent status` has `"fair": true|false`.
+
+The classification, the layer encoding, the frame conversion (with a fake pose) and the two log lines are pure classes (`LookCells`, `LookGrid`, `LookFrame`, `LookReport`, `FairMode`) with `LookTest`.
+`tools/e2e/look.py` reads both lines back and judges them (`parse_looks`, `judge_notable`, `judge_cells`, `judge_frame`, `judge_cancelled`), with `tests/e2e/test_engine_look.py`.
+`tests/e2e/fixtures/pplook_lines.log` is read by both, so the mod must write exactly the lines the engine parses.
+
+The `agent_look` phase of the robustness tier is the live scenario.
+It tags the player, stands them in the cabin of the start sub before the launch and calls the look: the frame is `world`, the grid is whole, the lectern and both halves of the bed are listed at the cells the build put them in, the cabin's air around the player reads `a` and the floor `s`.
+It launches, puts the player back in the cabin through the ship's pose, and checks the same on the ship: the frame is `ship`, and the lectern is at the build's cell moved by the plot offset.
+Then the real client opens chat with T and types a harmless command, `/tag @s add ...`, with fair mode off as the negative control (the tag appears), then with it on: the command must be cancelled with a PPFAIR line and the tag must not appear.
+Fair mode is turned off over RCON at the end, and the `PPLOOK` and `PPFAIR` lines are written to `look.log` beside `result.json`.
+
+```
+python3 tools/e2e_run.py robustness-tier --java /path/to/java21 --phases agent_look
+```
+
 ### What the first runs found
 
 - Typewriter: with the held item empty, a right-click on the linked typewriter says "Now controlling Linked Typewriter", and holding W reads 15 on the AHEAD receiver (0 before and after).
@@ -661,7 +703,7 @@ Before this the same probe measured 0 crashes in 6 with `-XX:CompileCommand=dont
 ## The robustness tier
 
 ```
-python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,newcomer] [--keep]
+python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer] [--keep]
 ```
 
 The same display, server and client as the client tier (see "How it stays off the real desktop"), for what chapter 1 does to a player who breaks something or is not there for the launch.
@@ -685,8 +727,9 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
    The server JVM can crash on the inventory change this makes for a new player, which is the known issue below: the run is given `--server-jvm-flag=-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate` until the pack protects every JVM itself.
 5. `rescue`: the agent rescue, which runs on the launched sub before `newcomer` (see "The agent rescue" below).
    It is written and has not been run yet.
+6. `agent_look`: the agent look and fair mode (see "The agent look and fair mode" below), on the start sub before the launch and on the launched ship after it.
 
-`--phases` runs only some of them: `newcomer` and `rescue` alone launch over RCON first.
+`--phases` runs only some of them: `newcomer`, `rescue` and `agent_look` alone launch over RCON first.
 
 The server scenarios that stand behind it need no client: `sub.launch_failure`, `world.unique_blocks_drop`, `world.wreck_sinks`, `world.wreck_settles_through_plants` and `world.fishing_crates`.
 
