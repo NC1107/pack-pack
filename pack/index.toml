@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "1f2f8634b2817e0303633270bc5993bd3de7a6a04151b4766d72ebe66bbb8eb7"
+hash = "b5d34f9a1eb72beeb385cb13e7b1610b9eaaaf37d6189d9102f1cffa220974b5"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -69,6 +69,10 @@ file = "config/warputils_config.json"
 hash = "38c49856e0c70023a1ae62a91883a59bf0c3ce2e0977ced63f1f022d1a390a33"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/create/loot_table/blocks/black_seat.json"
+hash = "5473d5464cb109442b006f22b42dc03d307e0872393e64d57eb56d27480a7786"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/create/neoforge/biome_modifier/striated_ores_overworld.json"
 hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
 
@@ -77,8 +81,24 @@ file = "datapacks/pack-pack-worldgen/data/create/neoforge/biome_modifier/zinc_or
 hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/ballast_vent.json"
+hash = "29178520be3d2d147a01970cd8749d95a9da7ea338bc8e27c8ea6dd13ac4ccd9"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/command_sub.json"
+hash = "9a6a4bdcfab922923bf584ae6555879ef63208d82cf1bf725529fcc011c864d3"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/creative_oxygenator.json"
 hash = "f2ef2d7bc8fa2d343b0a7dd834f0eb550f84937bc0ce41f37b2cbae81c945496"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/pump_controller.json"
+hash = "3f7d462727057ceaf38f688c8a59b3bc52a434ad48d02a6fc7e062c575bfb3bb"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/sonar.json"
+hash = "6f89c0cedc882f1ed40d431a2fbf2d8f73c5c180a0eb83a1ae1fae48692fdd02"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/gtceu/neoforge/biome_modifier/raw_oil_sprout.json"
@@ -183,6 +203,50 @@ hash = "fff83199d2f57087b14993b652bc8de1145a1c6a421b6af38542ed70bee5a72a"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/underwater_warm_small_ruins.json"
 hash = "fd402fadfda3fed66ab564389dcc32332539b737c7edbbab5ccda045733a4084"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/acacia_crate_treasure.json"
+hash = "16ca922f7babb33781864207ac4fbf70951a848aee578b1de3d70fe662efa925"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/bamboo_crate_treasure.json"
+hash = "dc790066fed8685b0ea585f424f6acc66ed4403f6c4f906fdbcfef2925b2a76b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/birch_crate_treasure.json"
+hash = "5e2fa6b4dac9535f5c43768aa7833cf326a0dd819c7889a217d56b61b3a37ba4"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/cherry_crate_treasure.json"
+hash = "e35d88884156c8e88a3e0e68c21d2a8ec8385a8b98668e039c90ef7075c2db9c"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/dark_oak_crate_treasure.json"
+hash = "f5672664c80acf5c1b98300546c7153546b11f08e3fe48177ce3cd7d9a68f364"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/jungle_crate_treasure.json"
+hash = "57178d4098fea97b0e33faab21fa24f5fa87d7b8376f66ba547432b7d49bd45b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/mangrove_crate_treasure.json"
+hash = "79d128d11a76f39b2a51e370e802f7e8917e56d7d728350647f4fcdeb3bbf642"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/oak_crate_treasure.json"
+hash = "ec12f2fa8fad114f48b4f821b4ee9a016017686158b5a08bd2a5b66f6f35c12b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/placer_river_archaeology.json"
+hash = "3405740ec5f0612be8571c170b43858602c5605d0bd79bd003cc71db93f223be"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/spruce_crate_treasure.json"
+hash = "41032da99ceb160cc9a97069155a11cbf05d3a47a06a9b394445ec21c19477e6"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/vent_drops.json"
+hash = "c1e49bd456dfbd2f1bd8ce5705010f964d37dfc5ae91ff20696b8f79a341cb14"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/neoforge/biome_modifier/deep_ocean_modifier.json"
@@ -1165,16 +1229,16 @@ file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/voyage.j
 hash = "eb98ba4066d80063c11bb1ec46045952b09098cbc8dd22e9240c534490beb084"
 
 [[files]]
-file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start.mcfunction"
-hash = "3f435a398241119f3035ae1c41d9927e054d0880cbba8f24c491365b0bf337b5"
+file = "datapacks/pack-pack-worldgen/data/packpack/function/arrive_after_launch.mcfunction"
+hash = "af77434b8af1ee45ef5e9824e9a35321098eb4a0ff1fc3ad0f4ff5b6443b301d"
 
 [[files]]
-file = "datapacks/pack-pack-worldgen/data/packpack/function/keep_spawn.mcfunction"
-hash = "44bda70101f199504396e32f7ff978ec6516b34c275b5856cef9ab0cc7e4eb1d"
+file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start.mcfunction"
+hash = "488fb5269abd0760db4c68db610e4c4659ea9dad76f8dc351f78323726e8cf7e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
-hash = "0d29f092f0998a6a52804b129b0ae4047f96584e6f8226220ff3e6e6cef39e0e"
+hash = "0f5bc6e2287012967afa1be743b5aff3991f31d05868e2f97c98959950ab9f2f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/refresh_start.mcfunction"
@@ -1190,7 +1254,7 @@ hash = "ad464ac8dea2c1f5e3b618be236aa5772b8adf4de6f8eff35dd21fbb944063ba"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/start.mcfunction"
-hash = "0e2fc19754e6d6c4a22407efc29f0657d1d4e46f648cf704229927d6cf161683"
+hash = "9d4ec8d1111c0d45c01cfc2aa9ba60c1116877cb194b01baf39f84e1f29c25ba"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/start_tick.mcfunction"
@@ -1978,7 +2042,7 @@ hash = "17d690737f2fa4c0b127e9047c8a329304256309fb9d73291ad1721d8cf0bdb8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/tags/block/wreck_sinks.json"
-hash = "8495b07df54c8eed5d68f1af2279d7fac57e70ee5d86fd70101490a3fc7d2c82"
+hash = "a3dc4218606c138af9a5baf7711bdcde32b59e78b905162b2e59d1051827d260"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/tags/entity_type/drowned_hunters.json"
@@ -2015,6 +2079,10 @@ hash = "f5ce1f554a769ad34d40fd2cfb164b11cf2534dedefcfb3a331ad6fec43f98da"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/seabed_gravel_patch.json"
 hash = "9aad253b50aa762825587120214a2c0ca66330fcef14487efbe6ce7c05c3f8d6"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/simulated/loot_table/blocks/linked_typewriter.json"
+hash = "b567d28c25bad5c297f228451d470e105e507b97aea8bd92353b37a226ef69c9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/loot_table/chests/underwatervillage_loot_common.json"
@@ -2356,7 +2424,7 @@ metafile = true
 
 [[files]]
 file = "mods/lostcities-1.21-8.4.8-packpack.jar"
-hash = "18f385d4c6a88882ebac7e280b75498addec64515bf75ec193af9fd22025e72b"
+hash = "5c9e35ba63bc1159655a71062e8c86bbbbe8a370c8f0da64dbdcda1c2df84241"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
@@ -2399,7 +2467,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "ebfd3b5c679b76bdae05245fa71aab35861aeee8cb787fa6d5dabe26faac3725"
+hash = "35504e89e97fecdd55e2d4c7dddd8f73a7f914f27a4cb862eadaa6d0d47175a7"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

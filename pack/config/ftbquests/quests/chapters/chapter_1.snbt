@@ -9,7 +9,7 @@
 	quest_links: [ ]
 	quests: [
 		{
-			description: ["You came to on a bunk in your own sub, dead on the sea floor 200 m down." "Read the expedition log on the lectern on the bridge: it tells how you got here and where the nearest dome is."]
+			description: ["You came to on a bunk in your own sub, dead on the sea floor 200 m down." "Read the expedition log on the lectern on the bridge: it tells how you got here and how to find the nearest dome."]
 			icon: { count: 1, id: "minecraft:written_book" }
 			id: "35045DFCA6A842A6"
 			rewards: [{
@@ -19,7 +19,7 @@
 			}]
 			shape: "hexagon"
 			tasks: [{
-				id: "C6E8A03DF00CF41C"
+				id: "46E8A03DF00CF41C"
 				type: "checkmark"
 			}]
 			title: "Wake Up"
@@ -28,16 +28,16 @@
 		}
 		{
 			dependencies: ["35045DFCA6A842A6"]
-			description: ["The diving suit and the backtank are in the chest by the bunks." "Wear all of it outside: the water crushes anyone without it this deep."]
+			description: ["The diving suit and the backtank are in the chest by the bunks." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
-			id: "AD402DF8A770B8BE"
+			id: "2D402DF8A770B8BE"
 			rewards: [{
-				id: "C2DFD5C6948782A1"
+				id: "42DFD5C6948782A1"
 				type: "xp"
 				xp: 25
 			}]
 			tasks: [{
-				id: "E0E6849F66924D04"
+				id: "60E6849F66924D04"
 				item: { count: 1, id: "create:copper_diving_helmet" }
 				type: "item"
 			}]
@@ -46,7 +46,7 @@
 			y: 0.0d
 		}
 		{
-			dependencies: ["AD402DF8A770B8BE"]
+			dependencies: ["2D402DF8A770B8BE"]
 			description: ["The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one." "Above the waterline the air burns, so there is no breathing up there."]
 			icon: { count: 1, id: "create:hand_crank" }
 			id: "03F5F725C00E8CA5"
@@ -56,7 +56,7 @@
 				xp: 25
 			}]
 			tasks: [{
-				id: "F0854F017A02B335"
+				id: "70854F017A02B335"
 				type: "checkmark"
 			}]
 			title: "Air"
@@ -64,17 +64,17 @@
 			y: 0.0d
 		}
 		{
-			dependencies: ["AD402DF8A770B8BE"]
+			dependencies: ["2D402DF8A770B8BE"]
 			description: ["The furnace by the crafting table holds 1 dried kelp block as fuel, and the barrel by the bunks has 2 more blocks, 16 dried kelp and 4 cooked cod: your fuel and food for the first hours." "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks." "A placed dried kelp block also stands in for a stripped log when you make Create casings."]
 			icon: { count: 1, id: "minecraft:dried_kelp_block" }
 			id: "40BC90ED63EB9E60"
 			rewards: [{
-				id: "8BB38855DFF1C4EA"
+				id: "0BB38855DFF1C4EA"
 				type: "xp"
 				xp: 25
 			}]
 			tasks: [{
-				id: "BD72DB566E9896A8"
+				id: "3D72DB566E9896A8"
 				item: { count: 1, id: "minecraft:dried_kelp_block" }
 				count: 4L
 				type: "item"
@@ -84,10 +84,10 @@
 			y: 2.0d
 		}
 		{
-			dependencies: ["AD402DF8A770B8BE"]
+			dependencies: ["2D402DF8A770B8BE"]
 			description: ["Three subs went down near yours, each with a sea lantern still burning: a supply skiff about 70 blocks east (64, 24), a survey sub about 115 blocks north (40, -110) and a council courier about 140 blocks west (-120, 70)." "The skiff's barrel holds 2 propellers, 18 iron nuggets, 6 copper ingots, 12 redstone and 4 andesite alloy. The survey sub's holds 9 iron ingots, a mechanical press, 4 shafts, 2 cogwheels, 8 clay balls and 8 redstone. The courier's holds 2 encased shafts, 4 copper ingots and 9 iron nuggets, and its stern still holds its drive."]
 			icon: { count: 1, id: "minecraft:barrel" }
-			id: "AD8DD96E25D91D9C"
+			id: "2D8DD96E25D91D9C"
 			rewards: [{
 				id: "56053FF25F1C2664"
 				type: "xp"
@@ -106,7 +106,7 @@
 			dependencies: ["40BC90ED63EB9E60"]
 			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel."]
 			icon: { count: 1, id: "packpack_tweaks:sea_sediment" }
-			id: "9F44F229946C285E"
+			id: "1F44F229946C285E"
 			optional: true
 			rewards: [{
 				id: "417E921118B26708"
@@ -114,7 +114,7 @@
 				xp: 25
 			}]
 			tasks: [{
-				id: "B23F812B0C6FF5BF"
+				id: "323F812B0C6FF5BF"
 				item: { count: 1, id: "packpack_tweaks:sea_sediment" }
 				count: 8L
 				type: "item"
@@ -124,18 +124,18 @@
 			y: 4.0d
 		}
 		{
-			dependencies: ["9F44F229946C285E"]
+			dependencies: ["1F44F229946C285E"]
 			description: ["Stone, gravel and a clay ball make 2 andesite: the start of everything Create."]
 			icon: { count: 1, id: "minecraft:andesite" }
-			id: "8CB226B63D94E9F6"
+			id: "0CB226B63D94E9F6"
 			optional: true
 			rewards: [{
-				id: "E65515D599EEE12A"
+				id: "665515D599EEE12A"
 				type: "xp"
 				xp: 25
 			}]
 			tasks: [{
-				id: "CDD54709C4F18D5E"
+				id: "4DD54709C4F18D5E"
 				item: { count: 1, id: "minecraft:andesite" }
 				count: 4L
 				type: "item"
@@ -145,17 +145,17 @@
 			y: 6.0d
 		}
 		{
-			dependencies: ["AD8DD96E25D91D9C"]
+			dependencies: ["2D8DD96E25D91D9C"]
 			description: ["Andesite alloy is 2 andesite and 2 iron nuggets (2 zinc nuggets work too) set diagonally in the crafting grid. Shafts, cogwheels and the hand crank all start here." "The salvage barrels already hold alloy and nuggets, and the stone branch below makes the andesite for more." "For a casing, place a dried kelp block and use the alloy on it."]
 			icon: { count: 1, id: "create:andesite_alloy" }
-			id: "AFD9EC30CB840A15"
+			id: "2FD9EC30CB840A15"
 			rewards: [{
-				id: "BF90F6EA6F822E69"
+				id: "3F90F6EA6F822E69"
 				type: "xp"
 				xp: 25
 			}]
 			tasks: [{
-				id: "A4A58175BC2EFEFA"
+				id: "24A58175BC2EFEFA"
 				item: { count: 1, id: "create:andesite_alloy" }
 				count: 4L
 				type: "item"
@@ -165,12 +165,12 @@
 			y: 4.0d
 		}
 		{
-			dependencies: ["AFD9EC30CB840A15"]
-			description: ["An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea." "The fan is a shaft, an andesite casing and a propeller. Drop sea sediment in front of it, turned by the hand crank." "Each wash gives iron nuggets (50%), raw iron (20%), copper nuggets (40%), zinc nuggets (12%), clay (25%) and flint (10%)." "Nuggets only feed andesite alloy. Raw iron is what smelts into an ingot in the furnace." "Before the relic thruster goes into the sub, put it on a lever next to a shaft and it can turn the fan for you."]
+			dependencies: ["2FD9EC30CB840A15"]
+			description: ["An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea." "The fan is a shaft, an andesite casing and a propeller. Drop sea sediment in front of it, turned by the hand crank." "Each wash gives iron nuggets (50%), raw iron (20%), copper nuggets (40%), zinc nuggets (12%), clay (25%) and flint (10%)." "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. Raw iron is what smelts into an ingot in the furnace." "Before the relic thruster goes into the sub, put it on a lever next to a shaft and it can turn the fan for you."]
 			icon: { count: 1, id: "create:encased_fan" }
 			id: "34A963B56FDB52AD"
 			rewards: [{
-				id: "8FCF00A72D783C54"
+				id: "0FCF00A72D783C54"
 				type: "xp"
 				xp: 50
 			}]
@@ -187,7 +187,7 @@
 			dependencies: ["34A963B56FDB52AD"]
 			description: ["Zinc only turns up in about 12 washes in 100, and 9 nuggets make an ingot. The battery needs 2 ingots, so expect about 150-200 washes." "Raw iron comes up in the same washes, so one long campaign pays for the screw's iron too."]
 			icon: { count: 1, id: "create:zinc_ingot" }
-			id: "9F145AF68BEBADC8"
+			id: "1F145AF68BEBADC8"
 			rewards: [{
 				id: "66BCC6D90FE1E7D1"
 				type: "xp"
@@ -204,10 +204,10 @@
 			y: 4.0d
 		}
 		{
-			dependencies: ["9F145AF68BEBADC8"]
+			dependencies: ["1F145AF68BEBADC8"]
 			description: ["The sub's relic battery is flat. Around noon a little light reaches the floor and it wakes, but the charge won't hold." "Copper above and below, zinc either side of an andesite alloy core (2 copper ingots, 2 zinc ingots and 1 alloy) make a new cell. Use it on the battery and it holds a charge day and night."]
 			icon: { count: 1, id: "packpack_tweaks:relic_power_cell" }
-			id: "A92561B7223B918E"
+			id: "292561B7223B918E"
 			rewards: [{
 				id: "066D11A4E7AA0F49"
 				type: "xp"
@@ -223,10 +223,10 @@
 			y: 4.0d
 		}
 		{
-			dependencies: ["A92561B7223B918E"]
+			dependencies: ["292561B7223B918E"]
 			description: ["With steady power the relic computer on the bridge can finish decrypting the council records." "It prints a keycard for the dome to the east, and a Council Bearing: a compass that points at the dome's airlock." "If you lose them, use the computer again and it prints more after 30 seconds."]
 			icon: { count: 1, id: "packpack_tweaks:council_keycard" }
-			id: "BA4298BCF71C2458"
+			id: "3A4298BCF71C2458"
 			rewards: [{
 				id: "4A9793F499BE74F7"
 				type: "xp"
@@ -243,10 +243,10 @@
 			y: 4.0d
 		}
 		{
-			dependencies: ["BA4298BCF71C2458"]
-			description: ["The nearest dome has its airlock at x 575, z 127, bearing 102 degrees, about 590 blocks from your sub. It faces your sub, under a sea lantern." "The Council Bearing compass points at it, and the keycard cycles you through without letting the sea in." "Aboard the sub, follow mode clears the ridges on the way; in hold mode stay at 120 m or shallower."]
+			dependencies: ["3A4298BCF71C2458"]
+			description: ["The nearest dome's airlock faces your sub, under a sea lantern." "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in." "Aboard the sub, follow mode clears the ridges on the way; in hold mode stay at 120 m or shallower."]
 			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
-			id: "9D67DAADD871F608"
+			id: "1D67DAADD871F608"
 			rewards: [{
 				id: "111F5A918EDA528C"
 				type: "xp"
@@ -256,7 +256,7 @@
 			tasks: [{
 				advancement: "packpack:chapter1/dome"
 				criterion: ""
-				id: "E8D9EEDC7D4C7956"
+				id: "68D9EEDC7D4C7956"
 				type: "advancement"
 			}]
 			title: "Under Glass"
@@ -264,17 +264,17 @@
 			y: 4.0d
 		}
 		{
-			dependencies: ["9D67DAADD871F608"]
+			dependencies: ["1D67DAADD871F608"]
 			description: ["Every dome's airlock tube holds a cache of relic plating, glass and a door: the plating your sub is made of, and the way to make her bigger."]
 			icon: { count: 1, id: "packpack_tweaks:relic_hull" }
 			id: "0CE50F13FC9906C3"
 			rewards: [{
-				id: "ACDC8A690841C666"
+				id: "2CDC8A690841C666"
 				type: "xp"
 				xp: 25
 			}]
 			tasks: [{
-				id: "9EBD46DBF29891AD"
+				id: "1EBD46DBF29891AD"
 				item: { count: 1, id: "packpack_tweaks:relic_hull" }
 				count: 8L
 				type: "item"
@@ -284,8 +284,8 @@
 			y: 4.0d
 		}
 		{
-			dependencies: ["AD8DD96E25D91D9C"]
-			description: ["The council courier's stern still holds a relic thruster. Mine it out and bring it home." "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan." "Later it goes into the cradle in the engine bay, where it seats itself on the drive."]
+			dependencies: ["2D8DD96E25D91D9C"]
+			description: ["The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home." "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan." "Later it goes into the cradle in the engine bay, where it seats itself on the drive."]
 			icon: { count: 1, id: "packpack_tweaks:relic_thruster" }
 			id: "3AEEADEC87A536D2"
 			rewards: [{
@@ -306,18 +306,18 @@
 			dependencies: ["3AEEADEC87A536D2", "34A963B56FDB52AD"]
 			description: ["The screw takes 9 submarine propellers, each built round a propeller. The skiff's 2 propellers go in the dredge's fan and the screw, so craft 8 more: 4 iron sheets and 1 andesite alloy each, 32 sheets." "Each submarine propeller also takes an industrial iron block, which a stonecutter cuts from an ingot (2 per ingot), and a shaft: 5 more ingots." "The survey sub's mechanical press turns an ingot into a sheet. In all that is 37 ingots, 9 of them in the survey sub's barrel, so smelt about 28 raw iron from the dredge, which is about 140 washes." "With no press, GregTech's way works by hand: an iron hammer (6 ingots and a stick), then 2 ingots hammered into 1 plate. That is 75 ingots, about twice the iron." "The screw needs andesite alloy too: 10 in all, one per crafted propeller and the rest for the 5 shafts the survey sub does not hold. The wrecks hold 4, and the dredge takes some of those, so make at least 6 more from 12 andesite and 12 iron nuggets. That andesite comes from the stone branch: sea sediment, then andesite." "Tick the first box once you have the press, and the second once you have every sheet or plate the propellers need. Pressing and crafting use them up as you go, so the book cannot count them for you."]
 			icon: { count: 1, id: "create:iron_sheet" }
-			id: "B9028BC71C43F09C"
+			id: "39028BC71C43F09C"
 			rewards: [{
 				id: "0EACCCF6EC46E1A0"
 				type: "xp"
 				xp: 25
 			}]
 			tasks: [{
-				id: "B6D15592CFCBF0FB"
+				id: "36D15592CFCBF0FB"
 				title: "I have the mechanical press"
 				type: "checkmark"
 			}, {
-				id: "C1115D617CE8E262"
+				id: "41115D617CE8E262"
 				title: "I have pressed 32 iron sheets (or hammered the plates)"
 				type: "checkmark"
 			}]
@@ -326,8 +326,8 @@
 			y: 2.0d
 		}
 		{
-			dependencies: ["B9028BC71C43F09C"]
-			description: ["9 submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about 4 blocks a second." "A submarine propeller is a propeller on top, an industrial iron block and a shaft below, in a column." "Mount the screw on the transom from outside. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it."]
+			dependencies: ["39028BC71C43F09C"]
+			description: ["9 submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about 4 blocks a second." "A submarine propeller is a propeller on top, an industrial iron block and a shaft below, in a column." "Mount the screw on the transom from outside. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it." "Tick the box when all of them are on the transom: each one leaves your pack as you mount it, so the book cannot count them."]
 			icon: { count: 1, id: "create_submarine:submarine_propeller" }
 			id: "3359E9C3F3F42114"
 			rewards: [{
@@ -336,17 +336,16 @@
 				xp: 25
 			}]
 			tasks: [{
-				id: "AB82B954A71939A8"
-				item: { count: 1, id: "create_submarine:submarine_propeller" }
-				count: 9L
-				type: "item"
+				id: "2B82B954A71939A8"
+				title: "I have mounted all 9 propellers on the transom"
+				type: "checkmark"
 			}]
 			title: "The Screw"
 			x: 10.0d
 			y: 2.0d
 		}
 		{
-			dependencies: ["3359E9C3F3F42114", "A92561B7223B918E"]
+			dependencies: ["3359E9C3F3F42114", "292561B7223B918E"]
 			description: ["With the battery repaired, the thruster in its cradle and the screw complete, right-click the relic helm on the bridge: it frees her from the bottom." "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "69C256244DE84789"
@@ -372,14 +371,14 @@
 			id: "78AE596B5E6A2FAF"
 			optional: true
 			rewards: [{
-				id: "F04503303A5B0E23"
+				id: "704503303A5B0E23"
 				type: "xp"
 				xp: 25
 			}]
 			tasks: [{
 				advancement: "packpack:chapter1/helmsman"
 				criterion: ""
-				id: "D090446060093D37"
+				id: "5090446060093D37"
 				type: "advancement"
 			}]
 			title: "Helmsman"
@@ -388,7 +387,7 @@
 		}
 		{
 			dependencies: ["78AE596B5E6A2FAF"]
-			description: ["Sail her to the dome's airlock at x 575, z 127, bearing 102 degrees, about 590 blocks from your sub." "Pull alongside the airlock, step out and let the keycard cycle you through."]
+			description: ["Sail her to the dome's airlock: the Council Bearing compass points at it." "Pull alongside the airlock, step out of the sub and cycle through with the keycard within five minutes."]
 			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
 			id: "2220081ED3F6B9FF"
 			optional: true

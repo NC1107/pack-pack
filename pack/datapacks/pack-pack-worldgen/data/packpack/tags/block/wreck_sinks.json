@@ -1,10 +1,1492 @@
 {
   "values": [
-    "minecraft:water",
-    "minecraft:kelp",
-    "minecraft:kelp_plant",
-    "minecraft:seagrass",
-    "minecraft:tall_seagrass",
-    "minecraft:sea_pickle"
+    {
+      "id": "aeronautics:levitite_blend",
+      "required": false
+    },
+    {
+      "id": "create:analog_lever",
+      "required": false
+    },
+    {
+      "id": "create:chocolate",
+      "required": false
+    },
+    {
+      "id": "create:controller_rail",
+      "required": false
+    },
+    {
+      "id": "create:fake_track",
+      "required": false
+    },
+    {
+      "id": "create:honey",
+      "required": false
+    },
+    {
+      "id": "create:minecart_anchor",
+      "required": false
+    },
+    {
+      "id": "gtceu:creosote",
+      "required": false
+    },
+    {
+      "id": "gtceu:foam",
+      "required": false
+    },
+    {
+      "id": "gtceu:heavy_oil",
+      "required": false
+    },
+    {
+      "id": "gtceu:light_oil",
+      "required": false
+    },
+    {
+      "id": "gtceu:natural_gas",
+      "required": false
+    },
+    {
+      "id": "gtceu:oil",
+      "required": false
+    },
+    {
+      "id": "gtceu:raw_oil",
+      "required": false
+    },
+    {
+      "id": "gtceu:reinforced_foam",
+      "required": false
+    },
+    {
+      "id": "gtceu:rubber_button",
+      "required": false
+    },
+    {
+      "id": "gtceu:rubber_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "gtceu:rubber_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "gtceu:rubber_sapling",
+      "required": false
+    },
+    {
+      "id": "gtceu:rubber_sign",
+      "required": false
+    },
+    {
+      "id": "gtceu:rubber_wall_sign",
+      "required": false
+    },
+    {
+      "id": "gtceu:treated_wood_button",
+      "required": false
+    },
+    {
+      "id": "gtceu:treated_wood_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "gtceu:treated_wood_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "gtceu:treated_wood_sign",
+      "required": false
+    },
+    {
+      "id": "gtceu:treated_wood_wall_sign",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bamboo_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bamboo_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bamboo_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_bamboo_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_bamboo_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_bamboo_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_brain_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_brain_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_brain_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_bubble_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_bubble_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_bubble_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_button_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_button_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_button_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_fire_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_fire_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_fire_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_horn_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_horn_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_horn_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_leaf_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_leaf_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_leaf_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_lophelia_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_lophelia_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_lophelia_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_rose_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_rose_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_rose_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_sun_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_sun_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_sun_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_thorn_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_thorn_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_thorn_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_tube_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_tube_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_tube_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_zigzag_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_zigzag_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bleached_zigzag_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bone_worms",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:brine",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bubble_net",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bull_kelp",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:bull_kelp_plant",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:button_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:button_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:button_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:cattail",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:clams",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_bamboo_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_bamboo_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_bamboo_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_button_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_button_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_button_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_leaf_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_leaf_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_leaf_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_lophelia_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_lophelia_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_lophelia_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_rose_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_rose_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_rose_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_sun_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_sun_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_sun_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_thorn_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_thorn_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_thorn_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_zigzag_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_zigzag_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dead_zigzag_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:decorative_bubble_column",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:delesseria",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:delesseria_plant",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:driftwood_button",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:driftwood_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dunegrass",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:floating_sargassum",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:glowing_plankton",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:glowstick",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:harp_sponge",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:leaf_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:leaf_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:leaf_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:lophelia_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:lophelia_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:lophelia_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:message_in_a_bottle",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:mussels",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:ping_pong_sponge",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:red_algae",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:rose_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:rose_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:rose_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sargassum",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sargassum_plant",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sea_lettuce",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:short_red_algae",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sun_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sun_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sun_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:tall_dunegrass",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:tall_red_algae",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:tall_sea_lettuce",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:thorn_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:thorn_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:thorn_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:wall_glowstick",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:water_hyacinth",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:water_lettuce",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:wild_mussels",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:zigzag_coral",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:zigzag_coral_fan",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:zigzag_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:acacia_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:acacia_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:acacia_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:acacia_sapling",
+      "required": false
+    },
+    {
+      "id": "minecraft:acacia_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:acacia_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:activator_rail",
+      "required": false
+    },
+    {
+      "id": "minecraft:air",
+      "required": false
+    },
+    {
+      "id": "minecraft:allium",
+      "required": false
+    },
+    {
+      "id": "minecraft:attached_melon_stem",
+      "required": false
+    },
+    {
+      "id": "minecraft:attached_pumpkin_stem",
+      "required": false
+    },
+    {
+      "id": "minecraft:azure_bluet",
+      "required": false
+    },
+    {
+      "id": "minecraft:bamboo_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:bamboo_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:bamboo_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:bamboo_sapling",
+      "required": false
+    },
+    {
+      "id": "minecraft:bamboo_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:bamboo_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:beetroots",
+      "required": false
+    },
+    {
+      "id": "minecraft:big_dripleaf_stem",
+      "required": false
+    },
+    {
+      "id": "minecraft:birch_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:birch_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:birch_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:birch_sapling",
+      "required": false
+    },
+    {
+      "id": "minecraft:birch_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:birch_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:black_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:black_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:blue_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:blue_orchid",
+      "required": false
+    },
+    {
+      "id": "minecraft:blue_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:brain_coral",
+      "required": false
+    },
+    {
+      "id": "minecraft:brain_coral_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:brain_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:brown_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:brown_mushroom",
+      "required": false
+    },
+    {
+      "id": "minecraft:brown_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:bubble_column",
+      "required": false
+    },
+    {
+      "id": "minecraft:bubble_coral",
+      "required": false
+    },
+    {
+      "id": "minecraft:bubble_coral_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:bubble_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:carrots",
+      "required": false
+    },
+    {
+      "id": "minecraft:cave_air",
+      "required": false
+    },
+    {
+      "id": "minecraft:cave_vines",
+      "required": false
+    },
+    {
+      "id": "minecraft:cave_vines_plant",
+      "required": false
+    },
+    {
+      "id": "minecraft:cherry_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:cherry_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:cherry_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:cherry_sapling",
+      "required": false
+    },
+    {
+      "id": "minecraft:cherry_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:cherry_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:cobweb",
+      "required": false
+    },
+    {
+      "id": "minecraft:cornflower",
+      "required": false
+    },
+    {
+      "id": "minecraft:crimson_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:crimson_fungus",
+      "required": false
+    },
+    {
+      "id": "minecraft:crimson_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:crimson_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:crimson_roots",
+      "required": false
+    },
+    {
+      "id": "minecraft:crimson_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:crimson_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:cyan_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:cyan_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:dandelion",
+      "required": false
+    },
+    {
+      "id": "minecraft:dark_oak_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:dark_oak_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:dark_oak_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:dark_oak_sapling",
+      "required": false
+    },
+    {
+      "id": "minecraft:dark_oak_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:dark_oak_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_brain_coral",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_brain_coral_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_brain_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_bubble_coral",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_bubble_coral_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_bubble_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_bush",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_fire_coral",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_fire_coral_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_fire_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_horn_coral",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_horn_coral_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_horn_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_tube_coral",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_tube_coral_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:dead_tube_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:detector_rail",
+      "required": false
+    },
+    {
+      "id": "minecraft:end_gateway",
+      "required": false
+    },
+    {
+      "id": "minecraft:end_portal",
+      "required": false
+    },
+    {
+      "id": "minecraft:fern",
+      "required": false
+    },
+    {
+      "id": "minecraft:fire",
+      "required": false
+    },
+    {
+      "id": "minecraft:fire_coral",
+      "required": false
+    },
+    {
+      "id": "minecraft:fire_coral_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:fire_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:frogspawn",
+      "required": false
+    },
+    {
+      "id": "minecraft:glow_lichen",
+      "required": false
+    },
+    {
+      "id": "minecraft:gray_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:gray_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:green_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:green_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:hanging_roots",
+      "required": false
+    },
+    {
+      "id": "minecraft:heavy_weighted_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:horn_coral",
+      "required": false
+    },
+    {
+      "id": "minecraft:horn_coral_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:horn_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:jungle_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:jungle_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:jungle_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:jungle_sapling",
+      "required": false
+    },
+    {
+      "id": "minecraft:jungle_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:jungle_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:kelp",
+      "required": false
+    },
+    {
+      "id": "minecraft:kelp_plant",
+      "required": false
+    },
+    {
+      "id": "minecraft:large_fern",
+      "required": false
+    },
+    {
+      "id": "minecraft:lava",
+      "required": false
+    },
+    {
+      "id": "minecraft:lever",
+      "required": false
+    },
+    {
+      "id": "minecraft:light",
+      "required": false
+    },
+    {
+      "id": "minecraft:light_blue_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:light_blue_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:light_gray_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:light_gray_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:light_weighted_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:lilac",
+      "required": false
+    },
+    {
+      "id": "minecraft:lily_of_the_valley",
+      "required": false
+    },
+    {
+      "id": "minecraft:lime_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:lime_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:magenta_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:magenta_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:mangrove_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:mangrove_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:mangrove_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:mangrove_propagule",
+      "required": false
+    },
+    {
+      "id": "minecraft:mangrove_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:mangrove_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:melon_stem",
+      "required": false
+    },
+    {
+      "id": "minecraft:moving_piston",
+      "required": false
+    },
+    {
+      "id": "minecraft:nether_portal",
+      "required": false
+    },
+    {
+      "id": "minecraft:nether_sprouts",
+      "required": false
+    },
+    {
+      "id": "minecraft:nether_wart",
+      "required": false
+    },
+    {
+      "id": "minecraft:oak_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:oak_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:oak_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:oak_sapling",
+      "required": false
+    },
+    {
+      "id": "minecraft:oak_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:oak_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:orange_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:orange_tulip",
+      "required": false
+    },
+    {
+      "id": "minecraft:orange_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:oxeye_daisy",
+      "required": false
+    },
+    {
+      "id": "minecraft:peony",
+      "required": false
+    },
+    {
+      "id": "minecraft:pink_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:pink_petals",
+      "required": false
+    },
+    {
+      "id": "minecraft:pink_tulip",
+      "required": false
+    },
+    {
+      "id": "minecraft:pink_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:pitcher_plant",
+      "required": false
+    },
+    {
+      "id": "minecraft:polished_blackstone_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:polished_blackstone_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:poppy",
+      "required": false
+    },
+    {
+      "id": "minecraft:potatoes",
+      "required": false
+    },
+    {
+      "id": "minecraft:powder_snow",
+      "required": false
+    },
+    {
+      "id": "minecraft:powered_rail",
+      "required": false
+    },
+    {
+      "id": "minecraft:pumpkin_stem",
+      "required": false
+    },
+    {
+      "id": "minecraft:purple_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:purple_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:rail",
+      "required": false
+    },
+    {
+      "id": "minecraft:red_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:red_mushroom",
+      "required": false
+    },
+    {
+      "id": "minecraft:red_tulip",
+      "required": false
+    },
+    {
+      "id": "minecraft:red_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:redstone_torch",
+      "required": false
+    },
+    {
+      "id": "minecraft:redstone_wall_torch",
+      "required": false
+    },
+    {
+      "id": "minecraft:redstone_wire",
+      "required": false
+    },
+    {
+      "id": "minecraft:rose_bush",
+      "required": false
+    },
+    {
+      "id": "minecraft:sculk_vein",
+      "required": false
+    },
+    {
+      "id": "minecraft:sea_pickle",
+      "required": false
+    },
+    {
+      "id": "minecraft:seagrass",
+      "required": false
+    },
+    {
+      "id": "minecraft:short_grass",
+      "required": false
+    },
+    {
+      "id": "minecraft:small_dripleaf",
+      "required": false
+    },
+    {
+      "id": "minecraft:soul_fire",
+      "required": false
+    },
+    {
+      "id": "minecraft:soul_torch",
+      "required": false
+    },
+    {
+      "id": "minecraft:soul_wall_torch",
+      "required": false
+    },
+    {
+      "id": "minecraft:spore_blossom",
+      "required": false
+    },
+    {
+      "id": "minecraft:spruce_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:spruce_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:spruce_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:spruce_sapling",
+      "required": false
+    },
+    {
+      "id": "minecraft:spruce_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:spruce_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:stone_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:stone_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:structure_void",
+      "required": false
+    },
+    {
+      "id": "minecraft:sugar_cane",
+      "required": false
+    },
+    {
+      "id": "minecraft:sunflower",
+      "required": false
+    },
+    {
+      "id": "minecraft:sweet_berry_bush",
+      "required": false
+    },
+    {
+      "id": "minecraft:tall_grass",
+      "required": false
+    },
+    {
+      "id": "minecraft:tall_seagrass",
+      "required": false
+    },
+    {
+      "id": "minecraft:torch",
+      "required": false
+    },
+    {
+      "id": "minecraft:torchflower",
+      "required": false
+    },
+    {
+      "id": "minecraft:torchflower_crop",
+      "required": false
+    },
+    {
+      "id": "minecraft:tripwire",
+      "required": false
+    },
+    {
+      "id": "minecraft:tripwire_hook",
+      "required": false
+    },
+    {
+      "id": "minecraft:tube_coral",
+      "required": false
+    },
+    {
+      "id": "minecraft:tube_coral_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:tube_coral_wall_fan",
+      "required": false
+    },
+    {
+      "id": "minecraft:twisting_vines",
+      "required": false
+    },
+    {
+      "id": "minecraft:twisting_vines_plant",
+      "required": false
+    },
+    {
+      "id": "minecraft:vine",
+      "required": false
+    },
+    {
+      "id": "minecraft:void_air",
+      "required": false
+    },
+    {
+      "id": "minecraft:wall_torch",
+      "required": false
+    },
+    {
+      "id": "minecraft:warped_button",
+      "required": false
+    },
+    {
+      "id": "minecraft:warped_fungus",
+      "required": false
+    },
+    {
+      "id": "minecraft:warped_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:warped_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "minecraft:warped_roots",
+      "required": false
+    },
+    {
+      "id": "minecraft:warped_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:warped_wall_sign",
+      "required": false
+    },
+    {
+      "id": "minecraft:water",
+      "required": false
+    },
+    {
+      "id": "minecraft:weeping_vines",
+      "required": false
+    },
+    {
+      "id": "minecraft:weeping_vines_plant",
+      "required": false
+    },
+    {
+      "id": "minecraft:wheat",
+      "required": false
+    },
+    {
+      "id": "minecraft:white_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:white_tulip",
+      "required": false
+    },
+    {
+      "id": "minecraft:white_wall_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:wither_rose",
+      "required": false
+    },
+    {
+      "id": "minecraft:yellow_banner",
+      "required": false
+    },
+    {
+      "id": "minecraft:yellow_wall_banner",
+      "required": false
+    },
+    {
+      "id": "simulated:merging_glue",
+      "required": false
+    },
+    {
+      "id": "simulated:throttle_lever",
+      "required": false
+    }
   ]
 }

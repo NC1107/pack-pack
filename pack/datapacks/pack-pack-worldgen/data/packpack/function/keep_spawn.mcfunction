@@ -1,1 +1,0 @@
-$setworldspawn $(x) $(y) $(z)

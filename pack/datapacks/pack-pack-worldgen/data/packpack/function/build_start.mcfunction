@@ -653,8 +653,8 @@ fill ~-6 ~2 ~-2 ~-6 ~2 ~-2 minecraft:air
 fill ~-6 ~2 ~2 ~-6 ~2 ~2 minecraft:air
 fill ~-6 ~4 ~-3 ~-6 ~4 ~-1 minecraft:air
 fill ~-6 ~4 ~1 ~-6 ~4 ~3 minecraft:air
-fill ~-6 ~5 ~-4 ~-6 ~5 ~-1 minecraft:air
-fill ~-6 ~5 ~1 ~-6 ~5 ~4 minecraft:air
+fill ~-6 ~5 ~-3 ~-6 ~5 ~-1 minecraft:air
+fill ~-6 ~5 ~1 ~-6 ~5 ~3 minecraft:air
 fill ~-6 ~6 ~-3 ~-6 ~6 ~3 minecraft:air
 fill ~-6 ~7 ~-3 ~-6 ~7 ~3 minecraft:air
 fill ~-6 ~8 ~-2 ~-6 ~8 ~2 minecraft:air
@@ -827,7 +827,7 @@ fill ~11 ~6 ~-3 ~11 ~6 ~3 minecraft:air
 fill ~11 ~7 ~-2 ~11 ~7 ~2 minecraft:air
 fill ~11 ~8 ~-1 ~11 ~8 ~1 minecraft:air
 fill ~12 ~4 ~-1 ~12 ~4 ~1 minecraft:air
-fill ~12 ~5 ~-2 ~12 ~5 ~2 minecraft:air
+fill ~12 ~5 ~-1 ~12 ~5 ~1 minecraft:air
 fill ~12 ~6 ~-1 ~12 ~6 ~1 minecraft:air
 fill ~12 ~7 ~0 ~12 ~7 ~0 minecraft:air
 fill ~-21 ~0 ~-2 ~-21 ~0 ~2 packpack_tweaks:relic_hull
@@ -1127,8 +1127,8 @@ fill ~1 ~3 ~0 ~1 ~3 ~0 minecraft:sea_lantern
 fill ~4 ~12 ~1 ~4 ~12 ~1 minecraft:sea_lantern
 fill ~5 ~3 ~0 ~5 ~3 ~0 minecraft:sea_lantern
 fill ~9 ~3 ~0 ~9 ~3 ~0 minecraft:sea_lantern
-fill ~-6 ~5 ~-5 ~-6 ~5 ~-5 packpack_tweaks:relic_glass
-fill ~-6 ~5 ~5 ~-6 ~5 ~5 packpack_tweaks:relic_glass
+fill ~-6 ~5 ~-5 ~-6 ~5 ~-4 packpack_tweaks:relic_glass
+fill ~-6 ~5 ~4 ~-6 ~5 ~5 packpack_tweaks:relic_glass
 fill ~-6 ~6 ~-4 ~-6 ~6 ~-4 packpack_tweaks:relic_glass
 fill ~-6 ~6 ~4 ~-6 ~6 ~4 packpack_tweaks:relic_glass
 fill ~-6 ~7 ~-4 ~-6 ~7 ~-4 packpack_tweaks:relic_glass
@@ -1306,8 +1306,8 @@ fill ~12 ~2 ~-1 ~12 ~2 ~1 packpack_tweaks:relic_glass
 fill ~12 ~3 ~-2 ~12 ~3 ~2 packpack_tweaks:relic_glass
 fill ~12 ~4 ~-3 ~12 ~4 ~-2 packpack_tweaks:relic_glass
 fill ~12 ~4 ~2 ~12 ~4 ~3 packpack_tweaks:relic_glass
-fill ~12 ~5 ~-3 ~12 ~5 ~-3 packpack_tweaks:relic_glass
-fill ~12 ~5 ~3 ~12 ~5 ~3 packpack_tweaks:relic_glass
+fill ~12 ~5 ~-3 ~12 ~5 ~-2 packpack_tweaks:relic_glass
+fill ~12 ~5 ~2 ~12 ~5 ~3 packpack_tweaks:relic_glass
 fill ~12 ~6 ~-3 ~12 ~6 ~-2 packpack_tweaks:relic_glass
 fill ~12 ~6 ~2 ~12 ~6 ~3 packpack_tweaks:relic_glass
 fill ~12 ~7 ~-2 ~12 ~7 ~-1 packpack_tweaks:relic_glass
@@ -1403,8 +1403,8 @@ item replace block ~-1 ~4 ~-3 container.0 with minecraft:dried_kelp_block 2
 item replace block ~-1 ~4 ~-3 container.1 with minecraft:dried_kelp 16
 item replace block ~-1 ~4 ~-3 container.2 with minecraft:cooked_cod 4
 item replace block ~-2 ~4 ~-3 container.1 with minecraft:dried_kelp_block 1
-setblock ~7 ~4 ~3 minecraft:lectern[facing=north,has_book=true]{Book:{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"Expedition Log",author:"You",pages:['"Day 1. Left the dome at first light. The water rises every year and the air above it burns. The council says no answer lies past the glass. I mean to find one. Fuel for nine days, air for twenty."','"Day 6. Past the last of the drowned towers. Kelp and sand in every direction. Fuel is lower than it should be. Turning for home."','"Day 7. Out of fuel, drifting. Then a bang from the stern and water in the engine bay. The thruster tore loose and she would not hold her trim. Going down."','"Day 7, later. On the bottom, two hundred metres down. The hull held. The lights are gone and the motor with them. The airlock still works."','"The diving suit and the backtank are in the chest by the bunks. Wear all of it outside, the water crushes anyone without it this deep. The tank holds about fifteen minutes of air."','"The hand pump holds a spare tank. Hold the crank and it fills, a couple of minutes for a full one. The barrel by the furnace has dried kelp. It burns, so the furnace works. A kelp block lasts a long time."','"The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, and iron for them is in the sediment. The telegraph levers on the bridge walls drive her."','"The nearest dome: airlock at x 575, z 127, about 590 blocks, bearing about 102. Follow mode clears the ridges. In Hold mode stay at 120 m or shallower."']}}},Page:0} replace
-data merge storage packpack:start {version:1,launch_box:[I;-12,-4,-6,14,9,10],cabin:[I;-8,0,-3,11,2,3],cradle:[I;-5,1,0],screw:[I;-11,1,0],pod:[I;-19,-3,0],first_airlock:[I;575,-12,127]}
+setblock ~7 ~4 ~3 minecraft:lectern[facing=north,has_book=true]{Book:{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"Expedition Log",author:"You",pages:['"Day 1. Left the dome at first light. The water rises every year and the air above it burns. The council says no answer lies past the glass. I mean to find one. Fuel for nine days, air for twenty."','"Day 6. Past the last of the drowned towers. Kelp and sand in every direction. Fuel is lower than it should be. Turning for home."','"Day 7. Out of fuel, drifting. Then a bang from the stern and water in the engine bay. The thruster tore loose and she would not hold her trim. Going down."','"Day 7, later. On the bottom, two hundred metres down. The hull held. The lights are gone and the motor with them. The airlock still works."','"The diving suit and the backtank are in the chest by the bunks. Wear the suit outside and carry the tank: the helmet breathes from it. The water crushes anyone without the suit this deep. The tank holds about fifteen minutes of air."','"The hand pump holds a spare tank. Hold the crank and it fills, a couple of minutes for a full one. The barrel by the furnace has dried kelp. It burns, so the furnace works. A kelp block lasts a long time."','"The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, and iron for them is in the sediment. The telegraph levers on the bridge walls drive her."','"The nearest dome is a long way out. The relic computer prints a compass that points at its airlock. Follow mode clears the ridges. In Hold mode stay at 120 m or shallower."']}}},Page:0} replace
+data merge storage packpack:start {version:1,launch_box:[I;-12,-4,-6,14,9,10],cabin:[I;-8,0,-3,11,2,3],cradle:[I;-5,1,0],screw:[I;-11,1,0],pod:[I;-19,-3,0]}
 setworldspawn ~0 ~4 ~0
 summon minecraft:marker ~0 ~4 ~0 {Tags:["packpack_start"]}
 execute store result storage packpack:start x int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[0]
