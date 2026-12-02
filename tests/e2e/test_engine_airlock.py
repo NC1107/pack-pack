@@ -135,3 +135,35 @@ def test_the_search_rectangle_holds_the_first_domes_whole_door_box():
     xs, zs = airlock.door_box()
     x0, z0, x1, z1 = airlock.SEARCH
     assert x0 <= xs[0] and xs[-1] <= x1 and z0 <= zs[0] and zs[-1] <= z1
+
+
+@pytest.mark.parametrize("dx, dz, point", [
+    (0, -300, "north"), (300, -300, "north-east"), (300, 0, "east"), (300, 300, "south-east"),
+    (0, 300, "south"), (-300, 300, "south-west"), (-300, 0, "west"), (-300, -300, "north-west"),
+    (38, -100, "north"), (42, -100, "north-east"), (100, -42, "north-east"), (100, -38, "east"),
+    (100, 38, "east"), (100, 42, "south-east"), (42, 100, "south-east"), (38, 100, "south"),
+    (-38, 100, "south"), (-42, 100, "south-west"), (-100, 42, "south-west"), (-100, 38, "west"),
+    (-100, -38, "west"), (-100, -42, "north-west"), (-42, -100, "north-west"), (-38, -100, "north"),
+])
+def test_the_expected_point_is_the_one_the_tweaks_mod_names(dx, dz, point):
+    """The same cases as StartLogTest.java, so the live check and the mod cannot drift apart on a boundary."""
+    assert airlock.expected_point((1000, 2000), (1000 + dx, -12, 2000 + dz)) == point
+
+
+def test_the_log_line_is_read_with_its_direction_or_as_the_compass_only_wording():
+    page = r"{raw: '{\"text\":\"The nearest dome lies to the south-east, a long way out. The relic computer prints a compass\"}'}"
+    assert airlock.logged_point(page) == "south-east"
+    assert airlock.logged_point("The nearest dome is a long way out. The relic") == ""
+    assert airlock.logged_point("Day 1. Left the dome at first light.") is None
+
+
+def test_the_crate_roll_reads_item_ids_and_flags_logs_but_not_driftwood():
+    reply = 'Block has the following data: [{Slot: 0b, count: 12, id: "hybrid_aquatic:driftwood_log"}, {Slot: 1b, count: 2, id: "minecraft:oak_log"}, {Slot: 2b, id: "minecraft:oak_sapling"}]'
+    items = airlock.ITEM_ID.findall(reply)
+    assert items == ["hybrid_aquatic:driftwood_log", "minecraft:oak_log", "minecraft:oak_sapling"]
+    assert airlock.logs_among(items) == ["minecraft:oak_log"]
+
+
+def test_every_fishing_crate_of_the_pack_is_rolled():
+    tables = airlock.crate_tables()
+    assert len(tables) == 9 and "hybrid_aquatic:gameplay/oak_crate_treasure" in tables

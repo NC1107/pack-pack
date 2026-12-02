@@ -112,6 +112,9 @@ class Sources:
     def read(self, name: str):
         return self.files.get(name)
 
+    def loot_table_files(self):
+        return sorted(name for name in self.files if salvage.LOOT_TABLE_FILE.match(name))
+
 
 def table(*entries: dict) -> dict:
     return {"type": "minecraft:fishing", "pools": [{"rolls": 1, "entries": list(entries)}]}
@@ -164,8 +167,20 @@ def test_the_check_fails_the_world_when_a_crate_can_still_be_fished_up():
     leaky = crate_world(table({"type": "minecraft:item", "name": "minecraft:diamond"}))
     (failure,) = check_worldgen.fishing_failures(leaky)
     assert "fishing can give out minecraft:diamond" in failure and "oak_crate" in failure
-    clean = crate_world(table({"type": "minecraft:item", "name": "minecraft:oak_log"}))
+    clean = crate_world(table({"type": "minecraft:item", "name": "minecraft:clay_ball"}))
     assert check_worldgen.fishing_failures(clean) == []
+
+
+def test_the_check_fails_the_world_when_a_crate_can_give_a_log_and_passes_driftwood():
+    import check_worldgen
+    leaky = crate_world(table({"type": "minecraft:item", "name": "minecraft:oak_log"},
+                              {"type": "minecraft:item", "name": "hybrid_aquatic:driftwood_log"}))
+    fished, held = check_worldgen.log_failures(leaky)
+    assert "fishing can give out minecraft:oak_log" in fished and "oak_crate" in fished
+    assert held == "hybrid_aquatic:gameplay/oak_crate_treasure can give out minecraft:oak_log"
+    clean = crate_world(table({"type": "minecraft:item", "name": "hybrid_aquatic:driftwood_log"},
+                              {"type": "minecraft:item", "name": "minecraft:oak_sapling"}))
+    assert check_worldgen.log_failures(clean) == []
 
 
 def test_hybrid_aquatic_is_salvaged_like_the_other_structure_mods():

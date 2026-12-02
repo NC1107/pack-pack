@@ -461,21 +461,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:stripped_oak_log",
-          "weight": 4,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "min": 2,
-                "max": 10
-              },
-              "add": false
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
           "name": "minecraft:sand",
           "weight": 4,
           "functions": [

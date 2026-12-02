@@ -118,6 +118,68 @@ def test_every_salvaged_table_in_the_datapack_is_free_of_the_early_tier():
             assert not salvage.early_tier_items(json.loads(file.read_text())), table_id
 
 
+@pytest.mark.parametrize("name", [
+    "minecraft:oak_log", "minecraft:stripped_oak_log", "minecraft:oak_wood", "minecraft:crimson_stem",
+    "minecraft:crimson_hyphae", "gtceu:rubber_log",
+])
+def test_logs_are_what_the_treeless_pack_withholds(name):
+    assert salvage.is_log(name)
+
+
+@pytest.mark.parametrize("name", [
+    "hybrid_aquatic:driftwood_log", "minecraft:oak_planks", "minecraft:oak_sapling", "minecraft:stick", "minecraft:bamboo",
+    "minecraft:logo_banner_pattern", "create:cogwheel",
+])
+def test_driftwood_and_the_rest_of_wood_are_not_logs(name):
+    assert not salvage.is_log(name)
+
+
+def test_without_logs_takes_log_entries_out_and_keeps_the_driftwood():
+    table = chest(item("minecraft:oak_log", weight=2), item("hybrid_aquatic:driftwood_log"),
+                  {"type": "minecraft:tag", "name": "minecraft:logs", "expand": True}, item("minecraft:oak_sapling"))
+    stripped, removed = salvage.without_logs(table)
+    assert removed == 2
+    assert [entry["name"] for entry in stripped["pools"][0]["entries"]] == ["hybrid_aquatic:driftwood_log", "minecraft:oak_sapling"]
+    assert salvage.log_items(stripped) == set()
+    assert salvage.log_items(table) == {"minecraft:oak_log", "minecraft:logs"}
+
+
+def test_without_logs_reaches_into_nested_entries():
+    table = chest(item("minecraft:birch_log"), item("minecraft:clay_ball"), nested=True)
+    stripped, removed = salvage.without_logs(table)
+    assert removed == 1 and salvage.log_items(stripped) == set()
+
+
+def test_no_loot_table_the_datapack_writes_gives_a_log():
+    """Containers, crates and the chapter 1 tables alike: the pack has no trees and wood is the sea's driftwood."""
+    root = wg.DATAPACK
+    checked = 0
+    for file in sorted(root.glob("data/*/loot_table/**/*.json")):
+        name = file.relative_to(root).as_posix()
+        if "/loot_table/blocks/" in name or "/loot_table/entities/" in name:
+            continue
+        checked += 1
+        assert not salvage.log_items(json.loads(file.read_text())), name
+    assert checked > 50
+
+
+def test_every_fishing_crate_still_gives_driftwood_and_no_log():
+    crates = sorted((wg.DATAPACK / "data/hybrid_aquatic/loot_table/gameplay").glob("*_crate_treasure.json"))
+    assert len(crates) == 9
+    for file in crates:
+        table = json.loads(file.read_text())
+        names = {entry["name"] for pool in table["pools"] for entry in pool["entries"] if "name" in entry}
+        assert "hybrid_aquatic:driftwood_log" in names, file.name
+        assert not salvage.log_items(table), file.name
+
+
+def test_a_salvaged_table_that_can_give_a_log_fails_the_world_and_a_dome_table_is_not_asked():
+    sources = FakeSources({"hopo:chests/food": chest(item("minecraft:oak_log")),
+                           "hybrid_aquatic:gameplay/oak_crate_treasure": chest(item("hybrid_aquatic:driftwood_log")),
+                           "packpack:chests/dome_city": chest(item("minecraft:oak_log"))})
+    assert check_worldgen.log_failures(sources) == ["hopo:chests/food can give out minecraft:oak_log"]
+
+
 def test_create_ores_are_switched_off_like_the_other_unwanted_modifiers(tmp_path, monkeypatch):
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_disabled_mod_modifiers()
@@ -196,6 +258,9 @@ class FakeSources:
         self.tables = tables
         self.files = files or {}
         self.index = dict.fromkeys(self.files)
+
+    def loot_table_files(self):
+        return sorted(salvage.table_file(table_id) for table_id in self.tables)
 
     def read(self, name: str):
         if name in self.files:

@@ -467,19 +467,59 @@ def test_census_counts_every_part_the_start_promises():
     assert census["packpack_tweaks:relic_helm"] == 1 and census["create_submarine:command_sub"] == 1
 
 
+LONGEST_DOME_LINE = "The nearest dome lies to the south-east, a long way out."
+
+
+def rendered_pages(dome_line):
+    return [page.replace(f"$({sub.DOME_LINE_KEY})", dome_line) for page in sub.LOG_PAGES]
+
+
 def test_expedition_log_fits_the_lectern_command():
     command = wg.expedition_log()
-    assert command.startswith("setblock ") and "has_book=true" in command
+    assert command.startswith("$setblock ") and "has_book=true" in command
     for page in sub.LOG_PAGES:
         assert "'" not in page and '"' not in page
+    for page in rendered_pages(LONGEST_DOME_LINE) + rendered_pages(sub.DOME_LINE_FALLBACK):
         assert len(page) <= 256
 
 
-def test_log_sends_the_player_to_the_compass_not_to_a_position():
-    """The first dome's airlock depends on the seed, so no page may carry a coordinate, a bearing or a distance for it."""
+def test_log_is_one_macro_line_with_one_substitution():
+    command = wg.expedition_log()
+    assert command.count("$(") == 1 and f"$({sub.DOME_LINE_KEY})" in command
+    assert command.count("$") == 2, "the leading macro marker and the one substitution"
+
+
+def test_log_sends_the_player_to_the_compass_and_names_only_a_rough_direction():
+    """The first dome's airlock depends on the seed, so the page carries the mod's direction line, never a coordinate or distance."""
     page = sub.LOG_PAGES[-1]
-    assert "compass" in page and "airlock" in page and "Follow mode" in page
-    assert not re.search(r"\bx \d|\bz \d|bearing about|about \d+ blocks", page)
+    assert page.startswith(f"$({sub.DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock.")
+    assert "Follow mode" in page
+    before_the_depth_advice = rendered_pages(LONGEST_DOME_LINE)[-1].split("Follow mode")[0]
+    assert not re.search(r"\d", before_the_depth_advice)
+
+
+def test_log_falls_back_to_compass_only_wording_that_reads_whole():
+    text = rendered_pages(sub.DOME_LINE_FALLBACK)[-1]
+    assert text.startswith("The nearest dome is a long way out. The relic computer prints a compass that points at its airlock.")
+    assert "$" not in text and "(" not in text
+
+
+def test_start_log_sets_the_fallback_before_the_mod_and_the_macro(tmp_path, monkeypatch):
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_start_functions()
+    functions = tmp_path / "data/packpack/function"
+    lines = (functions / "start_log.mcfunction").read_text().splitlines()
+    assert lines == [
+        f'data modify storage packpack:start {sub.DOME_LINE_KEY} set value "{sub.DOME_LINE_FALLBACK}"',
+        f"packpack start {sub.DOME_LINE_KEY}",
+        "function packpack:place_log with storage packpack:start",
+    ]
+    assert (functions / "place_log.mcfunction").read_text() == wg.expedition_log() + "\n"
+    build = (functions / "build_start.mcfunction").read_text().splitlines()
+    assert "function packpack:start_log" in build
+    assert not any("has_book" in line for line in build), "the book is placed by the macro only"
+    stored = max(i for i, line in enumerate(build) if line.startswith("execute store result storage packpack:start z"))
+    assert build.index("function packpack:start_log") > stored, "the line needs the origin the build stores"
 
 
 def test_log_mentions_the_kelp_in_the_barrel():

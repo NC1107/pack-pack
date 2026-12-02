@@ -59,6 +59,62 @@ def salvage_table(table_id: str, table: dict) -> tuple[dict, int]:
     return walk(table), swapped
 
 
+# The pack has no trees, so wood only comes from the sea's driftwood: a container or a crate that hands out a log
+# would be an easy way around that. Driftwood is a log by block id (hybrid_aquatic:driftwood_log) and stays.
+_LOG = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]*_(?:log|wood|stem|hyphae)$")
+
+
+def is_log(item: str) -> bool:
+    return _LOG.match(item) is not None and "driftwood" not in item
+
+
+def is_log_entry(node: dict) -> bool:
+    """A loot entry that gives a log, by item or by a tag of logs."""
+    name = node.get("name", "")
+    if node.get("type") == "minecraft:item":
+        return is_log(name)
+    return node.get("type") == "minecraft:tag" and name.endswith("logs")
+
+
+def without_logs(table: dict) -> tuple[dict, int]:
+    """The table with every entry that gives a log taken out, and how many were."""
+    removed = 0
+
+    def walk(node):
+        nonlocal removed
+        if isinstance(node, list):
+            kept = []
+            for item in node:
+                if isinstance(item, dict) and is_log_entry(item):
+                    removed += 1
+                else:
+                    kept.append(walk(item))
+            return kept
+        if isinstance(node, dict):
+            return {key: walk(value) for key, value in node.items()}
+        return node
+
+    return walk(table), removed
+
+
+def log_items(table: dict) -> set[str]:
+    """The logs a table can give out, by item entries and by tag entries."""
+    found: set[str] = set()
+
+    def walk(node):
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, dict):
+            if is_log_entry(node):
+                found.add(node["name"])
+            for value in node.values():
+                walk(value)
+
+    walk(table)
+    return found
+
+
 def early_tier_items(table: dict) -> set[str]:
     """Early tier items a table can give out, by item entries and by tag entries naming one."""
     found: set[str] = set()
@@ -157,7 +213,15 @@ def fishing_roots(sources) -> list[str]:
 
 
 def reachable_early_tier(sources, roots: list[str]) -> dict[str, list[str]]:
-    """Each early tier item the tables can give out, with the chain of tables and blocks that reaches it.
+    return reachable(sources, roots, is_early_tier)
+
+
+def reachable_logs(sources, roots: list[str]) -> dict[str, list[str]]:
+    return reachable(sources, roots, is_log)
+
+
+def reachable(sources, roots: list[str], wanted) -> dict[str, list[str]]:
+    """Each item the tables can give out that `wanted` accepts, with the chain of tables and blocks that reaches it.
 
     Follows `minecraft:loot_table` entries, and the loot table of a block named by an item entry, since that item can be
     placed and broken."""
@@ -178,7 +242,7 @@ def reachable_early_tier(sources, roots: list[str]) -> dict[str, list[str]]:
             if kind == "minecraft:loot_table" and isinstance(name, str):
                 queue.append((name, [*chain, name]))
             elif kind == "minecraft:item":
-                if is_early_tier(name):
+                if wanted(name):
                     found.setdefault(name, [*chain, name])
                 elif block_table_file(name) in sources.index:
                     queue.append((f"block:{name}", [*chain, f"{name} (placed and broken)"]))

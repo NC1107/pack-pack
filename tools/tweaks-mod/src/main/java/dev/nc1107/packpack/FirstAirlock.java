@@ -185,7 +185,20 @@ public final class FirstAirlock {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("packpack").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("start")
-                        .then(Commands.literal("airlock").executes(FirstAirlock::airlock))));
+                        .then(Commands.literal("airlock").executes(FirstAirlock::airlock))
+                        .then(Commands.literal("dome_line").executes(FirstAirlock::domeLine))));
+    }
+
+    /** Run by the datapack once the start is built: stores the log's line about the nearest dome. */
+    private static int domeLine(CommandContext<CommandSourceStack> context) {
+        MinecraftServer server = context.getSource().getServer();
+        BlockPos origin = StartStorage.origin(server.overworld());
+        String line = StartLog.domeLine(of(server), origin.getX() + 0.5, origin.getZ() + 0.5);
+        CompoundTag storage = server.getCommandStorage().get(StartStorage.ID);
+        storage.putString(StartLog.KEY, line);
+        server.getCommandStorage().set(StartStorage.ID, storage);
+        context.getSource().sendSuccess(() -> Component.literal(line), false);
+        return 1;
     }
 
     private static int airlock(CommandContext<CommandSourceStack> context) {
