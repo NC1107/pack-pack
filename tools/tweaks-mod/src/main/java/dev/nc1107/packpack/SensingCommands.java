@@ -24,13 +24,14 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * "/packpack terrain soft" and "/packpack contacts reset", at op level 2, for the sensing the e2e oracle checks:
+ * "/packpack terrain soft", "/packpack contacts reset" and "/packpack sable noload", at op level 2, for the sensing the e2e oracle checks:
  * <ul>
  * <li>soft lists every registered block that has no collision shape in any state, which is exactly what a hull passes
  * through, so the oracle's idea of ground comes from the game and never from a hand-kept list of plant names. The list is
  * written to logs/packpack/soft_blocks.json in the server directory (a JSON array, sorted, one id a line) and the reply
  * names the file, since a list of this size does not fit one chat line;</li>
- * <li>contacts reset starts a new window for the first-contact record, which the harness opens when the launch phase ends.</li>
+ * <li>contacts reset starts a new window for the first-contact record, which the harness opens when the launch phase ends;</li>
+ * <li>sable noload prints the counters of {@link SableNoLoad} as one JSON object.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
@@ -44,7 +45,8 @@ public final class SensingCommands {
     public static void onCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("packpack").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("terrain").then(Commands.literal("soft").executes(SensingCommands::soft)))
-                .then(Commands.literal("contacts").then(Commands.literal("reset").executes(SensingCommands::resetContacts))));
+                .then(Commands.literal("contacts").then(Commands.literal("reset").executes(SensingCommands::resetContacts)))
+                .then(Commands.literal("sable").then(Commands.literal("noload").executes(SensingCommands::sableNoLoad))));
     }
 
     /** Whether no state of the block has a collision shape. A block that cannot be asked counts as hard, the conservative side. */
@@ -102,6 +104,11 @@ public final class SensingCommands {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static int sableNoLoad(CommandContext<CommandSourceStack> context) {
+        context.getSource().sendSuccess(() -> Component.literal(SableNoLoad.stats()), false);
+        return 1;
     }
 
     private static int resetContacts(CommandContext<CommandSourceStack> context) {

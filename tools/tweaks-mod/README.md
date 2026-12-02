@@ -1,6 +1,6 @@
 # pack-pack tweaks
 
-A small NeoForge mod with ten mixins and two event handlers, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
+A small NeoForge mod with twelve mixins and two event handlers, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
 
 - `KelpFeatureMixin` makes generated kelp up to 75 blocks tall instead of 10.
 - `GrowingPlantHeadBlockMixin` keeps a growing kelp head from reaching the maximum age, so kelp keeps growing until it runs out of water.
@@ -63,6 +63,11 @@ A small NeoForge mod with ten mixins and two event handlers, shipped as `pack/mo
   `data/create/tags/block/non_breakable.json` keeps Create drills off the relic blocks and the dome blocks.
 - `ColliderBakeryMixin` gives every block state's Sable collider the contact log's callback, so a hull block that is not relic plating (a propeller, a Create part, glass from another mod) is heard touching the world too.
   It replaces the callback lookup in Sable's `RapierVoxelColliderBakery.buildPhysicsDataForBlock`, and what a block brought itself (a bell's ring, a fragile block's break) still runs after the log.
+- `LevelAcceleratorMixin` and `RapierBlockChangeMixin` (with `SableNoLoad`) stop Sable 2.0.6 from loading chunks on the server thread to tell its physics about a block change.
+  Sable reads the neighbours of every block that changes anywhere in a server level, and at a chunk edge `LevelAccelerator.grabChunkFast` and a plain `ServerLevel.getBlockState` fall back to `Level.getChunk`, which loads the chunk next door and waits for it (Sable issue 1272).
+  While a block change is handled, a chunk that is not loaded reads as air and nothing is loaded; the accelerator's cache is dropped afterwards so the stand-in is never served once the chunk exists.
+  Only `handleBlockChange` is touched: tracking a chunk near a ship and assembling a ship still load what they need, and Sable keeps the chunks around a ship loaded.
+  `/packpack sable noload` prints the counters (block-change reads seen, lookups answered without a load, the loads that happened and the time they took), and `-Dpackpack.sableNoLoad=false` turns the fix off but keeps counting, to measure Sable as shipped.
 - `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
 - `SensingCommands` adds `/packpack terrain soft`, which writes every registered block whose states all have an empty collision shape to `logs/packpack/soft_blocks.json` in the server directory (a sorted JSON array, one id a line) and replies with the file's path, count and sha256, and `/packpack contacts reset`, which opens a new window for `contacts.first`.
   `tools/e2e/soft_blocks.json` is that list as committed, and `python3 tools/e2e_run.py soft-blocks --update` rewrites it from a live server.

@@ -213,6 +213,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
+| `world.sable_noload` | after the boot builds, no block change made the server thread wait for a chunk (`/packpack sable noload`: `loads` 0), with the count of lookups that were answered without a load printed beside it; whether a boot reaches that path at all is a race with the generation (see "Sable's chunk wait"), so this is a guard and not a proof | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
 
 Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while `start_sub.BANK_FORWARD_SIDE` is `left` (AHEAD then drives the stern first) and AHEAD once it is `right`.
@@ -272,6 +273,8 @@ A flight that never clears the floor has no budget: the run fails its launch pha
 
 Every scenario server is cloned from the base install and then has this checkout's `pack/config`, `pack/kubejs`, `pack/datapacks` and tweaks jar put over it, so a run tests this checkout and not whatever the cached install was last built from.
 `PACKPACK_E2E_TWEAKS_JAR=/path/to/jar` runs a jar built somewhere else instead, which is how an older commit or a probe build is tested.
+A scenario's world is ready when the start sub and every wreck are built, in that order of asking, before the forceload window goes up and the clock freezes.
+The supply skiff's chunk (4, 1) is inside the window, a wreck's build lets go of its own forceload when it is done, and a frozen game never finishes a build: a boot that was slower than the wreck chain used to fail with "forceloaded chunk never loaded, first (4, 1)", twice in a row on a loaded machine.
 The random RCON drops (three or four a boot, more on a loaded CI runner) were our client's fault.
 Minecraft's RconClient reads at most 1460 bytes at a time and closes the socket when one read is not exactly one packet, and the client used to send each command's end-of-reply sentinel straight after it, so a busy server could read both at once.
 The sentinel now waits for the command's reply to start, a command too long for one read is refused before it is sent, and 600 commands in a row on a live server drop nothing.
@@ -319,6 +322,24 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
 - The first backing run into a wall found that below 0.3 m/s the sensing read the ship's heading and so looked away from the wall it was backing onto: it flipped between BRAKE and a crawl 24 times and ground its stern on the ramp.
   Below that speed the sensing now reads the way the drive pushes the ship, and the same run has one flip and no contact.
 - `ch1.voyage_south` and `ch1.voyage_straight` arrive with 8 and 9 governor state changes, no stop for the terrain and an oracle minimum clearance of 3.6, where the south voyage braked and released about 40 times on the dome approach.
+
+### Sable's chunk wait
+
+Sable 2.0.6 tells its physics about every block that changes in a server level and reads the neighbours of each.
+At a chunk edge `LevelAccelerator.grabChunkFast` (and a `ServerLevel.getBlockState` next to it in `RapierPhysicsPipeline.handleBlockChange`) fall back to `Level.getChunk`, which loads the chunk next door to full status and blocks the server thread until it is there (upstream issue 1272).
+The tweaks mod's `SableNoLoad` makes that lookup answer "air" instead while a block change is handled, and loads nothing; `/packpack sable noload` prints its counters and `-Dpackpack.sableNoLoad=false` turns the fix off but keeps counting, which is how it was measured (`JAVA_TOOL_OPTIONS=-Dpackpack.sableNoLoad=false` reaches a scenario server).
+
+What was found, with a ship assembled at spawn and a Chunky pregeneration beside it, one isolated 3 GB server per run, `jcmd Thread.print` of the server thread every 50 ms:
+
+- The wait is real and is on the server thread: the sampled stack is `FillCommand` (a wreck build, from a timer function) into `Level.setBlock`, `SableCommonEvents.handleBlockChange`, `RapierPhysicsPipeline.handleBlockChange`, `VoxelNeighborhoodState.getState`, `LevelAccelerator.grabChunkFast`, `Level.getChunk` and `managedBlock`.
+- It is the wreck builds that hit it, once a boot: with the fix off the chunk next to the survey sub's waited 593, 233, 379 (plus a second wait of 3) and 251 ms in four boots, `loads` 1, 1, 2 and 1 in `/packpack sable noload`.
+  With the fix on the same boots answered 10 and 14 lookups without a load and `loads` stayed 0.
+  Whether a boot hits it is a race between the wreck's fill and the generation of the chunks around it, so a scenario boot with the fix off did not hit it in one run: `world.sable_noload` is a guard that nothing waited, and `avoided` in its note says whether the run reached the path.
+- Pregeneration does not hit it: about 6,600 chunks in 148 s with a ship loaded (and 1,024 chunks in 17 s) made no wait, and 945 samples of the server thread held `grabChunkFast` twice, both in the wreck build.
+  Forceloaded fresh ground ticking for 90 s with three 256 chunk regions made none either.
+  So this is not the "lost cities stalls worldgen for 60 s" item in `docs/plan.md`: that stall was seen on 2026-11-24, before Sable and C2ME were in the pack, and the only saved dump of a stuck server (2026-11-25, 395 s) has the server thread in Lost Cities' spawn point search (`ForgeEventHandlers.findSafeSpawnPoint` into `Level.getBlockState` and `managedBlock`) with every worker thread idle, and no Sable frame.
+- A ship's own plot chunks are left alone: a lookup of a chunk inside the ship plots still loads it, since that chunk is the ship's and not a stranger the world has not got to yet.
+  `sub.launch_hover` passes with the fix on (16 of 16, clearance 3.6 at tick 382, sealed, no contact).
 
 ## The client tier
 

@@ -47,7 +47,7 @@ CRASH_LINE = "Preparing crash report"
 # Commands that change nothing, so sending one again after a dropped connection cannot do anything twice.
 # Anything else (tick sprint, sable assemble, fill, setblock) might already have run when the reply was lost.
 RESENDABLE = re.compile(r"^(list|save-all( flush)?|data get |sable info|submarine info|tick query|forceload query"
-                        r"|time query|packpack ship (json|blocks)\b|packpack helm status\b|help\b)")
+                        r"|time query|packpack ship (json|blocks)\b|packpack helm status\b|packpack sable noload\b|help\b)")
 PACK_DIR = REPO / "pack"
 # The jar the overlay replaces: a run tests this checkout's tweaks mod, config and world datapack, and not whatever
 # the cached base install was last built from.

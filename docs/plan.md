@@ -191,6 +191,9 @@ Tick things off when they're handled, add new ones when they come up.
 - [ ] **Lost cities sometimes stalls worldgen.**
   One pre-generation hit a 60 second server tick and the watchdog killed the server, and once the client hung saving the world on quit.
   Two causes are fixed since: the quit hang was xaero's world map (gone), and lost cities growing saplings into chunks that weren't loaded stalled exploring (patched).
+  Sable's chunk wait is not it: a Chunky pregeneration of about 6,600 chunks with a ship loaded made no wait at all, and the stall predates Sable and C2ME (details in `docs/testing.md`, "Sable's chunk wait").
+  That wait is real but small (250 to 590 ms once a boot, in the wreck builds), and the tweaks mod removes it.
+  The one saved dump of a stuck server (2026-11-25) has the server thread in Lost Cities' world spawn search waiting on a chunk while every worker is idle, which is a different hang.
   Leave this open until a long soak comes back clean.
 - [x] **Worldgen is slow.**
   It was 11 to 22 chunks a second before C2ME, the worldgen check now reports about 60 a second for its test square (2026-11-25, same machine).

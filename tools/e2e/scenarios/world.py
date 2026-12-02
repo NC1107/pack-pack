@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 
 import wrecks
@@ -63,6 +64,30 @@ def wrecks_on_floor(ctx: Context) -> None:
         floating = [(x, z) for x, z in columns if (below := blocks.state(x, origin[1] - 1, z)) is None or is_soft(below.name)]
         ctx.check(f"{name}: the hull rests on the sea floor under all {len(columns)} columns", not floating,
                   f"{len(floating)} columns over water, first {floating[:1]}")
+
+
+def parse_noload(reply: str) -> dict:
+    """The counters `/packpack sable noload` prints, as one JSON object somewhere in the reply."""
+    start, end = reply.find("{"), reply.rfind("}")
+    if start < 0 or end < start:
+        raise ValueError(f"no counters in the reply: {reply.strip()[:200]!r}")
+    return json.loads(reply[start:end + 1])
+
+
+@scenario("world.sable_noload", "no block change makes the server thread wait for a chunk while the world is built")
+def sable_noload(ctx: Context) -> None:
+    """Sable 2.0.6 reads the neighbours of every block that changes, and loads a neighbouring chunk that is not
+    there and waits for it. The wreck builds fill blocks right after forceloading their chunk, before the chunks
+    around it are done, so a boot is the workload: measured on the unpatched jar every boot waited 230 to 590 ms
+    for one chunk. Whether a boot reaches the path at all depends on the race with the generation, so how many
+    lookups were answered without a load is printed, and the check is that none loaded."""
+    world = ctx.boot()
+    counters = parse_noload(world.server.rcon("packpack sable noload", resend=True))
+    ctx.note(sable_noload=counters)
+    ctx.check("the fix is on", counters["enabled"] is True, f"{counters}")
+    ctx.check("no block change waited for a chunk", counters["loads"] == 0 and counters["max_load_ms"] == 0,
+              f"{counters['loads']} loads, the longest {counters['max_load_ms']} ms, "
+              f"{counters['avoided']} lookups answered without one")
 
 
 @scenario("world.soft_blocks", "the live server's blocks without collision are the list the oracle was committed with")
