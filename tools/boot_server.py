@@ -336,8 +336,10 @@ def lost_cities_dimensions(server: Path) -> dict:
 
 
 def scan_logs(server: Path) -> dict:
-    errors = gamelog.error_lines(gamelog.read_log(server))
+    log = gamelog.read_log(server)
+    errors = gamelog.error_lines(log)
     return {
+        "first_airlock": gamelog.first_airlock(log),
         "error_lines": [line for line in errors if not gamelog.known_upstream(line)],
         "known_upstream_error_lines": [line for line in errors if gamelog.known_upstream(line)],
         "crash_reports": gamelog.crash_reports(server),
@@ -489,6 +491,8 @@ def main() -> int:
         failures.append(f"{len(report['error_lines'])} error line(s) in latest.log (allowed {args.max_errors})")
     if report["reached_done"] and not report["lost_cities"].get("minecraft:overworld"):
         failures.append(f"overworld has no Lost Cities cities near spawn (city hubs per dimension: {report['lost_cities']})")
+    if report["reached_done"] and not report["first_airlock"]:
+        failures.append("the server never worked out the first dome's airlock (a world without domes, or Lost Cities is not the patched build)")
     if report["reached_done"] and not (report["physics"]["assembled"] and report["physics"]["sub_levels"]):
         failures.append(f"Sable could not assemble a ship, its physics library may not load here: {report['physics']}")
     if report["reached_done"]:

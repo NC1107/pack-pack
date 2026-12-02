@@ -8,6 +8,10 @@ from pathlib import Path
 LOG_ERROR = re.compile(r"/(ERROR|FATAL)\]")
 GAME_TOOK = re.compile(r"Game took (?P<seconds>[\d.]+) seconds to start")
 MENU_TO_WORLD = re.compile(r"Time from main menu to in-game was (?P<seconds>[\d.]+) seconds")
+# What the tweaks mod logs once the server has worked out the nearest dome's airlock (FirstAirlock), on a dedicated and
+# on an integrated server alike. A world without domes, or a Lost Cities that is not the pack's patched build, logs a
+# warning instead and the compass has nothing to point at.
+FIRST_AIRLOCK = re.compile(r"The first dome's airlock is at (-?\d+), (-?\d+), (-?\d+)")
 
 # Errors caused by bugs in mods we ship that are already reported upstream. They are
 # listed by exact text with the issue, kept out of the failure count, and still shown
@@ -66,6 +70,11 @@ def mod_jars(game_dir: Path) -> list[str]:
 def seconds(pattern: re.Pattern, log: str) -> float | None:
     match = pattern.search(log)
     return round(float(match["seconds"]), 2) if match else None
+
+
+def first_airlock(log: str) -> list[int] | None:
+    match = FIRST_AIRLOCK.search(log)
+    return [int(match[i]) for i in (1, 2, 3)] if match else None
 
 
 def known_upstream(line: str) -> str | None:

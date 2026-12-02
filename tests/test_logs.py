@@ -77,3 +77,15 @@ def test_known_upstream_errors_match_by_text():
     text, issue = next(iter(gamelog.KNOWN_UPSTREAM_ERRORS.items()))
     assert gamelog.known_upstream(f"[t] [Server thread/ERROR] [x/]: {text} at 1,2,3") == issue
     assert gamelog.known_upstream("[t] [Server thread/ERROR] [x/]: something else") is None
+
+
+def test_the_first_airlock_is_read_from_the_log_a_server_writes_when_it_starts():
+    started = "[12:00:01] [Server thread/INFO] [de.nc.pa.FirstAirlock/]: The first dome's airlock is at 574, -12, 132\n"
+    assert gamelog.first_airlock("[12:00:00] [main/INFO] noise\n" + started) == [574, -12, 132]
+    assert gamelog.first_airlock("The first dome's airlock is at -3, -12, -400") == [-3, -12, -400]
+
+
+def test_a_server_without_a_dome_logs_no_airlock_and_the_boot_tests_say_so():
+    warned = "[12:00:01] [Server thread/WARN] [de.nc.pa.FirstAirlock/]: No dome with an airlock was found in the overworld"
+    assert gamelog.first_airlock(warned) is None
+    assert gamelog.first_airlock("") is None

@@ -242,6 +242,7 @@ def main() -> int:
         "finished": SUCCESS_LINE in game_log,
         "startup_seconds": gamelog.seconds(gamelog.GAME_TOOK, game_log),
         "menu_to_world_seconds": gamelog.seconds(gamelog.MENU_TO_WORLD, game_log),
+        "first_airlock": gamelog.first_airlock(game_log),
         "client_mods": gamelog.mod_jars(GAME_DIR),
         "error_lines": [line for line in all_errors if line not in environment_errors + upstream_errors],
         "environment_error_lines": environment_errors,
@@ -257,6 +258,9 @@ def main() -> int:
                         f"'{SUCCESS_LINE}', thread dump in run/client-threads.txt")
     if not report["finished"]:
         failures.append("client never joined a world and finished the runtime test")
+    if report["finished"] and not report["first_airlock"]:
+        failures.append("the integrated server never worked out the first dome's airlock "
+                        "(a world without domes, or Lost Cities is not the patched build)")
     if run["exit_code"] not in (0, None):
         failures.append(f"launcher exited with code {run['exit_code']}")
     if report["crash_reports"]:
