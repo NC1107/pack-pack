@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""The only supported way to start an agent run: sets the gate, takes the run lock, starts `claude` with an explicit MCP config.
+
+Usage: python3 tools/agent_play/run_agent.py [--role pilot] [--mode fair] [--rescue act] [--model sonnet] [--dry-run]
+
+No project-scoped .mcp.json names this server, so a stray Claude session in the repo can never boot a 9 GB game. With
+--dry-run nothing is started and no lock is taken: the command and the MCP config are printed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from agent_play import procs  # noqa: E402
+from agent_play.report import headline  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+PROMPTS = HERE / "prompts"
+SERVER_NAME = "packpack-play"
+SERVER_SCRIPT = HERE / "server.py"
+DEFAULT_JAVA = "/home/npc/.jdk21/bin/java"
+KICKOFF = ("Begin. Call session_start with mode={mode} and rescue={rescue}, then play as your instructions say. "
+           "Call session_stop when you are done or stuck.")
+ALLOWED_TOOLS = f"mcp__{SERVER_NAME}__*"
+
+
+def venv_python(root: Path | None = None) -> Path:
+    return (root or procs.RUN_DIR) / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+def prompt_text(role: str) -> str:
+    path = PROMPTS / f"{role}.md"
+    if not path.is_file():
+        raise SystemExit(f"no role prompt {path}; roles: {sorted(p.stem for p in PROMPTS.glob('*.md'))}")
+    return path.read_text("utf-8")
+
+
+def mcp_config(java: str, token: str, python: Path | None = None) -> dict:
+    """The explicit config: the gate variable and the run's token live here and nowhere else."""
+    return {"mcpServers": {SERVER_NAME: {
+        "type": "stdio", "command": str(python or venv_python()), "args": [str(SERVER_SCRIPT)],
+        "env": {"PACKPACK_AGENT_PLAY": "1", procs.LOCK_TOKEN_ENV: token, "PACK_JAVA": java,
+                "HOME": os.environ.get("HOME", "/"), "PATH": "/usr/local/bin:/usr/bin:/bin"}}}}
+
+
+def claude_command(config_path: Path, args: argparse.Namespace) -> list[str]:
+    command = ["claude", "-p", KICKOFF.format(mode=args.mode, rescue=args.rescue), "--model", args.model,
+               "--mcp-config", str(config_path), "--strict-mcp-config", "--restricted", "--tools", "",
+               "--allowedTools", ALLOWED_TOOLS, "--permission-mode", "dontAsk", "--no-session-persistence",
+               "--system-prompt", prompt_text(args.role), "--output-format", "stream-json", "--verbose"]
+    if args.max_budget_usd:
+        command += ["--max-budget-usd", str(args.max_budget_usd)]
+    return command
+
+
+def child_environment() -> dict[str, str]:
+    """Claude's own environment: the parent's, without anything that names the person's display."""
+    drop = {"DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS"}
+    return {k: v for k, v in os.environ.items() if k not in drop}
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--role", default="pilot", choices=sorted(path.stem for path in PROMPTS.glob("*.md")) or ["pilot"])
+    p.add_argument("--mode", default="fair", choices=["fair", "god"])
+    p.add_argument("--rescue", default="act", choices=["act", "observe_only"])
+    p.add_argument("--model", default="sonnet")
+    p.add_argument("--java", default=os.environ.get("PACK_JAVA", DEFAULT_JAVA))
+    p.add_argument("--max-budget-usd", type=float, default=None)
+    p.add_argument("--dry-run", action="store_true", help="print the command and the MCP config, start nothing")
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    if args.dry_run:
+        config_path = procs.RUN_DIR / "runs" / "<run>" / "mcp.json"
+        print(json.dumps({"headline": headline(args.mode, args.rescue), "command": claude_command(config_path, args),
+                          "mcp_config_path": str(config_path), "mcp_config": mcp_config(args.java, "<token>"),
+                          "venv_python_exists": venv_python().is_file(), "lock": str(procs.RUN_DIR / procs.LOCK_NAME)},
+                         indent=2))
+        return 0
+    if not venv_python().is_file():
+        raise SystemExit("run python3 tools/agent_play/setup.py first")
+    try:
+        lock = procs.RunLock().acquire()
+    except procs.LockHeld as error:
+        raise SystemExit(str(error)) from error
+    try:
+        reaped = procs.reap()
+        run_dir = procs.RUN_DIR / "runs" / f"launch-{os.getpid()}"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        config_path = run_dir / "mcp.json"
+        config_path.write_text(json.dumps(mcp_config(args.java, lock.token), indent=2), "utf-8")
+        print(f"{headline(args.mode, args.rescue)}; reaped {reaped}; config {config_path}", flush=True)
+        with (run_dir / "claude-stream.jsonl").open("wb") as stream:
+            return subprocess.run(claude_command(config_path, args), cwd=run_dir, env=child_environment(), stdout=stream,
+                                  check=False).returncode
+    finally:
+        lock.release()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

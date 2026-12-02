@@ -1,0 +1,1091 @@
+{
+ "jar": "mcpfabric-neoforge-1.1.0+1.21.1.jar",
+ "sha256": "e7d861a081dfcd176588a9854a377339006e335a6fb3eee8dd433039851a1963",
+ "source": "javap -p -c -constants of RpcRouter.register call sites, McpConfig.<init>, ReadAccess.<clinit>, Gates, InfoHandlers",
+ "method_count": 97,
+ "methods": {
+  "chat.getRecent": {
+   "handlers": [
+    "ChatHandlers"
+   ],
+   "gate": "none",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "chat.send": {
+   "handlers": [
+    "ClientChatHandlers",
+    "ChatHandlers"
+   ],
+   "gate": "enableCommands (slash commands only, per Gates.commands); chat text itself ungated",
+   "read_token": false,
+   "sides": [
+    "client",
+    "server_or_common"
+   ]
+  },
+  "chat.showLocal": {
+   "handlers": [
+    "ClientChatHandlers"
+   ],
+   "gate": "enableCommands (slash commands only, per Gates.commands); chat text itself ungated",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "command.run": {
+   "handlers": [
+    "CommandHandlers"
+   ],
+   "gate": "enableCommands",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "container.click": {
+   "handlers": [
+    "ContainerHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "container.close": {
+   "handlers": [
+    "ContainerHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "container.open": {
+   "handlers": [
+    "ContainerHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "container.state": {
+   "handlers": [
+    "ContainerHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "container.transfer": {
+   "handlers": [
+    "ContainerHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "control.jumpOnce": {
+   "handlers": [
+    "ControlHandlers"
+   ],
+   "gate": "enablePlayerControl (+ not paused by K)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "control.look": {
+   "handlers": [
+    "ControlHandlers"
+   ],
+   "gate": "enablePlayerControl (+ not paused by K)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "control.lookAt": {
+   "handlers": [
+    "ControlHandlers"
+   ],
+   "gate": "enablePlayerControl (+ not paused by K)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "control.sequence": {
+   "handlers": [
+    "ControlHandlers"
+   ],
+   "gate": "enablePlayerControl (+ not paused by K)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "control.sequenceStatus": {
+   "handlers": [
+    "ControlHandlers"
+   ],
+   "gate": "enablePlayerControl (+ not paused by K)",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "control.setInput": {
+   "handlers": [
+    "ControlHandlers"
+   ],
+   "gate": "enablePlayerControl (+ not paused by K)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "control.startUsing": {
+   "handlers": [
+    "ControlHandlers"
+   ],
+   "gate": "enablePlayerControl (+ not paused by K)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "control.stop": {
+   "handlers": [
+    "ControlHandlers"
+   ],
+   "gate": "enablePlayerControl (+ not paused by K)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "control.stopUsing": {
+   "handlers": [
+    "ControlHandlers"
+   ],
+   "gate": "enablePlayerControl (+ not paused by K)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "craft.place": {
+   "handlers": [
+    "RecipeHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "dev.brain": {
+   "handlers": [
+    "DevWorldHandlers"
+   ],
+   "gate": "enableDevTools",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "dev.crash": {
+   "handlers": [
+    "DevHandlers"
+   ],
+   "gate": "enableDevTools",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "dev.log": {
+   "handlers": [
+    "DevHandlers"
+   ],
+   "gate": "enableDevTools",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "dev.mods": {
+   "handlers": [
+    "DevHandlers"
+   ],
+   "gate": "enableDevTools",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "dev.registry": {
+   "handlers": [
+    "DevHandlers"
+   ],
+   "gate": "enableDevTools",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "dev.tick": {
+   "handlers": [
+    "DevHandlers"
+   ],
+   "gate": "enableDevTools",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "dev.watch": {
+   "handlers": [
+    "DevWorldHandlers"
+   ],
+   "gate": "enableDevTools",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "entities.get": {
+   "handlers": [
+    "EntityHandlers"
+   ],
+   "gate": "none (server-side, needs a server in the same JVM)",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "entities.query": {
+   "handlers": [
+    "EntityHandlers"
+   ],
+   "gate": "none (server-side, needs a server in the same JVM)",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "entities.remove": {
+   "handlers": [
+    "EntityHandlers"
+   ],
+   "gate": "enableWorldWrite",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "entities.summon": {
+   "handlers": [
+    "EntityHandlers"
+   ],
+   "gate": "enableWorldWrite",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "events.getRecent": {
+   "handlers": [
+    "ChatHandlers"
+   ],
+   "gate": "none",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "info.capabilities": {
+   "handlers": [
+    "InfoHandlers"
+   ],
+   "gate": "none",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "info.status": {
+   "handlers": [
+    "InfoHandlers"
+   ],
+   "gate": "none",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "interact.attackEntity": {
+   "handlers": [
+    "InteractHandlers"
+   ],
+   "gate": "enablePlayerControl (mode instant also needs enableWorldWrite)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "interact.breakBlock": {
+   "handlers": [
+    "InteractHandlers"
+   ],
+   "gate": "enablePlayerControl (mode instant also needs enableWorldWrite)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "interact.dropItem": {
+   "handlers": [
+    "InteractHandlers"
+   ],
+   "gate": "enablePlayerControl (mode instant also needs enableWorldWrite)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "interact.placeAt": {
+   "handlers": [
+    "InteractHandlers"
+   ],
+   "gate": "enablePlayerControl (mode instant also needs enableWorldWrite)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "interact.placeBlock": {
+   "handlers": [
+    "InteractHandlers"
+   ],
+   "gate": "enablePlayerControl (mode instant also needs enableWorldWrite)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "interact.stopBreaking": {
+   "handlers": [
+    "InteractHandlers"
+   ],
+   "gate": "enablePlayerControl (mode instant also needs enableWorldWrite)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "interact.useEntity": {
+   "handlers": [
+    "InteractHandlers"
+   ],
+   "gate": "enablePlayerControl (mode instant also needs enableWorldWrite)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "interact.useItem": {
+   "handlers": [
+    "InteractHandlers"
+   ],
+   "gate": "enablePlayerControl (mode instant also needs enableWorldWrite)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "inventory.dropSlot": {
+   "handlers": [
+    "InventoryHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "inventory.selectHotbar": {
+   "handlers": [
+    "InventoryHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "inventory.swapSlots": {
+   "handlers": [
+    "InventoryHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "nav.pathTo": {
+   "handlers": [
+    "NavHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "nav.status": {
+   "handlers": [
+    "NavHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "nav.stop": {
+   "handlers": [
+    "NavHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "perception.blocks": {
+   "handlers": [
+    "PerceptionHandlers"
+   ],
+   "gate": "enableVision",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "perception.entities": {
+   "handlers": [
+    "PerceptionHandlers"
+   ],
+   "gate": "enableVision",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "perception.scan": {
+   "handlers": [
+    "PerceptionHandlers"
+   ],
+   "gate": "enableVision",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "player.getEquipment": {
+   "handlers": [
+    "LocalPlayerHandlers"
+   ],
+   "gate": "none",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "player.getInventory": {
+   "handlers": [
+    "LocalPlayerHandlers"
+   ],
+   "gate": "none",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "player.getState": {
+   "handlers": [
+    "LocalPlayerHandlers"
+   ],
+   "gate": "none",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "player.getStatusEffects": {
+   "handlers": [
+    "LocalPlayerHandlers"
+   ],
+   "gate": "none",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "players.applyEffect": {
+   "handlers": [
+    "PlayerAdminHandlers"
+   ],
+   "gate": "enableCommands",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "players.get": {
+   "handlers": [
+    "PlayerAdminHandlers"
+   ],
+   "gate": "enableCommands",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "players.give": {
+   "handlers": [
+    "PlayerAdminHandlers"
+   ],
+   "gate": "enableCommands",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "players.kick": {
+   "handlers": [
+    "PlayerAdminHandlers"
+   ],
+   "gate": "enableCommands",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "players.list": {
+   "handlers": [
+    "PlayerAdminHandlers"
+   ],
+   "gate": "enableCommands",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "players.message": {
+   "handlers": [
+    "PlayerAdminHandlers"
+   ],
+   "gate": "enableCommands",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "players.setGameMode": {
+   "handlers": [
+    "PlayerAdminHandlers"
+   ],
+   "gate": "enableCommands",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "players.teleport": {
+   "handlers": [
+    "PlayerAdminHandlers"
+   ],
+   "gate": "enableCommands",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "recipes.query": {
+   "handlers": [
+    "RecipeHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "recorder.start": {
+   "handlers": [
+    "RecorderHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "recorder.status": {
+   "handlers": [
+    "RecorderHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "recorder.stop": {
+   "handlers": [
+    "RecorderHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "screen.close": {
+   "handlers": [
+    "SessionScreenHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "screen.get": {
+   "handlers": [
+    "SessionScreenHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "session.info": {
+   "handlers": [
+    "PerceptionHandlers",
+    "SessionHandlers"
+   ],
+   "gate": "enableVision",
+   "read_token": true,
+   "sides": [
+    "client",
+    "server_or_common"
+   ]
+  },
+  "session.join": {
+   "handlers": [
+    "SessionScreenHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "session.worlds": {
+   "handlers": [
+    "SessionScreenHandlers"
+   ],
+   "gate": "enablePlayerControl",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "supervised.begin": {
+   "handlers": [
+    "SupervisedHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "supervised.command": {
+   "handlers": [
+    "SupervisedHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "supervised.end": {
+   "handlers": [
+    "SupervisedHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "supervised.enterWorld": {
+   "handlers": [
+    "SupervisedClientHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "supervised.input": {
+   "handlers": [
+    "SupervisedClientHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "supervised.leaveWorld": {
+   "handlers": [
+    "SupervisedClientHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "supervised.readBlock": {
+   "handlers": [
+    "SupervisedHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "supervised.reconcile": {
+   "handlers": [
+    "SupervisedHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "supervised.setBlock": {
+   "handlers": [
+    "SupervisedHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "supervised.status": {
+   "handlers": [
+    "SupervisedHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "supervised.stop": {
+   "handlers": [
+    "SupervisedHandlers"
+   ],
+   "gate": "enableSupervisedControl",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "ui.click": {
+   "handlers": [
+    "UiHandlers"
+   ],
+   "gate": "enablePlayerControl+enableUiControl (menus also enableMenuUiControl)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "ui.setText": {
+   "handlers": [
+    "UiHandlers"
+   ],
+   "gate": "enablePlayerControl+enableUiControl (menus also enableMenuUiControl)",
+   "read_token": false,
+   "sides": [
+    "client"
+   ]
+  },
+  "ui.widgets": {
+   "handlers": [
+    "UiHandlers"
+   ],
+   "gate": "enablePlayerControl+enableUiControl (menus also enableMenuUiControl)",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "vision.describeScene": {
+   "handlers": [
+    "VisionHandlers"
+   ],
+   "gate": "enableVision",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "vision.screenshot": {
+   "handlers": [
+    "VisionHandlers"
+   ],
+   "gate": "enableVision",
+   "read_token": true,
+   "sides": [
+    "client"
+   ]
+  },
+  "world.fill": {
+   "handlers": [
+    "WorldHandlers"
+   ],
+   "gate": "enableWorldWrite",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "world.findBlocks": {
+   "handlers": [
+    "WorldHandlers"
+   ],
+   "gate": "none (server-side, needs a server in the same JVM)",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "world.getBlock": {
+   "handlers": [
+    "WorldHandlers"
+   ],
+   "gate": "none (server-side, needs a server in the same JVM)",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "world.getBlocks": {
+   "handlers": [
+    "WorldHandlers"
+   ],
+   "gate": "none (server-side, needs a server in the same JVM)",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "world.getDimensions": {
+   "handlers": [
+    "WorldHandlers"
+   ],
+   "gate": "none (server-side, needs a server in the same JVM)",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "world.getTimeAndWeather": {
+   "handlers": [
+    "WorldHandlers"
+   ],
+   "gate": "none (server-side, needs a server in the same JVM)",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "world.raycast": {
+   "handlers": [
+    "WorldHandlers"
+   ],
+   "gate": "none (server-side, needs a server in the same JVM)",
+   "read_token": true,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "world.setBlock": {
+   "handlers": [
+    "WorldHandlers"
+   ],
+   "gate": "enableWorldWrite",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "world.setTime": {
+   "handlers": [
+    "WorldHandlers"
+   ],
+   "gate": "enableWorldWrite",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  },
+  "world.setWeather": {
+   "handlers": [
+    "WorldHandlers"
+   ],
+   "gate": "enableWorldWrite",
+   "read_token": false,
+   "sides": [
+    "server_or_common"
+   ]
+  }
+ },
+ "read_token_methods": [
+  "info.status",
+  "info.capabilities",
+  "session.info",
+  "world.getBlock",
+  "world.getBlocks",
+  "world.findBlocks",
+  "world.getTimeAndWeather",
+  "world.getDimensions",
+  "world.raycast",
+  "entities.query",
+  "entities.get",
+  "players.list",
+  "players.get",
+  "chat.getRecent",
+  "events.getRecent",
+  "player.getState",
+  "player.getInventory",
+  "player.getEquipment",
+  "player.getStatusEffects",
+  "vision.screenshot",
+  "vision.describeScene",
+  "perception.scan",
+  "perception.blocks",
+  "perception.entities",
+  "recipes.query",
+  "nav.status",
+  "control.sequenceStatus",
+  "recorder.status",
+  "screen.get",
+  "ui.widgets",
+  "session.worlds",
+  "supervised.status",
+  "dev.mods",
+  "dev.registry",
+  "dev.watch",
+  "dev.brain"
+ ],
+ "config_keys": {
+  "host": "127.0.0.1",
+  "port": 25599,
+  "token": "(random UUID hex, generated and saved on first run when empty)",
+  "requireAuth": true,
+  "readToken": "(random, generated when empty)",
+  "callTimeoutMs": 8000,
+  "worldIdKey": "",
+  "writeDiscoveryFile": true,
+  "instanceName": "",
+  "auditLog": true,
+  "enableWorldWrite": true,
+  "enableCommands": true,
+  "enablePlayerControl": true,
+  "enableVision": true,
+  "enableUiControl": false,
+  "enableMenuUiControl": false,
+  "enableSupervisedControl": false,
+  "enableDevTools": false,
+  "supervisedWorlds": [],
+  "supervisedCommands": [
+   "time",
+   "weather"
+  ],
+  "requireApproval": []
+ },
+ "info_capabilities_groups": {
+  "result_shape": "{groups:{<group>:bool}} (an object of booleans)",
+  "groups": {
+   "command": "enableCommands",
+   "players_admin": "enableCommands",
+   "world_write": "enableWorldWrite",
+   "supervised": "enableSupervisedControl",
+   "devtools": "enableDevTools",
+   "vision": "enableVision",
+   "perception": "enableVision",
+   "control/interact/inventory/navigation/containers/crafting/session": "enablePlayerControl",
+   "ui": "enablePlayerControl&&enableUiControl",
+   "ui_menus": "enablePlayerControl&&enableUiControl&&enableMenuUiControl",
+   "always_true": [
+    "info",
+    "world_read",
+    "entities",
+    "player_local",
+    "chat",
+    "recipes",
+    "events"
+   ]
+  }
+ },
+ "info_status_shape": "{mod,modVersion,minecraftVersion,loader,side(client|dedicated_server),aiPaused,requireApproval[],serverPresent,integratedServer,playerCount,capabilities:[enabled groups],methods:[registered names]}",
+ "http": {
+  "routes": [
+   "GET /health",
+   "GET /info",
+   "POST /rpc",
+   "GET /events"
+  ],
+  "errors": [
+   "bad_request",
+   "unauthorized",
+   "forbidden",
+   "method_not_allowed",
+   "unsupported_media_type",
+   "payload_too_large",
+   "too_many_streams",
+   "unknown_method",
+   "unavailable (RpcException.unavailable, gate refusals)",
+   "internal"
+  ]
+ }
+}

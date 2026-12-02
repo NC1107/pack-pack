@@ -1,0 +1,187 @@
+import os
+import subprocess
+import sys
+import textwrap
+import time
+from pathlib import Path
+
+import pytest
+
+from agent_play import procs
+from e2e import server as server_mod
+
+TOOLS = Path(__file__).resolve().parents[2] / "tools"
+NESTED = {"DISPLAY": ":7", "WAYLAND_DISPLAY": "packpack-e2e-0", "XDG_RUNTIME_DIR": "/run/user/1000/ppe2e-abc"}
+REAL = {"DISPLAY": ":0", "WAYLAND_DISPLAY": "wayland-1", "XDG_RUNTIME_DIR": "/run/user/1000"}
+
+
+def test_a_second_run_is_refused_with_the_pid_of_the_holder(tmp_path):
+    first = procs.RunLock(tmp_path).acquire()
+    try:
+        with pytest.raises(procs.LockHeld) as raised:
+            procs.RunLock(tmp_path).acquire()
+        assert raised.value.holder == os.getpid()
+    finally:
+        first.release()
+    procs.RunLock(tmp_path).acquire().release()
+
+
+def test_a_launched_server_verifies_the_launchers_lock_by_its_token(tmp_path):
+    lock = procs.RunLock(tmp_path).acquire(token="abc123")
+    try:
+        procs.RunLock(tmp_path).verify_held_elsewhere("abc123")
+        with pytest.raises(procs.ProcsError):
+            procs.RunLock(tmp_path).verify_held_elsewhere("wrong")
+        with pytest.raises(procs.ProcsError):
+            procs.RunLock(tmp_path).verify_held_elsewhere("")
+    finally:
+        lock.release()
+    with pytest.raises(procs.ProcsError):
+        procs.RunLock(tmp_path).verify_held_elsewhere("abc123")
+
+
+def test_without_a_token_the_server_takes_the_lock_itself(tmp_path):
+    lock = procs.hold_or_verify(tmp_path, environ={})
+    try:
+        with pytest.raises(procs.LockHeld):
+            procs.RunLock(tmp_path).acquire()
+    finally:
+        lock.release()
+
+
+def start_sleeper() -> subprocess.Popen:
+    return subprocess.Popen(["sleep", "300"], start_new_session=True)
+
+
+def test_the_reaper_kills_a_recorded_process_and_nothing_else(tmp_path):
+    recorded, bystander = start_sleeper(), start_sleeper()
+    registry = procs.PidRegistry(tmp_path / procs.PIDS_NAME)
+    try:
+        registry.add(recorded.pid, "sleep", group=True)
+        killed = procs.reap(tmp_path)
+        recorded.wait(timeout=10)
+        assert killed == [recorded.pid]
+        assert bystander.poll() is None
+        assert not (tmp_path / procs.PIDS_NAME).exists()
+    finally:
+        for process in (recorded, bystander):
+            process.kill()
+            process.wait()
+
+
+def test_a_reused_pid_with_another_start_time_is_left_alone(tmp_path):
+    stranger = start_sleeper()
+    try:
+        registry = procs.PidRegistry(tmp_path / procs.PIDS_NAME)
+        registry.add(stranger.pid, "sleep", group=True)
+        registry.entries[0]["started"] = "0"
+        registry._write()
+        assert procs.reap(tmp_path) == []
+        assert stranger.poll() is None
+    finally:
+        stranger.kill()
+        stranger.wait()
+
+
+def test_the_reaper_never_looks_a_process_up_by_name():
+    source = Path(procs.__file__).read_text()
+    assert "pkill" not in source.replace('"pkill"', "") and "killall" not in source.replace('"killall"', "")
+    assert "pgrep" not in source
+
+
+def test_the_nested_display_environment_passes_the_assertion():
+    procs.assert_child_display(dict(NESTED), real=REAL)
+
+
+@pytest.mark.parametrize("env", [
+    None, {}, {**NESTED, "DISPLAY": ":0"}, {**NESTED, "DISPLAY": ""}, {**NESTED, "DISPLAY": ":5"},
+    {**NESTED, "WAYLAND_DISPLAY": "wayland-1"}, {**NESTED, "XDG_RUNTIME_DIR": "/run/user/1000"},
+])
+def test_any_other_display_is_refused(env):
+    real = {**REAL, "DISPLAY": ":5"}
+    with pytest.raises(procs.DisplayLeak):
+        procs.assert_child_display(env, real=real)
+
+
+def test_xdotool_and_ffmpeg_are_checked_before_they_run_and_other_tools_are_not():
+    remove = procs.install_guards()
+    try:
+        for tool in ("xdotool", "ffmpeg"):
+            with pytest.raises(procs.DisplayLeak):
+                subprocess.run([tool, "--version"], env={"DISPLAY": ":0"}, check=False)
+            with pytest.raises(procs.DisplayLeak):
+                subprocess.run([tool, "--version"], check=False)
+        with pytest.raises(procs.DisplayLeak):
+            subprocess.run(["ydotool", "key", "1"], check=False)
+        assert subprocess.run(["true"], check=False).returncode == 0
+    finally:
+        remove()
+    assert subprocess.run(["true"], check=False).returncode == 0
+
+
+def test_restarts_are_capped_at_two():
+    budget = procs.RestartBudget()
+    budget.spend("client crash")
+    budget.spend("client crash")
+    with pytest.raises(procs.UnstableHost):
+        budget.spend("server crash")
+
+
+def test_the_actor_runs_everything_on_one_thread_and_hands_errors_back():
+    actor = procs.Actor()
+    try:
+        names = {actor.call(lambda: __import__("threading").current_thread().name) for _ in range(3)}
+        assert names == {"agent-play-actor"}
+        assert actor.call(lambda: actor.call(lambda: 7)) == 7
+        with pytest.raises(ZeroDivisionError):
+            actor.call(lambda: 1 / 0)
+    finally:
+        actor.stop()
+
+
+MEMINFO = "MemTotal: 32000000 kB\nMemAvailable: 16777216 kB\n"
+PSI = "some avg10=12.50 avg60=3.00 avg300=1.00 total=1\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n"
+
+
+def test_memory_numbers_come_from_proc():
+    assert procs.meminfo_gb(MEMINFO) == 16.0
+    assert procs.memory_pressure(PSI) == 12.5
+    assert procs.memory_pressure("") == 0.0
+
+
+def test_the_run_ends_on_pressure_or_when_less_than_three_gb_is_left():
+    assert procs.memory_verdict(10.0, 12.5) == "memory_pressure"
+    assert procs.memory_verdict(2.0, 0.0) == "memory_pressure"
+    assert procs.memory_verdict(10.0, 1.0) is None
+
+
+def test_preflight_refuses_a_busy_or_small_machine():
+    procs.preflight(available_gb=20.0, others=[])
+    with pytest.raises(procs.PreflightRefused):
+        procs.preflight(available_gb=8.0, others=[])
+    with pytest.raises(procs.PreflightRefused):
+        procs.preflight(available_gb=20.0, others=["kwin_wayland --virtual"])
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="PR_SET_PDEATHSIG is Linux only")
+def test_killing_the_parent_takes_its_children_with_it(tmp_path):
+    script = tmp_path / "parent.py"
+    script.write_text(textwrap.dedent(f"""
+        import subprocess, sys, time
+        sys.path.insert(0, {str(TOOLS)!r})
+        from agent_play import procs
+        with procs.children_die_with_us():
+            child = subprocess.Popen(["sleep", "300"], start_new_session=True)
+        print(child.pid, flush=True)
+        time.sleep(300)
+    """))
+    parent = subprocess.Popen([sys.executable, "-I", str(script)], stdout=subprocess.PIPE, text=True)
+    child_pid = int(parent.stdout.readline())
+    token = server_mod.process_start_token(child_pid)
+    assert server_mod.still_that_process(child_pid, token)
+    parent.kill()
+    parent.wait()
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline and server_mod.still_that_process(child_pid, token):
+        time.sleep(0.1)
+    assert not server_mod.still_that_process(child_pid, token)
