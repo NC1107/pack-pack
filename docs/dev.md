@@ -60,6 +60,8 @@ Recipe and gregtech tweaks are kubejs scripts in `pack/kubejs/server_scripts/`, 
 
 GregTech Modern for 1.21.1 only exists as the rolling `latest-1.21` snapshot on github, and each new build replaces the jar under that tag, so a download link would break.
 The jar we use sits in `pack/mods` under a name without the `+` (`gtceu-1.21.1-8.0.0-snapshot-<date>-<commit>.jar`), the same file as upstream otherwise (LGPL-3.0, https://github.com/GregTechCEu/GregTech-Modern).
+The pack has build `4b71606` (2026-11-28), which no longer has the freshness mixin that C2 miscompiled (docs/testing.md, "The JVM crash on a respawn").
+Its bundled ModularUI asks for JEI 19.70 or newer, so jei is not pinned any more.
 To move to a newer build: `gh release download latest-1.21 -R GregTechCEu/GregTech-Modern -p 'gtceu-1.21.1-*[0-9a-f].jar'`, swap it in under the new name, `packwiz refresh`, and run the boot and worldgen checks, since the beta's api and configs still move.
 
 Commits use `feat:`, `fix:`, `chore:` etc, release-please reads those to write the changelog and pick the next version.
@@ -113,7 +115,7 @@ Chapter 1 gets its first iron from the wrecks near spawn and the dredge, so noth
   `--seed` picks another seed, `--skip-generation` checks the world that is already there, and it prints how many chunks a second the generation took.
   By default it checks the first two dome slots side by side, `--slots 3` checks a square of nine instead, which is what the weekly `worldgen soak` workflow runs to catch the rare stuff (domes are 1024 blocks apart, so that's about as many chunks as 25 slots used to be).
 - Every Monday the `mod updates` workflow runs `packwiz update --all`, runs the full checks on the result, and opens a PR if they pass. It can pick beta builds, so read the list before merging. The patched jars in `pack/mods` are plain files and never get updated by it.
-  Pinned mods (`pin = true` in their `.pw.toml`) are skipped too: sodium, sodium extra and reese's for veil, jei for gregtech's modularui, and the physics stack (sable, create, create aeronautics, create deep seas and c2me).
+  Pinned mods (`pin = true` in their `.pw.toml`) are skipped too: sodium, sodium extra and reese's for veil, and the physics stack (sable, create, create aeronautics, create deep seas and c2me).
   The physics stack is pinned because the checks only boot a fresh world, and a bump there can break subs saved in a real one.
   Move those on purpose with `packwiz unpin <mod>`, `packwiz update <mod>` and a test in an old world.
 - `tests/` has pytest tests for the tools (the start dome is watertight, the fill commands cover it exactly, log and spark parsing). Run `python3 -m pytest -q tests` and `python3 -m ruff check tools tests`, CI runs both.
