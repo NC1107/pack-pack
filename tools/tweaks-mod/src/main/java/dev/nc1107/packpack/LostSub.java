@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.InterModComms;
 import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
@@ -49,9 +51,11 @@ public final class LostSub {
     private static final int SEARCH_RINGS = 24;
     private static final int DOMES_TO_PICK_FROM = 4;
     static final String REACHED_DOME = "packpack_reached_dome";
-    /** Set once a player has reached a dome while aboard a ship, which is the voyage. */
+    /** Set once a player has reached a dome by ship, which is the voyage. */
     static final String VOYAGED = "packpack_voyaged";
     private static final int DOME_CHECK_TICKS = 100;
+    /** How often a player who has not voyaged is checked for being aboard near a dome: a ship covers the margin in seconds. */
+    private static final int SHIP_CHECK_TICKS = 20;
 
     private static final String[] KIT = {
             "create:copper_diving_helmet", "create_submarine:diving_chestplate",
@@ -116,23 +120,34 @@ public final class LostSub {
 
     /**
      * Marks players once they've been inside a dome, after which a lost sub sends them to the domes, and awards the
-     * voyage to one who gets there aboard a ship. A player aboard stands in the ship's plot as far as the world is
-     * concerned, so the dome is looked up where the ship really is.
+     * voyage to one who gets there by ship. The dome's glass keeps ships out, so a player is never aboard and inside
+     * at once: being aboard within reach of a dome is remembered ({@link VoyageRule}), and the voyage is awarded when
+     * they are inside it soon after. A player aboard stands in the ship's plot as far as the world is concerned, so
+     * the dome is looked up where the ship really is.
      */
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % DOME_CHECK_TICKS != 0) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % SHIP_CHECK_TICKS != 0) {
             return;
         }
         boolean needDome = !player.getTags().contains(REACHED_DOME);
         boolean needVoyage = !player.getTags().contains(VOYAGED);
-        boolean aboard = Sable.HELPER.getTrackingOrVehicleSubLevel(player) != null;
-        if (!needDome && !(needVoyage && aboard)) {
+        if (!needDome && !needVoyage || !needVoyage && player.tickCount % DOME_CHECK_TICKS != 0) {
             return;
         }
-        BlockPos here = BlockPos.containing(Sable.HELPER.projectOutOfSubLevel(player.level(), player.position()));
         ILostCityInformation info = lostCities == null ? null : lostCities.getLostInfo(player.serverLevel());
-        ILostSphere sphere = info == null ? null : info.getSphere(here.getX(), here.getZ());
+        if (info == null) {
+            return;
+        }
+        Vec3 where = Sable.HELPER.projectOutOfSubLevel(player.level(), player.position());
+        BlockPos here = BlockPos.containing(where);
+        long now = player.level().getGameTime();
+        CompoundTag persisted = PlayerPersisted.of(player);
+        boolean aboard = needVoyage && Sable.HELPER.getTrackingOrVehicleSubLevel(player) != null;
+        if (aboard && domeWithinReach(info, where) != null) {
+            VoyageRule.rememberAboardNear(persisted, now);
+        }
+        ILostSphere sphere = info.getSphere(here.getX(), here.getZ());
         if (sphere != null && sphere.isEnabled() && sphere.getCenterPos() != null
                 && sphere.getCenterPos().distSqr(here) < sphere.getRadius() * sphere.getRadius()) {
             if (needDome) {
@@ -140,12 +155,32 @@ public final class LostSub {
                 Chapter1.award(player, Chapter1.DOME);
                 LOGGER.info("{} reached a dome at {}", player.getName().getString(), sphere.getCenterPos());
             }
-            if (needVoyage && aboard) {
+            if (needVoyage && VoyageRule.recentlyAboardNear(persisted, now)) {
                 player.addTag(VOYAGED);
+                VoyageRule.forget(persisted);
                 Chapter1.award(player, Chapter1.VOYAGE);
-                LOGGER.info("{} reached a dome aboard a ship at {}", player.getName().getString(), sphere.getCenterPos());
+                LOGGER.info("{} reached a dome by ship at {}", player.getName().getString(), sphere.getCenterPos());
             }
         }
+    }
+
+    /**
+     * The dome a point is within reach of the glass of, if any. Lost Cities only answers for points inside a sphere,
+     * so it is asked about the middles of the four grid cells around the point, like the search for a dome to respawn in.
+     */
+    private static ILostSphere domeWithinReach(ILostCityInformation info, Vec3 point) {
+        int firstX = Math.floorDiv((int) point.x - SEARCH_OFFSET, SEARCH_STEP);
+        int firstZ = Math.floorDiv((int) point.z - SEARCH_OFFSET, SEARCH_STEP);
+        for (int cellX = firstX; cellX <= firstX + 1; cellX++) {
+            for (int cellZ = firstZ; cellZ <= firstZ + 1; cellZ++) {
+                ILostSphere sphere = info.getSphere(cellX * SEARCH_STEP + SEARCH_OFFSET, cellZ * SEARCH_STEP + SEARCH_OFFSET);
+                if (sphere != null && sphere.isEnabled() && sphere.getCenterPos() != null
+                        && VoyageRule.withinReach(sphere.getCenterPos().distToCenterSqr(point), sphere.getRadius())) {
+                    return sphere;
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean isDry(ServerLevel level, BlockPos feet) {

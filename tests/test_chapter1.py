@@ -104,8 +104,18 @@ def test_the_quest_graph_follows_the_chapter_design():
 
 
 def test_existing_quest_ids_do_not_move():
+    """Only the top bit goes: FTB Quests re-rolls an id at or above 2^63 on every load, so those never held progress."""
     for key, expected in LEGACY_IDS.items():
-        assert bq.object_id("chapter_1", key) == expected
+        assert bq.object_id("chapter_1", key) == f"{int(expected, 16) & bq.ID_MASK:016X}"
+
+
+def test_every_id_in_the_quest_files_is_one_ftb_quests_keeps():
+    """Found by the milestones run: the server rewrote every id with the top bit set (30 of 62) with a random one."""
+    written = bq.QUESTS / "chapters" / "chapter_1.snbt"
+    if written.exists():
+        ids = re.findall(r'\bid: "([0-9A-F]{16})"', written.read_text())
+        assert ids and all(int(i, 16) < 1 << 63 for i in ids)
+    assert all(int(bq.object_id("chapter_1", q.key), 16) < 1 << 63 for q in bq.CHAPTER1)
 
 
 def test_every_advancement_a_quest_waits_on_exists_with_a_done_criterion():
@@ -192,6 +202,33 @@ def test_the_iron_quest_is_ticked_because_pressing_and_crafting_use_its_items_up
     written = (bq.QUESTS / "chapters" / "chapter_1.snbt")
     if written.exists():
         assert 'title: "I have the mechanical press"' in written.read_text()
+
+
+def test_the_screw_quest_is_ticked_because_propellers_leave_the_pack_as_they_are_mounted():
+    """Mounting a propeller takes it out of the inventory, so a player who mounts each as it is crafted never holds
+    nine at once: an item task would never complete, and launch waits behind it."""
+    tasks = QUESTS["screw"].tasks
+    assert [task[0] for task in tasks] == ["checkmark"]
+    assert f"all {bq.SCREW_PROPELLERS} propellers" in tasks[0][1]
+    assert "Tick the box" in text("screw")
+    assert "screw" in QUESTS["launch"].after
+    written = (bq.QUESTS / "chapters" / "chapter_1.snbt")
+    if written.exists():
+        assert f'title: "I have mounted all {bq.SCREW_PROPELLERS} propellers on the transom"' in written.read_text()
+
+
+def test_the_voyage_text_says_what_the_mod_rewards():
+    """LostSub awards the voyage to a player who was aboard within reach of a dome and gets inside within the window."""
+    minutes = HELM["chapter1"]["voyage_window_ticks"] // (20 * 60)
+    assert HELM["chapter1"]["voyage_window_ticks"] % (20 * 60) == 0
+    assert f"within {bq.NUMBER_WORDS[minutes]} minutes" in text("voyage")
+    assert "step out of the sub" in text("voyage")
+    assert HELM["chapter1"]["voyage_margin_blocks"] >= 30
+
+
+def test_the_dome_text_says_to_hold_the_keycard():
+    """The door takes the card from either hand but not from the pack, and says so when it is carried."""
+    assert "Hold the keycard in your hand" in text("dome")
 
 
 def test_wash_counts_round_once_on_exact_fractions():

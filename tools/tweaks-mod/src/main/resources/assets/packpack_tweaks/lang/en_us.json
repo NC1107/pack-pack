@@ -18,6 +18,7 @@
   "block.packpack_tweaks.dome_glass": "Dome Glass",
   "block.packpack_tweaks.dome_airlock": "Council Airlock",
   "message.packpack_tweaks.airlock.locked": "The airlock is sealed. It wants a council keycard",
+  "message.packpack_tweaks.airlock.hold": "The airlock is sealed. Hold your council keycard in your hand",
   "message.packpack_tweaks.airlock.enter": "The airlock reads your keycard and cycles you through",
   "message.packpack_tweaks.airlock.leave": "The airlock cycles you out to sea",
   "message.packpack_tweaks.computer.flicker": "The screen flickers on and starts on the council records, then dies. The noon charge won't hold long enough: the battery needs a new cell",

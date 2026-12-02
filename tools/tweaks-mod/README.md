@@ -42,6 +42,8 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
 - `DomeAirlock` adds dome glass and the council airlock.
   Dome glass only breaks with a pickaxe that can mine `#neoforge:needs_netherite_tool` blocks; anything less makes no progress at all.
   The airlock is a door the patched Lost Cities sets into every dome (`airlockDoor` in the profile): used with the council keycard from the sea side it moves the player three blocks in, and used from inside it moves them one block out, so no water ever gets in.
+  The keycard works from either hand.
+  `AirlockUse` makes a click on the door reach it whatever the player holds and even while sneaking (vanilla would skip the block's use for a sneaking player holding anything, and run the held item's own use first), and `AirlockRule` decides between cycling, "hold it in your hand" for a card that is only carried, and "it wants a keycard".
 - `RelicThruster` is a Create rotation source (48 RPM, so Create is a required dependency) that runs while it gets a redstone signal or while a repaired, powered relic battery is within 16 blocks, the drive the player salvages from the council courier wreck.
   The battery does not tell its neighbours when it comes on, so the thruster checks every 20 ticks (`ThrusterRule` holds the rule).
   It asks a per-level registry of batteries (`BatteryRegistry`, kept by `BatteryTracking` from placement, ship assembly, chunk load and removal), not the blocks around it, and its first check after a load settles a powered state that nothing runs any more.
@@ -65,7 +67,7 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
 - `RelicSystems` adds the start sub's relic battery and relic computer, a relic power cell and the council keycard.
   The battery only gives power around noon (10:00 to 14:00 in game time) until it's repaired with a power cell, crafted from what the dredge brings up (`pack/kubejs/server_scripts/relic_power_cell.js`); then it works day and night.
   With a repaired battery within 8 blocks, the relic computer decrypts the council records and prints a keycard, which opens the first dome's airlock, and a Council Bearing: a compass that points at the first airlock (`first_airlock` in the storage) from anywhere in the overworld.
-  The computer prints again for a player who holds no keycard, at most once per 600 ticks (`packpack_keycard_cooldown` in the player's persistent data); `packpack_keycard_printed` only tells the first print from a reprint.
+  The computer prints again for a player who holds no keycard, at most once per 600 ticks (`packpack_keycard_cooldown` under the `PlayerPersisted` tag of the player's persistent data, the only part of it death keeps, see `PlayerPersisted`); `packpack_keycard_printed` only tells the first print from a reprint.
   The battery implements Sable's `BlockSubLevelAssemblyListener`: assembly places blocks without `onPlace`, so without it a battery on a launched ship never started its tick loop and an unrepaired one stayed dark at noon.
 - `RelicBlocks` adds the start sub's relic hull plating and relic pressure glass, made by the civilisation that built the domes.
   They're as hard as obsidian and drop nothing, so the start sub can't be stripped for deep-rated plating, and they're not unbreakable because the sub has to assemble into a Sable ship later.
@@ -155,7 +157,8 @@ After it, `HelmBlockEntity` runs on the ship, but only while the relic battery i
 - **The readout**: after the launch, a right-click on the helm switches a per-player action bar readout on or off, refreshed every 10 ticks.
   It shows the order, speed, heading, depth and target, the keel clearance, the mode, and the governor (that it is slowing or holding and why, or "Governor off").
   Once the player holds the keycard it adds the bearing and distance of the first dome's airlock.
-- **Awards**: `packpack:chapter1/helmsman` after `chapter1.helmsman_blocks` (256) blocks under way, to the players aboard or within 24 blocks, and `packpack:chapter1/voyage` from `LostSub` to a player aboard a ship who reaches a dome.
+- **Awards**: `packpack:chapter1/helmsman` after `chapter1.helmsman_blocks` (256) blocks under way, to the players aboard or within 24 blocks, and `packpack:chapter1/voyage` from `LostSub`.
+  A ship cannot enter a dome, so the voyage is a player who was aboard a ship within `chapter1.voyage_margin_blocks` (40) of a dome's glass and gets inside that dome within `chapter1.voyage_window_ticks` (6000) of it (`VoyageRule`): the last time aboard near a dome is kept under `PlayerPersisted` and used up by the award, and a player who walks in without a ship does not get it.
   Both advancements are defined by the worldgen datapack.
 
 The helm's block entity writes these NBT keys, which the telemetry copies as `helm.nbt` (`NbtSubset.HELM`, pinned by `tests/e2e/fixtures/ship_v1.schema.json`):

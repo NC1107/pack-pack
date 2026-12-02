@@ -12,6 +12,7 @@
     python3 tools/e2e_run.py recipes [--update]
     python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
+    python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
     python3 tools/e2e_run.py reap
 
 Every command prints its run id first and ends with one line:
@@ -187,6 +188,14 @@ def client_tier_command(args: argparse.Namespace) -> str:
         skip_voyage=args.skip_voyage, skip_crew=args.skip_crew, server_jvm=tuple(args.server_jvm_flag or ())))
 
 
+def milestones_command(args: argparse.Namespace) -> str:
+    from e2e import client_tier, milestones
+    return milestones.run_milestones(client_tier.Options(
+        java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
+        keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
+        skip_voyage=args.skip_voyage, server_jvm=tuple(args.server_jvm_flag or ())))
+
+
 def respawn_probe_command(args: argparse.Namespace) -> str:
     from e2e import respawn_probe
     return respawn_probe.run_probe(respawn_probe.ProbeOptions(
@@ -289,6 +298,21 @@ def build_parser() -> argparse.ArgumentParser:
     tier.add_argument("--server-jvm-flag", action="append",
                       help="an extra JVM flag for the server (repeatable); the run records it in its notes")
     tier.set_defaults(handler=client_tier_command)
+    milestones = commands.add_parser(
+        "milestones", help="the real client plays chapter 1's milestones: keycard, airlock, dome, voyage and the quest book")
+    milestones.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    milestones.add_argument("--memory", default="3G", help="server heap")
+    milestones.add_argument("--seed", help="world seed")
+    milestones.add_argument("--instance", default="pack-pack-world-shot",
+                            help="the Prism instance whose mods and config the client is a copy of")
+    milestones.add_argument("--route", default="straight", type=argument(route.parse_route),
+                            help="the voyage's route: a name from tests/e2e/routes.toml or waypoints")
+    milestones.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    milestones.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
+    milestones.add_argument("--skip-voyage", action="store_true", help="stop after the airlock, before the launch")
+    milestones.add_argument("--copy-to", help="copy the frames to this directory")
+    milestones.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server (repeatable)")
+    milestones.set_defaults(handler=milestones_command)
     probe = commands.add_parser("respawn-probe", help="a real client dies and respawns on a dedicated server: the JVM must survive")
     probe.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     probe.add_argument("--memory", default="3G", help="server heap")
