@@ -10,6 +10,7 @@ import dev.ryanhcode.sable.Sable;
 import mcjty.lostcities.api.ILostCities;
 import mcjty.lostcities.api.ILostCityInformation;
 import mcjty.lostcities.api.ILostSphere;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentType;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.InterModComms;
 import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.slf4j.Logger;
@@ -73,6 +75,43 @@ public final class LostSub {
                     lostCities = api;
                     return null;
                 });
+    }
+
+    @SubscribeEvent
+    public static void registerCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("packpack").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("arrive").executes(context -> arrive(context.getSource().getPlayerOrException()))));
+    }
+
+    /**
+     * A player who joins for the first time after the sub has launched: the start's spot is open water, so they
+     * come to in the escape pod with the kit instead, and are told so. Run by the world datapack's place_new_player
+     * once the launch is on record; the dome is the way out when the pod is flooded too.
+     */
+    static int arrive(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        if (OuterSea.level(level) == null) {
+            return 0;
+        }
+        Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
+        BlockPos pod = StartStorage.origin(level).offset(StartStorage.current(level.getServer()).pod());
+        if (isDry(level, pod)) {
+            LOGGER.info("{} joined after the launch: placed in the escape pod at {}", player.getName().getString(), pod);
+            player.teleportTo(level, pod.getX() + 0.5, pod.getY(), pod.getZ() + 0.5, Set.of(), player.getYRot(), 0);
+            giveKit(player);
+            player.sendSystemMessage(Component.literal(RespawnText.arrival(launched, pod.getX() + 0.5, pod.getZ() + 0.5)));
+            return 1;
+        }
+        BlockPos spot = domeSpot(level, player.getRandom());
+        if (spot == null) {
+            LOGGER.warn("{} joined after the launch and neither the pod nor a dome could take them", player.getName().getString());
+            return 0;
+        }
+        LOGGER.info("{} joined after the launch with the pod flooded: moved to a dome at {}", player.getName().getString(), spot);
+        player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), player.getYRot(), 0);
+        giveKit(player);
+        player.sendSystemMessage(Component.literal(RespawnText.dome(false, launched, spot.getX() + 0.5, spot.getZ() + 0.5)));
+        return 1;
     }
 
     @SubscribeEvent

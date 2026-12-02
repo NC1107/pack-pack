@@ -53,7 +53,6 @@ public final class RelicThruster {
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BLACK)
                     .strength(5.0f, 1200.0f)
-                    .requiresCorrectToolForDrops()
                     .sound(SoundType.NETHERITE_BLOCK)));
 
     public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties().stacksTo(1));

@@ -28,6 +28,7 @@
   "message.packpack_tweaks.helm.no_power": "The helm stays dark. Freeing her from the bottom needs steady power: repair the relic battery first",
   "message.packpack_tweaks.helm.no_thruster": "Hull check passed, but nothing aboard can drive her. She needs a relic thruster",
   "message.packpack_tweaks.helm.flooded": "The hull check fails: there's water in the cabin",
+  "message.packpack_tweaks.helm.launch_failed": "She would not come free of the bottom. Nothing has changed: use the helm again",
   "message.packpack_tweaks.helm.launch": "Hull check passed. The ballast lets go and she lifts off the bottom. Power the relic thruster to get under way",
   "block.packpack_tweaks.relic_door": "Relic Door",
   "block.packpack_tweaks.relic_shaft_seal": "Relic Shaft Seal",

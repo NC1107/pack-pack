@@ -1,5 +1,7 @@
 package dev.nc1107.packpack;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.logging.LogUtils;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.core.BlockPos;
@@ -41,6 +43,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import com.mojang.serialization.MapCodec;
 
+import org.slf4j.Logger;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -63,19 +67,19 @@ public final class RelicHelm {
 
     /** Players this close to the origin when she launches are aboard. */
     private static final double CREW_REACH = 24.0;
-    /** Plants that would otherwise come along as loose bits of ship. */
-    private static final String[] SEA_PLANTS = {"minecraft:kelp", "minecraft:kelp_plant", "minecraft:seagrass", "minecraft:tall_seagrass"};
-
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final ResourceLocation PROPELLER = ResourceLocation.parse("create_submarine:submarine_propeller");
 
     public static final BooleanProperty LAUNCHED = BooleanProperty.create("launched");
+
+    /** Set only by the test probe (`/packpack probe assembly fail`): the assembly then does nothing, as a Sable error would. */
+    static volatile boolean assemblyFails;
 
     public static final DeferredBlock<HelmBlock> BLOCK = BLOCKS.register("relic_helm", () -> new HelmBlock(
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BLACK)
                     .strength(50.0f, 1200.0f)
-                    .sound(SoundType.NETHERITE_BLOCK)
-                    .noLootTable()));
+                    .sound(SoundType.NETHERITE_BLOCK)));
 
     public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties());
 
@@ -261,16 +265,24 @@ public final class RelicHelm {
         BlockPos origin = StartStorage.origin(level);
         BlockPos from = start.launchBox().offset(origin).min();
         BlockPos to = start.launchBox().offset(origin).max();
+        LaunchSea sea = LaunchSea.of(level, from, to);
         level.setBlockAndUpdate(helm, state.setValue(LAUNCHED, true));
         String box = from.getX() + " " + from.getY() + " " + from.getZ() + " " + to.getX() + " " + to.getY() + " " + to.getZ();
-        for (String plant : SEA_PLANTS) {
+        for (String plant : LaunchSea.plantIds()) {
             run(level, "fill " + box + " minecraft:water replace " + plant);
         }
         // Water in the box would come along as part of the ship, so it is drained for the
         // assembly and put back around the saucer straight after.
         run(level, "fill " + box + " minecraft:air replace minecraft:water");
         Set<UUID> shipsBefore = LaunchedSub.shipIds(level);
-        run(level, "sable assemble area " + box);
+        if (!assemble(level, box, helm, shipsBefore)) {
+            int restored = sea.restore(level);
+            if (level.getBlockState(helm).is(BLOCK.get())) {
+                level.setBlockAndUpdate(helm, state);
+            }
+            LOGGER.warn("The launch made no ship from the box {}: the sub is as it was, {} cells of sea put back", box, restored);
+            return new Result("launch_failed");
+        }
         run(level, "fill " + box + " minecraft:water replace minecraft:air");
         LaunchGuard.shipsAppeared(level);
         LaunchedSub.record(level, shipsBefore);
@@ -281,6 +293,20 @@ public final class RelicHelm {
         }
         level.playSound(null, helm, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 0.6f);
         return new Result("launch");
+    }
+
+    /** Whether a ship really came out of the box: the command worked, a ship is new in the level and the helm left its place. */
+    private static boolean assemble(ServerLevel level, String box, BlockPos helm, Set<UUID> shipsBefore) {
+        if (assemblyFails) {
+            return false;
+        }
+        boolean commandWorked = runWorked(level, "sable assemble area " + box);
+        boolean shipExists = !LaunchedSub.appeared(level, shipsBefore).isEmpty();
+        boolean helmLeft = !level.getBlockState(helm).is(BLOCK.get());
+        if (!(commandWorked && shipExists && helmLeft)) {
+            LOGGER.warn("Sable's assembly of {}: command worked {}, a new ship {}, the helm left its place {}", box, commandWorked, shipExists, helmLeft);
+        }
+        return commandWorked && shipExists && helmLeft;
     }
 
     private static boolean contains(Level level, BlockPos from, BlockPos to, Block block) {
@@ -314,8 +340,24 @@ public final class RelicHelm {
     }
 
     private static void run(ServerLevel level, String command) {
+        runWorked(level, command);
+    }
+
+    /**
+     * Runs a command as the server, at once, and says whether it worked: one that fails or throws does not. It goes
+     * through the dispatcher and not the command queue, which holds a command back until the one that is running
+     * (the helm's own test command, an operator's) has finished, so the launch would read its results too early.
+     */
+    private static boolean runWorked(ServerLevel level, String command) {
         MinecraftServer server = level.getServer();
-        server.getCommands().performPrefixedCommand(
-                server.createCommandSourceStack().withLevel(level).withSuppressedOutput().withPermission(4), command);
+        try {
+            return server.getCommands().getDispatcher().execute(command,
+                    server.createCommandSourceStack().withLevel(level).withSuppressedOutput().withPermission(4)) > 0;
+        } catch (CommandSyntaxException failed) {
+            return false;
+        } catch (RuntimeException error) {
+            LOGGER.error("The command {} threw", command, error);
+            return false;
+        }
     }
 }

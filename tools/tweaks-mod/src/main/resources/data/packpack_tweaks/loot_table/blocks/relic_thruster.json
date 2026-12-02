@@ -8,11 +8,6 @@
           "type": "minecraft:item",
           "name": "packpack_tweaks:relic_thruster"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

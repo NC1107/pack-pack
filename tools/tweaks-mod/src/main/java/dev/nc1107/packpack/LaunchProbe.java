@@ -75,9 +75,19 @@ public final class LaunchProbe {
                             c.getSource().sendSuccess(() -> Component.literal("armed for the next login"), false);
                             return 1;
                         }))
+                        .then(Commands.literal("assembly")
+                                .then(Commands.literal("fail").executes(c -> assembly(c.getSource(), true)))
+                                .then(Commands.literal("ok").executes(c -> assembly(c.getSource(), false))))
                         .then(Commands.literal("guard")
                                 .then(Commands.literal("off").executes(c -> guard(c.getSource(), false)))
                                 .then(Commands.literal("on").executes(c -> guard(c.getSource(), true))))));
+    }
+
+    /** Makes the launches' assembly fail without doing anything, to test what the helm does about it. */
+    private static int assembly(CommandSourceStack source, boolean fails) {
+        RelicHelm.assemblyFails = fails;
+        source.sendSuccess(() -> Component.literal("the assembly " + (fails ? "fails" : "works")), false);
+        return 1;
     }
 
     /** The negative control: switches the launch guard off, so the same jar shows the bug it fixes. */
