@@ -42,7 +42,7 @@ def die_and_respawn(tier: Tier, number: int) -> None:
 def execute(tier: Tier, deaths: int, before: tuple[str, ...]) -> None:
     tier.preflight()
     tier.start_display()
-    spec, _ = tier.preflight_route()
+    spec = tier.preflight_route()
     tier.boot_server()
     tier.pregenerate_route(spec)
     tier.start_client()

@@ -26,4 +26,13 @@ class ReturnWindowTest {
     void aPlayerSableAlreadyTracksIsLeftToSable() {
         assertFalse(ReturnWindow.tie(5, true, true, true));
     }
+
+    @Test
+    void onlyDiverPressureIsHeldOffAndOnlyWhileTheWindowLasts() {
+        assertTrue(ReturnWindow.holdsOffPressure(0, true));
+        assertTrue(ReturnWindow.holdsOffPressure(ReturnWindow.MAX_AGE_TICKS, true));
+        assertFalse(ReturnWindow.holdsOffPressure(ReturnWindow.MAX_AGE_TICKS + 1, true));
+        assertFalse(ReturnWindow.holdsOffPressure(-1, true));
+        assertFalse(ReturnWindow.holdsOffPressure(5, false), "drowning, mobs and falls still count");
+    }
 }

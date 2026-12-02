@@ -191,11 +191,11 @@ def build_chapter() -> tuple[Quest, ...]:
     return (
         Quest("wake", "Wake Up", (
             "You came to on a bunk in your own sub, dead on the sea floor 200 m down.",
-            "Read the expedition log on the lectern on the bridge: it tells how you got here and where the nearest dome is.",
+            "Read the expedition log on the lectern on the bridge: it tells how you got here and how to find the nearest dome.",
         ), 0, 0, "minecraft:written_book", (checkmark(),), shape="hexagon"),
         Quest("suit", "Suit Up", (
             "The diving suit and the backtank are in the chest by the bunks.",
-            "Wear all of it outside: the water crushes anyone without it this deep.",
+            "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep.",
         ), 2, 0, "create:copper_diving_helmet", (item("create:copper_diving_helmet"),), after=("wake",)),
         Quest("air", "Air", (
             "The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
@@ -252,7 +252,7 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 12, 4, "packpack_tweaks:council_keycard", (advancement("packpack:chapter1/keycard"),), after=("cell",), xp=100),
         Quest("dome", "Under Glass", (
             "The nearest dome's airlock faces your sub, under a sea lantern.",
-            "The Council Bearing compass points at it. Hold the keycard and right-click the door: it cycles you through without letting the sea in.",
+            "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in.",
             f"Aboard the sub, follow mode clears the ridges on the way; in hold mode stay at {HOLD_SAFE_DEPTH} m or shallower.",
         ), 14, 4, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dome"),), after=("keycard",), xp=200, shape="hexagon"),
         Quest("plating", "Hull Plating", (

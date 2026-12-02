@@ -494,8 +494,9 @@ LOG_PAGES = [
     "The thruster tore loose and she would not hold her trim. Going down.",
     "Day 7, later. On the bottom, two hundred metres down. The hull held. "
     "The lights are gone and the motor with them. The airlock still works.",
-    "The diving suit and the backtank are in the chest by the bunks. Wear all of it outside, "
-    "the water crushes anyone without it this deep. The tank holds about fifteen minutes of air.",
+    "The diving suit and the backtank are in the chest by the bunks. Wear the suit outside and carry the tank: "
+    "the helmet breathes from it. The water crushes anyone without the suit this deep. "
+    "The tank holds about fifteen minutes of air.",
     "The hand pump holds a spare tank. Hold the crank and it fills, a couple of minutes for a full one. "
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. A kelp block lasts a long time.",
     "The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, "

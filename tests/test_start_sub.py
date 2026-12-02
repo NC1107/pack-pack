@@ -528,9 +528,9 @@ def test_the_saucer_constants_are_only_the_legacy_fallback():
     assert stored["pod"] != [-16, -1, 0], "the cigar's pod is not where the saucer's was"
 
 
-def test_new_players_get_the_book_out_of_hand_and_the_spawn_put_back(tmp_path, monkeypatch):
-    """The first right-click on the typewriter must not open the quest book, and a world spawn that a mod moved on the
-    player's first join is put back for each new player. A load leaves the spawn alone."""
+def test_new_players_get_the_book_out_of_hand_and_nothing_resets_the_spawn(tmp_path, monkeypatch):
+    """The first right-click on the typewriter must not open the quest book. The patched Lost Cities no longer moves
+    the spawn on a first join, so neither a join nor a load sets it, and a spawn an operator set stays."""
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_start_functions()
     functions = tmp_path / "data/packpack/function"
@@ -538,8 +538,8 @@ def test_new_players_get_the_book_out_of_hand_and_the_spawn_put_back(tmp_path, m
     assert f"item replace entity @s hotbar.{wg.QUEST_BOOK_SLOT} with ftbquests:book" in placed
     assert 0 < wg.QUEST_BOOK_SLOT <= 8, "slot 0 is the one a new player has selected"
     assert not any(line.startswith("give ") for line in placed)
-    assert "function packpack:keep_spawn with storage packpack:start" in placed
-    assert (functions / "keep_spawn.mcfunction").read_text() == "$setworldspawn $(x) $(y) $(z)\n"
+    written = "".join(path.read_text() for path in functions.glob("*.mcfunction") if path.stem != "build_start")
+    assert "setworldspawn" not in written and not (functions / "keep_spawn.mcfunction").exists()
     loaded = (functions / "start.mcfunction").read_text()
     assert "setworldspawn" not in loaded and "keep_spawn" not in loaded, "a load must not override a spawn an operator set"
     assert "storage packpack:start x set value 0" in loaded and "storage packpack:start z set value 0" in loaded

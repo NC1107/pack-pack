@@ -426,14 +426,12 @@ def write_start_functions() -> list[str]:
         " run function packpack:place_new_player with storage packpack:start",
     ]) + "\n")
     # The quest book goes in the last hotbar slot: in the selected one it would open the book instead of
-    # letting the first right-click on the typewriter take control. Setting the world spawn back here undoes
-    # whatever a mod (Lost Cities, on a dedicated server's first login) moved it to.
+    # letting the first right-click on the typewriter take control.
     (functions / "place_new_player.mcfunction").write_text("\n".join([
         "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch",
         "$tp @s $(x) $(y) $(z)",
         f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
         "tag @s add packpack_started",
-        "function packpack:keep_spawn with storage packpack:start",
         f"schedule function packpack:refresh_start {REFRESH_DELAY_TICKS}t",
     ]) + "\n")
     # Where the start was is open water once the sub has left, so a player who joins after the launch comes to in the
@@ -442,9 +440,7 @@ def write_start_functions() -> list[str]:
         f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
         "tag @s add packpack_started",
         "packpack arrive",
-        "function packpack:keep_spawn with storage packpack:start",
     ]) + "\n")
-    (functions / "keep_spawn.mcfunction").write_text("$setworldspawn $(x) $(y) $(z)\n")
     # A world built before the storage had x and z has the build at 0,0. The world spawn is not touched on a load:
     # nothing moves it any more (the patched Lost Cities keeps its hands off it), so whatever an operator set stays.
     (functions / "start.mcfunction").write_text("\n".join([

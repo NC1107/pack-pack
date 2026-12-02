@@ -28,7 +28,7 @@ from dataclasses import dataclass
 
 import build_worldgen
 import start_sub
-from e2e import client, client_tier
+from e2e import client, client_tier, snbt
 from e2e.client import GameClient, LaunchSpec
 from e2e.client_tier import PLAYER, Options, Refused, Tier
 from e2e.display import IsolationError
@@ -171,7 +171,8 @@ class Robustness:
         at = self.position_of(PLAYER)
         tier.rcon("data modify storage packpack:start x set value 0")
         tier.rcon("data modify storage packpack:start z set value 0")
-        tier.rcon("function packpack:keep_spawn with storage packpack:start")
+        spawn_y = int(snbt.numbers(tier.rcon("data get storage packpack:start y"))[0])
+        tier.rcon(f"setworldspawn 0 {spawn_y} 0")
         tier.rcon("defaultgamemode survival")
         expected = (x + 0.5, z + 0.5)
         self.run.check("place_new_player puts a new player at the x and z the build stored, not at 0 0",

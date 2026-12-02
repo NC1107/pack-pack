@@ -61,6 +61,12 @@ SUIT = {
     "armor.legs": "create_submarine:diving_leggings",
     "armor.feet": "create:copper_diving_boots",
 }
+# The kit's backtank is carried, not worn: the chest slot holds the diving chestplate, and Deep Seas lets the helmet
+# breathe from a backtank anywhere in the inventory (its tooltip says so).
+BACKTANK_SLOT = "inventory.0"
+BACKTANK_INVENTORY_SLOT = 9
+FULL_AIR = 300
+OUTSIDE_BREATH_S = 30.0
 DOOR = "packpack_tweaks:dome_airlock"
 KEYCARD = "packpack_tweaks:council_keycard"
 BOOK = "ftbquests:book"
@@ -140,6 +146,7 @@ class Milestones:
     airlock: tuple[int, int, int] = (0, 0, 0)
     out: tuple[int, int] = (-1, 0)
     first_visit: bool = True
+    suit_on: float = 0.0
 
     # ---- helpers ----------------------------------------------------------------------------------------------------
 
@@ -324,10 +331,26 @@ class Milestones:
     def put_on_the_suit(self) -> None:
         for slot, item in SUIT.items():
             self.rcon(f"item replace entity {PLAYER} {slot} with {item}")
-        self.rcon(f"effect give {PLAYER} minecraft:water_breathing 3600 0 true")
-        self.did("the diving suit is put on from the starter kit (the chest's items, equipped by command), with water breathing "
-                 "added: the suit's chest slot holds the diving chestplate, so the backtank that breathes for the player is not worn "
-                 "and the air runs out in about 15 s outside")
+        self.rcon(f"item replace entity {PLAYER} {BACKTANK_SLOT} with {start_sub.STARTER_KIT[-1]}")
+        self.suit_on = time.monotonic()
+        self.did("the diving suit is put on from the starter kit (the chest's items, equipped by command), and the kit's "
+                 "backtank goes in the inventory, where the diving chestplate lets the helmet breathe from it")
+
+    def backtank_air(self) -> float | None:
+        reply = self.rcon(f'data get entity {PLAYER} Inventory[{{Slot:{BACKTANK_INVENTORY_SLOT}b}}].components."create:banktank_air"')
+        values = snbt.numbers(reply)
+        return values[0] if values else None
+
+    def breathes_outside_from_the_backtank(self) -> None:
+        """The starter kit is all a player has outside: the suit worn and the backtank carried. The helmet must breathe
+        from the tank, so the air bar stays full however long they stay out."""
+        tank_before = self.backtank_air()
+        time.sleep(max(0.0, self.suit_on + OUTSIDE_BREATH_S - time.monotonic()))
+        tank_after = self.backtank_air()
+        self.run.check(f"outside in the starter suit for {OUTSIDE_BREATH_S:g} s, the player breathes from the carried backtank",
+                       not self.is_inside() and self.air() >= FULL_AIR - 10 and tank_before is not None
+                       and tank_after is not None and tank_after < tank_before,
+                       f"air {self.air():g} of {FULL_AIR}, backtank {tank_before} -> {tank_after}")
 
     # ---- the stages -------------------------------------------------------------------------------------------------
 
@@ -668,8 +691,9 @@ class Milestones:
 def execute(tier: Tier) -> None:
     tier.preflight()
     tier.start_display()
-    spec, report = tier.preflight_route()
+    spec = tier.preflight_route()
     tier.boot_server()
+    spec, report = tier.route_to_airlock(spec)
     tier.pregenerate_route(spec)
     tier.start_client()
     tier.check_join()
@@ -678,6 +702,7 @@ def execute(tier: Tier) -> None:
     m.force_quest("cell")
     m.force_quest("screw")
     m.airlock_stays_shut_without_a_card()
+    m.breathes_outside_from_the_backtank()
     m.repair_the_battery()
     m.print_the_keycard()
     m.quest_check("keycard", "when the keycard is printed")

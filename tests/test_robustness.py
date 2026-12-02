@@ -247,8 +247,8 @@ def test_the_robustness_tier_has_its_phases_in_the_order_they_need():
 
 
 def test_every_function_the_start_functions_call_is_written(tmp_path, monkeypatch):
-    """The first join and the arrival after the launch both call keep_spawn. Whoever drops one of them has to drop the
-    other, and this is what fails a combined branch if only one of the two goes."""
+    """A start function that calls one that is not written fails silently in game, so every call must be to one the
+    build writes."""
     functions = start_functions(tmp_path, monkeypatch)
     written = {path.stem for path in functions.glob("*.mcfunction")}
     called = {name for path in functions.glob("*.mcfunction")
