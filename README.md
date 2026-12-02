@@ -39,7 +39,7 @@ The furnace starts with a dried kelp block for fuel, and the barrel by the bunks
 A placed dried kelp block also stands in for a stripped log when you make create's casings.
 Three small wrecks lie within about 150 blocks of the sub, each with a sea lantern still burning: a supply skiff east, a survey sub north and a council courier west.
 Their barrels hold the parts you can't make yet: two propellers, iron, copper and redstone, and a mechanical press (its own recipe needs an iron block nobody can make down here).
-The courier's stern still holds a relic thruster.
+The courier's stern still holds a relic thruster: mine it out, quickest with a pickaxe.
 Stone starts as sea sediment, two sand and two gravel, which smelts into stone, and stone with gravel and a clay ball makes andesite for create.
 The floor is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.
 Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc: raw iron to smelt into ingots, iron nuggets for andesite alloy, and about one wash in eight gives a zinc nugget.

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import time
 
+import start_sub
 import wrecks
 from e2e import census as census_mod
 from e2e import pregen, seabed, softlist, terrain
 from e2e.forceload import chunk_of
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context
+from e2e.telemetry import parse_json
 from e2e.terrain import is_soft, start_sub_mask
 from region import Region
 
@@ -77,6 +79,48 @@ def wrecks_on_floor(ctx: Context) -> None:
                   f"{len(floating)} columns over water, first {floating[:1]}")
 
 
+@scenario("world.wreck_settles_through_plants", "a wreck built over a mod plant and a coral at its sample column still lies on the floor")
+def wreck_settles_through_plants(ctx: Context) -> None:
+    """The settling walk samples one column. A Hybrid Aquatic plant or a coral standing on it used to stop the walk, and the
+    wreck was built on top of the plant, floating above the floor. The supply skiff is taken apart, its floor put back,
+    a coral and Hybrid Aquatic's delesseria stood on the sample column, and the build run again: its barrel must be where
+    it was, and there must be no second one."""
+    world = ctx.boot()
+    wreck = wrecks.WRECKS[0]
+    wait_wreck_built(world, wreck)
+    column = chunk_of(wreck.x, wreck.z)
+    flush = lambda: world.server.rcon("save-all flush", resend=True)  # noqa: E731
+
+    def barrels() -> list[int]:
+        world.corridor.change({column} - world.corridor.held, set())
+        world.corridor.wait_loaded({column}, world.clock)
+        read = census_mod.read_settled(flush, world.server.region_dir, lambda r: r.state(wreck.x, 0, wreck.z) is not None)
+        x, z = wreck.x + wrecks.BARREL[0], wreck.z + wrecks.BARREL[2]
+        return [y for y in SEARCH if (state := read.state(x, y, z)) is not None and state.name in BARRELS]
+
+    before = barrels()
+    ctx.check("the skiff's barrel stands in one place before it is taken apart", len(before) == 1, f"at {before}")
+    if len(before) != 1:
+        return
+    floor = before[0] - wrecks.BARREL[1]
+    rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
+    x0, x1, z0, z1 = wreck.x - 1, wreck.x + wrecks.LENGTH, wreck.z - 1, wreck.z + wrecks.WIDTH
+    rcon(f"fill {x0} {floor} {z0} {x1} {floor + wrecks.HEIGHT} {z1} minecraft:water")
+    rcon(f"fill {x0} {floor} {z0} {x1} {floor} {z1} minecraft:sand")
+    rcon(f"setblock {wreck.x} {floor + 1} {wreck.z} minecraft:brain_coral")
+    rcon(f"setblock {wreck.x} {floor + 2} {wreck.z} hybrid_aquatic:delesseria")
+    rcon(f"setblock {wreck.x} {floor + 3} {wreck.z} hybrid_aquatic:delesseria")
+    ctx.check("the sample column is a coral under a Hybrid Aquatic plant", "passed" in rcon(
+        f"execute if block {wreck.x} {floor + 1} {wreck.z} #{wrecks.SINKS_TAG}") and "passed" in rcon(
+        f"execute if block {wreck.x} {floor + 2} {wreck.z} #{wrecks.SINKS_TAG}"), "")
+    rcon(f"data remove storage packpack:wrecks {wreck.name}")
+    rcon(f"execute positioned {wreck.x} {wrecks.SEARCH_FROM_Y} {wreck.z} run function packpack:wreck_{wreck.name}_settle")
+    world.corridor.held.discard(column)
+    after = barrels()
+    ctx.check("the rebuilt skiff has the barrel where it was, and only one", after == before,
+              f"was at {before}, now at {after}")
+
+
 @scenario("world.soft_blocks", "the live server's blocks without collision are the list the oracle was committed with")
 def soft_blocks(ctx: Context) -> None:
     """The oracle's idea of ground is tools/e2e/soft_blocks.json; a mod update that changes a block's collision makes
@@ -123,3 +167,108 @@ def seabed_gravel(ctx: Context) -> None:
     under = seabed.buried(field, found, open_above)
     ctx.check("every gravel patch is the top of its columns, with open water above it", not under,
               f"{len(under)} of {sum(sizes)} gravel columns covered, first {under[:1]}")
+
+
+BLAST_SAMPLES = 300
+# Blocks nobody can make again, so one lost is a chapter that cannot be finished: each must hand itself back to a bare
+# hand, to a pickaxe and to a blast. The plating (hull, glass and door) is found in the domes' caches and gives nothing
+# when broken, and the life support gives nothing on purpose: both are Nick's to decide, and are only reported.
+UNIQUE_BLOCKS = {
+    "packpack_tweaks:relic_thruster": "packpack_tweaks:relic_thruster",
+    "packpack_tweaks:relic_helm": "packpack_tweaks:relic_helm",
+    "packpack_tweaks:relic_battery": "packpack_tweaks:relic_battery",
+    "packpack_tweaks:relic_computer": "packpack_tweaks:relic_computer",
+    "packpack_tweaks:relic_shaft_seal": "packpack_tweaks:relic_shaft_seal",
+}
+
+
+def placed_block_ids() -> list[str]:
+    """Every distinct block the start sub, its screw and the wrecks put in the world, vanilla's left out."""
+    states = [*start_sub.launched_blocks().values(), *(w.stern for w in wrecks.WRECKS if w.stern)]
+    ids = {state.split("[", 1)[0].split("{", 1)[0] for state in states}
+    return sorted(i for i in ids if not i.startswith("minecraft:"))
+
+
+@scenario("world.unique_blocks_drop", "every one-of-a-kind block placed in the world gives itself back broken by hand, with a pickaxe or by a blast")
+def unique_blocks_drop(ctx: Context) -> None:
+    """The relic thruster used to need a pickaxe to drop anything, so a player who broke the only one with their hands
+    lost the chapter. The probe asks the game what a block gives to an empty hand and to a blast, for every mod block
+    the start sub and the wrecks place; the one-of-a-kind ones must give themselves back, and the rest are reported."""
+    world = ctx.boot()
+    audit = {}
+    for block in placed_block_ids():
+        audit[block] = parse_json(world.server.rcon(f"packpack probe drops {block} {BLAST_SAMPLES}", resend=True))
+    ctx.note(drop_audit=audit)
+    for block, item in UNIQUE_BLOCKS.items():
+        found = audit.get(block)
+        ctx.check(f"{block} is placed in the world", found is not None, "")
+        if found is None:
+            continue
+        ctx.check(f"{block} drops itself to a bare hand", found["hand_harvests"] and found["drops"] == [f"{item} x1"], str(found))
+        ctx.check(f"{block} survives every one of {BLAST_SAMPLES} blasts", found["blast_survived"] == found["blast_samples"],
+                  f"{found['blast_survived']} of {found['blast_samples']}")
+    others = {block: (found["hand_harvests"], found["drops"]) for block, found in audit.items() if block not in UNIQUE_BLOCKS}
+    ctx.note(not_audited_as_unique=others)
+
+
+@scenario("world.wreck_sinks", "a wreck settles through everything without a collision shape, and stops on everything else")
+def wreck_sinks(ctx: Context) -> None:
+    """The settling walk of a wreck is the block tag packpack:wreck_sinks. A mod plant or a coral that was not in it at
+    the sample column left the hull standing on top of it, above the floor. Every block of the committed soft list is
+    placed in the world and asked whether the tag holds it, with sand, gravel and the wreck's own hull as the control."""
+    world = ctx.boot()
+    x, y, z = 30, 250, 30
+    world.corridor.change({chunk_of(x, z)} - world.corridor.held, set())
+    world.corridor.wait_loaded({chunk_of(x, z)}, world.clock)
+
+    def in_tag(block: str) -> bool:
+        world.server.rcon(f"setblock {x} {y} {z} {block}", resend=True)
+        return "passed" in world.server.rcon(f"execute if block {x} {y} {z} #{wrecks.SINKS_TAG}", resend=True)
+
+    wanted = wrecks.sinks()
+    missing = [block for block in wanted if not in_tag(block)]
+    ctx.check(f"the tag holds all {len(wanted)} blocks of the soft list and the sea pickle", not missing, f"missing {missing[:5]}")
+    plants = ("minecraft:water", "minecraft:kelp", "minecraft:seagrass", "minecraft:sea_pickle", "hybrid_aquatic:delesseria",
+              "minecraft:brain_coral_fan")
+    ctx.check("the tag holds water, kelp, seagrass and Hybrid Aquatic's plants and corals", all(in_tag(b) for b in plants), "")
+    hard = [b for b in ("minecraft:sand", "minecraft:gravel", "minecraft:stone", "packpack_tweaks:relic_hull", wrecks.HULL[0]) if in_tag(b)]
+    ctx.check("the tag does not hold sand, gravel, stone or a hull", not hard, f"holds {hard}")
+    world.server.rcon(f"setblock {x} {y} {z} minecraft:air", resend=True)
+
+
+CRATE_WOODS = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo")
+CRATE_OPENINGS = 40
+EARLY_TIER_ITEMS = ("minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:diamond", "minecraft:raw_iron", "minecraft:raw_gold",
+                    "minecraft:raw_copper")
+
+
+@scenario("world.fishing_crates", "opening every Hybrid Aquatic fishing crate with an axe gives no iron, gold or diamond")
+def fishing_crates(ctx: Context) -> None:
+    """Hybrid Aquatic adds crates to the fishing roll, and breaking one with an axe rolled 3 to 9 iron ingots, gold
+    ingots and diamonds. A fishing line is in no container the world scan reads, so the crates are opened here the way
+    the game does it, with the loot command and an axe. That the crates are in the fishing roll is the static check
+    of check_worldgen.fishing_failures, which follows the loot modifier from the rod's table to the crate's."""
+    world = ctx.boot()
+    x, y, z = 30, 250, 30
+    world.corridor.change({chunk_of(x, z)} - world.corridor.held, set())
+    world.corridor.wait_loaded({chunk_of(x, z)}, world.clock)
+    rcon = lambda command: world.server.rcon(command, resend=command.startswith("execute if"))  # noqa: E731
+    has = lambda item: "Test passed" in rcon(f'execute if entity @e[type=item,nbt={{Item:{{id:"{item}"}}}}]')  # noqa: E731
+    rcon("kill @e[type=item]")
+    crates = (*CRATE_WOODS, "hybrid")
+    leaked: dict[str, list[str]] = {}
+    opened = []
+    for wood in crates:
+        rcon(f"setblock {x} {y - 1} {z} hybrid_aquatic:{wood}_crate")
+        for _ in range(CRATE_OPENINGS):
+            rcon(f"loot spawn {x} {y} {z} mine {x} {y - 1} {z} minecraft:iron_axe")
+        if "Test passed" in rcon("execute if entity @e[type=item]"):
+            opened.append(wood)
+        found = [item for item in EARLY_TIER_ITEMS if has(item)]
+        if found:
+            leaked[wood] = found
+        rcon("kill @e[type=item]")
+    ctx.check("opening a crate with an axe gives its treasure, so the check can see a leak", len(opened) == len(crates), f"{opened}")
+    ctx.check(f"{CRATE_OPENINGS} openings of each of {len(crates)} crates give no iron, gold, diamond or raw metal", not leaked,
+              f"leaked {leaked}")
+    rcon(f"setblock {x} {y - 1} {z} minecraft:air")

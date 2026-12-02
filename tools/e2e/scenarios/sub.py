@@ -273,6 +273,51 @@ def launch_scan(ctx: Context) -> None:
     hull_gate(ctx, flight.samples)
 
 
+def box_states(world: World) -> dict[tuple[int, int, int], str]:
+    """The state of every cell of the launch box as the world has saved it."""
+    low, high = start_sub.launch_box()
+    cells = [(x, y, z) for x in range(low[0], high[0] + 1) for y in range(low[1], high[1] + 1)
+             for z in range(low[2], high[2] + 1)]
+    flush = lambda: world.server.rcon("save-all flush", resend=True)  # noqa: E731
+
+    def saved(read: census_mod.WorldBlocks) -> bool:
+        return all(read.state(c[0] + ORIGIN[0], c[1] + ORIGIN[1], c[2] + ORIGIN[2]) is not None for c in cells)
+
+    read = census_mod.read_settled(flush, world.server.region_dir, saved)
+    return {c: str(read.state(c[0] + ORIGIN[0], c[1] + ORIGIN[1], c[2] + ORIGIN[2])) for c in cells}
+
+
+@scenario("sub.launch_failure", "an assembly that fails leaves the sub as it was, tells the player, and the helm launches her once it works")
+def launch_failure(ctx: Context) -> None:
+    """A launch that marked the helm launched and flooded the box before it knew the assembly worked left a flooded start
+    sub and a helm that would not try again. The test probe makes the assembly do nothing, as a Sable error would."""
+    world = ctx.boot()
+    world.prepare_launch()
+    world.clock.advance(40)
+    ctx.check("the helm is ready before the launch", bool(world.helm_status().get("ready")), str(world.helm_status().get("checks")))
+    before = box_states(world)
+    world.server.rcon("packpack probe assembly fail", resend=True)
+    result = world.launch()
+    ctx.note(failed_launch=result)
+    ctx.check("a launch whose assembly fails is not a launch", not result.get("launched") and result.get("result") == "launch_failed",
+              str(result))
+    status = world.helm_status()
+    ctx.check("the helm is not marked launched, and nothing is recorded as launched", not status.get("launched") and "launched_sub" not in status,
+              f"launched {status.get('launched')}, record {status.get('launched_sub')}")
+    changed = {c: (before[c], now) for c, now in box_states(world).items() if before[c] != now}
+    ctx.check("every cell of the launch box is as it was: no water in the cabin, none missing outside", not changed,
+              f"{len(changed)} cells changed, first {dict(list(changed.items())[:3])}")
+    ctx.check("the helm is ready to try again", bool(status.get("ready")), str([c for c in status.get("checks", []) if not c["ok"]]))
+    world.server.rcon("packpack probe assembly ok", resend=True)
+    retry = world.launch()
+    ctx.check("the helm launches her once the assembly works", bool(retry.get("launched")), str(retry))
+    if retry.get("launched"):
+        world.flight = Flight.begin(world, run_id=ctx.run.run_id, log=ctx.samples_path)
+        ctx.check("the launched ship is loaded and the helm is marked launched",
+                  bool(world.flight.last["loaded"]) and bool(world.helm_status().get("launched")),
+                  f"uuid {world.flight.last['uuid']}")
+
+
 SPAWN_SHIFT = (0, -3, 0)
 LAUNCH_RECORD_DRIVE_S = 30.0
 RECORD_LAG_BLOCKS = 8.0

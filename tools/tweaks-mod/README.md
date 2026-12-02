@@ -29,6 +29,7 @@ A small NeoForge mod with thirteen mixins and two event handlers, shipped as `pa
 - `LostSub` runs when a player respawns: if they come back under the sea (the start sub is flooded or gone, or has launched and left) they are moved to the escape pod beside the sub with a diving suit and a full backtank.
   After a launch the message says the sub launched and left, and gives the distance and compass bearing from where the player came to to the sub's current position (`RespawnText`, `Compass`), or says it cannot tell.
   `LaunchedSub` is where that comes from: the launch writes the ship's id into the `launched` compound of `packpack:start`, and once a second a loaded ship's position is written there when it has moved a block, so an unloaded ship is found by where she was last seen.
+  A player who joins for the first time after the launch is placed there too (`/packpack arrive`, which the world datapack's `place_new_player` runs once `launched` is on record): where the sub was is open water, so they come to in the pod with the kit and a message saying the sub has launched and where she is (`RespawnText.arrival`), or in a dome when the pod is flooded.
   A latched AHEAD lever is not stopped when nobody is aboard: the governor stops the ship at terrain, a sub that stopped whenever you stepped out to the airlock would be a nuisance, and the respawn message and the last seen position are there for the one that drove off without you.
   Once they've been inside a dome (checked every 5 seconds, the `packpack_reached_dome` tag), or if the pod is flooded too, they go to a random spot in one of the nearest domes instead, and that becomes their spawn.
   The pod first means wrecking your own sub isn't a free trip to the domes.
@@ -51,6 +52,9 @@ A small NeoForge mod with thirteen mixins and two event handlers, shipped as `pa
 - `RelicShaftSeal` is where the drive shaft leaves the hull: a full block of relic plating with an axis, a Create kinetic block that carries rotation straight through like an encased shaft.
   Unlike the plating it drops itself, so it can be moved, and `pack/config/submarine_hull.json` rates it 400 m.
 - `RelicHelm` is the launch on the saucer's bridge. With the battery repaired, a relic thruster aboard and the cabin dry, it drains the saucer's footprint around the start's origin, assembles it into a Sable ship with `sable assemble area`, and refills the water around it.
+  The launch is a transaction: `LaunchSea` keeps the water and sea plants of the box before they are taken out, and the box is only refilled, the launch awarded and the helm left marked launched once the assembly command worked, a ship is new in the level and the helm has left its place.
+  Otherwise every cell is put back, the helm is as it was and the player is told she would not come free, so the helm can be used again.
+  The commands run through the dispatcher and not the command queue, which holds one back until the command that is running has finished.
   `Chapter1` completes the chapter's advancements it knows about (the launch, and reaching a dome).
   The footprint, the cabin box, the thruster's cradle and the centre of the screw come from the command storage `packpack:start` (`StartStorage`, written by `tools/build_worldgen.py`): `version`, `launch_box`, `cabin`, `cradle`, `screw`, `pod` and `first_airlock`.
   Boxes are `[I; x1, y1, z1, x2, y2, z2]` and points `[I; x, y, z]`, all relative to the start's origin except `first_airlock`, which is absolute.
@@ -95,6 +99,9 @@ A small NeoForge mod with thirteen mixins and two event handlers, shipped as `pa
   `probe launch <lagMs> <lagTicks> [stallMs]` arms a watch on the next launch: from the tick "Under Way" is awarded it logs `PPPROBE` lines with what Deep Seas knows about the ship and the players, sleeps the server thread for lagMs after each of the first lagTicks ticks, and parks Deep Seas' scan thread from the arming until the launch and then for stallMs more, which is what a loaded machine does to the scan.
   `probe join` watches the next login the same way, and `probe guard off|on` switches `LaunchGuard` off and on, for the negative control.
   The end to end launch check in `tools/e2e/launch_crush.py` drives them.
+  `probe assembly fail|ok` makes the launch's assembly do nothing (as an error in Sable would), to test that a failed launch leaves the sub as it was.
+- `DropProbe` is test only, like `LaunchProbe`: `/packpack probe drops <block> <samples>` answers as JSON whether an empty hand harvests the block, what its loot table drops and in how many of the samples of a blast it still dropped, which is how `world.unique_blocks_drop` audits the blocks nobody can make again.
+  The relic thruster, helm, battery, computer and shaft seal have loot tables without conditions (the battery keeps its repaired state in the item) and need no tool, so they drop whatever breaks them.
 - `CrewReturn` keeps a player who logs in aboard a moving ship with it until their client has the ship.
   Sable freezes a returning player to the ship they left: once the ship has loaded it puts them at their place in it and tracks them, which is what carries them with the hull.
   The client is frozen until it has the ship itself and sends the position it was given at login in world coordinates, and Sable takes that for a player on no ship and drops the tracking about 10 ticks later.
