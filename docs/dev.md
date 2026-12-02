@@ -106,7 +106,8 @@ Chapter 1 gets its first iron from the wrecks near spawn and the dredge, so noth
 
 - `tools/check_repo.py` checks line endings, case collisions, windows-reserved names, path length, and that the packwiz index matches the files. `--json` gives output an agent can read.
 - `tools/check_worldgen.py` generates a patch of the ocean with four domes (after `boot_server.py` has installed the server) and fails if a dome's glass is missing, there is air in the water outside it, the ground around it is not level, there is water under the floor at its edge, blocks float in the drowned city between the domes, or a mod's biome got into the ocean.
-  It also reads every chunk once more (`tools/worldgen_scan.py`) and fails on anything that would break chapter 1's scarcity: any ore block, a structure reaching into a dome, a container outside the domes whose loot table can still give out metal, diamonds, a trident or TNT (`tools/early_tier.py` says what counts), and GregTech's tiers in any chest.
+  The patch reaches back to the spawn, so the wrecks and the route to the first dome are read too.
+  It also reads every chunk once more (`tools/worldgen_scan.py`) and fails on anything that would break chapter 1's scarcity: any ore block, a structure reaching into a dome, a container outside the domes whose loot table can still give out metal, diamonds, a trident or TNT (`tools/early_tier.py` says what counts), and GregTech's loot modifiers while `worldgen.addLoot` is on.
   It prints the biome monoculture (the commonest biome's share of the sampled sea floor) and how many of Hybrid Aquatic's feature modifiers can reach a biome here, which are only reported.
   CI runs it on every PR with two seeds.
   `--seed` picks another seed, `--skip-generation` checks the world that is already there, and it prints how many chunks a second the generation took.
