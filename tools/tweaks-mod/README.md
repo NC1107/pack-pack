@@ -42,7 +42,8 @@ A small NeoForge mod with thirteen mixins and two event handlers, shipped as `pa
 - `DomeAirlock` adds dome glass and the council airlock.
   Dome glass only breaks with a pickaxe that can mine `#neoforge:needs_netherite_tool` blocks; anything less makes no progress at all.
   The airlock is a door the patched Lost Cities sets into every dome (`airlockDoor` in the profile): used with the council keycard from the sea side it moves the player three blocks in, and used from inside it moves them one block out, so no water ever gets in.
-  The keycard works from either hand, and `Keycard` lets a sneaking player use it on the door (vanilla skips a block's use for a sneaking player holding anything); a card that is only carried in the pack is refused with a message that says to hold it.
+  The keycard works from either hand.
+  `AirlockUse` makes a click on the door reach it whatever the player holds and even while sneaking (vanilla would skip the block's use for a sneaking player holding anything, and run the held item's own use first), and `AirlockRule` decides between cycling, "hold it in your hand" for a card that is only carried, and "it wants a keycard".
 - `RelicThruster` is a Create rotation source (48 RPM, so Create is a required dependency) that runs while it gets a redstone signal or while a repaired, powered relic battery is within 16 blocks, the drive the player salvages from the council courier wreck.
   The battery does not tell its neighbours when it comes on, so the thruster checks every 20 ticks (`ThrusterRule` holds the rule).
   It asks a per-level registry of batteries (`BatteryRegistry`, kept by `BatteryTracking` from placement, ship assembly, chunk load and removal), not the blocks around it, and its first check after a load settles a powered state that nothing runs any more.

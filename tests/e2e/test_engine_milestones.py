@@ -1,6 +1,8 @@
 """The milestones run's helpers: the view angles, the inventory slot pixels, the quest file reader and the entry point."""
 
+import json
 import math
+from pathlib import Path
 
 import build_quests
 import e2e_run
@@ -60,3 +62,42 @@ def test_the_milestones_run_is_an_entry_point_with_the_tiers_options():
     args = e2e_run.build_parser().parse_args(["milestones", "--skip-voyage", "--route", "straight"])
     assert args.handler is e2e_run.milestones_command
     assert args.skip_voyage and args.route == "straight"
+
+
+LANG = Path(__file__).resolve().parents[2] / "tools/tweaks-mod/src/main/resources/assets/packpack_tweaks/lang/en_us.json"
+
+
+def test_the_texts_the_run_looks_for_are_the_ones_the_mod_shows():
+    lang = json.loads(LANG.read_text(encoding="utf-8"))
+    assert milestones.LOCKED_TEXT == lang["message.packpack_tweaks.airlock.locked"]
+    assert milestones.HOLD_TEXT == lang["message.packpack_tweaks.airlock.hold"]
+    assert lang["message.packpack_tweaks.computer.cooldown"].replace("%1$s", "{seconds}") == milestones.COOLING_TEXT
+
+
+def test_a_message_width_is_the_fonts_advances_at_the_gui_scale():
+    # Measured in live frames of the action bar (final4 run): 486, 618 and 514 px of ink for these lines.
+    assert milestones.message_width_px(milestones.LOCKED_TEXT) == 490
+    assert milestones.message_width_px(milestones.HOLD_TEXT) == 624
+    assert milestones.message_width_px(milestones.COOLING_TEXT.format(seconds=29)) == 518
+
+
+def test_the_live_frames_widths_match_their_own_text_and_no_other():
+    frames = {milestones.LOCKED_TEXT: 486, milestones.HOLD_TEXT: 618, milestones.COOLING_TEXT.format(seconds=29): 514}
+    for text, measured in frames.items():
+        assert milestones.width_is_of_text(measured, text)
+        for other in frames:
+            if other != text:
+                assert not milestones.width_is_of_text(measured, other), f"{measured} px passes as {other!r}"
+
+
+def test_the_hold_message_cannot_pass_for_the_locked_one_and_back():
+    locked, hold = milestones.message_width_px(milestones.LOCKED_TEXT), milestones.message_width_px(milestones.HOLD_TEXT)
+    assert hold - locked > 2 * milestones.INK_SHORTFALL_MAX_PX
+    assert not milestones.width_is_of_text(hold - 4, milestones.LOCKED_TEXT)
+    assert not milestones.width_is_of_text(locked - 4, milestones.HOLD_TEXT)
+
+
+def test_a_line_wider_than_its_text_does_not_pass():
+    text = milestones.LOCKED_TEXT
+    assert not milestones.width_is_of_text(milestones.message_width_px(text) + 2, text)
+    assert not milestones.width_is_of_text(milestones.message_width_px(text) - milestones.INK_SHORTFALL_MAX_PX - 2, text)

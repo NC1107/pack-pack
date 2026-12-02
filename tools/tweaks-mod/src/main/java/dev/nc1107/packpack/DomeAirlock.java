@@ -110,7 +110,7 @@ public final class DomeAirlock {
             return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
         }
 
-        /** Either hand's keycard works, and the main hand's item never gets to decide: vanilla only asks about the main hand. */
+        /** Either hand's keycard works: vanilla only asks the main hand's item, and {@link AirlockUse} makes sure the door is asked at all. */
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (!level.isClientSide) {
@@ -128,16 +128,15 @@ public final class DomeAirlock {
             BlockPos lower = level.getBlockState(pos.below()).is(DOOR.get()) ? pos.below() : pos;
             Vec3 fromDoor = player.position().subtract(Vec3.atCenterOf(lower));
             boolean outside = fromDoor.x * out.getStepX() + fromDoor.z * out.getStepZ() > 0;
-            if (outside && !holdsKeycard(player)) {
-                boolean carried = player.getInventory().contains(stack -> stack.is(RelicSystems.KEYCARD.get()));
-                player.displayClientMessage(Component.translatable("message.packpack_tweaks.airlock." + (carried ? "hold" : "locked")), true);
+            AirlockRule.Outcome outcome = AirlockRule.outcome(outside, holdsKeycard(player),
+                    player.getInventory().contains(stack -> stack.is(RelicSystems.KEYCARD.get())));
+            player.displayClientMessage(Component.translatable(outcome.messageKey()), true);
+            if (!outcome.cycles()) {
                 return;
             }
             BlockPos to = outside ? lower.relative(out.getOpposite(), INSIDE_STEPS) : lower.relative(out);
             player.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
             level.playSound(null, lower, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0f, 0.8f);
-            player.displayClientMessage(Component.translatable(
-                    "message.packpack_tweaks.airlock." + (outside ? "enter" : "leave")), true);
         }
     }
 }

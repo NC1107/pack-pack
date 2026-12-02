@@ -33,7 +33,7 @@ import build_quests
 import start_sub
 from e2e import snbt
 from e2e.client_tier import (
-    PLAYER, READOUT_CHARACTER_PX, Options, Refused, Tier,
+    PLAYER, Options, Refused, Tier,
 )
 from e2e.display import IsolationError
 from e2e.result import ERROR, SKIP, Run
@@ -63,10 +63,21 @@ SUIT = {
 }
 DOOR = "packpack_tweaks:dome_airlock"
 KEYCARD = "packpack_tweaks:council_keycard"
+BOOK = "ftbquests:book"
 HAND_KEYS = {"swap": "f"}
 KEYCARD_COOLDOWN_TICKS = build_quests.KEYCARD_COOLDOWN_TICKS
 LOCKED_TEXT = "The airlock is sealed. It wants a council keycard"
 HOLD_TEXT = "The airlock is sealed. Hold your council keycard in your hand"
+COOLING_TEXT = "The printer is still cooling. Try again in {seconds} seconds"
+# Advance in font pixels of the characters of Minecraft's default font that are not the usual 6 (glyph plus one pixel of space).
+NARROW_ADVANCE_PX = {
+    "i": 2, "l": 3, "t": 4, "f": 5, "k": 5, "I": 4, " ": 4, ",": 2, ".": 2, "'": 2, "!": 2, ":": 2, ";": 2, "|": 2, "`": 3,
+    "(": 4, ")": 4, "*": 4, "[": 4, "]": 4, "{": 4, "}": 4, '"': 4, "<": 5, ">": 5, "@": 7, "~": 7,
+}
+DEFAULT_ADVANCE_PX = 6
+# The ink of a line is shorter than its advance by the space after the last glyph and a rounding of the centring;
+# the live frames of the three messages measured 4, 6 and 4 px short at the GUI scale of 2.
+INK_SHORTFALL_MAX_PX = 8
 DIRECTIONS = {"west": (-1, 0), "east": (1, 0), "north": (0, -1), "south": (0, 1)}
 
 
@@ -90,6 +101,16 @@ def action_bar_width(path: Path) -> int | None:
     if len(columns) < 4:
         return None
     return 2 * (ACTION_BAR_RIGHT_OF + int(columns.max()) - WINDOW_CENTRE)
+
+
+def message_width_px(text: str, scale: int = GUI_SCALE) -> int:
+    """The width an action bar line takes on screen, from the default font's advances; no tolerance is in it."""
+    return scale * sum(NARROW_ADVANCE_PX.get(character, DEFAULT_ADVANCE_PX) for character in text)
+
+
+def width_is_of_text(measured: int, text: str) -> bool:
+    """True when the ink measured in a frame is the width of `text` and of no other line."""
+    return 0 <= message_width_px(text) - measured <= INK_SHORTFALL_MAX_PX
 
 
 def slot_pixel(slot: int, width: int = 1280, height: int = 720, scale: int = GUI_SCALE) -> tuple[int, int]:
@@ -229,8 +250,8 @@ class Milestones:
         self.game.tap(str(slot + 1))
         time.sleep(0.4)
 
-    def message_frame(self, name: str, expected: str) -> bool:
-        """A frame of the action bar after a click, and whether the text in it is as wide as the message says."""
+    def message_frame(self, name: str, *expected: str) -> bool:
+        """A frame of the action bar after a click, and whether its text is exactly as wide as one of `expected` is in the font."""
         deadline = time.monotonic() + 3.0
         width = None
         while time.monotonic() < deadline and width is None:
@@ -239,8 +260,8 @@ class Milestones:
                 time.sleep(0.2)
         if width is None:
             return False
-        low, high = READOUT_CHARACTER_PX
-        return low <= width / max(1, len(expected)) <= high
+        self.run.notes.setdefault("message_widths", {})[name] = {"measured": width, "expected": [message_width_px(text) for text in expected]}
+        return any(width_is_of_text(width, text) for text in expected)
 
     # ---- the world's numbers ----------------------------------------------------------------------------------------
 
@@ -380,9 +401,13 @@ class Milestones:
         self.rcon(f"clear {PLAYER} {KEYCARD}")
         self.rcon(f"clear {PLAYER} minecraft:compass")
         self.did("the keycard and compass are taken from the player by command (a player drops or loses them)")
+        ready_at = int(re.search(r"packpack_keycard_cooldown: (\d+)L", self.persisted())[1])
+        clicked_from = self.game_time()
         self.click_block(centre)
+        clicked_to = self.game_time()
         time.sleep(0.8)
-        shown = self.message_frame("computer-cooling", "The printer is still cooling. Try again in 29 seconds")
+        seconds = {-(-(ready_at - tick) // 20) for tick in (clicked_from, clicked_to)}
+        shown = self.message_frame("computer-cooling", *(COOLING_TEXT.format(seconds=n) for n in seconds))
         self.run.check("a click inside the cooldown, with no keycard, prints nothing", self.count_of(KEYCARD) == 0 and self.count_of("minecraft:compass") == 0,
                        f"{self.count_of(KEYCARD)} keycard(s)")
         self.run.check("the printer says it is cooling, in a frame of the action bar", shown, "")
@@ -461,34 +486,45 @@ class Milestones:
         self.run.check(f"{label}: no water came into the tube", not self.water_in_tube(), f"{self.water_in_tube()}")
         return inside
 
+    def empty_hotbar_slot(self) -> int:
+        taken = {slot for slot, _, _ in self.inventory()}
+        return next(slot for slot in range(9) if slot not in taken)
+
     def hold(self, hand: str) -> None:
         """Put the keycard where `hand` says, with real keys: a hotbar number and the swap-hands key."""
         self.game.focus()
         if self.offhand() == KEYCARD:
+            # Swapping back with an empty main hand puts the card in that empty slot and leaves no other item displaced.
+            self.select_hotbar(self.empty_hotbar_slot())
             self.game.tap(HAND_KEYS["swap"])
             time.sleep(0.4)
         slot = self.slot_of(KEYCARD)
         assert slot is not None and 0 <= slot < 9, f"the keycard is not in the hotbar: {slot}"
         if hand == "carried":
-            empty = next(s for s in range(9) if s not in {st for st, _, _ in self.inventory()})
-            self.select_hotbar(empty)
+            self.select_hotbar(self.empty_hotbar_slot())
             self.run.check("the keycard is carried but not held", self.selected() is None, f"holding {self.selected()}")
             return
         self.select_hotbar(slot)
-        if hand == "offhand":
+        if hand in ("offhand", "offhand-beside-book"):
             self.game.tap(HAND_KEYS["swap"])
             time.sleep(0.4)
             self.run.check("the keycard is in the off hand and the main hand is empty",
                            self.offhand() == KEYCARD and self.selected() is None, f"off {self.offhand()}, main {self.selected()}")
+            if hand == "offhand-beside-book":
+                book = self.slot_of(BOOK)
+                assert book is not None and 0 <= book < 9, f"the quest book is not in the hotbar: {book}"
+                self.select_hotbar(book)
+                self.run.check("the keycard is in the off hand and the quest book is in the main hand",
+                               self.offhand() == KEYCARD and self.selected() == BOOK, f"off {self.offhand()}, main {self.selected()}")
         else:
             self.run.check("the keycard is in the main hand", self.selected() == KEYCARD, f"holding {self.selected()}")
 
-    def leave_without_a_card(self, label: str) -> None:
+    def leave_without_a_card(self, label: str, *, sneak: bool = False) -> None:
         if self.distance_from_door() > REACH_BLOCKS:
             self.did("the player is put back in the tube by command after the walk into the dome (the walk back is not played)")
             x, y, z = self.inside_spot()
             self.stand(x, y, z)
-        self.click_block(self.door_centre())
+        self.click_block(self.door_centre(), sneak=sneak)
         time.sleep(0.8)
         self.run.check(f"{label}: leaving works and puts the player out in the sea", not self.is_inside() and self.distance_from_door() < 4,
                        f"{self.player_state()}")
@@ -509,6 +545,8 @@ class Milestones:
         self.leave_without_a_card("off hand")
         self.cycle_with("keycard in the main hand while sneaking", hand="main", sneak=True)
         self.leave_without_a_card("sneaking")
+        self.cycle_with("keycard in the off hand beside the quest book in the main hand, sneaking", hand="offhand-beside-book", sneak=True)
+        self.leave_without_a_card("sneaking with the quest book in hand", sneak=True)
         self.run.check("entering on foot has not given the voyage", "packpack_voyaged" not in self.tags() and not self.has_advancement("packpack:chapter1/voyage"),
                        str(sorted(self.tags())))
         self.cycle_with("keycard in the main hand", hand="main", frames=True)

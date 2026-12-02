@@ -431,9 +431,11 @@ The airlock's position is read from `packpack:start` `first_airlock` over RCON, 
 What it checks, in order:
 
 1. At the airlock with no keycard, the door stays shut and says so (a frame of the action bar, measured by how far its text reaches right of the middle, since the chat is white too and sits at the left).
+   The measured width must be that of this very line in Minecraft's default font (its advances at the GUI scale, at most 8 px of ink short), so the "locked" line cannot pass for the "hold it in your hand" line, which is 134 px wider.
 2. In the sub: a real right-click with a power cell repairs the battery, and one on the relic computer prints one keycard and the Council Bearing (tuned to the stored airlock, in the overworld).
    A click while holding a keycard prints nothing; a click without one inside the cooldown prints nothing and says it is cooling; so does one right after dying and respawning (the cooldown is under the `PlayerPersisted` tag, which death keeps); after the cooldown it prints again.
-3. At the airlock with the keycard: carried but not held (refused, and the message says to hold it), in the off hand, in the main hand while sneaking, and in the main hand.
+3. At the airlock with the keycard: carried but not held (refused, and the message says to hold it), in the off hand, in the main hand while sneaking, in the off hand with the quest book in the main hand while sneaking, and in the main hand.
+   The leaving with the quest book in hand is done sneaking too.
    Each entry must end with the player inside the tube, dry and unhurt, with no water in the tube; each leaving works with no card in hand, and the last one with no keycard on the player at all.
    Entering on foot awards DOME and does not award VOYAGE.
 4. The launch, then the client tier's voyage to the airlock; the player is aboard when the ship arrives, steps out beside the door and cycles through: that awards VOYAGE, and the stamp the ship left on the player is used up.
@@ -449,6 +451,8 @@ What it found:
 
 - The reprint cooldown was stored at the root of the player's persistent data, which death clears: a click 15 s after printing, right after a respawn, printed a second keycard.
 - The council airlock only looked at the main hand, and vanilla skips a block's use for a sneaking player holding anything: with the card in the off hand, or the main hand while sneaking, the door did nothing (the player stayed outside, in the water).
+  Vanilla also asks every held item whether sneaking may be skipped, so a card in the off hand beside another item in the main hand, or leaving sneaking with a tool in hand, still did nothing.
+  `AirlockUse` now tells the interaction to use the door and not the held item whatever is held, and `AirlockRule` holds the choice between cycling, "hold it" and "it wants a keycard" (unit tested).
 - VOYAGE could not be earned: it needed the player aboard and inside the dome at the same moment, and the glass keeps a ship out.
   It is now being aboard within `voyage_margin_blocks` of a dome's glass and getting inside within `voyage_window_ticks` (`VoyageRule`).
 - FTB Quests gives every object whose id has the top bit set (at or above 2^63) a new random id each time it loads the quest file, and rewrites the file: 30 of the chapter's 62 ids, among them the cell, keycard and dome quests.
@@ -457,6 +461,7 @@ What it found:
 - A client JVM died once in `PlayerRenderer.getArmPose` (C2, SIGSEGV, the voyage's third person view with an item in hand): the same family as the server crash in "Known issue: the server JVM can crash on a respawn".
   The server crash hits this run's death too, so the runs here were made with the known server flag.
   A retry of the client crash passed.
+  The crashing hs_err shows a keycard in the hand, and the keycard was then an `Item` subclass of its own; that class overrode nothing the arm pose reads, and is gone (the keycard is a plain item), but the crash is a null base plus 0x11c in C2 code, as in the server one, so it is the jit guard's to cover on the client JVM.
 
 ### What it needs
 

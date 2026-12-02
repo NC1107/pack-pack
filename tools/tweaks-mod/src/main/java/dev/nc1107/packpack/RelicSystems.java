@@ -63,7 +63,7 @@ public final class RelicSystems {
     public static final DeferredBlock<RelicBattery> BATTERY = BLOCKS.register("relic_battery", () -> new RelicBattery(RELIC));
     public static final DeferredBlock<RelicComputer> COMPUTER = BLOCKS.register("relic_computer", () -> new RelicComputer(RELIC));
     public static final DeferredItem<Item> POWER_CELL = ITEMS.registerSimpleItem("relic_power_cell", new Item.Properties().stacksTo(16));
-    public static final DeferredItem<Item> KEYCARD = ITEMS.register("council_keycard", () -> new Keycard(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> KEYCARD = ITEMS.register("council_keycard", () -> new Item(new Item.Properties().stacksTo(1)));
 
     static {
         ITEMS.registerSimpleBlockItem(BATTERY);
