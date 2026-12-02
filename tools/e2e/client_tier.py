@@ -234,6 +234,7 @@ class Tier:
     def start_client(self) -> None:
         assert self.display and self.server
         base = client.build_base(self.instance)
+        self.run.notes["mods_fetched_into_the_base"] = client.complete_base(base)
         missing, extra = client.mod_drift(base / "mods")
         self.run.check("the client's mods are the pack's client set", not missing,
                        f"missing {missing}" if missing else f"{len(extra)} jars beyond the pack's list" if extra else "")

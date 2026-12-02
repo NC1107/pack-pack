@@ -40,6 +40,7 @@ Tick things off when they're handled, add new ones when they come up.
   Within 500 blocks you mostly get the small hopo ruins plus vanilla ocean ruins and a shipwreck, the bigger stuff starts around 850 to 1250 blocks out.
 - **2026-11-24, villages in domes.**
   `tools/lc_villages.py` turns vanilla's plains village houses into a lost cities city style, about 1 in 9 dome cities.
+  Raised to about 1 in 4 the next day (2026-11-25, `DOME_VILLAGE_FACTOR` 0.17 against 0.5 for an ordinary city), which is what the README says.
   Lost cities picks a city style per world, not per dome, so a village city outside a dome comes out drowned, those have loot and no villagers.
   Each house has a trial spawner that spawns one villager once, and a tick function removes a new villager standing in water, so only dome villages keep villagers.
   `python3 tools/build_worldgen.py --preview-villages` makes every city a village with no spawn radius, for looking at them.
@@ -47,6 +48,7 @@ Tick things off when they're handled, add new ones when they come up.
   Picked from the actual mod lists of the 20 most downloaded 1.21.1 neoforge packs on modrinth (61 to 311 mods each), only stuff that doesn't change gameplay:
   jei, jade, appleskin, mouse tweaks, controlling, FTB Chunks map and minimap (replaced Xaero's, see below), reese's sodium options, better advancements, shulker box tooltip, clumps, badoptimizations, no chat reports, and lootr so loot chests in the cities are per player in multiplayer.
   Left out on purpose since they're design calls: waystones, backpacks, curios, voice chat.
+  Jade Sable Compat (client only, MIT, 1.3.0 for jade 15.10.x and sable 2.x) was added on 2026-12-01: aboard the launched sub Jade named the Onboard Computer whatever the crosshair was on, and with the mod it names the block under it (the client tier showed both, six views each).
 - **2026-11-24, iris with three shader packs to try.**
   Complementary reimagined, photon, and makeup ultra fast for weaker machines, all off by default, you pick one in video settings.
   All three compile with no errors over a lost city.
@@ -151,14 +153,14 @@ Tick things off when they're handled, add new ones when they come up.
   Early power should feel like the ocean, a kelp boiler or gregtech's solar boiler.
   Where we need a machine gregtech doesn't have (like filling backtanks with oxygen), we make our own on gregtech's machine api, from kubejs or our mod.
   Metals come from mob drops and city loot, plus some way of our own to pull elements out of the minerals around you.
-  Gregtech's own ore veins still generate where there's stone or tuff under the sea floor, keeping or dropping them is still open.
+  Gregtech's ore veins are off on the overworld floor (2026-11-27 direction), maybe back later in vents or the abyss.
   Its raw oil sprouts are off, in open water they were oil columns 175 blocks tall (sea level 160 then), oil comes from its underground fluid veins instead.
   The tier map and the open questions are on the pack-pack canvas board for now.
 - [ ] **(critical) Why play this over monifactory, star technology, gregtech odyssey or atm.**
   There's already a bunch of good expert tech packs, so it needs some kind of hook, a theme, a mechanic, a mod mix nobody else has, etc.
-- [ ] **(critical) Content vs team size.**
+- [x] **(critical) Content vs team size.**
   gtnh's length is a decade of work from a big team.
-  With two people we probably want to ship one tier at a time and extend.
+  Decided: ship one chapter at a time and only build the next after the last one plays well (see "2026-11-27, the direction, and chapter 1 first").
 - [ ] **Modes.**
   Nomi and moni ship normal and expert modes, moni adds hard mode.
   Every mode multiplies testing and quest work, so decide early if it's one mode or more.
@@ -175,8 +177,9 @@ Tick things off when they're handled, add new ones when they come up.
   Hopo ruins, vanilla ocean ruins, shipwrecks, buried treasure, the structure mods' wrecks and GregTech's chest loot all held iron, gold and copper, diamonds, tridents, TNT and steel.
   The ocean's loot tables are rewritten with salvage (`tools/salvage.py`), GregTech's chest loot is off (`pack/config/gtceu.yaml`), Create's zinc and striated ore and the ore in structure templates are gone, and no structure starts within 64 blocks of a dome.
   `tools/check_worldgen.py` fails if any of it comes back, see `docs/dev.md`.
-- [ ] **Something has to gate the 500 block swim.**
-  The idea is a crafted item you need before you can make it out to the cities.
+- [x] **Something has to gate the 500 block swim.**
+  Done as a chain of crafted things: the relic thruster from the courier wreck, the screw of nine propellers, and the council keycard the repaired battery lets the relic computer print, which is what opens the first dome's airlock (see "2026-11-27, the direction, and chapter 1 first" and "2026-12-01, chapter 1 content fixes").
+  Walking the 500 blocks stays possible, the airlock is what stays shut.
 - [x] **Coral reefs.**
   Hybrid Aquatic removed vanilla coral from warm oceans and kelp and seagrass from deep oceans, expecting its own reef biomes, which are off here.
   Those two removals are overridden, and a warm ocean sample went from 16 live coral blocks to about 30,000.
@@ -192,7 +195,9 @@ Tick things off when they're handled, add new ones when they come up.
   Generation is measured (median 38, longest 76), and planted kelp grew 174 blocks to the surface in the real client.
 - [ ] **Lost cities sometimes stalls worldgen.**
   One pre-generation hit a 60 second server tick and the watchdog killed the server, and once the client hung saving the world on quit.
-  Two causes are fixed since: the quit hang was xaero's world map (gone), and lost cities growing saplings into chunks that weren't loaded stalled exploring (patched).
+  Two causes are fixed since: one quit hang was xaero's world map (gone), and lost cities growing saplings into chunks that weren't loaded stalled exploring (patched).
+  The quit hang came back without xaero: client-boot sat 900 s after "Successfully finished." in 6 of 149 runs (2026-11-28 to 12-01), the server thread spinning in `ChunkMap.processUnloads` while stopping.
+  The cause is vanilla's stop loop (an unload of a chunk a generation task still holds re-queues itself on the queue it is draining), and `ChunkMapShutdownMixin` in the tweaks mod bounds it; `boot_client.py` now fails such a hang after 120 s as `shutdown_hang` with a thread dump.
   Leave this open until a long soak comes back clean.
 - [x] **Worldgen is slow.**
   It was 11 to 22 chunks a second before C2ME, the worldgen check now reports about 60 a second for its test square (2026-11-25, same machine).
@@ -211,13 +216,14 @@ Tick things off when they're handled, add new ones when they come up.
 - [ ] **Unification.**
   A bunch of mods add their own copper, tin, steel, etc.
   almostunified or kubejs should merge them early, otherwise you get conversion loops and a cluttered recipe viewer.
-- [ ] **Curseforge distribution opt-outs.**
+- [x] **Curseforge distribution opt-outs.**
   Some curseforge authors block third-party downloads, and packwiz can't fetch those mods.
-  Prefer modrinth versions and check any curseforge-only mod before adding it.
+  Decided: prefer modrinth versions and check any curseforge-only mod before adding it (the github-only distribution in "2026-11-23, the pack lives on github only").
+  The server and client boots in CI download every mod in the index, so one that opts out would fail there.
   Lost cities is curseforge only and it downloads fine.
 - [ ] **Lost cities spawner bug.**
   Lost cities sometimes saves a spawner where the block ended up as air, vanilla throws it away and logs an error the first time that chunk loads.
-  It's [LostCities#786](https://github.com/McJty/LostCities/issues/786), still open, so the boot tests list that one error in `tools/gamelog.py` and skip it.
+  It's [LostCities#786](https://github.com/McJtyMods/LostCities/issues/786), still open, so the boot tests list that one error in `tools/gamelog.py` and skip it.
   Take it out of that list once it's fixed upstream.
 - [ ] **Recipe viewer.**
   Jei is what most packs ship (60% vs emi's 30% in that sample), but emi's recipe tree is really nice for long processing chains.
@@ -417,5 +423,6 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [x] Tests and lint for `tools/` (pytest and ruff in the hygiene job).
 - A static check of mod metadata and dependencies before booting.
 - [x] A scheduled mod update workflow (weekly, checked before the PR opens).
-- Performance budgets with baselines.
+- [x] Performance budgets with baselines (`BUDGETS` in `tools/boot_server.py`, see "Budgets for an idle server").
+- [x] An e2e engine: isolated servers, a terrain oracle, route checks and a nightly scenario suite, `docs/testing.md`.
 - Recipe dump, overlap report, progression solvability graph and quest validator, in that order, once the tier map exists.

@@ -1,7 +1,7 @@
 # pack-pack
 
 A long, hard tech modpack for minecraft 1.21.1 on neoforge.
-It's early, the world and the start are there but there's no progression to play through yet.
+It's early: the world, the start sub and chapter 1 (from the sub to the first dome) are there, and nothing past the first dome is.
 
 ## Playing it
 
@@ -87,6 +87,14 @@ Every push and PR runs these on github:
 - `tools/check_worldgen.py` generates a patch of ocean with the first two domes on two seeds and fails on broken glass, leaks, air pockets, floating blocks, or a chunk that failed to generate.
   The same job regenerates the datapack and fails if it isn't what's committed.
 - Our own small mod gets rebuilt from source and has to come out byte for byte the same as the jar in `pack/mods`.
+- The e2e engine's unit tests (`tests/e2e`, no Java needed) run on linux and windows, and the route checks fly the voyage routes over the real floor in a pregenerated world.
+
+Two more run on a schedule, and on a pull request that carries the `e2e` label:
+
+- The `e2e` workflow runs the scenario suite from `tools/e2e_run.py` every night: the start sub launched, driven and reloaded on headless servers, with a negative control that has to ground the ship first.
+- The `worldgen soak` workflow checks a 3 by 3 square of dome slots every Wednesday, for the rare things that two slots miss.
+
+How the e2e engine works, how to run a scenario and what the real runs found is in [docs/testing.md](docs/testing.md).
 
 The bigger checks (recipe overlap, dupes, quests you can't finish, etc) come later once there's content to check.
 

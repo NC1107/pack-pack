@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -209,6 +210,7 @@ def test_an_isolated_environment_names_nothing_of_the_real_session(tmp_path, mon
     assert set(env) <= {"HOME", "PATH", "LANG", "WAYLAND_DISPLAY", *(k for k in env if k.startswith("XDG_"))}
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="reads /proc, and the tier only runs on Linux")
 def test_a_process_whose_environment_names_the_real_session_is_found():
     env = {"PATH": os.environ["PATH"], "WAYLAND_DISPLAY": "wayland-test", "DISPLAY": ":77"}
     child = subprocess.Popen(["sleep", "30"], env=env)
@@ -283,3 +285,40 @@ def test_rotate_turns_a_vector_by_a_quaternion():
     x, y, z = client_tier.rotate([0.0, half, 0.0, half], [1.0, 0.0, 0.0])
     assert (round(x, 6), round(y, 6), round(z, 6)) == (0.0, 0.0, -1.0)
     assert client_tier.rotate([0.0, 0.0, 0.0, 1.0], [1.0, 2.0, 3.0]) == (1.0, 2.0, 3.0)
+
+
+def test_a_client_mod_the_instance_lacks_is_fetched_into_the_base_and_checked_against_its_hash(tmp_path):
+    import hashlib
+
+    pack = tmp_path / "pack"
+    (pack / "mods").mkdir(parents=True)
+    body = b"jar bytes"
+
+    def meta(name: str, side: str, digest: str) -> None:
+        (pack / "mods" / f"{name}.pw.toml").write_text(
+            f'filename = "{name}.jar"\nside = "{side}"\n[download]\nurl = "https://example.invalid/{name}.jar"\n'
+            f'hash-format = "sha512"\nhash = "{digest}"\n')
+
+    good = hashlib.sha512(body).hexdigest()
+    meta("wanted", "client", good)
+    meta("present", "both", good)
+    meta("server-only", "server", good)
+    base = tmp_path / "base"
+    (base / "mods").mkdir(parents=True)
+    (base / "mods" / "present.jar").write_bytes(b"installed")
+    asked = []
+
+    def fetch(url):
+        asked.append(url)
+        return body
+
+    assert client.complete_base(base, pack, fetch) == ["wanted.jar"]
+    assert asked == ["https://example.invalid/wanted.jar"]
+    assert (base / "mods" / "wanted.jar").read_bytes() == body
+    assert (base / "mods" / "present.jar").read_bytes() == b"installed"
+    assert not (base / "mods" / "server-only.jar").exists()
+
+    meta("tampered", "client", "0" * 128)
+    with pytest.raises(client.ClientError, match="tampered.jar"):
+        client.complete_base(base, pack, fetch)
+    assert not (base / "mods" / "tampered.jar").exists()

@@ -401,6 +401,7 @@ The player is op level 2, and the world is the same seed as the other tiers'.
   Its `mods`, `config`, `defaultconfigs`, `kubejs` and `global_packs` are copied once to `run/e2e/client-base`, which is how a person has the pack installed, and each run hardlinks that and lays this checkout's `pack/mods/*.jar`, `pack/config` and `pack/kubejs` over it.
   The run checks the copied jars against the client side of `pack/mods/*.pw.toml` and fails if one is missing.
   The instance is only read.
+  A client mod the pack lists that the copy lacks (a mod added since the person last launched) is downloaded into the base from its packwiz file, checked against its hash, and noted as `mods_fetched_into_the_base`.
   `pack-pack-stable-test` is the owner's own and is refused by name.
 - About 11 GB of free memory (a 3 GB server and a 6 GB client): the tier ends as SKIP with the amount it saw, and starts nothing, if there is less.
 
@@ -440,6 +441,7 @@ The tier never opens a window on the desktop being used and never sends it input
   LaunchGuard now runs the scan inside the launch, and holds off pressure damage on the relic sub's crew until the scan is in, for at most 100 ticks.
   The tier launches in survival and checks that the player lives through it with 20 health, on the ship and 0.0 blocks from the cabin deck; `tools/e2e_run.py launch-crush` repeats it five times with the scan stalled and the server lagging, and `--control` (the guard off) must kill every time.
   A player who did die there left a gravestone block in the water at the cabin's old place, and the ship launched after it stuck on it.
+- Jade's tooltip is switched off for the tier's recordings, so a check of what it names has to switch it back on: aboard the launched ship, without Jade Sable Compat the overlay read "Onboard Computer" in six views of six different blocks, and with it the views read Relic Pressure Glass, Black Seat, Relic Helm, Relic Hull Plating and Linked Typewriter.
 - A real right-click on the seat of the launched ship works: the player rides a `create:seat` entity on the ship.
   Third person (F5, the first press) is a view from behind the seat inside the cabin, which is what the video uses; the first-person view from the seat is boxed in by the two pedestals.
 - Grabbing the display with `x11grab` returns an all-black frame now and then while the game swaps buffers: 546 of 4765 frames (about 11 percent) in the last voyage run, and none on a static screen.

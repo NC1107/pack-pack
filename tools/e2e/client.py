@@ -14,6 +14,7 @@ What a launch is made of:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -26,6 +27,7 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import downloads
 from downloads import CACHE
 from e2e.display import Display, group_pids
 from e2e.result import REPO
@@ -240,6 +242,29 @@ def build_base(instance: Path, base: Path = CLIENT_BASE) -> Path:
     (partial / "source.json").write_text(json.dumps({"instance": str(instance)}) + "\n")
     os.replace(partial, base)
     return base
+
+
+def complete_base(base: Path, pack: Path = PACK_DIR, fetch=None) -> list[str]:
+    """Download the pack's client mods that the copied instance lacks into the base, checked against the hash in each
+    mod's packwiz file, and return their file names. The instance is a person's install, which only has a new mod
+    after their next launch, so without this a mod added to the pack fails every client run until then."""
+    fetch = fetch or downloads.fetch
+    mods = base / "mods"
+    fetched = []
+    for meta in sorted((pack / "mods").glob("*.pw.toml")):
+        data = tomllib.loads(meta.read_text("utf-8"))
+        target = mods / data["filename"]
+        if data.get("side", "both") == "server" or target.exists() or "download" not in data:
+            continue
+        table = data["download"]
+        body = fetch(table["url"])
+        digest = hashlib.new(table["hash-format"], body).hexdigest()
+        if digest != table["hash"]:
+            raise ClientError(f"{data['filename']} came back with {table['hash-format']} {digest}, expected {table['hash']}")
+        mods.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(body)
+        fetched.append(data["filename"])
+    return fetched
 
 
 def link_tree(source: Path, target: Path) -> None:
