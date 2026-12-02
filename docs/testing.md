@@ -233,6 +233,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
 | `sub.launch_record` | the world spawn moved three blocks down (what Lost Cities does on a join) and the launch still passes every check from the stored origin; the storage names the launched ship, follows her while she drives, and keeps her through a restart | yes |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
+| `sub.launch_failure` | the test probe makes Sable's assembly do nothing: the launch says she would not come free, the helm is not marked launched, every cell of the launch box (water around the hull, plants, the dry cabin) is as it was, the helm is ready again, and once the assembly works it launches her. Before the fix the same run launched, flooded 1026 cells of the cabin and engine bay and answered "already under way" to a second try | no |
 | `sub.launch_scan` | the first telemetry sample, taken in the launch tick itself with the clock frozen, already shows the cabin sealed and the hull rated: Deep Seas has scanned the new ship before any player in it can be ticked (the launch crush) | no |
 | `sub.kinetics` | the helm's launch phase ends (the governor leaves `ballast_blow`), the screw's centre joins the network within 2 s of that (and within 2 s of the lever after a reload), the governor steps the seal back up to full drive (`Governor.Limit` 1) within 15 s, the nine propellers are aboard, the centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
 | `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works and the screw stays on the network unless the governor braked (its state and reason are in the check's detail) | the helm NBT and hull checks |
@@ -246,6 +247,10 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
+| `world.unique_blocks_drop` | the game's own answer (`/packpack probe drops`, test only) for every mod block the start sub and the wrecks place: the thruster, helm, battery, computer and shaft seal drop themselves to an empty hand and in every one of 300 simulated blasts; the others are reported in the run's notes (`drop_audit`) | no |
+| `world.wreck_sinks` | every block of the soft list and the sea pickle is in the tag the wrecks settle through, sand, gravel, stone and a hull are not | no |
+| `world.wreck_settles_through_plants` | the supply skiff is taken apart, its floor put back, a coral and two Hybrid Aquatic delesseria stood on its sample column and the build run again: its barrel is where it was and there is only one (before the fix it was rebuilt 3 blocks up, on the plants) | no |
+| `world.fishing_crates` | each of Hybrid Aquatic's ten crates is opened 40 times with an axe (the loot command): no iron, gold, diamond or raw metal, and the crates do give their treasure, so a leak would show | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
 | `ch1.recipe_closure` | the recipes chapter 1 depends on are `tests/fixtures/chapter1_recipes.json` (ids added, removed or changed are named), every closure finding of the chapter holds on the live recipes, and the floor within 3 chunks of the start sub holds sand and gravel within 8 blocks of the top and kelp | no |
 | `world.seabed_gravel` | on a fresh pregen of nine by nine chunks around spawn, the sand and mixed floors carry 1 to 3 gravel patches a chunk (build_worldgen places two disks, and overlapping ones join), and every gravel column is a column's top block with open water above it | no |
@@ -526,6 +531,47 @@ What follows from it:
   Six runs without a crash would be seen about one time in 160 if the rate were this branch's 4 in 7.
 
 What would remove it, all of them Nick's calls: update or replace the GregTech CEu snapshot (its handler is the code C2 mishandles), give the JVM the `dontinline` flag above (a dedicated server's start script, or a Prism instance's Java arguments for a person's own game), or report it to GregTech CEu and to Adoptium with the kept reports.
+
+## The robustness tier
+
+```
+python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,newcomer] [--keep]
+```
+
+The same display, server and client as the client tier (see "How it stays off the real desktop"), for what chapter 1 does to a player who breaks something or is not there for the launch.
+The player's part is real: the mouse button is held with xdotool on the invisible display, and the helm is right-clicked.
+What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
+
+1. `origin`: the tag that marks a player as placed is taken off and the stored origin in `packpack:start` moved, so `place_new_player` runs again as it does for a new player.
+   They must stand at the stored x and z (before the fix: 0.5 and 0.5 whatever the build stored, here 40 and -35).
+   The storage and the spawn are put back.
+2. `hand`: each of the relic thruster, helm, battery, computer and shaft seal is placed in the cabin and the player holds the mouse button on it until it is gone, in survival with nothing in hand.
+   The thruster is broken with nothing else: before the fix the held button took 25.2 s and nothing dropped, because it needed a pickaxe to drop anything (after: 7.6 s and the item).
+   The others have hardness 50, a minute and a half by hand, so haste 50 is on for them: the same click, a few seconds.
+   Before the fix none of them dropped anything either (the helm, battery and computer had no loot table, the shaft seal needed a tool).
+   Each must leave its item on the ground or in the player's pack, and the battery keeps its repaired state.
+3. `launch`: the battery repaired and the thruster and screw in place, the test probe makes the assembly fail (`/packpack probe assembly fail`), and the player right-clicks the helm.
+   The chat says she would not come free, the helm is not launched, every one of the box's 6426 cells is as the world had saved it before (`sub.box_states`), the cabin is dry and the helm is ready; with the assembly working again a second right-click launches her.
+4. `newcomer`: the first client is closed and a second one, with another name, joins the launched world.
+   They must come to in the escape pod, carry the suit and a full backtank, be told the sub has launched with a distance and a bearing, and be alive, unhurt and breathing six seconds later.
+   Before the fix they were put in the open water where the sub had been (0.5 and 0.5, the pod is at -19 0), with no suit and no message.
+   The server JVM can crash on the inventory change this makes for a new player, which is the known issue below: the run is given `--server-jvm-flag=-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate` until the pack protects every JVM itself.
+
+`--phases` runs only some of them: `newcomer` alone launches over RCON first.
+
+The server scenarios that stand behind it need no client: `sub.launch_failure`, `world.unique_blocks_drop`, `world.wreck_sinks`, `world.wreck_settles_through_plants` and `world.fishing_crates`.
+
+### What the first runs found
+
+- A launch whose assembly failed was reported as a success: the helm was marked launched before the assembly, the box was drained and then flooded without asking whether a ship had come out, and a second click answered "already under way".
+  The helm now keeps the sea of its box (water and sea plants) in memory, assembles, and only if the command worked, a new ship exists and the helm left its place does it flood the box and award the launch.
+  Otherwise it puts every cell back and tells the player.
+- The commands the launch ran went through the command queue, which holds a command back until the one that is running has finished.
+  Started from a player's click they ran at once, started from the helm's own test command (`packpack helm launch`, which every scenario uses) they ran after the launch had returned, so a check of their results could not be made the same way in both.
+  They go through the dispatcher now, which runs a command where it is called.
+- Only the thruster needed a tool to drop.
+  The helm, battery and computer had no loot table at all (broken, they were gone), and the shaft seals needed one like the thruster.
+  Hull plating, glass and doors have none either, and the life support (the renamed creative oxygenator) drops nothing on purpose: both are Nick's to decide and are only reported.
 
 ## CI
 

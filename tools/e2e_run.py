@@ -12,6 +12,7 @@
     python3 tools/e2e_run.py recipes [--update]
     python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
+    python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,newcomer]
     python3 tools/e2e_run.py reap
 
 Every command prints its run id first and ends with one line:
@@ -49,6 +50,15 @@ def argument(parse):
         return text
     convert.__name__ = parse.__name__
     return convert
+
+
+def parse_phases(text: str) -> tuple[str, ...]:
+    from e2e import robustness_tier
+    phases = tuple(text.split(","))
+    unknown = [p for p in phases if p not in robustness_tier.PHASES]
+    if unknown:
+        raise ValueError(f"unknown phase {unknown}, the phases are {', '.join(robustness_tier.PHASES)}")
+    return phases
 
 
 def load_floor(args: argparse.Namespace, spec: route.Route, run: Run, start: route.Start) -> Heightfield:
@@ -199,6 +209,13 @@ def launch_crush_command(args: argparse.Namespace) -> str:
     return launch_crush.run(java=args.java, launches=args.launches, control=args.control, memory=args.memory)
 
 
+def robustness_tier_command(args: argparse.Namespace) -> str:
+    from e2e import robustness_tier
+    return robustness_tier.run_robustness(robustness_tier.RobustnessOptions(
+        java=args.java, memory=args.memory, keep=args.keep, phases=tuple(args.phases.split(",")),
+        server_jvm=tuple(args.server_jvm_flag or ())))
+
+
 def list_scenarios(args: argparse.Namespace) -> str:
     from e2e import scenarios
     run = Run.start("scenarios")
@@ -304,6 +321,15 @@ def build_parser() -> argparse.ArgumentParser:
     crush.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     crush.add_argument("--memory", default="3G", help="server heap")
     crush.set_defaults(handler=launch_crush_command)
+    robust = commands.add_parser("robustness-tier", help="a real client breaks the one-of-a-kind blocks, meets a failed launch, "
+                                                         "and a second player joins after the launch")
+    robust.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    robust.add_argument("--memory", default="3G", help="server heap")
+    robust.add_argument("--phases", default="origin,hand,launch,newcomer", type=argument(parse_phases),
+                        help="which parts to run, in this order: origin, hand, launch, newcomer")
+    robust.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server (repeatable)")
+    robust.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    robust.set_defaults(handler=robustness_tier_command)
     listing = commands.add_parser("scenarios", help="list the scenarios")
     listing.set_defaults(handler=list_scenarios)
     clean = commands.add_parser("reap", help="kill servers left behind by dead runs")
