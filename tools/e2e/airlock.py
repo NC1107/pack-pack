@@ -10,13 +10,17 @@ dome all name the block a player would walk up to.
 
 from __future__ import annotations
 
+import math
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 import build_worldgen
+import salvage
+import start_sub
 from e2e import pregen
 from e2e.result import Run
 from e2e.scenarios.context import prune
@@ -31,6 +35,14 @@ INT_ARRAY = re.compile(r"\[I;\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\s*\]")
 SEARCH = (520, 80, 640, 200)
 # A door is two blocks tall.
 DOOR_HEIGHT = 2
+
+
+POINTS = ("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
+LOG_LINE = re.compile(r"The nearest dome (?:lies to the ([a-z-]+), a long way out|is a long way out)\.")
+CRATE_TABLES = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay"
+CRATE_ROLLS = 40
+ITEM_ID = re.compile(r'id:\s*"([a-z0-9_.-]+:[a-z0-9_/.-]+)"')
+BUILD_WAIT_S = 120.0
 
 
 @dataclass(frozen=True)
@@ -109,6 +121,93 @@ def read_server(server: ServerInstance) -> Reading:
                    f"{stored.strip()} | {live.strip()}")
 
 
+def expected_point(origin: tuple[int, int], airlock: Cell) -> str:
+    """The eight point name of the way from the start's origin to the airlock, the way Compass.java names it:
+    bearing clockwise from north (north is -z), rounded to whole degrees, then to the nearest 45."""
+    dx, dz = airlock[0] - origin[0], airlock[2] - origin[1]
+    degrees = round(math.degrees(math.atan2(dx, -dz))) % 360
+    return POINTS[math.floor(degrees / 45.0 + 0.5) % 8]
+
+
+def storage_int(server: ServerInstance, key: str) -> int:
+    reply = server.rcon(f"data get storage packpack:start {key}", resend=True)
+    match = re.search(r"contents: (-?\d+)\s*$", reply.strip())
+    if match is None:
+        raise RuntimeError(f"packpack:start holds no {key}: {reply!r}")
+    return int(match[1])
+
+
+def lectern_cell() -> Cell:
+    (x, y, z), _ = start_sub.lectern()
+    return x, build_worldgen.DOME_FLOOR_Y + y, z
+
+
+def wait_built(server: ServerInstance) -> bool:
+    deadline = time.monotonic() + BUILD_WAIT_S
+    while time.monotonic() < deadline:
+        if "1b" in server.rcon("data get storage packpack:start built", resend=True):
+            return True
+        time.sleep(1.0)
+    return False
+
+
+def read_log(server: ServerInstance) -> str:
+    """The lectern's book pages as the server holds them, which carry the line about the nearest dome."""
+    x, y, z = lectern_cell()
+    server.rcon(f"forceload add {x} {z}", resend=True)
+    return server.rcon(f'data get block {x} {y} {z} Book.components."minecraft:written_book_content".pages', resend=True)
+
+
+def logged_point(reply: str) -> str | None:
+    """The point the log names, "" when it gives the compass-only wording, None when the line is not there at all."""
+    match = LOG_LINE.search(reply)
+    return None if match is None else (match[1] or "")
+
+
+def crate_tables(pack_dir: Path = PACK_DIR) -> list[str]:
+    return [f"hybrid_aquatic:gameplay/{file.stem}" for file in sorted((pack_dir / CRATE_TABLES).glob("*_crate_treasure.json"))]
+
+
+def roll_crate(server: ServerInstance, table: str, chest: Cell) -> list[str]:
+    """One roll of a loot table into a chest, as the item ids the chest then holds."""
+    x, y, z = chest
+    server.rcon(f"data modify block {x} {y} {z} Items set value []", resend=True)
+    server.rcon(f"loot insert {x} {y} {z} loot {table}", resend=True)
+    return stacked_ids(server.rcon(f"data get block {x} {y} {z} Items", resend=True))
+
+
+def stacked_ids(reply: str) -> list[str]:
+    """The item ids a chest holds, an id once per item of its stack, so that a stack of 3 saplings counts as 3."""
+    items = []
+    for stack in re.split(r"\bSlot:", reply)[1:]:
+        found = ITEM_ID.search(stack)
+        count = re.search(r"\bcount:\s*(\d+)", stack)
+        if found:
+            items += [found.group(1)] * (int(count.group(1)) if count else 1)
+    return items
+
+
+def is_sapling(item: str) -> bool:
+    return salvage.is_sapling_entry({"type": "minecraft:item", "name": item})
+
+
+def logs_among(items: list[str]) -> list[str]:
+    return sorted({item for item in items if salvage.is_log(item)})
+
+
+def crate_rolls(server: ServerInstance, chest: Cell) -> dict[str, dict]:
+    """Per crate: how many rolls were made, the logs found in them and whether driftwood came out."""
+    server.rcon(f"forceload add {chest[0]} {chest[2]}", resend=True)
+    server.rcon(f"setblock {chest[0]} {chest[1]} {chest[2]} minecraft:chest", resend=True)
+    found = {}
+    for table in crate_tables():
+        rolls = [roll_crate(server, table, chest) for _ in range(CRATE_ROLLS)]
+        found[table] = {"rolls": len(rolls), "logs": logs_among([item for roll in rolls for item in roll]),
+                        "saplings": [sum(is_sapling(item) for item in roll) for roll in rolls],
+                        "driftwood": any("hybrid_aquatic:driftwood_log" in roll for roll in rolls)}
+    return found
+
+
 def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: bool = False) -> str:
     run = Run.start("first-airlock")
     run.notes["seed"] = seed or "the server's default seed"
@@ -118,6 +217,11 @@ def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: boo
         failed = pregen.generate_on(server, SEARCH)
         run.check("the chunks around the first dome generated without errors", not failed, f"{len(failed)} failed")
         reading = read_server(server)
+        built = wait_built(server)
+        origin = (storage_int(server, "x"), storage_int(server, "z")) if built else None
+        log = read_log(server) if built else ""
+        chest = (origin[0], build_worldgen.DOME_FLOOR_Y + 1, origin[1] + 40) if origin else None
+        crates = crate_rolls(server, chest) if chest else {}
         server.rcon("save-all flush", resend=True)
     blocks = door_blocks(server_dir / "world" / "region", SEARCH)
     door = lowest_door(blocks)
@@ -129,6 +233,22 @@ def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: boo
               f"computed {reading.computed}, door {door}")
     run.check("the Council Bearing compass points at the door block", door is not None and reading.compass == door,
               f"compass {reading.compass}, door {door}")
+    run.notes.update({"log": log, "crates": crates})
+    run.check("the start was built, so the expedition log is on its lectern", built, "packpack:start built never became 1b")
+    wanted = expected_point(origin, reading.stored) if origin and reading.stored else None
+    run.check("the log's line about the nearest dome names the direction from the start to the stored airlock",
+              wanted is not None and logged_point(log) == wanted,
+              f"log says {logged_point(log)!r}, the start {origin} to {reading.stored} is {wanted!r}: {log.strip()[:300]}")
+    run.check("the log goes on to the compass sentence", "relic computer prints a compass" in log, log.strip()[:300])
+    run.check("every fishing crate was rolled", len(crates) == len(crate_tables()) > 0, f"rolled {sorted(crates)}")
+    run.check("no fishing crate roll gives a log", all(not crate["logs"] for crate in crates.values()),
+              f"logs {[(table, crate['logs']) for table, crate in crates.items() if crate['logs']]}")
+    run.check("no fishing crate roll gives more than 1 sapling", all(max(crate["saplings"], default=0) <= 1 for crate in crates.values()),
+              f"saplings per roll {[(table, max(crate['saplings'])) for table, crate in crates.items() if max(crate['saplings']) > 1]}")
+    run.check("saplings are rare in the crates", all(sum(map(bool, crate["saplings"])) <= crate["rolls"] // 3 for crate in crates.values()),
+              f"rolls with a sapling {[(table, sum(map(bool, crate['saplings']))) for table, crate in crates.items()]}")
+    run.check("the crates still give driftwood", all(crate["driftwood"] for crate in crates.values()),
+              f"no driftwood in {[table for table, crate in crates.items() if not crate['driftwood']]}")
     verdict = run.finish()
     if verdict == "PASS" and not keep:
         prune(server_dir)

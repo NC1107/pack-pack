@@ -336,6 +336,26 @@ def test_a_client_mod_the_instance_lacks_is_fetched_into_the_base_and_checked_ag
     assert not (base / "mods" / "tampered.jar").exists()
 
 
+def test_the_base_gets_the_packs_own_jars_and_loses_the_ones_the_pack_dropped(tmp_path):
+    pack = tmp_path / "pack"
+    (pack / "mods").mkdir(parents=True)
+    (pack / "mods" / "own-2.jar").write_bytes(b"new own")
+    (pack / "mods" / "same.jar").write_bytes(b"same")
+    (pack / "mods" / "listed.pw.toml").write_text('filename = "listed-2.jar"\nside = "both"\n')
+    base = tmp_path / "base"
+    (base / "mods").mkdir(parents=True)
+    for name, body in (("own-1.jar", b"old own"), ("same.jar", b"same"), ("listed-1.jar", b"old"), ("listed-2.jar", b"x")):
+        (base / "mods" / name).write_bytes(body)
+
+    assert client.sync_pack_jars(base, pack) == (["own-2.jar"], ["listed-1.jar", "own-1.jar"])
+    assert sorted(p.name for p in (base / "mods").glob("*.jar")) == ["listed-2.jar", "own-2.jar", "same.jar"]
+    assert client.sync_pack_jars(base, pack) == ([], [])
+
+    (base / "mods" / "same.jar").write_bytes(b"edited")
+    assert client.sync_pack_jars(base, pack)[0] == ["same.jar"]
+    assert (base / "mods" / "same.jar").read_bytes() == b"same"
+
+
 def test_a_server_jvm_crash_is_a_failed_check_and_not_a_refused_connection(tmp_path, monkeypatch):
     from e2e import result, respawn_probe
 

@@ -28,9 +28,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * "/packpack recipes dump", at op level 2: every recipe the live RecipeManager holds, written to
@@ -98,15 +97,19 @@ public final class RecipeCommands {
         out.add(result);
     }
 
-    /** The distinct item ids a slot accepts, in registry order. */
+    /** The distinct item ids a slot accepts, sorted: a tag's member order follows how the mods' tags were merged. */
     static List<String> alternatives(ItemStack[] stacks) {
-        Set<String> ids = new LinkedHashSet<>();
+        List<String> ids = new ArrayList<>();
         for (ItemStack stack : stacks) {
             if (!stack.isEmpty()) {
                 ids.add(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
             }
         }
-        return new ArrayList<>(ids);
+        return distinctSorted(ids);
+    }
+
+    static List<String> distinctSorted(List<String> ids) {
+        return new ArrayList<>(new TreeSet<>(ids));
     }
 
     /** A tool or a container that comes back out of the grid: every alternative is damageable or leaves something behind. */

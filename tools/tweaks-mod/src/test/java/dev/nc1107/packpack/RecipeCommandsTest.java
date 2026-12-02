@@ -44,4 +44,12 @@ class RecipeCommandsTest {
                 RecipeCommands.render(List.of(parse("{\"id\":\"a:x\"}"), parse("{\"id\":\"b:y\"}"))));
         assertEquals("[]\n", RecipeCommands.render(List.of()));
     }
+
+    @Test
+    void aSlotsAlternativesDoNotDependOnTheOrderTheTagListsThem() {
+        List<String> oneOrder = RecipeCommands.distinctSorted(List.of("gtceu:wood_plate", "minecraft:oak_planks", "gtceu:wood_plate"));
+        List<String> other = RecipeCommands.distinctSorted(List.of("minecraft:oak_planks", "gtceu:wood_plate"));
+        assertEquals(List.of("gtceu:wood_plate", "minecraft:oak_planks"), oneOrder);
+        assertEquals(oneOrder, other);
+    }
 }
