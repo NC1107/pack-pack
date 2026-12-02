@@ -247,6 +247,27 @@ def launch_hover(ctx: Context) -> None:
         ctx.skip_check("no contacts after the launch phase", "the hull never reached clearance 3, so no phase follows it")
 
 
+@scenario("sub.launch_scan", "the cabin reads sealed in the tick of the launch, before any player in it could be ticked (the launch crush)")
+def launch_scan(ctx: Context) -> None:
+    """A real player at the helm at the launch was killed, about 1 s later, by Deep Seas' diver pressure: the cabin
+    is 200 m under water as far as the world goes until Deep Seas has scanned the new ship, which it only did a few
+    ticks after the assembly. A server run cannot hold a real player (a FakePlayer is invulnerable and never ticks, so
+    Deep Seas' pressure check cannot run on it), so this reads the cause instead: the scan has to be done in the
+    launch tick. The real client check is tools/e2e/launch_crush.py."""
+    world = ctx.boot()
+    launched_at: list[int] = []
+    flight = ctx.start_flight(world, before_launch=lambda w: launched_at.append(w.clock.game_time()))
+    first = flight.samples[0]
+    ctx.check("the first sample is of the launch tick", first["tick"] == launched_at[0],
+              f"launched at {launched_at[0]}, sampled at {first['tick']}")
+    hull = first.get("hull") or {}
+    ctx.check("Deep Seas has scanned the cabin in the launch tick", bool(hull) and hull["hermetic"] and hull["cabin_internal"] >= CABIN_INTERNAL_MIN,
+              str(hull))
+    ctx.check("the hull's depth limit is already rated in the launch tick", hull.get("limit", -1) >= HULL_LIMIT_MIN, str(hull))
+    flight.run(HOVER_S)
+    hull_gate(ctx, flight.samples)
+
+
 @scenario("sub.kinetics", "the thruster drives the nine-propeller screw, stress under capacity, fresh and after a reload")
 def kinetics(ctx: Context) -> None:
     world = ctx.boot()

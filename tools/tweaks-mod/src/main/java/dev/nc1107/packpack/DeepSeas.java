@@ -12,9 +12,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.slf4j.Logger;
 
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+
 import java.lang.reflect.Method;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.locks.LockSupport;
 
 /**
  * The helm's view of Deep Seas (create_submarine). The onboard computer is written through its generic
@@ -102,6 +106,57 @@ final class DeepSeas {
             LOGGER.debug("Deep Seas pressure state is unreadable", e);
         }
         return out;
+    }
+
+    /** Whether Deep Seas has a compartment scan of the ship yet, which is when its sealed cabin starts to keep a player dry. */
+    static boolean hasCompartments(UUID ship) {
+        try {
+            return !((java.util.List<?>) invoke(COMPARTMENT_TRACKER, "getCompartments", SHIP, ship)).isEmpty();
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /**
+     * Runs Deep Seas' first compartment scan of a ship now, on the server thread, and waits for it, the way its hull
+     * controller would a few ticks later: start the scan, collect it when the worker has it, and hand the compartments
+     * to the pressure system, which is what the controller does with a finished scan. A scan that finds chunks of the
+     * plot missing is started again, as the controller would. Returns whether the ship has compartments afterwards.
+     * Deep Seas gone or changed makes this false and leaves the ship to its own scan.
+     */
+    static boolean prime(ServerLevel level, ServerSubLevel ship, long budgetMillis) {
+        UUID id = ship.getUniqueId();
+        try {
+            Class<?> tracker = Class.forName(COMPARTMENT_TRACKER);
+            Method begin = tracker.getMethod("beginScanIfIdle", UUID.class, SubLevelAccess.class);
+            Method step = tracker.getMethod("stepScan", UUID.class, SubLevelAccess.class, long.class);
+            long deadline = System.nanoTime() + budgetMillis * 1_000_000L;
+            while (!hasCompartments(id) && System.nanoTime() < deadline) {
+                begin.invoke(null, id, ship);
+                if (!Boolean.TRUE.equals(invoke(COMPARTMENT_TRACKER, "isScanActive", SHIP, id))) {
+                    return false;
+                }
+                while (!Boolean.TRUE.equals(step.invoke(null, id, ship, level.getGameTime()))) {
+                    if (System.nanoTime() >= deadline) {
+                        return false;
+                    }
+                    LockSupport.parkNanos(500_000L);
+                }
+            }
+            if (!hasCompartments(id)) {
+                return false;
+            }
+            Object compartments = invoke(COMPARTMENT_TRACKER, "getCompartments", SHIP, id);
+            for (Method m : Class.forName(PRESSURE_SYSTEM).getMethods()) {
+                if (m.getName().equals("setSealedCompartments") && m.getParameterCount() == 2) {
+                    m.invoke(null, id, compartments);
+                }
+            }
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOGGER.warn("Deep Seas' compartment scan could not be run early for {}", id, e);
+            return false;
+        }
     }
 
     /** What Deep Seas has worked out about a ship, as one log line: the scan it is running and what the last one found. */

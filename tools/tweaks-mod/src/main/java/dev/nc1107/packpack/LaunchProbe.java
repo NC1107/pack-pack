@@ -14,11 +14,16 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Test only, op level 4: "/packpack probe launch &lt;lagMs&gt; &lt;lagTicks&gt;" arms a watch on the next launch.
@@ -33,9 +38,12 @@ public final class LaunchProbe {
     private static final long WATCH_TICKS = 160;
     private static final long EVERY_TICK_UNTIL = 60;
 
+    private static boolean joinArmed;
+    private static CountDownLatch launchLatch;
     private static boolean armed;
     private static int lagMs;
     private static int lagTicks;
+    private static int stallMs;
     private static long launchTick = -1;
     private static long launchNanos;
 
@@ -50,22 +58,49 @@ public final class LaunchProbe {
                                 .then(Commands.argument("lagMs", IntegerArgumentType.integer(0, 10000))
                                         .then(Commands.argument("lagTicks", IntegerArgumentType.integer(0, 200))
                                                 .executes(c -> arm(c.getSource(), IntegerArgumentType.getInteger(c, "lagMs"),
-                                                        IntegerArgumentType.getInteger(c, "lagTicks"))))))
-                        .then(Commands.literal("off").executes(c -> disarm(c.getSource())))));
+                                                        IntegerArgumentType.getInteger(c, "lagTicks"), 0))
+                                                .then(Commands.argument("stallMs", IntegerArgumentType.integer(0, 10000))
+                                                        .executes(c -> arm(c.getSource(), IntegerArgumentType.getInteger(c, "lagMs"),
+                                                                IntegerArgumentType.getInteger(c, "lagTicks"), IntegerArgumentType.getInteger(c, "stallMs")))))))
+                        .then(Commands.literal("off").executes(c -> disarm(c.getSource())))
+                        .then(Commands.literal("join").executes(c -> {
+                            joinArmed = true;
+                            launchTick = -1;
+                            c.getSource().sendSuccess(() -> Component.literal("armed for the next login"), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("guard")
+                                .then(Commands.literal("off").executes(c -> guard(c.getSource(), false)))
+                                .then(Commands.literal("on").executes(c -> guard(c.getSource(), true))))));
     }
 
-    private static int arm(CommandSourceStack source, int ms, int ticks) {
+    /** The negative control: switches the launch guard off, so the same jar shows the bug it fixes. */
+    private static int guard(CommandSourceStack source, boolean on) {
+        LaunchGuard.enabled = on;
+        if (!on) {
+            LaunchGuard.forget();
+        }
+        source.sendSuccess(() -> Component.literal("launch guard " + (on ? "on" : "off")), false);
+        return 1;
+    }
+
+    private static int arm(CommandSourceStack source, int ms, int ticks, int stall) {
         armed = true;
         lagMs = ms;
         lagTicks = ticks;
+        stallMs = stall;
         launchTick = -1;
-        source.sendSuccess(() -> Component.literal("armed: lag " + ms + " ms for " + ticks + " ticks after the launch"), false);
+        stallWorker();
+        source.sendSuccess(() -> Component.literal("armed: lag " + ms + " ms for " + ticks + " ticks, Deep Seas worker stalled " + stall + " ms, at the launch"), false);
         return 1;
     }
 
     private static int disarm(CommandSourceStack source) {
         armed = false;
         launchTick = -1;
+        if (launchLatch != null) {
+            launchLatch.countDown();
+        }
         source.sendSuccess(() -> Component.literal("disarmed"), false);
         return 1;
     }
@@ -76,7 +111,50 @@ public final class LaunchProbe {
         if (armed && launchTick < 0 && event.getAdvancement().id().toString().equals(Chapter1.LAUNCH)) {
             launchTick = event.getEntity().level().getGameTime();
             launchNanos = System.nanoTime();
-            LOGGER.info("PPPROBE launch tick={} lag={}ms x {}", launchTick, lagMs, lagTicks);
+            LOGGER.info("PPPROBE launch tick={} lag={}ms x {} stall={}ms", launchTick, lagMs, lagTicks, stallMs);
+            if (launchLatch != null) {
+                launchLatch.countDown();
+            }
+        }
+    }
+
+    /** "/packpack probe join" watches the first login after it, the way the launch is watched: a player coming back aboard. */
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (joinArmed && event.getEntity() instanceof ServerPlayer player) {
+            joinArmed = false;
+            lagMs = 0;
+            launchTick = player.serverLevel().getGameTime();
+            launchNanos = System.nanoTime();
+            LOGGER.info("PPPROBE join tick={} player={}", launchTick, player.getGameProfile().getName());
+        }
+    }
+
+    /**
+     * A loaded machine starves Deep Seas' scan thread. This parks that thread from now until the launch, then keeps it
+     * for stallMs more, so every scan asked for around the launch, the early one of the launch guard included, queues
+     * behind it.
+     */
+    private static void stallWorker() {
+        if (stallMs <= 0) {
+            return;
+        }
+        CountDownLatch launchHappened = new CountDownLatch(1);
+        launchLatch = launchHappened;
+        int stall = stallMs;
+        try {
+            Field field = Class.forName("com.maxenonyme.createsubmarine.submarine.compartment.CompartmentDetector").getDeclaredField("WORKER");
+            field.setAccessible(true);
+            ((ExecutorService) field.get(null)).submit(() -> {
+                try {
+                    launchHappened.await(120, TimeUnit.SECONDS);
+                    Thread.sleep(stall);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOGGER.warn("PPPROBE the Deep Seas worker could not be stalled", e);
         }
     }
 

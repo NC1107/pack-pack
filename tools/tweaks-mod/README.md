@@ -66,6 +66,18 @@ A small NeoForge mod with ten mixins and two event handlers, shipped as `pack/mo
 - `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
 - `SensingCommands` adds `/packpack terrain soft`, which writes every registered block whose states all have an empty collision shape to `logs/packpack/soft_blocks.json` in the server directory (a sorted JSON array, one id a line) and replies with the file's path, count and sha256, and `/packpack contacts reset`, which opens a new window for `contacts.first`.
   `tools/e2e/soft_blocks.json` is that list as committed, and `python3 tools/e2e_run.py soft-blocks --update` rewrites it from a live server.
+- `LaunchGuard` keeps the launch, and the loading of a saved ship, from crushing the people aboard.
+  Deep Seas only counts a player as dry in a ship once it has scanned the ship's compartments, and for a ship it has not seen the scan starts on a block entity's first tick in the new plot and is done on a worker thread a few ticks later.
+  Until then the cabin is, as far as the world goes, 200 m under water, and Deep Seas' diver pressure (`create_submarine:crushed`, lethal past 60 m over the limit) kills an unsuited player on their next pressure check, which comes every fifth tick.
+  A launch measured 3 ticks of that window with nothing else running, and a loaded machine stretches it.
+  A launch from a click arrives between two ticks, so the players' tick is the next thing to run and a scan left to a tick event would come after their first pressure check (one launch in five died that way with the scan started at the end of the tick).
+  So the launch itself calls `LaunchGuard.shipsAppeared` right after the assembly, and every tick begins by doing the same for ships loaded since: for a ship with the relic helm `LaunchGuard` runs Deep Seas' first scan at once (`DeepSeas.prime`, reflective, waiting at most 250 ms, twice), which closes the window before any player is ticked.
+  If the scan does not come back in time, `LaunchGrace` holds off `create_submarine:crushed` and `create_submarine:pressure` for the players inside that ship's plot box, for at most 100 ticks after the ship appeared and only until Deep Seas has scanned it or counts the player as dry; it logs when it engages.
+  `LaunchGrace` holds the decisions as pure functions.
+- `LaunchProbe` is test only: `/packpack probe ...` at op level 4.
+  `probe launch <lagMs> <lagTicks> [stallMs]` arms a watch on the next launch: from the tick "Under Way" is awarded it logs `PPPROBE` lines with what Deep Seas knows about the ship and the players, sleeps the server thread for lagMs after each of the first lagTicks ticks, and parks Deep Seas' scan thread from the arming until the launch and then for stallMs more, which is what a loaded machine does to the scan.
+  `probe join` watches the next login the same way, and `probe guard off|on` switches `LaunchGuard` off and on, for the negative control.
+  The end to end launch check in `tools/e2e/launch_crush.py` drives them.
 - `HelmCommands` adds `/packpack helm ...` at op level 2, described below.
   The helm it finds is the nearest to the command source, in the start sub's footprint or on any loaded ship.
 - `HelmBlockEntity` is the helm of a launched sub, described below, and `HelmLaws` holds its laws as pure functions.

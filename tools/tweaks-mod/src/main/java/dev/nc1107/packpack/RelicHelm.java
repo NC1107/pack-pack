@@ -269,6 +269,7 @@ public final class RelicHelm {
         run(level, "fill " + box + " minecraft:air replace minecraft:water");
         run(level, "sable assemble area " + box);
         run(level, "fill " + box + " minecraft:water replace minecraft:air");
+        LaunchGuard.shipsAppeared(level);
         for (ServerPlayer player : level.players()) {
             if (player.blockPosition().closerThan(spawn, CREW_REACH)) {
                 Chapter1.award(player, Chapter1.LAUNCH);
