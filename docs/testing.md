@@ -232,6 +232,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | --- | --- | --- |
 | `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
+| `sub.launch_scan` | the first telemetry sample, taken in the launch tick itself with the clock frozen, already shows the cabin sealed and the hull rated: Deep Seas has scanned the new ship before any player in it can be ticked (the launch crush) | no |
 | `sub.kinetics` | the helm's launch phase ends (the governor leaves `ballast_blow`), the screw's centre joins the network within 2 s of that (and within 2 s of the lever after a reload), the governor steps the seal back up to full drive (`Governor.Limit` 1) within 15 s, the nine propellers are aboard, the centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
 | `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works and the screw stays on the network unless the governor braked (its state and reason are in the check's detail) | the helm NBT and hull checks |
 | `sub.battery_after_assembly` | a battery that goes aboard in the launch keeps ticking (Bug A) | no |
@@ -249,6 +250,19 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `world.seabed_gravel` | on a fresh pregen of nine by nine chunks around spawn, the sand and mixed floors carry 1 to 3 gravel patches a chunk (build_worldgen places two disks, and overlapping ones join), and every gravel column is a column's top block with open water above it | no |
 
 Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while `start_sub.BANK_FORWARD_SIDE` is `left` (AHEAD then drives the stern first) and AHEAD once it is `right`.
+
+### The launch crush, with a real client
+
+A player at the helm who launches used to be killed about a second later, "flattened by the crushing weight of the abyss".
+A server run cannot hold a player: NeoForge's `FakePlayer` is invulnerable, so Deep Seas' `hurt` call returns before any damage event, and its `tick()` is empty, so the pressure check never runs.
+`sub.launch_scan` reads the cause instead, and `python3 tools/e2e_run.py launch-crush --java /path/to/java21` is the real check: a real client on the invisible display, a real right-click on the helm, five launches in a row, each on a rebuilt start sub.
+It arms the mod's test-only op 4 command `/packpack probe launch 400 10 3000`.
+That parks Deep Seas' scan thread until the launch and holds it 3 s more (what a loaded machine does to it), and lags the server by 0.4 s for 10 ticks.
+The window is then 7 ticks, which is certain to hold a pressure check (they come every fifth tick).
+The run reads the server log: nobody dies and nobody is hurt.
+Server lag alone does not stretch the window, since a laggy tick gives the scan thread more time, not less.
+`--control` takes the fix off (`/packpack probe guard off`) and every launch must kill, or the harness could not see the bug.
+`tools/e2e/launch_crush.py` has `check_launches` for the client tier to call with the server and client it already has.
 
 ### The clock
 

@@ -214,6 +214,7 @@ public final class ShipTelemetry {
         HelmCommands.forget();
         ContactLog.clear();
         ShipSense.forget();
+        LaunchGuard.forget();
     }
 
     @SubscribeEvent
@@ -221,6 +222,7 @@ public final class ShipTelemetry {
         closeAll();
         HelmCommands.forget();
         ShipSense.forget();
+        LaunchGuard.forget();
         ContactLog.clear();
     }
 

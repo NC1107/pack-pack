@@ -10,6 +10,7 @@
     python3 tools/e2e_run.py spike-s0
     python3 tools/e2e_run.py soft-blocks [--update]
     python3 tools/e2e_run.py recipes [--update]
+    python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py reap
 
 Every command prints its run id first and ends with one line:
@@ -183,6 +184,9 @@ def client_tier_command(args: argparse.Namespace) -> str:
         java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
         keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
         skip_voyage=args.skip_voyage))
+def launch_crush_command(args: argparse.Namespace) -> str:
+    from e2e import launch_crush
+    return launch_crush.run(java=args.java, launches=args.launches, control=args.control, memory=args.memory)
 
 
 def list_scenarios(args: argparse.Namespace) -> str:
@@ -272,6 +276,12 @@ def build_parser() -> argparse.ArgumentParser:
     tier.add_argument("--skip-voyage", action="store_true", help="stop after the typewriter and the readout")
     tier.add_argument("--copy-to", help="copy the video and the best frames to this directory")
     tier.set_defaults(handler=client_tier_command)
+    crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
+    crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
+    crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")
+    crush.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    crush.add_argument("--memory", default="3G", help="server heap")
+    crush.set_defaults(handler=launch_crush_command)
     listing = commands.add_parser("scenarios", help="list the scenarios")
     listing.set_defaults(handler=list_scenarios)
     clean = commands.add_parser("reap", help="kill servers left behind by dead runs")
