@@ -60,7 +60,7 @@ def walk(ticks, xs, **fields):
 
 def test_a_crew_member_who_walks_the_deck_and_stays_dry_passes():
     samples = walk(range(200, 260, 2), [0.5 + 0.1 * i for i in range(30)])
-    verdict = crew.judge(samples, [], OFFSET, 100, {"walk fore": (200, 260)})
+    verdict = crew.judge(samples, [], OFFSET, 100, {"walk fore": crew.Walk(200, 260, 1)})
     assert not verdict.outside and not verdict.wet and not verdict.unsealed and not verdict.hurt
     assert verdict.walked == {"walk fore": 2.9}
     assert verdict.lowest_health == 20.0
@@ -220,13 +220,75 @@ def test_an_untracked_sample_that_is_not_the_login_position_is_a_lapse():
     assert verdict.relogs[0].untracked == [1020] and not crew.tracked_after_return(verdict)
 
 
-def test_a_walk_that_began_at_the_end_it_walks_toward_is_not_a_walk_that_did_not_happen():
+def cabin_ends():
     xs = sorted(c[0] for c in crew.cabin_air())
-    stern, middle = xs[0] + 0.5, xs[len(xs) // 2] + 0.5
+    return xs[0] + 0.5, xs[len(xs) // 2] + 0.5, xs[-1] + 0.5
+
+
+def walk_verdict(walking_toward, xs):
+    """The verdict on one walk toward the bow (1) or the stern (-1) in which the player was at these plot xs, after
+    another walk that really moved them (a run in which nobody moved at all fails on its own)."""
+    _, middle, _ = cabin_ends()
     moved = walk(range(200, 260, 2), [middle + 0.1 * i for i in range(30)])
-    at_the_stern = walk(range(300, 360, 2), [stern] * 30)
-    standing_in_the_middle = walk(range(300, 360, 2), [middle] * 30)
-    windows = {"walk fore": (200, 260), "walk aft to the stern": (300, 360)}
-    assert crew.walks_happened(crew.judge(moved + at_the_stern, [], OFFSET, 100, windows))
-    assert not crew.walks_happened(crew.judge(moved + standing_in_the_middle, [], OFFSET, 100, windows))
-    assert not crew.walks_happened(crew.judge(standing_in_the_middle, [], OFFSET, 100, {"walk aft": (300, 360)}))
+    samples = walk(range(262, 262 + 2 * len(xs), 2), xs)
+    windows = {"walk fore": crew.Walk(200, 260, 1), "the walk": crew.Walk(262, 262 + 2 * len(xs), walking_toward)}
+    return crew.judge(moved + samples, [], OFFSET, 100, windows)
+
+
+def test_a_walk_that_began_at_the_end_it_walks_toward_is_not_a_walk_that_did_not_happen():
+    stern, middle, bow = cabin_ends()
+    moved = walk_verdict(1, [middle + 0.1 * i for i in range(30)])
+    assert moved.walked == {"walk fore": 2.9, "the walk": 2.9}
+    assert crew.walks_happened(moved)
+    assert crew.walks_happened(walk_verdict(-1, [stern] * 30))
+    assert crew.walks_happened(walk_verdict(1, [bow] * 30))
+
+
+def test_a_walk_that_began_at_the_other_end_is_a_walk_that_did_not_happen():
+    stern, middle, bow = cabin_ends()
+    pinned_at_the_bow = walk_verdict(-1, [bow] * 30)
+    assert not pinned_at_the_bow.began_at_the_end["the walk"]
+    assert not crew.walks_happened(pinned_at_the_bow)
+    assert not crew.walks_happened(walk_verdict(1, [stern] * 30))
+    assert not crew.walks_happened(walk_verdict(1, [middle] * 30))
+    assert not crew.walks_happened(walk_verdict(-1, [middle] * 30))
+
+
+def test_a_walk_the_wrong_way_does_not_count_as_moving_the_player_along_the_ship():
+    stern, middle, bow = cabin_ends()
+    fore_but_walked_aft = walk_verdict(1, [middle - 0.1 * i for i in range(30)])
+    assert fore_but_walked_aft.walked["the walk"] == 0.0
+    assert fore_but_walked_aft.went_the_wrong_way["the walk"]
+    assert not crew.walks_happened(fore_but_walked_aft)
+    pushed_back_from_the_end = walk_verdict(1, [bow - 0.1 * i for i in range(30)])
+    assert pushed_back_from_the_end.began_at_the_end["the walk"]
+    assert not crew.walks_happened(pushed_back_from_the_end)
+
+
+def test_one_walk_that_moved_does_not_vouch_for_another_that_did_not():
+    stern, middle, bow = cabin_ends()
+    moved = walk(range(200, 260, 2), [middle + 0.1 * i for i in range(30)])
+    stuck = walk(range(262, 322, 2), [middle] * 30)
+    windows = {"walk fore": crew.Walk(200, 260, 1), "walk aft": crew.Walk(262, 322, -1)}
+    assert not crew.walks_happened(crew.judge(moved + stuck, [], OFFSET, 100, windows))
+
+
+def test_the_schedule_says_which_end_each_walk_heads_for():
+    plan = crew.Choreography()
+    ticks = {0.0: 0, 100.0: 2000}
+    walks = plan.walks(ticks)
+    assert walks["walk fore"].toward == 1 and walks["walk aft"].toward == -1
+    assert walks["walk aft to the stern"].toward == -1
+    assert all(p.label in walks for p in plan.phases if p.walk_axis is not None)
+    assert "stand still" not in walks
+
+
+def test_the_longest_run_of_untracked_samples_after_a_return_is_counted():
+    assert crew.longest_run([]) == 0
+    assert crew.longest_run([False, True, True, False, True]) == 2
+    before = walk(range(200, 240, 2), [9.5] * 20)
+    tracking = ["false", "true", "true", "false", "false", "false", "true", "false", "true", "true"]
+    back = crew.parse_samples("\n".join(
+        line(1000 + 2 * i, inside(9.5, z=0.5), tracking=flag) for i, flag in enumerate(tracking)), PLAYER)[0]
+    [relog] = crew.judge(before + back, [], OFFSET, 100, {}).relogs
+    assert relog.untracked == [1006, 1008, 1010, 1014] and relog.untracked_run == 3

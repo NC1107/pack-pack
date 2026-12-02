@@ -78,6 +78,7 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   A JVM flag only protects whoever sets it, so the mod installs the same rule as a compiler directive when it is constructed, before any world loads, through the `DiagnosticCommand` MBean (`compilerDirectivesAdd` with a temporary file, then `compilerDirectivesPrint` to read it back).
   It works without `-XX:+UnlockDiagnosticVMOptions`, on a client (whose integrated server runs the same code) and on a dedicated server, and it changes only what C2 inlines.
   One line in the log says it is installed; where it cannot be (not HotSpot, no management module) it warns and the game runs as it did.
+  A directive that matches nothing is installed just the same, so when loading completes (in a client as well as a server) the guard also looks for a method of `ItemStack` the pattern names and logs `JIT guard target found` or warns `JIT guard target not found`, which is what a GregTech that renamed or removed its handler shows; the end to end tiers require the first line.
   `-Dpackpack.jitGuard=false` switches it off, which is what the negative control of `respawn-probe` uses.
 - `ChunkMapShutdownMixin` bounds vanilla's unload loop once the server is stopping (`ShutdownDrain`).
   Vanilla stops by ticking the chunk sources with "always time left", and an unload whose chunk a generation task still holds queues itself again on the queue it is draining, so the call never returns and the tasks that would release the chunk never run.
@@ -109,6 +110,8 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   `ReturnWindow` holds the decision as a pure function.
 - `CrewProbe` is test only, like `LaunchProbe`: `/packpack probe crew <everyTicks>` logs a `PPCREW` line for every player every few ticks (position in the world and in the ship's plot, whether Sable tracks them, what Deep Seas says about their eye and feet, air, health, vehicle) and each hit they really take, and `probe crew off` stops it.
   The standing crew check of the client tier reads them (`tools/e2e/crew.py`).
+- `SealedProbe` is test only too: `/packpack probe sealed <x0> <y0> <z0> <x1> <y1> <z1>` (plot coordinates) asks Deep Seas about every air block in the box of the one launched ship, with the middle of the block taken to the world as a player's eye would be, and answers with how many it checked and the ones it does not count as sealed, each with what its three tests said (`c` the cell is in a compartment, `s` and `a` the position is in the ship's and in the all-ships world box).
+  `sub.cabin_sealed_everywhere` drives it over the band of cells above the deck.
 - `HelmCommands` adds `/packpack helm ...` at op level 2, described below.
   The helm it finds is the nearest to the command source, in the start sub's footprint or on any loaded ship.
 - `HelmBlockEntity` is the helm of a launched sub, described below, and `HelmLaws` holds its laws as pure functions.

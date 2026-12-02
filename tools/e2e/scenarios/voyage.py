@@ -33,7 +33,7 @@ def voyage(ctx: Context, name: str) -> None:
     spec = route.parse_route(name)
     consts = helmsim.load_constants()
     field, failed, _ = pregen.pregenerated_floor(route.route_bounds(spec), ctx.options.java, ctx.options.seed)
-    ctx.check("the corridor generated without chunk errors", not failed, f"{len(failed)} failed" if failed else "")
+    ctx.check("the corridor generated without chunk errors", not failed, pregen.describe(failed))
     report = route.check_route(field, spec, "follow", consts)
     print(report.line, flush=True)
     ctx.check("route-check preflight: the floor allows the route", report.ok, report.line)

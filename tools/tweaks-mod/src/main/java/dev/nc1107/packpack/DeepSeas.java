@@ -189,6 +189,45 @@ final class DeepSeas {
         }
     }
 
+    /** What Deep Seas says about one plot cell of a ship, and which of its tests the cell fails when it is not sealed. */
+    record SealedReading(boolean sealed, String why) {
+    }
+
+    /**
+     * Test only. The sealed answer for the middle of a plot cell, from the world position it has now, and what its
+     * three tests say, as c, s and a with 1 or 0: the cell is in the compartment set, the position is in the ship's
+     * world box, and in the all-ships box that is tried first. Reflection on Deep Seas' private state, so it is only ever read by a probe.
+     */
+    static SealedReading sealedReading(Level level, UUID ship, BlockPos cell, net.minecraft.world.phys.Vec3 world) {
+        boolean sealed = sealedAt(level, world);
+        if (sealed) {
+            return new SealedReading(true, "sealed");
+        }
+        try {
+            Set<?> union = (Set<?>) ((java.util.Map<?, ?>) staticField("SEALED_UNION")).get(ship);
+            Object box = ((java.util.Map<?, ?>) staticField("WORLD_AABB")).get(ship);
+            Object all = staticField("sealedBounds");
+            return new SealedReading(false, "c" + flag(union != null && union.contains(cell)) + "s" + flag(contains(box, world))
+                    + "a" + flag(contains(all, world)));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return new SealedReading(false, "unreadable " + e);
+        }
+    }
+
+    private static int flag(boolean value) {
+        return value ? 1 : 0;
+    }
+
+    private static boolean contains(Object box, net.minecraft.world.phys.Vec3 at) {
+        return box instanceof net.minecraft.world.phys.AABB aabb && aabb.contains(at);
+    }
+
+    private static Object staticField(String name) throws ReflectiveOperationException {
+        java.lang.reflect.Field field = Class.forName(COMPARTMENT_TRACKER).getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(null);
+    }
+
     private static Object invoke(String type, String method, Class<?>[] parameters, Object... arguments) throws ReflectiveOperationException {
         Method m = Class.forName(type).getMethod(method, parameters);
         return m.invoke(null, arguments);

@@ -9,7 +9,7 @@ public class PackPackTweaks {
     public static final String MOD_ID = "packpack_tweaks";
 
     public PackPackTweaks(IEventBus modBus) {
-        JitGuard.install();
+        JitGuard.register(modBus);
         RelicBlocks.register(modBus);
         SeaSediment.register(modBus);
         RelicSystems.register(modBus);

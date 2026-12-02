@@ -12,6 +12,13 @@ CHUNKY_DONE = re.compile(r"\[Chunky\] Task (finished|stopped|cancelled)")
 CHUNK_ERROR = re.compile(r"Error generating chunk -?\d+,-?\d+: .{0,160}")
 
 
+def describe(failed: list[str]) -> str:
+    """What a failed generation says in a check: how many chunks, and the first errors the server logged for them."""
+    if not failed:
+        return ""
+    return f"{len(failed)} failed: " + " | ".join(failed[:3])
+
+
 def generate_on(server: ServerInstance, bounds: tuple[int, int, int, int], timeout: float = 900.0) -> list[str]:
     """Generate the rectangle (min x, min z, max x, max z) with Chunky on a running server that has it; return the
     chunks that failed."""

@@ -144,6 +144,7 @@ class Display:
     proof: dict = field(init=False, default_factory=dict)
     real_clients_before: str | None = field(init=False, default=None)
     _started: dict[int, str | None] = field(init=False, default_factory=dict)
+    recorder: Recorder | None = field(init=False, default=None, repr=False)
 
     def __post_init__(self) -> None:
         self.run_dir.mkdir(parents=True, exist_ok=True)
@@ -309,6 +310,10 @@ class Display:
         self.stop()
 
 
+class RecorderBusy(RuntimeError):
+    pass
+
+
 @dataclass
 class Recorder:
     """ffmpeg grabbing the invisible display into an H.264 file, stopped by SIGINT so the file is finished properly."""
@@ -321,6 +326,10 @@ class Recorder:
     process: subprocess.Popen | None = field(init=False, default=None)
 
     def start(self) -> Recorder:
+        busy = self.display.recorder
+        if busy is not None and busy is not self and busy.recording:
+            raise RecorderBusy(f"{busy.path} is still being recorded from this display; x11grab returns black frames at a "
+                               "higher rate the more grabs run at once, so a display has one recorder at a time")
         command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "x11grab", "-draw_mouse", "0",
                    "-framerate", str(self.fps), "-video_size", f"{self.display.width}x{self.display.height}",
                    *(["-window_id", self.window] if self.window else []), "-i", self.display.display, "-c:v", "libx264", "-preset", "veryfast", "-crf", str(self.crf),
@@ -329,7 +338,12 @@ class Recorder:
         self.process = subprocess.Popen(command, env=self.display.env(), stdin=subprocess.DEVNULL, stdout=log,
                                         stderr=subprocess.STDOUT, start_new_session=True)
         log.close()
+        self.display.recorder = self
         return self
+
+    @property
+    def recording(self) -> bool:
+        return self.process is not None and self.process.poll() is None
 
     def stop(self, timeout: float = 60.0) -> Path:
         if self.process and self.process.poll() is None:

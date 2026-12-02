@@ -37,11 +37,14 @@ RELOG_WATCH_TICKS = 200
 STALE_TOLERANCE = 0.3
 # A silence in the samples this long is a player who was not in the game.
 GAP_TICKS = 40
-# A walk that moves the player less than this along the ship did not happen, so a pass would mean nothing, unless the
-# player started it within END_REACH of the end of the cabin they walk toward (the walks follow each other, and a
-# loaded machine lets one reach the end before the next begins).
+# A walk that carries the player less than this toward the end it heads for did not happen, so a pass would mean nothing,
+# unless the player started it within END_REACH of that end (the walks follow each other, and a loaded machine lets one
+# reach the end before the next begins) and did not go the other way.
 MIN_WALK_BLOCKS = 1.5
 END_REACH = 1.5
+WRONG_WAY_BLOCKS = 0.3
+# The bow is at the plot's high x.
+KEY_TOWARD = {"w": 1, "s": -1}
 LINE = re.compile(
     r"PPCREW tick=(?P<tick>\d+) player=(?P<player>\S+) pos=(?P<pos>\S+) plot=(?P<plot>\S+) tracking=(?P<tracking>true|false) "
     r"ship=(?P<ship>\S+) health=(?P<health>[\d.]+) air=(?P<air>-?\d+) onGround=(?P<ground>true|false) "
@@ -128,6 +131,20 @@ class Phase:
     relog: bool = False
     walk_axis: int | None = None
 
+    @property
+    def toward(self) -> int | None:
+        """+1 for a walk toward the bow, -1 toward the stern, None for a phase that is not a walk."""
+        return KEY_TOWARD.get(self.key or "") if self.walk_axis is not None else None
+
+
+@dataclass(frozen=True)
+class Walk:
+    """The ticks a walk spanned and the end of the cabin it heads for (+1 the bow, -1 the stern)."""
+
+    start: int
+    end: int
+    toward: int
+
 
 # The seconds are after the voyage began (AHEAD latched, FOLLOW and GOVERNOR on), the ship still seated at the start.
 SCHEDULE = (
@@ -188,6 +205,15 @@ class Choreography:
             return True
         return False
 
+    def walks(self, ticks_by_seconds: dict[float, int]) -> dict[str, Walk]:
+        """Every walk of the schedule, with the ticks it spanned and the end it heads for."""
+        found: dict[str, Walk] = {}
+        for phase in self.phases:
+            window = self.window(phase.label, ticks_by_seconds)
+            if phase.toward is not None and window:
+                found[phase.label] = Walk(window[0], window[1], phase.toward)
+        return found
+
     def window(self, label: str, ticks_by_seconds: dict[float, int]) -> tuple[int, int] | None:
         """The ticks a phase spanned, given the server tick that was read at some seconds into the voyage."""
         phase = next((p for p in self.phases if p.label == label), None)
@@ -212,6 +238,7 @@ class Relog:
     sealed_after: int | None
     drifted: list[int]
     untracked: list[int]
+    untracked_run: int
     stale_position: list[int]
     hurt: list[dict]
     lowest_health: float
@@ -226,7 +253,8 @@ class Verdict:
     unsealed: list[int]
     stepped_off: bool
     walked: dict[str, float]
-    at_an_end: dict[str, bool]
+    began_at_the_end: dict[str, bool]
+    went_the_wrong_way: dict[str, bool]
     lowest_health: float
     lowest_air: int
     min_deck: float
@@ -258,7 +286,15 @@ def returns(samples: list[CrewSample]) -> list[int]:
     return [now.tick for before, now in zip(samples, samples[1:], strict=False) if now.tick - before.tick > GAP_TICKS]
 
 
-def judge(samples: list[CrewSample], damage: list[dict], offset: Cell, launch_tick: int, windows: dict[str, tuple[int, int]],
+def longest_run(flags: list[bool]) -> int:
+    best = run = 0
+    for flag in flags:
+        run = run + 1 if flag else 0
+        best = max(best, run)
+    return best
+
+
+def judge(samples: list[CrewSample], damage: list[dict], offset: Cell, launch_tick: int, windows: dict[str, Walk],
           air: frozenset[Cell] | None = None) -> Verdict:
     """What the crew member's samples say: pure, so it is tested with samples made up by hand."""
     air = cabin_air() if air is None else air
@@ -273,14 +309,18 @@ def judge(samples: list[CrewSample], damage: list[dict], offset: Cell, launch_ti
     wet = [s.tick for s in settled if s.in_water or s.eye_in_water]
     unsealed = [s.tick for s in settled if not s.sealed_eye]
     walked: dict[str, float] = {}
-    at_an_end: dict[str, bool] = {}
+    began_at_the_end: dict[str, bool] = {}
+    went_the_wrong_way: dict[str, bool] = {}
     cabin_x = [c[0] for c in air]
-    for label, (start, end) in windows.items():
-        inside = [s for s in settled if start <= s.tick < end and s.plot is not None]
+    for label, walk in windows.items():
+        inside = [s for s in settled if walk.start <= s.tick < walk.end and s.plot is not None]
         if len(inside) >= 2:
-            walked[label] = round(max(s.plot[0] for s in inside) - min(s.plot[0] for s in inside), 2)
-            first = inside[0].plot[0] - offset[0]
-            at_an_end[label] = first - min(cabin_x) <= END_REACH or max(cabin_x) + 1 - first <= END_REACH
+            first = inside[0].plot[0]
+            progress = [(s.plot[0] - first) * walk.toward for s in inside]
+            walked[label] = round(max(progress), 2)
+            went_the_wrong_way[label] = min(progress) < -WRONG_WAY_BLOCKS
+            end_x = max(cabin_x) + 1 if walk.toward > 0 else min(cabin_x)
+            began_at_the_end[label] = abs(end_x - (first - offset[0])) <= END_REACH
     plot_y = [s.plot[1] - offset[1] for s in settled if s.plot is not None and s.vehicle == "none"]
     stepped = bool(settled) and any(s.vehicle != "none" for s in samples) and any(
         s.vehicle == "none" and (not back or s.tick < back[0]) for s in settled)
@@ -290,17 +330,19 @@ def judge(samples: list[CrewSample], damage: list[dict], offset: Cell, launch_ti
         sealed = next((s.tick - arrival for s in after if s.sealed_eye), None)
         located = next((s for s in after if s.plot is not None), None)
         stale_ticks = login_position_again(samples, arrival)
+        counted = [s for s in after if s.tick >= arrival + RELOG_SETTLE_TICKS and s.tick not in stale_ticks]
         relogs.append(Relog(arrival, located is not None and in_cabin(located, offset, air), sealed,
                             [s.tick for s in after if s.tick >= arrival + RELOG_SETTLE_TICKS and not in_cabin(s, offset, air)
                              and s.tick not in stale_ticks],
-                            [s.tick for s in after if s.tick >= arrival + RELOG_SETTLE_TICKS and not s.tracking
-                             and s.tick not in stale_ticks],
+                            [s.tick for s in counted if not s.tracking],
+                            longest_run([not s.tracking for s in counted]),
                             sorted(stale_ticks & {s.tick for s in after}),
                             [d for d in damage if arrival <= d["tick"] < arrival + RELOG_WATCH_TICKS],
                             min(s.health for s in after)))
     return Verdict(
         samples=len(settled), outside=outside, hurt=[d for d in damage if d["tick"] >= launch_tick + SETTLE_TICKS],
-        wet=wet, unsealed=unsealed, stepped_off=stepped, walked=walked, at_an_end=at_an_end,
+        wet=wet, unsealed=unsealed, stepped_off=stepped, walked=walked, began_at_the_end=began_at_the_end,
+        went_the_wrong_way=went_the_wrong_way,
         lowest_health=min((s.health for s in settled), default=0.0), lowest_air=min((s.air for s in settled), default=0),
         min_deck=round(min(plot_y, default=0.0), 2), not_tracking=[s.tick for s in settled if not s.tracking], relogs=relogs)
 
@@ -321,6 +363,11 @@ def say(verdict: Verdict) -> str:
 
 
 def walks_happened(verdict: Verdict) -> bool:
-    """Whether the player walked: some walk moved them, and each moved them or began at the end of the cabin."""
+    """Whether the player walked: some walk carried them toward its end, and each did, or began at that end and never went
+    the other way."""
+    def counts(label: str, progress: float) -> bool:
+        return progress >= MIN_WALK_BLOCKS or (
+            verdict.began_at_the_end.get(label, False) and not verdict.went_the_wrong_way.get(label, False))
+
     return any(w >= MIN_WALK_BLOCKS for w in verdict.walked.values()) and all(
-        w >= MIN_WALK_BLOCKS or verdict.at_an_end.get(label, False) for label, w in verdict.walked.items())
+        counts(label, w) for label, w in verdict.walked.items())

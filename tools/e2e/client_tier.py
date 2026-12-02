@@ -242,7 +242,7 @@ class Tier:
         saved every chunk) before the one the client joins starts."""
         spec = route.parse_route(self.options.route_name)
         field_, failed, _ = pregen.pregenerated_floor(route.route_bounds(spec), self.java, self.options.seed)
-        self.run.check("the preflight corridor generated without chunk errors", not failed, f"{len(failed)} failed")
+        self.run.check("the preflight corridor generated without chunk errors", not failed, pregen.describe(failed) or "0 failed")
         report = route.check_route(field_, spec, "follow", helmsim.load_constants())
         self.run.check("route-check preflight: the floor allows the route", report.ok, report.line)
         return spec, report
@@ -251,7 +251,7 @@ class Tier:
         """Generate the corridor on the server the client joins, so the flight never waits for terrain."""
         assert self.server
         failed = pregen.generate_on(self.server, route.route_bounds(spec))
-        self.run.check("the corridor generated without chunk errors", not failed, f"{len(failed)} failed")
+        self.run.check("the corridor generated without chunk errors", not failed, pregen.describe(failed) or "0 failed")
 
     def spawn_cradle(self) -> str:
         assert self.world
@@ -329,6 +329,19 @@ class Tier:
         self.run.check(f"the dedicated server's JVM logs '{expected}'", server_says, "")
         client_says = "JIT guard installed" in self.game.log_text()
         self.run.check("the client's JVM logs 'JIT guard installed'", client_says, "")
+        self.check_jit_guard_target()
+
+    def check_jit_guard_target(self) -> None:
+        """The directive matches a method of ItemStack in both JVMs: GregTech CEu still has the handler it names.
+
+        A directive that matches nothing is installed all the same, so a GregTech that renames the handler would turn the
+        guard into nothing while the log kept saying so. It is looked for when loading completes, so a client that only
+        joins a dedicated server logs it too (its integrated server, the JVM a player's own game crashes in, never starts)."""
+        assert self.server and self.game
+        for who, log in (("dedicated server", self.server.log_since(0)), ("client", self.game.log_text())):
+            self.run.check(f"the {who}'s JVM finds the handler the JIT guard names on ItemStack",
+                           "JIT guard target found" in log and "JIT guard target not found" not in log,
+                           next((line for line in log.splitlines() if "JIT guard target" in line), "no line about the target"))
 
     def respawn_at_the_spawn(self) -> None:
         """A death before the launch, in the water outside, puts the player back where the build set the spawn.
@@ -763,8 +776,7 @@ class Tier:
         log = self.server.log_since(self.crew_mark)
         (self.run.artifacts / "crew.log").write_text("".join(line + "\n" for line in log.splitlines() if "PPCREW" in line), "utf-8")
         found, damage = crew.parse_samples(log, PLAYER)
-        windows = {p.label: choreography.window(p.label, self.crew_ticks) for p in choreography.phases if p.walk_axis is not None}
-        verdict = crew.judge(found, damage, self.plot.offset, self.launch_tick, {k: w for k, w in windows.items() if w})
+        verdict = crew.judge(found, damage, self.plot.offset, self.launch_tick, choreography.walks(self.crew_ticks))
         self.run.notes["crew"] = {"summary": crew.say(verdict), "walked": verdict.walked, "damage": verdict.hurt,
                                   "events": self.crew_events}
         headings = [s["heading"] for s in samples if s["_t"] - samples[0]["_t"] >= 40.0]
@@ -772,7 +784,8 @@ class Tier:
                        verdict.stepped_off and verdict.samples > 0, crew.say(verdict))
         self.run.check("walking fore and aft moved the crew member along the ship",
                        crew.walks_happened(verdict),
-                       f"plot x travelled in each walk {verdict.walked}, began at an end of the cabin {verdict.at_an_end}")
+                       f"plot x travelled toward the end each walk heads for {verdict.walked}, began at that end "
+                       f"{verdict.began_at_the_end}, went the other way {verdict.went_the_wrong_way}")
         self.run.check("the crew member stays inside the cabin through the cruise, the turns, the rise and the dive",
                        not verdict.outside,
                        f"{len(verdict.outside)} samples outside the cabin" + (f", first {verdict.outside[:3]}" if verdict.outside else "")
