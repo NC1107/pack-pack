@@ -14,7 +14,7 @@ def line(tick, plot, **fields):
               "sealed_feet": "true", "vehicle": "none", "tracking": "true", **fields}
     x, y, z = plot
     return (f"[19:00:00.000] [Server thread/INFO] [dev.nc1107.packpack.CrewProbe/]: PPCREW tick={tick} player={PLAYER} "
-            f"pos=1.000,-90.000,2.000 plot={x:.3f},{y:.3f},{z:.3f} tracking={values['tracking']} ship=aa0a925d-9ebf-4688-aecb-63d15d28c25e "
+            f"pos={values.get('pos', '1.000,-90.000,2.000')} plot={x:.3f},{y:.3f},{z:.3f} tracking={values['tracking']} ship=aa0a925d-9ebf-4688-aecb-63d15d28c25e "
             f"health={values['health']} air={values['air']} onGround={values['ground']} inWater={values['water']} "
             f"eyeInWater={values['eye_water']} sealedEye={values['sealed_eye']} sealedFeet={values['sealed_feet']} "
             f"vehicle={values['vehicle']} motion=0.000,-0.078,0.000")
@@ -154,22 +154,19 @@ FIXTURES = Path(__file__).parent / "fixtures"
 RUN_OFFSET = (20481044, 128, 20481038)
 
 
-def verdict_of(name, without_plotless=False):
-    lines = (FIXTURES / name).read_text().splitlines()
-    kept = [line for line in lines if not (without_plotless and "plot=none" in line)]
-    samples, damage = crew.parse_samples("\n".join(kept), PLAYER)
+def verdict_of(name):
+    samples, damage = crew.parse_samples((FIXTURES / name).read_text(), PLAYER)
     return crew.judge(samples, damage, RUN_OFFSET, samples[0].tick, {})
 
 
 def test_a_returning_player_the_ship_does_not_track_is_caught_on_a_build_without_crewreturn():
     # A real run from before CrewReturn, a player who was amidships: back in the hull, dry and sealed, and left
-    # eight blocks astern of their place for 2.5 s with the ship not tracking them. Its first sample has no ship
-    # frame yet, which the other relog checks already catch, so it is left out to show the one that sees the rest.
-    verdict = verdict_of("crew_relog_without_crewreturn.log", without_plotless=True)
+    # eight blocks astern of their place for 2.5 s with the ship not tracking them. Only the tracking shows it.
+    verdict = verdict_of("crew_relog_without_crewreturn.log")
     [relog] = verdict.relogs
-    assert not crew.tracked_after_return(verdict)
     assert relog.in_cabin and not relog.drifted and not relog.hurt and relog.sealed_after <= crew.RELOG_SETTLE_TICKS
     assert len(relog.untracked) >= 20
+    assert not crew.tracked_after_return(verdict)
 
 
 def test_a_returning_player_is_tracked_at_every_sample_with_crewreturn():
@@ -177,3 +174,59 @@ def test_a_returning_player_is_tracked_at_every_sample_with_crewreturn():
     [relog] = verdict.relogs
     assert relog.in_cabin and not relog.drifted and not relog.hurt
     assert relog.untracked == [] and crew.tracked_after_return(verdict)
+
+
+def test_a_first_sample_after_the_return_with_no_ship_frame_yet_says_nothing_about_the_cabin():
+    before = walk(range(200, 240, 2), [9.5] * 20)
+    back = crew.parse_samples("\n".join([
+        line(1000, inside(9.5, z=0.5), tracking="false").replace("plot=1009.500,2004.000,3000.500", "plot=none"),
+        line(1002, inside(9.5, z=0.5)),
+        line(1004, inside(9.5, z=0.5))]), PLAYER)[0]
+    assert back[0].plot is None
+    [relog] = crew.judge(before + back, [], OFFSET, 100, {}).relogs
+    assert relog.in_cabin
+
+
+def test_a_player_who_was_still_seated_when_the_relog_dismounted_them_never_stepped_off():
+    seated = walk(range(200, 240, 2), [9.5] * 20, vehicle="create:seat")
+    back = walk(range(1000, 1010, 2), [9.5] * 5)
+    assert not crew.judge(seated + back, [], OFFSET, 100, {}).stepped_off
+
+
+def test_the_login_position_once_more_after_the_return_is_reported_and_not_counted_as_a_drift():
+    # Run 20261201-235610-client-tier-45fd, with CrewReturn: tick 4000 was the client's login position once more, and the
+    # ship had the player back at the next sample.
+    before = walk(range(200, 240, 2), [9.5] * 20)
+    back = crew.parse_samples("\n".join([
+        line(1000, inside(9.5, z=0.5), tracking="false", water="true", sealed_eye="false"),
+        *(line(t, inside(9.5, z=0.5), pos="5.000,-90.000,2.000") for t in range(1002, 1020, 2)),
+        line(1020, inside(9.5, z=0.5), tracking="false", water="true", sealed_eye="false"),
+        *(line(t, inside(9.5, z=0.5), pos="5.000,-90.000,2.000") for t in range(1022, 1040, 2))]), PLAYER)[0]
+    verdict = crew.judge(before + back, [], OFFSET, 100, {})
+    [relog] = verdict.relogs
+    assert relog.stale_position == [1020] and relog.untracked == [] and relog.drifted == []
+    assert verdict.wet == [] and verdict.unsealed == [] and verdict.outside == []
+    assert crew.tracked_after_return(verdict)
+
+
+def test_an_untracked_sample_that_is_not_the_login_position_is_a_lapse():
+    before = walk(range(200, 240, 2), [9.5] * 20)
+    back = crew.parse_samples("\n".join([
+        line(1000, inside(9.5, z=0.5), tracking="false"),
+        *(line(t, inside(9.5, z=0.5), pos="5.000,-90.000,2.000") for t in range(1002, 1020, 2)),
+        line(1020, inside(9.5, z=0.5), tracking="false", pos="9.000,-90.000,2.000"),
+        *(line(t, inside(9.5, z=0.5), pos="5.000,-90.000,2.000") for t in range(1022, 1040, 2))]), PLAYER)[0]
+    verdict = crew.judge(before + back, [], OFFSET, 100, {})
+    assert verdict.relogs[0].untracked == [1020] and not crew.tracked_after_return(verdict)
+
+
+def test_a_walk_that_began_at_the_end_it_walks_toward_is_not_a_walk_that_did_not_happen():
+    xs = sorted(c[0] for c in crew.cabin_air())
+    stern, middle = xs[0] + 0.5, xs[len(xs) // 2] + 0.5
+    moved = walk(range(200, 260, 2), [middle + 0.1 * i for i in range(30)])
+    at_the_stern = walk(range(300, 360, 2), [stern] * 30)
+    standing_in_the_middle = walk(range(300, 360, 2), [middle] * 30)
+    windows = {"walk fore": (200, 260), "walk aft to the stern": (300, 360)}
+    assert crew.walks_happened(crew.judge(moved + at_the_stern, [], OFFSET, 100, windows))
+    assert not crew.walks_happened(crew.judge(moved + standing_in_the_middle, [], OFFSET, 100, windows))
+    assert not crew.walks_happened(crew.judge(standing_in_the_middle, [], OFFSET, 100, {"walk aft": (300, 360)}))

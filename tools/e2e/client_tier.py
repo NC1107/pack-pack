@@ -45,6 +45,11 @@ HELM_YAW, HELM_PITCH = 180.0, 29.0
 CAMERA_PITCH = 12.0
 DEGREES_PER_PIXEL = 0.15
 READOUT_BAND = (540, 620)
+# An action bar message stays up for 3 s once nothing refreshes it, and the death screen holds the client's timer, so
+# the message of a player who died stays up for the first seconds after the respawn.
+OVERLAY_EXPIRES_S = 4.5
+# The chat's lines end well left of this at GUI scale 2, and the readout is centred and 600 px wide at least.
+CHAT_RIGHT_EDGE = 700
 READOUT_CHARACTER_PX = (8.0, 14.0)
 ARRIVE_BLOCKS = 20.0
 PATIENCE = 1.6
@@ -568,10 +573,12 @@ class Tier:
         self.press_respawn()
         line = self.wait_for_chat(r"^Your (sub|bed)\b", seen)
         time.sleep(1.5)
-        respawned = self.snapshot("respawned")
+        self.snapshot("respawned")
         self.note_event(started, "death and the respawn message", keep=10.0)
+        time.sleep(OVERLAY_EXPIRES_S)
+        later = text_band(self.snapshot("respawned-later"), min_x=CHAT_RIGHT_EDGE)
         self.run.check("the helm's readout is not shown to a player who respawned in the pod, off the ship",
-                       text_band(respawned) is None, f"text in the action bar's band: {text_band(respawned)}")
+                       later is None, f"white text right of the chat in the action bar's band: {later}")
         self.run.check("the respawn message is shown to the player", line is not None, line or "no 'Your sub' line in the chat")
         if line is None:
             return
@@ -623,8 +630,11 @@ class Tier:
         finally:
             self.game.key_up("w")
         time.sleep(0.6)
-        self.game.tap("Escape")
-        time.sleep(1.5)
+        if ahead == 15:
+            # Escape only leaves the control: with nothing taken it opens the game menu, which then swallowed every key
+            # of the voyage (the crew's shift, W and S) and held the client's input for the whole run.
+            self.game.tap("Escape")
+            time.sleep(1.5)
         self.run.notes.setdefault("typewriter_in_hand", {})[label] = {"held": item[1] if item else None, "ahead": ahead}
         if expect_control:
             self.run.check(f"a right-click on the typewriter takes control {label}", ahead == 15,
@@ -689,7 +699,7 @@ class Tier:
         """Press and release the crew member's keys for this moment of the voyage, and note what the ship was doing."""
         assert self.game
         if choreography.dismount_now(seconds):
-            self.game.tap("shift", hold_s=0.3)
+            self.step_off_the_seat()
             self.crew_events.append((seconds, "step off the seat"))
             # Third person from behind the player puts the camera inside the hull's plating at the cabin's ends.
             self.game.tap("F5")
@@ -709,6 +719,18 @@ class Tier:
             keys_down.clear()
             self.relog()
             self.crew_events.append((seconds, "log out and back in"))
+
+    def step_off_the_seat(self, tries: int = 4) -> None:
+        """Tap shift until the server says the player is off the seat.
+
+        A tap the client missed on a loaded machine left the player seated for the whole voyage, so no walk moved them
+        and the relog that followed (which also dismounts) made the run look as if they had stepped off."""
+        assert self.game
+        for _ in range(tries):
+            self.game.tap("shift", hold_s=0.3)
+            time.sleep(0.5)
+            if self.riding() is None:
+                return
 
     def relog(self) -> None:
         """Drop the connection the way a lost one does and join again through the multiplayer screen, with real clicks.
@@ -749,8 +771,8 @@ class Tier:
         self.run.check("the crew member stepped off the seat and stood on the deck of the moving ship",
                        verdict.stepped_off and verdict.samples > 0, crew.say(verdict))
         self.run.check("walking fore and aft moved the crew member along the ship",
-                       bool(verdict.walked) and all(w >= crew.MIN_WALK_BLOCKS for w in verdict.walked.values()),
-                       f"plot x travelled in each walk {verdict.walked}")
+                       crew.walks_happened(verdict),
+                       f"plot x travelled in each walk {verdict.walked}, began at an end of the cabin {verdict.at_an_end}")
         self.run.check("the crew member stays inside the cabin through the cruise, the turns, the rise and the dive",
                        not verdict.outside,
                        f"{len(verdict.outside)} samples outside the cabin" + (f", first {verdict.outside[:3]}" if verdict.outside else "")
@@ -770,7 +792,8 @@ class Tier:
                        or "the player never came back")
         self.run.check("a crew member who comes back aboard stays tracked by the moving ship at every sample after the return",
                        crew.tracked_after_return(verdict),
-                       "; ".join(f"back at tick {r.tick}, {len(r.untracked)} samples not tracked by the ship (first {r.untracked[:1]})"
+                       "; ".join(f"back at tick {r.tick}, {len(r.untracked)} samples not tracked by the ship, longest run "
+                                 f"{r.untracked_run} (first {r.untracked[:1]})"
                                  for r in verdict.relogs) or "the player never came back")
 
     def crew_control(self) -> None:
@@ -930,18 +953,18 @@ def torn(path: Path) -> bool:
     return float(pixels[:300].mean()) < video.BLACK_MEAN
 
 
-def text_band(path: Path) -> tuple[int, int, int, int] | None:
-    """The bounding box of the white text in the action bar's band of a frame, or None when there is none."""
+def text_band(path: Path, min_x: int = 0) -> tuple[int, int, int, int] | None:
+    """The bounding box of the white text in the action bar's band of a frame, right of min_x, or None when there is none."""
     from PIL import Image
     pixels = np.asarray(Image.open(path).convert("RGB"))
     top, bottom = READOUT_BAND
-    band = pixels[top:bottom]
+    band = pixels[top:bottom, min_x:]
     white = np.all(band >= 250, axis=2)
     rows = np.flatnonzero(white.sum(axis=1) >= 3)
     if len(rows) == 0 or white.sum() < 200:
         return None
     columns = np.flatnonzero(white[rows.min():rows.max() + 1].sum(axis=0) > 0)
-    return int(columns.min()), top + int(rows.min()), int(columns.max()), top + int(rows.max())
+    return min_x + int(columns.min()), top + int(rows.min()), min_x + int(columns.max()), top + int(rows.max())
 
 
 def strip(sample: dict) -> dict:

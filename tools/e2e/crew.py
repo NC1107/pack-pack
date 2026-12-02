@@ -29,10 +29,19 @@ SETTLE_TICKS = 100
 RELOG_SETTLE_TICKS = 6
 # How long after the return `relogs` watches for damage: Sable waits 160 ticks for a client to get the ship, plus a margin.
 RELOG_WATCH_TICKS = 200
+# The client of a returning player sends the position it was given at login once more, 46 to 48 ticks after the return
+# in each run of two with CrewReturn, and for the one sample before the ship takes them back the player is at that world
+# position: Sable's freeze and the client's, not a player left behind. It is told by its signature (within this many blocks
+# of the first sample after the return, not tracked, right after a tracked sample more than a block from it), reported and
+# never counted as a drift, and any other lapse still is one.
+STALE_TOLERANCE = 0.3
 # A silence in the samples this long is a player who was not in the game.
 GAP_TICKS = 40
-# A walk that moves the player less than this along the ship did not happen, so a pass would mean nothing.
+# A walk that moves the player less than this along the ship did not happen, so a pass would mean nothing, unless the
+# player started it within END_REACH of the end of the cabin they walk toward (the walks follow each other, and a
+# loaded machine lets one reach the end before the next begins).
 MIN_WALK_BLOCKS = 1.5
+END_REACH = 1.5
 LINE = re.compile(
     r"PPCREW tick=(?P<tick>\d+) player=(?P<player>\S+) pos=(?P<pos>\S+) plot=(?P<plot>\S+) tracking=(?P<tracking>true|false) "
     r"ship=(?P<ship>\S+) health=(?P<health>[\d.]+) air=(?P<air>-?\d+) onGround=(?P<ground>true|false) "
@@ -203,6 +212,7 @@ class Relog:
     sealed_after: int | None
     drifted: list[int]
     untracked: list[int]
+    stale_position: list[int]
     hurt: list[dict]
     lowest_health: float
 
@@ -216,11 +226,31 @@ class Verdict:
     unsealed: list[int]
     stepped_off: bool
     walked: dict[str, float]
+    at_an_end: dict[str, bool]
     lowest_health: float
     lowest_air: int
     min_deck: float
     not_tracking: list[int]
     relogs: list[Relog]
+
+
+def login_position_again(samples: list[CrewSample], arrival: int) -> set[int]:
+    """The ticks, after the settling, at which a player the ship had been carrying is back at exactly the world position
+    they logged in at, untracked, after a sample that was away from it."""
+    after = [s for s in samples if s.tick >= arrival]
+    if not after:
+        return set()
+    login = after[0].pos
+
+    def at_login(s: CrewSample) -> bool:
+        return all(abs(s.pos[i] - login[i]) <= STALE_TOLERANCE for i in range(3))
+
+    def away(s: CrewSample) -> bool:
+        return any(abs(s.pos[i] - login[i]) > 1.0 for i in range(3))
+
+    return {now.tick for before, now in zip(after, after[1:], strict=False)
+            if now.tick >= arrival + RELOG_SETTLE_TICKS and not now.tracking and at_login(now)
+            and before.tracking and away(before)}
 
 
 def returns(samples: list[CrewSample]) -> list[int]:
@@ -233,33 +263,44 @@ def judge(samples: list[CrewSample], damage: list[dict], offset: Cell, launch_ti
     """What the crew member's samples say: pure, so it is tested with samples made up by hand."""
     air = cabin_air() if air is None else air
     back = returns(samples)
+    stale = set().union(*(login_position_again(samples, arrival) for arrival in back))
 
     def coming_back(tick: int) -> bool:
         return any(arrival <= tick < arrival + RELOG_SETTLE_TICKS for arrival in back)
 
-    settled = [s for s in samples if s.tick >= launch_tick + SETTLE_TICKS and not coming_back(s.tick)]
+    settled = [s for s in samples if s.tick >= launch_tick + SETTLE_TICKS and not coming_back(s.tick) and s.tick not in stale]
     outside = [(s.tick, round(distance_outside(s, offset, air), 2)) for s in settled if not in_cabin(s, offset, air)]
     wet = [s.tick for s in settled if s.in_water or s.eye_in_water]
     unsealed = [s.tick for s in settled if not s.sealed_eye]
     walked: dict[str, float] = {}
+    at_an_end: dict[str, bool] = {}
+    cabin_x = [c[0] for c in air]
     for label, (start, end) in windows.items():
         inside = [s for s in settled if start <= s.tick < end and s.plot is not None]
         if len(inside) >= 2:
             walked[label] = round(max(s.plot[0] for s in inside) - min(s.plot[0] for s in inside), 2)
+            first = inside[0].plot[0] - offset[0]
+            at_an_end[label] = first - min(cabin_x) <= END_REACH or max(cabin_x) + 1 - first <= END_REACH
     plot_y = [s.plot[1] - offset[1] for s in settled if s.plot is not None and s.vehicle == "none"]
-    stepped = bool(settled) and any(s.vehicle != "none" for s in samples) and settled[-1].vehicle == "none"
+    stepped = bool(settled) and any(s.vehicle != "none" for s in samples) and any(
+        s.vehicle == "none" and (not back or s.tick < back[0]) for s in settled)
     relogs = []
     for arrival in back:
         after = [s for s in samples if arrival <= s.tick < arrival + RELOG_WATCH_TICKS]
         sealed = next((s.tick - arrival for s in after if s.sealed_eye), None)
-        relogs.append(Relog(arrival, in_cabin(after[0], offset, air), sealed,
-                            [s.tick for s in after if s.tick >= arrival + RELOG_SETTLE_TICKS and not in_cabin(s, offset, air)],
-                            [s.tick for s in after if s.tick >= arrival + RELOG_SETTLE_TICKS and not s.tracking],
+        located = next((s for s in after if s.plot is not None), None)
+        stale_ticks = login_position_again(samples, arrival)
+        relogs.append(Relog(arrival, located is not None and in_cabin(located, offset, air), sealed,
+                            [s.tick for s in after if s.tick >= arrival + RELOG_SETTLE_TICKS and not in_cabin(s, offset, air)
+                             and s.tick not in stale_ticks],
+                            [s.tick for s in after if s.tick >= arrival + RELOG_SETTLE_TICKS and not s.tracking
+                             and s.tick not in stale_ticks],
+                            sorted(stale_ticks & {s.tick for s in after}),
                             [d for d in damage if arrival <= d["tick"] < arrival + RELOG_WATCH_TICKS],
                             min(s.health for s in after)))
     return Verdict(
         samples=len(settled), outside=outside, hurt=[d for d in damage if d["tick"] >= launch_tick + SETTLE_TICKS],
-        wet=wet, unsealed=unsealed, stepped_off=stepped, walked=walked,
+        wet=wet, unsealed=unsealed, stepped_off=stepped, walked=walked, at_an_end=at_an_end,
         lowest_health=min((s.health for s in settled), default=0.0), lowest_air=min((s.air for s in settled), default=0),
         min_deck=round(min(plot_y, default=0.0), 2), not_tracking=[s.tick for s in settled if not s.tracking], relogs=relogs)
 
@@ -275,5 +316,11 @@ def say(verdict: Verdict) -> str:
             f"{len(verdict.outside)} outside the cabin" + (f" (first {verdict.outside[0]})" if verdict.outside else "")
             + f", {len(verdict.wet)} wet, {len(verdict.unsealed)} unsealed, {len(verdict.hurt)} hurt"
             + "".join(f"; back aboard at {r.tick}: sealed after {r.sealed_after} ticks, {len(r.drifted)} ticks outside the cabin, "
-                      f"{len(r.untracked)} ticks not tracked by the ship, lowest health {r.lowest_health:g}, "
+                      f"{len(r.untracked)} samples not tracked by the ship, {len(r.stale_position)} at the login position again, lowest health {r.lowest_health:g}, "
                       f"{len(r.hurt)} hurt" for r in verdict.relogs))
+
+
+def walks_happened(verdict: Verdict) -> bool:
+    """Whether the player walked: some walk moved them, and each moved them or began at the end of the cabin."""
+    return any(w >= MIN_WALK_BLOCKS for w in verdict.walked.values()) and all(
+        w >= MIN_WALK_BLOCKS or verdict.at_an_end.get(label, False) for label, w in verdict.walked.items())
