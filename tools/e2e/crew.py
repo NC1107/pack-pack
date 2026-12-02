@@ -1,0 +1,271 @@
+"""The standing crew: a player who stands and walks in the cabin of the launched sub while it cruises, turns, rises and dives.
+
+A server run cannot hold a real player (NeoForge's FakePlayer is invulnerable and never ticks, and nothing moves
+it the way a client's keys do), so this is a client check. The real client holds W and S, jumps, steps off the seat
+and stands still on the invisible display, while the ship is flown by the voyage loop of the client tier. What the
+player did is read from the server's own log: the mod's test-only `/packpack probe crew <ticks>` writes a PPCREW line
+every few ticks with the player's position in the ship's plot (the frame that does not move with the ship), what
+Deep Seas says about their eye, their air and their health. `judge` turns those lines into checks, with no game.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass, field
+
+import start_sub
+
+Cell = tuple[int, int, int]
+
+EVERY_TICKS = 2
+# How high above the feet the middle of the body and the head are, which are the points that must be in the cabin's air.
+BODY_MIDDLE = 0.9
+HEAD_OFFSET = 1.62
+# The first ticks after the launch belong to the launch checks (the cabin is scanned by Deep Seas then).
+SETTLE_TICKS = 100
+# A ship that comes back with its player is loaded again, and Deep Seas has not counted its cabin yet for the first ticks
+# (LaunchGuard scans it at once, 2 to 4 ticks in the runs); those are left out of the run's checks and read by `relogs`.
+RELOG_SETTLE_TICKS = 6
+# How long after the return `relogs` watches for damage: Sable waits 160 ticks for a client to get the ship, plus a margin.
+RELOG_WATCH_TICKS = 200
+# A silence in the samples this long is a player who was not in the game.
+GAP_TICKS = 40
+# A walk that moves the player less than this along the ship did not happen, so a pass would mean nothing.
+MIN_WALK_BLOCKS = 1.5
+LINE = re.compile(
+    r"PPCREW tick=(?P<tick>\d+) player=(?P<player>\S+) pos=(?P<pos>\S+) plot=(?P<plot>\S+) tracking=(?P<tracking>true|false) "
+    r"ship=(?P<ship>\S+) health=(?P<health>[\d.]+) air=(?P<air>-?\d+) onGround=(?P<ground>true|false) "
+    r"inWater=(?P<water>true|false) eyeInWater=(?P<eye_water>true|false) sealedEye=(?P<sealed_eye>true|false) "
+    r"sealedFeet=(?P<sealed_feet>true|false) vehicle=(?P<vehicle>\S+) motion=(?P<motion>\S+)")
+DAMAGE = re.compile(r"PPCREW damage tick=(?P<tick>\d+) player=(?P<player>\S+) type=(?P<type>\S+) amount=(?P<amount>\S+) health=(?P<health>\S+)")
+
+
+@dataclass(frozen=True)
+class CrewSample:
+    tick: int
+    pos: tuple[float, float, float]
+    plot: tuple[float, float, float] | None
+    tracking: bool
+    health: float
+    air: int
+    on_ground: bool
+    in_water: bool
+    eye_in_water: bool
+    sealed_eye: bool
+    sealed_feet: bool
+    vehicle: str
+
+
+def floats(text: str) -> tuple[float, ...]:
+    return tuple(float(part) for part in text.split(","))
+
+
+def parse_samples(log: str, player: str) -> tuple[list[CrewSample], list[dict]]:
+    """The player's PPCREW samples and damage events in a slice of the server log, in the order they were logged."""
+    samples: list[CrewSample] = []
+    damage: list[dict] = []
+    for line in log.splitlines():
+        if (hit := DAMAGE.search(line)) and hit["player"] == player:
+            damage.append({"tick": int(hit["tick"]), "type": hit["type"], "amount": hit["amount"], "health": hit["health"]})
+        elif (hit := LINE.search(line)) and hit["player"] == player:
+            samples.append(CrewSample(
+                tick=int(hit["tick"]), pos=floats(hit["pos"]), plot=None if hit["plot"] == "none" else floats(hit["plot"]),
+                tracking=hit["tracking"] == "true", health=float(hit["health"]), air=int(hit["air"]),
+                on_ground=hit["ground"] == "true", in_water=hit["water"] == "true", eye_in_water=hit["eye_water"] == "true",
+                sealed_eye=hit["sealed_eye"] == "true", sealed_feet=hit["sealed_feet"] == "true",
+                vehicle=hit["vehicle"]))
+    return samples, damage
+
+
+def cabin_air() -> frozenset[Cell]:
+    """The build cells of air inside the hull's skin: where a person can be and be counted as inside."""
+    return frozenset(start_sub.hull_cells()[1])
+
+
+def cell_of(plot: tuple[float, float, float], offset: Cell, rise: float = 0.0) -> Cell:
+    return tuple(math.floor(plot[i] - offset[i] + (rise if i == 1 else 0.0)) for i in range(3))
+
+
+def in_cabin(sample: CrewSample, offset: Cell, air: frozenset[Cell]) -> bool:
+    """Whether the middle of the player's body and their head are in the cabin's air, in the ship's own frame.
+
+    The feet are not asked: a player on the seat sits 0.2 below the deck's top, which is inside the deck's cell."""
+    if sample.plot is None:
+        return False
+    return cell_of(sample.plot, offset, BODY_MIDDLE) in air and cell_of(sample.plot, offset, HEAD_OFFSET - 0.05) in air
+
+
+def distance_outside(sample: CrewSample, offset: Cell, air: frozenset[Cell]) -> float:
+    """How far, in blocks, the player's feet are from the nearest cabin air cell; 0 when they are in the cabin."""
+    if sample.plot is None:
+        return float("inf")
+    x, y, z = (sample.plot[i] - offset[i] for i in range(3))
+    return min((max(abs(x - (c[0] + 0.5)) - 0.5, 0) ** 2 + max(abs(y - (c[1] + 0.5)) - 0.5, 0) ** 2
+                + max(abs(z - (c[2] + 0.5)) - 0.5, 0) ** 2) ** 0.5 for c in air)
+
+
+@dataclass(frozen=True)
+class Phase:
+    """What the crew member and the helm are doing from `start` to `end` seconds after the voyage began."""
+
+    start: float
+    end: float
+    label: str
+    key: str | None = None
+    lever: str | None = None
+    jump: bool = False
+    dismount: bool = False
+    relog: bool = False
+    walk_axis: int | None = None
+
+
+# The seconds are after the voyage began (AHEAD latched, FOLLOW and GOVERNOR on), the ship still seated at the start.
+SCHEDULE = (
+    Phase(6.0, 7.0, "step off the seat while she moves", dismount=True),
+    Phase(12.0, 20.0, "stand still"),
+    Phase(20.0, 26.0, "walk fore", key="w", walk_axis=0),
+    Phase(26.0, 32.0, "walk aft", key="s", walk_axis=0),
+    Phase(32.0, 36.0, "jump in place", jump=True),
+    Phase(40.0, 48.0, "walk fore through a turn to port", key="w", lever="PORT", walk_axis=0),
+    Phase(50.0, 58.0, "walk aft through a turn to starboard", key="s", lever="STBD", walk_axis=0),
+    Phase(60.0, 66.0, "walk fore and jump while she rises", key="w", lever="RISE", jump=True, walk_axis=0),
+    Phase(68.0, 74.0, "walk aft while she dives", key="s", lever="DIVE", walk_axis=0),
+    Phase(74.0, 82.0, "walk aft to the stern", key="s", walk_axis=0),
+    Phase(82.0, 90.0, "stand still at the stern"),
+    Phase(92.0, 93.0, "log out and back in while she moves", relog=True),
+)
+JUMP_EVERY_S = 0.8
+
+
+@dataclass
+class Choreography:
+    """The crew's schedule against the voyage's clock: which key is held, which lever is forced, and when to jump."""
+
+    phases: tuple[Phase, ...] = SCHEDULE
+    last_jump: float = -10.0
+    done_dismount: bool = False
+    done_relog: bool = False
+    stamps: list[tuple[str, int]] = field(default_factory=list)
+
+    @property
+    def length(self) -> float:
+        return max(p.end for p in self.phases)
+
+    def active(self, seconds: float) -> list[Phase]:
+        return [p for p in self.phases if p.start <= seconds < p.end]
+
+    def wanted_keys(self, seconds: float) -> set[str]:
+        return {p.key for p in self.active(seconds) if p.key}
+
+    def forced_levers(self, seconds: float) -> dict[str, bool]:
+        return {p.lever: True for p in self.active(seconds) if p.lever}
+
+    def jump_now(self, seconds: float) -> bool:
+        if any(p.jump for p in self.active(seconds)) and seconds - self.last_jump >= JUMP_EVERY_S:
+            self.last_jump = seconds
+            return True
+        return False
+
+    def dismount_now(self, seconds: float) -> bool:
+        if not self.done_dismount and any(p.dismount for p in self.active(seconds)):
+            self.done_dismount = True
+            return True
+        return False
+
+    def relog_now(self, seconds: float) -> bool:
+        if not self.done_relog and any(p.relog for p in self.active(seconds)):
+            self.done_relog = True
+            return True
+        return False
+
+    def window(self, label: str, ticks_by_seconds: dict[float, int]) -> tuple[int, int] | None:
+        """The ticks a phase spanned, given the server tick that was read at some seconds into the voyage."""
+        phase = next((p for p in self.phases if p.label == label), None)
+        if phase is None or not ticks_by_seconds:
+            return None
+        start = _tick_at(phase.start, ticks_by_seconds)
+        end = _tick_at(phase.end, ticks_by_seconds)
+        return start, end
+
+
+def _tick_at(seconds: float, ticks_by_seconds: dict[float, int]) -> int:
+    nearest = min(ticks_by_seconds, key=lambda s: abs(s - seconds))
+    return ticks_by_seconds[nearest] + round((seconds - nearest) * 20)
+
+
+@dataclass
+class Relog:
+    """What happened to a player who came back aboard a ship that was moving, from the tick they were back."""
+
+    tick: int
+    in_cabin: bool
+    sealed_after: int | None
+    drifted: list[int]
+    hurt: list[dict]
+    lowest_health: float
+
+
+@dataclass
+class Verdict:
+    samples: int
+    outside: list[tuple[int, float]]
+    hurt: list[dict]
+    wet: list[int]
+    unsealed: list[int]
+    stepped_off: bool
+    walked: dict[str, float]
+    lowest_health: float
+    lowest_air: int
+    min_deck: float
+    not_tracking: list[int]
+    relogs: list[Relog]
+
+
+def returns(samples: list[CrewSample]) -> list[int]:
+    """The ticks a player came back in: the first sample after a silence in the log."""
+    return [now.tick for before, now in zip(samples, samples[1:], strict=False) if now.tick - before.tick > GAP_TICKS]
+
+
+def judge(samples: list[CrewSample], damage: list[dict], offset: Cell, launch_tick: int, windows: dict[str, tuple[int, int]],
+          air: frozenset[Cell] | None = None) -> Verdict:
+    """What the crew member's samples say: pure, so it is tested with samples made up by hand."""
+    air = cabin_air() if air is None else air
+    back = returns(samples)
+
+    def coming_back(tick: int) -> bool:
+        return any(arrival <= tick < arrival + RELOG_SETTLE_TICKS for arrival in back)
+
+    settled = [s for s in samples if s.tick >= launch_tick + SETTLE_TICKS and not coming_back(s.tick)]
+    outside = [(s.tick, round(distance_outside(s, offset, air), 2)) for s in settled if not in_cabin(s, offset, air)]
+    wet = [s.tick for s in settled if s.in_water or s.eye_in_water]
+    unsealed = [s.tick for s in settled if not s.sealed_eye]
+    walked: dict[str, float] = {}
+    for label, (start, end) in windows.items():
+        inside = [s for s in settled if start <= s.tick < end and s.plot is not None]
+        if len(inside) >= 2:
+            walked[label] = round(max(s.plot[0] for s in inside) - min(s.plot[0] for s in inside), 2)
+    plot_y = [s.plot[1] - offset[1] for s in settled if s.plot is not None and s.vehicle == "none"]
+    stepped = bool(settled) and any(s.vehicle != "none" for s in samples) and settled[-1].vehicle == "none"
+    relogs = []
+    for arrival in back:
+        after = [s for s in samples if arrival <= s.tick < arrival + RELOG_WATCH_TICKS]
+        sealed = next((s.tick - arrival for s in after if s.sealed_eye), None)
+        relogs.append(Relog(arrival, in_cabin(after[0], offset, air), sealed,
+                            [s.tick for s in after if s.tick >= arrival + RELOG_SETTLE_TICKS and not in_cabin(s, offset, air)],
+                            [d for d in damage if arrival <= d["tick"] < arrival + RELOG_WATCH_TICKS],
+                            min(s.health for s in after)))
+    return Verdict(
+        samples=len(settled), outside=outside, hurt=[d for d in damage if d["tick"] >= launch_tick + SETTLE_TICKS],
+        wet=wet, unsealed=unsealed, stepped_off=stepped, walked=walked,
+        lowest_health=min((s.health for s in settled), default=0.0), lowest_air=min((s.air for s in settled), default=0),
+        min_deck=round(min(plot_y, default=0.0), 2), not_tracking=[s.tick for s in settled if not s.tracking], relogs=relogs)
+
+
+def say(verdict: Verdict) -> str:
+    return (f"{verdict.samples} samples, lowest health {verdict.lowest_health:g}, lowest air {verdict.lowest_air}, "
+            f"feet no lower than y {verdict.min_deck} (deck {start_sub.STAND_Y}), "
+            f"{len(verdict.outside)} outside the cabin" + (f" (first {verdict.outside[0]})" if verdict.outside else "")
+            + f", {len(verdict.wet)} wet, {len(verdict.unsealed)} unsealed, {len(verdict.hurt)} hurt"
+            + "".join(f"; back aboard at {r.tick}: sealed after {r.sealed_after} ticks, {len(r.drifted)} ticks outside the cabin, lowest health {r.lowest_health:g}, "
+                      f"{len(r.hurt)} hurt" for r in verdict.relogs))

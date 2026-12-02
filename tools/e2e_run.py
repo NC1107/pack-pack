@@ -184,7 +184,9 @@ def client_tier_command(args: argparse.Namespace) -> str:
     return client_tier.run_client_tier(client_tier.Options(
         java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
         keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
-        skip_voyage=args.skip_voyage, server_jvm=tuple(args.server_jvm_flag or ())))
+        skip_voyage=args.skip_voyage, skip_crew=args.skip_crew, server_jvm=tuple(args.server_jvm_flag or ())))
+
+
 def respawn_probe_command(args: argparse.Namespace) -> str:
     from e2e import respawn_probe
     return respawn_probe.run_probe(respawn_probe.ProbeOptions(
@@ -282,6 +284,7 @@ def build_parser() -> argparse.ArgumentParser:
     tier.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     tier.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
     tier.add_argument("--skip-voyage", action="store_true", help="stop after the typewriter and the readout")
+    tier.add_argument("--skip-crew", action="store_true", help="leave the standing crew check out of the voyage")
     tier.add_argument("--copy-to", help="copy the video and the best frames to this directory")
     tier.add_argument("--server-jvm-flag", action="append",
                       help="an extra JVM flag for the server (repeatable); the run records it in its notes")

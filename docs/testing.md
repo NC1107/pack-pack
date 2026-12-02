@@ -390,9 +390,33 @@ What it checks:
 4. The voyage: from the launch, FOLLOW and GOVERNOR on and AHEAD latched, with the PORT and STBD levers steering as in `ch1.voyage_*`, to within 20 blocks of the first airlock.
    The whole run is recorded from the launch, repaired, and cut to `voyage.mp4` (1280x720, 25 fps, H.264, 60 to 120 s) from the launch, the typewriter, the readout, every stretch where the governor slows the ship and the arrival.
    The cuts and what they show are in `result.json` under `video`.
+4. The standing crew, during the voyage (`tools/e2e/crew.py`, `--skip-crew` leaves it out): see "The standing crew" below.
 
 Everything except the clicks and keys goes over RCON: the pre-generation of the route, the launch, the levers, the telemetry.
 The player is op level 2, and the world is the same seed as the other tiers'.
+
+### The standing crew
+
+A player who stands and walks in the cabin of the launched sub, not seated, while she cruises, turns, rises and dives, must stay in the sealed volume, dry and unhurt.
+The voyage runs a fixed choreography (`crew.SCHEDULE`, seconds after the voyage began) with the real client on the invisible display:
+a shift to step off the seat while she moves, standing still, W and S held to walk fore and aft, jumps, and W or S held through a turn to port, a turn to starboard, a rise (RISE lever), a dive (DIVE lever) and a walk to the stern, then standing still at the stern.
+At 92 s the player is kicked, and the client goes through "Back to Server List" and "Direct Connection" to this run's own port (never a list entry: the client's list shows every LAN world it hears, other runs' servers included) and joins again while she moves.
+`/packpack probe crew 2` (test only, `CrewProbe`) writes a `PPCREW` line every 2 ticks to the server log, and `crew.judge` reads them in the ship's own frame: the player's plot position minus the plot offset, against the cabin's air cells (`start_sub.hull_cells()`), with Deep Seas' `isInSealedExact` at their eye, air, health, in-water, the vehicle and every hit really taken.
+The checks: the player stepped off the seat, each walk moved them along the ship (a pass on a player who never moved would mean nothing), they were in the cabin at every sample, never in water or unsealed, never hurt, and the relog came back sealed within 6 ticks and never outside the cabin afterwards.
+A negative control follows the voyage: a player put 25 blocks above the ship and brought back must be seen outside, wet and unsealed.
+`result.json` has the whole summary under `notes.crew`, and `crew.log` in the run's directory has every line.
+
+What it found:
+
+- Standing, walking fore and aft, jumping, stepping off the seat, turns of 125 degrees, rises and dives of 50 m, 165 s on the move: the player stayed in the cabin (never more than the deck's 4.0 under their feet), sealed at every sample, with 20 health and 300 air.
+  The drift the launch-crush run saw after test teleports onto a moving ship came from the teleports: `tp` to the deck's world position computed from a fresh sample puts the player on the ship at once (Sable tracks them from the next tick), and one to a position the ship has left is the open sea.
+  A `tp` into a machine cell (the shaft or the gearbox at the stern) is not in a compartment's air either, and a player there is counted as in water: the first run's crush at the stern was that.
+- A relog while she moves is a real bug in Sable 2.0.6's player freezing, fixed by `CrewReturn`: see the tweaks mod's README.
+  Before the fix, with the player at the stern, a player who had been at the stern was left standing in the world while the hull drove off: 6.6 blocks outside the hull 2 s after they came back, wet and not counted as sealed for 38 ticks (air 300 to 263), until the client had the ship and put them back; one who had been amidships was left 8 blocks astern of their place for 2.5 s, still inside the hull.
+  No damage was taken in three runs, which is the pressure check's timing and not safety: Deep Seas hits an unsuited player outside the hull at depth every fifth tick, and 38 ticks outside is seven checks.
+  With the fix the player is tracked by the ship at every sample after the return and 0 ticks are spent outside the cabin; the run before it, with the same choreography, failed 2 checks of 33.
+  A ship with nobody near it unloads within seconds of the last player leaving (about 3 s after the kick the ship's telemetry says "no loaded ship"), so a sub never drives off crewless on a latched lever while its crew is offline; it stops where it was and loads again, still under way, when they return.
+- The brown frames in a third person recording while the player walks the cabin are the camera inside the hull's plating, so after stepping off the seat the voyage returns to the first person view.
 
 ### What it needs
 
