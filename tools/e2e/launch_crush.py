@@ -24,6 +24,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from e2e import snbt
 from e2e.result import Run
 
 PLAYER = "Helmsman"
@@ -103,8 +104,7 @@ def rcon(server, command: str) -> str:
 
 
 def health(server) -> float | None:
-    found = re.search(r"([\d.]+)f", rcon(server, f"data get entity {PLAYER} Health"))
-    return float(found[1]) if found else None
+    return snbt.number(snbt.payload(rcon(server, f"data get entity {PLAYER} Health")))
 
 
 def stand_at_helm(server) -> None:
@@ -179,19 +179,19 @@ def check_launches(run: Run, server, world, game, frames: Path, launches: int = 
     outcomes = []
     for number in range(1, launches + 1):
         reset_start(server)
-        if health(server) == 0.0:
+        if (health(server) or 0.0) <= 0.0:
             respawn(game)
         name = f"{'control' if control else 'fix'}_{number}"
         outcome = launch(server, world, game, frames, name, stall_ms, lag_ms, lag_ticks, guard=not control)
         low = health(server)
         outcomes.append(outcome)
         if control:
-            run.check(f"launch {number} without the fix kills the player, as the bug does", outcome.died and (low or 0) == 0.0,
+            run.check(f"launch {number} without the fix kills the player, as the bug does", outcome.died and (low or 0.0) <= 0.0,
                       f"died {outcome.died}, {outcome.lethal_attempts} lethal hit(s), in water for {outcome.ticks_in_water} ticks")
             if outcome.died:
                 respawn(game)
         else:
-            run.check(f"launch {number}: the player at the helm survives the launch", not outcome.died and low == 20.0,
+            run.check(f"launch {number}: the player at the helm survives the launch", not outcome.died and low is not None and low >= 20.0,
                       f"health {low}, in water for {outcome.ticks_in_water} ticks, {outcome.held_off} hit(s) held off, "
                       f"scan {outcome.scanned_after or 'not early'}, first sealed {outcome.first_sealed}")
             run.check(f"launch {number}: the cabin was scanned or the hits held off, and the player sealed in the end",

@@ -18,7 +18,7 @@ from pathlib import Path
 import build_worldgen
 import start_sub
 import wrecks
-from e2e import helmsim
+from e2e import helmsim, snbt
 from e2e.clock import Clock
 from e2e.forceload import FOLLOW_STEP, Corridor
 from e2e.plot import PlotMap
@@ -116,7 +116,7 @@ class World:
     def setup_done(self) -> bool:
         if "1b" not in self.server.rcon(BUILT, resend=True):
             return False
-        placed = set(re.findall(r"(\w+): 1b", self.server.rcon(WRECKS, resend=True)))
+        placed = snbt.flags(self.server.rcon(WRECKS, resend=True))
         return {wreck.name for wreck in wrecks.WRECKS} <= placed
 
     def set_up(self) -> None:

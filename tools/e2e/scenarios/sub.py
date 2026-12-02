@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import statistics
 
@@ -559,7 +560,7 @@ def seal_ratio_lease(ctx: Context) -> None:
     x, y, z = flight.plot.at("helm")
     world.server.rcon(f"setblock {x} {y} {z} minecraft:air", resend=True)
     gone = flight.run(HELM_GONE_S)
-    ctx.check("with the helm broken the seal goes back to 1", seal_ratio(gone[-1]) == 1.0,
+    ctx.check("with the helm broken the seal goes back to 1", math.isclose(seal_ratio(gone[-1]), 1.0),
               f"seal Ratio {seal_ratio(gone[-1])} {HELM_GONE_S:g} s after the helm was broken, from {seal_ratio(gone[0])}")
     drive = gone[-1]["kinetics"]
     ctx.check("the screw turns at the thruster's speed again", drive.get("screw_centre_speed") == drive.get("thruster_speed"),
@@ -593,7 +594,7 @@ def seal_helm_stands_down(ctx: Context) -> None:
               f"helm {helm and helm['state']}")
     ratios = [seal_ratio(s) for s in stood_down]
     ctx.check("the seal keeps the step for the lease and then goes back to 1 with nobody renewing it",
-              ratios[0] == seal_ratio(before) and ratios[-1] == 1.0,
+              math.isclose(ratios[0], seal_ratio(before)) and math.isclose(ratios[-1], 1.0),
               f"seal Ratio {ratios} at every {CHUNK_TICKS / 20:g} s after the helm stood down, from {seal_ratio(before)}")
 
 

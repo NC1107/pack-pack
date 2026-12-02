@@ -115,8 +115,8 @@ def cheapest(slot: rc.Slot, cost: dict[str, Fraction]) -> tuple[str, Fraction]:
 def price(closure: Closure, stock: Iterable[str], dig: Iterable[str]) -> Costs:
     """Costs by relaxation. An item that is only ever found (the thruster in a wreck's stern) costs nothing; an item
     that can also be made costs what making it does, so a recipe is picked for how cheap it is to run again and again."""
-    cost: dict[str, Fraction] = {item: DIG_COST for item in dig}
-    best: dict[str, Recipe | None] = {item: None for item in dig}
+    cost: dict[str, Fraction] = dict.fromkeys(dig, DIG_COST)
+    best: dict[str, Recipe | None] = dict.fromkeys(dig)
     pick: dict[tuple[str, int], str] = {}
     findable = set(stock)
     while True:

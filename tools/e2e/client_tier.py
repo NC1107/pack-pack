@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 import start_sub
-from e2e import client, helmsman, helmsim, pregen, route, video
+from e2e import client, helmsim, helmsman, pregen, route, snbt, video
 from e2e.client import ClientError, GameClient, LaunchSpec
 from e2e.display import Display, IsolationError, Recorder, group_pids
 from e2e.result import ERROR, SKIP, Run
@@ -118,12 +118,12 @@ class Tier:
         return reply.split("data:", 1)[1].strip() if "data:" in reply else reply.strip()
 
     def rotation(self) -> tuple[float, float]:
-        numbers = re.findall(r"(-?[\d.]+)f", self.entity("Rotation"))
-        return float(numbers[0]), float(numbers[1])
+        numbers = snbt.numbers(self.entity("Rotation"))
+        return numbers[0], numbers[1]
 
     def player_position(self) -> tuple[float, float, float]:
-        numbers = re.findall(r"(-?[\d.]+)d", self.entity("Pos"))
-        return float(numbers[0]), float(numbers[1]), float(numbers[2])
+        numbers = snbt.numbers(self.entity("Pos"))
+        return numbers[0], numbers[1], numbers[2]
 
     def riding(self) -> str | None:
         reply = self.entity("RootVehicle")
@@ -305,10 +305,10 @@ class Tier:
         assert sample
         self.plot = PlotMap.from_sample(sample)
         time.sleep(1.5)
-        health = re.search(r"(-?[\d.]+)f", self.entity("Health"))
-        alive = health is not None and float(health[1]) >= 20.0
+        health = snbt.number(self.entity("Health"))
+        alive = health is not None and health >= 20.0
         self.run.check("the player standing in the cabin lives through the launch, unhurt, in survival", alive,
-                       f"Health {health[1] if health else 'unreadable'}")
+                       f"Health {health if health is not None else 'unreadable'}")
         return sample
 
     def mark(self, label: str) -> None:
@@ -330,7 +330,7 @@ class Tier:
         pose_deck = self.deck_world(sample, (7, start_sub.STAND_Y, 0))
         position = self.player_position()
         gap = sum((a - b) ** 2 for a, b in zip(position, pose_deck, strict=True)) ** 0.5
-        health = float(re.search(r"(-?[\d.]+)f", self.entity("Health"))[1])
+        health = snbt.number(self.entity("Health"))
         self.run.check("the player rides along on the launched ship", gap < 3.0 and health > 0,
                        f"{gap:.1f} blocks from the cabin deck, health {health:g}")
 

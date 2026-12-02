@@ -30,6 +30,7 @@ from pathlib import Path
 import gamelog
 import nbt
 import wrecks
+from e2e import snbt
 from downloads import cached_download, fetch, packwiz_bootstrap, packwiz_installer
 
 REPO = Path(__file__).resolve().parent.parent
@@ -210,7 +211,7 @@ class WorldSetup:
         if self.BUILT.search(line):
             self.built = True
         elif m := self.WRECKS.search(line):
-            self.wrecks.update(re.findall(r"(\w+): 1b", m["flags"]))
+            self.wrecks.update(snbt.flags("{" + m["flags"] + "}"))
 
     @property
     def done(self) -> bool:
@@ -402,22 +403,53 @@ def world_setup_over_budget(world_setup: dict | None) -> list[str]:
     return problems
 
 
+HEAP = re.compile(r"[1-9][0-9]{0,2}G|[1-9][0-9]{0,5}M")
+
+
+def java_executable(value: str) -> str:
+    """--java must name an executable, so a mistyped path fails here and never reaches the installer's command line."""
+    found = shutil.which(value)
+    if not found:
+        raise argparse.ArgumentTypeError(f"not an executable: {value}")
+    return found
+
+
+def heap_size(value: str) -> str:
+    if not HEAP.fullmatch(value):
+        raise argparse.ArgumentTypeError(f"a heap size like 4G or 3072M, not {value!r}")
+    return value
+
+
+def server_dir(value: str) -> Path:
+    path = Path(value).resolve()
+    if path.exists() and not path.is_dir():
+        raise argparse.ArgumentTypeError(f"not a directory: {path}")
+    return path
+
+
+def report_file(value: str) -> Path:
+    path = Path(value).resolve()
+    if path.suffix != ".json" or path.is_dir():
+        raise argparse.ArgumentTypeError(f"the report is a .json file, not {path}")
+    return path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Boot the pack on a dedicated server and report the result.")
-    parser.add_argument("--java", default=os.environ.get("PACK_JAVA", "java"),
+    parser.add_argument("--java", type=java_executable, default=os.environ.get("PACK_JAVA", "java"),
                         help="Java 21 executable (default: $PACK_JAVA or java on PATH)")
     parser.add_argument("--timeout", type=int, default=600, help="seconds to wait for the server to finish booting")
-    parser.add_argument("--memory", default="4G", help="server heap size")
+    parser.add_argument("--memory", type=heap_size, default="4G", help="server heap size")
     parser.add_argument("--max-errors", type=int, default=0, help="error/fatal log lines tolerated before failing")
     parser.add_argument("--quiet", action="store_true", help="do not echo server output")
-    parser.add_argument("--server-dir", type=Path, default=SERVER,
+    parser.add_argument("--server-dir", type=server_dir, default=SERVER,
                         help="where the server lives (default: run/server); its world and logs are wiped on every run")
     parser.add_argument("--no-install", action="store_true",
                         help="boot --server-dir as it is instead of installing neoforge and the pack into it, "
                              "for a clone of an installed server")
     parser.add_argument("--setup-timeout", type=float, default=SETUP_TIMEOUT_SECONDS,
                         help="seconds to wait for the world setup before sampling anyway; 0 samples right after Done")
-    parser.add_argument("--report", type=Path, default=REPORT, help="where to write the report (default: run/boot-report.json)")
+    parser.add_argument("--report", type=report_file, default=REPORT, help="where to write the report (default: run/boot-report.json)")
     args = parser.parse_args()
     server = args.server_dir.resolve()
 
