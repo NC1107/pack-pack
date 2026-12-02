@@ -41,7 +41,7 @@ class FlatFloor:
     def __init__(self, floor_y):
         self.floor_y, self.refreshes, self.field = floor_y, 0, None
 
-    def ensure(self, x, z, bounds=None):
+    def ensure(self, x, z, bounds=None, held=None):
         self.refreshes += 1
         self.field = Heightfield(np.full((400, 400), self.floor_y, np.int16), int(x) - 200, int(z) - 200)
         return self.field
@@ -148,6 +148,60 @@ def test_the_oracle_floor_refreshes_only_when_the_ship_nears_its_edge():
     floor.field = Heightfield(np.zeros((200, 200), np.int16), -100, -100)
     assert floor.covers(0, 0) and not floor.covers(90, 0)
     assert floor.ensure(0, 0) is floor.field
+
+
+class SavingServer:
+    """A server whose save of chunk (5, 0) fails the first `failures` times: it only writes a chunk that was changed."""
+
+    region_dir = Path("/nonexistent")
+
+    def __init__(self, failures):
+        self.failures, self.sent, self.changed, self.on_disk = failures, [], False, False
+
+    def rcon(self, command, resend=None):
+        self.sent.append(command)
+        if command.startswith("setblock 88 319 8 minecraft:barrier"):
+            self.changed = True
+        if command == "save-all flush" and self.changed:
+            self.changed = False
+            if self.failures:
+                self.failures -= 1
+            else:
+                self.on_disk = True
+        return "ok"
+
+
+def floor_with(server, monkeypatch):
+    monkeypatch.setattr(telemetry, "missing_chunks", lambda _dir, held: [] if server.on_disk else sorted(held))
+    monkeypatch.setattr(telemetry, "floor_heightfield", lambda *a, **k: Heightfield(np.zeros((1, 1), np.int16), 0, 0))
+    monkeypatch.setattr(telemetry, "occupancy", lambda *a, **k: None)
+    monkeypatch.setattr(telemetry, "start_sub_mask", lambda: frozenset())
+    return telemetry.OracleFloor(server)
+
+
+def test_the_oracle_floor_saves_a_chunk_the_server_failed_to_write_before_it_reads(monkeypatch):
+    # CI suite 20261202-200323, sub.controls: "Failed to save chunk 5,0" left the chunk off disk, and 11 samples with the
+    # hull over it had oracle.known false, so the terrain verdict was unresolved.
+    server = SavingServer(failures=1)
+    floor = floor_with(server, monkeypatch)
+    floor.refresh(60, 0, (64, 0, 112, 16), {(5, 0)})
+    assert server.on_disk and floor.unsaved == []
+    assert server.sent.count("setblock 88 319 8 minecraft:air") == 2
+
+
+def test_the_oracle_floor_says_which_chunks_stayed_unsaved_instead_of_guessing(monkeypatch):
+    server = SavingServer(failures=99)
+    floor = floor_with(server, monkeypatch)
+    floor.refresh(60, 0, (64, 0, 112, 16), {(5, 0)})
+    assert floor.unsaved == [(5, 0)]
+    assert server.sent.count("setblock 88 319 8 minecraft:barrier") == telemetry.RESAVE_ATTEMPTS
+
+
+def test_the_oracle_floor_touches_nothing_when_every_held_chunk_is_on_disk(monkeypatch):
+    server = SavingServer(failures=0)
+    server.on_disk = True
+    floor_with(server, monkeypatch).refresh(60, 0, (64, 0, 112, 16), {(5, 0)})
+    assert not [c for c in server.sent if c.startswith("setblock")]
 
 
 def test_the_pump_and_the_thruster_are_read_signed_so_the_gearing_can_be_checked():

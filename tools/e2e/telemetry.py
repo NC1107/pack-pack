@@ -20,7 +20,7 @@ from pathlib import Path
 
 from e2e import oracle, sableinfo, schema
 from e2e.plot import PlotMap
-from e2e.terrain import Heightfield, Occupancy, floor_heightfield, occupancy, start_sub_mask
+from e2e.terrain import Heightfield, Occupancy, floor_heightfield, missing_chunks, occupancy, start_sub_mask
 
 THRUSTER = "packpack_tweaks:relic_thruster"
 PROPELLER = "create_submarine:submarine_propeller"
@@ -28,6 +28,11 @@ PUMP = "create_submarine:pump_controller"
 SABLE_TOLERANCE = 0.1
 RECEIVE = re.compile(r"Receive: (-?\d+)")
 ORACLE_MARGIN = 24
+# A save that fails for a chunk (the server logs "Failed to save chunk", a race in the chunk's post-processing list)
+# marks the chunk clean all the same, so it is never written again until something changes it. A chunk that is
+# loaded but absent from disk is changed once more, and the save asked for again, this many times.
+RESAVE_ATTEMPTS = 3
+WORLD_TOP_Y = 319
 
 
 class TelemetryError(RuntimeError):
@@ -59,6 +64,7 @@ class OracleFloor:
         self.field: Heightfield | None = None
         self.occupancy: Occupancy | None = None
         self.refreshes = 0
+        self.unsaved: list[tuple[int, int]] = []
 
     def covers(self, x: float, z: float, margin: float = ORACLE_MARGIN) -> bool:
         if self.field is None:
@@ -66,8 +72,9 @@ class OracleFloor:
         x0, z0, x1, z1 = self.field.bounds
         return x0 + margin <= x < x1 - margin and z0 + margin <= z < z1 - margin
 
-    def refresh(self, x: float, z: float, bounds: tuple[int, int, int, int] | None = None) -> Heightfield:
-        self.server.rcon("save-all flush", resend=True)
+    def refresh(self, x: float, z: float, bounds: tuple[int, int, int, int] | None = None,
+                held: set[tuple[int, int]] | None = None) -> Heightfield:
+        self.flush(held or set())
         bounds = bounds or (int(x) - self.radius, int(z) - self.radius, int(x) + self.radius, int(z) + self.radius)
         mask = start_sub_mask()
         self.field = floor_heightfield(self.server.region_dir, bounds, mask, cache_dir=None)
@@ -75,8 +82,29 @@ class OracleFloor:
         self.refreshes += 1
         return self.field
 
-    def ensure(self, x: float, z: float, bounds: tuple[int, int, int, int] | None = None) -> Heightfield:
-        return self.field if self.covers(x, z) and self.field else self.refresh(x, z, bounds)
+    def flush(self, held: set[tuple[int, int]]) -> None:
+        """Save the world, and make every chunk the harness holds loaded land on disk: the oracle reads region files, so
+        a chunk the server failed to save would read as unknown ground under a ship that is flying over it."""
+        for _ in range(RESAVE_ATTEMPTS):
+            self.server.rcon("save-all flush", resend=True)
+            self.unsaved = missing_chunks(self.server.region_dir, held)
+            if not self.unsaved:
+                return
+            for cx, cz in self.unsaved:
+                self.touch_chunk(cx, cz)
+        self.server.rcon("save-all flush", resend=True)
+        self.unsaved = missing_chunks(self.server.region_dir, held)
+
+    def touch_chunk(self, cx: int, cz: int) -> None:
+        """Mark a loaded chunk as changed, so that the next save writes it: a block at the top of the world, placed
+        and taken away again."""
+        x, z = cx * 16 + 8, cz * 16 + 8
+        for block in ("minecraft:barrier", "minecraft:air"):
+            self.server.rcon(f"setblock {x} {WORLD_TOP_Y} {z} {block}", resend=True)
+
+    def ensure(self, x: float, z: float, bounds: tuple[int, int, int, int] | None = None,
+               held: set[tuple[int, int]] | None = None) -> Heightfield:
+        return self.field if self.covers(x, z) and self.field else self.refresh(x, z, bounds, held)
 
 
 @dataclass
@@ -176,7 +204,8 @@ class Sampler:
             return
         previous = next((s for s in reversed(self.samples) if s.get("loaded")), None)
         chunks = getattr(self.corridor, "held", None)
-        field_ = self.oracle_floor.ensure(sample["pos"][0], sample["pos"][2], bounds_of_chunks(chunks) if chunks else None)
+        field_ = self.oracle_floor.ensure(sample["pos"][0], sample["pos"][2], bounds_of_chunks(chunks) if chunks else None,
+                                          chunks)
         self.shape = self.shape or oracle.hull_shape()
         oracle.annotate_sample(sample, previous, field_, self.shape,
                                getattr(self.oracle_floor, "occupancy", None))

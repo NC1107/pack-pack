@@ -188,6 +188,12 @@ def chunk_tops(chunk: dict, chunk_x: int, chunk_z: int, mask: Iterable[tuple[int
     return tops, block_ids
 
 
+def missing_chunks(region_dir: Path, chunks: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
+    """The chunks (chunk x, chunk z) of `chunks` that the region files hold no fully generated chunk for."""
+    region = Region(region_dir)
+    return sorted(c for c in chunks if region.chunk(*c) is None)
+
+
 def cache_key(region_dir: Path, bounds: tuple[int, int, int, int], mask: frozenset, y_max: int) -> str:
     """Changes whenever a region file under the box is rewritten, or the box, mask or soft list change."""
     min_x, min_z, max_x, max_z = bounds

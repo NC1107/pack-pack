@@ -312,6 +312,8 @@ It also writes `data get` and `data merge` commands for named blocks, which is h
 - the clock block, which is only whether the game is frozen;
 - the hull gate, from the telemetry's `deep_seas` block when it has one;
 - the oracle's clearance from the region files, which are re-read after a `save-all flush` when the ship nears the edge of what was read.
+  A chunk the server failed to save (the console says `Failed to save chunk x,z`, a race in the chunk's post-processing list that still marks the chunk clean) is absent from disk, and the oracle would read the columns of it as unknown under a ship that flies over it: that was the unresolved terrain verdict of `sub.controls` in CI suite 20261202-200323, 11 samples with the hull over chunk 5,0.
+  So every refresh checks that each chunk the forceload window holds is in the region files, places and removes a block at the top of the world in any that is not (which makes the server write it) and flushes again, three times at most; chunks still missing after that are in `OracleFloor.unsaved` and stay unknown, which is still unresolved and never clear.
 
 Schema errors and Sable disagreements are collected and become checks at the end of the run.
 
