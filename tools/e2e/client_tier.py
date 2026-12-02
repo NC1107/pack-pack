@@ -798,7 +798,8 @@ class Tier:
         self.run.check("walking fore and aft moved the crew member along the ship",
                        crew.walks_happened(verdict),
                        f"plot x travelled toward the end each walk heads for {verdict.walked}, began at that end "
-                       f"{verdict.began_at_the_end}, went the other way {verdict.went_the_wrong_way}")
+                       f"{verdict.began_at_the_end}, went the other way {verdict.went_the_wrong_way}; got to the end the "
+                       f"run it was put on the deck for heads to {verdict.reached_the_end}")
         self.run.check("the crew member stays inside the cabin through the cruise, the turns, the rise and the dive",
                        not verdict.outside,
                        f"{len(verdict.outside)} samples outside the cabin" + (f", first {verdict.outside[:3]}" if verdict.outside else "")

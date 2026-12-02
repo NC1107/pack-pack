@@ -145,6 +145,8 @@ class Walk:
     start: int
     end: int
     toward: int
+    # The player was put on the deck at its start, so what they walked is the teleport's and only how far they got counts.
+    placed: bool = False
 
 
 # Where the chin run starts: the deck cell two blocks off the middle line and a few blocks aft of the glass step, clear of
@@ -230,7 +232,7 @@ class Choreography:
         for phase in self.phases:
             window = self.window(phase.label, ticks_by_seconds)
             if phase.toward is not None and window:
-                found[phase.label] = Walk(window[0], window[1], phase.toward)
+                found[phase.label] = Walk(window[0], window[1], phase.toward, placed=phase.place is not None)
         return found
 
     def window(self, label: str, ticks_by_seconds: dict[float, int]) -> tuple[int, int] | None:
@@ -274,6 +276,7 @@ class Verdict:
     walked: dict[str, float]
     began_at_the_end: dict[str, bool]
     went_the_wrong_way: dict[str, bool]
+    reached_the_end: dict[str, bool]
     lowest_health: float
     lowest_air: int
     min_deck: float
@@ -330,15 +333,20 @@ def judge(samples: list[CrewSample], damage: list[dict], offset: Cell, launch_ti
     walked: dict[str, float] = {}
     began_at_the_end: dict[str, bool] = {}
     went_the_wrong_way: dict[str, bool] = {}
+    reached_the_end: dict[str, bool] = {}
     cabin_x = [c[0] for c in air]
     for label, walk in windows.items():
         inside = [s for s in settled if walk.start <= s.tick < walk.end and s.plot is not None]
         if len(inside) >= 2:
             first = inside[0].plot[0]
+            end_x = max(cabin_x) + 1 if walk.toward > 0 else min(cabin_x)
+            if walk.placed:
+                furthest = max((s.plot[0] - offset[0]) * walk.toward for s in inside) * walk.toward
+                reached_the_end[label] = abs(end_x - furthest) <= END_REACH
+                continue
             progress = [(s.plot[0] - first) * walk.toward for s in inside]
             walked[label] = round(max(progress), 2)
             went_the_wrong_way[label] = min(progress) < -WRONG_WAY_BLOCKS
-            end_x = max(cabin_x) + 1 if walk.toward > 0 else min(cabin_x)
             began_at_the_end[label] = abs(end_x - (first - offset[0])) <= END_REACH
     plot_y = [s.plot[1] - offset[1] for s in settled if s.plot is not None and s.vehicle == "none"]
     stepped = bool(settled) and any(s.vehicle != "none" for s in samples) and any(
@@ -361,7 +369,7 @@ def judge(samples: list[CrewSample], damage: list[dict], offset: Cell, launch_ti
     return Verdict(
         samples=len(settled), outside=outside, hurt=[d for d in damage if d["tick"] >= launch_tick + SETTLE_TICKS],
         wet=wet, unsealed=unsealed, stepped_off=stepped, walked=walked, began_at_the_end=began_at_the_end,
-        went_the_wrong_way=went_the_wrong_way,
+        went_the_wrong_way=went_the_wrong_way, reached_the_end=reached_the_end,
         lowest_health=min((s.health for s in settled), default=0.0), lowest_air=min((s.air for s in settled), default=0),
         min_deck=round(min(plot_y, default=0.0), 2), not_tracking=[s.tick for s in settled if not s.tracking], relogs=relogs)
 
@@ -383,10 +391,10 @@ def say(verdict: Verdict) -> str:
 
 def walks_happened(verdict: Verdict) -> bool:
     """Whether the player walked: some walk carried them toward its end, and each did, or began at that end and never went
-    the other way."""
+    the other way; and a run they were put on the deck for got to the end it heads for."""
     def counts(label: str, progress: float) -> bool:
         return progress >= MIN_WALK_BLOCKS or (
             verdict.began_at_the_end.get(label, False) and not verdict.went_the_wrong_way.get(label, False))
 
     return any(w >= MIN_WALK_BLOCKS for w in verdict.walked.values()) and all(
-        counts(label, w) for label, w in verdict.walked.items())
+        counts(label, w) for label, w in verdict.walked.items()) and all(verdict.reached_the_end.values())

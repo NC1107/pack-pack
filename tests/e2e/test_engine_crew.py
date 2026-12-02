@@ -306,6 +306,31 @@ def test_the_chin_run_puts_the_player_on_the_deck_once_and_after_the_relog_has_f
     assert plan.wanted_keys(chin.start + 1.0) == {"w"} and plan.jump_now(chin.start + 1.0)
 
 
+def placed_verdict(xs):
+    """A walk toward the bow that began with the player put on the deck, after another that really moved them."""
+    _, middle, _ = cabin_ends()
+    moved = walk(range(200, 260, 2), [middle + 0.1 * i for i in range(30)])
+    samples = walk(range(262, 262 + 2 * len(xs), 2), xs)
+    windows = {"walk fore": crew.Walk(200, 260, 1), "the run": crew.Walk(262, 262 + 2 * len(xs), 1, placed=True)}
+    return crew.judge(moved + samples, [], OFFSET, 100, windows)
+
+
+def test_a_run_the_player_was_put_on_the_deck_for_counts_by_how_far_it_got_and_not_by_the_teleport():
+    stern, middle, bow = cabin_ends()
+    teleported_then_stopped_at_the_step = placed_verdict([stern] * 5 + [bow - 1.0] * 25)
+    assert "the run" not in teleported_then_stopped_at_the_step.walked
+    assert teleported_then_stopped_at_the_step.reached_the_end == {"the run": True}
+    assert crew.walks_happened(teleported_then_stopped_at_the_step)
+    never_got_there = placed_verdict([stern] * 5 + [middle] * 25)
+    assert never_got_there.reached_the_end == {"the run": False}
+    assert not crew.walks_happened(never_got_there)
+
+
+def test_the_schedule_marks_the_chin_run_as_placed_and_no_other_walk():
+    walks = crew.Choreography().walks({0.0: 0, 200.0: 4000})
+    assert [label for label, w in walks.items() if w.placed] == ["run and jump at the bow's chin"]
+
+
 def test_the_chin_run_starts_on_a_deck_cell_of_air_two_blocks_from_the_middle_line():
     blocks = start_sub.blocks()
     x, y, z = crew.CHIN_STEP
