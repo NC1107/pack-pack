@@ -524,7 +524,7 @@ def is_salvaged_table(table_id: str) -> bool:
 
 def write_salvaged_loot() -> int:
     """Write a datapack copy of every table of the open sea with its early tier items swapped and its logs taken out
-    (the fishing crates keep their driftwood). Returns how many."""
+    (the fishing crates keep their driftwood) and its saplings made rare. Returns how many."""
     sources = salvage.DataSources(SERVER, DATAPACK)
     written = 0
     for file in sources.loot_table_files():
@@ -533,7 +533,8 @@ def write_salvaged_loot() -> int:
             continue
         table, swapped = salvage.salvage_table(table_id, sources.read(file, original=True))
         table, logs = salvage.without_logs(table)
-        if swapped or logs:
+        table, saplings = salvage.rare_saplings(table)
+        if swapped or logs or saplings:
             write_json(DATAPACK / file, table)
             written += 1
     return written

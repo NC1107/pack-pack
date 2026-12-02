@@ -180,6 +180,54 @@ def test_a_salvaged_table_that_can_give_a_log_fails_the_world_and_a_dome_table_i
     assert check_worldgen.log_failures(sources) == ["hopo:chests/food can give out minecraft:oak_log"]
 
 
+def counted(name: str, low: int, high: int, **extra) -> dict:
+    return item(name, functions=[{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}}], **extra)
+
+
+def test_rare_saplings_gives_one_at_the_table_chance_and_leaves_the_rest():
+    table = chest(counted("minecraft:oak_sapling", 1, 4), item("minecraft:apple"))
+    assert salvage.sapling_problems(table)
+    rare, changed = salvage.rare_saplings(table)
+    assert changed == 1 and salvage.sapling_problems(rare) == []
+    assert salvage.sapling_odds(rare) == pytest.approx(salvage.SAPLING_TABLE_CHANCE, abs=1e-3)
+    sapling = rare["pools"][0]["entries"][0]
+    assert sapling["functions"] == [{"function": "minecraft:set_count", "count": 1}]
+    assert rare["pools"][0]["entries"][1] == item("minecraft:apple")
+
+
+def test_rare_saplings_covers_propagules_and_many_rolls():
+    table = {"pools": [{"rolls": {"min": 2, "max": 4}, "entries": [
+        counted("minecraft:acacia_sapling", 1, 3, weight=18), item("minecraft:clay_ball", weight=72)]}]}
+    rare, _ = salvage.rare_saplings(table)
+    assert salvage.sapling_odds(rare) == pytest.approx(salvage.SAPLING_TABLE_CHANCE, abs=1e-3)
+    assert salvage.sapling_problems(salvage.rare_saplings(chest(counted("minecraft:mangrove_propagule", 1, 4)))[0]) == []
+
+
+def test_sapling_guard_fails_a_1_to_4_entry_and_a_common_one_and_passes_the_rare_one():
+    assert any("not exactly 1" in p for p in salvage.sapling_problems(chest(counted("minecraft:oak_sapling", 1, 4))))
+    common = chest(item("minecraft:oak_sapling"), item("minecraft:apple"))
+    assert any("over" in p for p in salvage.sapling_problems(common))
+    assert salvage.sapling_problems(salvage.rare_saplings(common)[0]) == []
+
+
+def test_every_table_the_datapack_writes_gives_saplings_one_at_a_time_and_rarely():
+    root = wg.DATAPACK
+    seen = 0
+    for file in sorted(root.glob("data/*/loot_table/**/*.json")):
+        table = json.loads(file.read_text())
+        if salvage.sapling_odds(table) > 0:
+            seen += 1
+            assert salvage.sapling_problems(table) == [], file.name
+    assert seen >= 9
+
+
+def test_a_salvaged_table_with_a_sapling_stack_fails_the_world_and_a_dome_table_is_not_asked():
+    sources = FakeSources({"hopo:chests/food": chest(counted("minecraft:oak_sapling", 1, 4)),
+                           "packpack:chests/dome_city": chest(counted("minecraft:oak_sapling", 1, 4))})
+    failures = check_worldgen.sapling_failures(sources)
+    assert len(failures) == 2 and all(f.startswith("hopo:chests/food") for f in failures)
+
+
 def test_create_ores_are_switched_off_like_the_other_unwanted_modifiers(tmp_path, monkeypatch):
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_disabled_mod_modifiers()

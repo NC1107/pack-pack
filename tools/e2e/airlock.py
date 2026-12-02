@@ -173,7 +173,22 @@ def roll_crate(server: ServerInstance, table: str, chest: Cell) -> list[str]:
     x, y, z = chest
     server.rcon(f"data modify block {x} {y} {z} Items set value []", resend=True)
     server.rcon(f"loot insert {x} {y} {z} loot {table}", resend=True)
-    return ITEM_ID.findall(server.rcon(f"data get block {x} {y} {z} Items", resend=True))
+    return stacked_ids(server.rcon(f"data get block {x} {y} {z} Items", resend=True))
+
+
+def stacked_ids(reply: str) -> list[str]:
+    """The item ids a chest holds, an id once per item of its stack, so that a stack of 3 saplings counts as 3."""
+    items = []
+    for stack in re.split(r"\bSlot:", reply)[1:]:
+        found = ITEM_ID.search(stack)
+        count = re.search(r"\bcount:\s*(\d+)", stack)
+        if found:
+            items += [found.group(1)] * (int(count.group(1)) if count else 1)
+    return items
+
+
+def is_sapling(item: str) -> bool:
+    return salvage.is_sapling_entry({"type": "minecraft:item", "name": item})
 
 
 def logs_among(items: list[str]) -> list[str]:
@@ -188,6 +203,7 @@ def crate_rolls(server: ServerInstance, chest: Cell) -> dict[str, dict]:
     for table in crate_tables():
         rolls = [roll_crate(server, table, chest) for _ in range(CRATE_ROLLS)]
         found[table] = {"rolls": len(rolls), "logs": logs_among([item for roll in rolls for item in roll]),
+                        "saplings": [sum(is_sapling(item) for item in roll) for roll in rolls],
                         "driftwood": any("hybrid_aquatic:driftwood_log" in roll for roll in rolls)}
     return found
 
@@ -227,6 +243,10 @@ def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: boo
     run.check("every fishing crate was rolled", len(crates) == len(crate_tables()) > 0, f"rolled {sorted(crates)}")
     run.check("no fishing crate roll gives a log", all(not crate["logs"] for crate in crates.values()),
               f"logs {[(table, crate['logs']) for table, crate in crates.items() if crate['logs']]}")
+    run.check("no fishing crate roll gives more than 1 sapling", all(max(crate["saplings"], default=0) <= 1 for crate in crates.values()),
+              f"saplings per roll {[(table, max(crate['saplings'])) for table, crate in crates.items() if max(crate['saplings']) > 1]}")
+    run.check("saplings are rare in the crates", all(sum(map(bool, crate["saplings"])) <= crate["rolls"] // 3 for crate in crates.values()),
+              f"rolls with a sapling {[(table, sum(map(bool, crate['saplings']))) for table, crate in crates.items()]}")
     run.check("the crates still give driftwood", all(crate["driftwood"] for crate in crates.values()),
               f"no driftwood in {[table for table, crate in crates.items() if not crate['driftwood']]}")
     verdict = run.finish()

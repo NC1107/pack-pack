@@ -423,10 +423,20 @@ def log_failures(sources: salvage.DataSources) -> list[str]:
     return failures
 
 
+def sapling_failures(sources: salvage.DataSources) -> list[str]:
+    """Saplings and propagules in a table of the open sea, as the game loads it, may only come one at a time and rarely."""
+    failures = []
+    for file in sources.loot_table_files():
+        table_id = salvage.table_id(file)
+        if wg.is_salvaged_table(table_id):
+            failures += [f"{table_id}: {problem}" for problem in salvage.sapling_problems(sources.read(file))]
+    return failures
+
+
 def leak_failures(scan: worldgen_scan.Scan, domes: list[dict], sources: salvage.DataSources,
                   gregtech_config: str = "") -> list[str]:
     failures = [*gregtech_failures(scan, sources, gregtech_config), *fishing_failures(sources),
-                *log_failures(sources)]
+                *log_failures(sources), *sapling_failures(sources)]
     if scan.ores:
         failures.append(f"{sum(scan.ores.values())} ore blocks were generated, there is no ore in this world: "
                         f"{dict(scan.ores.most_common(5))}")

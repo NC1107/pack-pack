@@ -206,7 +206,7 @@ hash = "fd402fadfda3fed66ab564389dcc32332539b737c7edbbab5ccda045733a4084"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/acacia_crate_treasure.json"
-hash = "21b31d98bf72a654d2edfabdcea7fb6a948d3419c3c77b55d0b0e862ffa527d0"
+hash = "d82c8116f5886a5d1333bf3b69ece530fb0a04ec1811e986f33c8b6dfac1a7c6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/bamboo_crate_treasure.json"
@@ -214,27 +214,27 @@ hash = "dc790066fed8685b0ea585f424f6acc66ed4403f6c4f906fdbcfef2925b2a76b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/birch_crate_treasure.json"
-hash = "2b39526499c4d12a495fa4b4ccefd0493ba3c1eea44b1abc482cece3207e1b78"
+hash = "55dd461d9d34cf54c58f12355f68a13c4abf6ffed31611f393c507e008d8cc1e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/cherry_crate_treasure.json"
-hash = "1b3b592d79e70e2d2adc0d898e517d364c9d694ef4ee10842154431ec81e2e12"
+hash = "9d12b1a4ccb2f5cb7c46a7c06a4258ea455ad7452f48e1c58826f7ba6a5d2a3c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/dark_oak_crate_treasure.json"
-hash = "05b2575501635714664bae1519b327209a429396ce5c950c6eb2b72da6d000ef"
+hash = "4809e05e659f5fba9a42c6404b4c039508384a08ceaa8159a7a268f8bac7edfb"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/jungle_crate_treasure.json"
-hash = "231d68229a32153de271bd72d30d9af3795e12d1cbaabbe3a3132a769ab7b4b3"
+hash = "8c86637795787ff6d072be91dcccf120c9facdc921d86173b52d05de8c0b714a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/mangrove_crate_treasure.json"
-hash = "974270986e532d4717e6cc4163f0e8b81624f9f7ec54d6c849e16623a1140eaa"
+hash = "7201f4956ecdbc85bfc4fa6fea0010a05e8145ed7c8bf089319f378765058c92"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/oak_crate_treasure.json"
-hash = "5fbd1ebbe22e8e48ff0ab90b04fa5f6a4cfe665d32781c1acc19f9a8b10b8d1c"
+hash = "2327937de052abbfec2c94910c5ecaa2e46a1a60c6856c395328def8ce5c21b4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/placer_river_archaeology.json"
@@ -242,7 +242,7 @@ hash = "3405740ec5f0612be8571c170b43858602c5605d0bd79bd003cc71db93f223be"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/spruce_crate_treasure.json"
-hash = "dad82cbbf39882f968f47fd7b70242c3c73a588ba91465c9a5fca8a2aafdf75f"
+hash = "457290e3c208920add97f38ceb7b7134eba20915a354bc2434afb8d3340b745a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/vent_drops.json"
@@ -861,12 +861,48 @@ file = "datapacks/pack-pack-worldgen/data/mos/loot_table/portal_archway/portal_t
 hash = "14abf78b25ac45011b9e58e9edc9b880f7f5452d85d36b28c18edebe4d7a3308"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/portal_archway/tree_camp.json"
+hash = "fe9eed9f9efe10a6e09e1dc03ed936e119ffff0a1b21a611fd10d7597539b665"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/portal_archway/wreck_hold.json"
 hash = "f9f3b9e4f00984de5b77944ec825594522bf973a475dba9b9208c3f0b89d572b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/acacia.json"
-hash = "863309c05b3a42a20219970deab98e8fcd54223505a95963ebd9d5b513b45ddc"
+hash = "04dd1c57fa9ca9e5ce5d6f77fc7429ed7abb53bb0551b45858fa426d99a98629"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/birch.json"
+hash = "74b39f15dbb39b11f59fd7b3c498ab89ad1481cf9ec7067df78062c504d5bbcd"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/cherry.json"
+hash = "64f60f31a50fa980c10c900abe2a06803d6c8cfb12ffcfe23fc4ca386372357a"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/dark_oak.json"
+hash = "5ec3f0c52c400a2a1f196e780d36bd9cae0e2361723eea0dd921c00fce3e3460"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/jungle.json"
+hash = "19536588367fa794f65d17aa36a221cb3a226d6ac075477f0f027369a468babf"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/mangrove.json"
+hash = "ce44d45ef78311a03215ef9935e3e7c0431d1577efe952db5b0d6ec5be72a17d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/oak.json"
+hash = "c8788f8a140eca99145dda61167fa23390246db088fc177705a6ada87dda37b6"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/pale_forest.json"
+hash = "696d38dbeac1151482a4dfaaec2e34c225e790f215e5fd9a17b1ba18a218971d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/spruce.json"
+hash = "af52ca9f1a6e20ba7d21db0778db36a563cd2671b64356daf40dc1b5e680d954"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ruins/castle_common.json"
