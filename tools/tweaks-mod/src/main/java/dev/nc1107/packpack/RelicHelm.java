@@ -44,6 +44,8 @@ import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * The start sub's helm, the chapter 1 launch. Once the relic battery is repaired, a relic thruster is
@@ -59,7 +61,7 @@ public final class RelicHelm {
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, PackPackTweaks.MOD_ID);
 
-    /** Players this close to the spawn when she launches are aboard. */
+    /** Players this close to the origin when she launches are aboard. */
     private static final double CREW_REACH = 24.0;
     /** Plants that would otherwise come along as loose bits of ship. */
     private static final String[] SEA_PLANTS = {"minecraft:kelp", "minecraft:kelp_plant", "minecraft:seagrass", "minecraft:tall_seagrass"};
@@ -159,17 +161,17 @@ public final class RelicHelm {
     /** The preconditions in the order they are reported; the launch stops at the first that fails. */
     static List<Check> checks(ServerLevel level, BlockPos helm) {
         Start start = StartStorage.current(level.getServer());
-        BlockPos spawn = level.getSharedSpawnPos();
-        BlockPos from = start.launchBox().offset(spawn).min();
-        BlockPos to = start.launchBox().offset(spawn).max();
+        BlockPos origin = StartStorage.origin(level);
+        BlockPos from = start.launchBox().offset(origin).min();
+        BlockPos to = start.launchBox().offset(origin).max();
         List<Check> checks = new ArrayList<>();
-        checks.add(new Check("aboard", start.launchBox().offset(spawn).contains(helm), new Result("not_aboard"), "helm " + helm.toShortString()));
+        checks.add(new Check("aboard", start.launchBox().offset(origin).contains(helm), new Result("not_aboard"), "helm " + helm.toShortString()));
         BlockState battery = RelicSystems.RelicComputer.batteryNear(level, helm);
         checks.add(new Check("battery_repaired", battery != null && battery.getValue(RelicSystems.RelicBattery.REPAIRED),
                 new Result("no_power"), battery == null ? "no battery in reach" : battery.toString()));
-        checks.add(thrusterCheck(level, start, spawn, from, to));
-        start.screw().ifPresent(centre -> checks.add(screwCheck(level, spawn.offset(centre))));
-        checks.add(new Check("cabin_dry", !cabinFlooded(level, start, spawn), new Result("flooded"), ""));
+        checks.add(thrusterCheck(level, start, origin, from, to));
+        start.screw().ifPresent(centre -> checks.add(screwCheck(level, origin.offset(centre))));
+        checks.add(new Check("cabin_dry", !cabinFlooded(level, start, origin), new Result("flooded"), ""));
         return checks;
     }
 
@@ -213,13 +215,13 @@ public final class RelicHelm {
         return false;
     }
 
-    private static Check thrusterCheck(ServerLevel level, Start start, BlockPos spawn, BlockPos from, BlockPos to) {
+    private static Check thrusterCheck(ServerLevel level, Start start, BlockPos origin, BlockPos from, BlockPos to) {
         Block thruster = RelicThruster.BLOCK.get();
         if (start.cradle().isEmpty()) {
             boolean aboard = contains(level, from, to, thruster);
             return new Check("thruster", aboard, new Result("no_thruster"), aboard ? "aboard" : "none in the box");
         }
-        BlockPos cradle = spawn.offset(start.cradle().get());
+        BlockPos cradle = origin.offset(start.cradle().get());
         boolean seated = level.getBlockState(cradle).is(thruster);
         Result failure = contains(level, from, to, thruster) ? new Result("thruster_not_seated") : new Result("no_thruster");
         return new Check("thruster", seated, failure, "cradle " + cradle.toShortString());
@@ -256,9 +258,9 @@ public final class RelicHelm {
             }
         }
         Start start = StartStorage.current(level.getServer());
-        BlockPos spawn = level.getSharedSpawnPos();
-        BlockPos from = start.launchBox().offset(spawn).min();
-        BlockPos to = start.launchBox().offset(spawn).max();
+        BlockPos origin = StartStorage.origin(level);
+        BlockPos from = start.launchBox().offset(origin).min();
+        BlockPos to = start.launchBox().offset(origin).max();
         level.setBlockAndUpdate(helm, state.setValue(LAUNCHED, true));
         String box = from.getX() + " " + from.getY() + " " + from.getZ() + " " + to.getX() + " " + to.getY() + " " + to.getZ();
         for (String plant : SEA_PLANTS) {
@@ -267,11 +269,13 @@ public final class RelicHelm {
         // Water in the box would come along as part of the ship, so it is drained for the
         // assembly and put back around the saucer straight after.
         run(level, "fill " + box + " minecraft:air replace minecraft:water");
+        Set<UUID> shipsBefore = LaunchedSub.shipIds(level);
         run(level, "sable assemble area " + box);
         run(level, "fill " + box + " minecraft:water replace minecraft:air");
         LaunchGuard.shipsAppeared(level);
+        LaunchedSub.record(level, shipsBefore);
         for (ServerPlayer player : level.players()) {
-            if (player.blockPosition().closerThan(spawn, CREW_REACH)) {
+            if (player.blockPosition().closerThan(origin, CREW_REACH)) {
                 Chapter1.award(player, Chapter1.LAUNCH);
             }
         }
@@ -288,9 +292,9 @@ public final class RelicHelm {
         return false;
     }
 
-    private static boolean cabinFlooded(Level level, Start start, BlockPos spawn) {
+    private static boolean cabinFlooded(Level level, Start start, BlockPos origin) {
         if (start.cabin().isPresent()) {
-            Start.IntBox cabin = start.cabin().get().offset(spawn);
+            Start.IntBox cabin = start.cabin().get().offset(origin);
             for (BlockPos p : BlockPos.betweenClosed(cabin.min(), cabin.max())) {
                 if (level.getFluidState(p).is(Fluids.WATER)) {
                     return true;
@@ -299,9 +303,9 @@ public final class RelicHelm {
             return false;
         }
         int r = Start.LEGACY_CABIN_RADIUS;
-        for (BlockPos p : BlockPos.betweenClosed(spawn.offset(-r, 0, -r), spawn.offset(r, Start.LEGACY_CABIN_HEIGHT - 1, r))) {
-            int dx = p.getX() - spawn.getX();
-            int dz = p.getZ() - spawn.getZ();
+        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-r, 0, -r), origin.offset(r, Start.LEGACY_CABIN_HEIGHT - 1, r))) {
+            int dx = p.getX() - origin.getX();
+            int dz = p.getZ() - origin.getZ();
             if (dx * dx + dz * dz <= r * r && level.getFluidState(p).is(Fluids.WATER)) {
                 return true;
             }

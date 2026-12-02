@@ -322,3 +322,26 @@ def test_a_client_mod_the_instance_lacks_is_fetched_into_the_base_and_checked_ag
     with pytest.raises(client.ClientError, match="tampered.jar"):
         client.complete_base(base, pack, fetch)
     assert not (base / "mods" / "tampered.jar").exists()
+
+
+def test_a_server_jvm_crash_is_a_failed_check_and_not_a_refused_connection(tmp_path, monkeypatch):
+    from e2e import result, respawn_probe
+
+    class CrashedServer:
+        def jvm_crash(self):
+            return tmp_path / "hs_err_pid1.log", "J 1 c2 Some::frame"
+
+    def crash(tier, *args):
+        tier.server = CrashedServer()
+        raise ConnectionRefusedError("RCON refused")
+
+    monkeypatch.setattr(result, "RUN_ROOT", tmp_path)
+    monkeypatch.setattr(client_tier.Tier, "execute", crash)
+    monkeypatch.setattr(respawn_probe, "execute", crash)
+    monkeypatch.setattr(client_tier.Tier, "shutdown", lambda self, failed: None)
+    assert client_tier.run_client_tier(client_tier.Options()) == "FAIL"
+    assert respawn_probe.run_probe(respawn_probe.ProbeOptions()) == "FAIL"
+    for scenario in ("client-tier", "respawn-probe"):
+        saved = json.loads(next(tmp_path.glob(f"*-{scenario}-*/result.json")).read_text())
+        assert [c["name"] for c in saved["checks"] if not c["passed"]] == ["the server JVM did not crash"]
+        assert "Some::frame" in saved["checks"][-1]["detail"]

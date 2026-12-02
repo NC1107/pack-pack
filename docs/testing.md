@@ -231,6 +231,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | scenario | what it checks | needs the helm's `set` command |
 | --- | --- | --- |
 | `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
+| `sub.launch_record` | the world spawn moved three blocks down (what Lost Cities does on a join) and the launch still passes every check from the stored origin; the storage names the launched ship, follows her while she drives, and keeps her through a restart | yes |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
 | `sub.launch_scan` | the first telemetry sample, taken in the launch tick itself with the clock frozen, already shows the cabin sealed and the hull rated: Deep Seas has scanned the new ship before any player in it can be ticked (the launch crush) | no |
 | `sub.kinetics` | the helm's launch phase ends (the governor leaves `ballast_blow`), the screw's centre joins the network within 2 s of that (and within 2 s of the lever after a reload), the governor steps the seal back up to full drive (`Governor.Limit` 1) within 15 s, the nine propellers are aboard, the centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
@@ -379,11 +380,14 @@ It prints the same `RUN` and `RESULT` lines as every other command, and writes `
 
 What it checks:
 
+0. A join, with nothing set back for the player: the launch checks look where the build is, the start's origin and the world spawn are where the build put them, and the starter quest book is in a hotbar slot that is not the selected one.
 1. A real right-click on the pilot's seat sits the player on the launched ship, a real right-click on the linked typewriter starts controlling it, and holding W puts the AHEAD link at 15 on the receiver, read over RCON, with 0 before and after.
 2. A real right-click on the helm switches the action bar readout on.
    The frames are grabbed from the display, the text is found by its white pixels and cropped to `crops/readout.png` (and `readout-x3.png`, enlarged), and the run checks that it is centred, not clipped and as wide as the server's own `packpack helm readout` text for its length (a raw lang key would be far narrower).
    Whether it is legible is a judgement of the crop, which no check makes.
-3. The voyage: from the launch, FOLLOW and GOVERNOR on and AHEAD latched, with the PORT and STBD levers steering as in `ch1.voyage_*`, to within 20 blocks of the first airlock.
+3. A real death after the launch: the player is killed in the water outside, presses Respawn, comes to in the escape pod, and the chat line the client prints must say the sub launched (not that she is flooded) and give a distance and a compass bearing that match the ship's position read over RCON.
+   The player is then put back in the cabin, sits with a real click, and a right-click on the typewriter must still take control with what the respawn left in the hand.
+4. The voyage: from the launch, FOLLOW and GOVERNOR on and AHEAD latched, with the PORT and STBD levers steering as in `ch1.voyage_*`, to within 20 blocks of the first airlock.
    The whole run is recorded from the launch, repaired, and cut to `voyage.mp4` (1280x720, 25 fps, H.264, 60 to 120 s) from the launch, the typewriter, the readout, every stretch where the governor slows the ship and the arrival.
    The cuts and what they show are in `result.json` under `video`.
 
@@ -395,6 +399,7 @@ The player is op level 2, and the world is the same seed as the other tiers'.
 - `kwin_wayland`, `Xwayland`, `dbus-run-session`, `xdotool`, `xprop`, `ffmpeg` and `ffprobe`, `ss` and (to read the renderer) `glxinfo`, and a GPU with OpenGL 3.2 core.
   A software renderer is refused unless `--allow-software` is given, since a video from one would be a slideshow.
 - Java 21 (`--java` or `$PACK_JAVA`).
+  The server runs with the JVM flags a real server has and nothing more, so a crash of its JVM shows as a failed check, "the server JVM did not crash", with the frame and the `hs_err` report (see "Known issue: the server JVM can crash on a respawn").
 - The client NeoForge install that `tools/boot_client.py` puts in `.cache/minecraft` (its libraries and version JSONs).
   Its assets are placeholders, so the real ones are hardlinked from the Prism installation's `assets` (index 17).
 - A Prism instance of the pack to copy, `pack-pack-world-shot` by default (`--instance`).
@@ -429,13 +434,16 @@ The tier never opens a window on the desktop being used and never sends it input
 ### What the first runs found
 
 - Typewriter: with the held item empty, a right-click on the linked typewriter says "Now controlling Linked Typewriter", and holding W reads 15 on the AHEAD receiver (0 before and after).
-  With the starter kit's quest book in the selected slot the same right-click opens the quest book instead, so the tier clears the inventory first.
+  With the starter quest book in the selected slot the same right-click opened the quest book instead, so the book now goes in hotbar slot 8 and the tier no longer clears the inventory: the hand a new player spawns with is empty.
 - Readout: `STOP 0.0 m/s | HDG 090 | DEPTH 189>189 | KEEL 5.4 | FOLLOW | Governor clear` reads cleanly at GUI scale 2, centred, 770 px of 1280 wide, with no raw lang keys.
   Under way it reads for example `AHEAD 1.9 m/s | HDG 105 | DEPTH 153>132 | KEEL 41.0 | FOLLOW | Rising ground ahead: slowing`, about 925 px, so it still fits at GUI scale 2.
 - The straight route takes about 150 s in real time with the governor limiting (a drive step below full) for about 35 of 300 samples, no stop and no hull contact.
-- A player joining moves the shared world spawn three blocks down on a dedicated server (the cradle check read y -11 instead of -8; pre-generation does not do it, the join does).
-  The helm's launch checks read the spawn, so they look for the cradle, the screw and the cabin three blocks too low and refuse the launch.
-  The tier puts the spawn back with `setworldspawn` and records `spawn_shifted_by_join` in the result's notes.
+- A player joining a dedicated server for the first time moved the shared world spawn three blocks down (the cradle check read y -11 instead of -8; pre-generation does not do it, the join does).
+  It is Lost Cities' `onPlayerFirstJoin`: its patched spawn handler remembers the spawn it chose for a new world (0, ground level + 1, 0), and the first login after that moves the world spawn back to it and teleports the player there.
+  The datapack's build had set the spawn to the cabin, 3 blocks higher, so on a server that is booted before anyone joins (every dedicated one) the join undoes the build's spawn.
+  The helm's launch checks, `LostSub`, `ShipTelemetry` and the helm commands located the start through that spawn, so after the join they looked for the cradle, the screw and the cabin three blocks too low and refused the launch.
+  They now use the origin the build stores in `packpack:start` (`x`, `y`, `z`), and `place_new_player` and the load function set the world spawn back to it, so a respawn without a bed also lands where the build put it.
+  The tier no longer sets the spawn back: it checks the launch after a join as a person's would be.
 - A survival player standing in the cabin when the helm fired used to die on that tick ("flattened by the crushing weight of the abyss"), 1 launch in 3 on an idle machine and every launch with Deep Seas' scan thread starved.
   The launch puts water back around the ship, and Deep Seas only counted the cabin as dry after its compartment scan, which ran 2 to 4 ticks later on its own thread, while its pressure check (every 5th player tick) kills an unsuited player at once at that depth.
   LaunchGuard now runs the scan inside the launch, and holds off pressure damage on the relic sub's crew until the scan is in, for at most 100 ticks.
@@ -449,6 +457,51 @@ The tier never opens a window on the desktop being used and never sends it input
 - ffmpeg 9 no longer accepts `-filter_script:v`, and a flat sum of hundreds of `eq(n,...)` terms is too deep for its expression parser, so the repair builds a balanced sum.
 - Mouse look works with `xdotool mousemove_relative` at 0.15 degrees a pixel (sensitivity 0.5), but the game ignores the first moves for about a second after Escape leaves the typewriter, so `look` checks the rotation over RCON and repeats.
 
+
+### Known issue: the server JVM can crash on a respawn
+
+The first respawn after a join killed the server's JVM in about half of the client tier's runs: SIGSEGV in `InventoryChangeTrigger$$Lambda.test`, a method C2 had just compiled, under `PlayerList.respawn` and `initInventoryMenu`.
+Nothing in the tier hides it: the run fails with the check "the server JVM did not crash", the frame and the `hs_err` report.
+`python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG] [--rcon-before COMMAND]` repeats only that part (the client joins, dies and respawns), so a cause or a mitigation can be measured.
+`client-tier` takes `--server-jvm-flag` too, and both record the extra flags in `result.json`.
+
+What the thirteen reports the runs left show, all alike (Temurin 21.0.5 and 21.0.12, a Ryzen 9 9950X3D host):
+
+- The fault is a read at address 0xe4 through a null register, 46 to 52 s into the server's life, in code C2 installed a few milliseconds earlier.
+- The debug info of the faulting instruction names the source: the `Entity.level` read of `SpoilContext.<init>`, inlined from GregTech CEu's `ItemStackMixin.gtceu$injectedFreshnessUpdate`.
+  That mixin adds a call to `ItemStack.getItem()` that builds a `SpoilContext` from `getEntityRepresentation()` only when it is not null, and nearly every stack has none.
+- C2 inlined `ItemPredicate.test`, `ItemStack.is`, `getItem` and that handler into the trigger's lambda, and put the loads of `Entity.level` and `Entity.blockPosition` ahead of the null test, with no implicit null check registered for them (the report's annotated machine code has one on the neighbouring loads and none on these).
+  The first stack without an entity representation faults, and the VM cannot turn that into an exception.
+  The Java source is correct, so this is a miscompilation.
+
+Measured on this machine with `respawn-probe` (the join and three deaths, after the same route preflight and pre-generation the client tier does):
+
+| server | extra | runs | crashed |
+| --- | --- | --- | --- |
+| `02ff8e3` as it is: its start gives the quest book with `give` | none | 5 | 0 |
+| `02ff8e3` | `-XX:CompileThresholdScaling=0.25` | 5 | 0 |
+| `02ff8e3` with this branch's mod jar | none | 6 | 0 |
+| `02ff8e3`, with the one line `give @s ftbquests:book` changed to `item replace entity @s hotbar.8 with ftbquests:book` | none | 6 | 3 |
+| this branch | none | 7 | 4 |
+| this branch | `-XX:+PrintCompilation` | 4 | 1 |
+| this branch without `QuestBookHand` (its class removed from the jar) | none | 6 | 2 |
+| this branch | `--rcon-before "give {player} minecraft:stick"` | 6 | 0 |
+| this branch | `-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate`, with `PrintCompilation` and `PrintInlining` on the lambda | 6 | 0 |
+
+What follows from it:
+
+- The crash is not this branch's.
+  The parent crashes about as often once its book is given by `item replace`, and this branch's jar on the parent's datapack does not crash.
+  The parent was protected by an accident: `give` makes the game drop a fake item entity for the stack it gave, `ItemEntity.setItem` sets that stack's entity representation, and so the JIT has seen a stack that has one before it compiles the trigger.
+  A world in which no item entity has been through `getItem()` yet (a fresh test server with mob spawning off) leaves the profile with nulls only, and the compiled lambda is the one that crashes.
+  That is the reading the numbers support (a `give` before the first death removes the crash); the profile itself was not dumped.
+- Why this branch changed the book to `item replace`: a book given with `give` lands in the selected slot, and a right-click with it in hand opens the book instead of taking control of the typewriter.
+- A real server or a person's own game (an integrated server) runs the same code, so the first death of a session before any item entity has been handled could crash it the same way.
+  In normal play item entities appear within minutes (a block broken drops one), which is probably why it has not been seen outside the tests; nothing here was run on Nick's game.
+- With the handler not inlined (`dontinline`, whose effect the `PrintInlining` output confirms: "disallowed by CompileCommand") no run crashed.
+  Six runs without a crash would be seen about one time in 160 if the rate were this branch's 4 in 7.
+
+What would remove it, all of them Nick's calls: update or replace the GregTech CEu snapshot (its handler is the code C2 mishandles), give the JVM the `dontinline` flag above (a dedicated server's start script, or a Prism instance's Java arguments for a person's own game), or report it to GregTech CEu and to Adoptium with the kept reports.
 
 ## CI
 

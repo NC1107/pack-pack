@@ -177,11 +177,11 @@ public final class ShipTelemetry {
         List<JsonObject> lines = new ArrayList<>();
         long wall = System.currentTimeMillis();
         if (recording.who().equals("all")) {
-            for (ServerSubLevel ship : ShipSense.select(level, level.getSharedSpawnPos().getCenter(), "all")) {
+            for (ServerSubLevel ship : ShipSense.select(level, StartStorage.origin(level).getCenter(), "all")) {
                 lines.add(ShipJson.toJson(ShipSense.sample(level, ship)));
             }
         } else {
-            List<ServerSubLevel> ships = ShipSense.select(level, level.getSharedSpawnPos().getCenter(), recording.who());
+            List<ServerSubLevel> ships = ShipSense.select(level, StartStorage.origin(level).getCenter(), recording.who());
             UUID id = ShipSense.parseUuid(recording.who());
             lines.add(ships.isEmpty()
                     ? ShipJson.unloaded(level.getGameTime(), recording.who(), id != null && ShipSense.forceloaded(level, id))

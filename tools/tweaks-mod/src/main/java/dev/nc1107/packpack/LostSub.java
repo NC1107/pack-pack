@@ -3,6 +3,7 @@ package dev.nc1107.packpack;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import dev.ryanhcode.sable.Sable;
@@ -30,8 +31,9 @@ import com.mojang.logging.LogUtils;
 
 /**
  * Players respawn at the world spawn, which is inside the start sub on the sea floor. If the sub
- * has been flooded or taken apart that spot is under 200 metres of water and the player would die
- * again at once, forever. Until they have reached a dome they wake up in the escape pod beside the
+ * has been flooded or taken apart, or has launched and left, that spot is under 200 metres of water and the
+ * player would die again at once, forever. After a launch the message says so and gives the distance and bearing
+ * to the sub ({@link LaunchedSub}). Until they have reached a dome they wake up in the escape pod beside the
  * sub instead, so wrecking it isn't a free trip to the domes; after that, or if the pod is flooded
  * too, somewhere random in one of the nearest few domes, which becomes their spawn. Either way
  * with a diving suit and a full backtank.
@@ -84,17 +86,16 @@ public final class LostSub {
             return;
         }
         boolean ownSpawn = hasOwnSpawn(player);
-        BlockPos pod = level.getSharedSpawnPos().offset(StartStorage.current(level.getServer()).pod());
+        Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
+        BlockPos pod = StartStorage.origin(level).offset(StartStorage.current(level.getServer()).pod());
         if (!player.getTags().contains(REACHED_DOME) && isDry(level, pod)) {
-            LOGGER.info("{} respawned in the sea before reaching a dome: moved to the escape pod at {}",
-                    player.getName().getString(), pod);
+            LOGGER.info("{} respawned in the sea before reaching a dome: moved to the escape pod at {} ({})",
+                    player.getName().getString(), pod, launched.isPresent() ? "the sub has launched" : "the sub is still here");
             player.teleportTo(level, pod.getX() + 0.5, pod.getY(), pod.getZ() + 0.5, Set.of(), player.getYRot(), 0);
             if (!ownSpawn) {
                 giveKit(player);
             }
-            player.sendSystemMessage(Component.literal(ownSpawn
-                    ? "Your bed is under water. You came to in the escape pod beside your sub."
-                    : "Your sub is flooded. You came to in the escape pod beside it."));
+            player.sendSystemMessage(Component.literal(RespawnText.pod(ownSpawn, launched, pod.getX() + 0.5, pod.getZ() + 0.5)));
             return;
         }
         BlockPos spot = domeSpot(level, player.getRandom());
@@ -104,15 +105,13 @@ public final class LostSub {
             return;
         }
         LOGGER.info("{} respawned in the sea ({}): moved to a dome at {}", player.getName().getString(),
-                ownSpawn ? "their bed is under water" : "the start sub is gone", spot);
+                ownSpawn ? "their bed is under water" : launched.isPresent() ? "the sub has launched" : "the start sub is gone", spot);
         player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), player.getYRot(), 0);
         player.setRespawnPosition(level.dimension(), spot, 0, true, false);
         if (!ownSpawn) {
             giveKit(player);
         }
-        player.sendSystemMessage(Component.literal(ownSpawn
-                ? "Your bed is under water. Someone pulled you out and brought you to a dome."
-                : "Your sub is gone. Someone pulled you out of the water and brought you to a dome."));
+        player.sendSystemMessage(Component.literal(RespawnText.dome(ownSpawn, launched, spot.getX() + 0.5, spot.getZ() + 0.5)));
     }
 
     /**

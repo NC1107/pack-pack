@@ -64,6 +64,29 @@ def test_properties_enable_rcon_on_leased_local_ports(base, tmp_path):
     assert "-Dpackpack.testProbes=true" in (s.dir / "user_jvm_args.txt").read_text()
 
 
+def test_a_tier_server_runs_with_the_jit_untouched(base, tmp_path):
+    """A JIT exclusion in the shared flags hid a server crash from every tier; only an experiment may add flags."""
+    s = instance(base, tmp_path)
+    s.prepare()
+    assert "CompileCommand" not in (s.dir / "user_jvm_args.txt").read_text()
+
+
+def test_experiment_flags_go_to_the_server_after_the_fixed_ones(base, tmp_path):
+    s = instance(base, tmp_path, extra_jvm=("-XX:+UnlockDiagnosticVMOptions", "-XX:-ImplicitNullChecks"))
+    s.prepare()
+    lines = (s.dir / "user_jvm_args.txt").read_text().splitlines()
+    assert lines[lines.index("-Dpackpack.testProbes=true") + 1:][:2] == ["-XX:+UnlockDiagnosticVMOptions", "-XX:-ImplicitNullChecks"]
+
+
+def test_a_jvm_crash_report_is_found_with_its_frame(base, tmp_path):
+    s = instance(base, tmp_path)
+    s.prepare()
+    assert s.jvm_crash() is None
+    (s.dir / "hs_err_pid42.log").write_text("# A fatal error\n#\n# Problematic frame:\n# J 1 c2 Some::frame\n#\n")
+    report, frame = s.jvm_crash()
+    assert report.name == "hs_err_pid42.log" and frame == "J 1 c2 Some::frame"
+
+
 def test_two_instances_never_share_ports_or_directories(base, tmp_path):
     a, b = instance(base, tmp_path), instance(base, tmp_path)
     a.prepare()

@@ -143,7 +143,6 @@ def reset_start(server) -> None:
 def launch(server, world, game, frames: Path, name: str, stall_ms: int, lag_ms: int, lag_ticks: int, guard: bool) -> Outcome:
     """Prepare the helm, arm the probe, and launch with a real right-click; return what the log says happened."""
     rcon(server, f"packpack probe guard {'on' if guard else 'off'}")
-    rcon(server, "setworldspawn 0 -9 0")
     world.prepare_launch()
     time.sleep(6)
     status = world.helm_status()
