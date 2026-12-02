@@ -1,5 +1,7 @@
 """The standing crew check reads the server's PPCREW lines; these are lines like a real run's and hand made ones."""
 
+from pathlib import Path
+
 import start_sub
 from e2e import crew
 
@@ -145,3 +147,33 @@ def test_a_player_left_behind_in_the_water_after_coming_back_is_a_drift():
     [relog] = verdict.relogs
     assert relog.drifted == [1020, 1030]
     assert [tick for tick, _ in verdict.outside] == [1020, 1030] and verdict.wet == [1020, 1030]
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+# The plot's offset in the runs the fixtures were cut from (the helm's place in the plot, minus its place in the build).
+RUN_OFFSET = (20481044, 128, 20481038)
+
+
+def verdict_of(name, without_plotless=False):
+    lines = (FIXTURES / name).read_text().splitlines()
+    kept = [line for line in lines if not (without_plotless and "plot=none" in line)]
+    samples, damage = crew.parse_samples("\n".join(kept), PLAYER)
+    return crew.judge(samples, damage, RUN_OFFSET, samples[0].tick, {})
+
+
+def test_a_returning_player_the_ship_does_not_track_is_caught_on_a_build_without_crewreturn():
+    # A real run from before CrewReturn, a player who was amidships: back in the hull, dry and sealed, and left
+    # eight blocks astern of their place for 2.5 s with the ship not tracking them. Its first sample has no ship
+    # frame yet, which the other relog checks already catch, so it is left out to show the one that sees the rest.
+    verdict = verdict_of("crew_relog_without_crewreturn.log", without_plotless=True)
+    [relog] = verdict.relogs
+    assert not crew.tracked_after_return(verdict)
+    assert relog.in_cabin and not relog.drifted and not relog.hurt and relog.sealed_after <= crew.RELOG_SETTLE_TICKS
+    assert len(relog.untracked) >= 20
+
+
+def test_a_returning_player_is_tracked_at_every_sample_with_crewreturn():
+    verdict = verdict_of("crew_relog_with_crewreturn.log")
+    [relog] = verdict.relogs
+    assert relog.in_cabin and not relog.drifted and not relog.hurt
+    assert relog.untracked == [] and crew.tracked_after_return(verdict)

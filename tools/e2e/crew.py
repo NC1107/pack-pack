@@ -202,6 +202,7 @@ class Relog:
     in_cabin: bool
     sealed_after: int | None
     drifted: list[int]
+    untracked: list[int]
     hurt: list[dict]
     lowest_health: float
 
@@ -253,6 +254,7 @@ def judge(samples: list[CrewSample], damage: list[dict], offset: Cell, launch_ti
         sealed = next((s.tick - arrival for s in after if s.sealed_eye), None)
         relogs.append(Relog(arrival, in_cabin(after[0], offset, air), sealed,
                             [s.tick for s in after if s.tick >= arrival + RELOG_SETTLE_TICKS and not in_cabin(s, offset, air)],
+                            [s.tick for s in after if s.tick >= arrival + RELOG_SETTLE_TICKS and not s.tracking],
                             [d for d in damage if arrival <= d["tick"] < arrival + RELOG_WATCH_TICKS],
                             min(s.health for s in after)))
     return Verdict(
@@ -262,10 +264,16 @@ def judge(samples: list[CrewSample], damage: list[dict], offset: Cell, launch_ti
         min_deck=round(min(plot_y, default=0.0), 2), not_tracking=[s.tick for s in settled if not s.tracking], relogs=relogs)
 
 
+def tracked_after_return(verdict: Verdict) -> bool:
+    """Whether the one return the choreography makes had the ship tracking the player at every sample once it settled."""
+    return len(verdict.relogs) == 1 and all(not r.untracked for r in verdict.relogs)
+
+
 def say(verdict: Verdict) -> str:
     return (f"{verdict.samples} samples, lowest health {verdict.lowest_health:g}, lowest air {verdict.lowest_air}, "
             f"feet no lower than y {verdict.min_deck} (deck {start_sub.STAND_Y}), "
             f"{len(verdict.outside)} outside the cabin" + (f" (first {verdict.outside[0]})" if verdict.outside else "")
             + f", {len(verdict.wet)} wet, {len(verdict.unsealed)} unsealed, {len(verdict.hurt)} hurt"
-            + "".join(f"; back aboard at {r.tick}: sealed after {r.sealed_after} ticks, {len(r.drifted)} ticks outside the cabin, lowest health {r.lowest_health:g}, "
+            + "".join(f"; back aboard at {r.tick}: sealed after {r.sealed_after} ticks, {len(r.drifted)} ticks outside the cabin, "
+                      f"{len(r.untracked)} ticks not tracked by the ship, lowest health {r.lowest_health:g}, "
                       f"{len(r.hurt)} hurt" for r in verdict.relogs))

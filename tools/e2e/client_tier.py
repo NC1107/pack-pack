@@ -311,6 +311,20 @@ class Tier:
                        slots.get(QUEST_BOOK_SLOT) == "ftbquests:book" and selected not in slots,
                        f"slot {selected} selected, items {slots}")
 
+    def check_jit_guard(self) -> None:
+        """Both JVMs say the JIT guard is installed: the server's and the client's, whose integrated server runs the same code.
+
+        The first respawn of a fresh world killed the server's JVM about every second time (docs/testing.md, "The JVM
+        crash on a respawn"), and the mod's directive is the only thing between a player's own JVM and it. A server run
+        with the guard switched off on purpose (the negative control) must say it is off."""
+        assert self.server and self.game
+        off = "-Dpackpack.jitGuard=false" in self.options.server_jvm
+        expected = "JIT guard switched off" if off else "JIT guard installed"
+        server_says = expected in self.server.log_since(0)
+        self.run.check(f"the dedicated server's JVM logs '{expected}'", server_says, "")
+        client_says = "JIT guard installed" in self.game.log_text()
+        self.run.check("the client's JVM logs 'JIT guard installed'", client_says, "")
+
     def respawn_at_the_spawn(self) -> None:
         """A death before the launch, in the water outside, puts the player back where the build set the spawn.
 
@@ -322,16 +336,38 @@ class Tier:
         self.rcon(f"tp {PLAYER} {origin[0] + 0.5} {origin[1]} {origin[2] - DEATH_OFFSET}")
         self.rcon(f"kill {PLAYER}")
         time.sleep(3.0)
-        self.press_respawn()
-        time.sleep(3.0)
+        self.press_respawn_until_alive()
+        time.sleep(1.0)
         position = self.player_position()
-        health = float(re.search(r"(-?[\d.]+)f", self.entity("Health"))[1])
+        health = self.health()
         gap = ((position[0] - (origin[0] + 0.5)) ** 2 + (position[2] - (origin[2] + 0.5)) ** 2) ** 0.5
         self.run.check("a death before the launch respawns the player at the start's spawn, in the cabin",
                        gap < 1.5 and -0.5 <= position[1] - origin[1] <= 1.5 and health >= 20.0,
                        f"at {position}, the spawn is {origin}, health {health:g}")
         self.run.check("a death before the launch says nothing about a flooded sub",
                        not any(re.match(r"Your (sub|bed)\b", line) for line in self.chat_lines()[seen:]), "")
+
+    def health(self) -> float:
+        return float(re.search(r"(-?[\d.]+)f", self.entity("Health"))[1])
+
+    def alive(self) -> bool:
+        """Whether the server has the player with health above 0; a player in the middle of a respawn is not found."""
+        match = re.search(r"(-?[\d.]+)f", self.entity("Health"))
+        return bool(match) and float(match[1]) > 0
+
+    def press_respawn_until_alive(self, tries: int = 3, wait_s: float = 8.0) -> None:
+        """Click Respawn and wait for the server to have the player alive, clicking again if nothing happened.
+
+        The death screen's button is inert for its first second and a loaded machine shows the screen late, so a single
+        click after a fixed sleep sometimes missed: the player was still dead when the check read their health, and a
+        later kill and click made the run look as if the first respawn had happened then."""
+        for _ in range(tries):
+            self.press_respawn()
+            deadline = time.monotonic() + wait_s
+            while time.monotonic() < deadline:
+                if self.alive():
+                    return
+                time.sleep(0.5)
 
     def press_respawn(self) -> None:
         assert self.game and self.display
@@ -532,8 +568,10 @@ class Tier:
         self.press_respawn()
         line = self.wait_for_chat(r"^Your (sub|bed)\b", seen)
         time.sleep(1.5)
-        self.snapshot("respawned")
+        respawned = self.snapshot("respawned")
         self.note_event(started, "death and the respawn message", keep=10.0)
+        self.run.check("the helm's readout is not shown to a player who respawned in the pod, off the ship",
+                       text_band(respawned) is None, f"text in the action bar's band: {text_band(respawned)}")
         self.run.check("the respawn message is shown to the player", line is not None, line or "no 'Your sub' line in the chat")
         if line is None:
             return
@@ -730,6 +768,10 @@ class Tier:
                                  f"(first {r.drifted[:1]}), sealed after {r.sealed_after} ticks, lowest health {r.lowest_health:g}, "
                                  f"hurt {r.hurt[:2]}" for r in verdict.relogs)
                        or "the player never came back")
+        self.run.check("a crew member who comes back aboard stays tracked by the moving ship at every sample after the return",
+                       crew.tracked_after_return(verdict),
+                       "; ".join(f"back at tick {r.tick}, {len(r.untracked)} samples not tracked by the ship (first {r.untracked[:1]})"
+                                 for r in verdict.relogs) or "the player never came back")
 
     def crew_control(self) -> None:
         """The negative control: a player put out in the water above the ship, and brought back, is seen outside the
@@ -818,6 +860,7 @@ class Tier:
         self.pregenerate_route(spec)
         self.start_client()
         self.check_join()
+        self.check_jit_guard()
         self.respawn_at_the_spawn()
         self.launch()
         self.check_carried(self.wait_for_liftoff())
