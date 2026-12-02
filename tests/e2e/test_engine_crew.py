@@ -292,3 +292,23 @@ def test_the_longest_run_of_untracked_samples_after_a_return_is_counted():
         line(1000 + 2 * i, inside(9.5, z=0.5), tracking=flag) for i, flag in enumerate(tracking)), PLAYER)[0]
     [relog] = crew.judge(before + back, [], OFFSET, 100, {}).relogs
     assert relog.untracked == [1006, 1008, 1010, 1014] and relog.untracked_run == 3
+
+
+def test_the_chin_run_puts_the_player_on_the_deck_once_and_after_the_relog_has_finished():
+    plan = crew.Choreography()
+    chin = next(p for p in plan.phases if p.place is not None)
+    relog = next(p for p in plan.phases if p.relog)
+    watch_s = crew.RELOG_WATCH_TICKS / 20
+    assert chin.start >= relog.end + 11.0 + watch_s, "the walk would begin inside the relog or the watch that follows it"
+    assert plan.place_now(chin.start - 1.0) is None
+    assert plan.place_now(chin.start + 0.2) == crew.CHIN_STEP
+    assert plan.place_now(chin.start + 0.7) is None
+    assert plan.wanted_keys(chin.start + 1.0) == {"w"} and plan.jump_now(chin.start + 1.0)
+
+
+def test_the_chin_run_starts_on_a_deck_cell_of_air_two_blocks_from_the_middle_line():
+    blocks = start_sub.blocks()
+    x, y, z = crew.CHIN_STEP
+    assert abs(z) == 2 and y == start_sub.STAND_Y
+    assert all(blocks.get((x, y + dy, z)) == "minecraft:air" for dy in (0, 1))
+    assert blocks.get((x, y - 1, z)) == start_sub.HULL

@@ -100,6 +100,21 @@ def test_every_block_has_something_to_stand_on():
     assert not loose, f"nothing under or behind {loose[:5]}"
 
 
+def test_the_cabin_has_no_recess_one_block_high_under_the_hull_that_a_player_can_climb_into():
+    """A player who jumped onto the step below one of these at the bow carried their head into the glass above it and
+    stayed there with their eye in a solid block, which Deep Seas does not count as sealed, in 3 of the 7 real client
+    runs of one round (the other 4 never walked that line)."""
+    air = sub.hull_cells()[1]
+    assert not sub.recesses(air), f"recesses at {sorted(sub.recesses(air))}"
+
+
+def test_a_recess_is_found_when_there_is_one():
+    room = {(x, y, 0) for x in range(0, 4) for y in range(4, 8)}
+    nook = {(4, 5, 0)}
+    assert sub.recesses(room | nook) == nook
+    assert not sub.recesses(room | {(4, 5, 0), (4, 6, 0)})
+
+
 def test_furniture_stands_on_the_deck():
     placed = sub.sub_blocks()
     names = sub.named_blocks()

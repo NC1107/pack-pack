@@ -130,6 +130,7 @@ class Phase:
     dismount: bool = False
     relog: bool = False
     walk_axis: int | None = None
+    place: Cell | None = None
 
     @property
     def toward(self) -> int | None:
@@ -146,6 +147,10 @@ class Walk:
     toward: int
 
 
+# Where the chin run starts: the deck cell two blocks off the middle line and a few blocks aft of the glass step, clear of
+# the onboard computer.
+CHIN_STEP: Cell = (9, start_sub.STAND_Y, 2)
+
 # The seconds are after the voyage began (AHEAD latched, FOLLOW and GOVERNOR on), the ship still seated at the start.
 SCHEDULE = (
     Phase(6.0, 7.0, "step off the seat while she moves", dismount=True),
@@ -160,6 +165,11 @@ SCHEDULE = (
     Phase(74.0, 82.0, "walk aft to the stern", key="s", walk_axis=0),
     Phase(82.0, 90.0, "stand still at the stern"),
     Phase(92.0, 93.0, "log out and back in while she moves", relog=True),
+    # After the relog (about 11 s of the voyage's clock) and its watch (10 s more). The step the hull's glass makes at the
+    # bow, two blocks off the middle line, had a recess one block high above it, and a player who jumped onto the step had
+    # their head in the glass for as long as they stayed (docs/testing.md, "The standing crew"). The walks of the voyage
+    # take that line on some runs and not on others, so this one is put there.
+    Phase(118.0, 126.0, "run and jump at the bow's chin", key="w", jump=True, walk_axis=0, place=CHIN_STEP),
 )
 JUMP_EVERY_S = 0.8
 
@@ -172,6 +182,7 @@ class Choreography:
     last_jump: float = -10.0
     done_dismount: bool = False
     done_relog: bool = False
+    placed: set[str] = field(default_factory=set)
     stamps: list[tuple[str, int]] = field(default_factory=list)
 
     @property
@@ -198,6 +209,14 @@ class Choreography:
             self.done_dismount = True
             return True
         return False
+
+    def place_now(self, seconds: float) -> Cell | None:
+        """The deck cell a phase that has just begun puts the player on, once."""
+        for phase in self.active(seconds):
+            if phase.place is not None and phase.label not in self.placed:
+                self.placed.add(phase.label)
+                return phase.place
+        return None
 
     def relog_now(self, seconds: float) -> bool:
         if not self.done_relog and any(p.relog for p in self.active(seconds)):

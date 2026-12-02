@@ -688,7 +688,7 @@ class Tier:
                     if "PORT" in forced or "STBD" in forced:
                         levers["PORT"] = levers["STBD"] = False
                     levers.update(forced)
-                    self.drive_crew(choreography, seconds, keys_down)
+                    self.drive_crew(choreography, seconds, keys_down, sample)
                 for lever, on in levers.items():
                     if held[lever] != on:
                         self.rcon(self.plot.lever_command(lever, on), resend=True)
@@ -708,9 +708,12 @@ class Tier:
         self.note_event(arrived - 12.0, "arrival at the first dome", keep=18.0, end=arrived + 5.0)
         return samples
 
-    def drive_crew(self, choreography: crew.Choreography, seconds: float, keys_down: set[str]) -> None:
+    def drive_crew(self, choreography: crew.Choreography, seconds: float, keys_down: set[str], sample: dict) -> None:
         """Press and release the crew member's keys for this moment of the voyage, and note what the ship was doing."""
         assert self.game
+        if (cell := choreography.place_now(seconds)) is not None:
+            self.put_on_the_deck(sample, cell)
+            self.crew_events.append((seconds, "put on the deck at the chin's step"))
         if choreography.dismount_now(seconds):
             self.step_off_the_seat()
             self.crew_events.append((seconds, "step off the seat"))
@@ -732,6 +735,16 @@ class Tier:
             keys_down.clear()
             self.relog()
             self.crew_events.append((seconds, "log out and back in"))
+
+    def put_on_the_deck(self, sample: dict, cell: tuple[int, int, int]) -> None:
+        """Stand the player on a cell of the deck of the moving ship, facing the bow.
+
+        `tp` to the deck's world position computed from a fresh sample puts the player on the ship at once (see the
+        standing crew in docs/testing.md)."""
+        x, y, z = self.deck_world(sample, cell)
+        yaw = float(sample["heading"]) - 180.0
+        self.rcon(f"tp {PLAYER} {x:.2f} {y:.2f} {z:.2f} {yaw:.1f} 0", resend=True)
+        time.sleep(0.4)
 
     def step_off_the_seat(self, tries: int = 4) -> None:
         """Tap shift until the server says the player is off the seat.
