@@ -1,3 +1,4 @@
+import contextlib
 import os
 import subprocess
 import sys
@@ -185,3 +186,56 @@ def test_killing_the_parent_takes_its_children_with_it(tmp_path):
     while time.monotonic() < deadline and server_mod.still_that_process(child_pid, token):
         time.sleep(0.1)
     assert not server_mod.still_that_process(child_pid, token)
+
+
+def test_a_group_is_killed_to_the_last_member_when_its_leader_dies_on_the_first_signal(tmp_path):
+    script = textwrap.dedent("""
+        import signal, subprocess, sys, time
+        child = subprocess.Popen([sys.executable, "-c",
+            "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print('up', flush=True); time.sleep(60)"],
+            stdout=subprocess.PIPE, text=True)
+        child.stdout.readline()
+        print(child.pid, flush=True)
+        time.sleep(60)
+    """)
+    leader = subprocess.Popen([sys.executable, "-c", script], stdout=subprocess.PIPE, text=True, start_new_session=True)
+    straggler = int(leader.stdout.readline())
+    registry = procs.PidRegistry(tmp_path / procs.PIDS_NAME)
+    registry.add(leader.pid, "launcher", group=True)
+    try:
+        procs.kill_entries(registry.entries, grace_s=1.0)
+        deadline = time.monotonic() + 5
+        while Path(f"/proc/{straggler}").exists() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert not procs.group_alive(leader.pid)
+    finally:
+        leader.kill()
+        leader.wait()
+
+
+def test_a_member_recorded_while_its_leader_lived_is_reaped_after_the_leader_is_gone(tmp_path):
+    script = textwrap.dedent("""
+        import subprocess, sys, time
+        child = subprocess.Popen([sys.executable, "-c", "import time; print('up', flush=True); time.sleep(60)"],
+                                 stdout=subprocess.PIPE, text=True)
+        child.stdout.readline()
+        print(child.pid, flush=True)
+        time.sleep(60)
+    """)
+    leader = subprocess.Popen([sys.executable, "-c", script], stdout=subprocess.PIPE, text=True, start_new_session=True)
+    member = int(leader.stdout.readline())
+    registry = procs.PidRegistry(tmp_path / procs.PIDS_NAME)
+    registry.add(leader.pid, "launcher", group=True)
+    registry.track_group_members()
+    leader.kill()
+    leader.wait()
+    try:
+        assert Path(f"/proc/{member}").exists()
+        assert member in procs.kill_entries(registry.entries, grace_s=1.0)
+        deadline = time.monotonic() + 5
+        while Path(f"/proc/{member}").exists() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert not Path(f"/proc/{member}").exists()
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(member, 9)

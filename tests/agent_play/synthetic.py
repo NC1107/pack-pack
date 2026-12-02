@@ -54,6 +54,7 @@ class SimBody:
         self.leases: list[int] = []
         self.rescue_after: int | None = None
         self.frozen = False
+        self.ghost_walls: set[Cell] = set()
 
     def look(self, radius: int) -> Look:
         return self.grid.look(self.feet, radius, self.frame, self.ship)
@@ -72,7 +73,7 @@ class SimBody:
                 self.feet = (x + step[0], y + 1, z + step[1])
                 continue
             target = (x + step[0], y, z + step[1])
-            if self.grid.at(target) in "acw" and self.grid.at((target[0], y + 1, target[2])) in "acw":
+            if target not in self.ghost_walls and self.grid.at(target) in "acw" and self.grid.at((target[0], y + 1, target[2])) in "acw":
                 self.feet = target
                 if keys.get("jump") and self.grid.at(target) == "w":
                     self.feet = (target[0], y + 1, target[2]) if self.grid.at((target[0], y + 1, target[2])) in "aw" else target

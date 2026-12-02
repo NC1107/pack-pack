@@ -14,6 +14,8 @@ import inspect
 import io
 import json
 import math
+import os
+import signal
 import re
 import threading
 import time
@@ -26,6 +28,7 @@ from agent_play import bridge as bridge_mod
 from agent_play import fair, procs, report, untrusted
 from agent_play.bridge import Bridge, BridgeError, ConfigError
 from agent_play.ledger import Ledger
+from agent_play import steer
 from agent_play.steer import Look, Steering, SteerError, ship_to_world_direction
 from e2e import client, rescue, telemetry
 
@@ -36,6 +39,7 @@ MOVE_KEYS = {"forward": "forward", "back": "back", "left": "left", "right": "rig
 # Keys a player presses that are not movement: the game window gets them as real key presses.
 SPECIAL_KEYS = {"escape": "Escape", "inventory": "e", "drop": "q", "swap": "f", "chat": "t"}
 MAX_ACT_TICKS = 20
+AIM_OFFSETS = ((0, 0, 0),) + tuple((dx, dy, dz) for dx in (-0.35, 0.35) for dy in (-0.35, 0.35) for dz in (-0.35, 0.35))
 TICK_S = 0.05
 REACH = 4.5
 READ_ONLY = re.compile(r"^(data get |execute if |list$|time query |tick query|forceload query|sable info|"
@@ -46,6 +50,10 @@ SETUP = {
     "power_cell": f"give {PLAYER} packpack_tweaks:relic_power_cell",
 }
 SUPERVISE_EVERY_S = 2.0
+# A radius 8 grid is longer than one RCON packet, so the grid is read from the PPLOOK line in the server log.
+LOOK_LOG_WAIT_S = 3.0
+# Nobody is listening once the parent is gone: end the game fast and tidy up after, so no JVM outlives it by more than seconds.
+ORPHAN_GRACE_S = 2.0
 SUIT_PIECES = tuple(item.split("[")[0] for item in start_sub.STARTER_KIT[:4])
 BACKTANK = start_sub.STARTER_KIT[-1].split("[")[0]
 UNTRUSTED_KEYS = frozenset({"title", "text", "message", "name", "label", "lore", "chat", "screen_title"})
@@ -165,6 +173,7 @@ class Session:
         self._state_lock = threading.Lock()
         self._removers: list[Callable[[], None]] = []
         self.ended = False
+        self.passing_verdicts = {"stopped", "pass", "launched"}
 
     # ---- boot ---------------------------------------------------------------------------------------------------
 
@@ -229,6 +238,7 @@ class Session:
         """Fair or god, the tag, the watchdog's mode, the bridge's effective config: refuse to go on if any is wrong."""
         assert self.bridge and self.ledger and self.tier
         self.bridge.wait_ready()
+        self.wait_out_loading()
         self.harness(f"tag {PLAYER} add {rescue.TAG}")
         self.harness(f"packpack agent mode {self.rescue_mode}")
         self.harness(f"gamemode survival {PLAYER}")
@@ -242,6 +252,19 @@ class Session:
         self.ledger.config(echo, self._ops(), {"agent_status": status[:600], "rescue": self.rescue_mode,
                                                "role": self.role, "budget": self.budget.__dict__})
         self._start_supervisor()
+
+    def wait_out_loading(self, timeout: float = 60.0) -> None:
+        """The join screen is still up for a moment after the bridge answers; the agent's first look must be at the world."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if (self.bridge.try_call("screen.get") or {}).get("screen") != "loading":
+                return
+            time.sleep(0.5)
+        self.warnings.append("the game was still on its loading screen")
+
+    @property
+    def result_json(self) -> Path:
+        return self.tier.run.artifacts / "result.json"
 
     def _ops(self) -> list[str]:
         path = self.tier.server.dir / "ops.json"
@@ -297,8 +320,16 @@ class Session:
 
     def look_grid(self, radius: int = 4) -> Look:
         """The server's block grid around the agent's player (read-only), in the player's own frame."""
-        reply = self.tier.server.rcon(f"packpack agent look {PLAYER} {max(1, min(8, radius))}", resend=True)
-        return Look.from_text(reply)
+        server = self.tier.server
+        mark = server.mark()
+        reply = server.rcon(f"packpack agent look {PLAYER} {max(1, min(8, radius))}", resend=True)
+        deadline = time.monotonic() + LOOK_LOG_WAIT_S
+        while True:
+            logged = server.log_since(mark)
+            if steer.LINE.search(logged) or time.monotonic() > deadline:
+                break
+            time.sleep(0.05)
+        return Look.from_text(logged if steer.LINE.search(logged) else reply)
 
     def cell_world(self, cell: tuple[int, int, int]) -> tuple[int, int, int]:
         return self.tier.cell_world(cell)
@@ -333,18 +364,71 @@ class Session:
             self.ledger.suspect("server crash")
             self._end("server_crash")
             return
-        if game and not game.alive:
+        if game and self.client_gone(game):
             self.ledger.event("client_crash", log=str(game.log_path))
             self.ledger.suspect("client crash")
-            self._end("client_crash")
+            self.recover_client("client_crash")
             return
         if self.bridge and not self.bridge.health():
             self.ledger.suspect("bridge health failed")
         self._poll_feeds()
+        self.registry.track_group_members()
         verdict = procs.memory_verdict()
         if verdict:
             self.ledger.event("memory_pressure")
             self._end(verdict)
+
+    @staticmethod
+    def client_gone(game) -> bool:
+        """The client's process group is empty or only zombies; a killed JVM we have not collected still looks alive to `alive`."""
+        pgid = getattr(game, "pgid", 0)
+        if pgid:
+            with contextlib.suppress(ChildProcessError, OSError):
+                os.waitpid(pgid, os.WNOHANG)
+        return not game.alive or bool(pgid and not procs.group_alive(pgid))
+
+    def recover_client(self, reason: str) -> None:
+        """Start the client again after it died, at most RESTART_CAP times in a run; one more ends the run as unstable_host."""
+        try:
+            self.restarts.spend(reason)
+        except procs.UnstableHost as error:
+            self.ledger.event("restart_refused", reason=str(error))
+            self._end("unstable_host")
+            return
+        try:
+            self.actor.call(self._restart_client, timeout=900)
+        except Exception as error:  # noqa: BLE001 - a client that will not come back ends the run, it does not crash the supervisor
+            self.ledger.event("restart_failed", error=f"{type(error).__name__}: {error}"[:300])
+            self._end("restart_failed")
+
+    @staticmethod
+    def _clear_dead_client(game) -> None:
+        """End whatever is left of the old client's own process group and collect it, so the old group is not waited on."""
+        pgid = getattr(game, "pgid", 0)
+        if not pgid:
+            return
+        with contextlib.suppress(ProcessLookupError, PermissionError, ChildProcessError, OSError):
+            os.killpg(pgid, signal.SIGKILL)
+        with contextlib.suppress(ChildProcessError, OSError):
+            os.waitpid(pgid, 0)
+        game.pgid = 0
+
+    def _restart_client(self) -> None:
+        """On the actor thread, like every spawn: relaunch with the same injected jar and config, then arm the player again."""
+        tier = self.tier
+        self.ledger.event("client_restart", used=list(self.restarts.used))
+        self._clear_dead_client(tier.game)
+        jar = bridge_mod.vendored_jar(self.root / "vendor")
+        with bridge_mod.injected(jar, self._config, user_home=self.run_dir / "home"):
+            tier.start_client()
+        self.bridge.wait_ready()
+        self.wait_out_loading()
+        self.harness(f"tag {PLAYER} add {rescue.TAG}")
+        self.harness(f"gamemode survival {PLAYER}")
+        if self.mode == fair.FAIR:
+            self.harness(f"deop {PLAYER}")
+        bridge_mod.assert_effective_config(self.bridge)
+        self.ledger.event("client_restarted", used=list(self.restarts.used))
 
     def _poll_feeds(self) -> None:
         with self._state_lock:
@@ -569,7 +653,9 @@ class Session:
         b = self.bridge
         if yaw is not None or pitch is not None:
             b.call("control.look", {k: v for k, v in (("yaw", yaw), ("pitch", pitch)) if v is not None})
-        steps = [{"input": keys, "waitTicks": ticks}, {"input": {}, "waitTicks": 1}]
+        names = [name for name, down in keys.items() if down]
+        steps = [{"input": name, "down": True} for name in names] + [{"waitTicks": ticks}]
+        steps += [{"input": name, "down": False} for name in names] + [{"waitTicks": 1}]
         b.call("control.sequence", {"steps": steps, "timeoutTicks": ticks + 40})
         deadline = time.monotonic() + ticks * TICK_S + 3.0
         time.sleep(ticks * TICK_S)
@@ -648,13 +734,30 @@ class Session:
         gap = math.dist((state["x"], state["y"] + 1.62, state["z"]), (x, y, z))
         if gap > REACH:
             raise SessionError("too_far", f"that block is {gap:.1f} blocks from your eyes, reach is {REACH}", "goto a spot next to it")
-        self.bridge.call("control.lookAt", {"x": x, "y": y, "z": z})
-        time.sleep(3 * TICK_S)
+        self.aim_at_visible_face(look, (x, y, z))
         reply = self.bridge.call("interact.useItem", {})
         if reply.get("target") in (None, "air"):
             with contextlib.suppress(BridgeError):
                 return {"via": "container.open", "result": self.bridge.call("container.open", {"x": math.floor(x), "y": math.floor(y), "z": math.floor(z)})}
         return {"via": "use", "result": reply}
+
+    def aim_at_visible_face(self, look: Look | None, centre: tuple[float, float, float]) -> None:
+        """Put the crosshair on a block the way a player does: from the middle, then toward the corners, until it is the block hit.
+
+        Something between the eye and the middle (a computer in front of a battery) must not take the click. Ship frames
+        skip the check because the scene reports world cells."""
+        checkable = look is None or look.frame != "ship"
+        cell = tuple(math.floor(v) for v in centre)
+        for dx, dy, dz in AIM_OFFSETS:
+            x, y, z = centre[0] + dx, centre[1] + dy, centre[2] + dz
+            self.bridge.call("control.lookAt", {"x": x, "y": y, "z": z})
+            time.sleep(3 * TICK_S)
+            seen = ((self.bridge.try_call("vision.describeScene") or {}).get("lookingAt") or {}).get("pos")
+            if not checkable or not isinstance(seen, dict):
+                return
+            if (seen.get("x"), seen.get("y"), seen.get("z")) == cell:
+                return
+        raise SessionError("not_visible", f"the block at {cell} is hidden from where you stand", "goto a spot with a clear view of it")
 
     @tool(changes=True)
     def use_block(self, x: int, y: int, z: int) -> dict:
@@ -725,6 +828,9 @@ class Session:
     def teardown(self, verdict: str) -> Path | None:
         """Stop everything the run started, write the report, remove the guards. Safe to call twice."""
         self._halt.set()
+        if verdict == "orphaned":
+            self.registry.track_group_members()
+            self.registry.kill_all(grace_s=ORPHAN_GRACE_S)
         path = None
         if self.ledger:
             self.ledger.event("stop", verdict=verdict, bridge_calls=self.bridge_calls, bridge_failures=self.bridge_failures)
@@ -734,7 +840,7 @@ class Session:
             path = report.write(self.run_dir, self.ledger.summary(), head, verdict)
         tier = self.tier
         if tier is not None:
-            failed = verdict not in ("stopped", "pass", "launched")
+            failed = verdict not in self.passing_verdicts
             with contextlib.suppress(Exception):
                 tier.shutdown(failed)
             with contextlib.suppress(Exception):

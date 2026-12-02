@@ -6,7 +6,7 @@ game over RCON to judge whether a step worked (the oracle), but it never uses RC
 a player would have got elsewhere in the chapter (the relic power cell and the launch prerequisites) are put in by
 `Session.setup`, which the ledger and the report list as set up and not played.
 
-Usage: python3 tools/agent_play/driver.py --java /path/to/java21 [--mode fair|god] [--keep-going]
+Usage: python3 tools/agent_play/driver.py [--java /path/to/java21] [--mode fair|god] [--runs N]
 """
 
 from __future__ import annotations
@@ -150,7 +150,7 @@ class CabinPlayer:
         screen = self.call("read_screen", self.session.read_screen())
         container = screen.get("container", {})
         self.frames["lectern"] = screen["saved"]
-        self.expect("read the log", "lectern" in json.dumps(container) and bool(screen["saved"]), json.dumps(screen)[:200])
+        self.expect("read the log", "lectern" in json.dumps(container) and bool(screen["saved"]), json.dumps({k: v for k, v in screen.items() if k != "png"})[:200])
         self.close_screen()
 
     def suit_up(self) -> None:
@@ -164,8 +164,21 @@ class CabinPlayer:
             self.call("take from the chest", self.session.click(slot=stack["slot"], button="shift"))
             time.sleep(0.4)
         self.close_screen()
+        self.wear_the_suit()
         self.expect("suit on", set(SUIT_PIECES) <= self.truth.worn(), f"worn {sorted(self.truth.worn())}")
         self.expect("backtank carried", self.truth.has(BACKTANK))
+
+    def wear_the_suit(self) -> None:
+        """A chest quick-moves into the inventory; shift-clicking a piece in the inventory screen puts it on."""
+        self.call("open the inventory", self.session.act(keys=["inventory"], duration_ticks=1))
+        time.sleep(1.0)
+        for piece in SUIT_PIECES:
+            slot = self.truth.slot_of(piece)
+            if slot is None:
+                raise DriverError("wear the suit", f"{piece} is not in the inventory")
+            self.call("put on a piece", self.session.click(slot=slot + 36 if slot < 9 else slot, button="shift"))
+            time.sleep(0.4)
+        self.close_screen()
 
     def select_slot_holding(self, item: str | None) -> None:
         slot = self.truth.slot_of(item) if item else self.empty_hotbar_slot()
@@ -221,23 +234,39 @@ def play(session: Session) -> dict:
             "rescues": len(session.rescues), "ledger": session.ledger.summary()}
 
 
+def run_once(java: str, mode: str) -> dict:
+    session = Session(java=java, mode=mode)
+    session.start()
+    verdict = "driver_error"
+    outcome: dict = {"ok": False}
+    try:
+        outcome = play(session)
+        verdict = "pass" if outcome["ok"] else "failed"
+    finally:
+        stopped = session.stop(verdict)
+    outcome["report"] = stopped.get("report")
+    outcome["run_dir"] = str(session.run_dir)
+    outcome["result_json"] = str(session.result_json)
+    return outcome
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--java", default="/home/npc/.jdk21/bin/java")
     parser.add_argument("--mode", default="fair", choices=["fair", "god"])
+    parser.add_argument("--runs", type=int, default=1, help="how many fresh sessions to play, one after the other")
     args = parser.parse_args()
+    outcomes = []
     with procs.RunLock():
-        session = Session(java=args.java, mode=args.mode)
-        session.start()
-        verdict = "driver_error"
-        try:
-            outcome = play(session)
-            verdict = "pass" if outcome["ok"] else "failed"
-        finally:
-            stopped = session.stop(verdict)
-        outcome["report"] = stopped.get("report")
-    print(json.dumps(outcome, indent=1, default=str))
-    return 0 if outcome["ok"] and outcome["rescues"] == 0 else 1
+        for _ in range(args.runs):
+            outcomes.append(run_once(args.java, args.mode))
+            print(json.dumps(outcomes[-1], indent=1, default=str), flush=True)
+    passed = sum(1 for o in outcomes if o["ok"] and o["rescues"] == 0)
+    print(f"{passed} of {len(outcomes)} runs completed the cabin sequence with 0 rescues")
+    for outcome in outcomes:
+        print(outcome["result_json"])
+    print(procs.record_outcome("driver", {"runs": outcomes}))
+    return 0 if passed == len(outcomes) else 1
 
 
 if __name__ == "__main__":

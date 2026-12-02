@@ -12,6 +12,7 @@ import json
 import os
 import signal
 import sys
+import threading
 from pathlib import Path
 from typing import Literal
 
@@ -177,11 +178,16 @@ def main() -> int:
         return 3
     runtime = Runtime(lock=lock)
 
+    ending = threading.RLock()
+
     def teardown() -> None:
-        session, runtime.session = runtime.session, None
-        if session is not None:
-            session.teardown("orphaned")
-        lock.release()
+        # Every path (signal, parent watch, normal exit) runs this; the later ones wait for the first to finish, so
+        # the process never exits with the display half torn down.
+        with ending:
+            session, runtime.session = runtime.session, None
+            if session is not None:
+                session.teardown("orphaned")
+            lock.release()
 
     procs.install_teardown(teardown)
     procs.set_parent_death_signal(signal.SIGTERM)

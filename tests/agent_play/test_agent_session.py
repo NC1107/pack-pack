@@ -183,7 +183,7 @@ def test_act_validates_keys_and_caps_the_duration(make):
     capped = session.act(keys=["forward"], duration_ticks=99)
     assert capped["ok"] is True and "duration_ticks is capped at 20" in capped["warnings"]
     sequence = [p for m, p in session.fake.calls if m == "control.sequence"][-1]
-    assert sequence["steps"][0] == {"input": {"forward": True}, "waitTicks": 20}
+    assert sequence["steps"][:2] == [{"input": "forward", "down": True}, {"waitTicks": 20}]
     assert any(c.startswith(f"packpack agent lease {PLAYER}") for c in session.server.commands)
 
 
@@ -265,11 +265,35 @@ def test_a_dead_server_is_noticed_by_the_supervisor(make):
     assert session.observe()["code"] == "run_ended"
 
 
-def test_a_dead_client_is_noticed_by_the_supervisor(make):
+def test_a_dead_client_is_restarted_twice_and_the_third_death_ends_the_run(make, monkeypatch):
     session = make()
+    restarts = []
+
+    def relaunch():
+        restarts.append(1)
+        session.tier.game.alive = True
+
+    monkeypatch.setattr(session, "_restart_client", relaunch)
+    for _ in range(2):
+        session.tier.game.alive = False
+        session.supervise_once()
+        assert session.verdict is None and session.tier.game.alive
     session.tier.game.alive = False
     session.supervise_once()
-    assert session.verdict == "client_crash"
+    assert len(restarts) == 2 and session.verdict == "unstable_host"
+    assert session.ledger.count("event", name="restart_refused") and session.ledger.of_kind("harness_suspect")
+
+
+def test_a_client_that_will_not_come_back_ends_the_run(make, monkeypatch):
+    session = make()
+
+    def refuse():
+        raise RuntimeError("no window")
+
+    monkeypatch.setattr(session, "_restart_client", refuse)
+    session.tier.game.alive = False
+    session.supervise_once()
+    assert session.verdict == "restart_failed" and session.ledger.count("event", name="restart_failed")
 
 
 def test_findings_come_in_through_the_tool_with_provenance_agent_opinion(make, monkeypatch):

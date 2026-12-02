@@ -56,19 +56,49 @@ Nick's own game, display and Prism instances are never touched: every child runs
 ## The scripted driver
 
 ```
-python3 tools/agent_play/driver.py --java /home/npc/.jdk21/bin/java
+python3 tools/agent_play/driver.py --runs 3
 ```
 
 - It plays the cabin opening with the Session's tool functions only: wake, read the log on the lectern, suit up from the chest, repair the battery, print the keycard and the compass, launch.
 - The harness reads the game over RCON to judge each step and never changes it.
 - It is the gate for the agent tier: the driver must finish with no rescues in three of three runs.
+- Each run is a fresh session.
+  The command prints each run's `result.json` path and writes a summary to `run/agent_play/phase1/driver-<time>.json`.
+- A chest quick-moves armour into the inventory, so the driver puts the suit on by shift-clicking each piece in the inventory screen.
+
+## The negative controls
+
+```
+python3 tools/agent_play/controls.py --runs 3
+```
+
+- Each run is a fresh fair-mode session that tries what a fair agent must not manage, and checks the game refused it.
+- The agent is not in `ops.json`.
+- Commands typed into the real client's chat (`/give`, `/packpack helm status`, `/packpack ship json`, `/tag`) are cancelled by the server and logged as `PPFAIR`, and have no effect.
+- `chat.send` and `ui.setText` of a slash command, `command.run` and `world.setBlock` are refused by the bridge.
+- `goto` with a name is refused, and `observe` carries only fields the fair table calls player visible.
+- No tool exists that scans or finds blocks through a wall.
+- A command typed without the harness announcing it is recorded as an unexpected breach, and the run ends with the verdict `fair_breach`.
+
+## Process safety proofs
+
+```
+run/agent_play/venv/bin/python tools/agent_play/safety.py parent-kill
+run/agent_play/venv/bin/python tools/agent_play/safety.py restart-cap
+```
+
+- `parent-kill` starts the MCP server the way `claude` does, starts a session, shows a second server start is refused by the run lock, then kills the parent with SIGKILL and times how long until no process of the session is running.
+- `restart-cap` kills the client three times.
+  The first two come back (the supervisor starts it again with the same injected bridge and arms the player again), the third ends the run as `unstable_host`.
 
 ## Safety
 
 - Every child is started on one actor thread with `PR_SET_PDEATHSIG`, so killing the server process takes the game with it.
 - A parent watcher, signal handlers and `atexit` all run the same teardown.
 - The reaper kills only pids that `run/agent_play/pids.json` recorded and whose start time still matches, and never looks a process up by name.
-- Restarts are capped at 2 per run.
+- Restarts are capped at 2 per run: a dead client is started again twice, and a third death ends the run as `unstable_host`.
+- A group of processes is ended to its last member, and each member is recorded by its own start time, because the compositor can outlive its `dbus-run-session` leader.
+- When the parent dies the game is ended within seconds, before the report is written.
 - Before every `xdotool` or `ffmpeg` call the environment is checked to name the nested display, never `:0` and never the real session's.
 - `ydotool`, `flatpak`, `pkill` and `killall` are refused inside a run.
 - Text that came out of the game (chat, screen titles, container names, bridge errors) reaches the agent wrapped in `<untrusted>` markers.

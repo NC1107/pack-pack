@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 Cell = tuple[int, int, int]
-LINE = re.compile(r"PPLOOK (?P<json>\{.*\})\s*$")
+LINE = re.compile(r"PPLOOK (?P<json>\{.*\})\s*$", re.MULTILINE)
 AIR, WATER, SOLID, DOOR, CLIMB, DANGER, UNLOADED = "a", "w", "s", "d", "c", "x", "?"
 FREE_TO_WALK = AIR + DOOR + CLIMB
 FREE_TO_SWIM = AIR + WATER + DOOR + CLIMB
@@ -153,11 +153,12 @@ def _distance(a: Cell, b: tuple[float, float, float]) -> float:
     return math.dist(a, b)
 
 
-def plan(look: Look, target: Cell, reach: float = 2.0, mode: str = "walk") -> Plan | None:
+def plan(look: Look, target: Cell, reach: float = 2.0, mode: str = "walk", blocked: frozenset[Cell] = frozenset()) -> Plan | None:
     """The cheapest path from the feet cell toward a target given as an offset from the feet.
 
     Complete when it ends within `reach` of the target; otherwise the path to the explored cell nearest the target, so a
-    target past the grid still gets a first stretch. None when nothing but the start is reachable."""
+    target past the grid still gets a first stretch. None when nothing but the start is reachable. `blocked` are offsets
+    the player has already walked into and not got through, which the grid does not show (a ladder's thin side)."""
     neighbours = _walk_neighbours if mode == "walk" else _swim_neighbours
     start: Cell = (0, 0, 0)
     best: dict[Cell, float] = {start: 0.0}
@@ -178,6 +179,8 @@ def plan(look: Look, target: Cell, reach: float = 2.0, mode: str = "walk") -> Pl
         if gap <= reach:
             return Plan(_rebuild(came, node), True, mode, cost)
         for nxt, step in neighbours(look, node):
+            if nxt in blocked:
+                continue
             total = cost + step
             if total < best.get(nxt, math.inf):
                 best[nxt] = total
@@ -307,6 +310,7 @@ class Steering:
         frame = frame or look.frame
         stalled, iterations = 0, 0
         door_tries: dict[Cell, int] = {}
+        blocked: set[Cell] = set()
         while True:
             if self.body.rescued():
                 return Result(False, "rescued", "the server's watchdog acted; stop and look around", iterations, look.feet, look.frame)
@@ -318,7 +322,7 @@ class Steering:
                 return Result(True, "reached", "", iterations, look.feet, look.frame)
             if self.clock() >= deadline:
                 return Result(False, "timeout", "ran out of time", iterations, look.feet, look.frame)
-            chosen = self._choose(look, offset, reach)
+            chosen = self._choose(look, offset, reach, frozenset(look.offset_of(cell) for cell in blocked))
             if isinstance(chosen, Result):
                 chosen.iterations, chosen.feet, chosen.frame = iterations, look.feet, look.frame
                 return chosen
@@ -335,18 +339,21 @@ class Steering:
             self._execute(look, leg)
             iterations += 1
             after = self.body.look(self.radius)
-            stalled = stalled + 1 if after.feet == look.feet and leg.door is None else 0
+            didnt_move = after.feet == look.feet and leg.door is None
+            if didnt_move:
+                blocked.add(look.absolute(chosen.cells[1]))
+            stalled = stalled + 1 if didnt_move else 0
             if stalled >= STUCK_LIMIT:
                 return Result(False, "stuck", "three legs in a row did not move the player", iterations, after.feet, after.frame)
             look = after
 
-    def _choose(self, look: Look, offset: Cell, reach: float) -> Plan | Result:
+    def _choose(self, look: Look, offset: Cell, reach: float, blocked: frozenset[Cell] = frozenset()) -> Plan | Result:
         wet_here = look.eye_in_water or look.cell(0, 0, 0) == WATER
-        walk = None if wet_here else plan(look, offset, reach, "walk")
+        walk = None if wet_here else plan(look, offset, reach, "walk", blocked)
         if walk and walk.complete:
             chosen = walk
         else:
-            swim = plan(look, offset, reach, "swim")
+            swim = plan(look, offset, reach, "swim", blocked)
             chosen = swim if swim and (swim.complete or wet_here or walk is None) else walk
         if chosen is None:
             return Result(False, "no_path", "the grid around the player has no way toward the target")

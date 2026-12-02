@@ -188,6 +188,13 @@ def test_a_body_that_does_not_move_is_stuck_after_three_legs():
     assert not result.ok and result.code == "stuck" and len(body.holds) == steer.STUCK_LIMIT
 
 
+def test_a_cell_the_grid_calls_walkable_but_blocks_the_player_is_learned_and_walked_around():
+    body = SimBody(Grid().room(-12, 12, -12, 12), (-8, 0, 0))
+    body.ghost_walls = {(-3, 0, z) for z in range(-1, 2)}
+    result = Steering(body).goto((4, 0, 0), reach=1.0, timeout_s=60)
+    assert result.ok and body.feet[0] >= 3
+
+
 def test_the_goto_times_out():
     clock = iter(range(0, 1000, 20))
     body = SimBody(Grid().room(-12, 12, -12, 12), (-8, 0, 0))

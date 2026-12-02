@@ -168,6 +168,19 @@ class PidRegistry:
             self.entries.append({"pid": pid, "started": token, "role": role, "group": group})
             self._write()
 
+    def track_group_members(self) -> None:
+        """Record each live member of every registered group by its own pid and start time.
+
+        The leader of a group can be gone while a member (the compositor under dbus-run-session) runs on, and a bare
+        group id could then belong to someone else by the time a later run reaps it; a member's own start time cannot."""
+        known = {(e["pid"], e["started"]) for e in self.entries}
+        for entry in [e for e in self.entries if e.get("group")]:
+            for pid in display_mod.group_pids(entry["pid"]):
+                token = server_mod.process_start_token(pid)
+                if token is not None and (pid, token) not in known:
+                    self.add(pid, "member", group=False)
+                    known.add((pid, token))
+
     def _write(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps({"owner": os.getpid(), "entries": self.entries}), encoding="utf-8")
@@ -179,12 +192,42 @@ class PidRegistry:
         return kill_entries(self.entries, grace_s)
 
 
+def record_outcome(name: str, payload: dict) -> Path:
+    """Keep what a proof command found where the next person can read it: run/agent_play/phase1/<name>-<time>.json."""
+    folder = RUN_DIR / "phase1"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{name}-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    path.write_text(json.dumps(payload, indent=1, default=str) + "\n", encoding="utf-8")
+    return path
+
+
+def group_alive(pgid: int) -> bool:
+    """Whether any process that is not a zombie is still in the group."""
+    for pid in display_mod.group_pids(pgid):
+        try:
+            state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        except (OSError, IndexError):
+            continue
+        if state != "Z":
+            return True
+    return False
+
+
 def kill_entries(entries: list[dict], grace_s: float = 5.0) -> list[int]:
-    """End the recorded processes that are still the ones recorded; nothing is looked up by name."""
+    """End the recorded processes that are still the ones recorded; nothing is looked up by name.
+
+    A group is ended as a group: its leader (dbus-run-session) can die on the first signal while the compositor it
+    started is still running, so the kill goes on until no process of the group is left."""
     victims = [e for e in entries if server_mod.still_that_process(e["pid"], e["started"])]
+
+    def running(entry: dict) -> bool:
+        if entry.get("group"):
+            return group_alive(entry["pid"])
+        return server_mod.still_that_process(entry["pid"], entry["started"])
+
     for sig in (signal.SIGTERM, signal.SIGKILL):
         for entry in victims:
-            if not server_mod.still_that_process(entry["pid"], entry["started"]):
+            if not running(entry):
                 continue
             with contextlib.suppress(ProcessLookupError, PermissionError):
                 if entry.get("group"):
@@ -192,8 +235,12 @@ def kill_entries(entries: list[dict], grace_s: float = 5.0) -> list[int]:
                 else:
                     os.kill(entry["pid"], sig)
         deadline = time.monotonic() + (grace_s if sig == signal.SIGTERM else 1.0)
-        while time.monotonic() < deadline and any(server_mod.still_that_process(e["pid"], e["started"]) for e in victims):
+        while time.monotonic() < deadline and any(running(e) for e in victims):
             time.sleep(0.1)
+    for entry in victims:
+        # A killed child stays a zombie, and so counts as in its group, until its parent collects it.
+        with contextlib.suppress(ChildProcessError, OSError):
+            os.waitpid(entry["pid"], os.WNOHANG)
     return [e["pid"] for e in victims]
 
 
