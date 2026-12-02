@@ -1,6 +1,6 @@
 # pack-pack tweaks
 
-A small NeoForge mod with eleven mixins and two event handlers, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
+A small NeoForge mod with twelve mixins and two event handlers, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
 
 - `KelpFeatureMixin` makes generated kelp up to 75 blocks tall instead of 10.
 - `GrowingPlantHeadBlockMixin` keeps a growing kelp head from reaching the maximum age, so kelp keeps growing until it runs out of water.
@@ -15,6 +15,8 @@ A small NeoForge mod with eleven mixins and two event handlers, shipped as `pack
   Ruins, wrecks and temples from the structure mods started inside domes and came out of the glass with their chests in the streets.
   `DomeClearance` asks the Lost Cities API about the start chunk's centre and a ring of eight points 64 blocks around it, so a start close enough for its pieces to reach the glass is refused, and the structure simply is not there.
   Until the overworld has loaded, or without Lost Cities, nothing is refused.
+- `GlobalTodoMixin` swaps the plain HashMaps in Lost Cities' `GlobalTodo` for concurrent ones.
+  Every worldgen thread queues work there, and two of them in `compute` at once threw a ConcurrentModificationException that left the chunk out of the world (`Error generating chunk -12,86: null`, seen in a pregeneration that reached back to the spawn).
 - `ItemEntityMixin` makes items sink slowly (about a block a second) instead of floating up, so drops end up on the floor below.
 - `MobCategoryMixin` raises the small fish caps per player to 40 for vanilla's `water_ambient` and 60 for Hybrid Aquatic's own fish category (10 by default, which left the sea all cod and salmon), and the water creature cap (squid, sharks, rays) from 5 to 10.
 - `BacktankFillMixin` makes a placed Create backtank fill faster from slow rotation: a full tank takes a bit over 2 minutes on a hand crank instead of 10 and a half.
