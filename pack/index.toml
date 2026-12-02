@@ -2344,8 +2344,8 @@ hash = "d18f1ea4c6c1c2f99f18a8725d11e14c93abd29988df24c967794fc52e9c969c"
 metafile = true
 
 [[files]]
-file = "mods/gtceu-1.21.1-8.0.0-snapshot-20261124-ddc74f1.jar"
-hash = "fb93fddab0dbcd6e8bdf3f6dd09c30b0ed6f3cfccf9c4dba843f71c66200b2cc"
+file = "mods/gtceu-1.21.1-8.0.0-snapshot-20261128-4b71606.jar"
+hash = "25cfb2b740d1596a5511a96d92cabc59976da663be98d0b579745bfdcee8f131"
 
 [[files]]
 file = "mods/hide-experimental-warning.pw.toml"
@@ -2389,7 +2389,7 @@ metafile = true
 
 [[files]]
 file = "mods/jei.pw.toml"
-hash = "180d5b7a84136b6cda9371b0074d9fbbd2042e4a9d71e3be62f4916f48532c58"
+hash = "ceae33d762a9e4d3fda14f576fec5d00f93983cbfdee6aef27fe24e009937d78"
 metafile = true
 
 [[files]]
@@ -2467,7 +2467,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "35504e89e97fecdd55e2d4c7dddd8f73a7f914f27a4cb862eadaa6d0d47175a7"
+hash = "8d98818b94d0bc9394bdd4533c0772acfd685371eb2f30aad2fc97981b46da03"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

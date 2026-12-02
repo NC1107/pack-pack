@@ -269,6 +269,28 @@ def complete_base(base: Path, pack: Path = PACK_DIR, fetch=None) -> list[str]:
     return fetched
 
 
+def sync_pack_jars(base: Path, pack: Path = PACK_DIR) -> tuple[list[str], list[str]]:
+    """Make the base's mods the pack's client set: the jars the pack ships itself (GregTech CEu, the tweaks mod, the
+    patched worldgen mods) are copied over when the base lacks them or holds other bytes, and jars the pack no longer
+    lists are removed. Returns (copied, removed) file names.
+
+    The base is a copy of a person's install, and a jar they have from before a pack update would otherwise load next to
+    the new one, or alone, so the client under test would not be the pack this checkout builds."""
+    mods = base / "mods"
+    mods.mkdir(parents=True, exist_ok=True)
+    wanted = pack_client_jars(pack)
+    copied = []
+    for jar in sorted((pack / "mods").glob("*.jar")):
+        target = mods / jar.name
+        if not target.is_file() or target.read_bytes() != jar.read_bytes():
+            shutil.copy2(jar, target)
+            copied.append(jar.name)
+    removed = sorted(jar.name for jar in mods.glob("*.jar") if jar.name not in wanted)
+    for name in removed:
+        (mods / name).unlink()
+    return copied, removed
+
+
 def link_tree(source: Path, target: Path) -> None:
     target.mkdir(parents=True, exist_ok=True)
     for entry in os.scandir(source):

@@ -29,7 +29,9 @@ import org.slf4j.Logger;
  *
  * <p>A directive names its target by pattern, so a GregTech that renames the handler would leave it matching nothing
  * while the log still said "installed". When loading is complete, in a client as well as a server, the guard looks for
- * a method the pattern matches on {@code ItemStack} and says so, and the end to end tiers require that line.
+ * a method the pattern matches on {@code ItemStack} and says whether it is found or absent, and the end to end tiers
+ * require one of the two lines. Absent is the expected state on a GregTech CEu build after 2026-11-25, which removed the
+ * handler with its mixin (GregTech-Modern #5656); the guard is then harmless and unused.
  */
 final class JitGuard {
 
@@ -109,8 +111,9 @@ final class JitGuard {
     private static void onLoadComplete(FMLLoadCompleteEvent event) {
         List<String> found = handlersOn(ItemStack.class);
         if (found.isEmpty()) {
-            LOGGER.warn("JIT guard target not found: no ItemStack method matches {}. GregTech CEu renamed or removed its "
-                    + "freshness handler, so the directive guards nothing; check whether the guard is still needed", HANDLER);
+            LOGGER.info("JIT guard target absent: no ItemStack method matches {}. This GregTech CEu build has no freshness "
+                    + "handler on ItemStack, so the directive changes nothing; it stays installed in case a build brings "
+                    + "the handler back", HANDLER);
         } else {
             LOGGER.info("JIT guard target found: ItemStack has {}", found);
         }
