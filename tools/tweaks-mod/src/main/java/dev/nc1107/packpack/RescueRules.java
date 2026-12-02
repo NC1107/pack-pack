@@ -68,7 +68,7 @@ final class RescueRules {
 
     /** Everything the triggers read for one player on one tick. */
     record Reading(double y, int minBuildHeight, double depth, double descentPerTick, int rating, int air, float health, boolean sealed,
-                   long ticksSincePressure, boolean leaseActive, long leaseAgeTicks, double displacement) {
+                   boolean submerged, long ticksSincePressure, boolean leaseActive, long leaseAgeTicks, double displacement) {
     }
 
     static boolean air(int air, boolean sealed, boolean wasActive) {
@@ -80,11 +80,12 @@ final class RescueRules {
     }
 
     /**
-     * Past the rating of what the player wears minus the margin, or on the way to it within the horizon. A sealed cell
-     * is dry at any depth, so only a player outside one is in danger by depth.
+     * Past the rating of what the player wears minus the margin, or on the way to it within the horizon. Deep Seas only
+     * presses on a player in the overworld's water, and a sealed cell is dry at any depth, so only a submerged player
+     * outside one is in danger by depth.
      */
-    static boolean depth(double depth, double descentPerTick, int rating, boolean sealed, boolean wasActive) {
-        if (sealed) {
+    static boolean depth(double depth, double descentPerTick, int rating, boolean sealed, boolean submerged, boolean wasActive) {
+        if (sealed || !submerged) {
             return false;
         }
         double line = rating - DEPTH_MARGIN - (wasActive ? DEPTH_EXIT_METRES : 0);
@@ -110,7 +111,7 @@ final class RescueRules {
         Set<Trigger> now = EnumSet.noneOf(Trigger.class);
         add(now, Trigger.VOID, belowTheWorld(r.y(), r.minBuildHeight()));
         add(now, Trigger.PRESSURE, pressure(r.ticksSincePressure(), before.contains(Trigger.PRESSURE)));
-        add(now, Trigger.DEPTH, depth(r.depth(), r.descentPerTick(), r.rating(), r.sealed(), before.contains(Trigger.DEPTH)));
+        add(now, Trigger.DEPTH, depth(r.depth(), r.descentPerTick(), r.rating(), r.sealed(), r.submerged(), before.contains(Trigger.DEPTH)));
         add(now, Trigger.AIR, air(r.air(), r.sealed(), before.contains(Trigger.AIR)));
         add(now, Trigger.HEALTH, health(r.health(), before.contains(Trigger.HEALTH)));
         add(now, Trigger.STUCK, stuck(r.leaseActive(), r.leaseAgeTicks(), r.displacement(), before.contains(Trigger.STUCK)));

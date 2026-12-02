@@ -20,16 +20,16 @@ class RescueRulesTest {
     private static final int SUIT = SuitRating.DEPTH_METRES;
 
     private static Reading calm() {
-        return new Reading(-14, -64, 200, 0, SUIT, 300, 20f, true, Long.MAX_VALUE, false, 0, 0);
+        return new Reading(-14, -64, 200, 0, SUIT, 300, 20f, true, false, Long.MAX_VALUE, false, 0, 0);
     }
 
     private static Reading withAir(Reading r, int air, boolean sealed) {
         return new Reading(r.y(), r.minBuildHeight(), r.depth(), r.descentPerTick(), r.rating(), air, r.health(), sealed,
-                r.ticksSincePressure(), r.leaseActive(), r.leaseAgeTicks(), r.displacement());
+                r.submerged(), r.ticksSincePressure(), r.leaseActive(), r.leaseAgeTicks(), r.displacement());
     }
 
     private static Reading wet(double depth, double rate, int rating) {
-        return new Reading(186 - depth, -64, depth, rate, rating, 300, 20f, false, Long.MAX_VALUE, false, 0, 0);
+        return new Reading(186 - depth, -64, depth, rate, rating, 300, 20f, false, true, Long.MAX_VALUE, false, 0, 0);
     }
 
     @Test
@@ -72,35 +72,35 @@ class RescueRulesTest {
 
     @Test
     void aSuitedPlayerIsInDepthDangerTenMetresShortOfTheRatingAndNotBefore() {
-        assertFalse(RescueRules.depth(209, 0, SUIT, false, false));
-        assertTrue(RescueRules.depth(210, 0, SUIT, false, false));
-        assertTrue(RescueRules.depth(235, 0, SUIT, false, false));
+        assertFalse(RescueRules.depth(209, 0, SUIT, false, true, false));
+        assertTrue(RescueRules.depth(210, 0, SUIT, false, true, false));
+        assertTrue(RescueRules.depth(235, 0, SUIT, false, true, false));
     }
 
     @Test
     void anUnsuitedPlayerIsHeldToTheLimitDeepSeasHasForThem() {
         int unsuited = SuitRating.metres(false);
-        assertFalse(RescueRules.depth(unsuited - RescueRules.DEPTH_MARGIN - 1, 0, unsuited, false, false));
-        assertTrue(RescueRules.depth(200, 0, unsuited, false, false), "at the floor of the sea, outside the hull, unsuited");
-        assertFalse(RescueRules.depth(200, 0, unsuited, true, false), "unless a sealed cell is round them");
+        assertFalse(RescueRules.depth(unsuited - RescueRules.DEPTH_MARGIN - 1, 0, unsuited, false, true, false));
+        assertTrue(RescueRules.depth(200, 0, unsuited, false, true, false), "at the floor of the sea, outside the hull, unsuited");
+        assertFalse(RescueRules.depth(200, 0, unsuited, true, true, false), "unless a sealed cell is round them");
     }
 
     @Test
     void aDescentThatWouldCrossTheLineWithinTheHorizonTriggersBeforeTheLine() {
         double perTick = 0.5;
         double crossesAt = SUIT - RescueRules.DEPTH_MARGIN - perTick * RescueRules.DEPTH_HORIZON_TICKS;
-        assertTrue(RescueRules.depth(crossesAt, perTick, SUIT, false, false));
-        assertFalse(RescueRules.depth(crossesAt - 1, perTick, SUIT, false, false));
-        assertFalse(RescueRules.depth(crossesAt, -perTick, SUIT, false, false), "a rise never projects past the line");
-        assertFalse(RescueRules.depth(crossesAt, 0, SUIT, false, false));
+        assertTrue(RescueRules.depth(crossesAt, perTick, SUIT, false, true, false));
+        assertFalse(RescueRules.depth(crossesAt - 1, perTick, SUIT, false, true, false));
+        assertFalse(RescueRules.depth(crossesAt, -perTick, SUIT, false, true, false), "a rise never projects past the line");
+        assertFalse(RescueRules.depth(crossesAt, 0, SUIT, false, true, false));
     }
 
     @Test
     void depthHoldsFiveMetresPastItsLineBeforeItLetsGo() {
         double line = SUIT - RescueRules.DEPTH_MARGIN;
-        assertFalse(RescueRules.depth(line - 1, 0, SUIT, false, false));
-        assertTrue(RescueRules.depth(line - 1, 0, SUIT, false, true));
-        assertFalse(RescueRules.depth(line - RescueRules.DEPTH_EXIT_METRES - 0.1, 0, SUIT, false, true));
+        assertFalse(RescueRules.depth(line - 1, 0, SUIT, false, true, false));
+        assertTrue(RescueRules.depth(line - 1, 0, SUIT, false, true, true));
+        assertFalse(RescueRules.depth(line - RescueRules.DEPTH_EXIT_METRES - 0.1, 0, SUIT, false, true, true));
     }
 
     @Test
@@ -142,7 +142,7 @@ class RescueRulesTest {
 
     @Test
     void evaluateCollectsEveryActiveTriggerAndCarriesTheHysteresisFromTheLastTick() {
-        Reading r = new Reading(-70, -64, 256, 0.4, SUIT, 10, 3f, false, 5, true, 100, 0);
+        Reading r = new Reading(-70, -64, 256, 0.4, SUIT, 10, 3f, false, true, 5, true, 100, 0);
         assertEquals(EnumSet.allOf(Trigger.class), RescueRules.evaluate(r, NONE));
         Reading recovering = withAir(calm(), 100, false);
         assertEquals(NONE, RescueRules.evaluate(withAir(recovering, 130, false), EnumSet.of(Trigger.AIR)));

@@ -713,13 +713,13 @@ It is a test tool and does nothing in the shipped pack.
   `mode act|observe_only` switches between acting and only recording, which is how the real danger an agent meets is measured.
   `lease <player> <ticks>` grants a motion lease, `reset` clears every player's rescue count and cooldown, and `anchor <player>` prints the anchor a rescue would use right now, without moving anyone.
 
-The triggers are pure functions in `RescueRules`, with `RescueRulesTest`, and each has an entry threshold and a looser exit threshold so one tick on the line does not flap.
+The triggers are pure functions in `RescueRules`, with `RescueRulesTest`, and the per-player state between ticks (active triggers, cooldown, cap) is `RescueTracker`, with `RescueTrackerTest`, and each has an entry threshold and a looser exit threshold so one tick on the line does not flap.
 
 | trigger | fires when | lets go |
 | --- | --- | --- |
 | `void` | the player is below the world's minimum build height | back above it |
 | `pressure` | Deep Seas' diver pressure damage went through in the last 20 ticks (`LivingIncomingDamageEvent`, after `LaunchGuard` and `CrewReturn` have cancelled what they hold off) | 40 ticks after the last hit |
-| `depth` | outside a sealed cell, deeper than the rating of what the player wears minus 10 m, or descending fast enough to cross that line within 60 ticks | 5 m shallower |
+| `depth` | in the overworld with the eye in water, outside a sealed cell, deeper than the rating of what the player wears minus 10 m, or descending fast enough to cross that line within 60 ticks | 5 m shallower |
 | `air` | outside a sealed cell with 60 ticks of air or fewer | above 120 |
 | `health` | 6 health or fewer, 3 hearts | above 10 |
 | `stuck` | a motion lease is active, has run for 40 ticks, and the player moved less than 0.5 blocks over the last 40 | moved more than 1.5, or the lease ended |
@@ -727,13 +727,17 @@ The triggers are pure functions in `RescueRules`, with `RescueRulesTest`, and ea
 - The depth is measured from the sea's surface, which is `OuterSea.level` and else the helm's `depth.surface_y` (186).
   The rating is `SuitRating.DEPTH_METRES` (220 m), the constant the diver pressure mixin enforces, when the player wears the whole copper suit.
   Without the suit it is Deep Seas' own limit for an unsuited diver, 120 m (`SuitRating.UNSUITED_DEPTH_METRES`, read from `DiverPressure.onPlayerTick`).
+  Deep Seas only presses on a player in the overworld's water, so `depth` and its descent projection need the overworld and fluid at the eye: an unsuited agent in the Nether, the End or an air-filled dome on the floor has no `depth` trigger.
   That is why `depth` is the trigger that saves the unsuited agent: past 180 m Deep Seas' `crushed` is lethal at once, so waiting for the first pressure hit is too late.
 - The lease is not a set and clear pair.
   The harness grants one with `lease <player> <ticks>` when the agent starts an action that should move the player, and the player is stuck only while it lasts.
   With no lease there is no `stuck` trigger, so a player who stands still on purpose is never rescued for it.
   A lease shorter than 40 ticks cannot trigger anything.
 
-A rescue runs a ladder, once per admission, with a cap of 5 rescues per player per run and 100 ticks between two (`reset` clears them).
+A rescue runs a ladder.
+A rescue that refills air or moves the player is given at most once per 100 ticks while its trigger lasts, and counts toward a cap of 5 per player per run only when it did one of the two (`reset` clears the count and the cooldown).
+A ladder that is only `warn` (the player is in a sealed cell and neither `stuck` nor `void` is active) is given once, when the trigger becomes active, and never counts.
+A `no_safe_anchor` rescue does not count either, but still waits out the 100 ticks so it cannot flood the log.
 It names the rescue after the most urgent active trigger, in the order of the table above from the top.
 
 1. `warn`: a PPRESCUE line and an action bar message to the player.
@@ -744,11 +748,11 @@ It names the rescue after the most urgent active trigger, in the order of the ta
    Once the cap is reached one `capped` line is written and no more rescues happen until `reset`.
 
 The safe anchor is kept in ship-local coordinates and resolved through Sable only when a rescue needs it, since the ship may have moved, launched or turned.
-Every 10 ticks, a tagged player who stands in a sealed dry cell aboard a ship (the ship Sable tracks them to, else the one whose plot box they are in, `LaunchGuard.aboard`) has that ship's id and their ship-local position remembered.
+Every 10 ticks, a tagged player who stands on the ground in a sealed dry cell aboard a ship (the ship Sable tracks them to, else the one whose plot box they are in, `LaunchGuard.aboard`) has that ship's id and their ship-local position remembered.
 At rescue time the candidates are tried in this order, and each must pass the same check: air at the feet and head, and Deep Seas counting the eye as sealed (`DeepSeas.sealedAt`).
 
 1. The nearest sealed dry cell of any ship within 128 m (the 4 nearest ships), from the compartments Deep Seas has scanned (`DeepSeas.sealedCells`), with a floor to stand on.
-2. The last remembered cell of the last remembered ship, taken through that ship's pose to the world.
+2. The last remembered cell of the last remembered ship, taken through that ship's pose to the world, with a floor under it as for the first.
 3. The start sub's spawn cell from `packpack:start` (`StartStorage.origin`), only while the sub has not launched (`LaunchedSub.locate` is empty) and the cabin there is still air.
 4. Otherwise nothing: no teleport.
 
@@ -757,7 +761,7 @@ A rescue to the start sub clears the tracking.
 Rescue checks run at the start of the server tick, before the players tick, so a player who is put somewhere deadly is moved before Deep Seas' next pressure check.
 
 Every trigger and action is one line in the server log, `PPRESCUE {json}`, written by `RescueLog` and read by `tools/e2e/rescue.py` (`parse_events`, `judge_rescued`, `judge_observed`).
-The fields are `tick`, `player`, `mode`, `trigger`, `action`, `pos`, `depth`, `air`, `health`, `sealed`, `vehicle`, `ship`, `anchor`, `anchor_ship`, `dest` and `detail`.
+The fields are `tick`, `player`, `mode`, `trigger`, `action`, `pos`, `depth`, `air`, `health`, `sealed`, `vehicle` (the entity type key of what the player rides, such as `create:seat`, else `none`), `ship`, `anchor`, `anchor_ship`, `dest` and `detail`.
 The action is `trigger` when a trigger becomes active in `act` mode, `observe_only` for the same in `observe_only` mode, and then `warn`, `refill_air`, `teleport`, `no_safe_anchor`, `capped` or `died`.
 `tests/e2e/fixtures/pprescue_lines.log` is read by `RescueLogTest`, which requires the mod to write exactly those lines, and by `tests/e2e/test_engine_rescue.py`, which parses them.
 

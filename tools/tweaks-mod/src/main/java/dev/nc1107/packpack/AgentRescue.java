@@ -6,7 +6,6 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
-import dev.nc1107.packpack.RescueRules.Admission;
 import dev.nc1107.packpack.RescueRules.Source;
 import dev.nc1107.packpack.RescueRules.Step;
 import dev.nc1107.packpack.RescueRules.Trigger;
@@ -25,7 +24,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -42,7 +43,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -70,7 +70,7 @@ public final class AgentRescue {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final boolean ENABLED = RescueSwitch.enabled();
-    private static final long NEVER = Long.MIN_VALUE / 4;
+    private static final long NEVER = RescueTracker.NEVER;
     private static final int REMEMBER_EVERY_TICKS = 10;
     private static final int MAX_LEASE_TICKS = 72_000;
     private static final int CANDIDATES_TRIED = 8;
@@ -105,13 +105,10 @@ public final class AgentRescue {
     /** What is known about one tagged player. */
     private static final class Watch {
         final Deque<Sample> samples = new ArrayDeque<>();
-        Set<Trigger> active = EnumSet.noneOf(Trigger.class);
+        final RescueTracker tracker = new RescueTracker();
         long pressureTick = NEVER;
         long leaseFrom = NEVER;
         long leaseUntil = NEVER;
-        long lastRescue = NEVER;
-        int rescues;
-        boolean capLogged;
         UUID anchorShip;
         Vector3d anchorLocal;
 
@@ -150,7 +147,7 @@ public final class AgentRescue {
         /** A teleport is a jump, not a movement or a descent, and what put the player in danger is behind them. */
         void startOver(long tick) {
             samples.clear();
-            active = EnumSet.noneOf(Trigger.class);
+            tracker.startOver();
             pressureTick = NEVER;
             if (leaseActive(tick)) {
                 leaseFrom = tick;
@@ -209,9 +206,7 @@ public final class AgentRescue {
 
     private static int reset(CommandContext<CommandSourceStack> context) {
         for (Watch watch : WATCHES.values()) {
-            watch.rescues = 0;
-            watch.lastRescue = NEVER;
-            watch.capLogged = false;
+            watch.tracker.reset();
         }
         return say(context, "rescue cap reset for " + WATCHES.size() + " players");
     }
@@ -240,9 +235,9 @@ public final class AgentRescue {
         WATCHES.forEach((id, watch) -> {
             JsonObject p = new JsonObject();
             p.addProperty("id", id.toString());
-            p.addProperty("rescues", watch.rescues);
+            p.addProperty("rescues", watch.tracker.rescues());
             JsonArray active = new JsonArray();
-            watch.active.forEach(t -> active.add(t.id()));
+            watch.tracker.active().forEach(t -> active.add(t.id()));
             p.add("active", active);
             p.addProperty("lease_ticks_left", Math.max(0, watch.leaseUntil - tick));
             p.addProperty("anchor_ship", watch.anchorShip == null ? RescueLog.NONE : watch.anchorShip.toString());
@@ -295,7 +290,7 @@ public final class AgentRescue {
             return;
         }
         Watch watch = WATCHES.computeIfAbsent(player.getUUID(), id -> new Watch());
-        Trigger cause = RescueRules.primary(watch.active);
+        Trigger cause = RescueRules.primary(watch.tracker.active());
         record(player, cause == null ? RescueLog.NONE : cause.id(), "died", null, null, event.getSource().type().msgId());
         watch.startOver(player.serverLevel().getGameTime());
     }
@@ -327,38 +322,32 @@ public final class AgentRescue {
         Vec3 pos = player.position();
         boolean sealed = DeepSeas.sealedAt(level, player.getEyePosition());
         double depth = surfaceY(level) - pos.y;
+        boolean submerged = level.dimension() == Level.OVERWORLD && player.isEyeInFluid(FluidTags.WATER);
         watch.sample(now, pos, depth);
-        if (sealed && now % REMEMBER_EVERY_TICKS == 0 && !player.isInWater()) {
+        if (sealed && player.onGround() && now % REMEMBER_EVERY_TICKS == 0 && !player.isInWater()) {
             remember(level, player, watch);
         }
         RescueRules.Reading reading = new RescueRules.Reading(pos.y, level.getMinBuildHeight(), depth, watch.descentPerTick(now), SuitRating.metres(wearsSuit(player)),
-                player.getAirSupply(), player.getHealth(), sealed, watch.pressureTick == NEVER ? Long.MAX_VALUE : now - watch.pressureTick,
+                player.getAirSupply(), player.getHealth(), sealed, submerged, watch.pressureTick == NEVER ? Long.MAX_VALUE : now - watch.pressureTick,
                 watch.leaseActive(now), now - watch.leaseFrom, watch.displacement(now));
-        Set<Trigger> active = RescueRules.evaluate(reading, watch.active);
-        for (Trigger rose : RescueRules.rising(active, watch.active)) {
+        RescueTracker.Decision decision = watch.tracker.decide(now, reading, mode == Mode.ACT);
+        for (Trigger rose : decision.rose()) {
             record(player, rose.id(), mode == Mode.ACT ? "trigger" : "observe_only", null, null, "");
         }
-        watch.active = active;
-        if (mode == Mode.OBSERVE_ONLY || active.isEmpty()) {
-            return;
+        if (decision.newlyCapped()) {
+            record(player, RescueRules.primary(decision.active()).id(), "capped", null, null, "after " + watch.tracker.rescues() + " rescues");
         }
-        Admission admission = RescueRules.admit(now, watch.lastRescue, watch.rescues);
-        if (admission == Admission.CAPPED && !watch.capLogged) {
-            watch.capLogged = true;
-            record(player, RescueRules.primary(active).id(), "capped", null, null, "after " + watch.rescues + " rescues");
-        }
-        if (admission == Admission.GO) {
-            rescue(player, watch, active, sealed, now);
+        if (!decision.steps().isEmpty()) {
+            rescue(player, watch, decision, now);
         }
     }
 
     // ---- the ladder ----------------------------------------------------------------------------------------------
 
-    private static void rescue(ServerPlayer player, Watch watch, Set<Trigger> active, boolean sealed, long now) {
-        watch.lastRescue = now;
-        watch.rescues++;
-        String trigger = RescueRules.primary(active).id();
-        for (Step step : RescueRules.ladder(active, sealed)) {
+    private static void rescue(ServerPlayer player, Watch watch, RescueTracker.Decision decision, long now) {
+        String trigger = RescueRules.primary(decision.active()).id();
+        boolean changedSomething = false;
+        for (Step step : decision.steps()) {
             switch (step) {
                 case WARN -> {
                     player.displayClientMessage(Component.literal("Rescue: " + trigger + " danger"), true);
@@ -367,18 +356,20 @@ public final class AgentRescue {
                 case REFILL_AIR -> {
                     player.setAirSupply(player.getMaxAirSupply());
                     record(player, trigger, "refill_air", null, null, "");
+                    changedSomething = true;
                 }
-                case RETURN -> returnToAnchor(player, watch, trigger, now);
+                case RETURN -> changedSomething |= returnToAnchor(player, watch, trigger, now);
             }
         }
+        watch.tracker.settle(changedSomething);
     }
 
-    private static void returnToAnchor(ServerPlayer player, Watch watch, String trigger, long now) {
+    private static boolean returnToAnchor(ServerPlayer player, Watch watch, String trigger, long now) {
         ServerLevel level = player.serverLevel();
         Landing landing = findAnchor(level, player, watch);
         if (landing == null) {
             record(player, trigger, "no_safe_anchor", null, null, "");
-            return;
+            return false;
         }
         // The record of where they were comes before the move, and the position after it is the destination.
         record(player, trigger, "teleport", landing, landing.world(), "");
@@ -390,6 +381,7 @@ public final class AgentRescue {
         player.resetFallDistance();
         ((EntityMovementExtension) player).sable$setTrackingSubLevel(landing.ship());
         watch.startOver(now);
+        return true;
     }
 
     // ---- the anchor ----------------------------------------------------------------------------------------------
@@ -481,6 +473,10 @@ public final class AgentRescue {
 
     private static Landing rememberedCell(ServerLevel level, Watch watch) {
         if (watch.anchorShip == null) {
+            return null;
+        }
+        BlockPos feet = BlockPos.containing(watch.anchorLocal.x, watch.anchorLocal.y + 0.01, watch.anchorLocal.z);
+        if (!floored(level, feet)) {
             return null;
         }
         return ShipSense.select(level, Vec3.ZERO, watch.anchorShip.toString()).stream().findFirst()
