@@ -110,7 +110,7 @@ Tick things off when they're handled, add new ones when they come up.
   - Zinc is 2 ingots for the relic power cell, 18 nuggets at 12%, about 150 to 200 washes, so one campaign of about 200 washes covers the zinc and the raw iron.
   - Gravel: the sand floors now get gravel patches, about 2 per chunk, and in cold oceans (where the benchmark seed spawns) a gravel cover about 3 blocks deep lies over the sand, so sediment (2 sand and 2 gravel) can be dug without a long walk either way.
   - The relic thruster can spin the dredge fan on a lever before it goes into the sub.
-  - Directions to the first dome are the airlock at x 575, z 127, bearing 102, about 590 blocks, and the Council Bearing compass points at it.
+  - The first dome's airlock depends on the seed (the benchmark seed's is at x 575, z 127): the tweaks mod works it out from Lost Cities when the server starts, and the Council Bearing compass and the helm readout point at it. No text gives its position.
     Follow mode clears the ridges on the way, in hold mode stay at 120 m or shallower.
   - Controls: the typewriter (W, A, S, D, Space, Left Shift) and the telegraph levers, including GOVERNOR, which is on by default and which the player may switch off at their own risk.
   - The quest book gained Wake Up, Fuel in the Barrel (the furnace and barrel hold the first fuel and food), Iron from the Deep, The Screw, Helmsman and Voyage.

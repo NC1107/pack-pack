@@ -1,6 +1,9 @@
 # Routes for the route preflight (tools/e2e_run.py route-check).
 # Points are x,z of the sub's pose point, which the hull extends 12 blocks ahead of and 13 behind.
 # Every route starts at the deck centre of the start sub, (2,0).
+# Every route ends at (560,127), the pose point 15 blocks out from the benchmark seed's airlock. The first dome's door
+# depends on the seed (x 560 to 586, z 120 to 135, see e2e.airlock.door_box), so a run that drives the last stretch reads
+# the airlock the server stored (packpack:start first_airlock) and steers to that.
 # Terrain figures are from a corridor of the boot test seed pregenerated and read by tools/e2e/terrain.py.
 
 # The floor the start sub stands on, and the columns its blocks and the escape pod cover in a

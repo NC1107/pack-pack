@@ -1,3 +1,26 @@
+diff --git a/src/main/java/mcjty/lostcities/api/ILostSphere.java b/src/main/java/mcjty/lostcities/api/ILostSphere.java
+index 91521795..50b82cfd 100644
+--- a/src/main/java/mcjty/lostcities/api/ILostSphere.java
++++ b/src/main/java/mcjty/lostcities/api/ILostSphere.java
+@@ -3,6 +3,8 @@ package mcjty.lostcities.api;
+ import mcjty.lostcities.varia.ChunkCoord;
+ import net.minecraft.core.BlockPos;
+ 
++import javax.annotation.Nullable;
++
+ public interface ILostSphere {
+ 
+     // Get the center chunk of this sphere
+@@ -16,4 +18,9 @@ public interface ILostSphere {
+ 
+     // Return true if this sphere is enabled. Always test for this
+     boolean isEnabled();
++
++    // pack-pack: the lower block of the airlock door in the outer layer of the glass, which is where the
++    // generator puts it. Null when the sphere is disabled or the profile sets no airlock.
++    @Nullable
++    BlockPos getAirlockDoor();
+ }
 diff --git a/src/main/java/mcjty/lostcities/config/LostCityProfile.java b/src/main/java/mcjty/lostcities/config/LostCityProfile.java
 index 9ec89288..4948827c 100644
 --- a/src/main/java/mcjty/lostcities/config/LostCityProfile.java
@@ -35,7 +58,7 @@ index 9ec89288..4948827c 100644
  
      private void initLostcity(Configuration cfg) {
 diff --git a/src/main/java/mcjty/lostcities/setup/ForgeEventHandlers.java b/src/main/java/mcjty/lostcities/setup/ForgeEventHandlers.java
-index dc74c5fd..eec9ece9 100644
+index dc74c5fd..23d4d49e 100644
 --- a/src/main/java/mcjty/lostcities/setup/ForgeEventHandlers.java
 +++ b/src/main/java/mcjty/lostcities/setup/ForgeEventHandlers.java
 @@ -1,5 +1,7 @@
@@ -46,18 +69,19 @@ index dc74c5fd..eec9ece9 100644
  import mcjty.lostcities.LostCities;
  import mcjty.lostcities.api.LostChunkCharacteristics;
  import mcjty.lostcities.commands.ModCommands;
-@@ -244,6 +246,17 @@ public class ForgeEventHandlers {
+@@ -244,6 +246,18 @@ public class ForgeEventHandlers {
              Predicate<BlockPos> isSuitable,
              Predicate<ChunkCoord> isSuitableChunk
      ) {
 +        if (serverLevel.getChunkSource().getGenerator() instanceof ILostWorldsChunkGenerator lw && lw.getOuterSeaLevel() != null) {
 +            // pack-pack: under an outer sea there is no dry ground to look for, and the search
 +            // generates chunks hundreds of blocks out on the main thread before the world opens.
-+            // The pack builds the start at 0,0 and moves players there itself.
++            // The pack builds the start at 0,0 and sets the world spawn itself once it is built, so the
++            // spot is not remembered for the first login: that put the spawn back here, three blocks
++            // below the pack's own, for every world's first player.
 +            BlockPos start = new BlockPos(0, dimensionInfo.getProfile().GROUNDLEVEL + 1, 0);
 +            event.getSettings().setSpawn(start, 0.0f);
 +            serverLevel.setDefaultSpawnPos(start, 0.0f);
-+            spawnPositions.put(serverLevel.dimension(), start);
 +            event.setCanceled(true);
 +            return;
 +        }
@@ -212,7 +236,7 @@ index a90e3d2e..eaa63245 100644
          return x == 0 || x == 15 || z == 0 || z == 15;
      }
 diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
-index 02cf8bcd..dbfd8f66 100644
+index 02cf8bcd..f4c7c92c 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 @@ -1,6 +1,8 @@
@@ -266,7 +290,7 @@ index 02cf8bcd..dbfd8f66 100644
              } finally {
                  driver.setPrimer(oldRegion, oldChunk);
              }
-@@ -58,6 +77,333 @@ public class Spheres {
+@@ -58,6 +77,324 @@ public class Spheres {
          }
      }
  
@@ -495,7 +519,8 @@ index 02cf8bcd..dbfd8f66 100644
 +     */
 +    private static void airlock(LostCityTerrainFeature feature, CitySphere sphere, int chunkX, int chunkZ) {
 +        LostCityProfile profile = feature.profile;
-+        if (!sphere.isEnabled() || sphere.getCenterPos() == null || profile.CITYSPHERE_AIRLOCK_DOOR.isEmpty()) {
++        BlockPos doorCell = sphere.getAirlockDoor();
++        if (!sphere.isEnabled() || sphere.getCenterPos() == null || doorCell == null) {
 +            return;
 +        }
 +        BlockState door = blockState(profile.CITYSPHERE_AIRLOCK_DOOR);
@@ -507,25 +532,24 @@ index 02cf8bcd..dbfd8f66 100644
 +        if (light == null) {
 +            light = frame;
 +        }
-+        BlockPos cc = sphere.getCenterPos();
-+        Direction out = airlockFacing(cc);
++        Direction out = CitySphere.airlockFacing(sphere.getCenterPos());
 +        if (door.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
 +            door = door.setValue(BlockStateProperties.HORIZONTAL_FACING, out);
 +        }
 +        Direction side = out.getClockWise();
-+        int ground = profile.GROUNDLEVEL;
-+        int radius = (int) sphere.getRadius();
++        int ground = doorCell.getY() - 1;
 +        ChunkDriver driver = feature.getDriver();
 +        BlockPos cache = airlockCache(profile, sphere);
-+        for (int along = radius - AIRLOCK_DEPTH; along < radius; along++) {
++        for (int depth = 0; depth < AIRLOCK_DEPTH; depth++) {
 +            for (int across = -1; across <= 1; across++) {
 +                for (int up = 0; up <= 3; up++) {
 +                    boolean opening = across == 0 && (up == 1 || up == 2);
-+                    boolean outer = along == radius - 1;
++                    boolean outer = depth == 0;
 +                    BlockState state = opening ? (outer ? door : Blocks.AIR.defaultBlockState())
 +                            : outer && across == 0 && up == 3 ? light : frame;
-+                    int x = cc.getX() + out.getStepX() * along + side.getStepX() * across - (chunkX << 4);
-+                    int z = cc.getZ() + out.getStepZ() * along + side.getStepZ() * across - (chunkZ << 4);
++                    BlockPos column = doorCell.relative(out.getOpposite(), depth).relative(side, across);
++                    int x = column.getX() - (chunkX << 4);
++                    int z = column.getZ() - (chunkZ << 4);
 +                    if (cache != null && cache.getX() - (chunkX << 4) == x && cache.getZ() - (chunkZ << 4) == z && ground + up == cache.getY()) {
 +                        state = Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, side.getOpposite());
 +                    }
@@ -542,21 +566,12 @@ index 02cf8bcd..dbfd8f66 100644
 +    /** Where the cache barrel sits in the airlock tube: its side wall, a step in from the door. */
 +    @Nullable
 +    private static BlockPos airlockCache(LostCityProfile profile, CitySphere sphere) {
-+        BlockPos cc = sphere.getCenterPos();
-+        if (cc == null || profile.CITYSPHERE_AIRLOCK_LOOT.isEmpty()) {
++        BlockPos doorCell = sphere.getAirlockDoor();
++        if (doorCell == null || profile.CITYSPHERE_AIRLOCK_LOOT.isEmpty()) {
 +            return null;
 +        }
-+        Direction out = airlockFacing(cc);
-+        Direction side = out.getClockWise();
-+        int along = (int) sphere.getRadius() - 3;
-+        return new BlockPos(cc.getX() + out.getStepX() * along + side.getStepX(), profile.GROUNDLEVEL + 1,
-+                cc.getZ() + out.getStepZ() * along + side.getStepZ());
-+    }
-+
-+    private static Direction airlockFacing(BlockPos cc) {
-+        return Math.abs(cc.getX()) >= Math.abs(cc.getZ())
-+                ? (cc.getX() > 0 ? Direction.WEST : Direction.EAST)
-+                : (cc.getZ() > 0 ? Direction.NORTH : Direction.SOUTH);
++        Direction out = CitySphere.airlockFacing(sphere.getCenterPos());
++        return doorCell.relative(out.getOpposite(), 2).relative(out.getClockWise());
 +    }
 +
 +    /** pack-pack: fills the airlock cache barrel once the chunk's blocks exist. */
@@ -600,7 +615,7 @@ index 02cf8bcd..dbfd8f66 100644
      private static void fillSphere(LostCityTerrainFeature feature, int centerx, int centery, int centerz, int radius,
                                     BlockState glass, BlockState sideBlock) {
          IDimensionInfo provider = feature.provider;
-@@ -99,7 +445,13 @@ public class Spheres {
+@@ -99,7 +436,13 @@ public class Spheres {
                              if (y < bottom) {
                                  bottom = y - 1;
                              }
@@ -615,7 +630,7 @@ index 02cf8bcd..dbfd8f66 100644
                          }
                          driver.incY();
                      }
-@@ -156,8 +508,11 @@ public class Spheres {
+@@ -156,8 +499,11 @@ public class Spheres {
                  } else if (dxdx + dzdz <= sqradiusOuter) {
                      // If we are in a space profile then we clear the sphere area too
                      if (profile.isFloating() || profile.isSpace()) {
@@ -629,7 +644,7 @@ index 02cf8bcd..dbfd8f66 100644
                              driver.block(y <= outerSeaLevel ? feature.liquid : air);
                              driver.incY();
                          }
-@@ -165,5 +520,6 @@ public class Spheres {
+@@ -165,5 +511,6 @@ public class Spheres {
                  }
              }
          }
@@ -685,10 +700,54 @@ index 4c808a3a..2f7d547f 100644
          int chunkX = coord.chunkX();
          int chunkZ = coord.chunkZ();
 diff --git a/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java b/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java
-index 7f166401..9e5ed7ee 100644
+index 7f166401..a8276f45 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java
-@@ -157,98 +157,68 @@ public class CitySphere implements ILostSphere {
+@@ -9,6 +9,7 @@ import mcjty.lostcities.worldgen.lost.cityassets.CityStyle;
+ import mcjty.lostcities.worldgen.lost.cityassets.PredefinedCity;
+ import mcjty.lostcities.worldgen.lost.cityassets.PredefinedSphere;
+ import net.minecraft.core.BlockPos;
++import net.minecraft.core.Direction;
+ import net.minecraft.resources.ResourceKey;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.block.Blocks;
+@@ -31,6 +32,8 @@ public class CitySphere implements ILostSphere {
+     private final BlockPos centerPos;
+     private final float radius;
+     private final boolean enabled;
++    @Nullable
++    private BlockPos airlockDoor;
+ 
+     private boolean monorailNorthCandidate;
+     private boolean monorailSouthCandidate;
+@@ -126,6 +129,26 @@ public class CitySphere implements ILostSphere {
+         return radius;
+     }
+ 
++    @Override
++    @Nullable
++    public BlockPos getAirlockDoor() {
++        return airlockDoor;
++    }
++
++    /** pack-pack: the side of a dome that faces the world origin, where players come from. */
++    public static Direction airlockFacing(BlockPos center) {
++        return Math.abs(center.getX()) >= Math.abs(center.getZ())
++                ? (center.getX() > 0 ? Direction.WEST : Direction.EAST)
++                : (center.getZ() > 0 ? Direction.NORTH : Direction.SOUTH);
++    }
++
++    /** pack-pack: the door's lower block, one street level up, in the last block layer of the dome's radius. */
++    private static BlockPos airlockDoorOf(BlockPos center, float radius) {
++        Direction out = airlockFacing(center);
++        int along = (int) radius - 1;
++        return new BlockPos(center.getX() + out.getStepX() * along, center.getY() + 1, center.getZ() + out.getStepZ() * along);
++    }
++
+     public void setBlocks(BlockState glassBlock, BlockState baseBlock, BlockState sideBlock) {
+         this.glassBlock = glassBlock;
+         this.baseBlock = baseBlock;
+@@ -157,98 +180,68 @@ public class CitySphere implements ILostSphere {
       * Return true if there is a horizontal monorail here. This is the case if this chunk is on a city center multiple
       * (i.e. multiple of 16) and if there are cities left and right that both want a monorail in the correct direction
       */
@@ -839,7 +898,7 @@ index 7f166401..9e5ed7ee 100644
      }
  
      /**
-@@ -260,7 +230,8 @@ public class CitySphere implements ILostSphere {
+@@ -260,7 +253,8 @@ public class CitySphere implements ILostSphere {
          if (city != null) {
              return city.getRadius() * profile.CITYSPHERE_FACTOR;
          }
@@ -849,7 +908,7 @@ index 7f166401..9e5ed7ee 100644
      }
  
  
-@@ -364,7 +335,28 @@ public class CitySphere implements ILostSphere {
+@@ -364,7 +358,28 @@ public class CitySphere implements ILostSphere {
          return (cx-x)*(cx-x) + (cz-z)*(cz-z);
      }
  
@@ -878,7 +937,7 @@ index 7f166401..9e5ed7ee 100644
          if (profile.CITYSPHERE_32GRID) {
              return (chunkX & 0x1f) == 8 && (chunkZ & 0x1f) == 8;
          } else {
-@@ -384,7 +376,9 @@ public class CitySphere implements ILostSphere {
+@@ -384,7 +399,9 @@ public class CitySphere implements ILostSphere {
          LostCityProfile profile = provider.getProfile();
  
          // First compute the base properties (chance, radius, center position)
@@ -889,7 +948,7 @@ index 7f166401..9e5ed7ee 100644
          float radius = predef != null ? predef.getRadius() : getSphereRadius(center, provider, rand);
          BlockPos centerPosition = predef != null ? new BlockPos(predef.getCenterX(), profile.GROUNDLEVEL, predef.getCenterZ()) : getSphereCenterPosition(center, provider, rand);
  
-@@ -404,7 +398,7 @@ public class CitySphere implements ILostSphere {
+@@ -404,7 +421,7 @@ public class CitySphere implements ILostSphere {
                          int nz = chunkZ + dz;
                          // Deterministically compute the neighbor's base sphere
                          Random nrand = new Random(provider.getSeed() + nx * 961744153L + nz * 837971201L);
@@ -898,7 +957,17 @@ index 7f166401..9e5ed7ee 100644
                          if (!nEnabled) {
                              continue; // Disabled neighbors cannot suppress this one
                          }
-@@ -475,7 +469,14 @@ public class CitySphere implements ILostSphere {
+@@ -428,6 +445,9 @@ public class CitySphere implements ILostSphere {
+         }
+ 
+         CitySphere citySphere = new CitySphere(center, radius, centerPosition, finalEnabled);
++        if (finalEnabled && !profile.CITYSPHERE_AIRLOCK_DOOR.isEmpty()) {
++            citySphere.airlockDoor = airlockDoorOf(centerPosition, radius);
++        }
+         if (finalEnabled) {
+             citySphere.monorailNorthCandidate = rand.nextFloat() < profile.CITYSPHERE_MONORAIL_CHANCE;
+             citySphere.monorailSouthCandidate = rand.nextFloat() < profile.CITYSPHERE_MONORAIL_CHANCE;
+@@ -475,7 +495,14 @@ public class CitySphere implements ILostSphere {
                  updateCache(coord, sphere);
                  return sphere;
              } else {

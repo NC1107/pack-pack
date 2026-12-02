@@ -216,8 +216,8 @@ public final class RelicSystems {
         /** A compass tuned to the first dome's airlock, wherever the player is. */
         static ItemStack councilBearing(MinecraftServer server) {
             ItemStack compass = new ItemStack(Items.COMPASS);
-            BlockPos airlock = StartStorage.current(server).firstAirlock();
-            compass.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.of(GlobalPos.of(Level.OVERWORLD, airlock)), false));
+            FirstAirlock.of(server).ifPresent(airlock -> compass.set(DataComponents.LODESTONE_TRACKER,
+                    new LodestoneTracker(Optional.of(GlobalPos.of(Level.OVERWORLD, airlock)), false)));
             compass.set(DataComponents.CUSTOM_NAME, Component.translatable("item.packpack_tweaks.council_bearing")
                     .withStyle(style -> style.withItalic(false)));
             return compass;

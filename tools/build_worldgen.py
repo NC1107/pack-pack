@@ -436,13 +436,12 @@ def write_start_functions() -> list[str]:
         f"schedule function packpack:refresh_start {REFRESH_DELAY_TICKS}t",
     ]) + "\n")
     (functions / "keep_spawn.mcfunction").write_text("$setworldspawn $(x) $(y) $(z)\n")
-    # A world built before the storage had x and z has the build at 0,0; its world spawn is put back on every load,
-    # since another mod may have moved it.
+    # A world built before the storage had x and z has the build at 0,0. The world spawn is not touched on a load:
+    # nothing moves it any more (the patched Lost Cities keeps its hands off it), so whatever an operator set stays.
     (functions / "start.mcfunction").write_text("\n".join([
         "gamerule spawnRadius 0",
         *[f"execute if data storage packpack:start built unless data storage packpack:start {axis}"
           f" run data modify storage packpack:start {axis} set value 0" for axis in "xz"],
-        "execute if data storage packpack:start built run function packpack:keep_spawn with storage packpack:start",
     ]) + "\n")
     write_test_sub(functions)
     write_chapter1_advancements()

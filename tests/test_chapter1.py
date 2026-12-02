@@ -7,10 +7,10 @@ from pathlib import Path
 
 import build_quests as bq
 import build_worldgen as wg
-import check_worldgen
 import pytest
 import start_sub
 import wrecks
+from e2e import airlock, route
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "pack/kubejs/server_scripts"
@@ -62,12 +62,6 @@ def cell_zinc() -> int:
     script = (SCRIPTS / "relic_power_cell.js").read_text()
     pattern = re.search(r"\[\s*((?:'[^']*',?\s*)+)\]", script).group(1)
     return pattern.count("Z")
-
-
-def dome_bearing_and_distance() -> tuple[int, int]:
-    """Compass bearing and distance from the spawn to the stored airlock, worked out here and not by start_sub."""
-    x, _, z = start_sub.storage()["first_airlock"]
-    return round(math.degrees(math.atan2(x, -z))) % 360, int(round(math.hypot(x, z), -1))
 
 
 def test_the_quest_graph_has_no_loops_and_no_missing_quests():
@@ -218,31 +212,26 @@ def test_the_salvage_text_matches_the_wrecks():
     assert numbers("salvage") == expected
 
 
-def test_the_first_airlock_has_one_source():
-    """The log, the packpack:start storage the helm and computer read, and the quest book all say the same place."""
-    stored = start_sub.storage()["first_airlock"]
-    assert tuple(stored) == start_sub.FIRST_AIRLOCK == bq.FIRST_AIRLOCK
-    x, _, z = stored
-    bearing, distance = dome_bearing_and_distance()
-    assert start_sub.bearing_and_distance() == (bearing, distance)
-    assert f"x {x}, z {z}, about {distance} blocks, bearing about {bearing}" in start_sub.LOG_PAGES[-1]
-    for key in ("dome", "voyage"):
-        assert f"x {x}, z {z}, bearing {bearing} degrees, about {distance} blocks" in text(key)
+def test_no_text_the_player_reads_carries_the_first_airlocks_position():
+    """The airlock depends on the seed: the tweaks mod works it out from Lost Cities, and the compass and the helm's
+    readout carry it. The log and the quests say so and give no coordinate, bearing or distance for it."""
+    pages = " ".join(start_sub.LOG_PAGES)
+    for words in (pages, text("dome"), text("voyage"), text("wake"), text("keycard")):
+        assert not re.search(r"\bx -?\d|\bz -?\d|bearing -?\d|bearing about|degrees|about \d+ blocks from your sub", words), words
+    assert "Council Bearing" in text("dome") and "compass" in text("voyage")
+    assert numbers("dome") == {bq.HOLD_SAFE_DEPTH}
+    assert numbers("voyage") == set()
 
 
-def test_the_dome_directions_match_the_dome_grid():
-    x, _, z = bq.FIRST_AIRLOCK
-    centre_x, centre_z = check_worldgen.FIRST_SLOT
-    low = int(wg.DOME_CITY_RADIUS[0] * wg.DOME_SPHERE_FACTOR)
-    high = math.ceil(wg.DOME_CITY_RADIUS[1] * wg.DOME_SPHERE_FACTOR)
-    assert centre_x - high <= x <= centre_x - low
-    assert abs(z - centre_z) <= 2
-    bearing, distance = dome_bearing_and_distance()
-    assert (bearing, distance) == (102, 590)
-    for key in ("dome", "voyage"):
-        assert f"x {x}, z {z}, bearing {bearing} degrees, about {distance} blocks" in text(key)
-    assert numbers("dome") == {x, z, bearing, distance, bq.HOLD_SAFE_DEPTH}
-    assert numbers("voyage") == {x, z, bearing, distance}
+def test_the_first_airlock_is_only_ever_inside_the_first_domes_box():
+    """The preflight routes end near the benchmark seed's door, so they must be near the door of any seed."""
+    xs, zs = airlock.door_box()
+    assert (575, 127) in {(x, z) for x in xs for z in zs}, "the benchmark seed's measured door"
+    assert (574, 132) in {(x, z) for x in xs for z in zs}, "seed 5512634387803135143's door, found in its region files"
+    for name in ("straight", "east", "south"):
+        end_x, end_z = route.named_route(name).points[-1]
+        reach = max(math.hypot(x - end_x, z - end_z) for x in (xs[0], xs[-1]) for z in (zs[0], zs[-1]))
+        assert reach <= 40, f"{name} ends {reach:.0f} blocks from the farthest possible door"
 
 
 def test_the_keycard_cooldown_and_compass_are_in_the_text():

@@ -60,7 +60,7 @@ FOLLOW, on from the start, keeps the keel about five blocks over the floor ahead
 The depth itself is Deep Seas' onboard computer, pump and ballast tanks in the bilge, and its screen also sets a depth by hand.
 The helm turns her with a council gyro and holds her heading when you let go, and with FOLLOW off she holds the depth she had, which RISE and DIVE nudge.
 Right-click the helm once she's under way for a readout of speed, heading, depth and clearance, and the dome's bearing once you have the keycard.
-The first dome's airlock is at x 575, z 127, bearing 102 degrees and about 590 blocks from the sub, and the Council Bearing compass the relic computer prints points at it.
+The Council Bearing compass the relic computer prints points at the first dome's airlock, wherever the seed put it, and the helm's readout gives the bearing and the distance once you hold the keycard.
 Walking to the dome works too, the sub is just faster and dry, and the escape pod stays behind as your respawn until you reach a dome.
 The quest book (chapter 1, lost below) walks through all of it.
 If you die down there your stuff goes into a gravestone you can find again.

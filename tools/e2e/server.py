@@ -49,9 +49,10 @@ CRASH_LINE = "Preparing crash report"
 RESENDABLE = re.compile(r"^(list|save-all( flush)?|data get |sable info|submarine info|tick query|forceload query"
                         r"|time query|packpack ship (json|blocks)\b|packpack helm status\b|help\b)")
 PACK_DIR = REPO / "pack"
-# The jar the overlay replaces: a run tests this checkout's tweaks mod, config and world datapack, and not whatever
-# the cached base install was last built from.
-OVERLAY_JAR = re.compile(r"^packpack-tweaks.*\.jar$")
+# The jars the overlay replaces: a run tests this checkout's tweaks mod, the patched worldgen mods it carries, its
+# config and world datapack, and not whatever the cached base install was last built from.
+OVERLAY_JAR = re.compile(r"^(packpack-tweaks.*|.*-packpack)\.jar$")
+MOD_FAMILY = re.compile(r"^[A-Za-z_]+(?:-[A-Za-z_]+)*")
 OVERLAY_FOLDERS = ("config", "kubejs", "datapacks")
 # A tweaks jar built somewhere else (a probe build, an older commit) to run instead of the checkout's.
 TWEAKS_JAR_ENV = "PACKPACK_E2E_TWEAKS_JAR"
@@ -498,7 +499,8 @@ def apply_overlay(pack: Path, run_dir: Path) -> None:
     if env := os.environ.get(TWEAKS_JAR_ENV):
         jars = [Path(env)]
     for jar in jars:
-        for stale in (run_dir / "mods").glob("packpack-tweaks*.jar"):
+        family = "packpack-tweaks" if env else MOD_FAMILY.match(jar.name)[0]
+        for stale in (run_dir / "mods").glob(f"{family}-*.jar"):
             stale.unlink()
         shutil.copy2(jar, run_dir / "mods" / ("packpack-tweaks-1.0.0.jar" if env else jar.name))
 

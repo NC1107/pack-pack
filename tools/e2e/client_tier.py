@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import build_worldgen
 import start_sub
+from e2e import airlock as airlock_mod
 from e2e import client, crew, helmsim, helmsman, pregen, route, snbt, video
 from e2e.client import ClientError, GameClient, LaunchSpec
 from e2e.display import Display, IsolationError, Recorder, group_pids
@@ -607,7 +608,7 @@ class Tier:
             self.rcon(f"packpack probe crew {crew.EVERY_TICKS}", resend=True)
             self.crew_mark = self.server.mark()
         begun = self.stamp()
-        airlock = (start_sub.FIRST_AIRLOCK[0], start_sub.FIRST_AIRLOCK[2])
+        airlock = self.first_airlock()
         waypoints = helmsman.Waypoints([*(tuple(p) for p in spec.points[1:-1]), airlock])
         held = {"PORT": False, "STBD": False, "RISE": False, "DIVE": False}
         samples: list[dict] = []
@@ -646,6 +647,12 @@ class Tier:
         time.sleep(6.0)
         self.note_event(arrived - 12.0, "arrival at the first dome", keep=18.0, end=arrived + 5.0)
         return samples
+
+    def first_airlock(self) -> tuple[int, int]:
+        """x and z of the first dome's airlock, as the server stored it for this seed."""
+        assert self.server
+        cell = airlock_mod.stored(self.server)
+        return cell[0], cell[2]
 
     def drive_crew(self, choreography: crew.Choreography, seconds: float, keys_down: set[str]) -> None:
         """Press and release the crew member's keys for this moment of the voyage, and note what the ship was doing."""
@@ -834,8 +841,7 @@ class Tier:
         samples = self.voyage(spec, report)
         if not self.options.skip_crew:
             self.judge_crew(samples, crew.Choreography())
-        airlock = (start_sub.FIRST_AIRLOCK[0], start_sub.FIRST_AIRLOCK[2])
-        self.judge_voyage(samples, airlock)
+        self.judge_voyage(samples, self.first_airlock())
         self.finish_video(samples)
         if not self.options.skip_crew:
             self.crew_control()

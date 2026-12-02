@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import start_sub
+from e2e import airlock as airlock_mod
 from e2e import helmsim, helmsman, pregen, route
 from e2e.scenarios import scenario
 from e2e.scenarios.context import Context
@@ -41,7 +41,7 @@ def voyage(ctx: Context, name: str) -> None:
         return
     flight = ctx.start_flight(world)
     launch_phase(ctx, flight)
-    airlock = (start_sub.FIRST_AIRLOCK[0], start_sub.FIRST_AIRLOCK[2])
+    airlock = airlock_mod.stored(world.server)[0::2]
     waypoints = helmsman.Waypoints([*(tuple(p) for p in spec.points[1:-1]), airlock])
     flight.set_lever("FOLLOW", True)
     flight.set_lever("GOVERNOR", True)

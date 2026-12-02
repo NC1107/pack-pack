@@ -11,6 +11,7 @@
     python3 tools/e2e_run.py soft-blocks [--update]
     python3 tools/e2e_run.py recipes [--update]
     python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG]
+    python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py reap
 
@@ -194,6 +195,11 @@ def respawn_probe_command(args: argparse.Namespace) -> str:
         before=tuple(args.rcon_before or ()), keep=args.keep))
 
 
+def first_airlock_command(args: argparse.Namespace) -> str:
+    from e2e import airlock
+    return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
+
+
 def launch_crush_command(args: argparse.Namespace) -> str:
     from e2e import launch_crush
     return launch_crush.run(java=args.java, launches=args.launches, control=args.control, memory=args.memory)
@@ -304,6 +310,12 @@ def build_parser() -> argparse.ArgumentParser:
     crush.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     crush.add_argument("--memory", default="3G", help="server heap")
     crush.set_defaults(handler=launch_crush_command)
+    airlock = commands.add_parser("first-airlock", help="the stored first airlock and the compass against the door in the region files")
+    airlock.add_argument("--seed", help="world seed")
+    airlock.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    airlock.add_argument("--memory", default="3G", help="server heap")
+    airlock.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    airlock.set_defaults(handler=first_airlock_command)
     listing = commands.add_parser("scenarios", help="list the scenarios")
     listing.set_defaults(handler=list_scenarios)
     clean = commands.add_parser("reap", help="kill servers left behind by dead runs")

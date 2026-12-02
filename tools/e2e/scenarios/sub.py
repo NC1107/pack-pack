@@ -8,6 +8,7 @@ import statistics
 
 import hull_model
 import start_sub
+from e2e import airlock as airlock_mod
 from e2e import census as census_mod
 from e2e import diagnose, helmsim, helmsman, ramp
 from e2e.diagnose import computer
@@ -210,9 +211,13 @@ def build_static(ctx: Context) -> None:
     ctx.check("no stray mod blocks inside the build's box", not found.strays, found.summary())
     for key, expected in {"launch_box": start_sub.storage()["launch_box"], "cabin": start_sub.storage()["cabin"],
                           "cradle": start_sub.storage()["cradle"], "screw": start_sub.storage()["screw"],
-                          "pod": start_sub.storage()["pod"], "first_airlock": list(start_sub.FIRST_AIRLOCK)}.items():
+                          "pod": start_sub.storage()["pod"]}.items():
         got = read_ints(world, key)
         ctx.check(f"packpack:start {key} is what start_sub.storage() writes", got == expected, f"{got} against {expected}")
+    first = airlock_mod.stored(world.server)
+    xs, zs = airlock_mod.door_box()
+    ctx.check("packpack:start first_airlock is where the first dome's door can be", first[0] in xs and first[2] in zs,
+              f"{first} against x {xs.start}..{xs.stop - 1}, z {zs.start}..{zs.stop - 1}")
     for axis, key in enumerate("xyz"):
         got = read_ints(world, key)
         expected = ORIGIN[axis] + start_sub.SPAWN_REL[axis]
