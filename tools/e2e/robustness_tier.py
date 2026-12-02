@@ -14,6 +14,9 @@ A real client on the invisible display (the client tier's display, server and cl
    told so, where the sub was is open water;
 4. place_new_player puts a new player at the origin the build stored, x and z as well: the stored origin is moved before
    the first player has ever joined, so it is the real first join of a world whose build is not at 0 0 that is checked.
+5. the agent rescue (`AgentRescue`, docs/testing.md "The agent rescue"): a player tagged packpack_agent who is put outside the
+   launched hull at depth without a suit is taken to a sealed cell and lives, the same with observe_only dies and the log
+   says so, a motion lease triggers "stuck" only when nothing moves, and a suited player at a safe depth gets no line.
 
 Everything the player would do goes through xdotool on the invisible display; the rest (placing the blocks to break,
 putting the battery and the screw in place) goes over RCON and is listed in the result's notes under `set_up_over_rcon`.
@@ -24,11 +27,12 @@ from __future__ import annotations
 import math
 import re
 import time
+from pathlib import Path
 from dataclasses import dataclass
 
 import build_worldgen
 import start_sub
-from e2e import client, client_tier, snbt
+from e2e import client, client_tier, rescue, snbt
 from e2e.client import GameClient, LaunchSpec
 from e2e.client_tier import PLAYER, Options, Refused, Tier
 from e2e.display import IsolationError
@@ -37,13 +41,25 @@ from e2e.scenarios import world as world_scenarios
 from e2e.scenarios.sub import box_states
 from e2e.ship import ORIGIN
 
-PHASES = ("origin", "hand", "launch", "newcomer")
+PHASES = ("origin", "hand", "launch", "rescue", "newcomer")
 SECOND_PLAYER = "Deckhand"
 EYE_HEIGHT = 1.62
 # A bare hand takes 75 s to break a block of hardness 50 (30 ticks of damage per unit of hardness once it needs no tool),
 # which is the relic helm, battery, computer and shaft seal; the thruster and the other mods' parts take a few seconds.
 HAND_LIMIT_S = 110.0
 ORIGIN_TEST = (40, -35)
+# The rescue phase: how far above the build's origin the unsuited player is put (the sail tops out 13 above it, so this is open
+# water 177 m down), how deep the suited player floats, and the free run along the cabin's centre line (build x, z 0) that the
+# walking test uses; start_sub.blocks() has air at both heights from x -4 to 8.
+RESCUE_ABOVE_ORIGIN = 22
+SAFE_DEPTH = 100
+CABIN_RUN_START = -4
+LEASE_STILL = 120
+LEASE_WALK = 60
+WALK_S = 2.5
+SUIT_SLOTS = (("armor.head", "create:copper_diving_helmet"), ("armor.chest", "create_submarine:diving_chestplate"),
+              ("armor.legs", "create_submarine:diving_leggings"), ("armor.feet", "create:copper_diving_boots"))
+RESCUE_ENDS = re.compile(r'PPRESCUE .*"action":"(teleport|died|no_safe_anchor|capped)"')
 KIT = ("create:copper_diving_helmet", "create_submarine:diving_chestplate", "create_submarine:diving_leggings",
        "create:copper_diving_boots", "create:copper_backtank")
 
@@ -103,6 +119,7 @@ class Robustness:
         self.options = options
         self.set_up: list[str] = []
         self.second: GameClient | None = None
+        self.launched = False
 
     # ---- small helpers ----------------------------------------------------------------------------------------------
 
@@ -290,6 +307,155 @@ class Robustness:
                        f"{known}")
         health = float(re.search(r"(-?[\d.]+)f", self.entity_of(PLAYER, "Health"))[1])
         self.run.check("the player in the cabin lives through the launch", health >= 20.0, f"health {health:g}")
+        self.launched = True
+
+    def ensure_launched(self) -> None:
+        if self.launched:
+            return
+        assert self.tier.world
+        self.tier.world.prepare_launch()
+        time.sleep(4.0)
+        self.tier.world.launch()
+        time.sleep(3.0)
+        self.launched = True
+
+    # ---- 5. the agent rescue ----------------------------------------------------------------------------------------
+
+    def agent(self, command: str) -> str:
+        return self.tier.rcon(f"packpack agent {command}", resend=command.startswith(("status", "anchor")))
+
+    def in_cabin(self, build_x: float = 0.0, yaw: float = client_tier.SEAT_YAW) -> tuple[float, float, float]:
+        x, y, z = world_cell((0, start_sub.STAND_Y, 0))
+        self.rcon(f"tp {PLAYER} {x + build_x + 0.5} {y} {z + 0.5} {yaw} 0")
+        return x + build_x + 0.5, y, z + 0.5
+
+    def put_outside_at_depth(self) -> None:
+        x, y, z = world_cell((0, 0, 0))
+        self.rcon(f"tp {PLAYER} {x + 0.5} {y + RESCUE_ABOVE_ORIGIN} {z + 0.5}",
+                  setup="the agent put in the open water above the launched hull with a tp, which an agent could do by swimming out")
+
+    def rescue_events(self, mark: int) -> list[rescue.RescueEvent]:
+        return rescue.parse_events(self.tier.server.log_since(mark), PLAYER)
+
+    def wait_for_outcome(self, mark: int, timeout: float) -> None:
+        try:
+            self.tier.server.wait_for(RESCUE_ENDS, since=mark, timeout=timeout)
+        except TimeoutError:
+            pass
+
+    def rescued_to_a_sealed_cell(self) -> None:
+        tier = self.tier
+        self.agent("mode act")
+        self.rcon(f"clear {PLAYER}", setup="the agent's inventory cleared, so it wears no suit")
+        self.in_cabin()
+        time.sleep(3.0)
+        self.run.notes["rescue_anchor_before"] = self.agent(f"anchor {PLAYER}")
+        mark = tier.server.mark()
+        self.put_outside_at_depth()
+        self.wait_for_outcome(mark, 20.0)
+        time.sleep(4.0)
+        events = self.rescue_events(mark)
+        tier.snapshot("rescue-act")
+        ok, why = rescue.judge_rescued(events, "depth")
+        self.run.check("an unsuited agent put outside the hull at depth is rescued: a trigger, a teleport to an anchor and no death", ok, why)
+        landed = rescue.teleports(events)
+        at = self.position_of(PLAYER)
+        cabin = world_cell((0, start_sub.STAND_Y, 0))
+        self.run.check("it stands in the hull afterwards and is alive",
+                       bool(landed) and math.dist(at, (cabin[0] + 0.5, cabin[1], cabin[2] + 0.5)) < 16 and tier.alive(),
+                       f"at {at}, the cabin is {cabin}, teleports {[(t.anchor, t.dest) for t in landed]}")
+        self.run.check("the PPRESCUE lines say act and name the anchor",
+                       bool(events) and all(e.mode == "act" for e in events) and bool(landed) and landed[0].anchor != rescue.NONE,
+                       str(rescue.actions(events)))
+        self.run.notes["rescue_act_lines"] = [vars(e) for e in events]
+
+    def observed_and_died(self) -> None:
+        tier = self.tier
+        self.agent("mode observe_only")
+        self.in_cabin()
+        time.sleep(2.0)
+        mark = tier.server.mark()
+        self.put_outside_at_depth()
+        self.wait_for_outcome(mark, 40.0)
+        time.sleep(2.0)
+        events = self.rescue_events(mark)
+        tier.snapshot("rescue-observe-only")
+        ok, why = rescue.judge_observed(events)
+        self.run.check("with observe_only the danger is recorded as observe_only and nothing is done about it", ok, why)
+        self.run.check("and the unsuited agent put outside the hull at depth dies, which the log records", rescue.died(events),
+                       str(rescue.actions(events)))
+        self.run.notes["rescue_observe_lines"] = [vars(e) for e in events]
+        tier.press_respawn_until_alive()
+        self.agent("mode act")
+        self.rcon(f"tag {PLAYER} add {rescue.TAG}")
+
+    def leased_stuck_and_walking(self) -> None:
+        tier = self.tier
+        assert tier.game
+        self.agent("mode observe_only")
+        self.in_cabin(CABIN_RUN_START)
+        time.sleep(2.0)
+        mark = tier.server.mark()
+        time.sleep(3.0)
+        idle = self.rescue_events(mark)
+        self.run.check("a player with no lease who stands still triggers nothing: no lease, no stuck", rescue.silent(idle),
+                       str(rescue.actions(idle)))
+        mark = tier.server.mark()
+        self.agent(f"lease {PLAYER} {LEASE_STILL}")
+        time.sleep(LEASE_STILL / 20 + 1.0)
+        still = self.rescue_events(mark)
+        self.run.check("a lease with no movement triggers stuck", "stuck" in rescue.triggered(still), str(rescue.actions(still)))
+        self.in_cabin(CABIN_RUN_START)
+        time.sleep(1.5)
+        before = self.position_of(PLAYER)
+        mark = tier.server.mark()
+        self.agent(f"lease {PLAYER} {LEASE_WALK}")
+        tier.game.key_down("w")
+        time.sleep(WALK_S)
+        tier.game.key_up("w")
+        time.sleep(LEASE_WALK / 20 - WALK_S + 1.5)
+        walked = self.rescue_events(mark)
+        after = self.position_of(PLAYER)
+        self.run.check("a lease with movement does not trigger stuck",
+                       "stuck" not in rescue.triggered(walked) and math.dist(before, after) > 3.0,
+                       f"walked {math.dist(before, after):.1f} blocks, lines {rescue.actions(walked)}")
+        self.run.notes["rescue_stuck_lines"] = [vars(e) for e in still + walked]
+
+    def suited_at_a_safe_depth(self) -> None:
+        tier = self.tier
+        self.agent("mode act")
+        self.in_cabin()
+        self.rcon(f"clear {PLAYER}")
+        for slot, item in SUIT_SLOTS:
+            self.rcon(f"item replace entity {PLAYER} {slot} with {item}")
+        self.rcon(f"give {PLAYER} create:copper_backtank[create:banktank_air=900]")
+        time.sleep(1.0)
+        x, _, z = world_cell((0, 0, 0))
+        mark = tier.server.mark()
+        self.rcon(f"tp {PLAYER} {x + 0.5} {build_worldgen.SEA_LEVEL - SAFE_DEPTH} {z + 0.5}",
+                  setup="the suited agent put in open water 100 m down with the suit and a full backtank")
+        time.sleep(8.0)
+        events = self.rescue_events(mark)
+        tier.snapshot("rescue-suited-safe")
+        self.run.check("a suited agent at a safe depth with no trigger gets no PPRESCUE line", rescue.silent(events) and tier.alive(),
+                       str(rescue.actions(events)))
+        self.run.notes["rescue_status"] = self.agent("status")
+        self.in_cabin()
+
+    def agent_rescue(self) -> None:
+        tier = self.tier
+        self.ensure_launched()
+        self.rcon(f"gamemode survival {PLAYER}")
+        self.rcon(f"tag {PLAYER} add {rescue.TAG}", setup="the player tagged packpack_agent, which the agent rescue needs to act for them")
+        self.agent("reset")
+        mark = tier.server.mark()
+        self.rescued_to_a_sealed_cell()
+        self.observed_and_died()
+        self.leased_stuck_and_walking()
+        self.suited_at_a_safe_depth()
+        self.rcon(f"tag {PLAYER} remove {rescue.TAG}")
+        lines = [line for line in tier.server.log_since(mark).splitlines() if "PPRESCUE" in line]
+        Path(self.run.artifacts / "rescue.log").write_text("".join(line + "\n" for line in lines), "utf-8")
 
     # ---- 3. a join after the launch ---------------------------------------------------------------------------------
 
@@ -370,13 +536,10 @@ class Robustness:
             self.hand_cases()
         if "launch" in phases:
             self.launch_fails_then_works()
+        if "rescue" in phases:
+            self.agent_rescue()
         if "newcomer" in phases:
-            if "launch" not in phases:
-                assert tier.world
-                tier.world.prepare_launch()
-                time.sleep(4.0)
-                tier.world.launch()
-                time.sleep(3.0)
+            self.ensure_launched()
             self.newcomer()
         self.run.notes["set_up_over_rcon"] = self.set_up
         self.run.notes["phases"] = list(phases)

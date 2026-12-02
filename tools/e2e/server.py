@@ -231,8 +231,9 @@ def jvm_args(memory: str, extra: tuple[str, ...] = ()) -> str:
     flags = [flag for flag in boot_server.SERVER_GC_FLAGS if flag != "-XX:+AlwaysPreTouch"]
     # The mod hears every block state's contacts only when asked: that costs a call into Java per contact point.
     # `extra` is for experiments (respawn-probe) and never set by a tier, so what a tier runs is what a server runs.
-    return "\n".join(["-Xms1G", f"-Xmx{memory}", "-Dpackpack.contactsAll=true", "-Dpackpack.testProbes=true",
-                      *extra, *flags]) + "\n"
+    # The agent rescue acts only for players tagged packpack_agent, so it is on for every tier and idle for all but the ones that tag.
+    return "\n".join(["-Xms1G", f"-Xmx{memory}", "-Dpackpack.contactsAll=true", "-Dpackpack.agentRescue=true",
+                      "-Dpackpack.testProbes=true", *extra, *flags]) + "\n"
 
 
 class ServerInstance:

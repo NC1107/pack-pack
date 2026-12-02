@@ -243,7 +243,7 @@ def test_the_thruster_quest_says_a_pickaxe_is_quickest():
 
 
 def test_the_robustness_tier_has_its_phases_in_the_order_they_need():
-    assert robustness_tier.PHASES == ("origin", "hand", "launch", "newcomer")
+    assert robustness_tier.PHASES == ("origin", "hand", "launch", "rescue", "newcomer")
 
 
 def test_every_function_the_start_functions_call_is_written(tmp_path, monkeypatch):
@@ -261,3 +261,23 @@ def test_the_hand_cases_of_the_tier_are_the_relic_blocks_and_the_kept_parts_of_t
     assert [item for _, _, item in cases] == [*(f"packpack_tweaks:{name}" for name in UNIQUE), *wg.kept_blocks()]
     assert not hasattr(robustness_tier, "HASTE"), "every block is broken with the bare hand"
     assert all(state.startswith(item) for _, state, item in cases)
+
+
+def test_the_rescue_phase_walks_a_run_of_free_cabin_cells_and_stands_the_agent_above_the_whole_hull():
+    placed = start_sub.blocks()
+    walked = range(robustness_tier.CABIN_RUN_START, robustness_tier.CABIN_RUN_START + 13)
+    for x in walked:
+        for height in (0, 1):
+            assert placed.get((x, start_sub.STAND_Y + height, 0)) == "minecraft:air", (x, height)
+    top = max(y for (_, y, _), block in placed.items() if block != "minecraft:air")
+    assert robustness_tier.RESCUE_ABOVE_ORIGIN > top
+    assert wg.SEA_LEVEL - robustness_tier.SAFE_DEPTH > wg.DOME_FLOOR_Y + top
+    unsuited_limit = 120
+    assert wg.SEA_LEVEL - (wg.DOME_FLOOR_Y + robustness_tier.RESCUE_ABOVE_ORIGIN) > unsuited_limit
+
+
+def test_the_rescue_phase_lease_outlasts_the_stuck_window_and_the_walk_outlasts_the_window_of_movement():
+    window_ticks = 40
+    assert robustness_tier.LEASE_STILL > window_ticks + 20
+    assert robustness_tier.LEASE_WALK > window_ticks
+    assert robustness_tier.WALK_S * 20 >= robustness_tier.LEASE_WALK - window_ticks

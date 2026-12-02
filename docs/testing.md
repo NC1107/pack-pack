@@ -661,7 +661,7 @@ Before this the same probe measured 0 crashes in 6 with `-XX:CompileCommand=dont
 ## The robustness tier
 
 ```
-python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,newcomer] [--keep]
+python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,newcomer] [--keep]
 ```
 
 The same display, server and client as the client tier (see "How it stays off the real desktop"), for what chapter 1 does to a player who breaks something or is not there for the launch.
@@ -683,8 +683,10 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
    They must come to in the escape pod, carry the suit and a full backtank, be told the sub has launched with a distance and a bearing, and be alive, unhurt and breathing six seconds later.
    Before the fix they were put in the open water where the sub had been (0.5 and 0.5, the pod is at -19 0), with no suit and no message.
    The server JVM can crash on the inventory change this makes for a new player, which is the known issue below: the run is given `--server-jvm-flag=-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate` until the pack protects every JVM itself.
+5. `rescue`: the agent rescue, which runs on the launched sub before `newcomer` (see "The agent rescue" below).
+   It is written and has not been run yet.
 
-`--phases` runs only some of them: `newcomer` alone launches over RCON first.
+`--phases` runs only some of them: `newcomer` and `rescue` alone launch over RCON first.
 
 The server scenarios that stand behind it need no client: `sub.launch_failure`, `world.unique_blocks_drop`, `world.wreck_sinks`, `world.wreck_settles_through_plants` and `world.fishing_crates`.
 
@@ -695,6 +697,92 @@ The server scenarios that stand behind it need no client: `sub.launch_failure`, 
 - `world.unique_blocks_drop` reads the live recipes: every mod block the start sub and the wrecks place that a player cannot craft in chapter 1 (by the closure of "Chapter 1 closure") must be a relic block or on the tag `packpack_tweaks:kept_blocks`, and each of those must give itself to a bare hand and to 300 of 300 blasts.
   The typewriter and the command unit are broken in the world with the loot command, and the item must hold their data.
 - `world.fishing_crates` also rolls a real hook in open water 20000 times (`packpack probe fish`): all ten crates come up from fishing, and nothing early tier does.
+
+### The agent rescue
+
+An LLM agent that plays the pack can drown or be crushed in seconds, and every such death ends a run that had more to show.
+`AgentRescue` in the tweaks mod is a server-side watchdog that keeps a tagged test player alive and records every intervention.
+It is a test tool and does nothing in the shipped pack.
+
+- It is on only when the server JVM has `-Dpackpack.agentRescue=true`, which `server.jvm_args` sets for every tier server and the shipped pack never does.
+  `tests/test_agent_rescue.py` fails when any file outside the mod, the harness, the tests and these docs names the property, and when anything under `pack/` names it or the tag.
+- It acts only for players with the scoreboard tag `packpack_agent`, which the harness adds over RCON (`tag <player> add packpack_agent`).
+  Players in creative or spectator mode are left alone.
+- Its commands are `/packpack agent ...` at op level 4, registered only when the property is set, for the harness's RCON and never for the agent.
+  `status` prints the mode, the cap and each watched player as JSON.
+  `mode act|observe_only` switches between acting and only recording, which is how the real danger an agent meets is measured.
+  `lease <player> <ticks>` grants a motion lease, `reset` clears every player's rescue count and cooldown, and `anchor <player>` prints the anchor a rescue would use right now, without moving anyone.
+
+The triggers are pure functions in `RescueRules`, with `RescueRulesTest`, and each has an entry threshold and a looser exit threshold so one tick on the line does not flap.
+
+| trigger | fires when | lets go |
+| --- | --- | --- |
+| `void` | the player is below the world's minimum build height | back above it |
+| `pressure` | Deep Seas' diver pressure damage went through in the last 20 ticks (`LivingIncomingDamageEvent`, after `LaunchGuard` and `CrewReturn` have cancelled what they hold off) | 40 ticks after the last hit |
+| `depth` | outside a sealed cell, deeper than the rating of what the player wears minus 10 m, or descending fast enough to cross that line within 60 ticks | 5 m shallower |
+| `air` | outside a sealed cell with 60 ticks of air or fewer | above 120 |
+| `health` | 6 health or fewer, 3 hearts | above 10 |
+| `stuck` | a motion lease is active, has run for 40 ticks, and the player moved less than 0.5 blocks over the last 40 | moved more than 1.5, or the lease ended |
+
+- The depth is measured from the sea's surface, which is `OuterSea.level` and else the helm's `depth.surface_y` (186).
+  The rating is `SuitRating.DEPTH_METRES` (220 m), the constant the diver pressure mixin enforces, when the player wears the whole copper suit.
+  Without the suit it is Deep Seas' own limit for an unsuited diver, 120 m (`SuitRating.UNSUITED_DEPTH_METRES`, read from `DiverPressure.onPlayerTick`).
+  That is why `depth` is the trigger that saves the unsuited agent: past 180 m Deep Seas' `crushed` is lethal at once, so waiting for the first pressure hit is too late.
+- The lease is not a set and clear pair.
+  The harness grants one with `lease <player> <ticks>` when the agent starts an action that should move the player, and the player is stuck only while it lasts.
+  With no lease there is no `stuck` trigger, so a player who stands still on purpose is never rescued for it.
+  A lease shorter than 40 ticks cannot trigger anything.
+
+A rescue runs a ladder, once per admission, with a cap of 5 rescues per player per run and 100 ticks between two (`reset` clears them).
+It names the rescue after the most urgent active trigger, in the order of the table above from the top.
+
+1. `warn`: a PPRESCUE line and an action bar message to the player.
+2. `refill_air`, when `air` is active: the player's own air supply is set to full.
+3. `teleport`, unless the player is already in a sealed cell and neither `stuck` nor `void` is active: back to a safe anchor.
+   If there is none the line says `no_safe_anchor` and the player is left where they are.
+4. If the player dies anyway the line says `died`, in either mode, and the harness respawns them.
+   Once the cap is reached one `capped` line is written and no more rescues happen until `reset`.
+
+The safe anchor is kept in ship-local coordinates and resolved through Sable only when a rescue needs it, since the ship may have moved, launched or turned.
+Every 10 ticks, a tagged player who stands in a sealed dry cell aboard a ship (the ship Sable tracks them to, else the one whose plot box they are in, `LaunchGuard.aboard`) has that ship's id and their ship-local position remembered.
+At rescue time the candidates are tried in this order, and each must pass the same check: air at the feet and head, and Deep Seas counting the eye as sealed (`DeepSeas.sealedAt`).
+
+1. The nearest sealed dry cell of any ship within 128 m (the 4 nearest ships), from the compartments Deep Seas has scanned (`DeepSeas.sealedCells`), with a floor to stand on.
+2. The last remembered cell of the last remembered ship, taken through that ship's pose to the world.
+3. The start sub's spawn cell from `packpack:start` (`StartStorage.origin`), only while the sub has not launched (`LaunchedSub.locate` is empty) and the cabin there is still air.
+4. Otherwise nothing: no teleport.
+
+Moving a player aboard a ship is done as `CrewReturn` does it: the player is teleported to the world position and then tied to the ship with `sable$setTrackingSubLevel`, so Sable carries them with it.
+A rescue to the start sub clears the tracking.
+Rescue checks run at the start of the server tick, before the players tick, so a player who is put somewhere deadly is moved before Deep Seas' next pressure check.
+
+Every trigger and action is one line in the server log, `PPRESCUE {json}`, written by `RescueLog` and read by `tools/e2e/rescue.py` (`parse_events`, `judge_rescued`, `judge_observed`).
+The fields are `tick`, `player`, `mode`, `trigger`, `action`, `pos`, `depth`, `air`, `health`, `sealed`, `vehicle`, `ship`, `anchor`, `anchor_ship`, `dest` and `detail`.
+The action is `trigger` when a trigger becomes active in `act` mode, `observe_only` for the same in `observe_only` mode, and then `warn`, `refill_air`, `teleport`, `no_safe_anchor`, `capped` or `died`.
+`tests/e2e/fixtures/pprescue_lines.log` is read by `RescueLogTest`, which requires the mod to write exactly those lines, and by `tests/e2e/test_engine_rescue.py`, which parses them.
+
+The `rescue` phase of the robustness tier is the live scenario.
+It needs a real client, because a server run cannot hold a player that takes damage (see "The launch crush, with a real client").
+
+- (a) The player is tagged and has no suit.
+  They stand in the cabin of the launched sub for 3 s, and are then put 22 blocks above the build's origin, in open water 177 m down.
+  The run requires a `depth` trigger, a `teleport` to an anchor, no death, and the player in the hull and alive 4 s later.
+- (b) The same with `mode observe_only`: the player must die, the lines must say `observe_only` and must not contain a `warn`, `refill_air` or `teleport`, and the `died` line is recorded.
+  The player then presses Respawn.
+- (c) In `observe_only`, a player with no lease who stands still triggers nothing for 3 s.
+  A lease of 120 ticks with the player standing still triggers `stuck`.
+  A lease of 60 ticks with the player walking the cabin's centre line for 2.5 s (a real W key) does not, and the player must have moved more than 3 blocks for the check to count.
+- (d) A player wearing the whole suit with a full backtank in the pack, in open water 100 m down for 8 s, gets no PPRESCUE line at all.
+
+```
+python3 tools/e2e_run.py robustness-tier --java /path/to/java21 --phases rescue
+python3 tools/e2e_run.py robustness-tier --java /path/to/java21 --phases launch,rescue
+```
+
+The first launches the sub over RCON and runs only the rescue.
+The second runs the failing launch and the working one first, then the rescue.
+The run writes the lines to `rescue.log` beside `result.json` and puts the parsed events in the result's notes.
+The pure rules, the log format, the harness parser and the static proof that the shipped pack never sets the property run without a game: `./gradlew test` in `tools/tweaks-mod` and `python3 -m pytest -q tests`.
 
 ### What the first runs found
 
