@@ -17,6 +17,7 @@ from pathlib import Path
 
 import build_worldgen
 import start_sub
+import wrecks
 from e2e import helmsim
 from e2e.clock import Clock
 from e2e.forceload import FOLLOW_STEP, Corridor
@@ -27,6 +28,8 @@ from e2e.telemetry import OracleFloor, Sampler, TelemetryError, parse_json
 
 ORIGIN = (0, build_worldgen.DOME_FLOOR_Y, 0)
 BUILT = "data get storage packpack:start built"
+BUILDS = (("the start sub", BUILT),
+          *((f"the {w.title}", f"data get storage {wrecks.WRECKS_STORAGE} {w.name}") for w in wrecks.WRECKS))
 BUILD_TIMEOUT_S = 300.0
 GAMERULES = {"doDaylightCycle": "false", "doWeatherCycle": "false", "doMobSpawning": "false"}
 NOON = 6000
@@ -98,11 +101,15 @@ class World:
         return self.boot_id
 
     def wait_built(self, timeout: float = BUILD_TIMEOUT_S) -> None:
+        """The start sub and every wreck are built. A wreck's build forceloads its chunk and lets go of it when it is
+        done, which would also drop the corridor's hold on a chunk they share (the supply skiff's is in the window),
+        and a frozen clock would never finish a build that was still waiting."""
         deadline = time.monotonic() + timeout
-        while "1b" not in self.server.rcon(BUILT, resend=True):
-            if time.monotonic() >= deadline:
-                raise TimeoutError("the world datapack never finished building the start sub")
-            time.sleep(1.0)
+        for what, query in BUILDS:
+            while "1b" not in self.server.rcon(query, resend=True):
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"the world datapack never finished building {what}")
+                time.sleep(1.0)
 
     def set_up(self) -> None:
         rcon = self.server.rcon
