@@ -322,9 +322,9 @@ public final class AgentRescue {
         Vec3 pos = player.position();
         boolean sealed = DeepSeas.sealedAt(level, player.getEyePosition());
         double depth = surfaceY(level) - pos.y;
-        boolean submerged = level.dimension() == Level.OVERWORLD && player.isEyeInFluid(FluidTags.WATER);
+        boolean submerged = eyeInWater(level, player);
         watch.sample(now, pos, depth);
-        if (sealed && player.onGround() && now % REMEMBER_EVERY_TICKS == 0 && !player.isInWater()) {
+        if (sealed && player.onGround() && now % REMEMBER_EVERY_TICKS == 0 && !feetInWater(level, player)) {
             remember(level, player, watch);
         }
         RescueRules.Reading reading = new RescueRules.Reading(pos.y, level.getMinBuildHeight(), depth, watch.descentPerTick(now), SuitRating.metres(wearsSuit(player)),
@@ -340,6 +340,19 @@ public final class AgentRescue {
         if (!decision.steps().isEmpty()) {
             rescue(player, watch, decision, now);
         }
+    }
+
+    /**
+     * Read from the world, not from the player's cached eye-in-fluid flag: the flag is only refreshed in the player's own tick,
+     * so right after a teleport or a respawn (this runs before it) it still describes the old position.
+     */
+    private static boolean eyeInWater(ServerLevel level, ServerPlayer player) {
+        return level.dimension() == Level.OVERWORLD
+                && level.getFluidState(BlockPos.containing(player.getEyePosition())).is(FluidTags.WATER);
+    }
+
+    private static boolean feetInWater(ServerLevel level, ServerPlayer player) {
+        return level.getFluidState(player.blockPosition()).is(FluidTags.WATER);
     }
 
     // ---- the ladder ----------------------------------------------------------------------------------------------

@@ -56,6 +56,8 @@ ORIGIN_TEST = (40, -35)
 # walking test uses; start_sub.blocks() has air at both heights from x -4 to 8.
 RESCUE_ABOVE_ORIGIN = 22
 SAFE_DEPTH = 100
+# How long the respawned agent is watched for any rescue line.
+RESPAWN_QUIET_S = 10.0
 CABIN_RUN_START = -4
 LEASE_STILL = 120
 LEASE_WALK = 60
@@ -439,6 +441,38 @@ class Robustness:
                        str(rescue.actions(events)))
         self.run.notes["rescue_act_lines"] = [vars(e) for e in events]
 
+    def respawned_in_the_pod(self) -> None:
+        """The case the stale eye-in-fluid flag broke: an unsuited agent dies in the sea and respawns in the dry escape pod.
+
+        The rescue reads the world at the start of the tick the respawn teleport happened in, before the player's own tick
+        refreshes the cached flag, so it used to see the sea of the death spot and rescue a player who was safe."""
+        tier = self.tier
+        self.agent("mode act")
+        self.rcon(f"clear {PLAYER}", setup="the agent's inventory cleared, so it wears no suit")
+        self.settle_in_a_sealed_cell()
+        time.sleep(2.0)
+        if not self.precondition("the respawn in the pod", "act", suited=False, sealed=True):
+            return
+        self.put_outside_at_depth()
+        self.rcon(f"kill {PLAYER}", setup="the agent killed in the open sea, as the pressure would")
+        time.sleep(1.0)
+        self.run.check("the agent is dead in the sea before the respawn", not tier.alive(), "")
+        mark = tier.server.mark()
+        tier.press_respawn_until_alive()
+        time.sleep(RESPAWN_QUIET_S)
+        events = self.rescue_events(mark)
+        tier.snapshot("rescue-respawn-pod")
+        pod = tier.cell_world(start_sub.pod_feet())
+        at = self.position_of(PLAYER)
+        in_pod = abs(at[0] - (pod[0] + 0.5)) < 2 and abs(at[2] - (pod[2] + 0.5)) < 2 and abs(at[1] - pod[1]) < 2
+        self.run.check("it respawns in the dry escape pod", in_pod and tier.alive(), f"at {at}, the pod is at {pod}")
+        ok, why = rescue.judge_left_alone(events)
+        self.run.check(f"and gets no PPRESCUE line for {RESPAWN_QUIET_S:.0f} s: the pod is safe, the sea it died in is not read", ok, why)
+        self.run.check("and stays unhurt", tier.health() >= 20.0, f"health {tier.health()}")
+        self.run.notes["rescue_respawn_lines"] = [vars(e) for e in events]
+        self.rcon(f"clear {PLAYER}")
+        self.settle_in_a_sealed_cell()
+
     def observed_and_died(self) -> None:
         tier = self.tier
         self.agent("mode observe_only")
@@ -540,6 +574,7 @@ class Robustness:
         self.agent("reset")
         mark = tier.server.mark()
         self.rescued_to_a_sealed_cell()
+        self.respawned_in_the_pod()
         self.observed_and_died()
         self.leased_stuck_and_walking()
         self.suited_at_a_safe_depth()

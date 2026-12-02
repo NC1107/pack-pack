@@ -101,3 +101,9 @@ def test_the_names_the_harness_uses_are_the_ones_the_mod_uses():
     rules = (java / "RescueRules.java").read_text()
     enum = rules.split("enum Trigger {")[1].split(";")[0]
     assert [name.strip().lower() for name in enum.split(",")] == list(rescue.TRIGGERS)
+
+
+def test_a_safe_player_is_left_alone_only_when_there_is_no_line_at_all():
+    assert rescue.judge_left_alone([])[0]
+    ok, why = rescue.judge_left_alone(events(line(5, "trigger"), line(5, "teleport")))
+    assert not ok and "trigger depth at tick 5" in why and "teleport depth at tick 5" in why

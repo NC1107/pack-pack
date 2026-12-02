@@ -107,3 +107,10 @@ def judge_observed(events: list[RescueEvent]) -> tuple[bool, str]:
         return False, f"lines in another mode: {sorted({e.mode for e in events})}"
     done = [e.action for e in events if e.action in ("warn", "refill_air", "teleport", "no_safe_anchor", "capped")]
     return (not done), f"actions taken {done}" if done else "recorded, nothing done"
+
+
+def judge_left_alone(events: list[RescueEvent]) -> tuple[bool, str]:
+    """Whether the rescue did nothing to a player who was safe: no trigger and no action of any kind."""
+    if not events:
+        return True, "no PPRESCUE line"
+    return False, "lines: " + "; ".join(f"{e.action} {e.trigger} at tick {e.tick}" for e in events)
