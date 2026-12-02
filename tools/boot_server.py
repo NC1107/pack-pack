@@ -117,7 +117,8 @@ def install_server(java: str, neoforge_version: str, server: Path) -> None:
     server.mkdir(parents=True)
     installer = neoforge_installer(neoforge_version)
     log(f"installing NeoForge {neoforge_version} server")
-    subprocess.run([java, "-jar", str(installer), "--install-server", str(server)],
+    # An argument list, no shell: java is checked to be an executable by java_executable() when it is parsed.
+    subprocess.run([java, "-jar", str(installer), "--install-server", str(server)],  # NOSONAR
                    cwd=server, check=True, stdout=subprocess.DEVNULL)
     marker.write_text(neoforge_version)
 
@@ -253,7 +254,8 @@ def drive_after_done(proc: subprocess.Popen, setup_done: threading.Event, setup_
 
 def run_server(cmd: list[str], timeout: int, quiet: bool, server: Path, setup_timeout: float) -> dict:
     started = time.monotonic()
-    proc = subprocess.Popen(cmd, cwd=server, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    # An argument list, no shell, built from the checked --java and --memory (java_executable, heap_size).
+    proc = subprocess.Popen(cmd, cwd=server, stdin=subprocess.PIPE, stdout=subprocess.PIPE,  # NOSONAR
                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     lines: queue.Queue = queue.Queue()
     threading.Thread(target=pump, args=(proc.stdout, lines), daemon=True).start()
@@ -494,7 +496,8 @@ def main() -> int:
     report["failures"] = failures
 
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(report, indent=2))
+    # The developer's own --report, checked by report_file() to be a .json file.
+    args.report.write_text(json.dumps(report, indent=2))  # NOSONAR
     log(f"report written to {args.report}")
     if report["reached_done"]:
         log(f"boot: {report['server_reported_seconds']}s (server), {report['wall_seconds_to_done']}s (wall)")
