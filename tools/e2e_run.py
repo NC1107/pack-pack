@@ -60,10 +60,10 @@ def load_floor(args: argparse.Namespace, spec: route.Route, run: Run, start: rou
     if args.world:
         run.notes["floor"] = f"world {args.world}"
         return floor_heightfield(Path(args.world) / "region", bounds, start_sub_mask())
-    from e2e.pregen import pregenerated_floor
+    from e2e.pregen import describe, pregenerated_floor
     field, failed, region_dir = pregenerated_floor(bounds, args.java, args.seed)
     run.notes["floor"] = f"pregenerated into {region_dir}"
-    run.check("corridor generated without chunk errors", not failed, f"{len(failed)} failed" if failed else "")
+    run.check("corridor generated without chunk errors", not failed, describe(failed))
     return field
 
 

@@ -350,7 +350,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             }
             snapshot = new Snapshot(sensing.hspeed(), sensing.heading(), sensing.clearanceBelow(), snapshot.depth(), snapshot.target(),
                     snapshot.computer());
-            refreshReaders(server);
+            refreshReaders(server, ship);
             setChanged();
         }
         if (ticks % AWARD_TICKS == 0 && distanceUnderWay >= HelmConstants.integer("chapter1", "helmsman_blocks")) {
@@ -534,12 +534,17 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         return false;
     }
 
-    private void refreshReaders(ServerLevel server) {
+    /**
+     * Sends the readout to the readers who are aboard. A reader who left the ship (stepped out, or died and came to in
+     * the escape pod) is not sent it, since the line is about a ship they are no longer on, but stays a reader and
+     * gets it again when they are back aboard.
+     */
+    private void refreshReaders(ServerLevel server, ServerSubLevel ship) {
         for (UUID id : readers) {
             ServerPlayer player = server.getServer().getPlayerList().getPlayer(id);
             if (player == null) {
                 readers.remove(id);
-            } else {
+            } else if (player.serverLevel() == server && LaunchGuard.aboard(ship, player)) {
                 player.displayClientMessage(readout(player), true);
             }
         }

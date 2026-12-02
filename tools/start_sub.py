@@ -179,11 +179,24 @@ def _is_glass(cell: Cell) -> bool:
     return y >= 5 and x >= GLASS_FROM_X
 
 
+def recesses(air: set[Cell]) -> set[Cell]:
+    """Cells of air with hull above and below that open sideways into room a person stands in.
+
+    The skin's steps at the nose and the taper leave a few of them. Nobody fits in one, and Sable's collision let a
+    player who jumped onto the step below one carry their head into the glass above it and stay there: their eye was
+    in a solid block, which Deep Seas does not count as sealed (docs/testing.md, "The standing crew")."""
+    return {c for c in air if (c[0], c[1] - 1, c[2]) not in air and (c[0], c[1] + 1, c[2]) not in air
+            and any((c[0] + dx, c[1], c[2] + dz) in air and (c[0] + dx, c[1] + 1, c[2] + dz) in air
+                    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+
+
 @functools.cache
 def hull_cells() -> tuple[set[Cell], set[Cell]]:
-    """Shell (hull cells with a face neighbour outside the skin) and the air inside it."""
+    """Shell (hull cells with a face neighbour outside the skin) and the air inside it, without recesses."""
     outer, inner = _hull_volume()
     air = {c for c in inner if all((c[0] + a, c[1] + b, c[2] + e) in outer for a, b, e in _D6)}
+    while filled := recesses(air):
+        air -= filled
     return outer - air, air
 
 

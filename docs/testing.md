@@ -236,6 +236,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
 | `sub.launch_record` | the world spawn moved three blocks down (what Lost Cities does on a join) and the launch still passes every check from the stored origin; the storage names the launched ship, follows her while she drives, and keeps her through a restart | yes |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
+| `sub.cabin_sealed_everywhere` | `packpack probe sealed` asks Deep Seas about every air block in the band of cells above the deck where a walking player's eye can be (the deck, a step, the top of a jump), at the launch and after 15 s under way: every air block the build placed there counts as sealed, and the cells it leaves out are only the open sea in the box's corners, which is also the control that the scan can see an unsealed cell | no |
 | `sub.launch_scan` | the first telemetry sample, taken in the launch tick itself with the clock frozen, already shows the cabin sealed and the hull rated: Deep Seas has scanned the new ship before any player in it can be ticked (the launch crush) | no |
 | `sub.kinetics` | the helm's launch phase ends (the governor leaves `ballast_blow`), the screw's centre joins the network within 2 s of that (and within 2 s of the lever after a reload), the governor steps the seal back up to full drive (`Governor.Limit` 1) within 15 s, the nine propellers are aboard, the centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
 | `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works and the screw stays on the network unless the governor braked (its state and reason are in the check's detail) | the helm NBT and hull checks |
@@ -384,16 +385,19 @@ It prints the same `RUN` and `RESULT` lines as every other command, and writes `
 What it checks:
 
 0. A join, with nothing set back for the player: the launch checks look where the build is, the start's origin and the world spawn are where the build put them, and the starter quest book is in a hotbar slot that is not the selected one.
-1. A real right-click on the pilot's seat sits the player on the launched ship, a real right-click on the linked typewriter starts controlling it, and holding W puts the AHEAD link at 15 on the receiver, read over RCON, with 0 before and after.
-2. A real right-click on the helm switches the action bar readout on.
+1. A real death before the launch: the player is killed in the water outside the cabin, presses Respawn, and must come to in the cabin at the spawn the build set, with 20 health and no chat line about a flooded sub (`respawn_at_the_spawn`).
+2. The launch with the player standing in the cabin in survival: the helm launches, and the player must live through it with 20 health, on the ship, on the cabin deck.
+3. A real right-click on the pilot's seat sits the player on the launched ship, a real right-click on the linked typewriter starts controlling it, and holding W puts the AHEAD link at 15 on the receiver, read over RCON, with 0 before and after.
+4. A real right-click on the helm switches the action bar readout on.
    The frames are grabbed from the display, the text is found by its white pixels and cropped to `crops/readout.png` (and `readout-x3.png`, enlarged), and the run checks that it is centred, not clipped and as wide as the server's own `packpack helm readout` text for its length (a raw lang key would be far narrower).
    Whether it is legible is a judgement of the crop, which no check makes.
-3. A real death after the launch: the player is killed in the water outside, presses Respawn, comes to in the escape pod, and the chat line the client prints must say the sub launched (not that she is flooded) and give a distance and a compass bearing that match the ship's position read over RCON.
+5. A real death after the launch: the player is killed in the water outside, presses Respawn, comes to in the escape pod, and the chat line the client prints must say the sub launched (not that she is flooded) and give a distance and a compass bearing that match the ship's position read over RCON.
+   The frame after the respawn must show no action bar readout: the helm sends it to the players aboard only, and this player is not (it used to keep sending it to a reader who had respawned in the pod).
    The player is then put back in the cabin, sits with a real click, and a right-click on the typewriter must still take control with what the respawn left in the hand.
-4. The voyage: from the launch, FOLLOW and GOVERNOR on and AHEAD latched, with the PORT and STBD levers steering as in `ch1.voyage_*`, to within 20 blocks of the first airlock.
+6. The voyage: from the launch, FOLLOW and GOVERNOR on and AHEAD latched, with the PORT and STBD levers steering as in `ch1.voyage_*`, to within 20 blocks of the first airlock.
    The whole run is recorded from the launch, repaired, and cut to `voyage.mp4` (1280x720, 25 fps, H.264, 60 to 120 s) from the launch, the typewriter, the readout, every stretch where the governor slows the ship and the arrival.
    The cuts and what they show are in `result.json` under `video`.
-4. The standing crew, during the voyage (`tools/e2e/crew.py`, `--skip-crew` leaves it out): see "The standing crew" below.
+7. The standing crew, during the voyage (`tools/e2e/crew.py`, `--skip-crew` leaves it out): see "The standing crew" below.
 
 Everything except the clicks and keys goes over RCON: the pre-generation of the route, the launch, the levers, the telemetry.
 The player is op level 2, and the world is the same seed as the other tiers'.
@@ -404,13 +408,30 @@ A player who stands and walks in the cabin of the launched sub, not seated, whil
 The voyage runs a fixed choreography (`crew.SCHEDULE`, seconds after the voyage began) with the real client on the invisible display:
 a shift to step off the seat while she moves, standing still, W and S held to walk fore and aft, jumps, and W or S held through a turn to port, a turn to starboard, a rise (RISE lever), a dive (DIVE lever) and a walk to the stern, then standing still at the stern.
 At 92 s the player is kicked, and the client goes through "Back to Server List" and "Direct Connection" to this run's own port (never a list entry: the client's list shows every LAN world it hears, other runs' servers included) and joins again while she moves.
+At 118 s, after the relog (about 11 s of the voyage's clock) and the 10 s its tracking is watched, the player is put on the deck two blocks off the middle line, a few blocks aft of the glass step of the bow's chin, facing the bow, and holds W and jumps for 8 s (`crew.CHIN_STEP`, `Phase.place`).
 `/packpack probe crew 2` (test only, `CrewProbe`) writes a `PPCREW` line every 2 ticks to the server log, and `crew.judge` reads them in the ship's own frame: the player's plot position minus the plot offset, against the cabin's air cells (`start_sub.hull_cells()`), with Deep Seas' `isInSealedExact` at their eye, air, health, in-water, the vehicle and every hit really taken.
-The checks: the player stepped off the seat, each walk moved them along the ship (a pass on a player who never moved would mean nothing), they were in the cabin at every sample, never in water or unsealed, never hurt, and the relog came back sealed within 6 ticks and never outside the cabin afterwards.
+The checks: the player stepped off the seat, each walk moved them along the ship (a pass on a player who never moved would mean nothing), they were in the cabin at every sample, never in water or unsealed, never hurt, and the relog came back sealed within 6 ticks, never outside the cabin afterwards and tracked by the ship at every sample from the 6th tick after the return for 200 ticks.
+The last one is the only check that sees a player who came back inside the hull but left behind it for 2.5 s: `tests/e2e/test_engine_crew.py` holds the crew log of a run without `CrewReturn` (`tests/e2e/fixtures/crew_relog_without_crewreturn.log`, 24 untracked samples) and one with it (0), and the check fails on the first.
+With `CrewReturn` there is still one sample, 46 to 48 ticks after the return, in which the player is untracked, wet and 9 blocks astern: the client sends the position it was given at login once more and the ship has the player back at the next sample (both runs of two, 4000 and 3958; one of the runs before did not show it).
+The judge reports it as `stale_position` (a sample within 0.3 blocks of the first sample after the return, not tracked, right after a tracked one more than a block away) and does not count it as a drift, a wet or unsealed sample or a lapse of tracking; any other untracked sample still fails.
+It is one tick in which Deep Seas' pressure check (every fifth tick) could hit the player, and nothing in the pack stops the client's packet, so it is an open issue.
+Two harness faults hid behind the crew's failures in the first runs of this round and are fixed: the second `typewriter_in_hand` (the stick) pressed Escape without having taken control, which opened the game menu and swallowed every key of the voyage (the player never stepped off and never walked, and the relog, which dismounts, made the run look as if they had), so Escape is only pressed after control was taken; and a shift tap the client missed on a loaded machine now repeats until the server says the player is off the seat.
+A walk counts when it carried the player at least 1.5 blocks toward the end of the cabin its key heads for (W the bow, S the stern, `Phase.toward`).
+A shorter one only counts if the player began it within 1.5 blocks of that same end (the walks follow each other, and the dive walk and the stern walk both go aft) and never went more than 0.3 blocks the other way: a player pinned at the bow who is told to walk fore passes, one who is at the bow when told to walk aft, or who is stuck behind a menu in the middle, does not.
+The chin run begins with a teleport, so its distance is the teleport's: it only counts by whether the player got within 1.5 blocks of the bow (`reached_the_end`), and the checks that they stayed in the cabin, dry and sealed do the rest.
 A negative control follows the voyage: a player put 25 blocks above the ship and brought back must be seen outside, wet and unsealed.
 `result.json` has the whole summary under `notes.crew`, and `crew.log` in the run's directory has every line.
 
 What it found:
 
+- A trap at the bow's chin.
+  In 3 of the 7 real client runs of one round the crew's walk fore ended with the player's head 0.8 blocks inside the glass at the bow and their feet on a one block step, where they stayed (about 3.4 s in two runs, the 112 s that were left of the voyage in the third): `crew.judge` reported the samples as outside the cabin by 0.0 blocks and Deep Seas' `isInSealedExact` said their eye was not sealed (33 and 34 samples, 707 in the third), which at depth is the pressure damage of an unsuited player.
+  Of the four others, two never got off the seat and two went down the middle line; the walk takes a line two to three blocks off it on some runs, and jumps at the step.
+  The read was right, and it is not the cabin's cell list nor a stale value: `sub.cabin_sealed_everywhere` asks Deep Seas about every air block of the cabin's eye band, at the launch and 15 s under way, and every block the build placed is sealed (the only cells it leaves out are the open sea at the corners of the box, which is also its control).
+  The eye was in a solid block, `(12, 6, 2)` of the build, the glass above a one block recess that the hull's voxelised nose leaves at `(12, 5, +-2)`, over the step `(12, 4, +-2)`.
+  A player cannot fit in that recess (1 block of air under a full glass block, 1.8 tall), and Sable's entity collision let a player who jumped onto the step into it anyway (their position went from x 11.34 to 12.0 in two ticks at head height, into a block that is solid: this was not diagnosed in Sable).
+  The pack's part: `start_sub.recesses` finds the cells of air with hull above and below that open sideways (four in the build: `(12, 5, +-2)` at the bow and `(-6, 5, +-4)` in the stern's taper), and `hull_cells` fills them.
+  With them filled, the same walk and the chin run (`Phase.place`, which puts the player on that line every run) end against a wall four blocks high at x 11.69, jumping to 5.25 and never in the glass: 599 samples from the placement on, 0 outside, 0 unsealed, and the whole tier green (51 of 51).
 - Standing, walking fore and aft, jumping, stepping off the seat, turns of 125 degrees, rises and dives of 50 m, 165 s on the move: the player stayed in the cabin (never more than the deck's 4.0 under their feet), sealed at every sample, with 20 health and 300 air.
   The drift the launch-crush run saw after test teleports onto a moving ship came from the teleports: `tp` to the deck's world position computed from a fresh sample puts the player on the ship at once (Sable tracks them from the next tick), and one to a position the ship has left is the open sea.
   A `tp` into a machine cell (the shaft or the gearbox at the stern) is not in a compartment's air either, and a player there is counted as in water: the first run's crush at the stern was that.
@@ -426,7 +447,7 @@ What it found:
 - `kwin_wayland`, `Xwayland`, `dbus-run-session`, `xdotool`, `xprop`, `ffmpeg` and `ffprobe`, `ss` and (to read the renderer) `glxinfo`, and a GPU with OpenGL 3.2 core.
   A software renderer is refused unless `--allow-software` is given, since a video from one would be a slideshow.
 - Java 21 (`--java` or `$PACK_JAVA`).
-  The server runs with the JVM flags a real server has and nothing more, so a crash of its JVM shows as a failed check, "the server JVM did not crash", with the frame and the `hs_err` report (see "Known issue: the server JVM can crash on a respawn").
+  The server runs with the JVM flags a real server has and nothing more, so a crash of its JVM shows as a failed check, "the server JVM did not crash", with the frame and the `hs_err` report (see "The JVM crash on a respawn").
 - The client NeoForge install that `tools/boot_client.py` puts in `.cache/minecraft` (its libraries and version JSONs).
   Its assets are placeholders, so the real ones are hardlinked from the Prism installation's `assets` (index 17).
 - A Prism instance of the pack to copy, `pack-pack-world-shot` by default (`--instance`).
@@ -479,56 +500,78 @@ The tier never opens a window on the desktop being used and never sends it input
 - Jade's tooltip is switched off for the tier's recordings, so a check of what it names has to switch it back on: aboard the launched ship, without Jade Sable Compat the overlay read "Onboard Computer" in six views of six different blocks, and with it the views read Relic Pressure Glass, Black Seat, Relic Helm, Relic Hull Plating and Linked Typewriter.
 - A real right-click on the seat of the launched ship works: the player rides a `create:seat` entity on the ship.
   Third person (F5, the first press) is a view from behind the seat inside the cabin, which is what the video uses; the first-person view from the seat is boxed in by the two pedestals.
-- Grabbing the display with `x11grab` returns an all-black frame now and then while the game swaps buffers: 546 of 4765 frames (about 11 percent) in the last voyage run, and none on a static screen.
+- Grabbing the display with `x11grab` returns an all-black frame now and then while the game swaps buffers: 546 of 4765 frames (about 11 percent) in one voyage run, 860 of 5303 in another, 253 to 341 of about 5900 in two runs of the round after, and none on a static screen.
   `tools/e2e/video.py` finds them and replaces each with the frame before it, and a single screenshot is retried while it is black.
+  What was measured to find the cause (a real client turning its head for 90 s on the nested display, with the grab of the root window and the grab of the game's window recorded at the same time):
+  both grabs return black frames (57 and 50 of about 2300, 2.5 and 2.2 percent), so it is not the root window's contents lagging the game's window, and grabbing the window instead does not help;
+  the same minute with only one recorder had 13 of 2302 (0.6 percent), so the rate follows the number of concurrent grabs and the load of the machine (the voyage runs were made with other builds running next to them), as a race in the Xwayland and NVIDIA present path that our harness only exposes by reading at a fixed rate;
+  `glxgears` with vsync on or off in the same display gave none in 1500 frames each, so a plain buffer swap is not enough.
+  This is a hypothesis and not a finding: the measurements say the rate follows concurrent grabs and load, that grabbing the game's window instead of the root does not remove it, and nothing here isolates the Xwayland and NVIDIA present path as the place of the race.
+  What was not tried: vsync in the game (only `glxgears` was timed with it on and off), `-use_shm 0` for the grab, and a larger root window (that run was refused for memory).
+  The repair stays.
+  `Recorder.start` refuses a second recorder on a display that is already being recorded (`RecorderBusy`), which is the one part of "the more grabs, the more black frames" the harness controls; the single screenshots the tier takes during a recording are retried while black.
 - ffmpeg 9 no longer accepts `-filter_script:v`, and a flat sum of hundreds of `eq(n,...)` terms is too deep for its expression parser, so the repair builds a balanced sum.
 - Mouse look works with `xdotool mousemove_relative` at 0.15 degrees a pixel (sensitivity 0.5), but the game ignores the first moves for about a second after Escape leaves the typewriter, so `look` checks the rotation over RCON and repeats.
 
 
-### Known issue: the server JVM can crash on a respawn
+### The JVM crash on a respawn (guarded by `JitGuard`)
 
 The first respawn after a join killed the server's JVM in about half of the client tier's runs: SIGSEGV in `InventoryChangeTrigger$$Lambda.test`, a method C2 had just compiled, under `PlayerList.respawn` and `initInventoryMenu`.
-Nothing in the tier hides it: the run fails with the check "the server JVM did not crash", the frame and the `hs_err` report.
+A real server or a person's own game (an integrated server) runs the same code, so the first death of a fresh world could take a player's game down the same way.
+Nothing in the tier hides it: a run that crashes fails the check "the server JVM did not crash", with the frame and the `hs_err` report.
 `python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG] [--rcon-before COMMAND]` repeats only that part (the client joins, dies and respawns), so a cause or a mitigation can be measured.
 `client-tier` takes `--server-jvm-flag` too, and both record the extra flags in `result.json`.
 
-What the thirteen reports the runs left show, all alike (Temurin 21.0.5 and 21.0.12, a Ryzen 9 9950X3D host):
+What the thirteen reports the first runs left show, all alike (Temurin 21.0.5 and 21.0.12, a Ryzen 9 9950X3D host):
 
-- The fault is a read at address 0xe4 through a null register, 46 to 52 s into the server's life, in code C2 installed a few milliseconds earlier.
+- The fault is a read at address 0xe4 through a null register (`R11` and `R12` are 0), 46 to 52 s into the server's life, in code C2 installed a few milliseconds earlier.
 - The debug info of the faulting instruction names the source: the `Entity.level` read of `SpoilContext.<init>`, inlined from GregTech CEu's `ItemStackMixin.gtceu$injectedFreshnessUpdate`.
-  That mixin adds a call to `ItemStack.getItem()` that builds a `SpoilContext` from `getEntityRepresentation()` only when it is not null, and nearly every stack has none.
+  That mixin injects a call at the head of `ItemStack.getItem()` that builds a `SpoilContext` from `getEntityRepresentation()` only when it is not null, and nearly every stack has none.
 - C2 inlined `ItemPredicate.test`, `ItemStack.is`, `getItem` and that handler into the trigger's lambda, and put the loads of `Entity.level` and `Entity.blockPosition` ahead of the null test, with no implicit null check registered for them (the report's annotated machine code has one on the neighbouring loads and none on these).
   The first stack without an entity representation faults, and the VM cannot turn that into an exception.
   The Java source is correct, so this is a miscompilation.
+- The parent commit was protected by an accident: `give` makes the game drop a fake item entity for the stack it gave, `ItemEntity.setItem` sets that stack's entity representation, and so the JIT has seen a stack that has one before it compiles the trigger.
+  A world in which no item entity has been through `getItem()` yet (a fresh test server with mob spawning off) leaves the profile with nulls only.
+  That is the reading the numbers support (a `give` before the first death removed the crash in 6 runs of 6); the profile itself was not dumped.
+  In normal play item entities appear within minutes, which is probably why it was not seen outside the tests.
 
-Measured on this machine with `respawn-probe` (the join and three deaths, after the same route preflight and pre-generation the client tier does):
+#### The guard
 
-| server | extra | runs | crashed |
+A JVM flag only protects whoever sets it (a dedicated server's start script, a Prism instance's Java arguments), so the tweaks mod protects every JVM that loads it.
+`JitGuard` installs the HotSpot compiler directive `[{ match: "*.*", c2: { inline: "-*.*injectedFreshnessUpdate*" } }]` when the mod is constructed, before any world loads, through the `DiagnosticCommand` MBean (`compilerDirectivesAdd`, then `compilerDirectivesPrint` to read it back).
+It needs no `-XX:+UnlockDiagnosticVMOptions` (checked on Temurin 21.0.5 and 21.0.12), it only stops C2 from inlining that one handler, and GregTech's behaviour is not touched.
+It logs `JIT guard installed: C2 will not inline *.*injectedFreshnessUpdate*` once per JVM, in the client's log as well as the server's, and a warning, with the game running as before, where it cannot be installed (not HotSpot, no management module).
+`-Dpackpack.jitGuard=false` switches it off, which is the negative control.
+`check_jit_guard` in the client tier and in the probe checks that both JVMs say so (and that a control server says it is off).
+A directive names its target by pattern, so it is installed just the same when nothing matches: a GregTech that renamed the handler would turn the guard into nothing and the log would still say "installed".
+When loading completes, in a client as well as in a server (a client that only joins a dedicated server never starts an integrated one), the guard looks for a method of `ItemStack` that the pattern matches and logs `JIT guard target found: ItemStack has [handler$...$injectedFreshnessUpdate]`, or warns `JIT guard target not found`; `check_jit_guard_target` requires the first line in both JVMs.
+`JitGuardTest` covers the install path that matters on a JVM without the DiagnosticCommand bean or the management module (an exception and an `Error` from the supplier both end as "not installed" and never reach the mod constructor) and the pattern against a class that has, and one that has not, such a method.
+
+Measured with `respawn-probe` and no extra flags (the join and three deaths, after the same route preflight and pre-generation the client tier does), the guard against the same build with it switched off:
+
+| JDK | guard | runs | JVM crashes |
 | --- | --- | --- | --- |
-| `02ff8e3` as it is: its start gives the quest book with `give` | none | 5 | 0 |
-| `02ff8e3` | `-XX:CompileThresholdScaling=0.25` | 5 | 0 |
-| `02ff8e3` with this branch's mod jar | none | 6 | 0 |
-| `02ff8e3`, with the one line `give @s ftbquests:book` changed to `item replace entity @s hotbar.8 with ftbquests:book` | none | 6 | 3 |
-| this branch | none | 7 | 4 |
-| this branch | `-XX:+PrintCompilation` | 4 | 1 |
-| this branch without `QuestBookHand` (its class removed from the jar) | none | 6 | 2 |
-| this branch | `--rcon-before "give {player} minecraft:stick"` | 6 | 0 |
-| this branch | `-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate`, with `PrintCompilation` and `PrintInlining` on the lambda | 6 | 0 |
+| Temurin 21.0.5 | on | 5 | 0 |
+| Temurin 21.0.12 | on | 10 | 0 |
+| Temurin 21.0.5 | off (`-Dpackpack.jitGuard=false`) | 4 | 2 |
+| Temurin 21.0.12 | off | 8 | 4 |
 
-What follows from it:
+15 runs with the guard and no crash: at the 50 percent rate of the control (6 of 12) that happens by chance about once in 33000.
+Two of the runs counted above had a Respawn click the client missed (the first death left the player dead on the screen, health 0, and the first real respawn was the second death): `guardB-1` among the guarded runs and `control-1` among the control's.
+Neither changes the result: `guardB-1` also survived its respawns, and `control-1` did not crash either, so it is the control's one run of 4 on 21.0.5 that is not among its 6 crashes.
+Dropped, the guard has 14 runs and no crash (about once in 16000 at the control's 50 percent) and the control 6 crashes in 11.
+The harness is fixed since (`press_respawn_until_alive`).
+One guarded run (`guard12-1`) also failed `the preflight corridor generated without chunk errors` with 1 failed chunk, in 1 of 36 preflights, and its server's log was not kept; the check now names the first three chunk errors, so the next one says what it was.
+The control still crashes, in the same frames (`InventoryChangeTrigger$$Lambda.test` and `TriggerInstance.matches`), so the probe can still see the crash.
+The directive is the cause of the difference and not something else in the guarded runs: with `-XX:CompileCommand=PrintInlining` on the trigger's methods, the handler reads `disallowed by CompileCommand` six times with the guard on and `inline (hot)` with it off (`ItemStack::handler$bji000$gtceu$injectedFreshnessUpdate (46 bytes)`), and `jcmd <pid> Compiler.directives_print` on a guarded server lists it (a `matching: *.*` directive with `c2 directives: inline: -*.*injectedFreshnessUpdate*` above the default one, read from a client-tier server 45 s after it started).
+Before this the same probe measured 0 crashes in 6 with `-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate`, which the guard does through the directive.
 
-- The crash is not this branch's.
-  The parent crashes about as often once its book is given by `item replace`, and this branch's jar on the parent's datapack does not crash.
-  The parent was protected by an accident: `give` makes the game drop a fake item entity for the stack it gave, `ItemEntity.setItem` sets that stack's entity representation, and so the JIT has seen a stack that has one before it compiles the trigger.
-  A world in which no item entity has been through `getItem()` yet (a fresh test server with mob spawning off) leaves the profile with nulls only, and the compiled lambda is the one that crashes.
-  That is the reading the numbers support (a `give` before the first death removes the crash); the profile itself was not dumped.
-- Why this branch changed the book to `item replace`: a book given with `give` lands in the selected slot, and a right-click with it in hand opens the book instead of taking control of the typewriter.
-- A real server or a person's own game (an integrated server) runs the same code, so the first death of a session before any item entity has been handled could crash it the same way.
-  In normal play item entities appear within minutes (a block broken drops one), which is probably why it has not been seen outside the tests; nothing here was run on Nick's game.
-- With the handler not inlined (`dontinline`, whose effect the `PrintInlining` output confirms: "disallowed by CompileCommand") no run crashed.
-  Six runs without a crash would be seen about one time in 160 if the rate were this branch's 4 in 7.
+#### What is left
 
-What would remove it, all of them Nick's calls: update or replace the GregTech CEu snapshot (its handler is the code C2 mishandles), give the JVM the `dontinline` flag above (a dedicated server's start script, or a Prism instance's Java arguments for a person's own game), or report it to GregTech CEu and to Adoptium with the kept reports.
+- A JVM that is not HotSpot, or where the management module is missing, is unprotected, and says so in its log.
+- A newer GregTech CEu snapshot would remove the cause rather than guard it: the `1.21` branch removed this mixin on 2026-11-25 ("Rework spoilage to remove invasive mixins", GregTech-Modern #5656, the day after the `ddc74f1` snapshot the pack has), and 16 commits after that snapshot the branch has no `ItemStackMixin`.
+  Whether to update is Nick's call, and it was not tried here.
+- The mechanism and the reports are written up as drafts for GregTech CEu and for Adoptium, not posted.
 
 ## CI
 

@@ -94,7 +94,7 @@ def soft_blocks(ctx: Context) -> None:
 def seabed_gravel(ctx: Context) -> None:
     seed = ctx.options.seed or SEABED_SEED
     region_dir, failed = pregen.pregenerate(SPAWN_PREGEN, ctx.options.java, seed, scenario="seabed-gravel")
-    ctx.check("the spawn chunks generated without chunk errors", not failed, f"{len(failed)} failed" if failed else "")
+    ctx.check("the spawn chunks generated without chunk errors", not failed, pregen.describe(failed))
     ship = start_sub_mask()
     field = terrain.floor_heightfield(region_dir, SPAWN_BOX, ship)
     tops = seabed.top_blocks(field, SPAWN_BOX)

@@ -45,6 +45,11 @@ HELM_YAW, HELM_PITCH = 180.0, 29.0
 CAMERA_PITCH = 12.0
 DEGREES_PER_PIXEL = 0.15
 READOUT_BAND = (540, 620)
+# An action bar message stays up for 3 s once nothing refreshes it, and the death screen holds the client's timer, so
+# the message of a player who died stays up for the first seconds after the respawn.
+OVERLAY_EXPIRES_S = 4.5
+# The chat's lines end well left of this at GUI scale 2, and the readout is centred and 600 px wide at least.
+CHAT_RIGHT_EDGE = 700
 READOUT_CHARACTER_PX = (8.0, 14.0)
 ARRIVE_BLOCKS = 20.0
 PATIENCE = 1.6
@@ -237,7 +242,7 @@ class Tier:
         saved every chunk) before the one the client joins starts."""
         spec = route.parse_route(self.options.route_name)
         field_, failed, _ = pregen.pregenerated_floor(route.route_bounds(spec), self.java, self.options.seed)
-        self.run.check("the preflight corridor generated without chunk errors", not failed, f"{len(failed)} failed")
+        self.run.check("the preflight corridor generated without chunk errors", not failed, pregen.describe(failed) or "0 failed")
         report = route.check_route(field_, spec, "follow", helmsim.load_constants())
         self.run.check("route-check preflight: the floor allows the route", report.ok, report.line)
         return spec, report
@@ -246,7 +251,7 @@ class Tier:
         """Generate the corridor on the server the client joins, so the flight never waits for terrain."""
         assert self.server
         failed = pregen.generate_on(self.server, route.route_bounds(spec))
-        self.run.check("the corridor generated without chunk errors", not failed, f"{len(failed)} failed")
+        self.run.check("the corridor generated without chunk errors", not failed, pregen.describe(failed) or "0 failed")
 
     def spawn_cradle(self) -> str:
         assert self.world
@@ -311,6 +316,33 @@ class Tier:
                        slots.get(QUEST_BOOK_SLOT) == "ftbquests:book" and selected not in slots,
                        f"slot {selected} selected, items {slots}")
 
+    def check_jit_guard(self) -> None:
+        """Both JVMs say the JIT guard is installed: the server's and the client's, whose integrated server runs the same code.
+
+        The first respawn of a fresh world killed the server's JVM about every second time (docs/testing.md, "The JVM
+        crash on a respawn"), and the mod's directive is the only thing between a player's own JVM and it. A server run
+        with the guard switched off on purpose (the negative control) must say it is off."""
+        assert self.server and self.game
+        off = "-Dpackpack.jitGuard=false" in self.options.server_jvm
+        expected = "JIT guard switched off" if off else "JIT guard installed"
+        server_says = expected in self.server.log_since(0)
+        self.run.check(f"the dedicated server's JVM logs '{expected}'", server_says, "")
+        client_says = "JIT guard installed" in self.game.log_text()
+        self.run.check("the client's JVM logs 'JIT guard installed'", client_says, "")
+        self.check_jit_guard_target()
+
+    def check_jit_guard_target(self) -> None:
+        """The directive matches a method of ItemStack in both JVMs: GregTech CEu still has the handler it names.
+
+        A directive that matches nothing is installed all the same, so a GregTech that renames the handler would turn the
+        guard into nothing while the log kept saying so. It is looked for when loading completes, so a client that only
+        joins a dedicated server logs it too (its integrated server, the JVM a player's own game crashes in, never starts)."""
+        assert self.server and self.game
+        for who, log in (("dedicated server", self.server.log_since(0)), ("client", self.game.log_text())):
+            self.run.check(f"the {who}'s JVM finds the handler the JIT guard names on ItemStack",
+                           "JIT guard target found" in log and "JIT guard target not found" not in log,
+                           next((line for line in log.splitlines() if "JIT guard target" in line), "no line about the target"))
+
     def respawn_at_the_spawn(self) -> None:
         """A death before the launch, in the water outside, puts the player back where the build set the spawn.
 
@@ -322,16 +354,38 @@ class Tier:
         self.rcon(f"tp {PLAYER} {origin[0] + 0.5} {origin[1]} {origin[2] - DEATH_OFFSET}")
         self.rcon(f"kill {PLAYER}")
         time.sleep(3.0)
-        self.press_respawn()
-        time.sleep(3.0)
+        self.press_respawn_until_alive()
+        time.sleep(1.0)
         position = self.player_position()
-        health = float(re.search(r"(-?[\d.]+)f", self.entity("Health"))[1])
+        health = self.health()
         gap = ((position[0] - (origin[0] + 0.5)) ** 2 + (position[2] - (origin[2] + 0.5)) ** 2) ** 0.5
         self.run.check("a death before the launch respawns the player at the start's spawn, in the cabin",
                        gap < 1.5 and -0.5 <= position[1] - origin[1] <= 1.5 and health >= 20.0,
                        f"at {position}, the spawn is {origin}, health {health:g}")
         self.run.check("a death before the launch says nothing about a flooded sub",
                        not any(re.match(r"Your (sub|bed)\b", line) for line in self.chat_lines()[seen:]), "")
+
+    def health(self) -> float:
+        return float(re.search(r"(-?[\d.]+)f", self.entity("Health"))[1])
+
+    def alive(self) -> bool:
+        """Whether the server has the player with health above 0; a player in the middle of a respawn is not found."""
+        match = re.search(r"(-?[\d.]+)f", self.entity("Health"))
+        return bool(match) and float(match[1]) > 0
+
+    def press_respawn_until_alive(self, tries: int = 3, wait_s: float = 8.0) -> None:
+        """Click Respawn and wait for the server to have the player alive, clicking again if nothing happened.
+
+        The death screen's button is inert for its first second and a loaded machine shows the screen late, so a single
+        click after a fixed sleep sometimes missed: the player was still dead when the check read their health, and a
+        later kill and click made the run look as if the first respawn had happened then."""
+        for _ in range(tries):
+            self.press_respawn()
+            deadline = time.monotonic() + wait_s
+            while time.monotonic() < deadline:
+                if self.alive():
+                    return
+                time.sleep(0.5)
 
     def press_respawn(self) -> None:
         assert self.game and self.display
@@ -534,6 +588,10 @@ class Tier:
         time.sleep(1.5)
         self.snapshot("respawned")
         self.note_event(started, "death and the respawn message", keep=10.0)
+        time.sleep(OVERLAY_EXPIRES_S)
+        later = text_band(self.snapshot("respawned-later"), min_x=CHAT_RIGHT_EDGE)
+        self.run.check("the helm's readout is not shown to a player who respawned in the pod, off the ship",
+                       later is None, f"white text right of the chat in the action bar's band: {later}")
         self.run.check("the respawn message is shown to the player", line is not None, line or "no 'Your sub' line in the chat")
         if line is None:
             return
@@ -585,8 +643,11 @@ class Tier:
         finally:
             self.game.key_up("w")
         time.sleep(0.6)
-        self.game.tap("Escape")
-        time.sleep(1.5)
+        if ahead == 15:
+            # Escape only leaves the control: with nothing taken it opens the game menu, which then swallowed every key
+            # of the voyage (the crew's shift, W and S) and held the client's input for the whole run.
+            self.game.tap("Escape")
+            time.sleep(1.5)
         self.run.notes.setdefault("typewriter_in_hand", {})[label] = {"held": item[1] if item else None, "ahead": ahead}
         if expect_control:
             self.run.check(f"a right-click on the typewriter takes control {label}", ahead == 15,
@@ -627,7 +688,7 @@ class Tier:
                     if "PORT" in forced or "STBD" in forced:
                         levers["PORT"] = levers["STBD"] = False
                     levers.update(forced)
-                    self.drive_crew(choreography, seconds, keys_down)
+                    self.drive_crew(choreography, seconds, keys_down, sample)
                 for lever, on in levers.items():
                     if held[lever] != on:
                         self.rcon(self.plot.lever_command(lever, on), resend=True)
@@ -647,11 +708,14 @@ class Tier:
         self.note_event(arrived - 12.0, "arrival at the first dome", keep=18.0, end=arrived + 5.0)
         return samples
 
-    def drive_crew(self, choreography: crew.Choreography, seconds: float, keys_down: set[str]) -> None:
+    def drive_crew(self, choreography: crew.Choreography, seconds: float, keys_down: set[str], sample: dict) -> None:
         """Press and release the crew member's keys for this moment of the voyage, and note what the ship was doing."""
         assert self.game
+        if (cell := choreography.place_now(seconds)) is not None:
+            self.put_on_the_deck(sample, cell)
+            self.crew_events.append((seconds, "put on the deck at the chin's step"))
         if choreography.dismount_now(seconds):
-            self.game.tap("shift", hold_s=0.3)
+            self.step_off_the_seat()
             self.crew_events.append((seconds, "step off the seat"))
             # Third person from behind the player puts the camera inside the hull's plating at the cabin's ends.
             self.game.tap("F5")
@@ -671,6 +735,28 @@ class Tier:
             keys_down.clear()
             self.relog()
             self.crew_events.append((seconds, "log out and back in"))
+
+    def put_on_the_deck(self, sample: dict, cell: tuple[int, int, int]) -> None:
+        """Stand the player on a cell of the deck of the moving ship, facing the bow.
+
+        `tp` to the deck's world position computed from a fresh sample puts the player on the ship at once (see the
+        standing crew in docs/testing.md)."""
+        x, y, z = self.deck_world(sample, cell)
+        yaw = float(sample["heading"]) - 180.0
+        self.rcon(f"tp {PLAYER} {x:.2f} {y:.2f} {z:.2f} {yaw:.1f} 0", resend=True)
+        time.sleep(0.4)
+
+    def step_off_the_seat(self, tries: int = 4) -> None:
+        """Tap shift until the server says the player is off the seat.
+
+        A tap the client missed on a loaded machine left the player seated for the whole voyage, so no walk moved them
+        and the relog that followed (which also dismounts) made the run look as if they had stepped off."""
+        assert self.game
+        for _ in range(tries):
+            self.game.tap("shift", hold_s=0.3)
+            time.sleep(0.5)
+            if self.riding() is None:
+                return
 
     def relog(self) -> None:
         """Drop the connection the way a lost one does and join again through the multiplayer screen, with real clicks.
@@ -703,16 +789,17 @@ class Tier:
         log = self.server.log_since(self.crew_mark)
         (self.run.artifacts / "crew.log").write_text("".join(line + "\n" for line in log.splitlines() if "PPCREW" in line), "utf-8")
         found, damage = crew.parse_samples(log, PLAYER)
-        windows = {p.label: choreography.window(p.label, self.crew_ticks) for p in choreography.phases if p.walk_axis is not None}
-        verdict = crew.judge(found, damage, self.plot.offset, self.launch_tick, {k: w for k, w in windows.items() if w})
+        verdict = crew.judge(found, damage, self.plot.offset, self.launch_tick, choreography.walks(self.crew_ticks))
         self.run.notes["crew"] = {"summary": crew.say(verdict), "walked": verdict.walked, "damage": verdict.hurt,
                                   "events": self.crew_events}
         headings = [s["heading"] for s in samples if s["_t"] - samples[0]["_t"] >= 40.0]
         self.run.check("the crew member stepped off the seat and stood on the deck of the moving ship",
                        verdict.stepped_off and verdict.samples > 0, crew.say(verdict))
         self.run.check("walking fore and aft moved the crew member along the ship",
-                       bool(verdict.walked) and all(w >= crew.MIN_WALK_BLOCKS for w in verdict.walked.values()),
-                       f"plot x travelled in each walk {verdict.walked}")
+                       crew.walks_happened(verdict),
+                       f"plot x travelled toward the end each walk heads for {verdict.walked}, began at that end "
+                       f"{verdict.began_at_the_end}, went the other way {verdict.went_the_wrong_way}; got to the end the "
+                       f"run it was put on the deck for heads to {verdict.reached_the_end}")
         self.run.check("the crew member stays inside the cabin through the cruise, the turns, the rise and the dive",
                        not verdict.outside,
                        f"{len(verdict.outside)} samples outside the cabin" + (f", first {verdict.outside[:3]}" if verdict.outside else "")
@@ -730,6 +817,11 @@ class Tier:
                                  f"(first {r.drifted[:1]}), sealed after {r.sealed_after} ticks, lowest health {r.lowest_health:g}, "
                                  f"hurt {r.hurt[:2]}" for r in verdict.relogs)
                        or "the player never came back")
+        self.run.check("a crew member who comes back aboard stays tracked by the moving ship at every sample after the return",
+                       crew.tracked_after_return(verdict),
+                       "; ".join(f"back at tick {r.tick}, {len(r.untracked)} samples not tracked by the ship, longest run "
+                                 f"{r.untracked_run} (first {r.untracked[:1]})"
+                                 for r in verdict.relogs) or "the player never came back")
 
     def crew_control(self) -> None:
         """The negative control: a player put out in the water above the ship, and brought back, is seen outside the
@@ -818,6 +910,7 @@ class Tier:
         self.pregenerate_route(spec)
         self.start_client()
         self.check_join()
+        self.check_jit_guard()
         self.respawn_at_the_spawn()
         self.launch()
         self.check_carried(self.wait_for_liftoff())
@@ -887,18 +980,18 @@ def torn(path: Path) -> bool:
     return float(pixels[:300].mean()) < video.BLACK_MEAN
 
 
-def text_band(path: Path) -> tuple[int, int, int, int] | None:
-    """The bounding box of the white text in the action bar's band of a frame, or None when there is none."""
+def text_band(path: Path, min_x: int = 0) -> tuple[int, int, int, int] | None:
+    """The bounding box of the white text in the action bar's band of a frame, right of min_x, or None when there is none."""
     from PIL import Image
     pixels = np.asarray(Image.open(path).convert("RGB"))
     top, bottom = READOUT_BAND
-    band = pixels[top:bottom]
+    band = pixels[top:bottom, min_x:]
     white = np.all(band >= 250, axis=2)
     rows = np.flatnonzero(white.sum(axis=1) >= 3)
     if len(rows) == 0 or white.sum() < 200:
         return None
     columns = np.flatnonzero(white[rows.min():rows.max() + 1].sum(axis=0) > 0)
-    return int(columns.min()), top + int(rows.min()), int(columns.max()), top + int(rows.max())
+    return min_x + int(columns.min()), top + int(rows.min()), min_x + int(columns.max()), top + int(rows.max())
 
 
 def strip(sample: dict) -> dict:

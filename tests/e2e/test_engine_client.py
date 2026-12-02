@@ -280,6 +280,18 @@ def test_the_action_bar_text_is_found_by_its_white_pixels(tmp_path):
     assert client_tier.text_band(path) is None
 
 
+def test_the_chat_left_of_the_readout_is_not_taken_for_it(tmp_path):
+    pixels = np.full((720, 1280, 3), 30, dtype=np.uint8)
+    pixels[596:608, 8:620] = 255
+    path = tmp_path / "frame.png"
+    Image.fromarray(pixels).save(path)
+    assert client_tier.text_band(path) == (8, 596, 619, 607)
+    assert client_tier.text_band(path, min_x=client_tier.CHAT_RIGHT_EDGE) is None
+    pixels[580:592, 250:1020] = 255
+    Image.fromarray(pixels).save(path)
+    assert client_tier.text_band(path, min_x=client_tier.CHAT_RIGHT_EDGE) == (700, 580, 1019, 591)
+
+
 def test_rotate_turns_a_vector_by_a_quaternion():
     half = 2 ** -0.5
     x, y, z = client_tier.rotate([0.0, half, 0.0, half], [1.0, 0.0, 0.0])

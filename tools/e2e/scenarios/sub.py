@@ -273,7 +273,53 @@ def launch_scan(ctx: Context) -> None:
     hull_gate(ctx, flight.samples)
 
 
+UNSEALED_CELL = re.compile(r"(-?\d+),(-?\d+),(-?\d+):c(\d)s(\d)a(\d)")
+
+
+@scenario("sub.cabin_sealed_everywhere", "every air block of the cabin the build placed counts as inside a sealed compartment for Deep Seas, "
+          "before and after she moves", moving=True)
+def cabin_sealed_everywhere(ctx: Context) -> None:
+    """A player's eye can be in any cell of the cabin: on the deck, on a step, at the bow under the glass. Deep Seas
+    hits an unsuited player whose eye it does not count as sealed, once the ship is deep enough, so a reachable cell it
+    leaves out is a place where a walking crew member takes damage. `packpack probe sealed` asks it for every air block
+    of the band above the deck. The box's corners reach past the hull's skin, where the plot holds nothing: those cells
+    are the open sea and are left out, and nothing the build placed may be."""
+    world = ctx.boot()
+    flight = ctx.start_flight(world)
+    air = start_sub.hull_cells()[1]
+    low = (min(c[0] for c in air), start_sub.STAND_Y, min(c[2] for c in air))
+    high = (max(c[0] for c in air), start_sub.STAND_Y + EYE_CELLS, max(c[2] for c in air))
+    corners = " ".join(str(v) for v in (*flight.plot.cell(low), *flight.plot.cell(high)))
+    offset = flight.plot.offset
+    blocks = start_sub.blocks()
+    placed_in_the_box = sum(1 for x in range(low[0], high[0] + 1) for y in range(low[1], high[1] + 1) for z in range(low[2], high[2] + 1)
+                            if blocks.get((x, y, z)) == "minecraft:air")
+
+    def scan(label: str) -> None:
+        reply = world.server.rcon(f"packpack probe sealed {corners}", resend=True)
+        ctx.note(**{f"sealed_scan_{label}": reply})
+        found = re.search(r"(\d+) air cells, (\d+) not sealed", reply)
+        left_out = [tuple(int(m[i + 1]) - offset[i] for i in range(3)) for m in UNSEALED_CELL.finditer(reply)]
+        placed_air = [cell for cell in left_out if cell in blocks]
+        ctx.check(f"{label}: the scan covers the cabin and lists every cell it leaves out",
+                  bool(found) and int(found[1]) >= placed_in_the_box and int(found[2]) == len(left_out),
+                  f"{reply[:120]} (the build placed {placed_in_the_box} air blocks in the box)")
+        ctx.check(f"{label}: the scan can see an unsealed cell (control): the open sea in the box's corners is listed",
+                  any(cell not in blocks for cell in left_out), f"{len(left_out)} cells listed")
+        ctx.check(f"{label}: Deep Seas counts every air block the build placed in the cabin as sealed", not placed_air,
+                  f"{len(placed_air)} placed air blocks left out, first {placed_air[:6]}; {len(left_out)} left out in all, "
+                  f"the rest outside the build")
+
+    scan("at the launch")
+    launch_phase(ctx, flight)
+    flight.set_lever(forward_lever(), True)
+    flight.run(HOVER_S)
+    scan("under way")
+
+
 SPAWN_SHIFT = (0, -3, 0)
+# The cells above the deck where a walking player's eye can be: standing on a step, or at the top of a jump.
+EYE_CELLS = 3
 LAUNCH_RECORD_DRIVE_S = 30.0
 RECORD_LAG_BLOCKS = 8.0
 
