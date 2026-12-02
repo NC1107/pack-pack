@@ -356,6 +356,18 @@ def test_an_overlay_puts_this_checkouts_pack_over_the_cached_install(base, tmp_p
     assert (base / "config" / "pack.toml").read_text() == "x=1"
 
 
+def test_an_overlay_replaces_the_patched_worldgen_jars_the_checkout_carries(base, tmp_path):
+    (base / "mods" / "lostcities-1.21-8.4.8-packpack.jar").write_bytes(b"old patch")
+    (base / "mods" / "lostworlds-1.21-2.0.0-packpack.jar").write_bytes(b"lost worlds")
+    root = pack(tmp_path)
+    (root / "mods" / "lostcities-1.21-8.4.8-packpack.jar").write_bytes(b"new patch")
+    s = instance(base, tmp_path, overlay=root)
+    s.prepare()
+    assert (s.dir / "mods" / "lostcities-1.21-8.4.8-packpack.jar").read_bytes() == b"new patch"
+    assert (base / "mods" / "lostcities-1.21-8.4.8-packpack.jar").read_bytes() == b"old patch", "the base is only read"
+    assert (s.dir / "mods" / "lostworlds-1.21-2.0.0-packpack.jar").read_bytes() == b"lost worlds", "left alone when the checkout has none"
+
+
 def test_a_jar_built_elsewhere_can_stand_in_for_the_tweaks_jar(base, tmp_path, monkeypatch):
     probe = tmp_path / "probe.jar"
     probe.write_bytes(b"probe build")

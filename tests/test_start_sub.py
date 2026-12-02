@@ -185,15 +185,14 @@ def test_cells_are_inside_the_stored_launch_box_and_the_pod_is_not():
     assert lo[1] == 0
 
 
-def test_storage_is_relative_to_the_spawn_except_the_first_airlock():
+def test_storage_is_relative_to_the_spawn():
     stored = sub.storage()
     names = sub.named_blocks()
     assert stored["version"] == 1
     assert stored["cradle"] == [names["cradle"][i] - sub.SPAWN_REL[i] for i in range(3)]
     assert stored["screw"] == [names["screw_centre"][i] - sub.SPAWN_REL[i] for i in range(3)]
     assert stored["pod"] == [sub.pod_feet()[i] - sub.SPAWN_REL[i] for i in range(3)]
-    assert stored["first_airlock"] == [575, -12, 127]
-    assert set(stored) == {"version", "launch_box", "cabin", "cradle", "screw", "pod", "first_airlock"}
+    assert set(stored) == {"version", "launch_box", "cabin", "cradle", "screw", "pod"}, "the first airlock depends on the seed and is the mod's"
 
 
 def test_cabin_box_holds_only_cabin_air_and_hull():
@@ -476,12 +475,11 @@ def test_expedition_log_fits_the_lectern_command():
         assert len(page) <= 256
 
 
-def test_log_points_at_the_first_dome_airlock():
-    bearing, distance = sub.bearing_and_distance()
-    assert (bearing, distance) == (102, 590)
+def test_log_sends_the_player_to_the_compass_not_to_a_position():
+    """The first dome's airlock depends on the seed, so no page may carry a coordinate, a bearing or a distance for it."""
     page = sub.LOG_PAGES[-1]
-    assert "x 575, z 127" in page and f"about {distance} blocks" in page and f"bearing about {bearing}" in page
-    assert "Follow mode" in page
+    assert "compass" in page and "airlock" in page and "Follow mode" in page
+    assert not re.search(r"\bx \d|\bz \d|bearing about|about \d+ blocks", page)
 
 
 def test_log_mentions_the_kelp_in_the_barrel():
@@ -494,7 +492,7 @@ def test_build_function_places_the_sub_stores_the_contract_and_sets_the_spawn(tm
     lines = (tmp_path / "data/packpack/function/build_start.mcfunction").read_text().splitlines()
     assert "setworldspawn ~0 ~4 ~0" in lines
     assert any(line.startswith("data merge storage packpack:start {version:1,launch_box:[I;") for line in lines)
-    assert any("first_airlock:[I;575,-12,127]" in line for line in lines)
+    assert not any("first_airlock" in line for line in lines), "the mod stores the airlock, from the seed's own dome"
     assert sum(1 for line in lines if line.startswith("item replace block")) == len(sub.STARTER_KIT) + 1 + 3
     assert any(line.startswith("setblock") and "simulated:linked_typewriter[facing=west]{Keys:[" in line for line in lines)
     links = [i for i, line in enumerate(lines) if "create:redstone_link" in line]
@@ -532,7 +530,7 @@ def test_the_saucer_constants_are_only_the_legacy_fallback():
 
 def test_new_players_get_the_book_out_of_hand_and_the_spawn_put_back(tmp_path, monkeypatch):
     """The first right-click on the typewriter must not open the quest book, and a world spawn that a mod moved on the
-    player's first join (Lost Cities does, on a dedicated server) is put back for each new player and on every load."""
+    player's first join is put back for each new player. A load leaves the spawn alone."""
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_start_functions()
     functions = tmp_path / "data/packpack/function"
@@ -543,7 +541,7 @@ def test_new_players_get_the_book_out_of_hand_and_the_spawn_put_back(tmp_path, m
     assert "function packpack:keep_spawn with storage packpack:start" in placed
     assert (functions / "keep_spawn.mcfunction").read_text() == "$setworldspawn $(x) $(y) $(z)\n"
     loaded = (functions / "start.mcfunction").read_text()
-    assert "function packpack:keep_spawn with storage packpack:start" in loaded
+    assert "setworldspawn" not in loaded and "keep_spawn" not in loaded, "a load must not override a spawn an operator set"
     assert "storage packpack:start x set value 0" in loaded and "storage packpack:start z set value 0" in loaded
 
 

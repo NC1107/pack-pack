@@ -96,10 +96,6 @@ DOOR = f"{RELIC_DOOR}[facing=south,hinge=left,open=false,powered=false"
 AIR_PUMP_TANK = "create:copper_backtank"
 AIR_PUMP_CRANK = "create:hand_crank[facing=up]"
 
-# Where the first dome's council airlock is (absolute), measured in game: it faces spawn on the west side of the
-# dome at check_worldgen.FIRST_SLOT. The one source for the log, storage(), the quest text and the helm readout.
-FIRST_AIRLOCK = (575, -12, 127)
-
 # Deep Seas crushes players swimming past 120 m (dead at 180 m) unless they wear the full
 # Copper Diving Suit, good to 280 m. The sea floor here is 200 m down, so the wreck keeps
 # a suit and a full backtank to breathe from: suiting up is how anyone gets outside.
@@ -472,7 +468,8 @@ def _rel(cell: Cell) -> list[int]:
 
 
 def storage() -> dict:
-    """The packpack:start storage contract, relative to the world spawn except first_airlock."""
+    """The packpack:start storage contract, relative to the world spawn. The first dome's airlock is not in it: it
+    depends on the seed, so the tweaks mod works it out from Lost Cities when the server starts (FirstAirlock)."""
     lo, hi = launch_box()
     return {
         "version": 1,
@@ -481,15 +478,7 @@ def storage() -> dict:
         "cradle": _rel(named_blocks()["cradle"]),
         "screw": _rel(named_blocks()["screw_centre"]),
         "pod": _rel(pod_feet()),
-        "first_airlock": list(FIRST_AIRLOCK),
     }
-
-
-def bearing_and_distance() -> tuple[int, int]:
-    """Compass bearing (0 north, 90 east) and distance in blocks from the spawn to the first airlock, rounded."""
-    dx, dz = FIRST_AIRLOCK[0], FIRST_AIRLOCK[2]
-    bearing = (math.degrees(math.atan2(dz, dx)) + 90) % 360
-    return round(bearing), round(round(math.hypot(dx, dz), -1))
 
 
 # The story, on the bridge lectern: you are a scientist who left your dome to find out what floods
@@ -511,8 +500,8 @@ LOG_PAGES = [
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. A kelp block lasts a long time.",
     "The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, "
     "and iron for them is in the sediment. The telegraph levers on the bridge walls drive her.",
-    f"The nearest dome: airlock at x {FIRST_AIRLOCK[0]}, z {FIRST_AIRLOCK[2]}, about {bearing_and_distance()[1]} blocks, "
-    f"bearing about {bearing_and_distance()[0]}. Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
+    "The nearest dome is a long way out. The relic computer prints a compass that points at its airlock. "
+    "Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
 ]
 
 

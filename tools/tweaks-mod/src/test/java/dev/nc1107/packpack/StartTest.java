@@ -63,7 +63,6 @@ class StartTest {
         tag.putIntArray("cradle", new int[]{-8, 5, 0});
         tag.putIntArray("screw", new int[]{-11, 5, 0});
         tag.putIntArray("pod", new int[]{-16, -3, 0});
-        tag.putIntArray("first_airlock", new int[]{575, -12, 127});
         return tag;
     }
 
@@ -75,7 +74,6 @@ class StartTest {
         assertEquals(Optional.of(new BlockPos(-8, 5, 0)), start.cradle());
         assertEquals(Optional.of(new BlockPos(-11, 5, 0)), start.screw());
         assertEquals(new BlockPos(-16, -3, 0), start.pod());
-        assertEquals(new BlockPos(575, -12, 127), start.firstAirlock());
     }
 
     @Test
@@ -128,14 +126,12 @@ class StartTest {
         assertTrue(start.cradle().isEmpty());
         assertTrue(start.screw().isEmpty());
         assertEquals(Start.LEGACY.pod(), start.pod());
-        assertEquals(Start.LEGACY.firstAirlock(), start.firstAirlock());
     }
 
     @Test
     void theLegacyStartIsTheOldSaucer() {
         assertEquals(new Start.IntBox(-13, -2, -14, 14, 8, 14), Start.LEGACY.launchBox());
         assertEquals(new BlockPos(-16, -1, 0), Start.LEGACY.pod());
-        assertEquals(new BlockPos(575, -12, 127), Start.LEGACY.firstAirlock());
         assertTrue(Start.LEGACY.cradle().isEmpty() && Start.LEGACY.screw().isEmpty() && Start.LEGACY.cabin().isEmpty());
     }
 

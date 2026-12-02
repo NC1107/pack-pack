@@ -182,9 +182,11 @@ class LaunchSpec:
     version: str = "neoforge-21.1.267"
     minecraft: Path = MINECRAFT_DIR
     extra_jvm: tuple[str, ...] = ()
+    singleplayer: str | None = None
 
     def command(self) -> list[str]:
-        features = {"has_custom_resolution": True, "is_quick_play_multiplayer": True}
+        features = {"has_custom_resolution": True, "is_quick_play_multiplayer": not self.singleplayer,
+                    "is_quick_play_singleplayer": bool(self.singleplayer)}
         version = read_version(self.minecraft, self.version)
         libraries = classpath_libraries(version, self.minecraft, features)
         # A launcher puts the game's own jar last; the version's directory holds the jar the installer left.
@@ -201,7 +203,7 @@ class LaunchSpec:
             "launcher_name": "pack-pack-e2e", "launcher_version": "1", "classpath": classpath,
             "classpath_separator": LIBRARY_SEPARATOR, "library_directory": str(self.minecraft / "libraries"),
             "resolution_width": str(self.width), "resolution_height": str(self.height),
-            "quickPlayMultiplayer": f"{self.host}:{self.port}",
+            "quickPlayMultiplayer": f"{self.host}:{self.port}", "quickPlaySingleplayer": self.singleplayer or "",
         }
         jvm = expand(version["arguments"]["jvm"], values, features)
         game = expand(version["arguments"]["game"], values, features)

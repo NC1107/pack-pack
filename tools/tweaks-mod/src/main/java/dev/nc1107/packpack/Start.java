@@ -11,13 +11,13 @@ import java.util.Optional;
 /**
  * Where the start sub's parts are, as written by the worldgen datapack into the command storage
  * packpack:start. Everything is an offset from the start's origin (see {@link StartStorage#origin}, never
- * the shared world spawn, which other mods move) except the first airlock, which is
- * absolute. Worlds made before the storage existed have none of it, so {@link #LEGACY} carries
+ * the shared world spawn, which other mods move). The first dome's airlock is not part of it: it depends on the
+ * seed and is worked out by {@link FirstAirlock}. Worlds made before the storage existed have none of it, so {@link #LEGACY} carries
  * the saucer's footprint the mod used to hard-code, and without a cradle, screw or cabin box the
  * launch skips those checks.
  */
 public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos> cradle, Optional<BlockPos> screw,
-                    BlockPos pod, BlockPos firstAirlock) {
+                    BlockPos pod) {
 
     /** The propellers of the screw: a 3x3 on the transom, in the plane across the ship's length. */
     public static final int SCREW_SIZE = 3;
@@ -32,7 +32,7 @@ public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos>
     public static final Start LEGACY = new Start(
             new IntBox(-13, -2, -14, 14, 8, 14),
             Optional.empty(), Optional.empty(), Optional.empty(),
-            new BlockPos(-16, -1, 0), new BlockPos(575, -12, 127));
+            new BlockPos(-16, -1, 0));
 
     /** Empty unless the storage holds a launch box, which every version of it has. */
     public static Optional<Start> parse(CompoundTag storage) {
@@ -45,8 +45,7 @@ public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos>
                 IntBox.of(storage, "cabin"),
                 point(storage, "cradle"),
                 point(storage, "screw"),
-                point(storage, "pod").orElse(LEGACY.pod),
-                point(storage, "first_airlock").orElse(LEGACY.firstAirlock)));
+                point(storage, "pod").orElse(LEGACY.pod)));
     }
 
     /**

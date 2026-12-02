@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-import start_sub
 import wrecks
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,7 +58,6 @@ HELM = json.loads((TWEAKS_RESOURCES / "helm_constants.json").read_text())
 
 # The world spawn is the origin, and the wrecks are placed relative to it.
 SPAWN = (0, 0)
-FIRST_AIRLOCK = start_sub.FIRST_AIRLOCK
 
 # Recipe facts measured with a KubeJS dump on a headless server (spike S8, 2026-12-01).
 SHEETS_PER_PROPELLER = 4
@@ -185,13 +183,10 @@ def build_chapter() -> tuple[Quest, ...]:
     iron = iron_budget()
     zinc_nuggets = CELL_ZINC_INGOTS * NUGGETS_PER_INGOT
     zinc_washes = washes_for("create:zinc_nugget", zinc_nuggets)
-    bearing, distance = start_sub.bearing_and_distance()
-    airlock_x, _, airlock_z = FIRST_AIRLOCK
     skiff_propellers = loot("supply_skiff")["create:propeller"]
     cruise = round(HELM["plant"]["cruise_mps"])
     clearance = HELM["depth"]["clearance_default"]
     surface_gap = HELM["depth"]["surface_y"] - HELM["depth"]["ceiling_y"]
-    directions = f"x {airlock_x}, z {airlock_z}, bearing {bearing} degrees, about {distance} blocks from your sub"
     skiff, survey, courier = (next(w for w in wrecks.WRECKS if w.name == n) for n in ("supply_skiff", "survey_sub", "council_courier"))
     return (
         Quest("wake", "Wake Up", (
@@ -256,8 +251,8 @@ def build_chapter() -> tuple[Quest, ...]:
             f"If you lose them, use the computer again and it prints more after {KEYCARD_COOLDOWN_TICKS // 20} seconds.",
         ), 12, 4, "packpack_tweaks:council_keycard", (advancement("packpack:chapter1/keycard"),), after=("cell",), xp=100),
         Quest("dome", "Under Glass", (
-            f"The nearest dome has its airlock at {directions}. It faces your sub, under a sea lantern.",
-            "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in.",
+            "The nearest dome's airlock faces your sub, under a sea lantern.",
+            "The Council Bearing compass points at it. Hold the keycard and right-click the door: it cycles you through without letting the sea in.",
             f"Aboard the sub, follow mode clears the ridges on the way; in hold mode stay at {HOLD_SAFE_DEPTH} m or shallower.",
         ), 14, 4, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dome"),), after=("keycard",), xp=200, shape="hexagon"),
         Quest("plating", "Hull Plating", (
@@ -304,7 +299,7 @@ def build_chapter() -> tuple[Quest, ...]:
             f"Take her {HELMSMAN_BLOCKS} blocks to finish.",
         ), 14, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/helmsman"),), after=("launch",), optional=True),
         Quest("voyage", "Voyage", (
-            f"Sail her to the dome's airlock at {directions}.",
+            "Sail her to the dome's airlock: the Council Bearing compass points at it.",
             f"Pull alongside the airlock, step out of the sub and cycle through with the keycard within {VOYAGE_WINDOW_MINUTES_TEXT} minutes.",
         ), 16, 2, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/voyage"),), after=("helmsman",), optional=True, xp=200),
     )

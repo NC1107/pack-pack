@@ -188,7 +188,10 @@ A run that passed but could not make some of its checks on this build prints `PA
 2. `UNLOADED`: the ship or the chunks ahead are not loaded.
 3. `CLOCK`: the game is frozen outside the harness's clock.
    The harness does not measure Sable's pause state or the TPS of a frozen game, so it does not write them: a field nothing measures would never fire and would only look like a check.
-4. `SENSING_MISMATCH`: the mod and the oracle disagree about clearance by more than 0.1 block.
+4. `SENSING_MISMATCH`: the mod and the oracle disagree about clearance by more than 0.1 block, outside the range the oracle's own reading has.
+   The telemetry rounds the pose to four decimals, so a bottom corner within 0.002 of a column's edge is over either column as far as the oracle can tell (`oracle.clearance_range`, the least and greatest the smallest gap can be).
+   That was the one mismatch of `ch1.voyage_straight` on seed 5512634387803135143: a corner 0.0005 from an edge, over a floating coral block in the next column, read 7.52 by the oracle and 8.44 by the mod's exact pose.
+   A mod reading inside the range is not a disagreement, and one outside it by more than 0.1 still is.
    Both count from the same whole block's top face and share the hull's underside, so honest readings differ by pose rounding alone: at most 0.0015 over every sample of `sub.controls`, `sub.reload`, `sub.kinetics`, `sub.wall_contacts` and `ch1.voyage_straight` once the two collision rules matched, against 1.0 when one side counts a block the other does not (the tube sponge that the old name list and `blocksMotion()` split on).
    The one exception is a hull corner within that rounding of a column's edge, over a step in the floor: the mod reads one column and the oracle's rebuilt corner the other (CI suite 20261202-034828, a corner at z 87.0002 against 86.9994 over a two block step).
    So the oracle also gives `clearance_range`, the lowest and highest clearance any point within `pose_precision` (about 0.003 block for this hull) of its rebuilt corners could give, and the check fails only when the mod's reading is more than 0.1 outside that range.
@@ -377,6 +380,38 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
 - The first backing run into a wall found that below 0.3 m/s the sensing read the ship's heading and so looked away from the wall it was backing onto: it flipped between BRAKE and a crawl 24 times and ground its stern on the ramp.
   Below that speed the sensing now reads the way the drive pushes the ship, and the same run has one flip and no contact.
 - `ch1.voyage_south` and `ch1.voyage_straight` arrive with 8 and 9 governor state changes, no stop for the terrain and an oracle minimum clearance of 3.6, where the south voyage braked and released about 40 times on the dome approach.
+
+## The first airlock and the world spawn
+
+```
+python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
+python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
+python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
+```
+
+`first-airlock` generates the chunks around the first dome on a server of its own and reads the council airlock door blocks out of the region files (`e2e/airlock.py`).
+The first dome's door depends on the seed, because the patched Lost Cities moves a dome's centre inside its chunk and rolls its radius.
+The run checks that the stored `packpack:start first_airlock`, the airlock the server works out from the Lost Cities API now, and the target of the Council Bearing compass (`/packpack start airlock` prints all three) are the lower block of that door.
+On the benchmark seed (`pack-pack-benchmark`) the door is at 575, -12, 127 and on 5512634387803135143 at 574, -12, 132, the one the old hard-coded position (575, -12, 127) was off by five blocks on.
+The routes in `routes.toml` end at (560, 127), `route.AIRLOCK_STANDOFF` blocks west of the benchmark seed's door.
+The voyage scenarios and the client tier read the stored airlock once the server is up and check the floor along the route ended the same distance from that door (`route.to_airlock`), so the last stretch of every seed is covered by the preflight, then steer to the stored airlock.
+
+`spawn-check` needs a real client, so it holds a client slot like the client tier.
+It boots a dedicated server and lets a client join the fresh world, reading the world spawn before and after, then sets a spawn with `/setworldspawn`, restarts the server and reads it back.
+The join comes first because Lost Cities only moved the spawn in the session that created the world, so a restart before it hides the bug.
+If the checkout's `place_new_player` sets the spawn for a new player, which would hide a mod moving it, this run uses a copy of the datapack without the lines that do (found by what they do, through the functions they call).
+The check refuses to run, rather than pass, when it cannot tell: a function it cannot follow, a datapack whose `start_tick` no longer runs `place_new_player`.
+With the old Lost Cities jar and the old load function (`--lost-cities-jar`, `--load-resets-spawn`) both checks fail (the spawn goes from 0, -9, 0 to 0, -12, 0 on the first join, and a restart puts the build's back over the operator's), which is the negative control.
+
+`singleplayer-check` is the way a person plays: nothing but the pack, a real client on the invisible display, no server of ours.
+The game is started so that it finds no world, the Back to World List and Create New World buttons are clicked with the defaults, and the check waits for the player to join the integrated server's new world, lets it run 25 s, then saves and leaves through the pause menu and reads what the game wrote (`e2e/singleplayer.py`).
+It checks that the player lived and was placed in the cabin (full health, tagged `packpack_started`, the quest book in the hotbar, at the start's origin), that the integrated server worked out the first airlock, logged it and stored the same one inside the door's box, and that the world spawn is still the start's origin.
+It holds a client slot like the client tier and needs no server memory.
+The dedicated tiers never saw this world: a singleplayer player logs in 0.1 s after the integrated server starts, before the datapack has built the start, so they stand on the sea floor outside anything Deep Seas counts as dry and its diver pressure killed them at once ("flattened by the crushing weight of the abyss", on the sea floor at 0.5, -13, 0.5).
+That was the case with the old Lost Cities jar as well, so it is not from the spawn fix.
+`NewWorldGrace` holds off damage to a player the datapack has not placed yet (no `packpack_started` tag, within three minutes of joining), Deep Seas' pressure included although its damage types are tagged as bypassing invulnerability.
+`--tweaks-jar` with a build that lacks `NewWorldGrace` is the negative control: the player must be killed and the placement checks fail.
+A dedicated server a player joins before the start is built, a fresh world joined the moment it is up, has the same hole and the same cover.
 
 ## The client tier
 

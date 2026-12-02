@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import build_worldgen
 import start_sub
+from e2e import airlock as airlock_mod
 from e2e import client, crew, helmsim, helmsman, pregen, route, snbt, video
 from e2e.client import ClientError, GameClient, LaunchSpec
 from e2e.display import Display, IsolationError, Recorder, group_pids
@@ -34,6 +35,7 @@ from e2e.scenarios.context import prune
 from e2e.server import PACK_DIR, ServerInstance
 from e2e.ship import ORIGIN, World, forward_lever, helm_subcommands
 from e2e.telemetry import OracleFloor, TelemetryError, parse_json
+from e2e.terrain import Heightfield
 from e2e.clock import Clock
 from e2e.forceload import Corridor
 from e2e.plot import PlotMap
@@ -87,6 +89,7 @@ class Options:
     skip_voyage: bool = False
     skip_crew: bool = False
     server_jvm: tuple[str, ...] = ()
+    overlay: Path | None = None
 
 
 class Refused(RuntimeError):
@@ -113,6 +116,7 @@ class Tier:
     crew_ticks: dict[float, int] = field(default_factory=dict)
     crew_events: list[tuple[float, str]] = field(default_factory=list)
     crew_offset: tuple[int, int, int] = (0, 0, 0)
+    floor: Heightfield | None = None
 
     # ---- small helpers ----------------------------------------------------------------------------------------------
 
@@ -223,7 +227,7 @@ class Tier:
 
     def boot_server(self) -> None:
         self.server = ServerInstance("client-tier", java=self.java, memory=self.options.memory, seed=self.options.seed,
-                                     chunky=True, overlay=PACK_DIR, run_root=self.run.artifacts,
+                                     chunky=True, overlay=self.options.overlay or PACK_DIR, run_root=self.run.artifacts,
                                      properties={"op-permission-level": "2"}, extra_jvm=self.options.server_jvm)
         self.server.start()
         self.world = World(self.server, Clock(self.server), "client-tier", Corridor(self.server),
@@ -237,15 +241,22 @@ class Tier:
         self.run.notes["server_jvm_extra"] = list(self.options.server_jvm)
         self.run.check("the start sub is built", True, f"server up in {self.server.boot_seconds} s")
 
-    def preflight_route(self) -> tuple[route.Route, route.RouteReport]:
-        """The route check the voyage scenarios make, on the floor of a server of its own that is stopped (and so has
-        saved every chunk) before the one the client joins starts."""
+    def preflight_route(self) -> route.Route:
+        """The floor of the route's corridor, from a server of its own that is stopped (and so has saved every chunk)
+        before the one the client joins starts."""
         spec = route.parse_route(self.options.route_name)
-        field_, failed, _ = pregen.pregenerated_floor(route.route_bounds(spec), self.java, self.options.seed)
+        self.floor, failed, _ = pregen.pregenerated_floor(route.route_bounds(spec), self.java, self.options.seed)
         self.run.check("the preflight corridor generated without chunk errors", not failed, pregen.describe(failed) or "0 failed")
-        report = route.check_route(field_, spec, "follow", helmsim.load_constants())
-        self.run.check("route-check preflight: the floor allows the route", report.ok, report.line)
-        return spec, report
+        return spec
+
+    def route_to_airlock(self, spec: route.Route) -> tuple[route.Route, route.RouteReport]:
+        """The route check the voyage scenarios make, for the route ended at this seed's door, which is known once the
+        server has started: the last stretch is checked against the floor like the rest."""
+        assert self.floor
+        ended = route.to_airlock(spec, self.first_airlock())
+        report = route.check_route(self.floor, ended, "follow", helmsim.load_constants())
+        self.run.check("route-check preflight: the floor allows the route to this seed's airlock", report.ok, report.line)
+        return ended, report
 
     def pregenerate_route(self, spec: route.Route) -> None:
         """Generate the corridor on the server the client joins, so the flight never waits for terrain."""
@@ -668,7 +679,7 @@ class Tier:
             self.rcon(f"packpack probe crew {crew.EVERY_TICKS}", resend=True)
             self.crew_mark = self.server.mark()
         begun = self.stamp()
-        airlock = (start_sub.FIRST_AIRLOCK[0], start_sub.FIRST_AIRLOCK[2])
+        airlock = self.first_airlock()
         waypoints = helmsman.Waypoints([*(tuple(p) for p in spec.points[1:-1]), airlock])
         held = {"PORT": False, "STBD": False, "RISE": False, "DIVE": False}
         samples: list[dict] = []
@@ -707,6 +718,12 @@ class Tier:
         time.sleep(6.0)
         self.note_event(arrived - 12.0, "arrival at the first dome", keep=18.0, end=arrived + 5.0)
         return samples
+
+    def first_airlock(self) -> tuple[int, int]:
+        """x and z of the first dome's airlock, as the server stored it for this seed."""
+        assert self.server
+        cell = airlock_mod.stored(self.server)
+        return cell[0], cell[2]
 
     def drive_crew(self, choreography: crew.Choreography, seconds: float, keys_down: set[str], sample: dict) -> None:
         """Press and release the crew member's keys for this moment of the voyage, and note what the ship was doing."""
@@ -905,8 +922,9 @@ class Tier:
     def execute(self) -> None:
         self.preflight()
         self.start_display()
-        spec, report = self.preflight_route()
+        spec = self.preflight_route()
         self.boot_server()
+        spec, report = self.route_to_airlock(spec)
         self.pregenerate_route(spec)
         self.start_client()
         self.check_join()
@@ -927,8 +945,7 @@ class Tier:
         samples = self.voyage(spec, report)
         if not self.options.skip_crew:
             self.judge_crew(samples, crew.Choreography())
-        airlock = (start_sub.FIRST_AIRLOCK[0], start_sub.FIRST_AIRLOCK[2])
-        self.judge_voyage(samples, airlock)
+        self.judge_voyage(samples, self.first_airlock())
         self.finish_video(samples)
         if not self.options.skip_crew:
             self.crew_control()

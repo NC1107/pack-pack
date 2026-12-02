@@ -23,5 +23,6 @@ public class PackPackTweaks {
         NeoForge.EVENT_BUS.register(DomeClearance.class);
         modBus.addListener(LostSub::requestLostCities);
         modBus.addListener(DomeClearance::requestLostCities);
+        modBus.addListener(FirstAirlock::requestLostCities);
     }
 }

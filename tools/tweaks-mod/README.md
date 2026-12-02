@@ -45,6 +45,9 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   The airlock is a door the patched Lost Cities sets into every dome (`airlockDoor` in the profile): used with the council keycard from the sea side it moves the player three blocks in, and used from inside it moves them one block out, so no water ever gets in.
   The keycard works from either hand.
   `AirlockUse` makes a click on the door reach it whatever the player holds and even while sneaking (vanilla would skip the block's use for a sneaking player holding anything, and run the held item's own use first), and `AirlockRule` decides between cycling, "hold it in your hand" for a card that is only carried, and "it wants a keycard".
+- `FirstAirlock` finds the airlock of the dome nearest the world origin when the server starts and keeps it in `packpack:start` as `first_airlock` (absolute `[I; x, y, z]`), for the Council Bearing compass and the helm's dome readout.
+  Its place depends on the seed (the dome's centre moves inside its chunk and its radius is rolled), so it asks the patched Lost Cities for each cell's sphere and takes the door from `ILostSphere.getAirlockDoor`, the same value the generator builds the door at.
+  `/packpack start airlock` prints the stored position, the one worked out now and the compass's target, for the end to end check (`python3 tools/e2e_run.py first-airlock --seed SEED`, which reads the door block out of the region files).
 - `RelicThruster` is a Create rotation source (48 RPM, so Create is a required dependency) that runs while it gets a redstone signal or while a repaired, powered relic battery is within 16 blocks, the drive the player salvages from the council courier wreck.
   The battery does not tell its neighbours when it comes on, so the thruster checks every 20 ticks (`ThrusterRule` holds the rule).
   It asks a per-level registry of batteries (`BatteryRegistry`, kept by `BatteryTracking` from placement, ship assembly, chunk load and removal), not the blocks around it, and its first check after a load settles a powered state that nothing runs any more.
@@ -59,12 +62,12 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   That holds for an assembly that did nothing and for one that threw after moving some of the blocks.
   The commands run through the dispatcher and not the command queue, which holds one back until the command that is running has finished.
   `Chapter1` completes the chapter's advancements it knows about (the launch, and reaching a dome).
-  The footprint, the cabin box, the thruster's cradle and the centre of the screw come from the command storage `packpack:start` (`StartStorage`, written by `tools/build_worldgen.py`): `version`, `launch_box`, `cabin`, `cradle`, `screw`, `pod` and `first_airlock`.
-  Boxes are `[I; x1, y1, z1, x2, y2, z2]` and points `[I; x, y, z]`, all relative to the start's origin except `first_airlock`, which is absolute.
+  The footprint, the cabin box, the thruster's cradle and the centre of the screw come from the command storage `packpack:start` (`StartStorage`, written by `tools/build_worldgen.py`): `version`, `launch_box`, `cabin`, `cradle`, `screw` and `pod`.
+  Boxes are `[I; x1, y1, z1, x2, y2, z2]` and points `[I; x, y, z]`, all relative to the start's origin.
   The origin is `x`, `y` and `z` in the same storage, written by the build from the spawn cell it made (`StartStorage.origin`).
-  The shared world spawn is never used to find the start: Lost Cities moves it three blocks down when the first player joins a dedicated server, so the datapack also sets it back for each new player and on every load, and the helm status reports both (`origin`, `world_spawn`).
+  The shared world spawn is not what finds the start, so a spawn that something moves does not move the launch checks, and the helm status reports both (`origin`, `world_spawn`).
   A world built before `x` and `z` were stored has the build at 0,0 and its height in `y`; one with no start storage at all uses the world spawn, as the saucer did.
-  A world without it falls back to `Start.LEGACY`, the old saucer's box, pod offset and airlock, and then skips the cradle, screw and cabin box checks, so old worlds launch as before.
+  A world without it falls back to `Start.LEGACY`, the old saucer's box and pod offset, and then skips the cradle, screw and cabin box checks, so old worlds launch as before.
   With a cradle stored, the launch needs a relic thruster in it (`thruster_not_seated` otherwise, `no_thruster` if there is none aboard at all).
   With a screw stored, it needs all nine `create_submarine:submarine_propeller` in the 3x3 of cells across the ship's length around the stored centre (`screw_incomplete`, with the count as n/9).
   `LostSub` reads the pod offset from the same storage.

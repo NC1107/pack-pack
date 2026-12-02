@@ -579,10 +579,11 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             return Optional.empty();
         }
         Vector3dc at = ship.logicalPose().position();
-        BlockPos airlock = StartStorage.current(server.getServer()).firstAirlock();
-        long distance = Math.round(Math.hypot(airlock.getX() - at.x(), airlock.getZ() - at.z()));
-        int bearing = HelmReadout.bearing(at.x(), at.z(), airlock.getX(), airlock.getZ());
-        return Optional.of(Component.translatable("hud.packpack_tweaks.dome_bearing", bearing, distance));
+        return FirstAirlock.of(server.getServer()).map(airlock -> {
+            long distance = Math.round(Math.hypot(airlock.getX() - at.x(), airlock.getZ() - at.z()));
+            int bearing = HelmReadout.bearing(at.x(), at.z(), airlock.getX(), airlock.getZ());
+            return Component.translatable("hud.packpack_tweaks.dome_bearing", bearing, distance);
+        });
     }
 
     private void awardHelmsman(ServerLevel server, ServerSubLevel ship) {
