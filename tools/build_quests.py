@@ -236,7 +236,8 @@ def build_chapter() -> tuple[Quest, ...]:
             f"Each wash gives iron nuggets ({percent('minecraft:iron_nugget')}%), raw iron ({percent('minecraft:raw_iron')}%), "
             f"copper nuggets ({percent('create:copper_nugget')}%), zinc nuggets ({percent('create:zinc_nugget')}%), "
             f"clay ({percent('minecraft:clay_ball')}%) and flint ({percent('minecraft:flint')}%).",
-            "Nuggets only feed andesite alloy. Raw iron is what smelts into an ingot in the furnace.",
+            "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. "
+            "Raw iron is what smelts into an ingot in the furnace.",
             "Before the relic thruster goes into the sub, put it on a lever next to a shaft and it can turn the fan for you.",
         ), 6, 4, "create:encased_fan", (item("create:encased_fan"),), after=("alloy",), xp=50),
         Quest("zinc", "Zinc", (
@@ -263,7 +264,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "Every dome's airlock tube holds a cache of relic plating, glass and a door: the plating your sub is made of, and the way to make her bigger.",
         ), 16, 4, "packpack_tweaks:relic_hull", (item("packpack_tweaks:relic_hull", 8),), after=("dome",)),
         Quest("thruster", "The Courier's Drive", (
-            "The council courier's stern still holds a relic thruster. Mine it out and bring it home.",
+            "The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home.",
             "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan.",
             "Later it goes into the cradle in the engine bay, where it seats itself on the drive.",
         ), 6, 2, "packpack_tweaks:relic_thruster", (item("packpack_tweaks:relic_thruster"),), after=("salvage",)),

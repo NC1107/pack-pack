@@ -143,6 +143,7 @@ public final class HelmCommands {
         });
         boolean launched = level.getBlockState(pos).getValue(RelicHelm.LAUNCHED);
         json.addProperty("launched", launched);
+        json.addProperty("ships", LaunchedSub.shipIds(level).size());
         ServerSubLevel ship = shipOf(level, source, helm.get());
         List<RelicHelm.Check> checkList = ship != null ? RelicHelm.shipChecks(level, ship, pos) : RelicHelm.checks(level, pos);
         JsonArray checks = new JsonArray();

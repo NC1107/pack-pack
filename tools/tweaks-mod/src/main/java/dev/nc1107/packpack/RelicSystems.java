@@ -58,7 +58,7 @@ public final class RelicSystems {
     static final String PRINTED_KEYCARD = "packpack_keycard_printed";
 
     private static final BlockBehaviour.Properties RELIC = BlockBehaviour.Properties.of()
-            .mapColor(MapColor.COLOR_BLACK).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK).noLootTable();
+            .mapColor(MapColor.COLOR_BLACK).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK);
 
     public static final DeferredBlock<RelicBattery> BATTERY = BLOCKS.register("relic_battery", () -> new RelicBattery(RELIC));
     public static final DeferredBlock<RelicComputer> COMPUTER = BLOCKS.register("relic_computer", () -> new RelicComputer(RELIC));

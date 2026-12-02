@@ -403,9 +403,16 @@ def gregtech_failures(scan: worldgen_scan.Scan, sources: salvage.DataSources, co
     return failures
 
 
+def fishing_failures(sources: salvage.DataSources) -> list[str]:
+    """Early tier items a fishing line can bring up, directly or in a crate it hands over: no container holds them,
+    so the scan of the world cannot see them."""
+    found = salvage.reachable_early_tier(sources, salvage.fishing_roots(sources))
+    return [f"fishing can give out {item}: {' -> '.join(chain)}" for item, chain in sorted(found.items())]
+
+
 def leak_failures(scan: worldgen_scan.Scan, domes: list[dict], sources: salvage.DataSources,
                   gregtech_config: str = "") -> list[str]:
-    failures = gregtech_failures(scan, sources, gregtech_config)
+    failures = [*gregtech_failures(scan, sources, gregtech_config), *fishing_failures(sources)]
     if scan.ores:
         failures.append(f"{sum(scan.ores.values())} ore blocks were generated, there is no ore in this world: "
                         f"{dict(scan.ores.most_common(5))}")

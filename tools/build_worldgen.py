@@ -429,11 +429,20 @@ def write_start_functions() -> list[str]:
     # letting the first right-click on the typewriter take control. Setting the world spawn back here undoes
     # whatever a mod (Lost Cities, on a dedicated server's first login) moved it to.
     (functions / "place_new_player.mcfunction").write_text("\n".join([
-        "$tp @s 0.5 $(y) 0.5",
+        "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch",
+        "$tp @s $(x) $(y) $(z)",
         f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
         "tag @s add packpack_started",
         "function packpack:keep_spawn with storage packpack:start",
         f"schedule function packpack:refresh_start {REFRESH_DELAY_TICKS}t",
+    ]) + "\n")
+    # Where the start was is open water once the sub has left, so a player who joins after the launch comes to in the
+    # escape pod with the kit (the tweaks mod's /packpack arrive) and is told so.
+    (functions / "arrive_after_launch.mcfunction").write_text("\n".join([
+        f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
+        "tag @s add packpack_started",
+        "packpack arrive",
+        "function packpack:keep_spawn with storage packpack:start",
     ]) + "\n")
     (functions / "keep_spawn.mcfunction").write_text("$setworldspawn $(x) $(y) $(z)\n")
     # A world built before the storage had x and z has the build at 0,0; its world spawn is put back on every load,
@@ -449,6 +458,7 @@ def write_start_functions() -> list[str]:
     write_json(DATAPACK / "data/minecraft/tags/function/load.json", {"values": ["packpack:start"]})
     write_wrecks(functions)
     write_life_support_loot()
+    write_kept_loot()
     write_dome_loot()
     return ["packpack:start_tick", "packpack:wreck_tick"]
 
@@ -488,8 +498,9 @@ def write_dome_loot() -> None:
 # The ruins, wrecks and buried chests of the open sea, whose loot tables hold iron, gold and copper ingots, diamonds,
 # tridents and TNT. Chapter 1's first iron comes from the wrecks near spawn, so these are rewritten with salvage
 # (tools/salvage.py). Whole namespaces for the structure mods, so a new table in an update is covered too, and the
-# vanilla tables the ocean's structures use. Dome loot and village chests stay: metal is what domes are for.
-SALVAGED_NAMESPACES = ("hopo", "mos", "underwater_village")
+# vanilla tables the ocean's structures use. Hybrid Aquatic's fishing crates (and its vents and river finds) are the same
+# kind of leak, reached with a rod instead of a chest. Dome loot and village chests stay: metal is what domes are for.
+SALVAGED_NAMESPACES = ("hopo", "mos", "underwater_village", "hybrid_aquatic")
 SALVAGED_VANILLA = (
     "minecraft:chests/shipwreck_supply", "minecraft:chests/shipwreck_treasure", "minecraft:chests/buried_treasure",
     "minecraft:chests/underwater_ruin_big", "minecraft:chests/underwater_ruin_small", "minecraft:chests/ruined_portal",
@@ -523,6 +534,24 @@ def write_life_support_loot() -> None:
     write_json(DATAPACK / f"data/{block[0]}/loot_table/blocks/{block[1]}.json", {"type": "minecraft:block", "pools": []})
 
 
+KEPT_BLOCKS_TAG = REPO / "tools/tweaks-mod/src/main/resources/data/packpack_tweaks/tags/block/kept_blocks.json"
+
+
+def kept_blocks() -> list[str]:
+    """The other mods' blocks the start sub is built from that a player cannot make again, or that carry her setup."""
+    return [value["id"] for value in json.loads(KEPT_BLOCKS_TAG.read_text())["values"]]
+
+
+def write_kept_loot() -> None:
+    """Each of them drops itself whole, with the data it carries, however it is broken: no tool, no blast takes it. The
+    tweaks mod lets a bare hand harvest them (KeptBlocks) and supplies the function that keeps the data."""
+    for block in kept_blocks():
+        namespace, name = block.split(":")
+        write_json(DATAPACK / f"data/{namespace}/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{
+            "rolls": 1, "entries": [{"type": "minecraft:item", "name": block,
+                                     "functions": [{"function": "packpack_tweaks:keep_block_entity_data"}]}]}]})
+
+
 def write_wrecks(functions: Path) -> None:
     """The salvage wrecks near spawn (tools/wrecks.py), each built once, one after the other."""
     for index, wreck in enumerate(wrecks.WRECKS):
@@ -531,7 +560,9 @@ def write_wrecks(functions: Path) -> None:
         write_json(DATAPACK / f"data/packpack/loot_table/chests/wreck_{wreck.name}.json", wrecks.loot_table(wreck))
         (functions / f"wreck_{wreck.name}_settle.mcfunction").write_text("\n".join(wrecks.settle_lines(wreck)) + "\n")
         (functions / f"wreck_{wreck.name}_start.mcfunction").write_text("\n".join(wrecks.start_lines(index)) + "\n")
-    write_json(DATAPACK / "data/packpack/tags/block/wreck_sinks.json", {"values": wrecks.SINKS})
+    # Not required: a block a mod update removed must not make the game drop the whole tag.
+    write_json(DATAPACK / "data/packpack/tags/block/wreck_sinks.json",
+               {"values": [{"id": block, "required": False} for block in wrecks.sinks()]})
     write_json(DATAPACK / "data/packpack/predicate/wreck_search.json", wrecks.search_predicate())
     (functions / "wreck_queue.mcfunction").write_text("\n".join(wrecks.queue_lines()) + "\n")
     (functions / "wreck_tick.mcfunction").write_text("\n".join(wrecks.tick_lines()) + "\n")

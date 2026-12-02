@@ -82,11 +82,18 @@ def build_function(wreck: Wreck) -> list[str]:
     return lines
 
 
-# Water and the plants that grow in it, which a wreck settles through to reach the floor. The
-# ocean floor heightmap doesn't see Lost Worlds' sea floor (it put the wrecks on the surface).
-SINKS = ["minecraft:water", "minecraft:kelp", "minecraft:kelp_plant", "minecraft:seagrass",
-         "minecraft:tall_seagrass", "minecraft:sea_pickle"]
+# What a wreck settles through to reach the floor. The ocean floor heightmap doesn't see Lost Worlds' sea floor (it put
+# the wrecks on the surface). Everything without a collision shape is passed (water, every mod's plants and corals), the
+# same rule as the terrain probe, from the committed soft list. The sea pickle is hard to a hull but small enough that a
+# wreck built over it is the better picture than one standing on it.
+EXTRA_SINKS = ("minecraft:sea_pickle",)
 SINKS_TAG = "packpack:wreck_sinks"
+
+
+def sinks() -> list[str]:
+    """The block ids the settling walk passes through, sorted."""
+    from e2e import terrain
+    return sorted({*terrain.soft_blocks(), *EXTRA_SINKS})
 # Well above any sea floor hill near spawn (the floor is around y -14).
 SEARCH_FROM_Y = 40
 # The settling stops here at the latest, so a column without a floor ends the recursion instead of

@@ -1,6 +1,7 @@
 package dev.nc1107.packpack;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.commands.CommandSourceStack;
@@ -20,6 +21,7 @@ import org.slf4j.Logger;
 
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -75,9 +77,28 @@ public final class LaunchProbe {
                             c.getSource().sendSuccess(() -> Component.literal("armed for the next login"), false);
                             return 1;
                         }))
+                        .then(assemblyCommand())
                         .then(Commands.literal("guard")
                                 .then(Commands.literal("off").executes(c -> guard(c.getSource(), false)))
                                 .then(Commands.literal("on").executes(c -> guard(c.getSource(), true))))));
+    }
+
+    /**
+     * "assembly ok|fail|command|ship|helm": ok is the real thing; fail makes the launches' assembly do nothing; the other
+     * three run it for real and then make the launch read the command, the new ship or the helm's leaving as failed.
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> assemblyCommand() {
+        LiteralArgumentBuilder<CommandSourceStack> assembly = Commands.literal("assembly");
+        for (Map.Entry<String, RelicHelm.AssemblyFault> mode : Map.of("ok", RelicHelm.AssemblyFault.NONE,
+                "fail", RelicHelm.AssemblyFault.SKIPPED, "command", RelicHelm.AssemblyFault.COMMAND_FAILS,
+                "ship", RelicHelm.AssemblyFault.NO_SHIP, "helm", RelicHelm.AssemblyFault.HELM_STAYS).entrySet()) {
+            assembly.then(Commands.literal(mode.getKey()).executes(c -> {
+                RelicHelm.assemblyFault = mode.getValue();
+                c.getSource().sendSuccess(() -> Component.literal("the assembly: " + mode.getKey()), false);
+                return 1;
+            }));
+        }
+        return assembly;
     }
 
     /** The negative control: switches the launch guard off, so the same jar shows the bug it fixes. */

@@ -114,3 +114,83 @@ def table_file(table_id: str) -> str:
 def table_id(file: str) -> str:
     match = LOOT_TABLE_FILE.match(file)
     return f"{match.group(1)}:{match.group(2)}"
+
+
+# ---- what fishing can bring up ------------------------------------------------------------------------------------------
+#
+# A fishing rod rolls vanilla's fishing table, and a loot modifier can add tables of its own to the roll (Hybrid Aquatic
+# adds crates). A crate is an item that is placed and broken, which rolls the block's own table, so what fishing can give
+# out is what is reachable through nested tables and through the loot tables of the blocks it hands over. The containers
+# the world generation places are scanned for loot, but a fishing line never shows up in them.
+
+FISHING_TABLE = "minecraft:gameplay/fishing"
+LOOT_MODIFIER_FILE = re.compile(r"^data/[^/]+/loot_modifiers/.+\.json$")
+
+
+def block_table_file(item: str) -> str:
+    namespace, path = item.split(":", 1)
+    return f"data/{namespace}/loot_table/blocks/{path}.json"
+
+
+def _strings(node):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, list):
+        for item in node:
+            yield from _strings(item)
+    elif isinstance(node, dict):
+        for value in node.values():
+            yield from _strings(value)
+
+
+def fishing_roots(sources) -> list[str]:
+    """The tables a fishing roll can start from: vanilla's, and every table a loot modifier that mentions fishing adds."""
+    roots = [FISHING_TABLE]
+    for name in sorted(sources.index):
+        if not LOOT_MODIFIER_FILE.match(name):
+            continue
+        modifier = sources.read(name)
+        if not modifier or "fishing" not in json.dumps(modifier):
+            continue
+        roots += [s for s in _strings(modifier) if ":" in s and table_file(s) in sources.index and s not in roots]
+    return roots
+
+
+def reachable_early_tier(sources, roots: list[str]) -> dict[str, list[str]]:
+    """Each early tier item the tables can give out, with the chain of tables and blocks that reaches it.
+
+    Follows `minecraft:loot_table` entries, and the loot table of a block named by an item entry, since that item can be
+    placed and broken."""
+    found: dict[str, list[str]] = {}
+    seen: set[str] = set()
+    queue = [(root, [root]) for root in roots]
+    while queue:
+        table_id_, chain = queue.pop(0)
+        if table_id_ in seen:
+            continue
+        seen.add(table_id_)
+        file = table_file(table_id_) if not table_id_.startswith("block:") else block_table_file(table_id_[6:])
+        table = sources.read(file) if file in sources.index else None
+        if table is None:
+            continue
+        for entry in _entries(table):
+            kind, name = entry.get("type"), entry.get("value") or entry.get("name") or ""
+            if kind == "minecraft:loot_table" and isinstance(name, str):
+                queue.append((name, [*chain, name]))
+            elif kind == "minecraft:item":
+                if is_early_tier(name):
+                    found.setdefault(name, [*chain, name])
+                elif block_table_file(name) in sources.index:
+                    queue.append((f"block:{name}", [*chain, f"{name} (placed and broken)"]))
+    return found
+
+
+def _entries(node):
+    if isinstance(node, list):
+        for item in node:
+            yield from _entries(item)
+    elif isinstance(node, dict):
+        if "type" in node:
+            yield node
+        for value in node.values():
+            yield from _entries(value)

@@ -8,11 +8,6 @@
           "type": "minecraft:item",
           "name": "packpack_tweaks:relic_shaft_seal"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

@@ -14,6 +14,7 @@ import org.joml.Vector3dc;
 import org.slf4j.Logger;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -51,6 +52,11 @@ public final class LaunchedSub {
             ids.add(ship.getUniqueId());
         }
         return ids;
+    }
+
+    /** The ships the level has that were not there before: what an assembly made. */
+    static List<ServerSubLevel> appeared(ServerLevel level, Set<UUID> before) {
+        return ShipSense.select(level, Vec3.ZERO, "all").stream().filter(ship -> !before.contains(ship.getUniqueId())).toList();
     }
 
     /** A launch whose ship has not shown up yet: Sable makes it a tick or so after the assemble command. */

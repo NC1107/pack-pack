@@ -42,6 +42,15 @@ class RespawnTextTest {
     }
 
     @Test
+    void aNewcomerAfterTheLaunchIsToldTheSubLeftWithoutThem() {
+        String text = RespawnText.arrival(at(300, -300, true), 0, 0);
+        assertEquals("The sub has already launched. You came to in the escape pod, with a diving suit and a full backtank. "
+                + "Your sub is 424 blocks to the north-east, bearing 045.", text);
+        assertFalse(text.contains("flooded"));
+        assertTrue(RespawnText.arrival(Optional.empty(), 0, 0).endsWith("a full backtank."));
+    }
+
+    @Test
     void theDomeMessageGivesTheBearingFromTheDome() {
         assertEquals("Someone pulled you out of the water and brought you to a dome. Your sub is 100 blocks to the west, bearing 270.",
                 RespawnText.dome(false, at(-100, 0, true), 0, 0));
