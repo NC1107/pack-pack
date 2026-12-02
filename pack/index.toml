@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "150bea7d7024e70e5d06f7b275764d4013d5a5536e3887cb53dc2bf336a107c9"
+hash = "1f2f8634b2817e0303633270bc5993bd3de7a6a04151b4766d72ebe66bbb8eb7"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -1166,11 +1166,15 @@ hash = "eb98ba4066d80063c11bb1ec46045952b09098cbc8dd22e9240c534490beb084"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start.mcfunction"
-hash = "3754683823baae929e29a1b5962a2a1e45a13b1285c3de83d279e18dfb21fb0f"
+hash = "3f435a398241119f3035ae1c41d9927e054d0880cbba8f24c491365b0bf337b5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/keep_spawn.mcfunction"
+hash = "44bda70101f199504396e32f7ff978ec6516b34c275b5856cef9ab0cc7e4eb1d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
-hash = "6547ecc7e6323f15714efa4a704f0f367ba8c3d06d133732d298f4b9f3f9c5b6"
+hash = "0d29f092f0998a6a52804b129b0ae4047f96584e6f8226220ff3e6e6cef39e0e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/refresh_start.mcfunction"
@@ -1186,7 +1190,7 @@ hash = "ad464ac8dea2c1f5e3b618be236aa5772b8adf4de6f8eff35dd21fbb944063ba"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/start.mcfunction"
-hash = "1251e9d34ba489c3d88ab8e11c17bf94e64a5671b251fe6b7245f836b0c28fc4"
+hash = "0e2fc19754e6d6c4a22407efc29f0657d1d4e46f648cf704229927d6cf161683"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/start_tick.mcfunction"
@@ -2395,7 +2399,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "8488bd4672c11dfdca23aee1a236fae1f66577657aec5b57f0b494ad031a5571"
+hash = "ebfd3b5c679b76bdae05245fa71aab35861aeee8cb787fa6d5dabe26faac3725"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

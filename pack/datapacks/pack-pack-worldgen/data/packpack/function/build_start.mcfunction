@@ -1,3 +1,4 @@
+data remove storage packpack:start launched
 fill ~-23 ~0 ~-7 ~-23 ~0 ~11 minecraft:water
 fill ~-23 ~1 ~-7 ~-23 ~1 ~11 minecraft:water
 fill ~-23 ~2 ~-7 ~-23 ~2 ~11 minecraft:water
@@ -1406,7 +1407,9 @@ setblock ~7 ~4 ~3 minecraft:lectern[facing=north,has_book=true]{Book:{id:"minecr
 data merge storage packpack:start {version:1,launch_box:[I;-12,-4,-6,14,9,10],cabin:[I;-8,0,-3,11,2,3],cradle:[I;-5,1,0],screw:[I;-11,1,0],pod:[I;-19,-3,0],first_airlock:[I;575,-12,127]}
 setworldspawn ~0 ~4 ~0
 summon minecraft:marker ~0 ~4 ~0 {Tags:["packpack_start"]}
+execute store result storage packpack:start x int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[0]
 execute store result storage packpack:start y int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[1]
+execute store result storage packpack:start z int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[2]
 kill @e[type=minecraft:marker,tag=packpack_start]
 data modify storage packpack:start built set value 1b
 forceload remove -17 -17 17 17
