@@ -35,6 +35,7 @@ from e2e.scenarios.context import prune
 from e2e.server import PACK_DIR, ServerInstance
 from e2e.ship import ORIGIN, World, forward_lever, helm_subcommands
 from e2e.telemetry import OracleFloor, TelemetryError, parse_json
+from e2e.terrain import Heightfield
 from e2e.clock import Clock
 from e2e.forceload import Corridor
 from e2e.plot import PlotMap
@@ -110,6 +111,7 @@ class Tier:
     crew_ticks: dict[float, int] = field(default_factory=dict)
     crew_events: list[tuple[float, str]] = field(default_factory=list)
     crew_offset: tuple[int, int, int] = (0, 0, 0)
+    floor: Heightfield | None = None
 
     # ---- small helpers ----------------------------------------------------------------------------------------------
 
@@ -234,15 +236,22 @@ class Tier:
         self.run.notes["server_jvm_extra"] = list(self.options.server_jvm)
         self.run.check("the start sub is built", True, f"server up in {self.server.boot_seconds} s")
 
-    def preflight_route(self) -> tuple[route.Route, route.RouteReport]:
-        """The route check the voyage scenarios make, on the floor of a server of its own that is stopped (and so has
-        saved every chunk) before the one the client joins starts."""
+    def preflight_route(self) -> route.Route:
+        """The floor of the route's corridor, from a server of its own that is stopped (and so has saved every chunk)
+        before the one the client joins starts."""
         spec = route.parse_route(self.options.route_name)
-        field_, failed, _ = pregen.pregenerated_floor(route.route_bounds(spec), self.java, self.options.seed)
+        self.floor, failed, _ = pregen.pregenerated_floor(route.route_bounds(spec), self.java, self.options.seed)
         self.run.check("the preflight corridor generated without chunk errors", not failed, f"{len(failed)} failed")
-        report = route.check_route(field_, spec, "follow", helmsim.load_constants())
-        self.run.check("route-check preflight: the floor allows the route", report.ok, report.line)
-        return spec, report
+        return spec
+
+    def route_to_airlock(self, spec: route.Route) -> tuple[route.Route, route.RouteReport]:
+        """The route check the voyage scenarios make, for the route ended at this seed's door, which is known once the
+        server has started: the last stretch is checked against the floor like the rest."""
+        assert self.floor
+        ended = route.to_airlock(spec, self.first_airlock())
+        report = route.check_route(self.floor, ended, "follow", helmsim.load_constants())
+        self.run.check("route-check preflight: the floor allows the route to this seed's airlock", report.ok, report.line)
+        return ended, report
 
     def pregenerate_route(self, spec: route.Route) -> None:
         """Generate the corridor on the server the client joins, so the flight never waits for terrain."""
@@ -821,8 +830,9 @@ class Tier:
     def execute(self) -> None:
         self.preflight()
         self.start_display()
-        spec, report = self.preflight_route()
+        spec = self.preflight_route()
         self.boot_server()
+        spec, report = self.route_to_airlock(spec)
         self.pregenerate_route(spec)
         self.start_client()
         self.check_join()

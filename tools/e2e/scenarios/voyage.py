@@ -30,18 +30,18 @@ def steer(flight: Flight, waypoints: helmsman.Waypoints):
 
 def voyage(ctx: Context, name: str) -> None:
     world = ctx.boot()
-    spec = route.parse_route(name)
+    airlock = airlock_mod.stored(world.server)[0::2]
+    spec = route.to_airlock(route.parse_route(name), airlock)
     consts = helmsim.load_constants()
     field, failed, _ = pregen.pregenerated_floor(route.route_bounds(spec), ctx.options.java, ctx.options.seed)
     ctx.check("the corridor generated without chunk errors", not failed, f"{len(failed)} failed" if failed else "")
     report = route.check_route(field, spec, "follow", consts)
     print(report.line, flush=True)
-    ctx.check("route-check preflight: the floor allows the route", report.ok, report.line)
+    ctx.check("route-check preflight: the floor allows the route to this seed's airlock", report.ok, report.line)
     if not report.ok:
         return
     flight = ctx.start_flight(world)
     launch_phase(ctx, flight)
-    airlock = airlock_mod.stored(world.server)[0::2]
     waypoints = helmsman.Waypoints([*(tuple(p) for p in spec.points[1:-1]), airlock])
     flight.set_lever("FOLLOW", True)
     flight.set_lever("GOVERNOR", True)

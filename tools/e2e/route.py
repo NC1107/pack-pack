@@ -22,6 +22,9 @@ MARGIN = 64
 MAX_BRAKED_S = 30.0
 MAX_LIMITED_S = 120.0
 MIN_CLEARANCE = 1.0
+# How far west of the first airlock a route's last point is: the door faces the world origin and the hull reaches 12
+# blocks ahead of the pose point, so the sub ends clear of the dome's glass.
+AIRLOCK_STANDOFF = 15
 
 
 @dataclass(frozen=True)
@@ -63,6 +66,11 @@ def parse_mode(spec: str) -> tuple[str, float | None]:
 def load_start(path: Path = ROUTES_TOML) -> Start:
     start = load_routes(path)["start"]
     return Start(start["floor"], tuple(start["box"]))
+
+
+def to_airlock(spec: Route, airlock: tuple[int, int]) -> Route:
+    """The route as it is flown for a seed: its waypoints, then the pose point the standoff west of that seed's door."""
+    return Route((*spec.points[:-1], (airlock[0] - AIRLOCK_STANDOFF, airlock[1])))
 
 
 def route_bounds(route: Route, margin: int = MARGIN) -> tuple[int, int, int, int]:

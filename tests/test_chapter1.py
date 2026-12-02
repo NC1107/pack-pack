@@ -10,7 +10,7 @@ import build_worldgen as wg
 import pytest
 import start_sub
 import wrecks
-from e2e import airlock, route
+from e2e import airlock, helmsim, route
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "pack/kubejs/server_scripts"
@@ -224,14 +224,28 @@ def test_no_text_the_player_reads_carries_the_first_airlocks_position():
 
 
 def test_the_first_airlock_is_only_ever_inside_the_first_domes_box():
-    """The preflight routes end near the benchmark seed's door, so they must be near the door of any seed."""
+    """The routes end at the benchmark seed's door, and a run flies them to the stored door of its own seed instead."""
     xs, zs = airlock.door_box()
     assert (575, 127) in {(x, z) for x in xs for z in zs}, "the benchmark seed's measured door"
     assert (574, 132) in {(x, z) for x in xs for z in zs}, "seed 5512634387803135143's door, found in its region files"
     for name in ("straight", "east", "south"):
-        end_x, end_z = route.named_route(name).points[-1]
-        reach = max(math.hypot(x - end_x, z - end_z) for x in (xs[0], xs[-1]) for z in (zs[0], zs[-1]))
-        assert reach <= 40, f"{name} ends {reach:.0f} blocks from the farthest possible door"
+        assert route.named_route(name).points[-1] == (575 - route.AIRLOCK_STANDOFF, 127), name
+
+
+def test_the_floor_checked_for_a_route_covers_the_last_stretch_to_any_seeds_door():
+    """The preflight floor is generated for the routes as written, and the check for a seed's own door must find the
+    hull's whole footprint on it, whichever door in the box that is."""
+    xs, zs = airlock.door_box()
+    hull = max(helmsim.Hull().bow, helmsim.Hull().stern, helmsim.Hull().beam)
+    for name in ("straight", "east", "south"):
+        spec = route.named_route(name)
+        x0, z0, x1, z1 = route.route_bounds(spec)
+        for door in ((xs[0], zs[0]), (xs[-1], zs[0]), (xs[0], zs[-1]), (xs[-1], zs[-1])):
+            ended = route.to_airlock(spec, door)
+            assert ended.points[:-1] == spec.points[:-1]
+            end_x, end_z = ended.points[-1]
+            assert end_x == door[0] - route.AIRLOCK_STANDOFF and end_z == door[1]
+            assert x0 + hull <= end_x <= x1 - hull and z0 + hull <= end_z <= z1 - hull, f"{name} to {door}"
 
 
 def test_the_keycard_cooldown_and_compass_are_in_the_text():
