@@ -14,6 +14,7 @@
     python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
     python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
+    python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
     python3 tools/e2e_run.py reap
 
 Every command prints its run id first and ends with one line:
@@ -209,6 +210,12 @@ def spawn_check_command(args: argparse.Namespace) -> str:
         load_resets_spawn=args.load_resets_spawn))
 
 
+def singleplayer_check_command(args: argparse.Namespace) -> str:
+    from e2e import singleplayer
+    return singleplayer.run_singleplayer_check(singleplayer.SingleplayerOptions(
+        java=args.java, keep=args.keep, tweaks_jar=Path(args.tweaks_jar) if args.tweaks_jar else None))
+
+
 def launch_crush_command(args: argparse.Namespace) -> str:
     from e2e import launch_crush
     return launch_crush.run(java=args.java, launches=args.launches, control=args.control, memory=args.memory)
@@ -327,6 +334,11 @@ def build_parser() -> argparse.ArgumentParser:
     spawn.add_argument("--load-resets-spawn", action="store_true",
                        help="put the old load function back, which set the world spawn again on every load (the negative control)")
     spawn.set_defaults(handler=spawn_check_command)
+    singleplayer = commands.add_parser("singleplayer-check", help="a real client makes a new singleplayer world and the player must live in it")
+    singleplayer.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    singleplayer.add_argument("--keep", action="store_true", help="keep the client's game directory and world after a pass")
+    singleplayer.add_argument("--tweaks-jar", help="run this tweaks mod build instead of the checkout's (the negative control: one from before NewWorldGrace)")
+    singleplayer.set_defaults(handler=singleplayer_check_command)
     airlock = commands.add_parser("first-airlock", help="the stored first airlock and the compass against the door in the region files")
     airlock.add_argument("--seed", help="world seed")
     airlock.add_argument("--java", help="Java 21 (else $PACK_JAVA)")

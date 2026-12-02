@@ -377,6 +377,7 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
 ```
 python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
 python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
+python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
 ```
 
 `first-airlock` generates the chunks around the first dome on a server of its own and reads the council airlock door blocks out of the region files (`e2e/airlock.py`).
@@ -392,6 +393,16 @@ The join comes first because Lost Cities only moved the spawn in the session tha
 If the checkout's `place_new_player` sets the spawn for a new player, which would hide a mod moving it, this run uses a copy of the datapack without the lines that do (found by what they do, through the functions they call).
 The check refuses to run, rather than pass, when it cannot tell: a function it cannot follow, a datapack whose `start_tick` no longer runs `place_new_player`.
 With the old Lost Cities jar and the old load function (`--lost-cities-jar`, `--load-resets-spawn`) both checks fail (the spawn goes from 0, -9, 0 to 0, -12, 0 on the first join, and a restart puts the build's back over the operator's), which is the negative control.
+
+`singleplayer-check` is the way a person plays: nothing but the pack, a real client on the invisible display, no server of ours.
+The game is started so that it finds no world, the Back to World List and Create New World buttons are clicked with the defaults, and the check waits for the player to join the integrated server's new world, lets it run 25 s, then saves and leaves through the pause menu and reads what the game wrote (`e2e/singleplayer.py`).
+It checks that the player lived and was placed in the cabin (full health, tagged `packpack_started`, the quest book in the hotbar, at the start's origin), that the integrated server worked out the first airlock, logged it and stored the same one inside the door's box, and that the world spawn is still the start's origin.
+It holds a client slot like the client tier and needs no server memory.
+The dedicated tiers never saw this world: a singleplayer player logs in 0.1 s after the integrated server starts, before the datapack has built the start, so they stand on the sea floor outside anything Deep Seas counts as dry and its diver pressure killed them at once ("flattened by the crushing weight of the abyss", on the sea floor at 0.5, -13, 0.5).
+That was the case with the old Lost Cities jar as well, so it is not from the spawn fix.
+`NewWorldGrace` holds off damage to a player the datapack has not placed yet (no `packpack_started` tag, within three minutes of joining), Deep Seas' pressure included although its damage types are tagged as bypassing invulnerability.
+`--tweaks-jar` with a build that lacks `NewWorldGrace` is the negative control: the player must be killed and the placement checks fail.
+A dedicated server a player joins before the start is built, a fresh world joined the moment it is up, has the same hole and the same cover.
 
 ## The client tier
 
