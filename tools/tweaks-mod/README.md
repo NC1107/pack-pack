@@ -29,7 +29,7 @@ A small NeoForge mod with thirteen mixins and two event handlers, shipped as `pa
 - `LostSub` runs when a player respawns: if they come back under the sea (the start sub is flooded or gone, or has launched and left) they are moved to the escape pod beside the sub with a diving suit and a full backtank.
   After a launch the message says the sub launched and left, and gives the distance and compass bearing from where the player came to to the sub's current position (`RespawnText`, `Compass`), or says it cannot tell.
   `LaunchedSub` is where that comes from: the launch writes the ship's id into the `launched` compound of `packpack:start`, and once a second a loaded ship's position is written there when it has moved a block, so an unloaded ship is found by where she was last seen.
-  A latched AHEAD lever is not stopped when nobody is aboard: the governor stops the ship at terrain, and a ship nobody is near stops being simulated when its chunks unload.
+  A latched AHEAD lever is not stopped when nobody is aboard: the governor stops the ship at terrain, a sub that stopped whenever you stepped out to the airlock would be a nuisance, and the respawn message and the last seen position are there for the one that drove off without you.
   Once they've been inside a dome (checked every 5 seconds, the `packpack_reached_dome` tag), or if the pod is flooded too, they go to a random spot in one of the nearest domes instead, and that becomes their spawn.
   The pod first means wrecking your own sub isn't a free trip to the domes.
   Someone whose own bed is under water is moved the same way but gets no suit, or a wet bed would hand one out on every death.
