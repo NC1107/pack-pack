@@ -383,9 +383,10 @@ On the benchmark seed (`pack-pack-benchmark`) the door is at 575, -12, 127 and o
 The preflight routes end at (560, 127), which is within reach of the door of any seed (`airlock.door_box`), and the voyage steers to the stored airlock for the last stretch.
 
 `spawn-check` needs a real client, so it holds a client slot like the client tier.
-It boots a dedicated server, sets a spawn with `/setworldspawn`, restarts the server and reads it back, then lets a client join the fresh world and reads the spawn again.
+It boots a dedicated server and lets a client join the fresh world, reading the world spawn before and after, then sets a spawn with `/setworldspawn`, restarts the server and reads it back.
+The join comes first because Lost Cities only moved the spawn in the session that created the world, so a restart before it hides the bug.
 The checkout's `place_new_player` sets the spawn for each new player, which would hide a mod moving it, so this run uses a copy of the datapack without that line.
-With the old Lost Cities jar and the old load function (`--lost-cities-jar`, `--load-resets-spawn`) both checks fail, which is the negative control.
+With the old Lost Cities jar and the old load function (`--lost-cities-jar`, `--load-resets-spawn`) both checks fail (the spawn goes from 0, -9, 0 to 0, -12, 0 on the first join, and a restart puts the build's back over the operator's), which is the negative control.
 
 ## The client tier
 

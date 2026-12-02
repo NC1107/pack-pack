@@ -5,9 +5,12 @@ world spawn, and the first player with it, back there on the first join, three b
 build sets. The pack worked around it by setting the spawn again for each new player and on every load, which also
 overrode any spawn an operator set on every restart. This checks the cause is gone, with a real client and no help:
 
-1. an operator's /setworldspawn survives a restart of the server (the load function no longer resets it);
-2. a server that boots before anyone joins keeps the build's spawn after the first join, with place_new_player not
-   setting it again (the checkout's own function does, so this run's copy of the datapack has that line taken out).
+1. a server that boots before anyone joins keeps the build's spawn after the first join, with place_new_player not
+   setting it again (the checkout's own function does, so this run's copy of the datapack has that line taken out);
+2. an operator's /setworldspawn survives a restart of the server (the load function no longer resets it).
+
+The join comes first because the move only happens in the session that created the world: a restart before it
+forgets what Lost Cities remembered and hides the bug.
 
 `--lost-cities-jar` and `--load-resets-spawn` put the old behaviour back for a negative control: with both, the same
 run must fail both checks.
@@ -100,8 +103,8 @@ def execute(tier: Tier) -> None:
     tier.preflight()
     tier.start_display()
     tier.boot_server()
-    operator_spawn_survives_a_restart(tier)
     first_join_keeps_the_spawn(tier)
+    operator_spawn_survives_a_restart(tier)
 
 
 def run_spawn_check(options: SpawnOptions) -> str:
