@@ -14,30 +14,31 @@ class LaunchGraceTest {
     void onlyDeepSeasDiverPressureIsHeldOff() {
         assertEquals(ResourceLocation.parse("create_submarine:crushed"), LaunchGrace.CRUSHED);
         assertEquals(ResourceLocation.parse("create_submarine:pressure"), LaunchGrace.PRESSURE);
-        assertTrue(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, 2, false, false));
-        assertTrue(LaunchGrace.holdsOff(LaunchGrace.PRESSURE, true, 2, false, false));
-        assertFalse(LaunchGrace.holdsOff(DROWNING, true, 2, false, false), "drowning is not pressure");
-        assertFalse(LaunchGrace.holdsOff(ResourceLocation.parse("create_submarine:suffocation"), true, 2, false, false));
-        assertFalse(LaunchGrace.holdsOff(ResourceLocation.withDefaultNamespace("generic_kill"), true, 2, false, false));
+        assertTrue(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, true, 2, false, false));
+        assertTrue(LaunchGrace.holdsOff(LaunchGrace.PRESSURE, true, true, 2, false, false));
+        assertFalse(LaunchGrace.holdsOff(DROWNING, true, true, 2, false, false), "drowning is not pressure");
+        assertFalse(LaunchGrace.holdsOff(ResourceLocation.parse("create_submarine:suffocation"), true, true, 2, false, false));
+        assertFalse(LaunchGrace.holdsOff(ResourceLocation.withDefaultNamespace("generic_kill"), true, true, 2, false, false));
     }
 
     @Test
     void onlyThePeopleAboardTheNewShipAreCovered() {
-        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, false, 2, false, false), "a diver outside the ship is on their own");
+        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, false, 2, false, false), "a diver outside the ship is on their own");
+        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, false, true, 2, false, false), "a player-built ship gets no free window");
     }
 
     @Test
     void aSuitedDiverNeedsNoCoverAndAnUnsuitedOneIsOnlyCoveredUntilTheShipIsScanned() {
-        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, 2, true, false), "once Deep Seas has scanned the ship it decides");
-        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, 2, false, true), "counted dry and still crushed is a breach");
+        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, true, 2, true, false), "once Deep Seas has scanned the ship it decides");
+        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, true, 2, false, true), "counted dry and still crushed is a breach");
     }
 
     @Test
     void theCoverEndsAtFiveSecondsEvenIfTheScanNeverCame() {
-        assertTrue(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, 0, false, false));
-        assertTrue(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, LaunchGrace.MAX_AGE_TICKS, false, false));
-        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, LaunchGrace.MAX_AGE_TICKS + 1, false, false));
-        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, -1, false, false), "a clock that ran backwards covers nothing");
+        assertTrue(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, true, 0, false, false));
+        assertTrue(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, true, LaunchGrace.MAX_AGE_TICKS, false, false));
+        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, true, LaunchGrace.MAX_AGE_TICKS + 1, false, false));
+        assertFalse(LaunchGrace.holdsOff(LaunchGrace.CRUSHED, true, true, -1, false, false), "a clock that ran backwards covers nothing");
         assertEquals(100, LaunchGrace.MAX_AGE_TICKS);
     }
 

@@ -35,12 +35,16 @@ final class LaunchGrace {
     }
 
     /**
-     * Whether a hit is held off: diver pressure, on a player aboard a ship that appeared at most {@link #MAX_AGE_TICKS}
-     * ago, before Deep Seas has scanned it, and only while Deep Seas does not already count that player as dry (a
-     * player it counts as dry who is still crushed is in a breached ship, and that is not held off).
+     * Whether a hit is held off: diver pressure, on a player aboard the relic sub when it appeared at most
+     * {@link #MAX_AGE_TICKS} ago, before Deep Seas has scanned it, and only while Deep Seas does not already count that
+     * player as dry (a player it counts as dry who is still crushed is in a breached ship, and that is not held off).
+     * Only the relic sub: a player-built ship with no hull controller is never scanned, and its crew would otherwise
+     * get the whole window free of pressure every time it loads.
      */
-    static boolean holdsOff(ResourceLocation damageType, boolean aboard, long ageTicks, boolean scanned, boolean countedDry) {
-        return isDiverPressure(damageType) && aboard && !scanned && !countedDry && ageTicks >= 0 && ageTicks <= MAX_AGE_TICKS;
+    static boolean holdsOff(ResourceLocation damageType, boolean relicShip, boolean aboard, long ageTicks, boolean scanned,
+                            boolean countedDry) {
+        return isDiverPressure(damageType) && relicShip && aboard && !scanned && !countedDry && ageTicks >= 0
+                && ageTicks <= MAX_AGE_TICKS;
     }
 
     /** Whether to try the first scan of a ship now: it has the relic helm, is not scanned yet, is young and has tries left. */

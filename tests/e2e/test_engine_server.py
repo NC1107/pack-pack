@@ -61,6 +61,7 @@ def test_properties_enable_rcon_on_leased_local_ports(base, tmp_path):
     assert "AlwaysPreTouch" not in (s.dir / "user_jvm_args.txt").read_text()
     assert "-Xmx3G" in (s.dir / "user_jvm_args.txt").read_text()
     assert "-Dpackpack.contactsAll=true" in (s.dir / "user_jvm_args.txt").read_text()
+    assert "-Dpackpack.testProbes=true" in (s.dir / "user_jvm_args.txt").read_text()
 
 
 def test_two_instances_never_share_ports_or_directories(base, tmp_path):

@@ -268,11 +268,11 @@ class Tier:
         return cell[0] + ORIGIN[0], cell[1] + ORIGIN[1], cell[2] + ORIGIN[2]
 
     def launch(self) -> dict:
-        """Launch with the player standing in the cabin, as a player would, in creative mode for the launch itself.
+        """Launch with the player standing in the cabin in survival, as a player would, and check they live through it.
 
-        A survival player standing in the cabin when the helm fires dies on that tick ("flattened by the crushing weight
-        of the abyss"), because the water is put back around the ship before the player is carried by it; with damage
-        off for the launch they are carried along, which is what this checks."""
+        The launch puts water back around the ship, and Deep Seas only counts the cabin as dry once it has scanned the
+        new ship: a player standing there used to be crushed on that tick. LaunchGuard scans it inside the launch now,
+        and this is the real-client check that nobody dies (tools/e2e/launch_crush.py repeats it with the scan stalled)."""
         assert self.world and self.game
         x, y, z = self.cell_world((7, start_sub.STAND_Y, 0))
         self.rcon(f"tp {PLAYER} {x + 0.5} {y} {z + 0.5} {SEAT_YAW} {SEAT_PITCH}")
@@ -281,7 +281,7 @@ class Tier:
         status = self.world.helm_status()
         failing = [c for c in status.get("checks", []) if not c["ok"]]
         self.run.check("the helm is ready to launch", bool(status.get("ready")), f"failing {failing}" if failing else "")
-        self.rcon(f"gamemode creative {PLAYER}")
+        self.rcon(f"gamemode survival {PLAYER}")
         self.recorder = Recorder(self.display, self.run.artifacts / "voyage-raw.mp4", FPS).start()
         self.clock0 = time.monotonic()
         self.mark("launch")
@@ -304,7 +304,10 @@ class Tier:
         assert sample
         self.plot = PlotMap.from_sample(sample)
         time.sleep(1.5)
-        self.rcon(f"gamemode survival {PLAYER}")
+        health = re.search(r"(-?[\d.]+)f", self.entity("Health"))
+        alive = health is not None and float(health[1]) >= 20.0
+        self.run.check("the player standing in the cabin lives through the launch, unhurt, in survival", alive,
+                       f"Health {health[1] if health else 'unreadable'}")
         return sample
 
     def mark(self, label: str) -> None:

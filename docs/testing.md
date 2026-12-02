@@ -435,11 +435,11 @@ The tier never opens a window on the desktop being used and never sends it input
 - A player joining moves the shared world spawn three blocks down on a dedicated server (the cradle check read y -11 instead of -8; pre-generation does not do it, the join does).
   The helm's launch checks read the spawn, so they look for the cradle, the screw and the cabin three blocks too low and refuse the launch.
   The tier puts the spawn back with `setworldspawn` and records `spawn_shifted_by_join` in the result's notes.
-- A survival player standing in the cabin when the helm fires dies on that tick ("flattened by the crushing weight of the abyss"), seen twice with the real client.
-  The water is put back around the ship before the player is carried by it.
-  The tier launches with the player in creative mode for the launch and survival 1.5 s later, and then checks that the player is on the ship, 0.0 blocks from the cabin deck, with 20 health.
-  With Resistance V on instead of creative the player also survived and rose with the ship.
-  A player left dead there also left a gravestone block in the water at the cabin's old place, and the ship launched after it tilted and stuck on the floor.
+- A survival player standing in the cabin when the helm fired used to die on that tick ("flattened by the crushing weight of the abyss"), 1 launch in 3 on an idle machine and every launch with Deep Seas' scan thread starved.
+  The launch puts water back around the ship, and Deep Seas only counted the cabin as dry after its compartment scan, which ran 2 to 4 ticks later on its own thread, while its pressure check (every 5th player tick) kills an unsuited player at once at that depth.
+  LaunchGuard now runs the scan inside the launch, and holds off pressure damage on the relic sub's crew until the scan is in, for at most 100 ticks.
+  The tier launches in survival and checks that the player lives through it with 20 health, on the ship and 0.0 blocks from the cabin deck; `tools/e2e_run.py launch-crush` repeats it five times with the scan stalled and the server lagging, and `--control` (the guard off) must kill every time.
+  A player who did die there left a gravestone block in the water at the cabin's old place, and the ship launched after it stuck on it.
 - A real right-click on the seat of the launched ship works: the player rides a `create:seat` entity on the ship.
   Third person (F5, the first press) is a view from behind the seat inside the cabin, which is what the video uses; the first-person view from the seat is boxed in by the two pedestals.
 - Grabbing the display with `x11grab` returns an all-black frame now and then while the game swaps buffers: 546 of 4765 frames (about 11 percent) in the last voyage run, and none on a static screen.

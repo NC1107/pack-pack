@@ -50,8 +50,14 @@ public final class LaunchProbe {
     private LaunchProbe() {
     }
 
+    /** Set by the e2e harness's server JVM flags; the probe can sleep the server thread, so play never sees it. */
+    public static final String PROPERTY = "packpack.testProbes";
+
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
+        if (!Boolean.getBoolean(PROPERTY)) {
+            return;
+        }
         event.getDispatcher().register(Commands.literal("packpack").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("probe").requires(source -> source.hasPermission(4))
                         .then(Commands.literal("launch")

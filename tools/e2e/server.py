@@ -229,7 +229,7 @@ def server_properties(overrides: dict[str, str]) -> str:
 def jvm_args(memory: str) -> str:
     flags = [flag for flag in boot_server.SERVER_GC_FLAGS if flag != "-XX:+AlwaysPreTouch"]
     # The mod hears every block state's contacts only when asked: that costs a call into Java per contact point.
-    return "\n".join(["-Xms1G", f"-Xmx{memory}", "-Dpackpack.contactsAll=true", *flags]) + "\n"
+    return "\n".join(["-Xms1G", f"-Xmx{memory}", "-Dpackpack.contactsAll=true", "-Dpackpack.testProbes=true", *flags]) + "\n"
 
 
 class ServerInstance:

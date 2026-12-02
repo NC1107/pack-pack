@@ -75,7 +75,7 @@ A small NeoForge mod with ten mixins and two event handlers, shipped as `pack/mo
   So the launch itself calls `LaunchGuard.shipsAppeared` right after the assembly, and every tick begins by doing the same for ships loaded since: for a ship with the relic helm `LaunchGuard` runs Deep Seas' first scan at once (`DeepSeas.prime`, reflective, waiting at most 250 ms, twice), which closes the window before any player is ticked.
   If the scan does not come back in time, `LaunchGrace` holds off `create_submarine:crushed` and `create_submarine:pressure` for the players inside that ship's plot box, for at most 100 ticks after the ship appeared and only until Deep Seas has scanned it or counts the player as dry; it logs when it engages.
   `LaunchGrace` holds the decisions as pure functions.
-- `LaunchProbe` is test only: `/packpack probe ...` at op level 4.
+- `LaunchProbe` is test only: `/packpack probe ...` at op level 4, registered only when the server JVM runs with `-Dpackpack.testProbes=true`, which the e2e harness sets and play never does.
   `probe launch <lagMs> <lagTicks> [stallMs]` arms a watch on the next launch: from the tick "Under Way" is awarded it logs `PPPROBE` lines with what Deep Seas knows about the ship and the players, sleeps the server thread for lagMs after each of the first lagTicks ticks, and parks Deep Seas' scan thread from the arming until the launch and then for stallMs more, which is what a loaded machine does to the scan.
   `probe join` watches the next login the same way, and `probe guard off|on` switches `LaunchGuard` off and on, for the negative control.
   The end to end launch check in `tools/e2e/launch_crush.py` drives them.

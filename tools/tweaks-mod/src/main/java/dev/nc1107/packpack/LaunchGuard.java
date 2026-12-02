@@ -6,6 +6,7 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -45,6 +46,7 @@ public final class LaunchGuard {
         int attempts;
         boolean primed;
         boolean engaged;
+        @Nullable Boolean relic;
 
         Arrival(ServerLevel level, ServerSubLevel ship) {
             this.level = level;
@@ -58,6 +60,13 @@ public final class LaunchGuard {
 
         boolean scanned() {
             return primed || DeepSeas.hasCompartments(ship.getUniqueId());
+        }
+
+        boolean relic() {
+            if (relic == null) {
+                relic = ShipParts.first(level, ship, RELIC_HELM) != null;
+            }
+            return relic;
         }
     }
 
@@ -119,8 +128,7 @@ public final class LaunchGuard {
 
     private static void prime(Arrival arrival) {
         boolean scanned = arrival.scanned();
-        boolean relic = !scanned && ShipParts.first(arrival.level, arrival.ship, RELIC_HELM) != null;
-        if (!LaunchGrace.shouldPrime(relic, scanned, arrival.age(), arrival.attempts)) {
+        if (!LaunchGrace.shouldPrime(!scanned && arrival.relic(), scanned, arrival.age(), arrival.attempts)) {
             return;
         }
         arrival.attempts++;
@@ -147,7 +155,7 @@ public final class LaunchGuard {
         boolean dry = DeepSeas.sealedAt(player.serverLevel(), player.getEyePosition());
         for (Arrival arrival : ARRIVALS.values()) {
             if (arrival.level != player.serverLevel()
-                    || !LaunchGrace.holdsOff(type, aboard(arrival.ship, player), arrival.age(), arrival.scanned(), dry)) {
+                    || !LaunchGrace.holdsOff(type, arrival.relic(), aboard(arrival.ship, player), arrival.age(), arrival.scanned(), dry)) {
                 continue;
             }
             event.setCanceled(true);
