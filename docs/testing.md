@@ -768,6 +768,11 @@ The action is `trigger` when a trigger becomes active in `act` mode, `observe_on
 The `rescue` phase of the robustness tier is the live scenario.
 It needs a real client, because a server run cannot hold a player that takes damage (see "The launch crush, with a real client").
 
+Each scenario first asserts its own start, as a check of its own: the player is alive, the mode is the one it needs, the suit is worn or off, and the player stands in a sealed cell (the rescue's `anchor` command names the nearest sealed cell, and the player must be within a block and a half of it).
+So a broken start fails as "before ...", not as the scenario.
+The cabin is found through the launched ship's pose (`packpack ship json`), never through the build's own coordinates: the hull floats away from where it was built, and those coordinates are open water 195 m down afterwards.
+After the observe_only death the mode goes back to `act` before the player presses Respawn, because the respawn (`LostSub.onRespawn`) puts an unsuited player in the escape pod, which Deep Seas does not count as sealed, and the kit it hands out is not worn.
+
 - (a) The player is tagged and has no suit.
   They stand in the cabin of the launched sub for 3 s, and are then put 22 blocks above the build's origin, in open water 177 m down.
   The run requires a `depth` trigger, a `teleport` to an anchor, no death, and the player in the hull and alive 4 s later.
