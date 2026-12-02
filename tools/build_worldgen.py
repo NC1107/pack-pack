@@ -458,6 +458,7 @@ def write_start_functions() -> list[str]:
     write_json(DATAPACK / "data/minecraft/tags/function/load.json", {"values": ["packpack:start"]})
     write_wrecks(functions)
     write_life_support_loot()
+    write_kept_loot()
     write_dome_loot()
     return ["packpack:start_tick", "packpack:wreck_tick"]
 
@@ -531,6 +532,24 @@ def write_life_support_loot() -> None:
     """The saucer's life support (start_sub.LIFE_SUPPORT) drops nothing, so it stays with the saucer."""
     block = start_sub.LIFE_SUPPORT.split(":")
     write_json(DATAPACK / f"data/{block[0]}/loot_table/blocks/{block[1]}.json", {"type": "minecraft:block", "pools": []})
+
+
+KEPT_BLOCKS_TAG = REPO / "tools/tweaks-mod/src/main/resources/data/packpack_tweaks/tags/block/kept_blocks.json"
+
+
+def kept_blocks() -> list[str]:
+    """The other mods' blocks the start sub is built from that a player cannot make again, or that carry her setup."""
+    return [value["id"] for value in json.loads(KEPT_BLOCKS_TAG.read_text())["values"]]
+
+
+def write_kept_loot() -> None:
+    """Each of them drops itself whole, with the data it carries, however it is broken: no tool, no blast takes it. The
+    tweaks mod lets a bare hand harvest them (KeptBlocks) and supplies the function that keeps the data."""
+    for block in kept_blocks():
+        namespace, name = block.split(":")
+        write_json(DATAPACK / f"data/{namespace}/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{
+            "rolls": 1, "entries": [{"type": "minecraft:item", "name": block,
+                                     "functions": [{"function": "packpack_tweaks:keep_block_entity_data"}]}]}]})
 
 
 def write_wrecks(functions: Path) -> None:

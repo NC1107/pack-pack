@@ -38,6 +38,15 @@ class DataFilesTest {
     }
 
     @Test
+    void theKeptBlocksAreOptionalSoAModUpdateCannotDropTheTag() throws IOException {
+        var values = resource("/data/packpack_tweaks/tags/block/kept_blocks.json").getAsJsonArray("values");
+        assertEquals(6, values.size());
+        for (var value : values) {
+            assertEquals(false, value.getAsJsonObject().get("required").getAsBoolean(), value.toString());
+        }
+    }
+
+    @Test
     void createDrillsLeaveTheStartSubAndTheDomesAlone() throws IOException {
         var values = resource("/data/create/tags/block/non_breakable.json").getAsJsonArray("values");
         for (String id : new String[]{"dome_glass", "dome_airlock", "relic_hull", "relic_glass", "relic_door",

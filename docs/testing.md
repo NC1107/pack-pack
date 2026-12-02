@@ -542,16 +542,17 @@ The same display, server and client as the client tier (see "How it stays off th
 The player's part is real: the mouse button is held with xdotool on the invisible display, and the helm is right-clicked.
 What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
 
-1. `origin`: the tag that marks a player as placed is taken off and the stored origin in `packpack:start` moved, so `place_new_player` runs again as it does for a new player.
-   They must stand at the stored x and z (before the fix: 0.5 and 0.5 whatever the build stored, here 40 and -35).
+1. `origin`: before the first client has joined, the stored origin in `packpack:start` is moved to 40 -35, so the real first join of a world whose build is not at 0 0 runs `place_new_player`.
+   They must stand at the stored x and z (before the fix: 0.5 and 0.5 whatever the build stored).
+   The join is in creative mode, since the stored origin is open sea 200 m down, where the pressure kills a player who has no suit.
    The storage and the spawn are put back.
-2. `hand`: each of the relic thruster, helm, battery, computer and shaft seal is placed in the cabin and the player holds the mouse button on it until it is gone, in survival with nothing in hand.
-   The thruster is broken with nothing else: before the fix the held button took 25.2 s and nothing dropped, because it needed a pickaxe to drop anything (after: 7.6 s and the item).
-   The others have hardness 50, a minute and a half by hand, so haste 50 is on for them: the same click, a few seconds.
-   Before the fix none of them dropped anything either (the helm, battery and computer had no loot table, the shaft seal needed a tool).
-   Each must leave its item on the ground or in the player's pack, and the battery keeps its repaired state.
-3. `launch`: the battery repaired and the thruster and screw in place, the test probe makes the assembly fail (`/packpack probe assembly fail`), and the player right-clicks the helm.
-   The chat says she would not come free, the helm is not launched, every one of the box's 6426 cells is as the world had saved it before (`sub.box_states`), the cabin is dry and the helm is ready; with the assembly working again a second right-click launches her.
+2. `hand`: each of the relic thruster, helm, battery, computer and shaft seal, and each kept part of the start sub (the typewriter, the sonar, the ballast vent, the pump controller, the seat, the command unit), is placed in the cabin as the sub places it and the player holds the mouse button on it until it is gone, in survival with nothing in hand and nothing else on.
+   The relic helm, battery, computer and shaft seal have hardness 50, which takes 75 s by hand each, so the phase takes about six minutes.
+   Before the fix the thruster took 25.2 s and dropped nothing, because it needed a pickaxe to drop anything (after: 7.6 s and the item), and none of the others dropped anything either (the helm, battery and computer had no loot table, the shaft seal needed a tool).
+   Each must leave its item on the ground or in the player's pack, the battery keeps its repaired state, and the typewriter and the command unit keep the data they carry (six bound keys, the depth).
+   Deep Seas only lets a sneaking player remove its command unit ("Sneak + break to remove the Onboard Computer", the first run held the button on it for 110 s without sneaking), so shift is held for that one.
+3. `launch`: the battery repaired and the thruster and screw in place, the test probe makes the launch read its assembly as failed after Sable really made a ship out of the sub with the player in it (`/packpack probe assembly ship`), and the player right-clicks the helm.
+   The chat says she would not come free, the helm is not launched, no ship is left, the player is where they stood, every one of the box's 6426 cells is as the world had saved it before (`sub.box_states`), the cabin is dry and the helm is ready; with the assembly working again a second right-click launches her.
 4. `newcomer`: the first client is closed and a second one, with another name, joins the launched world.
    They must come to in the escape pod, carry the suit and a full backtank, be told the sub has launched with a distance and a bearing, and be alive, unhurt and breathing six seconds later.
    Before the fix they were put in the open water where the sub had been (0.5 and 0.5, the pod is at -19 0), with no suit and no message.
@@ -561,17 +562,27 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
 
 The server scenarios that stand behind it need no client: `sub.launch_failure`, `world.unique_blocks_drop`, `world.wreck_sinks`, `world.wreck_settles_through_plants` and `world.fishing_crates`.
 
+- `sub.launch_failure` makes the launch fail four ways (the assembly does nothing; it runs for real and the command is read as failed, no new ship is found, or the helm is still in its place), each with an armor stand and an item frame in the cabin.
+  After each the helm is not launched, no ship is left, every block holds what it held (contents, frequencies, keys, state), what stood in the cabin is where it stood, and after the game has run on the drive line turns as fast as before.
+  A launch that then works is the last check.
+  It fails against a build that does not read the ship or the helm, and against one that does not remove the ship it made.
+- `world.unique_blocks_drop` reads the live recipes: every mod block the start sub and the wrecks place that a player cannot craft in chapter 1 (by the closure of "Chapter 1 closure") must be a relic block or on the tag `packpack_tweaks:kept_blocks`, and each of those must give itself to a bare hand and to 300 of 300 blasts.
+  The typewriter and the command unit are broken in the world with the loot command, and the item must hold their data.
+- `world.fishing_crates` also rolls a real hook in open water 20000 times (`packpack probe fish`): all ten crates come up from fishing, and nothing early tier does.
+
 ### What the first runs found
 
 - A launch whose assembly failed was reported as a success: the helm was marked launched before the assembly, the box was drained and then flooded without asking whether a ship had come out, and a second click answered "already under way".
-  The helm now keeps the sea of its box (water and sea plants) in memory, assembles, and only if the command worked, a new ship exists and the helm left its place does it flood the box and award the launch.
-  Otherwise it puts every cell back and tells the player.
+  The helm now keeps every block of its box with its data in memory, assembles, and only if the command worked, a new ship exists and the helm left its place does it flood the box and award the launch.
+  Otherwise it removes the ships it made, puts every cell back with its data and tells the player.
 - The commands the launch ran went through the command queue, which holds a command back until the one that is running has finished.
   Started from a player's click they ran at once, started from the helm's own test command (`packpack helm launch`, which every scenario uses) they ran after the launch had returned, so a check of their results could not be made the same way in both.
   They go through the dispatcher now, which runs a command where it is called.
 - Only the thruster needed a tool to drop.
   The helm, battery and computer had no loot table at all (broken, they were gone), and the shaft seals needed one like the thruster.
-  Hull plating, glass and doors have none either, and the life support (the renamed creative oxygenator) drops nothing on purpose: both are Nick's to decide and are only reported.
+  The other mods' parts of the start sub were the same: a bare hand gave nothing for the typewriter that drives her, the sonar, the ballast vent and the pump controller, they survived only about a quarter of blasts, and none of them can be crafted in chapter 1 (the sonar and the typewriter need a precision mechanism, the vent and the pump controller copper blocks, the seat wool).
+  They are on the tag `packpack_tweaks:kept_blocks` now, which the live recipes decide: `world.unique_blocks_drop` fails when the sub gets a part that is neither craftable nor kept.
+  Hull plating, glass and doors have no loot table, and the life support (the renamed creative oxygenator) drops nothing on purpose: both are Nick's to decide and are only reported.
 
 ## CI
 

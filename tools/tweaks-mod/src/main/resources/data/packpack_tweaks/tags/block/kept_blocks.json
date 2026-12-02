@@ -1,0 +1,10 @@
+{
+  "values": [
+    {"id": "create:black_seat", "required": false},
+    {"id": "create_submarine:sonar", "required": false},
+    {"id": "create_submarine:ballast_vent", "required": false},
+    {"id": "create_submarine:pump_controller", "required": false},
+    {"id": "create_submarine:command_sub", "required": false},
+    {"id": "simulated:linked_typewriter", "required": false}
+  ]
+}

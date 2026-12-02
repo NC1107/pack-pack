@@ -72,8 +72,17 @@ public final class RelicHelm {
 
     public static final BooleanProperty LAUNCHED = BooleanProperty.create("launched");
 
-    /** Set only by the test probe (`/packpack probe assembly fail`): the assembly then does nothing, as a Sable error would. */
-    static volatile boolean assemblyFails;
+    /** The sea plants that would come along as loose bits of ship if the launch left them in the box. */
+    private static final String[] PLANTS = {"minecraft:kelp", "minecraft:kelp_plant", "minecraft:seagrass", "minecraft:tall_seagrass"};
+
+    /**
+     * How the test probe (`/packpack probe assembly`) makes the launch's assembly go wrong. SKIPPED does nothing, as a
+     * Sable error before it moved anything would; the others let the assembly run for real and then make the launch
+     * read one of its three conditions as failed, so each is shown to be read and acted on after a ship was made.
+     */
+    enum AssemblyFault { NONE, SKIPPED, COMMAND_FAILS, NO_SHIP, HELM_STAYS }
+
+    static volatile AssemblyFault assemblyFault = AssemblyFault.NONE;
 
     public static final DeferredBlock<HelmBlock> BLOCK = BLOCKS.register("relic_helm", () -> new HelmBlock(
             BlockBehaviour.Properties.of()
@@ -265,22 +274,21 @@ public final class RelicHelm {
         BlockPos origin = StartStorage.origin(level);
         BlockPos from = start.launchBox().offset(origin).min();
         BlockPos to = start.launchBox().offset(origin).max();
-        LaunchSea sea = LaunchSea.of(level, from, to);
+        LaunchSnapshot snapshot = LaunchSnapshot.of(level, from, to);
         level.setBlockAndUpdate(helm, state.setValue(LAUNCHED, true));
         String box = from.getX() + " " + from.getY() + " " + from.getZ() + " " + to.getX() + " " + to.getY() + " " + to.getZ();
-        for (String plant : LaunchSea.plantIds()) {
+        for (String plant : PLANTS) {
             run(level, "fill " + box + " minecraft:water replace " + plant);
         }
         // Water in the box would come along as part of the ship, so it is drained for the
         // assembly and put back around the saucer straight after.
         run(level, "fill " + box + " minecraft:air replace minecraft:water");
         Set<UUID> shipsBefore = LaunchedSub.shipIds(level);
-        if (!assemble(level, box, helm, shipsBefore)) {
-            int restored = sea.restore(level);
-            if (level.getBlockState(helm).is(BLOCK.get())) {
-                level.setBlockAndUpdate(helm, state);
-            }
-            LOGGER.warn("The launch made no ship from the box {}: the sub is as it was, {} cells of sea put back", box, restored);
+        Assembly assembly = assemble(level, box, helm, shipsBefore);
+        if (!assembly.worked()) {
+            int restored = snapshot.restore(level, assembly.made());
+            LOGGER.warn("The launch made no ship from the box {}: the sub is as it was, {} blocks put back, {} ships removed", box, restored,
+                    assembly.made().size());
             return new Result("launch_failed");
         }
         run(level, "fill " + box + " minecraft:water replace minecraft:air");
@@ -295,18 +303,29 @@ public final class RelicHelm {
         return new Result("launch");
     }
 
-    /** Whether a ship really came out of the box: the command worked, a ship is new in the level and the helm left its place. */
-    private static boolean assemble(ServerLevel level, String box, BlockPos helm, Set<UUID> shipsBefore) {
-        if (assemblyFails) {
-            return false;
+    /** What the assembly did: whether a ship really came out of the box, and the ships it made on the way. */
+    private record Assembly(boolean worked, List<ServerSubLevel> made) {
+    }
+
+    /**
+     * Runs the assembly and reads it by what it left behind, not by what the command said: the command worked, a ship is
+     * new in the level and the helm left its place. A command that threw after moving some blocks still counts as failed
+     * with the ship it made, which the caller removes.
+     */
+    private static Assembly assemble(ServerLevel level, String box, BlockPos helm, Set<UUID> shipsBefore) {
+        AssemblyFault fault = assemblyFault;
+        if (fault == AssemblyFault.SKIPPED) {
+            return new Assembly(false, List.of());
         }
-        boolean commandWorked = runWorked(level, "sable assemble area " + box);
-        boolean shipExists = !LaunchedSub.appeared(level, shipsBefore).isEmpty();
-        boolean helmLeft = !level.getBlockState(helm).is(BLOCK.get());
-        if (!(commandWorked && shipExists && helmLeft)) {
+        boolean commandWorked = runWorked(level, "sable assemble area " + box) && fault != AssemblyFault.COMMAND_FAILS;
+        List<ServerSubLevel> made = LaunchedSub.appeared(level, shipsBefore);
+        boolean shipExists = !made.isEmpty() && fault != AssemblyFault.NO_SHIP;
+        boolean helmLeft = !level.getBlockState(helm).is(BLOCK.get()) && fault != AssemblyFault.HELM_STAYS;
+        boolean worked = commandWorked && shipExists && helmLeft;
+        if (!worked) {
             LOGGER.warn("Sable's assembly of {}: command worked {}, a new ship {}, the helm left its place {}", box, commandWorked, shipExists, helmLeft);
         }
-        return commandWorked && shipExists && helmLeft;
+        return new Assembly(worked, made);
     }
 
     private static boolean contains(Level level, BlockPos from, BlockPos to, Block block) {

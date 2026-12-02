@@ -287,27 +287,108 @@ def box_states(world: World) -> dict[tuple[int, int, int], str]:
     return {c: str(read.state(c[0] + ORIGIN[0], c[1] + ORIGIN[1], c[2] + ORIGIN[2])) for c in cells}
 
 
-@scenario("sub.launch_failure", "an assembly that fails leaves the sub as it was, tells the player, and the helm launches her once it works")
+# What the test probe makes the launch read as failed (RelicHelm.AssemblyFault). The first does nothing, as a Sable error before
+# anything moved would; in the others the assembly runs for real, so a ship exists and holds the sub's blocks and the
+# things standing in her when the launch decides it failed. Each of the launch's three conditions is one of them, so a
+# launch that stopped reading one would launch.
+FAULTS = {
+    "fail": "the assembly did nothing",
+    "command": "the assembly ran and the command said it failed",
+    "ship": "the assembly ran and no new ship was found",
+    "helm": "the assembly ran and the helm was still in its place",
+}
+STAND_BY = (0.5, 0.0, 0.5)
+CABIN_THING = "rf_probe"
+
+
+def box_data(world: World) -> dict[tuple[int, int, int], str]:
+    """What every block of the sub holds besides the plating, as the game prints it: the contents of the chest, barrel and
+    furnace, the helm, the battery, the links' frequencies, the typewriter's keys."""
+    placed = start_sub.launched_blocks()
+    plain = ("minecraft:air", "packpack_tweaks:relic_hull", "packpack_tweaks:relic_glass")
+    return {cell: world.server.rcon(f"data get block {cell[0] + ORIGIN[0]} {cell[1] + ORIGIN[1]} {cell[2] + ORIGIN[2]}", resend=True)
+            for cell, state in placed.items() if not state.startswith(plain)}
+
+
+def without_recompute_mark(text: str) -> str:
+    """Create marks a kinetic block it has just loaded as wanting its speed worked out again. It is not data the player set:
+    the speeds themselves are compared once the game has run on."""
+    return re.sub(r"NeedsSpeedUpdate: 1b,? ?", "", text)
+
+
+def kinetic_speeds(data: dict[tuple[int, int, int], str]) -> dict[tuple[int, int, int], str]:
+    """The rotation speed of every kinetic block of the sub in `box_data`: Create's own state, which a block put back from
+    a copy has to find again by itself."""
+    return {cell: found[1] for cell, text in data.items() if (found := re.search(r"Speed: (-?[\d.]+)f", text))}
+
+
+def frame_spot() -> tuple[int, int, int]:
+    """An air cell of the cabin at head height against the east wall: where a player hangs an item frame, which is the one
+    kind of entity Sable's assembly carries into the ship with the blocks."""
+    hull, _ = start_sub.hull_cells()
+    placed = start_sub.launched_blocks()
+    y = start_sub.STAND_Y + 1
+    return next(cell for cell in sorted(placed) if cell[1] == y and placed[cell] == "minecraft:air" and (cell[0] + 1, y, cell[2]) in hull)
+
+
+def stand_in_cabin(world: World) -> str:
+    """What is in the cabin when the launch fails: an armor stand in the middle of it, as a player stands there, and an item
+    frame holding a barrel on the wall, the way a player decorates her. Returns where both are."""
+    x, y, z = (ORIGIN[0] + start_sub.SPAWN_REL[0] + STAND_BY[0], ORIGIN[1] + start_sub.SPAWN_REL[1], ORIGIN[2] + start_sub.SPAWN_REL[2] + STAND_BY[2])
+    world.server.rcon(f'summon minecraft:armor_stand {x} {y} {z} {{Tags:["{CABIN_THING}"],NoGravity:1b}}', resend=False)
+    fx, fy, fz = (c + o for c, o in zip(frame_spot(), ORIGIN, strict=True))
+    world.server.rcon(f'summon minecraft:item_frame {fx} {fy} {fz} {{Tags:["{CABIN_THING}"],Facing:4b,Item:{{id:"minecraft:barrel",count:1}}}}',
+                      resend=False)
+    return thing_position(world)
+
+
+def thing_position(world: World) -> str:
+    """Where the armor stand and the frame are, and what the frame holds."""
+    return "; ".join(world.server.rcon(f"data get entity @e[type={kind},tag={CABIN_THING},limit=1] {path}", resend=True).strip()
+                     for kind, path in (("armor_stand", "Pos"), ("item_frame", "Pos"), ("item_frame", "Item")))
+
+
+@scenario("sub.launch_failure", "an assembly that fails, before or after it made a ship, leaves the sub as it was, tells the player, "
+          "and the helm launches her once it works")
 def launch_failure(ctx: Context) -> None:
     """A launch that marked the helm launched and flooded the box before it knew the assembly worked left a flooded start
-    sub and a helm that would not try again. The test probe makes the assembly do nothing, as a Sable error would."""
+    sub and a helm that would not try again. Each way the launch can find the assembly failed is made to happen with a
+    probe, three of them after Sable really made a ship out of the sub, and each must leave every block with its data,
+    and what was standing in her, as it was, and no ship behind. A launch that is not made to fail then goes."""
     world = ctx.boot()
     world.prepare_launch()
     world.clock.advance(40)
     ctx.check("the helm is ready before the launch", bool(world.helm_status().get("ready")), str(world.helm_status().get("checks")))
+    ships_before = world.helm_status().get("ships")
     before = box_states(world)
-    world.server.rcon("packpack probe assembly fail", resend=True)
-    result = world.launch()
-    ctx.note(failed_launch=result)
-    ctx.check("a launch whose assembly fails is not a launch", not result.get("launched") and result.get("result") == "launch_failed",
-              str(result))
-    status = world.helm_status()
-    ctx.check("the helm is not marked launched, and nothing is recorded as launched", not status.get("launched") and "launched_sub" not in status,
-              f"launched {status.get('launched')}, record {status.get('launched_sub')}")
-    changed = {c: (before[c], now) for c, now in box_states(world).items() if before[c] != now}
-    ctx.check("every cell of the launch box is as it was: no water in the cabin, none missing outside", not changed,
-              f"{len(changed)} cells changed, first {dict(list(changed.items())[:3])}")
-    ctx.check("the helm is ready to try again", bool(status.get("ready")), str([c for c in status.get("checks", []) if not c["ok"]]))
+    data_before = box_data(world)
+    stood = stand_in_cabin(world)
+    ctx.note(blocks_with_data=len(data_before), stood=stood)
+    for fault, why in FAULTS.items():
+        world.server.rcon(f"packpack probe assembly {fault}", resend=True)
+        result = world.launch()
+        ctx.note(**{f"failed_launch_{fault}": result})
+        ctx.check(f"[{fault}] {why}: not a launch, and the player is told", not result.get("launched") and result.get("result") == "launch_failed",
+                  str(result))
+        status = world.helm_status()
+        ctx.check(f"[{fault}] the helm is not marked launched, nothing is recorded as launched and no ship is left",
+                  not status.get("launched") and "launched_sub" not in status and status.get("ships") == ships_before,
+                  f"launched {status.get('launched')}, record {status.get('launched_sub')}, ships {status.get('ships')} of {ships_before}")
+        changed = {c: (before[c], now) for c, now in box_states(world).items() if before[c] != now}
+        ctx.check(f"[{fault}] every cell of the launch box is as it was: no water in the cabin, none missing outside", not changed,
+                  f"{len(changed)} cells changed, first {dict(list(changed.items())[:3])}")
+        data_now = box_data(world)
+        differing = {c: (data_before[c][:160], data_now[c][:160]) for c in data_before if without_recompute_mark(data_before[c]) != without_recompute_mark(data_now[c])}
+        ctx.check(f"[{fault}] every block holds what it held: contents, frequencies, keys, state", not differing,
+                  f"{len(differing)} of {len(data_before)} differ, first {dict(list(differing.items())[:2])}")
+        ctx.check(f"[{fault}] what stood in the cabin is where it stood", thing_position(world) == stood, f"{thing_position(world)} against {stood}")
+        ctx.check(f"[{fault}] the helm is ready to try again", bool(status.get("ready")), str([c for c in status.get("checks", []) if not c["ok"]]))
+    world.clock.advance(40)
+    speeds_before, speeds_after = kinetic_speeds(data_before), kinetic_speeds(box_data(world))
+    ctx.check("the thruster's drive line turns as fast as before once the game has run on", sum(float(v) != 0 for v in speeds_before.values()) >= 9 and speeds_before == speeds_after,
+              f"before {speeds_before}, after {speeds_after}")
+    ctx.check("the helm is still ready after the game has run on", bool(world.helm_status().get("ready")),
+              str([c for c in world.helm_status().get("checks", []) if not c["ok"]]))
     world.server.rcon("packpack probe assembly ok", resend=True)
     retry = world.launch()
     ctx.check("the helm launches her once the assembly works", bool(retry.get("launched")), str(retry))
@@ -316,6 +397,9 @@ def launch_failure(ctx: Context) -> None:
         ctx.check("the launched ship is loaded and the helm is marked launched",
                   bool(world.flight.last["loaded"]) and bool(world.helm_status().get("launched")),
                   f"uuid {world.flight.last['uuid']}")
+        ctx.note(after_launch=thing_position(world))
+        ctx.check("one ship now, the launched one", world.helm_status().get("ships") == ships_before + 1,
+                  f"{world.helm_status().get('ships')} against {ships_before} before")
 
 
 SPAWN_SHIFT = (0, -3, 0)

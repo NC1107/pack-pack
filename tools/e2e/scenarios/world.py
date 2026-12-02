@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import time
 
+import build_worldgen
 import start_sub
 import wrecks
+from chapter1 import analysis
 from e2e import census as census_mod
-from e2e import pregen, seabed, softlist, terrain
+from e2e import pregen, recipelist, seabed, softlist, terrain
 from e2e.forceload import chunk_of
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context
+from e2e.ship import ORIGIN
 from e2e.telemetry import parse_json
 from e2e.terrain import is_soft, start_sub_mask
 from region import Region
@@ -171,15 +174,17 @@ def seabed_gravel(ctx: Context) -> None:
 
 BLAST_SAMPLES = 300
 # Blocks nobody can make again, so one lost is a chapter that cannot be finished: each must hand itself back to a bare
-# hand, to a pickaxe and to a blast. The plating (hull, glass and door) is found in the domes' caches and gives nothing
-# when broken, and the life support gives nothing on purpose: both are Nick's to decide, and are only reported.
-UNIQUE_BLOCKS = {
-    "packpack_tweaks:relic_thruster": "packpack_tweaks:relic_thruster",
-    "packpack_tweaks:relic_helm": "packpack_tweaks:relic_helm",
-    "packpack_tweaks:relic_battery": "packpack_tweaks:relic_battery",
-    "packpack_tweaks:relic_computer": "packpack_tweaks:relic_computer",
-    "packpack_tweaks:relic_shaft_seal": "packpack_tweaks:relic_shaft_seal",
-}
+# hand, to a pickaxe and to a blast. The relic blocks are ours; the rest are other mods' parts of the start sub, kept by
+# the tweaks mod's tag and the loot tables tools/build_worldgen.py writes from it. The plating (hull, glass and door)
+# is found in the domes' caches and gives nothing when broken, and the life support gives nothing on purpose: both are
+# Nick's to decide, and are only reported.
+RELIC_BLOCKS = ("packpack_tweaks:relic_thruster", "packpack_tweaks:relic_helm", "packpack_tweaks:relic_battery",
+                "packpack_tweaks:relic_computer", "packpack_tweaks:relic_shaft_seal")
+UNIQUE_BLOCKS = {block: block for block in (*RELIC_BLOCKS, *build_worldgen.kept_blocks())}
+LOST_ON_PURPOSE = (start_sub.LIFE_SUPPORT,)
+# What a kept block's own data holds that a player cannot set again by looking at the block: how many bound keys the
+# typewriter has, the depth the command unit was set to.
+KEPT_DATA = {"simulated:linked_typewriter": ("GLFWKey", len(start_sub.TYPEWRITER_KEYS)), "create_submarine:command_sub": ("TargetDepth: 194", 1)}
 
 
 def placed_block_ids() -> list[str]:
@@ -189,11 +194,29 @@ def placed_block_ids() -> list[str]:
     return sorted(i for i in ids if not i.startswith("minecraft:"))
 
 
-@scenario("world.unique_blocks_drop", "every one-of-a-kind block placed in the world gives itself back broken by hand, with a pickaxe or by a blast")
+def first_placed(block: str) -> tuple[tuple[int, int, int], str]:
+    return next((cell, state) for cell, state in start_sub.launched_blocks().items() if state.split("[", 1)[0].split("{", 1)[0] == block)
+
+
+def placed_cell(block: str) -> tuple[int, int, int]:
+    """Where the start sub puts the first of `block`, as the world's coordinates."""
+    cell = first_placed(block)[0]
+    return (cell[0] + ORIGIN[0], cell[1] + ORIGIN[1], cell[2] + ORIGIN[2])
+
+
+def placed_state(block: str) -> str:
+    """The block as the start sub places it: its state and the data it carries, ready for setblock."""
+    return first_placed(block)[1]
+
+
+@scenario("world.unique_blocks_drop", "every block placed in the world that a player cannot craft in chapter 1 gives itself back "
+          "broken by hand, with a pickaxe or by a blast, with the data it carries")
 def unique_blocks_drop(ctx: Context) -> None:
     """The relic thruster used to need a pickaxe to drop anything, so a player who broke the only one with their hands
     lost the chapter. The probe asks the game what a block gives to an empty hand and to a blast, for every mod block
-    the start sub and the wrecks place; the one-of-a-kind ones must give themselves back, and the rest are reported."""
+    the start sub and the wrecks place. Which of them a player can craft in chapter 1 comes from the live recipes: any
+    that cannot be made must be one of the kept blocks, so a part a mod update or a new build adds to the sub without
+    that fails here. The typewriter and the command unit are also broken in the world, and the item must hold their data."""
     world = ctx.boot()
     audit = {}
     for block in placed_block_ids():
@@ -209,6 +232,27 @@ def unique_blocks_drop(ctx: Context) -> None:
                   f"{found['blast_survived']} of {found['blast_samples']}")
     others = {block: (found["hand_harvests"], found["drops"]) for block, found in audit.items() if block not in UNIQUE_BLOCKS}
     ctx.note(not_audited_as_unique=others)
+    closure = analysis.Analysis(recipelist.live_entries(world.server)).closure
+    lost = sorted(block for block in others if not closure.can_make(block) and block not in LOST_ON_PURPOSE)
+    ctx.note(craftable_in_chapter_1=sorted(block for block in others if closure.can_make(block)), lost_on_purpose=list(LOST_ON_PURPOSE))
+    ctx.check("every mod block the world places that a player cannot craft in chapter 1 is a kept one", not lost,
+              f"not craftable and not kept: {lost}")
+    ctx.check("the life support is the one part that gives nothing on purpose", all(not audit[b]["drops"] for b in LOST_ON_PURPOSE if b in audit),
+              str({b: audit.get(b) for b in LOST_ON_PURPOSE}))
+    for block, (marker, count) in KEPT_DATA.items():
+        broken = broken_block_data(world, block)
+        ctx.check(f"{block} broken in the world gives an item that holds its data ({marker} x{count})",
+                  broken.count(marker) == count, broken[:300])
+
+
+def broken_block_data(world, block: str) -> str:
+    """Breaks the sub's `block` the way a pickaxe does (the loot command's mine source reads the block and its data) and
+    returns the item's own data, as the game prints it."""
+    x, y, z = placed_cell(block)
+    rcon = lambda command: world.server.rcon(command, resend=command.startswith(("execute if", "data get")))  # noqa: E731
+    rcon("kill @e[type=item]")
+    rcon(f"loot spawn {x} {y + 4} {z} mine {x} {y} {z} minecraft:iron_pickaxe")
+    return rcon("data get entity @e[type=item,limit=1] Item")
 
 
 @scenario("world.wreck_sinks", "a wreck settles through everything without a collision shape, and stops on everything else")
@@ -238,16 +282,19 @@ def wreck_sinks(ctx: Context) -> None:
 
 CRATE_WOODS = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo")
 CRATE_OPENINGS = 40
+FISH_ROLLS = 20000
 EARLY_TIER_ITEMS = ("minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:diamond", "minecraft:raw_iron", "minecraft:raw_gold",
                     "minecraft:raw_copper")
 
 
-@scenario("world.fishing_crates", "opening every Hybrid Aquatic fishing crate with an axe gives no iron, gold or diamond")
+@scenario("world.fishing_crates", "fishing brings up Hybrid Aquatic's crates, and opening every one with an axe gives no iron, gold or diamond")
 def fishing_crates(ctx: Context) -> None:
     """Hybrid Aquatic adds crates to the fishing roll, and breaking one with an axe rolled 3 to 9 iron ingots, gold
     ingots and diamonds. A fishing line is in no container the world scan reads, so the crates are opened here the way
     the game does it, with the loot command and an axe. That the crates are in the fishing roll is the static check
-    of check_worldgen.fishing_failures, which follows the loot modifier from the rod's table to the crate's."""
+    of check_worldgen.fishing_failures, which follows the loot modifier from the rod's table to the crate's. A real hook
+    in open water is rolled as the game rolls a bite (`packpack probe fish`), to show that the crates do come up from
+    fishing and that nothing early tier does."""
     world = ctx.boot()
     x, y, z = 30, 250, 30
     world.corridor.change({chunk_of(x, z)} - world.corridor.held, set())
@@ -272,3 +319,15 @@ def fishing_crates(ctx: Context) -> None:
     ctx.check(f"{CRATE_OPENINGS} openings of each of {len(crates)} crates give no iron, gold, diamond or raw metal", not leaked,
               f"leaked {leaked}")
     rcon(f"setblock {x} {y - 1} {z} minecraft:air")
+    surface = next(top for top in range(200, 100, -1) if "Test passed" in rcon(f"execute if block {x} {top} {z} minecraft:water"))
+    rcon(f"packpack probe fish cast {x} {surface} {z}")
+    world.clock.advance(60)
+    rolled = parse_json(rcon(f"packpack probe fish roll {FISH_ROLLS}"))
+    items = rolled["items"]
+    crates_up = sorted(item for item in items if item.endswith("_crate"))
+    ctx.note(fishing_rolls=rolled["samples"], fished_up={item: n for item, n in items.items() if item not in ("minecraft:cod", "minecraft:salmon")})
+    ctx.check("the hook is in open water, where the fishing table gives treasure", rolled["open_water"], str(rolled))
+    ctx.check(f"crates come up from {FISH_ROLLS} bites of a real hook, so the openings above are what fishing hands out",
+              bool(crates_up) and set(crates_up) <= {f"hybrid_aquatic:{wood}_crate" for wood in crates}, f"crates {crates_up}")
+    ctx.check(f"{FISH_ROLLS} bites bring up no iron, gold, diamond or raw metal themselves", not set(items) & set(EARLY_TIER_ITEMS),
+              str(sorted(set(items) & set(EARLY_TIER_ITEMS))))

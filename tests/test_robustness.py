@@ -8,6 +8,7 @@ from pathlib import Path
 import build_worldgen as wg
 import pytest
 import salvage
+import start_sub
 import wrecks
 from e2e import robustness_tier
 
@@ -49,7 +50,54 @@ def test_the_audit_names_every_unique_block_the_world_places():
     from e2e.scenarios import world
     placed = world.placed_block_ids()
     assert set(f"packpack_tweaks:{name}" for name in UNIQUE) <= set(placed)
-    assert set(world.UNIQUE_BLOCKS) == {f"packpack_tweaks:{name}" for name in UNIQUE}
+    assert set(world.UNIQUE_BLOCKS) == {f"packpack_tweaks:{name}" for name in UNIQUE} | set(wg.kept_blocks())
+
+
+def test_every_kept_block_is_one_the_start_sub_places():
+    from e2e.scenarios import world
+    assert set(wg.kept_blocks()) <= set(world.placed_block_ids())
+    for block in wg.kept_blocks():
+        assert world.placed_cell(block)
+
+
+def test_the_kept_blocks_are_optional_tag_entries_so_a_mod_update_cannot_drop_the_tag():
+    values = json.loads(wg.KEPT_BLOCKS_TAG.read_text())["values"]
+    assert values and all(value["required"] is False for value in values)
+
+
+def test_a_kept_block_drops_itself_with_its_data_whatever_breaks_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_kept_loot()
+    for block in wg.kept_blocks():
+        namespace, name = block.split(":")
+        written = json.loads((tmp_path / f"data/{namespace}/loot_table/blocks/{name}.json").read_text())
+        (pool,) = written["pools"]
+        (entry,) = pool["entries"]
+        assert entry["name"] == block and "conditions" not in pool and "conditions" not in entry
+        assert entry["functions"] == [{"function": "packpack_tweaks:keep_block_entity_data"}]
+
+
+def test_the_life_support_is_the_one_part_of_the_sub_that_gives_nothing():
+    from e2e.scenarios import world
+    assert world.LOST_ON_PURPOSE == (start_sub.LIFE_SUPPORT,)
+    assert start_sub.LIFE_SUPPORT not in world.UNIQUE_BLOCKS
+
+
+def test_the_data_a_kept_block_must_hold_is_what_the_sub_puts_in_it():
+    from e2e.scenarios import world
+    assert set(world.KEPT_DATA) <= set(wg.kept_blocks())
+    assert world.KEPT_DATA["simulated:linked_typewriter"][1] == len(start_sub.TYPEWRITER_KEYS)
+    assert world.KEPT_DATA["create_submarine:command_sub"] == ("TargetDepth: 194", 1)
+    assert any(state.startswith("create_submarine:command_sub") and "TargetDepth:194" in state for state in start_sub.launched_blocks().values())
+
+
+def test_a_failed_launch_is_tested_through_each_of_its_three_conditions():
+    from e2e.scenarios import sub
+    java = (JAVA / "RelicHelm.java").read_text()
+    assert "commandWorked && shipExists && helmLeft" in java
+    for fault, term in (("command", "COMMAND_FAILS"), ("ship", "NO_SHIP"), ("helm", "HELM_STAYS")):
+        assert fault in sub.FAULTS and f"AssemblyFault.{term}" in java
+    assert "fail" in sub.FAULTS
 
 
 # ---- fishing ---------------------------------------------------------------------------------------------------------
@@ -196,3 +244,20 @@ def test_the_thruster_quest_says_a_pickaxe_is_quickest():
 
 def test_the_robustness_tier_has_its_phases_in_the_order_they_need():
     assert robustness_tier.PHASES == ("origin", "hand", "launch", "newcomer")
+
+
+def test_every_function_the_start_functions_call_is_written(tmp_path, monkeypatch):
+    """The first join and the arrival after the launch both call keep_spawn. Whoever drops one of them has to drop the
+    other, and this is what fails a combined branch if only one of the two goes."""
+    functions = start_functions(tmp_path, monkeypatch)
+    written = {path.stem for path in functions.glob("*.mcfunction")}
+    called = {name for path in functions.glob("*.mcfunction")
+              for name in re.findall(r"function packpack:([a-z0-9_/]+)", path.read_text())}
+    assert called and not called - written, f"called but not written: {sorted(called - written)}"
+
+
+def test_the_hand_cases_of_the_tier_are_the_relic_blocks_and_the_kept_parts_of_the_sub():
+    cases = robustness_tier.hand_cases_list()
+    assert [item for _, _, item in cases] == [*(f"packpack_tweaks:{name}" for name in UNIQUE), *wg.kept_blocks()]
+    assert not hasattr(robustness_tier, "HASTE"), "every block is broken with the bare hand"
+    assert all(state.startswith(item) for _, state, item in cases)
