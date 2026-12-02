@@ -171,8 +171,10 @@ Tick things off when they're handled, add new ones when they come up.
 - [x] **Domes are dark between buildings.**
   No daylight gets through the sea, so the patched lost cities puts invisible light blocks three blocks above the ground on a six block grid in every dome, and in control keeps hostile mobs out of domes.
   Inside buildings it's still dark, which is on purpose.
-- [ ] **Loot near spawn.**
-  Hopo ruins (one right at spawn), vanilla ocean ruins and a shipwreck 35 blocks out all have loot inside the 500 block ring, check those loot tables against the tier plan.
+- [x] **Loot near spawn.**
+  Hopo ruins, vanilla ocean ruins, shipwrecks, buried treasure, the structure mods' wrecks and GregTech's chest loot all held iron, gold and copper, diamonds, tridents, TNT and steel.
+  The ocean's loot tables are rewritten with salvage (`tools/salvage.py`), GregTech's chest loot is off (`pack/config/gtceu.yaml`), Create's zinc and striated ore and the ore in structure templates are gone, and no structure starts within 64 blocks of a dome.
+  `tools/check_worldgen.py` fails if any of it comes back, see `docs/dev.md`.
 - [ ] **Something has to gate the 500 block swim.**
   The idea is a crafted item you need before you can make it out to the cities.
 - [x] **Coral reefs.**

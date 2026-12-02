@@ -78,6 +78,17 @@ cd pack && packwiz refresh
 
 `--preview-villages` makes every city a village and allows them near spawn, handy for looking at villages, just don't commit that build.
 
+### What the ocean's chests hold
+
+Chapter 1 gets its first iron from the wrecks near spawn and the dredge, so nothing else in the open sea may hand out the early tier.
+
+- `tools/salvage.py` rewrites the loot tables of the ruins and wrecks (all of `hopo`, `mos` and `underwater_village`, and the vanilla shipwreck, ruin, buried treasure, ruined portal, ocean archaeology and stronghold tables) when `build_worldgen.py` runs: every metal, metal gear, diamond, trident or TNT entry becomes rope, flint, clay, food or a Create part, with the entry's weight kept.
+  The same item always becomes the same salvage, so a rebuild changes nothing.
+  Dome loot (`packpack:chests/dome_city`) and village chests keep their metal on purpose.
+- `pack/config/gtceu.yaml` turns off GregTech's chest loot (`worldgen.addLoot`, read in `GTConfigValueCondition`, and `worldgen.increaseDungeonLoot`).
+- Create's zinc ore and striated rock biome modifiers are switched off like the other unwanted ones, so zinc only comes out of the dredge.
+- The tweaks mod's `StructureMixin` keeps structure starts away from domes (see its README entry).
+
 ### Things that fooled us when testing world generation
 
 - A pregenerated world never ticks, so nothing falls or flows in it.
@@ -95,6 +106,8 @@ cd pack && packwiz refresh
 
 - `tools/check_repo.py` checks line endings, case collisions, windows-reserved names, path length, and that the packwiz index matches the files. `--json` gives output an agent can read.
 - `tools/check_worldgen.py` generates a patch of the ocean with four domes (after `boot_server.py` has installed the server) and fails if a dome's glass is missing, there is air in the water outside it, the ground around it is not level, there is water under the floor at its edge, blocks float in the drowned city between the domes, or a mod's biome got into the ocean.
+  It also reads every chunk once more (`tools/worldgen_scan.py`) and fails on anything that would break chapter 1's scarcity: any ore block, a structure reaching into a dome, a container outside the domes whose loot table can still give out metal, diamonds, a trident or TNT (`tools/early_tier.py` says what counts), and GregTech's tiers in any chest.
+  It prints the biome monoculture (the commonest biome's share of the sampled sea floor) and how many of Hybrid Aquatic's feature modifiers can reach a biome here, which are only reported.
   CI runs it on every PR with two seeds.
   `--seed` picks another seed, `--skip-generation` checks the world that is already there, and it prints how many chunks a second the generation took.
   By default it checks the first two dome slots side by side, `--slots 3` checks a square of nine instead, which is what the weekly `worldgen soak` workflow runs to catch the rare stuff (domes are 1024 blocks apart, so that's about as many chunks as 25 slots used to be).
