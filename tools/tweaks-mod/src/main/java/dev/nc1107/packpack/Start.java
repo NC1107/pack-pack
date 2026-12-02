@@ -10,7 +10,8 @@ import java.util.Optional;
 
 /**
  * Where the start sub's parts are, as written by the worldgen datapack into the command storage
- * packpack:start. Everything is an offset from the world spawn except the first airlock, which is
+ * packpack:start. Everything is an offset from the start's origin (see {@link StartStorage#origin}, never
+ * the shared world spawn, which other mods move) except the first airlock, which is
  * absolute. Worlds made before the storage existed have none of it, so {@link #LEGACY} carries
  * the saucer's footprint the mod used to hard-code, and without a cradle, screw or cabin box the
  * launch skips those checks.
@@ -46,6 +47,19 @@ public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos>
                 point(storage, "screw"),
                 point(storage, "pod").orElse(LEGACY.pod),
                 point(storage, "first_airlock").orElse(LEGACY.firstAirlock)));
+    }
+
+    /**
+     * The spawn cell the offsets are measured from, as the build recorded it in the storage's {@code x},
+     * {@code y} and {@code z}. A world built before x and z were stored has only the height, with the build at
+     * x 0 z 0, which still beats the shared world spawn because a mod can move that one. Empty when the world
+     * has no start storage at all.
+     */
+    public static Optional<BlockPos> parseOrigin(CompoundTag storage) {
+        if (!storage.contains("launch_box", Tag.TAG_INT_ARRAY) || !storage.contains("y", Tag.TAG_ANY_NUMERIC)) {
+            return Optional.empty();
+        }
+        return Optional.of(new BlockPos(storage.getInt("x"), storage.getInt("y"), storage.getInt("z")));
     }
 
     /** The cells of the screw around its centre. */

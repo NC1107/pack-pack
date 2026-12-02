@@ -135,7 +135,7 @@ Tick things off when they're handled, add new ones when they come up.
     - Right-clicking the helm toggles an action bar readout.
   - Depth authority: Deep Seas' default ballast climbed about 0.4 m/s after a 19 s lag, far too slow for the ridges, so the pump runs at four times the thruster through cogs, and the pack sets ballastForceMultiplier and ballastVerticalSpeed to 3.0.
     She now climbs at about 1.5 m/s with a lag of about 5 s, and cruises at about 4 blocks a second at the thruster's 48 rpm.
-  - Where the launch box, cabin, cradle, screw and escape pod are is written to the command storage `packpack:start` at world creation, and the tweaks mod reads it there; worlds from before it fall back to the saucer's numbers.
+  - Where the launch box, cabin, cradle, screw and escape pod are is written to the command storage `packpack:start` at world creation, and the tweaks mod reads it there, measured from the absolute origin it stores (never the world spawn, which Lost Cities moves on a dedicated server's first join); worlds from before it fall back to the saucer's numbers.
   - The e2e engine (`docs/testing.md`) checks routes against the real floor before anyone flies them and has telemetry from the mod to diagnose a run that goes wrong.
 
 ## Open questions and gaps

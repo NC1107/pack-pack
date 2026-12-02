@@ -229,7 +229,11 @@ def server_properties(overrides: dict[str, str]) -> str:
 def jvm_args(memory: str) -> str:
     flags = [flag for flag in boot_server.SERVER_GC_FLAGS if flag != "-XX:+AlwaysPreTouch"]
     # The mod hears every block state's contacts only when asked: that costs a call into Java per contact point.
-    return "\n".join(["-Xms1G", f"-Xmx{memory}", "-Dpackpack.contactsAll=true", "-Dpackpack.testProbes=true", *flags]) + "\n"
+    # The JIT compiled advancement trigger that runs when a player respawns crashed the JVM (SIGSEGV in a compiled
+    # InventoryChangeTrigger lambda), on Temurin 21.0.5 and 21.0.12 alike, so the harness keeps it interpreted.
+    jit = ["-XX:CompileCommand=quiet", "-XX:CompileCommand=exclude,net.minecraft.advancements.critereon.InventoryChangeTrigger*::*",
+           "-XX:CompileCommand=exclude,net.minecraft.advancements.critereon.SimpleCriterionTrigger::trigger"]
+    return "\n".join(["-Xms1G", f"-Xmx{memory}", "-Dpackpack.contactsAll=true", "-Dpackpack.testProbes=true", *jit, *flags]) + "\n"
 
 
 class ServerInstance:

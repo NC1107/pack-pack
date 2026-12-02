@@ -15,6 +15,7 @@ The server is the same ServerInstance the other tiers use, so everything except 
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
@@ -23,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+import build_worldgen
 import start_sub
 from e2e import client, helmsman, helmsim, pregen, route, video
 from e2e.client import ClientError, GameClient, LaunchSpec
@@ -53,6 +55,14 @@ CUT_TARGET_S = (70.0, 105.0)
 FPS = 25
 LIFTOFF_CLEARANCE = 3.0
 TORN_RETRIES = 6
+QUEST_BOOK_SLOT = build_worldgen.QUEST_BOOK_SLOT
+# How far from the start the player is killed, in the open water.
+DEATH_OFFSET = 30.0
+# The death screen's Respawn button at GUI scale 2: centred, and its middle is (height / 2) / 4 + 72 + 10 scaled pixels down.
+RESPAWN_BUTTON_X = 0.5
+RESPAWN_BUTTON_Y_OFFSET = 164
+BEARING_SLACK_BLOCKS = 3
+BEARING_SLACK_DEGREES = 10
 
 
 @dataclass
@@ -248,21 +258,75 @@ class Tier:
         self.game.focus()
         self.run.check("the client joined the server", True, f"window {self.game.window}, {PLAYER}")
         self.rcon(f"op {PLAYER}")
-        self.rcon(f"clear {PLAYER}")
 
-    def fix_spawn(self) -> None:
-        """A player joining moves the shared world spawn three blocks down on this server, and the helm's launch checks
-        read the spawn, so they would look for the cradle and the screw in the wrong place. Put it back."""
-        assert self.server
-        expected = ", ".join(str(v) for v in self.cell_world(start_sub.named_blocks()["cradle"]))
+    def inventory_slots(self) -> dict[int, str]:
+        """The item in each occupied slot of the player's inventory, by slot number."""
+        slots: dict[int, str] = {}
+        for chunk in re.split(r"(?=Slot: \d+b)", self.entity("Inventory")):
+            slot, item = re.search(r"Slot: (\d+)b", chunk), re.search(r'id: "([^"]+)"', chunk)
+            if slot and item:
+                slots[int(slot[1])] = item[1]
+        return slots
+
+    def check_join(self) -> None:
+        """What a player who has just joined finds, with nothing set back for them.
+
+        Lost Cities moves the shared world spawn three blocks down on a dedicated server's first login, and the helm's
+        launch checks used to look for the cradle, the screw and the cabin at that spawn. The start now stores where
+        it was built and puts the spawn back for each new player, so the launch checks must look where the build is and
+        the spawn must still be there. The quest book must not be in the hand the player spawns with, since a
+        right-click with it opens the book instead of the typewriter."""
+        assert self.world
+        deadline = time.monotonic() + 30
+        while "packpack_started" not in self.entity("Tags") and time.monotonic() < deadline:
+            time.sleep(0.5)
+        time.sleep(2.0)
+        expected = list(self.cell_world(start_sub.SPAWN_REL))
+        status = self.world.helm_status()
         found = self.spawn_cradle()
-        shifted = not found.endswith(expected)
-        self.run.notes["spawn_shifted_by_join"] = {"shifted": shifted, "cradle_found": found, "cradle_expected": expected}
-        if shifted:
-            x, y, z = self.cell_world(start_sub.SPAWN_REL)
-            self.rcon(f"setworldspawn {x} {y} {z}", resend=True)
-        self.run.check("the launch checks look where the build is", not shifted or self.spawn_cradle().endswith(expected),
-                       f"after joining they looked at {found}" + (", the spawn was set back" if shifted else ""))
+        cradle = ", ".join(str(v) for v in self.cell_world(start_sub.named_blocks()["cradle"]))
+        self.run.notes["join"] = {"origin": status.get("origin"), "world_spawn": status.get("world_spawn"),
+                                  "cradle_found": found, "cradle_expected": cradle}
+        self.run.check("the launch checks look where the build is after a join, with nothing set back",
+                       found.endswith(cradle), f"cradle {found}, expected {cradle}")
+        self.run.check("the start's origin is where the build put it", status.get("origin") == expected,
+                       f"{status.get('origin')} against {expected}")
+        self.run.check("the world spawn is still the start's origin after the join", status.get("world_spawn") == expected,
+                       f"{status.get('world_spawn')} against {expected}")
+        selected = int(re.search(r"-?\d+", self.entity("SelectedItemSlot"))[0])
+        slots = self.inventory_slots()
+        self.run.check("the starter quest book is in the hotbar, not in the selected slot",
+                       slots.get(QUEST_BOOK_SLOT) == "ftbquests:book" and selected not in slots,
+                       f"slot {selected} selected, items {slots}")
+
+    def respawn_at_the_spawn(self) -> None:
+        """A death before the launch, in the water outside, puts the player back where the build set the spawn.
+
+        With the spawn three blocks low (where the first join used to leave it) the respawn point is inside the hull and
+        the game pushes the player up through whatever is there."""
+        assert self.game
+        seen = len(self.chat_lines())
+        origin = self.cell_world(start_sub.SPAWN_REL)
+        self.rcon(f"tp {PLAYER} {origin[0] + 0.5} {origin[1]} {origin[2] - DEATH_OFFSET}")
+        self.rcon(f"kill {PLAYER}")
+        time.sleep(3.0)
+        self.press_respawn()
+        time.sleep(3.0)
+        position = self.player_position()
+        health = float(re.search(r"(-?[\d.]+)f", self.entity("Health"))[1])
+        gap = ((position[0] - (origin[0] + 0.5)) ** 2 + (position[2] - (origin[2] + 0.5)) ** 2) ** 0.5
+        self.run.check("a death before the launch respawns the player at the start's spawn, in the cabin",
+                       gap < 1.5 and -0.5 <= position[1] - origin[1] <= 1.5 and health >= 20.0,
+                       f"at {position}, the spawn is {origin}, health {health:g}")
+        self.run.check("a death before the launch says nothing about a flooded sub",
+                       not any(re.match(r"Your (sub|bed)\b", line) for line in self.chat_lines()[seen:]), "")
+
+    def press_respawn(self) -> None:
+        assert self.game and self.display
+        self.game.focus()
+        self.game.move_mouse(int(self.display.width * RESPAWN_BUTTON_X), self.display.height // 4 + RESPAWN_BUTTON_Y_OFFSET)
+        time.sleep(0.3)
+        self.game.click(1)
 
     @staticmethod
     def cell_world(cell: tuple[int, int, int]) -> tuple[int, int, int]:
@@ -304,6 +368,9 @@ class Tier:
             time.sleep(0.3)
         assert sample
         self.plot = PlotMap.from_sample(sample)
+        known = self.world.helm_status().get("launched_sub") or {}
+        self.run.check("the launch recorded the ship it made, for the respawn message", known.get("ship") == sample["uuid"],
+                       f"{known} against {sample['uuid']}")
         time.sleep(1.5)
         health = re.search(r"(-?[\d.]+)f", self.entity("Health"))
         alive = health is not None and float(health[1]) >= 20.0
@@ -419,6 +486,99 @@ class Tier:
         crop.save(self.crops / "readout.png")
         crop.resize((crop.width * 3, crop.height * 3), Image.NEAREST).save(self.crops / "readout-x3.png")
 
+    # ---- the respawn ------------------------------------------------------------------------------------------------
+
+    def chat_lines(self) -> list[str]:
+        assert self.game
+        return re.findall(r"\[CHAT\] (.*)", self.game.log_text())
+
+    def wait_for_chat(self, pattern: str, seen: int, timeout: float = 25.0) -> str | None:
+        """The first line the client printed after `seen` earlier ones that matches, once it appears."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            for line in self.chat_lines()[seen:]:
+                if re.search(pattern, line):
+                    return line
+            time.sleep(0.5)
+        return None
+
+    def die_and_respawn(self) -> None:
+        """Die in the water outside after the launch, press Respawn, and read what the client is told.
+
+        The start's spot is open water once the sub has left it, so the respawn moves the player to the escape pod. The
+        message used to call the sub flooded, which it is not, and said nothing of where she went."""
+        assert self.game and self.world
+        started = self.stamp()
+        sample = parse_json(self.rcon("packpack ship json", resend=True))
+        seen = len(self.chat_lines())
+        x, y, z = sample["pos"][0], sample["pos"][1], sample["pos"][2] + DEATH_OFFSET
+        self.rcon(f"tp {PLAYER} {x:.1f} {y:.1f} {z:.1f}")
+        self.rcon(f"kill {PLAYER}")
+        time.sleep(3.0)
+        self.snapshot("death-screen")
+        self.press_respawn()
+        line = self.wait_for_chat(r"^Your (sub|bed)\b", seen)
+        time.sleep(1.5)
+        self.snapshot("respawned")
+        self.note_event(started, "death and the respawn message", keep=10.0)
+        self.run.check("the respawn message is shown to the player", line is not None, line or "no 'Your sub' line in the chat")
+        if line is None:
+            return
+        position = self.player_position()
+        after = parse_json(self.rcon("packpack ship json", resend=True))
+        dx, dz = after["pos"][0] - position[0], after["pos"][2] - position[2]
+        distance, bearing = (dx * dx + dz * dz) ** 0.5, round(math.degrees(math.atan2(dx, -dz))) % 360
+        told = re.search(r"Your sub is (\d+) blocks? to the [a-z-]+, bearing (\d{3})\.", line)
+        self.run.notes["respawn"] = {"message": line, "pod_position": position, "ship_position": after["pos"],
+                                     "distance": round(distance, 1), "bearing": bearing}
+        self.run.check("the message does not call the launched sub flooded", "flooded" not in line and "launched" in line, line)
+        self.run.check("the player came to in the escape pod", self.near_pod(position), f"at {position}")
+        self.run.check("the message gives the distance and bearing to the sub's current position",
+                       bool(told) and abs(int(told[1]) - distance) <= BEARING_SLACK_BLOCKS
+                       and abs((int(told[2]) - bearing + 180) % 360 - 180) <= BEARING_SLACK_DEGREES,
+                       f"told {told.groups() if told else None}, the ship is {distance:.0f} blocks away at bearing {bearing:03d}")
+
+    def near_pod(self, position: tuple[float, float, float]) -> bool:
+        pod = self.cell_world(start_sub.pod_feet())
+        return abs(position[0] - (pod[0] + 0.5)) < 2 and abs(position[2] - (pod[2] + 0.5)) < 2 and abs(position[1] - pod[1]) < 2
+
+    def board_again(self) -> None:
+        """Back aboard after the respawn, the way a person gets back: put in the cabin, then sit with a real click."""
+        assert self.world
+        sample = parse_json(self.rcon("packpack ship json", resend=True))
+        x, y, z = self.deck_world(sample, (7, start_sub.STAND_Y, 0))
+        self.rcon(f"tp {PLAYER} {x:.2f} {y:.2f} {z:.2f} {SEAT_YAW} {SEAT_PITCH}")
+        time.sleep(2.0)
+        self.sit()
+
+    def typewriter_in_hand(self, label: str, put: str | None = None, expect_control: bool = True) -> None:
+        """A right-click on the typewriter with whatever the hand holds: `put` is placed there, else it is left as it is.
+
+        Anything in the hand stops it taking control (measured with a stick), which is why the quest text and the README
+        say to use an empty hand; with `expect_control` false the outcome is only noted."""
+        assert self.game and self.plot
+        if put:
+            self.rcon(f"item replace entity {PLAYER} weapon.mainhand with {put}")
+            time.sleep(0.5)
+        item = re.search(r'id: "([^"]+)"', self.entity("SelectedItem"))
+        self.look(SEAT_YAW, TYPEWRITER_PITCH)
+        self.game.click(3)
+        time.sleep(1.2)
+        self.snapshot(f"typewriter-{label.replace(' ', '-')}")
+        self.game.key_down("w")
+        try:
+            time.sleep(0.8)
+            ahead = self.receive("receiver_ahead")
+        finally:
+            self.game.key_up("w")
+        time.sleep(0.6)
+        self.game.tap("Escape")
+        time.sleep(1.5)
+        self.run.notes.setdefault("typewriter_in_hand", {})[label] = {"held": item[1] if item else None, "ahead": ahead}
+        if expect_control:
+            self.run.check(f"a right-click on the typewriter takes control {label}", ahead == 15,
+                           f"holding {item[1] if item else 'nothing'}, AHEAD read {ahead}")
+
     # ---- the voyage -------------------------------------------------------------------------------------------------
 
     def voyage(self, spec: route.Route, report: route.RouteReport) -> list[dict]:
@@ -521,12 +681,17 @@ class Tier:
         self.boot_server()
         self.pregenerate_route(spec)
         self.start_client()
-        self.fix_spawn()
+        self.check_join()
+        self.respawn_at_the_spawn()
         self.launch()
         self.check_carried(self.wait_for_liftoff())
         self.sit()
         self.typewriter()
         self.readout()
+        self.die_and_respawn()
+        self.board_again()
+        self.typewriter_in_hand("with what the respawn left in the hand")
+        self.typewriter_in_hand("with a stick in the hand", "minecraft:stick", expect_control=False)
         if self.options.skip_voyage or not report.ok:
             self.recorder.stop()
             return

@@ -212,6 +212,10 @@ def build_static(ctx: Context) -> None:
                           "pod": start_sub.storage()["pod"], "first_airlock": list(start_sub.FIRST_AIRLOCK)}.items():
         got = read_ints(world, key)
         ctx.check(f"packpack:start {key} is what start_sub.storage() writes", got == expected, f"{got} against {expected}")
+    for axis, key in enumerate("xyz"):
+        got = read_ints(world, key)
+        expected = ORIGIN[axis] + start_sub.SPAWN_REL[axis]
+        ctx.check(f"packpack:start {key} is the spawn cell the build put the origin at", got == [expected], f"{got} against {expected}")
     for cell, items in start_sub.container_contents().items():
         x, y, z = (cell[i] + ORIGIN[i] for i in range(3))
         held = ITEM_ID.findall(world.server.rcon(f"data get block {x} {y} {z} Items", resend=True))
@@ -268,7 +272,68 @@ def launch_scan(ctx: Context) -> None:
     hull_gate(ctx, flight.samples)
 
 
-@scenario("sub.kinetics", "the thruster drives the nine-propeller screw, stress under capacity, fresh and after a reload")
+SPAWN_SHIFT = (0, -3, 0)
+LAUNCH_RECORD_DRIVE_S = 30.0
+RECORD_LAG_BLOCKS = 8.0
+
+
+def status_ints(status: dict, key: str) -> list[int]:
+    return list(status.get(key) or [])
+
+
+@scenario("sub.launch_record", "the launch works with the world spawn moved, and the launched ship's position is kept for the respawn message",
+          moving=True)
+def launch_record(ctx: Context) -> None:
+    """Lost Cities moves the world spawn three blocks down when the first player joins a dedicated server. The start is
+    found through the origin the build stored, so a launch with the spawn moved the same way must still pass every
+    check. After it the storage names the ship and follows her, so a player who dies and wakes in the escape pod can be
+    told where she went; the message itself is checked with a real client (tools/e2e/client_tier.py)."""
+    world = ctx.boot()
+    origin = [ORIGIN[i] + start_sub.SPAWN_REL[i] for i in range(3)]
+    before = world.helm_status()
+    ctx.check("the helm reports the start's origin where the build put it", status_ints(before, "origin") == origin,
+              f"{status_ints(before, 'origin')} against {origin}")
+    ctx.check("nothing is recorded as launched before the launch", "launched_sub" not in before, str(before.get("launched_sub")))
+    moved = [origin[i] + SPAWN_SHIFT[i] for i in range(3)]
+
+    def shift_the_spawn(w: World) -> None:
+        w.server.rcon("setworldspawn " + " ".join(str(v) for v in moved), resend=True)
+
+    flight = ctx.start_flight(world, before_launch=shift_the_spawn)
+    status = world.helm_status()
+    ctx.check("the world spawn was moved and the launch still went ahead", status_ints(status, "world_spawn") == moved
+              and status_ints(status, "origin") == origin, f"spawn {status_ints(status, 'world_spawn')}, origin {status_ints(status, 'origin')}")
+    note = status.get("launched_sub") or {}
+    ctx.check("the launched ship is the one the storage names", note.get("ship") == flight.last["uuid"] and note.get("live") is True,
+              f"{note} against {flight.last['uuid']}")
+    launch_phase(ctx, flight)
+    start = flight.last["pos"]
+    flight.set_lever(forward_lever(), True)
+    flight.run(LAUNCH_RECORD_DRIVE_S)
+    flight.set_lever(forward_lever(), False)
+    flight.run(2)
+    here = flight.last["pos"]
+    travelled = sum((here[i] - start[i]) ** 2 for i in (0, 2)) ** 0.5
+    live = world.helm_status().get("launched_sub") or {}
+    gap = sum((live.get("position", [0, 0, 0])[i] - here[i]) ** 2 for i in range(3)) ** 0.5
+    ctx.check("the live position is the ship's own", live.get("live") is True and gap < 0.5, f"{live}, ship at {here}")
+    stored = parse_stored_position(world)
+    lag = sum((stored[i] - here[i]) ** 2 for i in range(3)) ** 0.5 if stored else float("inf")
+    ctx.check(f"the stored position follows the ship within {RECORD_LAG_BLOCKS:g} blocks (she moved {travelled:.0f})",
+              stored is not None and lag <= RECORD_LAG_BLOCKS and travelled > 2 * RECORD_LAG_BLOCKS,
+              f"stored {stored}, ship {here}, lag {lag:.1f}")
+    flight.reload()
+    after = world.helm_status().get("launched_sub") or {}
+    ctx.check("the launch is still on record after a restart", after.get("ship") == flight.last["uuid"], f"{after}")
+
+
+def parse_stored_position(world: World) -> list[float] | None:
+    reply = world.server.rcon("data get storage packpack:start launched", resend=True)
+    found = [re.search(rf"\b{axis}: (-?[\d.]+)d", reply) for axis in "xyz"]
+    return [float(m[1]) for m in found] if all(found) else None
+
+
+@scenario("sub.kinetics","the thruster drives the nine-propeller screw, stress under capacity, fresh and after a reload")
 def kinetics(ctx: Context) -> None:
     world = ctx.boot()
     flight = ctx.start_flight(world)

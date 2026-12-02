@@ -289,6 +289,7 @@ def write_test_sub(functions: Path) -> None:
 # little after a player is placed, one water block in every section the wreck touches becomes
 # an invisible light block for a moment.
 REFRESH_DELAY_TICKS = 60
+QUEST_BOOK_SLOT = 8
 
 
 def write_start_refresh(functions: Path, water: list) -> None:
@@ -394,6 +395,7 @@ def write_start_functions() -> list[str]:
     detail.sort(key=lambda item: (placement_phase(item[1]), item[1], item[0]))
     sx, sy, sz = start_sub.SPAWN_REL
     build = [
+        "data remove storage packpack:start launched",
         *fill_runs(clear, "minecraft:water"),
         *[line for block, cells in bulk.items() for line in fill_runs(cells, block)],
         *[f"setblock ~{x} ~{y} ~{z} {block}" for (x, y, z), block in detail],
@@ -402,8 +404,8 @@ def write_start_functions() -> list[str]:
         start_storage_command(),
         f"setworldspawn ~{sx} ~{sy} ~{sz}",
         f"summon minecraft:marker ~{sx} ~{sy} ~{sz} {{Tags:[\"packpack_start\"]}}",
-        "execute store result storage packpack:start y int 1 run data get entity"
-        " @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[1]",
+        *[f"execute store result storage packpack:start {key} int 1 run data get entity"
+          f" @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[{axis}]" for axis, key in enumerate("xyz")],
         "kill @e[type=minecraft:marker,tag=packpack_start]",
         "data modify storage packpack:start built set value 1b",
         "forceload remove -17 -17 17 17",
@@ -423,13 +425,25 @@ def write_start_functions() -> list[str]:
         "execute if data storage packpack:start built as @a[tag=!packpack_started]"
         " run function packpack:place_new_player with storage packpack:start",
     ]) + "\n")
+    # The quest book goes in the last hotbar slot: in the selected one it would open the book instead of
+    # letting the first right-click on the typewriter take control. Setting the world spawn back here undoes
+    # whatever a mod (Lost Cities, on a dedicated server's first login) moved it to.
     (functions / "place_new_player.mcfunction").write_text("\n".join([
         "$tp @s 0.5 $(y) 0.5",
-        "give @s ftbquests:book",
+        f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
         "tag @s add packpack_started",
+        "function packpack:keep_spawn with storage packpack:start",
         f"schedule function packpack:refresh_start {REFRESH_DELAY_TICKS}t",
     ]) + "\n")
-    (functions / "start.mcfunction").write_text("gamerule spawnRadius 0\n")
+    (functions / "keep_spawn.mcfunction").write_text("$setworldspawn $(x) $(y) $(z)\n")
+    # A world built before the storage had x and z has the build at 0,0; its world spawn is put back on every load,
+    # since another mod may have moved it.
+    (functions / "start.mcfunction").write_text("\n".join([
+        "gamerule spawnRadius 0",
+        *[f"execute if data storage packpack:start built unless data storage packpack:start {axis}"
+          f" run data modify storage packpack:start {axis} set value 0" for axis in "xz"],
+        "execute if data storage packpack:start built run function packpack:keep_spawn with storage packpack:start",
+    ]) + "\n")
     write_test_sub(functions)
     write_chapter1_advancements()
     write_json(DATAPACK / "data/minecraft/tags/function/load.json", {"values": ["packpack:start"]})

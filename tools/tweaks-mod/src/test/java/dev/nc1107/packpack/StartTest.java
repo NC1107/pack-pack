@@ -79,6 +79,31 @@ class StartTest {
     }
 
     @Test
+    void theOriginIsWhatTheBuildRecordedNotTheWorldSpawn() {
+        CompoundTag tag = full();
+        tag.putInt("x", 3);
+        tag.putInt("y", -9);
+        tag.putInt("z", -4);
+        assertEquals(Optional.of(new BlockPos(3, -9, -4)), Start.parseOrigin(tag));
+    }
+
+    @Test
+    void aWorldBuiltBeforeXAndZWereStoredIsAtZeroZero() {
+        CompoundTag tag = full();
+        tag.putInt("y", -9);
+        assertEquals(Optional.of(new BlockPos(0, -9, 0)), Start.parseOrigin(tag));
+    }
+
+    @Test
+    void withoutTheStartStorageThereIsNoOriginAndTheCallerFallsBackToTheWorldSpawn() {
+        CompoundTag old = new CompoundTag();
+        old.putInt("y", -10);
+        assertTrue(Start.parseOrigin(old).isEmpty());
+        assertTrue(Start.parseOrigin(new CompoundTag()).isEmpty());
+        assertTrue(Start.parseOrigin(full()).isEmpty());
+    }
+
+    @Test
     void aWorldWithoutTheStorageHasNothingToParse() {
         CompoundTag old = new CompoundTag();
         old.putInt("y", -10);

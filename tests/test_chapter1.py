@@ -269,6 +269,11 @@ def test_the_helmsman_text_names_every_control():
     assert str(round(HELM["plant"]["cruise_mps"])) in text("screw")
 
 
+def test_the_typewriter_text_says_to_use_an_empty_hand():
+    """Anything in the hand, not only the quest book, stops the right-click taking control (client tier, tested with a stick)."""
+    assert "typewriter with an empty hand" in text("helmsman")
+
+
 def test_the_screw_text_has_no_hull_cutting_advice():
     for key in ("screw", "launch", "thruster"):
         assert "encased shaft" not in text(key).lower()

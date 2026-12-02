@@ -26,7 +26,10 @@ A small NeoForge mod with thirteen mixins and two event handlers, shipped as `pa
   - the predatory sharks (`packpack:drowned_hunters`, not whale or basking sharks) also target drowned;
   - bosses tagged `packpack:lair_bosses` (Karkinos, Shell Beast) remember where they first appeared, stay within 48 blocks of it and never despawn.
   The tags come from `tools/build_worldgen.py`, and In Control spawns the bosses rarely, only in trenches below y -36.
-- `LostSub` runs when a player respawns: if they come back under the sea (the start sub is flooded or gone) they are moved to the escape pod beside the sub with a diving suit and a full backtank.
+- `LostSub` runs when a player respawns: if they come back under the sea (the start sub is flooded or gone, or has launched and left) they are moved to the escape pod beside the sub with a diving suit and a full backtank.
+  After a launch the message says the sub launched and left, and gives the distance and compass bearing from where the player came to to the sub's current position (`RespawnText`, `Compass`), or says it cannot tell.
+  `LaunchedSub` is where that comes from: the launch writes the ship's id into the `launched` compound of `packpack:start`, and once a second a loaded ship's position is written there when it has moved a block, so an unloaded ship is found by where she was last seen.
+  A latched AHEAD lever is not stopped when nobody is aboard: the governor stops the ship at terrain, and a ship nobody is near stops being simulated when its chunks unload.
   Once they've been inside a dome (checked every 5 seconds, the `packpack_reached_dome` tag), or if the pod is flooded too, they go to a random spot in one of the nearest domes instead, and that becomes their spawn.
   The pod first means wrecking your own sub isn't a free trip to the domes.
   Someone whose own bed is under water is moved the same way but gets no suit, or a wet bed would hand one out on every death.
@@ -47,10 +50,13 @@ A small NeoForge mod with thirteen mixins and two event handlers, shipped as `pa
   When placed it faces the neighbour that offers a shaft back (the gearbox), so it seats itself in its cradle.
 - `RelicShaftSeal` is where the drive shaft leaves the hull: a full block of relic plating with an axis, a Create kinetic block that carries rotation straight through like an encased shaft.
   Unlike the plating it drops itself, so it can be moved, and `pack/config/submarine_hull.json` rates it 400 m.
-- `RelicHelm` is the launch on the saucer's bridge. With the battery repaired, a relic thruster aboard and the cabin dry, it drains the saucer's footprint around the world spawn, assembles it into a Sable ship with `sable assemble area`, and refills the water around it.
+- `RelicHelm` is the launch on the saucer's bridge. With the battery repaired, a relic thruster aboard and the cabin dry, it drains the saucer's footprint around the start's origin, assembles it into a Sable ship with `sable assemble area`, and refills the water around it.
   `Chapter1` completes the chapter's advancements it knows about (the launch, and reaching a dome).
   The footprint, the cabin box, the thruster's cradle and the centre of the screw come from the command storage `packpack:start` (`StartStorage`, written by `tools/build_worldgen.py`): `version`, `launch_box`, `cabin`, `cradle`, `screw`, `pod` and `first_airlock`.
-  Boxes are `[I; x1, y1, z1, x2, y2, z2]` and points `[I; x, y, z]`, all relative to the world spawn except `first_airlock`, which is absolute.
+  Boxes are `[I; x1, y1, z1, x2, y2, z2]` and points `[I; x, y, z]`, all relative to the start's origin except `first_airlock`, which is absolute.
+  The origin is `x`, `y` and `z` in the same storage, written by the build from the spawn cell it made (`StartStorage.origin`).
+  The shared world spawn is never used to find the start: Lost Cities moves it three blocks down when the first player joins a dedicated server, so the datapack also sets it back for each new player and on every load, and the helm status reports both (`origin`, `world_spawn`).
+  A world built before `x` and `z` were stored has the build at 0,0 and its height in `y`; one with no start storage at all uses the world spawn, as the saucer did.
   A world without it falls back to `Start.LEGACY`, the old saucer's box, pod offset and airlock, and then skips the cradle, screw and cabin box checks, so old worlds launch as before.
   With a cradle stored, the launch needs a relic thruster in it (`thruster_not_seated` otherwise, `no_thruster` if there is none aboard at all).
   With a screw stored, it needs all nine `create_submarine:submarine_propeller` in the 3x3 of cells across the ship's length around the stored centre (`screw_incomplete`, with the count as n/9).

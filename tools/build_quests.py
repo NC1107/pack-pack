@@ -288,7 +288,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (
-            "Right-click the typewriter to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",
+            "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",
             f"The telegraph levers do the same hands-free: {', '.join(levers()[:-1])} and {levers()[-1]}. "
             f"Latch FOLLOW and the sub keeps her keel about {clearance} blocks over the floor, and RISE and DIVE change that.",
             "GOVERNOR is on: it slows her down for rising ground and walls, and stops her short of them, before the hull finds them. You can switch it off at your own risk, and the readout then warns Governor off.",

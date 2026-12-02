@@ -130,6 +130,17 @@ public final class HelmCommands {
         JsonObject json = new JsonObject();
         json.add("helm", ShipJson.array(new int[]{pos.getX(), pos.getY(), pos.getZ()}));
         json.addProperty("ship", helm.get().ship() == null ? null : helm.get().ship().toString());
+        BlockPos origin = StartStorage.origin(level);
+        BlockPos worldSpawn = level.getSharedSpawnPos();
+        json.add("origin", ShipJson.array(new int[]{origin.getX(), origin.getY(), origin.getZ()}));
+        json.add("world_spawn", ShipJson.array(new int[]{worldSpawn.getX(), worldSpawn.getY(), worldSpawn.getZ()}));
+        LaunchedSub.locate(level).ifPresent(sub -> {
+            JsonObject known = new JsonObject();
+            known.addProperty("ship", sub.ship().toString());
+            known.addProperty("live", sub.live());
+            sub.position().ifPresent(at -> known.add("position", ShipJson.array(new double[]{at.x, at.y, at.z})));
+            json.add("launched_sub", known);
+        });
         boolean launched = level.getBlockState(pos).getValue(RelicHelm.LAUNCHED);
         json.addProperty("launched", launched);
         ServerSubLevel ship = shipOf(level, source, helm.get());
@@ -291,8 +302,8 @@ public final class HelmCommands {
         ServerLevel level = source.getLevel();
         Vec3 from = source.getPosition();
         Start start = StartStorage.current(level.getServer());
-        BlockPos spawn = level.getSharedSpawnPos();
-        Start.IntBox box = start.launchBox().offset(spawn);
+        BlockPos origin = StartStorage.origin(level);
+        Start.IntBox box = start.launchBox().offset(origin);
         List<Found> found = new ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(box.min(), box.max())) {
             if (level.getBlockState(pos).is(RelicHelm.BLOCK.get())) {

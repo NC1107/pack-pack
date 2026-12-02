@@ -513,3 +513,39 @@ def test_the_saucer_constants_are_only_the_legacy_fallback():
     assert not re.search(r"POD_OFFSET|\bREACH\s*=|WEST_REACH|BELOW_SPAWN|ABOVE_SPAWN", "".join(sources.values()))
     stored = sub.storage()
     assert stored["pod"] != [-16, -1, 0], "the cigar's pod is not where the saucer's was"
+
+
+def test_new_players_get_the_book_out_of_hand_and_the_spawn_put_back(tmp_path, monkeypatch):
+    """The first right-click on the typewriter must not open the quest book, and a world spawn that a mod moved on the
+    player's first join (Lost Cities does, on a dedicated server) is put back for each new player and on every load."""
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_start_functions()
+    functions = tmp_path / "data/packpack/function"
+    placed = (functions / "place_new_player.mcfunction").read_text().splitlines()
+    assert f"item replace entity @s hotbar.{wg.QUEST_BOOK_SLOT} with ftbquests:book" in placed
+    assert 0 < wg.QUEST_BOOK_SLOT <= 8, "slot 0 is the one a new player has selected"
+    assert not any(line.startswith("give ") for line in placed)
+    assert "function packpack:keep_spawn with storage packpack:start" in placed
+    assert (functions / "keep_spawn.mcfunction").read_text() == "$setworldspawn $(x) $(y) $(z)\n"
+    loaded = (functions / "start.mcfunction").read_text()
+    assert "function packpack:keep_spawn with storage packpack:start" in loaded
+    assert "storage packpack:start x set value 0" in loaded and "storage packpack:start z set value 0" in loaded
+
+
+def test_the_build_records_the_absolute_origin_and_forgets_an_old_launch(tmp_path, monkeypatch):
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_start_functions()
+    lines = (tmp_path / "data/packpack/function/build_start.mcfunction").read_text().splitlines()
+    for axis, key in enumerate("xyz"):
+        assert any(line.startswith(f"execute store result storage packpack:start {key} int 1 run data get entity")
+                   and line.endswith(f"Pos[{axis}]") for line in lines), key
+    assert lines[0] == "data remove storage packpack:start launched"
+
+
+def test_the_start_is_found_through_its_origin_never_the_world_spawn():
+    sources = {path.name: path.read_text() for path in JAVA.glob("*.java")}
+    users = sorted(name for name, text in sources.items() if "getSharedSpawnPos" in text)
+    assert users == ["HelmCommands.java", "StartStorage.java"], users
+    assert "world_spawn" in sources["HelmCommands.java"]
+    for name in ("RelicHelm.java", "LostSub.java", "ShipTelemetry.java"):
+        assert "StartStorage.origin(" in sources[name], name
