@@ -20,6 +20,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -41,6 +70,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -66,6 +124,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -87,6 +174,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -112,6 +228,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -133,6 +278,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -158,6 +332,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -179,6 +382,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -204,6 +436,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -225,6 +486,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -250,6 +540,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -271,6 +590,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -296,6 +644,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -317,6 +694,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -342,6 +748,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -363,6 +798,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -388,6 +852,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -409,6 +902,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -434,6 +956,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -455,6 +1006,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -480,6 +1060,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -501,6 +1110,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -526,6 +1164,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -547,6 +1214,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -572,6 +1268,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -593,6 +1318,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
@@ -618,6 +1372,35 @@
                   "Name": "minecraft:air"
                 }
               ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -639,6 +1422,35 @@
               "blocks": [
                 {
                   "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
                 }
               ]
             }
