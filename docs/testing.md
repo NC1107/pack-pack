@@ -418,6 +418,46 @@ What it found:
   A ship with nobody near it unloads within seconds of the last player leaving (about 3 s after the kick the ship's telemetry says "no loaded ship"), so a sub never drives off crewless on a latched lever while its crew is offline; it stops where it was and loads again, still under way, when they return.
 - The brown frames in a third person recording while the player walks the cabin are the camera inside the hull's plating, so after stepping off the seat the voyage returns to the first person view.
 
+### The milestones run, with a real client
+
+```
+python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR] [--server-jvm-flag FLAG]
+```
+
+Chapter 1 ends in things only a real player triggers: the relic computer printing the keycard, the council airlock, the DOME and VOYAGE awards and the quest book ticking them.
+`tools/e2e/milestones.py` runs them in one session of the client tier's own set-up (the invisible display, a dedicated server, `Tier` for the join, the launch and the voyage), with real clicks and keys (xdotool, on that display only).
+The airlock's position is read from `packpack:start` `first_airlock` over RCON, never from a constant in the harness, so the run follows wherever the world puts it.
+
+What it checks, in order:
+
+1. At the airlock with no keycard, the door stays shut and says so (a frame of the action bar, measured by how far its text reaches right of the middle, since the chat is white too and sits at the left).
+2. In the sub: a real right-click with a power cell repairs the battery, and one on the relic computer prints one keycard and the Council Bearing (tuned to the stored airlock, in the overworld).
+   A click while holding a keycard prints nothing; a click without one inside the cooldown prints nothing and says it is cooling; so does one right after dying and respawning (the cooldown is under the `PlayerPersisted` tag, which death keeps); after the cooldown it prints again.
+3. At the airlock with the keycard: carried but not held (refused, and the message says to hold it), in the off hand, in the main hand while sneaking, and in the main hand.
+   Each entry must end with the player inside the tube, dry and unhurt, with no water in the tube; each leaving works with no card in hand, and the last one with no keycard on the player at all.
+   Entering on foot awards DOME and does not award VOYAGE.
+4. The launch, then the client tier's voyage to the airlock; the player is aboard when the ship arrives, steps out beside the door and cycles through: that awards VOYAGE, and the stamp the ship left on the player is used up.
+5. The quest book: `keycard`, `dome`, `launch`, `helmsman` and `voyage` are read as completed from the team's FTB Quests data file after `save-all`.
+   A last frame opens the book with a real right-click and drags it along to those quests.
+
+Frames (in the run's `frames/`, and in `--copy-to`): `airlock-shut-no-card`, `computer-printed`, `computer-cooling`, `keycard-tooltip`, `airlock-card-carried`, `airlock-cycled-0` and `-1`, `dome-interior`, `arrival`, `quest-book`.
+
+What is set up over RCON because a player gets it by hours of play: the chunks around the airlock are kept loaded, the quests `cell` and `screw` are completed (the keycard waits behind `cell` and the launch behind `screw` and `cell`), the diving suit is equipped (with water breathing: the chest slot holds the diving chestplate, so the backtank is not worn), the relic power cell is handed over, the player is teleported between the cabin, the airlock and the respawn spot, the keycard is taken from them to test a lost one, and the step out of the sub's hatch is a teleport.
+The run prints the list at its end and keeps it in `result.json` under `notes.set_up_over_rcon`.
+
+What it found:
+
+- The reprint cooldown was stored at the root of the player's persistent data, which death clears: a click 15 s after printing, right after a respawn, printed a second keycard.
+- The council airlock only looked at the main hand, and vanilla skips a block's use for a sneaking player holding anything: with the card in the off hand, or the main hand while sneaking, the door did nothing (the player stayed outside, in the water).
+- VOYAGE could not be earned: it needed the player aboard and inside the dome at the same moment, and the glass keeps a ship out.
+  It is now being aboard within `voyage_margin_blocks` of a dome's glass and getting inside within `voyage_window_ticks` (`VoyageRule`).
+- FTB Quests gives every object whose id has the top bit set (at or above 2^63) a new random id each time it loads the quest file, and rewrites the file: 30 of the chapter's 62 ids, among them the cell, keycard and dome quests.
+  `build_quests.object_id` now keeps 63 bits, so the ids shipped are the ids the game keeps.
+  `ftbquests change_progress` cannot address such an id either ("Invalid Object ID").
+- A client JVM died once in `PlayerRenderer.getArmPose` (C2, SIGSEGV, the voyage's third person view with an item in hand): the same family as the server crash in "Known issue: the server JVM can crash on a respawn".
+  The server crash hits this run's death too, so the runs here were made with the known server flag.
+  A retry of the client crash passed.
+
 ### What it needs
 
 - `kwin_wayland`, `Xwayland`, `dbus-run-session`, `xdotool`, `xprop`, `ffmpeg` and `ffprobe`, `ss` and (to read the renderer) `glxinfo`, and a GPU with OpenGL 3.2 core.

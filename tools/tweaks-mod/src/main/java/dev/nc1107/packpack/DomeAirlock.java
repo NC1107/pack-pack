@@ -5,13 +5,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -113,33 +110,27 @@ public final class DomeAirlock {
             return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
         }
 
-        @Override
-        protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
-                                                  InteractionHand hand, BlockHitResult hit) {
-            if (!stack.is(RelicSystems.KEYCARD.get())) {
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-            }
-            if (!level.isClientSide) {
-                cycle(state, level, pos, player, true);
-            }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        }
-
+        /** Either hand's keycard works, and the main hand's item never gets to decide: vanilla only asks about the main hand. */
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (!level.isClientSide) {
-                cycle(state, level, pos, player, false);
+                cycle(state, level, pos, player);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        private static void cycle(BlockState state, Level level, BlockPos pos, Player player, boolean keycard) {
+        private static boolean holdsKeycard(Player player) {
+            return player.getMainHandItem().is(RelicSystems.KEYCARD.get()) || player.getOffhandItem().is(RelicSystems.KEYCARD.get());
+        }
+
+        private static void cycle(BlockState state, Level level, BlockPos pos, Player player) {
             Direction out = state.getValue(FACING);
             BlockPos lower = level.getBlockState(pos.below()).is(DOOR.get()) ? pos.below() : pos;
             Vec3 fromDoor = player.position().subtract(Vec3.atCenterOf(lower));
             boolean outside = fromDoor.x * out.getStepX() + fromDoor.z * out.getStepZ() > 0;
-            if (outside && !keycard) {
-                player.displayClientMessage(Component.translatable("message.packpack_tweaks.airlock.locked"), true);
+            if (outside && !holdsKeycard(player)) {
+                boolean carried = player.getInventory().contains(stack -> stack.is(RelicSystems.KEYCARD.get()));
+                player.displayClientMessage(Component.translatable("message.packpack_tweaks.airlock." + (carried ? "hold" : "locked")), true);
                 return;
             }
             BlockPos to = outside ? lower.relative(out.getOpposite(), INSIDE_STEPS) : lower.relative(out);

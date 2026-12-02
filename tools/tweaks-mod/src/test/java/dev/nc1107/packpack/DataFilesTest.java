@@ -53,6 +53,7 @@ class DataFilesTest {
         for (String key : new String[]{
                 "message.packpack_tweaks.helm.thruster_not_seated", "message.packpack_tweaks.helm.screw_incomplete",
                 "message.packpack_tweaks.computer.reprint", "message.packpack_tweaks.computer.cooldown",
+                "message.packpack_tweaks.airlock.locked", "message.packpack_tweaks.airlock.hold",
                 "item.packpack_tweaks.council_bearing", "block.packpack_tweaks.relic_shaft_seal"}) {
             assertTrue(lang.has(key), key);
         }

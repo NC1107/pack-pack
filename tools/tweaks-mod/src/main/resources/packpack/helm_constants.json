@@ -104,6 +104,8 @@
   },
   "chapter1": {
     "keycard_cooldown_ticks": 600,
+    "voyage_margin_blocks": 40,
+    "voyage_window_ticks": 6000,
     "helmsman_blocks": 256,
     "_comment": "The quest text (tools/build_quests.py) quotes these, and the mod uses them."
   }

@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -55,7 +56,6 @@ public final class RelicSystems {
     /** How far the computer looks for the battery. */
     private static final int BATTERY_REACH = 8;
     static final String PRINTED_KEYCARD = "packpack_keycard_printed";
-    static final String KEYCARD_COOLDOWN = "packpack_keycard_cooldown";
 
     private static final BlockBehaviour.Properties RELIC = BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_BLACK).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK).noLootTable();
@@ -63,7 +63,7 @@ public final class RelicSystems {
     public static final DeferredBlock<RelicBattery> BATTERY = BLOCKS.register("relic_battery", () -> new RelicBattery(RELIC));
     public static final DeferredBlock<RelicComputer> COMPUTER = BLOCKS.register("relic_computer", () -> new RelicComputer(RELIC));
     public static final DeferredItem<Item> POWER_CELL = ITEMS.registerSimpleItem("relic_power_cell", new Item.Properties().stacksTo(16));
-    public static final DeferredItem<Item> KEYCARD = ITEMS.registerSimpleItem("council_keycard", new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> KEYCARD = ITEMS.register("council_keycard", () -> new Keycard(new Item.Properties().stacksTo(1)));
 
     static {
         ITEMS.registerSimpleBlockItem(BATTERY);
@@ -195,14 +195,15 @@ public final class RelicSystems {
          */
         private static void printKeycard(Level level, Player player) {
             long now = level.getGameTime();
-            long seconds = KeycardPrinter.secondsUntilReady(now, player.getPersistentData().getLong(KEYCARD_COOLDOWN));
+            CompoundTag persisted = PlayerPersisted.of(player);
+            long seconds = KeycardPrinter.secondsUntilReady(now, KeycardPrinter.readyAt(persisted));
             if (seconds > 0) {
                 player.displayClientMessage(Component.translatable("message.packpack_tweaks.computer.cooldown", seconds), true);
                 return;
             }
             boolean first = !player.getTags().contains(PRINTED_KEYCARD);
             player.addTag(PRINTED_KEYCARD);
-            player.getPersistentData().putLong(KEYCARD_COOLDOWN, now + KeycardPrinter.COOLDOWN_TICKS);
+            KeycardPrinter.startCooldown(persisted, now);
             player.getInventory().placeItemBackInInventory(new ItemStack(KEYCARD.get()));
             player.getInventory().placeItemBackInInventory(councilBearing(level.getServer()));
             player.displayClientMessage(Component.translatable(first ? "message.packpack_tweaks.computer.keycard"

@@ -3,6 +3,7 @@ package dev.nc1107.packpack;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.Test;
 
 class HelmConstantsTest {
@@ -24,5 +25,13 @@ class HelmConstantsTest {
         assertEquals(1, KeycardPrinter.secondsUntilReady(readyAt - 1, readyAt));
         assertEquals(0, KeycardPrinter.secondsUntilReady(readyAt, readyAt));
         assertEquals(0, KeycardPrinter.secondsUntilReady(5, 0));
+    }
+
+    @Test
+    void theKeycardCooldownIsKeptInTheTagThatDeathKeeps() {
+        CompoundTag persisted = new CompoundTag();
+        assertEquals(0, KeycardPrinter.readyAt(persisted));
+        KeycardPrinter.startCooldown(persisted, 1234);
+        assertEquals(1234 + KeycardPrinter.COOLDOWN_TICKS, KeycardPrinter.readyAt(persisted));
     }
 }

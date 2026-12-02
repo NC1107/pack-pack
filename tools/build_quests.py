@@ -79,6 +79,11 @@ WASH_SLACK = 1.3
 WASH_ROUND = 50
 HELMSMAN_BLOCKS = HELM["chapter1"]["helmsman_blocks"]
 KEYCARD_COOLDOWN_TICKS = HELM["chapter1"]["keycard_cooldown_ticks"]
+TICKS_PER_MINUTE = 20 * 60
+NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+VOYAGE_WINDOW_MINUTES = HELM["chapter1"]["voyage_window_ticks"] // TICKS_PER_MINUTE
+# Written out, so the text's numbers stay the ones the dome and the airlock give (tests/test_chapter1.py).
+VOYAGE_WINDOW_MINUTES_TEXT = NUMBER_WORDS[VOYAGE_WINDOW_MINUTES]
 HOLD_SAFE_DEPTH = 120
 START_FUEL_BLOCKS, BARREL_KELP_BLOCKS, BARREL_DRIED_KELP, BARREL_COD = 1, 2, 16, 4
 
@@ -251,7 +256,7 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 12, 4, "packpack_tweaks:council_keycard", (advancement("packpack:chapter1/keycard"),), after=("cell",), xp=100),
         Quest("dome", "Under Glass", (
             f"The nearest dome has its airlock at {directions}. It faces your sub, under a sea lantern.",
-            "The Council Bearing compass points at it, and the keycard cycles you through without letting the sea in.",
+            "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in.",
             f"Aboard the sub, follow mode clears the ridges on the way; in hold mode stay at {HOLD_SAFE_DEPTH} m or shallower.",
         ), 14, 4, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dome"),), after=("keycard",), xp=200, shape="hexagon"),
         Quest("plating", "Hull Plating", (
@@ -282,7 +287,8 @@ def build_chapter() -> tuple[Quest, ...]:
             f"{SCREW_PROPELLERS} submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about {cruise} blocks a second.",
             "A submarine propeller is a propeller on top, an industrial iron block and a shaft below, in a column.",
             "Mount the screw on the transom from outside. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it.",
-        ), 10, 2, "create_submarine:submarine_propeller", (item("create_submarine:submarine_propeller", SCREW_PROPELLERS),), after=("iron",)),
+            "Tick the box when all of them are on the transom: each one leaves your pack as you mount it, so the book cannot count them.",
+        ), 10, 2, "create_submarine:submarine_propeller", (checkmark(f"I have mounted all {SCREW_PROPELLERS} propellers on the transom"),), after=("iron",)),
         Quest("launch", "Under Way", (
             "With the battery repaired, the thruster in its cradle and the screw complete, right-click the relic helm on the bridge: it frees her from the bottom.",
             "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry.",
@@ -298,7 +304,7 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 14, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/helmsman"),), after=("launch",), optional=True),
         Quest("voyage", "Voyage", (
             f"Sail her to the dome's airlock at {directions}.",
-            "Pull alongside the airlock, step out and let the keycard cycle you through.",
+            f"Pull alongside the airlock, step out of the sub and cycle through with the keycard within {VOYAGE_WINDOW_MINUTES_TEXT} minutes.",
         ), 16, 2, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/voyage"),), after=("helmsman",), optional=True, xp=200),
     )
 
@@ -306,8 +312,14 @@ def build_chapter() -> tuple[Quest, ...]:
 CHAPTER1 = build_chapter()
 
 
+# FTB Quests only keeps an object id below 2^63: it gives any other a new random one every time the quest file is loaded
+# (and rewrites the file), so a shipped id with the top bit set is never the id a player's progress is stored under.
+ID_MASK = (1 << 63) - 1
+
+
 def object_id(*parts: str) -> str:
-    return hashlib.sha256("/".join(("pack-pack", *parts)).encode()).hexdigest()[:16].upper()
+    digest = int(hashlib.sha256("/".join(("pack-pack", *parts)).encode()).hexdigest()[:16], 16)
+    return f"{digest & ID_MASK:016X}"
 
 
 def snbt_string(text: str) -> str:
