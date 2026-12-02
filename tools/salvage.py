@@ -59,6 +59,167 @@ def salvage_table(table_id: str, table: dict) -> tuple[dict, int]:
     return walk(table), swapped
 
 
+# The pack has no trees, so wood only comes from the sea's driftwood: a container or a crate that hands out a log
+# would be an easy way around that. Driftwood is a log by block id (hybrid_aquatic:driftwood_log) and stays.
+_LOG = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]*_(?:log|wood|stem|hyphae)$")
+
+
+def is_log(item: str) -> bool:
+    return _LOG.match(item) is not None and "driftwood" not in item
+
+
+def is_log_entry(node: dict) -> bool:
+    """A loot entry that gives a log, by item or by a tag of logs."""
+    name = node.get("name", "")
+    if node.get("type") == "minecraft:item":
+        return is_log(name)
+    return node.get("type") == "minecraft:tag" and name.endswith("logs")
+
+
+def without_logs(table: dict) -> tuple[dict, int]:
+    """The table with every entry that gives a log taken out, and how many were."""
+    removed = 0
+
+    def walk(node):
+        nonlocal removed
+        if isinstance(node, list):
+            kept = []
+            for item in node:
+                if isinstance(item, dict) and is_log_entry(item):
+                    removed += 1
+                else:
+                    kept.append(walk(item))
+            return kept
+        if isinstance(node, dict):
+            return {key: walk(value) for key, value in node.items()}
+        return node
+
+    return walk(table), removed
+
+
+# The pack has no trees, so a sapling is as good as a forest: it stays in the sea's tables, but one at a time and rarely.
+# The chance is per table, as a player meets it (one crate opened, one raft searched), not per entry: a crate's pool
+# picks one of two or three entries, so an entry's own chance has to be higher than the table's.
+SAPLING_TABLE_CHANCE = 0.1
+_SAPLING = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]*_(?:sapling|propagule)$")
+
+
+def is_sapling_entry(node: dict) -> bool:
+    return node.get("type") == "minecraft:item" and _SAPLING.match(node.get("name", "")) is not None
+
+
+def _rolls(pool: dict) -> int:
+    """The most a pool can roll, the worst case for how often it gives something."""
+    rolls = pool.get("rolls", 1)
+    if isinstance(rolls, dict):
+        rolls = rolls.get("max", rolls.get("value", 1))
+    return max(1, int(rolls))
+
+
+def _chance(conditions: list[dict]) -> float:
+    chance = 1.0
+    for condition in conditions:
+        if condition.get("condition") == "minecraft:random_chance" and isinstance(condition.get("chance"), (int, float)):
+            chance *= condition["chance"]
+    return chance
+
+
+def _pools(node):
+    """Every loot pool in a table, however deep."""
+    if isinstance(node, list):
+        for item in node:
+            yield from _pools(item)
+    elif isinstance(node, dict):
+        if isinstance(node.get("entries"), list) and "rolls" in node:
+            yield node
+        for value in node.values():
+            yield from _pools(value)
+
+
+def _weight(entry: dict) -> int:
+    return max(1, entry.get("weight", 1))
+
+
+def _rare_entry(entry: dict, chance: float) -> dict:
+    functions = [f for f in entry.get("functions", []) if f.get("function") != "minecraft:set_count"]
+    conditions = [c for c in entry.get("conditions", []) if c.get("condition") != "minecraft:random_chance"]
+    return {**entry, "functions": [*functions, {"function": "minecraft:set_count", "count": 1}],
+            "conditions": [*conditions, {"condition": "minecraft:random_chance", "chance": chance}]}
+
+
+def rare_saplings(table: dict) -> tuple[dict, int]:
+    """The table with every sapling or propagule entry giving exactly 1 and gated by a random_chance, set so that one
+    roll of the table gives one at SAPLING_TABLE_CHANCE. Returns the table and how many entries were changed."""
+    changed = 0
+
+    def walk(node):
+        nonlocal changed
+        if isinstance(node, list):
+            return [walk(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+        if isinstance(node.get("entries"), list) and "rolls" in node:
+            gate = _chance(node.get("conditions", []))
+            total = sum(_weight(e) for e in node["entries"] if isinstance(e, dict))
+            wanted = min(1.0, SAPLING_TABLE_CHANCE / gate)
+            per_roll = 1 - (1 - wanted) ** (1 / _rolls(node))
+            entries = []
+            for e in node["entries"]:
+                if isinstance(e, dict) and is_sapling_entry(e):
+                    changed += 1
+                    entries.append(_rare_entry(e, round(min(1.0, per_roll * total / _weight(e)), 4)))
+                else:
+                    entries.append(walk(e))
+            return {key: (entries if key == "entries" else walk(value)) for key, value in node.items()}
+        return {key: walk(value) for key, value in node.items()}
+
+    return walk(table), changed
+
+
+def sapling_problems(table: dict) -> list[str]:
+    """Why a table gives out saplings too easily: an entry that gives more than 1, or odds above SAPLING_TABLE_CHANCE."""
+    problems = []
+    for pool in _pools(table):
+        for e in pool["entries"]:
+            if isinstance(e, dict) and is_sapling_entry(e):
+                counts = [f.get("count") for f in e.get("functions", []) if f.get("function") == "minecraft:set_count"]
+                if counts and counts != [1]:
+                    problems.append(f"{e['name']} gives {counts[0]!r}, not exactly 1")
+    odds = sapling_odds(table)
+    if odds > SAPLING_TABLE_CHANCE + 1e-3:
+        problems.append(f"saplings come up {odds:.1%} of the time, over {SAPLING_TABLE_CHANCE:.0%}")
+    return problems
+
+
+def sapling_odds(table: dict) -> float:
+    """The chance one roll of the table gives at least one sapling or propagule (each pool at its most rolls)."""
+    none = 1.0
+    for pool in _pools(table):
+        entries = [e for e in pool["entries"] if isinstance(e, dict)]
+        total = sum(_weight(e) for e in entries)
+        per_roll = sum(_chance(e.get("conditions", [])) * _weight(e) / total for e in entries if is_sapling_entry(e))
+        none *= 1 - _chance(pool.get("conditions", [])) * (1 - (1 - per_roll) ** _rolls(pool))
+    return 1 - none
+
+
+def log_items(table: dict) -> set[str]:
+    """The logs a table can give out, by item entries and by tag entries."""
+    found: set[str] = set()
+
+    def walk(node):
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, dict):
+            if is_log_entry(node):
+                found.add(node["name"])
+            for value in node.values():
+                walk(value)
+
+    walk(table)
+    return found
+
+
 def early_tier_items(table: dict) -> set[str]:
     """Early tier items a table can give out, by item entries and by tag entries naming one."""
     found: set[str] = set()
@@ -157,7 +318,15 @@ def fishing_roots(sources) -> list[str]:
 
 
 def reachable_early_tier(sources, roots: list[str]) -> dict[str, list[str]]:
-    """Each early tier item the tables can give out, with the chain of tables and blocks that reaches it.
+    return reachable(sources, roots, is_early_tier)
+
+
+def reachable_logs(sources, roots: list[str]) -> dict[str, list[str]]:
+    return reachable(sources, roots, is_log)
+
+
+def reachable(sources, roots: list[str], wanted) -> dict[str, list[str]]:
+    """Each item the tables can give out that `wanted` accepts, with the chain of tables and blocks that reaches it.
 
     Follows `minecraft:loot_table` entries, and the loot table of a block named by an item entry, since that item can be
     placed and broken."""
@@ -178,7 +347,7 @@ def reachable_early_tier(sources, roots: list[str]) -> dict[str, list[str]]:
             if kind == "minecraft:loot_table" and isinstance(name, str):
                 queue.append((name, [*chain, name]))
             elif kind == "minecraft:item":
-                if is_early_tier(name):
+                if wanted(name):
                     found.setdefault(name, [*chain, name])
                 elif block_table_file(name) in sources.index:
                     queue.append((f"block:{name}", [*chain, f"{name} (placed and broken)"]))

@@ -168,31 +168,17 @@
           "type": "minecraft:item",
           "functions": [
             {
-              "add": false,
-              "count": {
-                "type": "minecraft:uniform",
-                "max": 32.0,
-                "min": 8.0
-              },
-              "function": "minecraft:set_count"
+              "function": "minecraft:set_count",
+              "count": 1
             }
           ],
-          "name": "minecraft:cherry_log"
-        },
-        {
-          "type": "minecraft:item",
-          "functions": [
+          "name": "minecraft:cherry_sapling",
+          "conditions": [
             {
-              "add": false,
-              "count": {
-                "type": "minecraft:uniform",
-                "max": 4.0,
-                "min": 1.0
-              },
-              "function": "minecraft:set_count"
+              "condition": "minecraft:random_chance",
+              "chance": 0.2
             }
-          ],
-          "name": "minecraft:cherry_sapling"
+          ]
         },
         {
           "type": "minecraft:item",

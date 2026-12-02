@@ -28,6 +28,7 @@ from dataclasses import dataclass
 import numpy as np
 
 import boot_server
+import build_worldgen as wg
 import salvage
 import worldgen_scan
 from downloads import cached_download
@@ -410,9 +411,32 @@ def fishing_failures(sources: salvage.DataSources) -> list[str]:
     return [f"fishing can give out {item}: {' -> '.join(chain)}" for item, chain in sorted(found.items())]
 
 
+def log_failures(sources: salvage.DataSources) -> list[str]:
+    """Logs that fishing can bring up or that a table of the open sea can hold, as the game loads them: the pack has no
+    trees, so wood comes from driftwood only."""
+    found = salvage.reachable_logs(sources, salvage.fishing_roots(sources))
+    failures = [f"fishing can give out {item}: {' -> '.join(chain)}" for item, chain in sorted(found.items())]
+    for file in sources.loot_table_files():
+        table_id = salvage.table_id(file)
+        logs = salvage.log_items(sources.read(file)) if wg.is_salvaged_table(table_id) else set()
+        failures += [f"{table_id} can give out {item}" for item in sorted(logs)]
+    return failures
+
+
+def sapling_failures(sources: salvage.DataSources) -> list[str]:
+    """Saplings and propagules in a table of the open sea, as the game loads it, may only come one at a time and rarely."""
+    failures = []
+    for file in sources.loot_table_files():
+        table_id = salvage.table_id(file)
+        if wg.is_salvaged_table(table_id):
+            failures += [f"{table_id}: {problem}" for problem in salvage.sapling_problems(sources.read(file))]
+    return failures
+
+
 def leak_failures(scan: worldgen_scan.Scan, domes: list[dict], sources: salvage.DataSources,
                   gregtech_config: str = "") -> list[str]:
-    failures = [*gregtech_failures(scan, sources, gregtech_config), *fishing_failures(sources)]
+    failures = [*gregtech_failures(scan, sources, gregtech_config), *fishing_failures(sources),
+                *log_failures(sources), *sapling_failures(sources)]
     if scan.ores:
         failures.append(f"{sum(scan.ores.values())} ore blocks were generated, there is no ore in this world: "
                         f"{dict(scan.ores.most_common(5))}")

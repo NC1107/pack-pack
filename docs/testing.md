@@ -312,6 +312,8 @@ It also writes `data get` and `data merge` commands for named blocks, which is h
 - the clock block, which is only whether the game is frozen;
 - the hull gate, from the telemetry's `deep_seas` block when it has one;
 - the oracle's clearance from the region files, which are re-read after a `save-all flush` when the ship nears the edge of what was read.
+  A chunk the server failed to save (the console says `Failed to save chunk x,z`, a race in the chunk's post-processing list that still marks the chunk clean) is absent from disk, and the oracle would read the columns of it as unknown under a ship that flies over it: that was the unresolved terrain verdict of `sub.controls` in CI suite 20261202-200323, 11 samples with the hull over chunk 5,0.
+  So every refresh checks that each chunk the forceload window holds is in the region files, places and removes a block at the top of the world in any that is not (which makes the server write it) and flushes again, three times at most; chunks still missing after that are in `OracleFloor.unsaved` and stay unknown, which is still unresolved and never clear.
 
 Schema errors and Sable disagreements are collected and become checks at the end of the run.
 
@@ -392,6 +394,9 @@ python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar
 `first-airlock` generates the chunks around the first dome on a server of its own and reads the council airlock door blocks out of the region files (`e2e/airlock.py`).
 The first dome's door depends on the seed, because the patched Lost Cities moves a dome's centre inside its chunk and rolls its radius.
 The run checks that the stored `packpack:start first_airlock`, the airlock the server works out from the Lost Cities API now, and the target of the Council Bearing compass (`/packpack start airlock` prints all three) are the lower block of that door.
+The same run reads the expedition log on the bridge lectern over RCON (`data get block ... Book`) and checks that its line about the nearest dome ("The nearest dome lies to the north-east, a long way out.") names the eight point direction from the start's stored origin to the stored `first_airlock` (`airlock.expected_point`, the same cases as `StartLogTest`).
+The datapack bakes that line into the book when it builds the start (`start_log` runs the mod's `/packpack start dome_line`, then the `place_log` macro), and keeps the compass-only wording when the mod stored nothing.
+It also rolls each of the nine Hybrid Aquatic fishing crate tables 40 times into a chest with `/loot insert` and checks that no roll holds a log and that driftwood still comes out.
 On the benchmark seed (`pack-pack-benchmark`) the door is at 575, -12, 127 and on 5512634387803135143 at 574, -12, 132, the one the old hard-coded position (575, -12, 127) was off by five blocks on.
 The routes in `routes.toml` end at (560, 127), `route.AIRLOCK_STANDOFF` blocks west of the benchmark seed's door.
 The voyage scenarios and the client tier read the stored airlock once the server is up and check the floor along the route ended the same distance from that door (`route.to_airlock`), so the last stretch of every seed is covered by the preflight, then steer to the stored airlock.
