@@ -90,3 +90,11 @@ def test_the_summary_lists_cheats_setup_and_rescues(ledger):
     summary = ledger.summary()
     assert summary["cheats"] == ["give @s diamond"] and summary["setup"] == ["power_cell"]
     assert summary["rescues"] == 1 and summary["calls_by_path"] == {"player": 1, "harness": 1}
+
+
+def test_a_second_writer_on_the_same_file_carries_on_the_sequence(tmp_path):
+    first = Ledger(tmp_path / "ledger.jsonl", "r1", "fair")
+    first.event("one")
+    first.event("two")
+    second = Ledger(tmp_path / "ledger.jsonl", "r1", "fair")
+    assert second.setup("power_cell", "harness side")["seq"] == 3

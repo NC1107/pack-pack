@@ -24,6 +24,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from agent_play import bridge as bridge_mod
 from e2e import display as display_mod
 from e2e import server as server_mod
 
@@ -158,6 +159,7 @@ class PidRegistry:
 
     path: Path
     entries: list[dict] = field(default_factory=list)
+    artifacts: str | None = None
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def add(self, pid: int, role: str, group: bool = False) -> None:
@@ -181,9 +183,15 @@ class PidRegistry:
                     self.add(pid, "member", group=False)
                     known.add((pid, token))
 
+    def keep_artifacts(self, artifacts: Path) -> None:
+        """Say where the run keeps its logs, so a later run that reaps this one can still take the tokens out of them."""
+        with self._lock:
+            self.artifacts = str(artifacts)
+            self._write()
+
     def _write(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"owner": os.getpid(), "entries": self.entries}), encoding="utf-8")
+        self.path.write_text(json.dumps({"owner": os.getpid(), "entries": self.entries, "artifacts": self.artifacts}), encoding="utf-8")
 
     def live(self) -> list[dict]:
         return [e for e in self.entries if server_mod.still_that_process(e["pid"], e["started"])]
@@ -213,21 +221,43 @@ def group_alive(pgid: int) -> bool:
     return False
 
 
+def _live(pid: int, started: str) -> bool:
+    """The recorded process, not a reused pid, and not a zombie that only waits for its parent."""
+    if not server_mod.still_that_process(pid, started):
+        return False
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except (OSError, IndexError):
+        return False
+
+
+def _group_members(leader: dict) -> list[dict]:
+    """The other members of a group whose leader is still the recorded process, each by its own pid and start time."""
+    members = []
+    for pid in display_mod.group_pids(leader["pid"]):
+        token = server_mod.process_start_token(pid)
+        if pid != leader["pid"] and token is not None:
+            members.append({"pid": pid, "started": token, "role": "member", "group": False})
+    return members
+
+
 def kill_entries(entries: list[dict], grace_s: float = 5.0) -> list[int]:
     """End the recorded processes that are still the ones recorded; nothing is looked up by name.
 
-    A group is ended as a group: its leader (dbus-run-session) can die on the first signal while the compositor it
-    started is still running, so the kill goes on until no process of the group is left."""
+    A group's leader (dbus-run-session) can die on the first signal while the compositor it started runs on, so the
+    members are written down by pid and start time before anything is signalled. The group id is only signalled while
+    its leader is still the recorded process, because once the leader is gone the id can belong to someone else."""
     victims = [e for e in entries if server_mod.still_that_process(e["pid"], e["started"])]
-
-    def running(entry: dict) -> bool:
-        if entry.get("group"):
-            return group_alive(entry["pid"])
-        return server_mod.still_that_process(entry["pid"], entry["started"])
+    known = {(e["pid"], e["started"]) for e in victims}
+    for leader in [e for e in victims if e.get("group")]:
+        for member in _group_members(leader):
+            if (member["pid"], member["started"]) not in known:
+                victims.append(member)
+                known.add((member["pid"], member["started"]))
 
     for sig in (signal.SIGTERM, signal.SIGKILL):
         for entry in victims:
-            if not running(entry):
+            if not _live(entry["pid"], entry["started"]):
                 continue
             with contextlib.suppress(ProcessLookupError, PermissionError):
                 if entry.get("group"):
@@ -235,10 +265,10 @@ def kill_entries(entries: list[dict], grace_s: float = 5.0) -> list[int]:
                 else:
                     os.kill(entry["pid"], sig)
         deadline = time.monotonic() + (grace_s if sig == signal.SIGTERM else 1.0)
-        while time.monotonic() < deadline and any(running(e) for e in victims):
+        while time.monotonic() < deadline and any(_live(e["pid"], e["started"]) for e in victims):
             time.sleep(0.1)
     for entry in victims:
-        # A killed child stays a zombie, and so counts as in its group, until its parent collects it.
+        # A killed child stays a zombie until its parent collects it.
         with contextlib.suppress(ChildProcessError, OSError):
             os.waitpid(entry["pid"], os.WNOHANG)
     return [e["pid"] for e in victims]
@@ -249,6 +279,8 @@ def reap(root: Path | None = None) -> list[int]:
     path = (root or RUN_DIR) / PIDS_NAME
     record = read_holder(path)
     killed = kill_entries(record.get("entries", []), grace_s=2.0)
+    if record.get("artifacts"):
+        bridge_mod.redact_run(Path(record["artifacts"]))
     path.unlink(missing_ok=True)
     return killed
 

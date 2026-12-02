@@ -261,3 +261,17 @@ def redact(artifacts: Path, *secrets_to_hide: str) -> list[Path]:
                 path.write_text(cleaned, "utf-8")
                 changed.append(path)
     return changed
+
+
+def kept_tokens(artifacts: Path) -> list[str]:
+    """The tokens a run's own kept config still holds, for a run that ended without anyone remembering them."""
+    try:
+        config = json.loads((artifacts / "client" / "config" / CONFIG_FILE).read_text("utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [value for key in ("token", "readToken") if isinstance(value := config.get(key), str) and value and value != REDACTED]
+
+
+def redact_run(artifacts: Path, *known: str) -> list[Path]:
+    """Redact a run's kept files with the tokens the caller knows and those its config still holds."""
+    return redact(artifacts, *known, *kept_tokens(artifacts))

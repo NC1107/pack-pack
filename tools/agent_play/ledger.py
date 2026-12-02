@@ -32,8 +32,8 @@ class Ledger:
         self.step = 0
         self._secrets: list[str] = []
         self._lock = threading.Lock()
-        self._seq = 0
         path.parent.mkdir(parents=True, exist_ok=True)
+        self._seq = len(path.read_text("utf-8").splitlines()) if path.is_file() else 0
 
     def hide(self, *secrets: str) -> None:
         self._secrets.extend(s for s in secrets if s)

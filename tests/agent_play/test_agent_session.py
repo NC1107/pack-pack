@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from fake_bridge import FakeBridge
+from fake_tier import FakeServer, make_tier
 from synthetic import Grid
 
 from agent_play import fair, session as session_mod
@@ -15,40 +16,6 @@ RESCUE_LINE = ('[19:00:40.150] [Server thread/INFO]: PPRESCUE {"tick":2401,"play
 FAIR_LINE = '[19:00:41.000] [Server thread/INFO]: PPFAIR {"tick":2500,"player":"Helmsman","command":"give @s diamond"}\n'
 
 
-class FakeServer:
-    def __init__(self) -> None:
-        self.commands: list[str] = []
-        self.log = ""
-        self.password = "rcon-secret"
-        self.proc = SimpleNamespace(poll=lambda: None)
-        self.dir = None
-        self.look = Grid().room(-6, 6, -6, 6).look((0, 0, 0), radius=1)
-        self.time = 12345
-
-    def rcon(self, command, resend=None):
-        self.commands.append(command)
-        if command.startswith("time query gametime"):
-            return f"The time is {self.time}"
-        if command.startswith("packpack agent look"):
-            return "PPLOOK " + json.dumps(self._look_json())
-        return "ok"
-
-    def _look_json(self):
-        look = self.look
-        return {"tick": 1, "player": PLAYER, "frame": look.frame, "ship": look.ship, "feet": list(look.feet),
-                "eye_in_water": False, "radius": look.radius,
-                "layers": [{"dy": dy, "rows": rows} for dy, rows in sorted(look.layers.items())], "notable": []}
-
-    def log_since(self, offset):
-        return self.log[offset:]
-
-    def mark(self):
-        return 0
-
-    def jvm_crash(self):
-        return None
-
-
 @pytest.fixture
 def make(tmp_path):
     opened = []
@@ -57,12 +24,7 @@ def make(tmp_path):
         fake = FakeBridge()
         opened.append(fake)
         server = FakeServer()
-        server.dir = tmp_path / "server"
-        server.dir.mkdir(exist_ok=True)
-        tier = SimpleNamespace(run=SimpleNamespace(run_id="r1", artifacts=tmp_path / "art", finish=lambda v=None: v), server=server,
-                               game=SimpleNamespace(alive=True, log_path=tmp_path / "g.log"), shutdown=lambda failed: None,
-                               snapshot=lambda name: (_ for _ in ()).throw(AssertionError("fallback used")),
-                               cell_world=lambda c: c, world=SimpleNamespace(prepare_launch=lambda **k: None))
+        tier = make_tier(tmp_path, server)
         session = Session(root=tmp_path / "root", mode=mode, budget=budget or None)
         session.attach(tier, Bridge(fake.port, fake.token, min_gap_s=0.0))
         session.fake, session.server = fake, server
@@ -200,6 +162,7 @@ def test_use_block_refuses_a_block_out_of_reach(make):
     far = session.use_block(x=40, y=-9, z=0)
     assert far["ok"] is False and far["code"] == "too_far"
     session.fake.results["interact.useItem"] = {"target": "minecraft:lectern", "result": "SUCCESS"}
+    session.fake.results["vision.describeScene"] = {"lookingAt": {"block": "minecraft:lectern", "pos": {"x": 1, "y": -9, "z": 0}}}
     near = session.use_block(x=1, y=-9, z=0)
     assert near["ok"] is True and near["via"] == "use"
 
@@ -332,3 +295,141 @@ def test_every_decorated_tool_is_known_to_the_server_module():
     marked = {n for n, f in vars(session_mod.Session).items() if getattr(f, "is_tool", False)}
     assert marked - {"goto"} <= set(server.PILOT_TOOLS)
     assert marked
+
+
+HOSTILE_READS = [
+    "execute if entity @s run give @s diamond", "execute unless block 0 0 0 stone run op Helmsman",
+    "execute if entity @s store result storage a:b c int 1 run say hi", "execute if entity @s store success score @s x",
+    "execute as @s run give @s diamond", "data get entity @s Pos\ngive @s diamond", "data get entity @s Pos; op x",
+    "data get entity @s Pos\r\nop x", "list\ngive @s diamond", "listing", "time query gametime run say hi",
+    "tick query x", "forceload query 1", "forceload query 1 2 run say x", "sable info @e run kill @e", "packpack agent anchor",
+    "packpack agent look", "packpack agent reset", "packpack ship json run say x", "data get entity @s Pos ١",
+    "data merge entity @s {}", "data get", "execute if", "execute", "op Helmsman", " list",
+]
+HOSTILE_DO = [
+    "tag Helmsman add x run give @s diamond", "tag @a add x", "tag Helmsman list", "tag Helmsman add x\ngive @s diamond",
+    "gamerule doDaylightCycle false run give @s diamond", "gamerule doDaylightCycle", "gamerule sendCommandFeedback false;op x",
+    "difficulty hard run say x", "difficulty", "time set 1000 run say x", "time set", "gamemode creative Helmsman",
+    "gamemode survival @a", "gamemode survival Helmsman run say x", "deop @a", "deop Helmsman run say x",
+    "packpack agent fair off", "packpack agent fair on run say x", "packpack agent mode", "packpack agent mode creative",
+    "packpack agent lease Helmsman", "packpack agent lease Helmsman 5 run say x", "packpack agent reset run say x",
+    "give @s diamond", "execute if entity @s run give @s diamond", "tag Helmsman add x\n", "op Helmsman",
+]
+
+
+@pytest.mark.parametrize("command", HOSTILE_READS)
+def test_a_hostile_read_is_refused(command):
+    assert not session_mod.is_read_only(command)
+
+
+@pytest.mark.parametrize("command", HOSTILE_DO)
+def test_a_hostile_harness_command_is_refused(command):
+    assert not session_mod.is_harness_do(command)
+
+
+@pytest.mark.parametrize("command", [
+    "data get entity Helmsman Inventory", 'data get entity Helmsman Inventory[{id:"minecraft:iron_ingot"}]',
+    "execute if block 12 -9 4 minecraft:lectern", "execute unless entity @e[type=zombie,distance=..5]", "list",
+    "time query gametime", "tick query", "forceload query", "forceload query 3 -4", "sable info @e",
+    "packpack ship json", "packpack helm status", "packpack helm readout", "packpack agent status",
+    "packpack agent look Helmsman 4", "packpack agent anchor Helmsman",
+])
+def test_the_reads_the_harness_makes_are_accepted(command):
+    assert session_mod.is_read_only(command)
+
+
+@pytest.mark.parametrize("command", [
+    "tag Helmsman add packpack_agent", "tag Helmsman remove packpack_agent", "deop Helmsman", "gamerule doDaylightCycle false",
+    "gamerule randomTickSpeed 3", "difficulty peaceful", "time set day", "time set 6000", "gamemode survival Helmsman",
+    "packpack agent mode act", "packpack agent mode observe_only", "packpack agent fair on", "packpack agent lease Helmsman 60",
+    "packpack agent reset",
+])
+def test_the_commands_the_harness_runs_are_accepted(command):
+    assert session_mod.is_harness_do(command)
+
+
+def sees(session, cell, block="minecraft:chest"):
+    x, y, z = cell
+    session.fake.results["vision.describeScene"] = {"lookingAt": {"block": block, "pos": {"x": x, "y": y, "z": z}}}
+
+
+def method_names(session):
+    return [name for name, _ in session.fake.calls]
+
+
+def test_a_chest_in_reach_behind_a_wall_is_not_opened_unseen(make):
+    session = make("fair")
+    sees(session, (1, -9, 2), "minecraft:stone")
+    session.fake.results["interact.useItem"] = {"target": "minecraft:stone", "result": "SUCCESS"}
+    reply = session.use_block(x=1, y=-9, z=0)
+    assert reply["ok"] is False and reply["code"] == "not_visible"
+    assert "interact.useItem" not in method_names(session) and "container.open" not in method_names(session)
+
+
+def test_a_scene_that_names_no_block_is_not_a_sighting(make):
+    session = make("fair")
+    session.fake.results["vision.describeScene"] = {}
+    reply = session.use_block(x=1, y=-9, z=0)
+    assert reply["ok"] is False and reply["code"] == "not_visible"
+    assert "container.open" not in method_names(session)
+
+
+def test_container_open_is_only_the_fallback_after_a_confirmed_sighting(make):
+    session = make("fair")
+    sees(session, (1, -9, 0))
+    session.fake.results["interact.useItem"] = {"target": "air"}
+    session.fake.results["container.open"] = {"open": True}
+    reply = session.use_block(x=1, y=-9, z=0)
+    assert reply["ok"] is True and reply["via"] == "container.open"
+
+
+def test_on_a_ship_fair_mode_refuses_to_act_blind(make):
+    session = make("fair")
+    ship = {"pose": {"pos": [0, 0, 0], "quat": [0, 0, 0, 1]}}
+    session.server.look = Grid().room(-6, 6, -6, 6).look((0, 0, 0), radius=1, frame="ship", ship=ship)
+    reply = session.use_block(x=1, y=-9, z=0)
+    assert reply["ok"] is False and reply["code"] == "frame_unsupported"
+    assert "interact.useItem" not in method_names(session)
+
+
+def test_goto_on_a_ship_is_refused_rather_than_mistargeted(make):
+    session = make("fair")
+    ship = {"pose": {"pos": [0, 0, 0], "quat": [0, 0, 0, 1]}}
+    session.server.look = Grid().room(-6, 6, -6, 6).look((0, 0, 0), radius=1, frame="ship", ship=ship)
+    session.discovered.add((0.5, -9.0, 0.5))
+    reply = session.goto(x=0.5, y=-9.0, z=0.5)
+    assert reply["ok"] is False and reply["code"] == "frame_unsupported"
+    assert "control.sequence" not in method_names(session)
+
+
+def test_an_orphaned_teardown_takes_the_tokens_out_of_the_kept_logs(make, tmp_path):
+    session = make()
+    artifacts = tmp_path / "art"
+    (artifacts / "client" / "logs").mkdir(parents=True)
+    (artifacts / "client-stdout.log").write_text(f"token {session.fake.token}")
+    (artifacts / "client" / "logs" / "latest.log").write_text("read token tok-read-only")
+    (artifacts / "client" / "config").mkdir()
+    (artifacts / "client" / "config" / "mcpfabric.config.json").write_text(json.dumps({"token": session.fake.token, "readToken": "tok-read-only"}))
+    session._tokens = (session.fake.token, "")
+    session.teardown("orphaned")
+    kept = "".join(p.read_text() for p in artifacts.rglob("*") if p.is_file())
+    assert session.fake.token not in kept and "tok-read-only" not in kept and "<redacted>" in kept
+
+
+def test_setting_up_the_power_cell_twice_gives_one_and_the_ledger_lists_one(make):
+    session = make()
+    held = []
+    plain = session.server.rcon
+
+    def rcon(command, resend=None):
+        if command.startswith("give "):
+            held.append(command)
+        if command.startswith("data get entity") and held:
+            return 'Inventory: [{Slot: 3b, id: "packpack_tweaks:relic_power_cell", count: 1}]'
+        return plain(command, resend)
+
+    session.server.rcon = rcon
+    assert session.setup("power_cell") == {"setup": "power_cell", "given": True}
+    assert session.setup("power_cell") == {"setup": "power_cell", "given": False}
+    assert len(held) == 1
+    assert session.ledger.summary()["setup"] == ["power_cell"]

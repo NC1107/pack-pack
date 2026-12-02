@@ -227,3 +227,11 @@ def test_a_target_with_no_way_through_reports_no_path():
     grid.fill((1, 0, -12), (1, 2, 12), "s")
     result = Steering(SimBody(grid, (-4, 0, 0))).goto((8, 0, 0), reach=1.0, timeout_s=30)
     assert not result.ok and result.code in ("no_path", "no_progress", "stuck")
+
+
+@pytest.mark.parametrize("target", [(6.5, 0.5, 5.5), (7.5, 0.5, 4.5), (-3.5, 0.5, -4.5), (-2.5, 0.5, -3.5),
+                                    (-0.5, 0.5, 0.5), (0.5, 0.5, -0.5)])
+def test_a_block_centre_target_is_the_cell_it_is_in_on_both_parities_and_below_zero(target):
+    body = SimBody(Grid().room(-12, 12, -12, 12), (-9, 0, 9))
+    result = Steering(body).goto(target, reach=0.5, timeout_s=60)
+    assert result.ok and body.feet == tuple(math.floor(v) for v in target)

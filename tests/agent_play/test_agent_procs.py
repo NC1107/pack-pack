@@ -239,3 +239,60 @@ def test_a_member_recorded_while_its_leader_lived_is_reaped_after_the_leader_is_
     finally:
         with contextlib.suppress(ProcessLookupError):
             os.kill(member, 9)
+
+
+def test_a_group_id_is_not_signalled_once_its_leader_is_gone_and_the_id_may_be_recycled(monkeypatch):
+    leader = {"pid": 4242, "started": "t-leader", "role": "launcher", "group": True}
+    alive = {(4242, "t-leader"), (4300, "t-compositor")}
+    group_signals, pid_signals = [], []
+
+    def killpg(pgid, sig):
+        group_signals.append((pgid, sig))
+        alive.discard((4242, "t-leader"))
+        alive.add((4242, "t-stranger"))
+
+    def kill(pid, sig):
+        pid_signals.append((pid, sig))
+        if sig == procs.signal.SIGKILL:
+            alive.discard((4300, "t-compositor"))
+
+    tokens = {4242: "t-leader", 4300: "t-compositor"}
+    monkeypatch.setattr(procs.os, "killpg", killpg)
+    monkeypatch.setattr(procs.os, "kill", kill)
+    monkeypatch.setattr(procs.os, "waitpid", lambda *a: (0, 0))
+    monkeypatch.setattr(procs.display_mod, "group_pids", lambda pgid: [4242, 4300])
+    monkeypatch.setattr(procs.server_mod, "process_start_token", lambda pid: tokens.get(pid))
+    monkeypatch.setattr(procs.server_mod, "still_that_process", lambda pid, started: (pid, started) in alive)
+    monkeypatch.setattr(procs, "_live", lambda pid, started: (pid, started) in alive)
+
+    procs.kill_entries([leader], grace_s=0.2)
+
+    assert group_signals == [(4242, procs.signal.SIGTERM)]
+    assert (4300, procs.signal.SIGKILL) in pid_signals
+    assert all(pid != 4242 for pid, _ in pid_signals)
+
+
+def test_a_group_whose_leader_is_not_the_recorded_process_is_left_alone(monkeypatch):
+    stale = {"pid": 4242, "started": "t-old", "role": "launcher", "group": True}
+    monkeypatch.setattr(procs.server_mod, "still_that_process", lambda pid, started: False)
+    monkeypatch.setattr(procs.os, "killpg", lambda *a: pytest.fail("signalled a group of someone else"))
+    monkeypatch.setattr(procs.os, "kill", lambda *a: pytest.fail("signalled a process of someone else"))
+    assert procs.kill_entries([stale], grace_s=0.1) == []
+
+
+def leave_a_run_with_tokens(artifacts: Path) -> list[Path]:
+    (artifacts / "client" / "logs").mkdir(parents=True)
+    (artifacts / "client" / "config").mkdir()
+    (artifacts / "client-stdout.log").write_text("bridge up, token tok-write")
+    (artifacts / "client" / "logs" / "latest.log").write_text("read token tok-read")
+    (artifacts / "client" / "config" / "mcpfabric.config.json").write_text('{"token": "tok-write", "readToken": "tok-read"}')
+    return [artifacts / "client-stdout.log", artifacts / "client" / "logs" / "latest.log", artifacts / "client" / "config" / "mcpfabric.config.json"]
+
+
+def test_the_reaper_takes_the_tokens_out_of_the_logs_of_a_run_that_died_without_a_teardown(tmp_path):
+    kept = leave_a_run_with_tokens(tmp_path / "run-artifacts")
+    registry = procs.PidRegistry(tmp_path / procs.PIDS_NAME)
+    registry.keep_artifacts(tmp_path / "run-artifacts")
+    procs.reap(tmp_path)
+    assert all("tok-" not in path.read_text() for path in kept)
+    assert not (tmp_path / procs.PIDS_NAME).exists()

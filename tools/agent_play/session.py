@@ -42,12 +42,43 @@ MAX_ACT_TICKS = 20
 AIM_OFFSETS = ((0, 0, 0),) + tuple((dx, dy, dz) for dx in (-0.35, 0.35) for dy in (-0.35, 0.35) for dz in (-0.35, 0.35))
 TICK_S = 0.05
 REACH = 4.5
-READ_ONLY = re.compile(r"^(data get |execute if |list$|time query |tick query|forceload query|sable info|"
-                       r"packpack (ship json|helm status|helm readout|agent (status|look|anchor)))")
-HARNESS_DO = re.compile(r"^(tag |deop |gamerule |difficulty |time set |gamemode survival |"
-                        r"packpack agent (mode|fair|lease|reset))")
+NAME = r"\w{1,16}"
+SELECTOR_ARGS = r"[\w@:.\[\]{}=,~^!+\-/\"' ]+"
+READ_ONLY = re.compile("|".join((
+    rf"data get (entity|block|storage) {SELECTOR_ARGS}",
+    rf"execute (if|unless) {SELECTOR_ARGS}",
+    r"list",
+    r"time query (gametime|daytime|day)",
+    r"tick query",
+    r"forceload query( -?\d+ -?\d+)?",
+    rf"sable info( {SELECTOR_ARGS})?",
+    r"packpack (ship json|helm status|helm readout)",
+    rf"packpack agent (status|look {NAME}( \d+)?|anchor {NAME})",
+)), re.ASCII)
+HARNESS_DO = re.compile("|".join((
+    rf"tag {NAME} (add|remove) [\w.+\-]+",
+    rf"deop {NAME}",
+    r"gamerule [A-Za-z]+ (true|false|\d+)",
+    r"difficulty (peaceful|easy|normal|hard)",
+    r"time set (day|night|noon|midnight|\d+)",
+    rf"gamemode survival {NAME}",
+    rf"packpack agent (mode (act|observe_only)|fair on|lease {NAME} \d+|reset)",
+)), re.ASCII)
+# A condition becomes an action through `run`, and a read becomes a write through `store`.
+ACTION_CLAUSE = re.compile(r"\b(run|store)\b", re.ASCII)
+
+
+def is_read_only(command: str) -> bool:
+    return bool(READ_ONLY.fullmatch(command)) and not ACTION_CLAUSE.search(command)
+
+
+def is_harness_do(command: str) -> bool:
+    return bool(HARNESS_DO.fullmatch(command)) and not ACTION_CLAUSE.search(command)
+
+
+POWER_CELL = "packpack_tweaks:relic_power_cell"
 SETUP = {
-    "power_cell": f"give {PLAYER} packpack_tweaks:relic_power_cell",
+    "power_cell": f"give {PLAYER} {POWER_CELL}",
 }
 SUPERVISE_EVERY_S = 2.0
 # A radius 8 grid is longer than one RCON packet, so the grid is read from the PPLOOK line in the server log.
@@ -194,6 +225,7 @@ class Session:
         options.skip_crew = True
         tier = Tier(run, options)
         self.tier = tier
+        self.registry.keep_artifacts(run.artifacts)
         try:
             tier.preflight()
             tier.start_display()
@@ -287,13 +319,13 @@ class Session:
 
     def harness(self, command: str) -> str:
         """A command the harness runs for the session itself. Only a short list of kinds is allowed, in both modes."""
-        if not (HARNESS_DO.match(command) or READ_ONLY.match(command)):
+        if not (is_harness_do(command) or is_read_only(command)):
             raise SessionError("not_a_harness_command", f"{command!r} is a cheat; use Session.cheat")
         self.ledger.harness(command)
         return self.tier.server.rcon(command)
 
     def harness_read(self, command: str) -> str:
-        if not READ_ONLY.match(command):
+        if not is_read_only(command):
             raise SessionError("not_a_read", f"{command!r} is not a read")
         return self.tier.server.rcon(command, resend=True)
 
@@ -309,6 +341,8 @@ class Session:
 
         Not a cheat and not played: the ledger lists it as setup and the report prints it, in both modes."""
         if name == "power_cell":
+            if self.carries(POWER_CELL):
+                return {"setup": name, "given": False}
             self.ledger.setup(name, "the relic power cell, which a player crafts from dredge zinc, copper and alloy")
             self.tier.server.rcon(SETUP[name])
         elif name == "launch_prerequisites":
@@ -316,7 +350,11 @@ class Session:
             self.tier.world.prepare_launch(repaired=True)
         else:
             raise SessionError("unknown_setup", f"{name!r} is not one of {sorted([*SETUP, 'launch_prerequisites'])}")
-        return {"setup": name}
+        return {"setup": name, "given": True}
+
+    def carries(self, item: str) -> bool:
+        """Whether the agent's player has the item in the inventory, read by the harness over RCON."""
+        return f'"{item}"' in self.harness_read(f"data get entity {PLAYER} Inventory")
 
     def look_grid(self, radius: int = 4) -> Look:
         """The server's block grid around the agent's player (read-only), in the player's own frame."""
@@ -531,8 +569,9 @@ class Session:
         look = (b.try_call("vision.describeScene") or {}).get("lookingAt")
         if look:
             obs["crosshair"] = untrusted.wrap_tree(look, UNTRUSTED_KEYS)
-            if isinstance(look, dict) and {"x", "y", "z"} <= set(look):
-                self.discovered.add((look["x"], look["y"], look["z"]))
+            seen = _looked_at_cell(look)
+            if seen:
+                self.discovered.add(seen)
         obs["chat"] = untrusted.wrap_all([self._chat_text(c) for c in (b.try_call("chat.getRecent", {"limit": 6}) or {}).get("messages", [])])
         obs["milestones"] = self._new_milestones()
         effects = (b.try_call("player.getStatusEffects") or {}).get("effects", [])
@@ -728,35 +767,45 @@ class Session:
         return (pose["pos"][0] + turned[0], pose["pos"][1] + turned[1], pose["pos"][2] + turned[2])
 
     def aim_and_use(self, look: Look | None, cell: tuple[int, int, int]) -> dict:
+        self.refuse_blind_ship_frame(look)
         centre = (cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)
         x, y, z = self.to_world(look, centre) if look else centre
         state = self.bridge.call("player.getState")
         gap = math.dist((state["x"], state["y"] + 1.62, state["z"]), (x, y, z))
         if gap > REACH:
             raise SessionError("too_far", f"that block is {gap:.1f} blocks from your eyes, reach is {REACH}", "goto a spot next to it")
-        self.aim_at_visible_face(look, (x, y, z))
+        confirmed = self.aim_at_visible_face(look, (x, y, z))
         reply = self.bridge.call("interact.useItem", {})
-        if reply.get("target") in (None, "air"):
+        if confirmed and reply.get("target") in (None, "air"):
             with contextlib.suppress(BridgeError):
                 return {"via": "container.open", "result": self.bridge.call("container.open", {"x": math.floor(x), "y": math.floor(y), "z": math.floor(z)})}
         return {"via": "use", "result": reply}
 
-    def aim_at_visible_face(self, look: Look | None, centre: tuple[float, float, float]) -> None:
+    def refuse_blind_ship_frame(self, look: Look | None) -> None:
+        """On a ship the scene reports world cells and the grid is ship-local, so the visible-face check cannot be made."""
+        if self.mode == fair.FAIR and look is not None and look.frame == "ship":
+            raise SessionError("frame_unsupported", "you stand on a moving ship and the view cannot be checked from here",
+                               "step off the ship, or use act with a look and use")
+
+    def crosshair_cell(self) -> tuple[int, int, int] | None:
+        """The block cell under the crosshair as the game reports it, None when it reports none."""
+        return _looked_at_cell((self.bridge.try_call("vision.describeScene") or {}).get("lookingAt"))
+
+    def aim_at_visible_face(self, look: Look | None, centre: tuple[float, float, float]) -> bool:
         """Put the crosshair on a block the way a player does: from the middle, then toward the corners, until it is the block hit.
 
-        Something between the eye and the middle (a computer in front of a battery) must not take the click. Ship frames
-        skip the check because the scene reports world cells."""
+        Something between the eye and the middle (a computer in front of a battery) must not take the click, and a block
+        the game does not report under the crosshair was not seen. Returns whether the hit was confirmed; only a ship
+        frame in god mode goes unchecked, because there the scene reports world cells."""
         checkable = look is None or look.frame != "ship"
         cell = tuple(math.floor(v) for v in centre)
         for dx, dy, dz in AIM_OFFSETS:
-            x, y, z = centre[0] + dx, centre[1] + dy, centre[2] + dz
-            self.bridge.call("control.lookAt", {"x": x, "y": y, "z": z})
+            self.bridge.call("control.lookAt", {"x": centre[0] + dx, "y": centre[1] + dy, "z": centre[2] + dz})
             time.sleep(3 * TICK_S)
-            seen = ((self.bridge.try_call("vision.describeScene") or {}).get("lookingAt") or {}).get("pos")
-            if not checkable or not isinstance(seen, dict):
-                return
-            if (seen.get("x"), seen.get("y"), seen.get("z")) == cell:
-                return
+            if not checkable:
+                return False
+            if self.crosshair_cell() == cell:
+                return True
         raise SessionError("not_visible", f"the block at {cell} is hidden from where you stand", "goto a spot with a clear view of it")
 
     @tool(changes=True)
@@ -777,6 +826,9 @@ class Session:
     def goto(self, x: float | str, y: float | None = None, z: float | None = None, reach: float = 2.0,
              timeout_s: float = 30.0) -> dict:
         target = fair.resolve_target(x if isinstance(x, str) else (x, y, z), self.mode, self.discovered, self.names())
+        if self.look_grid(1).frame == "ship":
+            raise SessionError("frame_unsupported", "you stand on a moving ship, whose grid is ship-local while targets are world positions",
+                               "step off the ship first")
         return self._goto(target, reach, timeout_s)
 
     def _goto(self, target: tuple[float, float, float], reach: float, timeout_s: float) -> dict:
@@ -845,8 +897,7 @@ class Session:
                 tier.shutdown(failed)
             with contextlib.suppress(Exception):
                 tier.run.finish("FAIL" if failed else None)
-            if self._tokens[0]:
-                bridge_mod.redact(tier.run.artifacts, *self._tokens)
+            bridge_mod.redact_run(tier.run.artifacts, *self._tokens)
             with contextlib.suppress(Exception):
                 from e2e import server
                 if self.bridge:
@@ -857,6 +908,13 @@ class Session:
             self._removers.pop()()
         self.ended = True
         return path
+
+
+def _looked_at_cell(looking_at) -> tuple[int, int, int] | None:
+    seen = looking_at.get("pos") if isinstance(looking_at, dict) else None
+    if not isinstance(seen, dict) or not {"x", "y", "z"} <= set(seen):
+        return None
+    return (seen["x"], seen["y"], seen["z"])
 
 
 def _blank(image) -> bool:

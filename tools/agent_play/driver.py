@@ -18,6 +18,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -31,6 +32,34 @@ COMPASS = "minecraft:compass"
 LIFT_WAIT_S = 60.0
 SETTLE_S = 4.0
 STAND = {"lectern": (7, start_sub.STAND_Y, 2), "chest": (0, start_sub.STAND_Y, -2), "helm": (8, start_sub.STAND_Y, -1)}
+
+
+class Harness(Protocol):
+    """How the player reaches the game: the agent's tools, the harness's reads of the server, and its setup items."""
+
+    def call(self, tool: str, **arguments) -> dict: ...
+    def read(self, command: str) -> str: ...
+    def setup(self, name: str) -> None: ...
+    def world(self, cell: tuple[int, int, int]) -> tuple[int, int, int]: ...
+
+
+class DirectHarness:
+    """The Session's own methods, called in process: proves the tool mechanics without the MCP layer."""
+
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def call(self, tool: str, **arguments) -> dict:
+        return getattr(self.session, tool)(**arguments)
+
+    def read(self, command: str) -> str:
+        return self.session.harness_read(command)
+
+    def setup(self, name: str) -> None:
+        self.session.setup(name)
+
+    def world(self, cell: tuple[int, int, int]) -> tuple[int, int, int]:
+        return self.session.cell_world(cell)
 
 
 class DriverError(RuntimeError):
@@ -53,11 +82,11 @@ class Report:
 class Truth:
     """What the harness reads from the server to judge a step. Reads only."""
 
-    def __init__(self, session: Session) -> None:
-        self.session = session
+    def __init__(self, harness: Harness) -> None:
+        self.harness = harness
 
     def entity(self, path: str) -> str:
-        return self.session.harness_read(f"data get entity {PLAYER} {path}")
+        return self.harness.read(f"data get entity {PLAYER} {path}")
 
     def inventory(self) -> list[tuple[int, str]]:
         found = []
@@ -78,10 +107,10 @@ class Truth:
 
     def block_is(self, cell: tuple[int, int, int], block: str) -> bool:
         x, y, z = (int(v) for v in cell)
-        return "passed" in self.session.harness_read(f"execute if block {x} {y} {z} {block}")
+        return "passed" in self.harness.read(f"execute if block {x} {y} {z} {block}")
 
     def ship_launched(self) -> bool:
-        reply = self.session.harness_read("packpack ship json")
+        reply = self.harness.read("packpack ship json")
         try:
             sample = json.loads(reply[reply.find("{"):])
         except ValueError:
@@ -89,7 +118,7 @@ class Truth:
         return bool(sample.get("loaded") and sample.get("helm"))
 
     def helm_ready(self) -> bool:
-        reply = self.session.harness_read("packpack helm status")
+        reply = self.harness.read("packpack helm status")
         try:
             return bool(json.loads(reply[reply.find("{"):]).get("ready"))
         except ValueError:
@@ -97,9 +126,9 @@ class Truth:
 
 
 class CabinPlayer:
-    def __init__(self, session: Session) -> None:
-        self.session = session
-        self.truth = Truth(session)
+    def __init__(self, harness: Harness) -> None:
+        self.harness = harness
+        self.truth = Truth(harness)
         self.report = Report()
         self.frames: dict[str, str] = {}
 
@@ -111,20 +140,20 @@ class CabinPlayer:
         return result
 
     def world(self, cell: tuple[int, int, int]) -> tuple[int, int, int]:
-        return self.session.cell_world(cell)
+        return self.harness.world(cell)
 
     def go_to(self, name: str) -> None:
         x, y, z = self.world(STAND[name])
-        result = self.call(f"goto {name}", self.session.goto(x=x + 0.5, y=y, z=z + 0.5, reach=1.5, timeout_s=40))
+        result = self.call(f"goto {name}", self.harness.call("goto", x=x + 0.5, y=y, z=z + 0.5, reach=1.5, timeout_s=40))
         if not result["goto"]["ok"]:
             raise DriverError(f"goto {name}", result["goto"]["message"] or result["goto"]["code"])
 
     def use(self, step: str, cell: tuple[int, int, int]) -> dict:
         x, y, z = self.world(cell)
-        return self.call(step, self.session.use_block(x=x, y=y, z=z))
+        return self.call(step, self.harness.call("use_block", x=x, y=y, z=z))
 
     def close_screen(self) -> None:
-        self.call("close the screen", self.session.act(keys=["escape"], duration_ticks=1))
+        self.call("close the screen", self.harness.call("act", keys=["escape"], duration_ticks=1))
         time.sleep(0.8)
 
     def done(self, milestone: str) -> None:
@@ -138,7 +167,7 @@ class CabinPlayer:
     # ---- the opening ----------------------------------------------------------------------------------------------
 
     def wake(self) -> None:
-        first = self.call("observe", self.session.observe(detail="full"))
+        first = self.call("observe", self.harness.call("observe", detail="full"))
         self.expect("woke", first["obs"].get("screen_kind") in ("none", None) and first["obs"].get("health", 0) > 0,
                     f"{first['obs'].get('screen_kind')}")
 
@@ -147,7 +176,7 @@ class CabinPlayer:
         named = start_sub.named_blocks()
         self.use("use the lectern", named["lectern"])
         time.sleep(1.5)
-        screen = self.call("read_screen", self.session.read_screen())
+        screen = self.call("read_screen", self.harness.call("read_screen"))
         container = screen.get("container", {})
         self.frames["lectern"] = screen["saved"]
         self.expect("read the log", "lectern" in json.dumps(container) and bool(screen["saved"]), json.dumps({k: v for k, v in screen.items() if k != "png"})[:200])
@@ -157,11 +186,11 @@ class CabinPlayer:
         self.go_to("chest")
         self.use("open the chest", start_sub.named_blocks()["chest"])
         time.sleep(1.5)
-        screen = self.call("read_screen", self.session.read_screen())
+        screen = self.call("read_screen", self.harness.call("read_screen"))
         slots = [s for s in screen.get("container", {}).get("slots", []) if s.get("id") in (*SUIT_PIECES, BACKTANK)]
         order = {item: index for index, item in enumerate((*SUIT_PIECES, BACKTANK))}
         for stack in sorted(slots, key=lambda s: order[s["id"]]):
-            self.call("take from the chest", self.session.click(slot=stack["slot"], button="shift"))
+            self.call("take from the chest", self.harness.call("click", slot=stack["slot"], button="shift"))
             time.sleep(0.4)
         self.close_screen()
         self.wear_the_suit()
@@ -170,13 +199,13 @@ class CabinPlayer:
 
     def wear_the_suit(self) -> None:
         """A chest quick-moves into the inventory; shift-clicking a piece in the inventory screen puts it on."""
-        self.call("open the inventory", self.session.act(keys=["inventory"], duration_ticks=1))
+        self.call("open the inventory", self.harness.call("act", keys=["inventory"], duration_ticks=1))
         time.sleep(1.0)
         for piece in SUIT_PIECES:
             slot = self.truth.slot_of(piece)
             if slot is None:
                 raise DriverError("wear the suit", f"{piece} is not in the inventory")
-            self.call("put on a piece", self.session.click(slot=slot + 36 if slot < 9 else slot, button="shift"))
+            self.call("put on a piece", self.harness.call("click", slot=slot + 36 if slot < 9 else slot, button="shift"))
             time.sleep(0.4)
         self.close_screen()
 
@@ -184,14 +213,14 @@ class CabinPlayer:
         slot = self.truth.slot_of(item) if item else self.empty_hotbar_slot()
         if slot is None or not 0 <= slot <= 8:
             raise DriverError("select a hotbar slot", f"{item or 'an empty slot'} is not in the hotbar")
-        self.call("select the slot", self.session.act(hotbar=slot + 1, duration_ticks=1))
+        self.call("select the slot", self.harness.call("act", hotbar=slot + 1, duration_ticks=1))
 
     def empty_hotbar_slot(self) -> int | None:
         taken = {slot for slot, _ in self.truth.inventory()}
         return next((slot for slot in range(9) if slot not in taken), None)
 
     def repair_the_battery(self) -> None:
-        self.session.setup("power_cell")
+        self.harness.setup("power_cell")
         time.sleep(0.5)
         self.go_to("lectern")
         self.select_slot_holding(POWER_CELL)
@@ -208,7 +237,7 @@ class CabinPlayer:
         self.expect("compass printed", self.truth.has(COMPASS))
 
     def launch(self) -> None:
-        self.session.setup("launch_prerequisites")
+        self.harness.setup("launch_prerequisites")
         time.sleep(SETTLE_S)
         self.go_to("helm")
         self.expect("helm ready", self.truth.helm_ready())
@@ -218,8 +247,10 @@ class CabinPlayer:
             time.sleep(0.5)
         self.expect("launched", self.truth.ship_launched(), f"no launched ship in {LIFT_WAIT_S:.0f} s")
 
-    def play(self) -> Report:
-        for step in (self.wake, self.read_the_log, self.suit_up, self.repair_the_battery, self.print_the_keycard, self.launch):
+    OPENING = ("wake", "read_the_log", "suit_up", "repair_the_battery", "print_the_keycard", "launch")
+
+    def play(self, steps: tuple[str, ...] = OPENING) -> Report:
+        for step in (getattr(self, name) for name in steps):
             try:
                 step()
             except DriverError as error:
@@ -229,7 +260,7 @@ class CabinPlayer:
 
 
 def play(session: Session) -> dict:
-    report = CabinPlayer(session).play()
+    report = CabinPlayer(DirectHarness(session)).play()
     return {"ok": report.ok, "milestones": report.milestones, "failed": report.failed, "detail": report.detail,
             "rescues": len(session.rescues), "ledger": session.ledger.summary()}
 

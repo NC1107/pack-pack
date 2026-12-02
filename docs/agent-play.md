@@ -21,13 +21,14 @@ Nothing here ships in the pack: the code lives under `tools/agent_play/`, the ve
 python3 tools/agent_play/setup.py
 ```
 
-- It creates `run/agent_play/venv` (with access to the system numpy and Pillow that the e2e engine uses).
-- It installs `tools/agent_play/requirements.txt` with `pip install --require-hashes`.
+- It creates `run/agent_play/venv` with no access to system packages, so a pin cannot be shadowed, and rebuilds a venv that was made the old way.
+- It installs `tools/agent_play/requirements.txt` (the MCP SDK, numpy and Pillow, which the e2e engine imports, and their dependencies) and `requirements-test.txt` (pytest), each with `pip install --require-hashes`.
 - It downloads the MCPFabric jar into `run/agent_play/vendor` and refuses any file whose sha256 is not `e7d861a081dfcd176588a9854a377339006e335a6fb3eee8dd433039851a1963`.
 - The SDK is `mcp` 2.3.0, the newest release that was at least two weeks old on 2026-12-02 (published 2026-10-02).
   The 2.x line renamed `FastMCP` to `MCPServer`, which is what `server.py` uses.
 
-To regenerate the pins, run `uv pip compile --generate-hashes --exclude-newer <date two weeks ago> --python-version 3.11` on a file that holds the single line `mcp==<version>`.
+The pins were resolved with `--exclude-newer 2026-11-18`, so every release is at least two weeks old.
+To regenerate them, run `uv pip compile --generate-hashes --no-annotate --no-header --python-version 3.11 --exclude-newer <date two weeks ago>` on a file that holds `mcp==<version>`, `numpy` and `pillow`.
 
 ## Run an agent
 
@@ -49,6 +50,9 @@ Nick's own game, display and Prism instances are never touched: every child runs
   The agent player is not an operator, `/packpack agent fair on` makes the server cancel and log every command the tagged player sends, and `observe` returns only fields a player can see (`fair.FAIR_INFO`).
   `goto` takes only coordinates near places the agent has been or looked at.
 - God mode also lets the harness run RCON commands, each written to the ledger as a cheat, and allows named `goto` targets.
+- `use_block` and the aim `goto` makes at doors act only on a block the game reports under the crosshair, so a chest behind a wall is `not_visible` even within reach.
+  While the player stands on a Sable ship the scene and the grid use different frames, and fair mode refuses `use_block` and `goto` there with `frame_unsupported`.
+- The commands the harness itself may run over RCON are matched whole, and any read that carries `run` or `store` is refused.
 - A command that reaches the server from the agent's player is logged as `PPFAIR` and ends the run with the verdict `fair_breach`.
 - Things a player would have got elsewhere in the chapter (the relic power cell, the launch prerequisites) are put in by `Session.setup`.
   The report lists them as set up and not played.
@@ -65,6 +69,22 @@ python3 tools/agent_play/driver.py --runs 3
 - Each run is a fresh session.
   The command prints each run's `result.json` path and writes a summary to `run/agent_play/phase1/driver-<time>.json`.
 - A chest quick-moves armour into the inventory, so the driver puts the suit on by shift-clicking each piece in the inventory screen.
+- It proves the tool mechanics with harness setup items (the power cell, the launch prerequisites), not fair-mode discovery.
+  The driver knows where the lectern, the chest and the helm are, so it never has to find them, and it calls `Session` methods in process, so it does not exercise the MCP layer either.
+  A run that passes says the hands work, not that a player could work out what to do.
+- `setup('power_cell')` puts the cell in only when the inventory has none, so repeating a repair step cannot leave two.
+
+### Through the MCP layer
+
+```
+run/agent_play/venv/bin/python tools/agent_play/mcp_drive.py
+```
+
+- It starts `server.py` over stdio the way `claude` does and plays the same player through `call_tool` only: `session_start`, `observe`, `goto`, `use_block`, `click`, `read_screen`, `act`, `session_stop`.
+- No `Session` exists in that process, so the argument schemas, the `goto(x: float | str)` union and the screenshot `Image` result are the real ones.
+- It stops after the keycard: the launch prerequisites need the harness's in-process world.
+- Its harness side reads the server over its own RCON connection and gives the power cell, which it writes to the run's ledger as setup.
+- It is a proof of the layer, not of discovery: the same coordinates and the same setup item apply as for the driver.
 
 ## The negative controls
 
@@ -112,4 +132,5 @@ run/agent_play/venv/bin/python -m pytest tests/agent_play
 ```
 
 - The second form also runs the tests that need the `mcp` package.
+- `test_agent_mcp_roundtrip.py` calls every tool through the real stdio MCP client against a server process whose game is faked.
 - Nothing in the test suite boots Minecraft or starts Claude.

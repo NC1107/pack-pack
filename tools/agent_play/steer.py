@@ -305,7 +305,7 @@ class Steering:
              frame: str | None = None) -> Result:
         """Walk (or swim, suited) to within `reach` of a target given in the frame the player stands in now."""
         deadline = self.clock() + timeout_s
-        goal = tuple(round(v) for v in target)
+        goal = tuple(math.floor(v) for v in target)
         look = self.body.look(self.radius)
         frame = frame or look.frame
         stalled, iterations = 0, 0
