@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from e2e import airlock, spawn_check
 
 
@@ -43,13 +45,18 @@ def test_the_storage_reply_is_read_as_a_cell():
     assert (airlock.labelled(live, "stored"), airlock.labelled(live, "computed"), airlock.labelled(live, "compass")) == ((1, 2, 3), (4, 5, 6), None)
 
 
-def fake_pack(tmp_path: Path, monkeypatch) -> Path:
+KEEP_SPAWN = "function packpack:keep_spawn with storage packpack:start"
+
+
+def fake_pack(tmp_path: Path, monkeypatch, placed: str | None = None) -> Path:
     pack = tmp_path / "checkout"
     (pack / "config").mkdir(parents=True)
     (pack / "kubejs").mkdir()
     functions = pack / "datapacks" / "pack-pack-worldgen" / "data" / "packpack" / "function"
     functions.mkdir(parents=True)
-    (functions / "place_new_player.mcfunction").write_text(f"$tp @s 0.5 $(y) 0.5\n{spawn_check.KEEP_SPAWN}\ntag @s add packpack_started\n")
+    (functions / "place_new_player.mcfunction").write_text(placed or f"$tp @s 0.5 $(y) 0.5\n{KEEP_SPAWN}\ntag @s add packpack_started\n")
+    (functions / "keep_spawn.mcfunction").write_text("$setworldspawn $(x) $(y) $(z)\n")
+    (functions / "start_tick.mcfunction").write_text("execute as @a[tag=!packpack_started] run function packpack:place_new_player with storage packpack:start\n")
     (functions / "start.mcfunction").write_text("gamerule spawnRadius 0\n")
     (pack / "mods").mkdir()
     (pack / "mods" / "lostcities-1.21-8.4.8-packpack.jar").write_bytes(b"new")
@@ -62,10 +69,53 @@ def test_the_spawn_check_runs_a_copy_that_does_not_set_the_spawn_for_the_new_pla
     fake_pack(tmp_path, monkeypatch)
     out = spawn_check.variant_pack(tmp_path / "variant", spawn_check.SpawnOptions())
     functions = out / "datapacks" / "pack-pack-worldgen" / "data" / "packpack" / "function"
-    assert spawn_check.KEEP_SPAWN not in (functions / "place_new_player.mcfunction").read_text()
+    assert KEEP_SPAWN not in (functions / "place_new_player.mcfunction").read_text()
     assert "tag @s add packpack_started" in (functions / "place_new_player.mcfunction").read_text()
     assert (functions / "start.mcfunction").read_text() == "gamerule spawnRadius 0\n"
     assert (out / "mods" / "lostcities-1.21-8.4.8-packpack.jar").read_bytes() == b"new"
+
+
+def variant_functions(tmp_path: Path, monkeypatch, placed: str, helper: str = "$setworldspawn $(x) $(y) $(z)\n") -> Path:
+    pack = fake_pack(tmp_path, monkeypatch, placed)
+    functions = pack / "datapacks" / "pack-pack-worldgen" / "data" / "packpack" / "function"
+    (functions / "keep_spawn.mcfunction").write_text(helper)
+    out = spawn_check.variant_pack(tmp_path / "variant", spawn_check.SpawnOptions())
+    return out / "datapacks" / "pack-pack-worldgen" / "data" / "packpack" / "function"
+
+
+def test_a_renamed_spawn_helper_is_still_taken_out_by_what_it_does(tmp_path, monkeypatch):
+    placed = "tag @s add packpack_started\nfunction packpack:reset_spawn\nschedule function packpack:refresh 5t\n"
+    pack = fake_pack(tmp_path, monkeypatch, placed)
+    functions = pack / "datapacks" / "pack-pack-worldgen" / "data" / "packpack" / "function"
+    (functions / "reset_spawn.mcfunction").write_text("function packpack:inner\n")
+    (functions / "inner.mcfunction").write_text("execute in minecraft:overworld run setworldspawn 0 -9 0\n")
+    (functions / "refresh.mcfunction").write_text("say refreshed\n")
+    out = spawn_check.variant_pack(tmp_path / "variant", spawn_check.SpawnOptions())
+    kept = (out / "datapacks" / "pack-pack-worldgen" / "data" / "packpack" / "function" / "place_new_player.mcfunction").read_text()
+    assert kept == "tag @s add packpack_started\nschedule function packpack:refresh 5t\n"
+
+
+def test_a_place_new_player_that_no_longer_sets_the_spawn_is_left_as_it_is(tmp_path, monkeypatch):
+    placed = "$tp @s 0.5 $(y) 0.5\ntag @s add packpack_started\n"
+    functions = variant_functions(tmp_path, monkeypatch, placed)
+    assert (functions / "place_new_player.mcfunction").read_text() == placed
+
+
+def test_the_spawn_check_fails_instead_of_passing_on_a_datapack_it_cannot_judge(tmp_path, monkeypatch):
+    with pytest.raises(spawn_check.SpawnCheckError, match="calls packpack:gone"):
+        variant_functions(tmp_path / "a", monkeypatch, "tag @s add packpack_started\nfunction packpack:gone\n")
+    with pytest.raises(spawn_check.SpawnCheckError, match="cannot follow '#packpack:spawn'"):
+        variant_functions(tmp_path / "b", monkeypatch, "tag @s add packpack_started\nfunction #packpack:spawn\n")
+    with pytest.raises(spawn_check.SpawnCheckError, match="no longer tags"):
+        variant_functions(tmp_path / "c", monkeypatch, f"{KEEP_SPAWN}\n")
+    pack = fake_pack(tmp_path / "d", monkeypatch)
+    functions = pack / "datapacks" / "pack-pack-worldgen" / "data" / "packpack" / "function"
+    (functions / "start_tick.mcfunction").write_text("say nobody is placed\n")
+    with pytest.raises(spawn_check.SpawnCheckError, match="start_tick"):
+        spawn_check.variant_pack(tmp_path / "variant-d", spawn_check.SpawnOptions())
+    (functions / "place_new_player.mcfunction").unlink()
+    with pytest.raises(spawn_check.SpawnCheckError, match="no place_new_player"):
+        spawn_check.variant_pack(tmp_path / "variant-e", spawn_check.SpawnOptions())
 
 
 def test_the_negative_control_puts_the_old_jar_and_the_old_load_function_back(tmp_path, monkeypatch):
