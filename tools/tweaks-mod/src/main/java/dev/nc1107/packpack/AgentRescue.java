@@ -296,6 +296,15 @@ public final class AgentRescue {
         watch.startOver(player.serverLevel().getGameTime());
     }
 
+    /** Last on purpose: the line says where every other respawn handler left the new player, on the server. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!ENABLED || !(event.getEntity() instanceof ServerPlayer player) || !tagged(player)) {
+            return;
+        }
+        record(player, RescueLog.NONE, "respawned", null, null, event.isEndConquered() ? "end" : "");
+    }
+
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         WATCHES.remove(event.getEntity().getUUID());

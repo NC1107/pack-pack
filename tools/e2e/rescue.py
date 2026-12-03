@@ -17,6 +17,7 @@ MODES = ("act", "observe_only")
 TRIGGERS = ("void", "pressure", "depth", "air", "health", "stuck")
 LINE = re.compile(r"PPRESCUE (?P<json>\{.*\})\s*$")
 NONE = "none"
+DOME_SPOT = re.compile(r"respawned in the sea .*moved to a dome at BlockPos\{x=(-?\d+), y=(-?\d+), z=(-?\d+)\}")
 
 
 @dataclass(frozen=True)
@@ -114,3 +115,36 @@ def judge_left_alone(events: list[RescueEvent]) -> tuple[bool, str]:
     if not events:
         return True, "no PPRESCUE line"
     return False, "lines: " + "; ".join(f"{e.action} {e.trigger} at tick {e.tick}" for e in events)
+
+
+def respawns(events: list[RescueEvent]) -> list[RescueEvent]:
+    """The respawn lines: where the server had the new player once every respawn handler had run."""
+    return [event for event in events if event.action == "respawned"]
+
+
+def judge_respawned_at(events: list[RescueEvent], spots: dict[str, tuple[float, float, float]], reach: float = 2.0) -> tuple[bool, str]:
+    """Whether every respawn line has the player at one of the named spots, within reach on each axis, and at least one line exists."""
+    lines = respawns(events)
+    if not lines:
+        return False, "no respawned line"
+    for line in lines:
+        near = [name for name, spot in spots.items() if all(abs(line.pos[i] - spot[i]) <= reach for i in range(3))]
+        if not near:
+            return False, f"the server had the player at {list(line.pos)} at tick {line.tick} (depth {line.depth}), not at {spots}"
+    return True, "; ".join(f"{line.pos} at tick {line.tick}" for line in lines)
+
+
+def judge_no_depth_after_respawn(events: list[RescueEvent]) -> tuple[bool, str]:
+    """Whether no depth trigger follows a respawn line: a player who woke up where they should be is not in the crush zone."""
+    seen = False
+    for event in events:
+        seen = seen or event.action == "respawned"
+        if seen and event.trigger == "depth" and event.action in ("trigger", "observe_only", "teleport"):
+            return False, f"{event.action} depth at tick {event.tick}, position {list(event.pos)}"
+    return True, "no depth line after the respawn"
+
+
+def dome_spot(log: str) -> tuple[float, float, float] | None:
+    """Where the mod's own log says it sent the last player who respawned in the sea to a dome: the middle of that block."""
+    hits = DOME_SPOT.findall(log)
+    return (int(hits[-1][0]) + 0.5, float(hits[-1][1]), int(hits[-1][2]) + 0.5) if hits else None

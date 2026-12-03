@@ -107,3 +107,37 @@ def test_a_safe_player_is_left_alone_only_when_there_is_no_line_at_all():
     assert rescue.judge_left_alone([])[0]
     ok, why = rescue.judge_left_alone(events(line(5, "trigger"), line(5, "teleport")))
     assert not ok and "trigger depth at tick 5" in why and "teleport depth at tick 5" in why
+
+
+POD = {"the escape pod": (-18.5, -12.0, 0.5)}
+
+
+def test_a_respawn_the_server_put_in_the_pod_passes():
+    read = events(line(10, "respawned", trigger="none", pos=[-18.5, -12.0, 0.5]))
+    assert rescue.judge_respawned_at(read, POD)[0]
+
+
+def test_a_respawn_left_at_the_world_spawn_in_the_sea_fails_and_says_where():
+    read = events(line(10, "respawned", trigger="none", pos=[0.5, -13.0, 0.5], depth=199.0))
+    ok, why = rescue.judge_respawned_at(read, POD)
+    assert not ok and "[0.5, -13.0, 0.5]" in why
+
+
+def test_no_respawn_line_is_not_a_pass():
+    assert not rescue.judge_respawned_at(events(line(10, "trigger")), POD)[0]
+
+
+def test_a_depth_trigger_after_a_respawn_is_caught_and_one_before_is_not():
+    respawned = line(10, "respawned", trigger="none")
+    assert not rescue.judge_no_depth_after_respawn(events(respawned, line(11, "trigger")))[0]
+    assert rescue.judge_no_depth_after_respawn(events(line(5, "trigger"), respawned))[0]
+    assert rescue.judge_no_depth_after_respawn(events(respawned))[0]
+
+
+def test_the_dome_spot_is_read_from_the_mods_own_line_and_the_last_one_wins():
+    log = "\n".join([
+        "[19:00:00.000] [Server thread/INFO] [dev.nc1107.packpack.LostSub/]: Agent1 respawned in the sea (the sub has launched): moved to a dome at BlockPos{x=-640, y=-20, z=130}",
+        "[19:00:09.000] [Server thread/INFO] [dev.nc1107.packpack.LostSub/]: Agent1 respawned in the sea (the sub has launched): moved to a dome at BlockPos{x=128, y=-18, z=-400}",
+    ])
+    assert rescue.dome_spot(log) == (128.5, -18.0, -399.5)
+    assert rescue.dome_spot("nothing here") is None
