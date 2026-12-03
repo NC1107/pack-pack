@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "657ad9ab04c5a04e541bea072c1737495ecaf3b36beb35858182eb2637774805"
+hash = "f1fdfa8576eef47c49df8dffaf4f31c9c57d3ac00b5afcc63604bfbf5aed100d"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -1550,7 +1550,7 @@ hash = "9a46e876e16ed29a82581e14e6ef93727023504d8e704ebb661cbe03ff784339"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier.mcfunction"
-hash = "83797decc87d7214569637d7d2a0352e1f896a20d8e36a96652c2b9f465cb442"
+hash = "48d440d92c8395a60e17f9b2242eaa94930ffdc0697b4c5f20100ab962c13d7f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier_settle.mcfunction"
@@ -1566,7 +1566,7 @@ hash = "f1cee30b60b1ca6490446e448781ff038ac5deae3eb4186fb9927c729415df44"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff.mcfunction"
-hash = "224870bc85d90157eaad81fde3cece35f362183ffdf516a741c5d5f782186be1"
+hash = "da4cc6fde99d7c25281b8a37dbb2f3f89251bb635370f6c55db078ef50caf00a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff_settle.mcfunction"
@@ -1578,7 +1578,7 @@ hash = "915e12d42cb9feaa9a52c06af68b93e36a810637ba93e0a4e35bd49f0ee53a87"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub.mcfunction"
-hash = "5cb82b110558e09130e3cb6e59f1f7c921116376bc308a575c489d1aacddd657"
+hash = "58de2e4b3a92d5fbb84389f8a7ec7a610be25099c0e6cd83f26a29ca25e5cbf8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub_settle.mcfunction"

@@ -85,7 +85,7 @@
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["Three subs went down near yours, each with a sea lantern still burning: a supply skiff about 70 blocks east (64, 24), a survey sub about 115 blocks north (40, -110) and a council courier about 140 blocks west (-120, 70)." "The skiff's barrel holds 2 propellers, 18 iron nuggets, 6 copper ingots, 12 redstone and 4 andesite alloy. The survey sub's holds 9 iron ingots, a mechanical press, 4 shafts, 2 cogwheels, 8 clay balls and 8 redstone. The courier's holds 2 encased shafts, 4 copper ingots and 9 iron nuggets, and its stern still holds its drive."]
+			description: ["Three subs went down near yours, each with a sea lantern still burning: a supply skiff about 70 blocks east (64, 24), a survey sub about 115 blocks north (40, -110) and a council courier about 140 blocks west (-120, 70)." "Each hull is torn open at its west end, beside the lantern, and the barrel stands just inside." "The skiff's barrel holds 2 propellers, 18 iron nuggets, 6 copper ingots, 12 redstone and 4 andesite alloy. The survey sub's holds 9 iron ingots, a mechanical press, 4 shafts, 2 cogwheels, 8 clay balls and 8 redstone. The courier's holds 2 encased shafts, 4 copper ingots and 9 iron nuggets, and its stern still holds its drive."]
 			icon: { count: 1, id: "minecraft:barrel" }
 			id: "2D8DD96E25D91D9C"
 			rewards: [{

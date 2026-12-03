@@ -259,6 +259,12 @@ def test_the_salvage_text_matches_the_wrecks():
     assert numbers("salvage") == expected
 
 
+def test_the_salvage_text_points_at_the_breach():
+    """x grows east, so the hull's x 0 end is its west end."""
+    assert {x for x, _, _ in wrecks.BREACH} == {wrecks.LIGHT_CELL[0]} == {0}
+    assert "torn open at its west end, beside the lantern" in text("salvage")
+
+
 def test_no_text_the_player_reads_carries_the_first_airlocks_position():
     """The airlock depends on the seed: the tweaks mod works it out from Lost Cities, and the compass and the helm's
     readout carry it. The log and the quests say so and give no coordinate, bearing or distance for it."""
