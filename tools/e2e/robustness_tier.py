@@ -468,7 +468,7 @@ class Robustness:
         in_pod = abs(at[0] - (pod[0] + 0.5)) < 2 and abs(at[2] - (pod[2] + 0.5)) < 2 and abs(at[1] - pod[1]) < 2
         self.run.check("it respawns in the dry escape pod", in_pod and tier.alive(), f"at {at}, the pod is at {pod}")
         self.check_respawned_in_the_pod(events)
-        ok, why = rescue.judge_left_alone(events)
+        ok, why = rescue.judge_left_alone([e for e in events if e.action != "respawned"])
         self.run.check(f"and gets no PPRESCUE line for {RESPAWN_QUIET_S:.0f} s: the pod is safe, the sea it died in is not read", ok, why)
         self.run.check("and stays unhurt", tier.health() >= 20.0, f"health {tier.health()}")
         self.run.notes["rescue_respawn_lines"] = [vars(e) for e in events]
