@@ -19,6 +19,10 @@ import wrecks
 
 ROOT = Path(__file__).resolve().parents[1]
 QUESTS = ROOT / "pack/config/ftbquests/quests"
+# FTB Quests starts a new page of the description at this line; the panel has no scrollbar, so long text needs pages.
+PAGEBREAK = "{@pagebreak}"
+# The most characters a page shows at 1280x720 with room to spare: "Iron from the Deep" was cut off at about 1100.
+PAGE_CHARS = 900
 
 
 @dataclass(frozen=True)
@@ -270,6 +274,7 @@ def build_chapter() -> tuple[Quest, ...]:
             f"and a shaft: {iron['block_ingots']} more ingots.",
             f"The survey sub's mechanical press turns an ingot into a sheet. In all that is {iron['ingots']} ingots, {iron['salvaged']} of them in the survey sub's barrel, "
             f"so smelt about {iron['raw']} raw iron from the dredge, which is about {iron['washes']} washes.",
+            PAGEBREAK,
             f"With no press, GregTech's way works by hand: an iron hammer ({HAMMER_INGOTS} ingots and a stick), then {INGOTS_PER_PLATE_BY_HAND} ingots hammered into 1 plate. "
             f"That is {iron['by_hand']} ingots, about twice the iron.",
             f"The screw needs andesite alloy too: {iron['alloy']} in all, one per crafted propeller and the rest for the {iron['shafts_short']} shafts the survey sub "
