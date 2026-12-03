@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent_play import procs  # noqa: E402
+from agent_play.cli_args import java_executable  # noqa: E402
 from agent_play.run_agent import SERVER_SCRIPT, venv_python  # noqa: E402
 
 GONE_WITHIN_S = 10.0
@@ -32,10 +33,8 @@ BOOT_TIMEOUT_S = 900.0
 
 def running(pid: int) -> bool:
     """Alive and not a zombie: a killed child nobody has collected yet is no running process."""
-    try:
-        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
-    except (OSError, IndexError):
-        return False
+    state = procs.proc_state(pid)
+    return state is not None and state != "Z"
 
 
 def alive(entry: dict) -> bool:
@@ -76,7 +75,7 @@ def children_of(pid: int) -> list[int]:
 
 
 def parent_kill(java: str) -> dict:
-    launcher = subprocess.Popen([sys.executable, __file__, "launcher", "--java", java], stdout=subprocess.PIPE, text=True,
+    launcher = subprocess.Popen([sys.executable, __file__, "launcher", "--java", java_executable(java)], stdout=subprocess.PIPE, text=True,
                                 start_new_session=True)
     deadline = time.monotonic() + BOOT_TIMEOUT_S
     started = ""
@@ -147,7 +146,7 @@ def restart_cap(java: str) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("what", choices=["parent-kill", "restart-cap", "launcher"])
-    parser.add_argument("--java", default="/home/npc/.jdk21/bin/java")
+    parser.add_argument("--java", default="/home/npc/.jdk21/bin/java", type=java_executable)
     args = parser.parse_args()
     if args.what == "launcher":
         asyncio.run(hold_a_session(args.java))

@@ -77,7 +77,8 @@ class Runtime:
         try:
             self.session = session
             started = session.start()
-        except Exception as error:  # noqa: BLE001 - reported to the agent as data, never a traceback
+        # Reported to the agent as data, never a traceback
+        except Exception as error:  # noqa: BLE001
             self.session = None
             return self._error("start_failed", f"{type(error).__name__}: {str(error)[:300]}")
         return compact({"ok": True, **started, "first": self._unwrap(session.observe(detail="brief"))})

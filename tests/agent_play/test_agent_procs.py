@@ -328,3 +328,19 @@ def test_the_reaper_takes_the_tokens_out_of_the_logs_of_a_run_that_died_without_
     procs.reap(tmp_path)
     assert all("tok-" not in path.read_text() for path in kept)
     assert not (tmp_path / procs.PIDS_NAME).exists()
+
+
+def test_a_process_state_is_read_only_from_a_plain_integer_pid():
+    assert procs.proc_state(os.getpid()) in {"R", "S"}
+    for hostile in ("../../etc/passwd", "1/../../self", "-1", "0", "", None, True, 12.5, "9" * 30):
+        assert procs.proc_state(hostile) is None
+
+
+def test_the_actor_reports_a_call_that_ended_without_a_result(monkeypatch):
+    actor = procs.Actor("test-actor")
+    try:
+        monkeypatch.setattr(procs.threading.Event, "wait", lambda self, timeout=None: True)
+        with pytest.raises(RuntimeError, match="without a result"):
+            actor.call(lambda: 1, timeout=0.1)
+    finally:
+        actor.stop()

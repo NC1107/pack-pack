@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent_play import bridge  # noqa: E402
+from agent_play.cli_args import within  # noqa: E402
 from agent_play.procs import RUN_DIR  # noqa: E402
 
 VENDOR = RUN_DIR / "vendor"
@@ -52,7 +53,8 @@ def vet(jar: Path) -> list[str]:
     return problems
 
 
-def pin(dest: Path = VENDOR, url: str = bridge.JAR_URL) -> Path:
+def pin(dest: Path = VENDOR, url: str = bridge.JAR_URL, root: Path = RUN_DIR) -> Path:
+    dest = within(dest, root)
     dest.mkdir(parents=True, exist_ok=True)
     final = dest / bridge.JAR_NAME
     if final.is_file() and bridge.sha256_of(final) == bridge.JAR_SHA256:
@@ -73,7 +75,7 @@ def pin(dest: Path = VENDOR, url: str = bridge.JAR_URL) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dest", type=Path, default=VENDOR)
+    parser.add_argument("--dest", type=lambda value: within(value, RUN_DIR), default=VENDOR)
     args = parser.parse_args()
     jar = pin(args.dest)
     print(f"{jar}\nsha256 {bridge.sha256_of(jar)}\nvetting: clean")

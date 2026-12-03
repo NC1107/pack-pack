@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 SURFACE_FILE = HERE / "mcpfabric_surface.json"
 JAR_NAME = "mcpfabric-neoforge-1.1.0+1.21.1.jar"
 JAR_SHA256 = "e7d861a081dfcd176588a9854a377339006e335a6fb3eee8dd433039851a1963"
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost"})
 JAR_URL = "https://github.com/denfry/mcpfabric/releases/download/neoforge-v1.1.0/mcpfabric-neoforge-1.1.0%2B1.21.1.jar"
 DEFAULT_PORT = 25599
 CONFIG_FILE = "mcpfabric.config.json"
@@ -94,6 +95,8 @@ class Bridge:
 
     def __init__(self, port: int, token: str, min_gap_s: float = MIN_GAP_S, host: str = "127.0.0.1",
                  on_call: Callable[[str, float, bool, str | None], None] | None = None) -> None:
+        if host not in LOOPBACK_HOSTS:
+            raise ConfigError(f"the MCPFabric bridge is loopback only, not {host!r}")
         self.port = port
         self.host = host
         self._token = token
@@ -109,6 +112,8 @@ class Bridge:
         return text.replace(self._token, REDACTED) if self._token else text
 
     def _url(self, path: str) -> str:
+        # Plain http is deliberate: the mod listens on the loopback interface only (the host is checked in __init__),
+        # so there is no network path to protect and no certificate a loopback address could present.
         return f"http://{self.host}:{self.port}{path}"
 
     def raw(self, method: str, path: str, body: dict | None = None, headers: dict | None = None, auth: bool = True,

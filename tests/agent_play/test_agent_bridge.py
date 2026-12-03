@@ -197,7 +197,7 @@ def test_vetting_rejects_a_java_agent_manifest(tmp_path):
 def test_the_pin_helper_keeps_nothing_when_the_hash_is_wrong(tmp_path, monkeypatch):
     monkeypatch.setattr(pin_mcpfabric, "download", lambda url, target: target.write_bytes(b"tampered"))
     with pytest.raises(SystemExit, match="nothing was kept"):
-        pin_mcpfabric.pin(tmp_path)
+        pin_mcpfabric.pin(tmp_path, root=tmp_path)
     assert list(tmp_path.iterdir()) == []
 
 
@@ -206,7 +206,7 @@ def test_the_pin_helper_moves_a_checked_jar_into_place(tmp_path, monkeypatch):
     monkeypatch.setattr(bridge_mod, "JAR_SHA256", bridge_mod.hashlib.sha256(payload).hexdigest())
     monkeypatch.setattr(pin_mcpfabric, "download", lambda url, target: target.write_bytes(payload))
     dest = tmp_path / "vendor"
-    assert pin_mcpfabric.pin(dest) == dest / bridge_mod.JAR_NAME
+    assert pin_mcpfabric.pin(dest, root=tmp_path) == dest / bridge_mod.JAR_NAME
     assert [p.name for p in dest.iterdir()] == [bridge_mod.JAR_NAME]
 
 
@@ -219,3 +219,14 @@ def test_the_tokens_are_taken_out_of_what_a_run_keeps(tmp_path):
     changed = bridge_mod.redact(tmp_path, "abc123", "def456")
     assert len(changed) == 3
     assert "abc123" not in "".join(p.read_text() for p in changed) and "def456" not in changed[1].read_text()
+
+
+def test_the_pin_helper_refuses_a_destination_outside_its_root(tmp_path):
+    with pytest.raises(ValueError, match="outside"):
+        pin_mcpfabric.pin(tmp_path / ".." / "elsewhere", root=tmp_path)
+
+
+def test_the_bridge_only_talks_to_the_loopback():
+    with pytest.raises(ConfigError, match="loopback"):
+        Bridge(1234, "token", host="192.0.2.1")
+    assert Bridge(1234, "token", host="localhost").host == "localhost"

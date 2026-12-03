@@ -388,7 +388,8 @@ class Session:
         while not self._halt.wait(SUPERVISE_EVERY_S):
             try:
                 self.supervise_once()
-            except Exception as error:  # noqa: BLE001 - the supervisor must not die of one bad poll
+            # The supervisor must not die of one bad poll
+            except Exception as error:  # noqa: BLE001
                 self.ledger.event("supervisor_error", error=f"{type(error).__name__}: {error}"[:200])
 
     def supervise_once(self) -> None:
@@ -435,7 +436,8 @@ class Session:
             return
         try:
             self.actor.call(self._restart_client, timeout=900)
-        except Exception as error:  # noqa: BLE001 - a client that will not come back ends the run, it does not crash the supervisor
+        # A client that will not come back ends the run, it does not crash the supervisor
+        except Exception as error:  # noqa: BLE001
             self.ledger.event("restart_failed", error=f"{type(error).__name__}: {error}"[:300])
             self._end("restart_failed")
 

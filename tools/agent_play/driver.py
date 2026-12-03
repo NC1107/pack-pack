@@ -23,6 +23,7 @@ from typing import Protocol
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import start_sub  # noqa: E402
+from agent_play.cli_args import java_executable  # noqa: E402
 from agent_play import procs  # noqa: E402
 from agent_play.session import BACKTANK, PLAYER, SUIT_PIECES, Session  # noqa: E402
 
@@ -283,7 +284,7 @@ def run_once(java: str, mode: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--java", default="/home/npc/.jdk21/bin/java")
+    parser.add_argument("--java", default="/home/npc/.jdk21/bin/java", type=java_executable)
     parser.add_argument("--mode", default="fair", choices=["fair", "god"])
     parser.add_argument("--runs", type=int, default=1, help="how many fresh sessions to play, one after the other")
     args = parser.parse_args()

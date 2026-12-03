@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent_play import procs  # noqa: E402
+from agent_play.cli_args import java_executable  # noqa: E402
 from agent_play.report import headline  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -72,7 +73,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--mode", default="fair", choices=["fair", "god"])
     p.add_argument("--rescue", default="act", choices=["act", "observe_only"])
     p.add_argument("--model", default="sonnet")
-    p.add_argument("--java", default=os.environ.get("PACK_JAVA", DEFAULT_JAVA))
+    p.add_argument("--java", default=os.environ.get("PACK_JAVA", DEFAULT_JAVA), type=java_executable)
     p.add_argument("--max-budget-usd", type=float, default=None)
     p.add_argument("--dry-run", action="store_true", help="print the command and the MCP config, start nothing")
     return p

@@ -25,8 +25,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from agent_play import bridge as bridge_mod
+from agent_play.cli_args import pid_number
+from agent_play.platform_guard import require_linux
 from e2e import display as display_mod
 from e2e import server as server_mod
+
+require_linux()
 
 REPO = Path(__file__).resolve().parents[2]
 RUN_DIR = REPO / "run" / "agent_play"
@@ -209,14 +213,20 @@ def record_outcome(name: str, payload: dict) -> Path:
     return path
 
 
+def proc_state(pid: object) -> str | None:
+    """The one-letter state from /proc/<pid>/stat, or None when the process is gone or the stat line is unreadable."""
+    try:
+        number = pid_number(pid)
+        return Path("/proc", str(number), "stat").read_text().rsplit(")", 1)[1].split()[0]
+    except (ValueError, OSError, IndexError):
+        return None
+
+
 def group_alive(pgid: int) -> bool:
     """Whether any process that is not a zombie is still in the group."""
     for pid in display_mod.group_pids(pgid):
-        try:
-            state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
-        except (OSError, IndexError):
-            continue
-        if state != "Z":
+        state = proc_state(pid)
+        if state is not None and state != "Z":
             return True
     return False
 
@@ -225,10 +235,8 @@ def _live(pid: int, started: str) -> bool:
     """The recorded process, not a reused pid, and not a zombie that only waits for its parent."""
     if not server_mod.still_that_process(pid, started):
         return False
-    try:
-        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
-    except (OSError, IndexError):
-        return False
+    state = proc_state(pid)
+    return state is not None and state != "Z"
 
 
 def _group_members(leader: dict) -> list[dict]:
@@ -444,7 +452,8 @@ class Actor:
             fn, box, done = job
             try:
                 box.append((True, fn()))
-            except BaseException as error:  # noqa: BLE001 - handed back to the caller
+            # Handed back to the caller
+            except BaseException as error:  # noqa: BLE001
                 box.append((False, error))
             done.set()
 
@@ -460,6 +469,8 @@ class Actor:
         self._jobs.put((fn, box, done))
         if not done.wait(timeout):
             raise TimeoutError("the harness call did not finish in time")
+        if not box:
+            raise RuntimeError("the harness call ended without a result")
         ok, value = box[0]
         if not ok:
             raise value
