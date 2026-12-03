@@ -26,8 +26,9 @@ STATE = re.compile(r"^(?P<name>[a-z0-9_.-]+(?::[a-z0-9_./-]+)?)(?:\[(?P<props>[^
 MOD_NAMESPACES = ("packpack_tweaks", "create", "simulated", "create_submarine", "aeronautics")
 # Lootr swaps a loot barrel for its own block the first time the chunk loads; it is the same barrel to a player.
 ALIASES = {"minecraft:barrel": frozenset({"lootr:lootr_barrel"})}
-# Properties that follow the world and not the build: a link is lit while its lever is up.
-DYNAMIC = {"create:redstone_link": frozenset({"powered"})}
+# Properties that follow the world and not the build: a link is lit while its lever is up, and the relic battery
+# is powered from noon, which the harness sets once the setup is done, so a battery read after its next check differs.
+DYNAMIC = {"create:redstone_link": frozenset({"powered"}), "packpack_tweaks:relic_battery": frozenset({"powered"})}
 
 
 @dataclass(frozen=True)

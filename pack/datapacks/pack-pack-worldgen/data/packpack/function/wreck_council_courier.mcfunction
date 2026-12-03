@@ -144,4 +144,4 @@ setblock ~8 ~2 ~1 minecraft:waxed_weathered_cut_copper
 setblock ~8 ~2 ~2 minecraft:waxed_oxidized_cut_copper
 setblock ~8 ~2 ~3 minecraft:waxed_weathered_cut_copper
 data modify storage packpack:wrecks council_courier set value 1b
-forceload remove -120 70
+packpack release -120 70

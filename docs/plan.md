@@ -283,6 +283,8 @@ Tick things off when they're handled, add new ones when they come up.
   The start sub and the wrecks are built once right after the server is up, and since 2026-12-01 they get their own measurement and budgets (setup 30 s, worst tick 1500 ms), taken before the idle sample starts.
   Before that the wrecks were force-loaded in one tick: on two cores that was a 2.4 s freeze, on CI 3.2 to 3.4 s, which put the idle 95th percentile at 16.7 and 28.3 ms (budget 25) on this branch against 6.4 on main.
   `forceload add` waits for the chunk on the server thread, so the wrecks now start 20 ticks apart (worst tick 341 to 755 ms).
+  CI's worst tick then grew to 1.1 to 1.6 s on Windows runners (2026-12-02) with the same work, which a two-core dev server shows as 330 to 380 ms: the start sub's build, all in one tick, and a wreck's chunk wait on the server thread.
+  Since 2026-12-03 the build runs in 40-line slices a tick apart (the air inside the hull and the blocks in it stay in one tick, or the water flows in and pops the levers) and the wrecks take their chunk with `/packpack preload`, which does not wait, and poll for it (worst tick 140 to 230 ms on two cores instead of 330 to 380, setup 4.3 s instead of 6.3).
   Numbers so far (2026-11-23, fedora, java 21, rtx 5080):
   - server: about 4s to start, median tick 0.5ms, 95th percentile around 4-8ms
   - client with 4 mods: about 9.3s to the main menu

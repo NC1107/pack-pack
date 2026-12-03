@@ -351,11 +351,14 @@ def scan_logs(server: Path) -> dict:
 # it crawl: CI runners are slower than a dev machine, on 2026-11-25 CI booted in 7 to 12 s at 20 TPS, median
 # tick 1 to 2 ms, 95th percentile about 3 ms and about 1 GB of heap, so these leave a lot of room.
 # The world setup (the start sub and the wrecks) happens once, in the first seconds, and is measured apart
-# from the idle sample, which only starts when it is done. Its numbers come from 2026-12-01, on a server
-# pinned to two cores like a CI runner: seven runs with the wrecks started 20 ticks apart took 6.3 to 6.5 s
-# with a worst tick of 341 to 755 ms (the start sub's fills are the biggest tick left, 703 ms on main's CI
-# run). With all three wrecks generated in the same tick the worst tick was 2.1 to 2.4 s there and 3.2 to
-# 3.4 s on CI's runs of this branch, which must stay over the budget. The seconds are mostly the gaps.
+# from the idle sample, which only starts when it is done. Its numbers come from a server pinned to two cores
+# like a CI runner. On 2026-12-01 seven runs with the wrecks started 20 ticks apart had a worst tick of 341 to
+# 755 ms, and CI's Windows runners reached 1.1 to 1.6 s on 2026-12-02 (Ubuntu 430 ms to 1.1 s) for the same
+# work: the start sub's fills in one tick (about 350 ms pinned) and a wreck's chunk wait on the server thread
+# (150 to 250 ms). With the fills in slices a tick apart and the chunks taken without waiting (/packpack
+# preload) the worst tick is 140 to 230 ms pinned over ten runs (a floor of about 90 ms is the server's first tick, which
+# loads quests) and the setup takes 4.3 s. With all three wrecks generated in the same tick the worst tick was
+# 2.1 to 2.4 s there and 3.2 to 3.4 s on CI's runs of that branch, which must stay over the budget.
 BUDGETS = {
     "server_seconds": 60.0,
     "min_tps": 19.5,
