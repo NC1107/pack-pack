@@ -8,6 +8,7 @@ from synthetic import Grid
 
 from agent_play import fair, session as session_mod
 from agent_play.bridge import Bridge
+from agent_play import staging
 from agent_play.session import PLAYER, Budget, Session, SessionError
 
 RESCUE_LINE = ('[19:00:40.150] [Server thread/INFO]: PPRESCUE {"tick":2401,"player":"Helmsman","mode":"act","trigger":"depth",'
@@ -590,3 +591,27 @@ def test_the_helmsman_role_starts_with_the_launch_set_up_and_the_pilot_with_noth
     helmsman.role = "helmsman"
     assert helmsman.stage_role() == ["launch_prerequisites"]
     assert helmsman.ledger.summary()["setup"] == ["launch_prerequisites"]
+
+
+def test_the_visitor_starts_suited_with_the_keycard_facing_the_first_airlock(make, monkeypatch):
+    monkeypatch.setattr(staging.time, "sleep", lambda seconds: None)
+    visitor = make()
+    visitor.role = "visitor"
+    server = visitor.tier.server
+    answers = {"data get storage packpack:start first_airlock": "Storage packpack:start has the following contents: [I; 660, -12, 4]",
+               "execute if block 660 -12 4 packpack_tweaks:dome_airlock[facing=west]": "Test passed"}
+    server.rcon = lambda command, resend=None: (server.commands.append(command), answers.get(command, "Test failed"))[1]
+    assert visitor.stage_role() == ["at_the_dome"]
+    assert visitor.ledger.summary()["setup"] == ["at_the_dome"] and visitor.ledger.summary()["cheats"] == []
+    assert f"item replace entity {PLAYER} weapon.mainhand with packpack_tweaks:council_keycard" in server.commands
+    assert f"item replace entity {PLAYER} armor.head with create:copper_diving_helmet" in server.commands
+    assert f"tp {PLAYER} 657.0 -12.0 4.5 -90.0 0" in server.commands
+
+
+def test_a_world_without_a_first_airlock_fails_the_visitor_setup_plainly(make, monkeypatch):
+    monkeypatch.setattr(staging.time, "sleep", lambda seconds: None)
+    visitor = make()
+    visitor.tier.server.rcon = lambda command, resend=None: "Storage packpack:start has no data"
+    with pytest.raises(SessionError) as error:
+        visitor.setup("at_the_dome")
+    assert error.value.code == "setup_failed"
