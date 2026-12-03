@@ -158,15 +158,17 @@ final class RescueRules {
 
     /**
      * What a rescue does, in order: say so, give breath back when the air ran short, and take the player to an anchor.
-     * A player already in a sealed cell is only moved when they are stuck or under the world, since a sealed cell is
-     * where the anchor would put them anyway.
+     * A player already in a sealed cell is only moved when they are under the world, since a sealed cell is where the
+     * anchor would put them anyway. Stuck on its own only warns: a player who cannot move but is in no danger is
+     * something for the agent to find and report, and moving them back to the sub threw away the dive they were on.
      */
     static List<Step> ladder(Set<Trigger> active, boolean sealed) {
         List<Step> steps = new ArrayList<>(List.of(Step.WARN));
         if (active.contains(Trigger.AIR)) {
             steps.add(Step.REFILL_AIR);
         }
-        if (!sealed || active.contains(Trigger.STUCK) || active.contains(Trigger.VOID)) {
+        boolean danger = active.stream().anyMatch(trigger -> trigger != Trigger.STUCK);
+        if (active.contains(Trigger.VOID) || !sealed && danger) {
             steps.add(Step.RETURN);
         }
         return steps;

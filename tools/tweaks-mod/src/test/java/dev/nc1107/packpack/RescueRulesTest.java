@@ -198,10 +198,17 @@ class RescueRulesTest {
     }
 
     @Test
-    void aPlayerAlreadyInASealedCellIsOnlyWarnedUnlessStuckOrUnderTheWorld() {
+    void aPlayerAlreadyInASealedCellIsOnlyWarnedUnlessUnderTheWorld() {
         assertEquals(List.of(Step.WARN), RescueRules.ladder(EnumSet.of(Trigger.HEALTH), true));
-        assertEquals(List.of(Step.WARN, Step.RETURN), RescueRules.ladder(EnumSet.of(Trigger.STUCK), true));
         assertEquals(List.of(Step.WARN, Step.RETURN), RescueRules.ladder(EnumSet.of(Trigger.VOID), true));
+    }
+
+    @Test
+    void stuckOnItsOwnOnlyWarnsWhereverThePlayerIs() {
+        // The fourth pilot run: wedged against the supply skiff at full health and air, pulled 60 blocks back to the sub.
+        assertEquals(List.of(Step.WARN), RescueRules.ladder(EnumSet.of(Trigger.STUCK), true));
+        assertEquals(List.of(Step.WARN), RescueRules.ladder(EnumSet.of(Trigger.STUCK), false));
+        assertEquals(List.of(Step.WARN, Step.REFILL_AIR, Step.RETURN), RescueRules.ladder(EnumSet.of(Trigger.STUCK, Trigger.AIR), false));
     }
 
     @Test
