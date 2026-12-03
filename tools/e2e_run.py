@@ -13,6 +13,7 @@
     python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG]
     python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
     python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
+    python3 tools/e2e_run.py hatch-climb --java /path/to/java21
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
     python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
@@ -216,6 +217,11 @@ def respawn_probe_command(args: argparse.Namespace) -> str:
         before=tuple(args.rcon_before or ()), keep=args.keep))
 
 
+def hatch_climb_command(args: argparse.Namespace) -> str:
+    from e2e import hatch_climb
+    return hatch_climb.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
 def first_airlock_command(args: argparse.Namespace) -> str:
     from e2e import airlock
     return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
@@ -361,6 +367,11 @@ def build_parser() -> argparse.ArgumentParser:
                        help="an RCON command to run after the join and before the first death, {player} for the name (repeatable)")
     probe.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     probe.set_defaults(handler=respawn_probe_command)
+    hatch = commands.add_parser("hatch-climb", help="a real client drops through the deck hatch and must climb back to the main deck")
+    hatch.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    hatch.add_argument("--memory", default="3G", help="server heap")
+    hatch.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    hatch.set_defaults(handler=hatch_climb_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
     crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
     crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")

@@ -20,6 +20,8 @@ import os
 import re
 import shutil
 import time
+import traceback
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -1030,20 +1032,19 @@ def server_jvm_crashed(tier: Tier) -> bool:
     return crash is not None
 
 
-def run_client_tier(options: Options) -> str:
-    run = Run.start("client-tier")
-    tier = Tier(run, options)
+def guarded(tier: Tier, body: Callable[[], str], cleanup: Callable[[], None] | None = None) -> str:
+    """Run a probe's body and turn what can go wrong into its verdict: a refusal to run is a skip (or an error when
+    the display is not isolated), a server JVM crash is the failed check it records, anything else is an error with
+    its traceback kept beside the run. The game and whatever the probe made are always stopped and cleaned up."""
+    run = tier.run
     try:
         try:
-            tier.execute()
-            return finish(tier)
+            return body()
         except (Refused, IsolationError) as refusal:
-            kind = SKIP if isinstance(refusal, Refused) else ERROR
             print(f"REFUSED: {refusal}", flush=True)
             tier.shutdown(True)
-            return run.finish(kind, f"refused to run: {refusal}")
+            return run.finish(SKIP if isinstance(refusal, Refused) else ERROR, f"refused to run: {refusal}")
         except Exception as error:
-            import traceback
             text = traceback.format_exc()
             print(text, flush=True)
             (run.artifacts / "traceback.txt").write_text(text, encoding="utf-8")
@@ -1053,6 +1054,18 @@ def run_client_tier(options: Options) -> str:
     finally:
         if tier.game and tier.game.pgid:
             tier.game.stop()
+        if cleanup:
+            cleanup()
+
+
+def run_client_tier(options: Options) -> str:
+    tier = Tier(Run.start("client-tier"), options)
+
+    def body() -> str:
+        tier.execute()
+        return finish(tier)
+
+    return guarded(tier, body)
 
 
 def finish(tier: Tier) -> str:

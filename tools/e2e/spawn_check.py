@@ -26,9 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from e2e import client_tier
-from e2e.client_tier import Options, Refused, Tier
-from e2e.display import IsolationError
-from e2e.result import ERROR, SKIP, Run
+from e2e.client_tier import Options, Tier
+from e2e.result import Run
 from e2e.server import PACK_DIR
 
 OPERATOR_SPAWN = (12, -9, 12)
@@ -156,22 +155,8 @@ def run_spawn_check(options: SpawnOptions) -> str:
     run.notes.update({"lost_cities_jar": str(options.lost_cities_jar or "the checkout's"),
                       "load_resets_spawn": options.load_resets_spawn, "overlay": str(overlay)})
     tier = Tier(run, Options(java=options.java, memory=options.memory, keep=options.keep, skip_voyage=True, overlay=overlay))
-    try:
-        try:
-            execute(tier)
-            return client_tier.finish(tier)
-        except (Refused, IsolationError) as refusal:
-            print(f"REFUSED: {refusal}", flush=True)
-            tier.shutdown(True)
-            return run.finish(SKIP if isinstance(refusal, Refused) else ERROR, f"refused to run: {refusal}")
-        except Exception as error:
-            import traceback
-            text = traceback.format_exc()
-            print(text, flush=True)
-            (run.artifacts / "traceback.txt").write_text(text, encoding="utf-8")
-            tier.shutdown(True)
-            return run.finish(ERROR, f"{type(error).__name__}: {error}")
-    finally:
-        if tier.game and tier.game.pgid:
-            tier.game.stop()
-        shutil.rmtree(overlay.parent, ignore_errors=True)
+    def body() -> str:
+        execute(tier)
+        return client_tier.finish(tier)
+
+    return client_tier.guarded(tier, body, cleanup=lambda: shutil.rmtree(overlay.parent, ignore_errors=True))

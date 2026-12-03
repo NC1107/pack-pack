@@ -33,10 +33,9 @@ import build_quests
 import start_sub
 from e2e import snbt
 from e2e.client_tier import (
-    PLAYER, Options, Refused, Tier,
+    PLAYER, Options, Tier,
 )
-from e2e.display import IsolationError
-from e2e.result import ERROR, SKIP, Run
+from e2e.result import Run
 
 EYE_HEIGHT = 1.62
 # How far from the door the player stands outside, in blocks, and how far a click reaches.
@@ -740,26 +739,12 @@ def run_milestones(options: Options) -> str:
     run = Run.start("milestones")
     options.skip_crew = True
     tier = Tier(run, options)
-    try:
-        try:
-            execute(tier)
-            if tier.recorder:
-                tier.recorder.stop()
-            if options.copy_to:
-                keep_frames(tier, options.copy_to)
-            return client_tier.finish(tier)
-        except (Refused, IsolationError) as refusal:
-            print(f"REFUSED: {refusal}", flush=True)
-            tier.shutdown(True)
-            return run.finish(SKIP if isinstance(refusal, Refused) else ERROR, f"refused to run: {refusal}")
-        except Exception as error:
-            import traceback
-            text = traceback.format_exc()
-            print(text, flush=True)
-            (run.artifacts / "traceback.txt").write_text(text, encoding="utf-8")
-            crashed = client_tier.server_jvm_crashed(tier)
-            tier.shutdown(True)
-            return run.finish() if crashed else run.finish(ERROR, f"{type(error).__name__}: {error}")
-    finally:
-        if tier.game and tier.game.pgid:
-            tier.game.stop()
+    def body() -> str:
+        execute(tier)
+        if tier.recorder:
+            tier.recorder.stop()
+        if options.copy_to:
+            keep_frames(tier, options.copy_to)
+        return client_tier.finish(tier)
+
+    return client_tier.guarded(tier, body)

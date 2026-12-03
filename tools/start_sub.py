@@ -316,6 +316,8 @@ TANK = f'create_submarine:ballast_tank{{Tank:{{Fluid:{{id:"minecraft:water",amou
 ENGINE_GRATE = "minecraft:iron_bars"
 DECK_LIGHTS = [(-3, DECK_Y, 0), (1, DECK_Y, 0), (5, DECK_Y, 0), (9, DECK_Y, 0), (-4, DECK_Y, 2), (-4, DECK_Y, -2)]
 SAIL_LIGHT = (4, 12, 1)
+# The hatch drops into the engine bay, whose floor is three blocks under the deck: a ladder under it, on hull behind,
+# is the only way back up.
 HATCH = (-2, DECK_Y, 1)
 LADDER_X = 3
 BACKTANK = (-3, STAND_Y, 3)
@@ -358,6 +360,10 @@ def _utility_and_midship() -> dict[Cell, str]:
     }
     for y in range(STAND_Y, SAIL["y0"] + 1):
         parts[(LADDER_X, y, -2)] = HULL
+    hx, hy, hz = HATCH
+    for y in range(1, hy):
+        parts[(hx, y, hz)] = "minecraft:ladder[facing=north]"
+        parts[(hx, y, hz + 1)] = HULL
     for y in range(STAND_Y, SAIL["y1"]):
         parts[(LADDER_X, y, -1)] = "minecraft:ladder[facing=south]"
     return parts
