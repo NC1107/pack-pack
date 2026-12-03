@@ -138,15 +138,73 @@ def test_a_goto_inside_the_known_area_runs_the_steering_loop(make):
     assert reply["ok"] is True and reply["goto"]["code"] == "reached"
 
 
+def test_a_goto_with_a_screen_open_refuses_before_it_takes_a_motion_lease(make):
+    session = make("god")
+    session.server.look = Grid().room(-6, 6, -6, 6).look((0, 0, 0), radius=6)
+    session.observe()
+    session.fake.results["screen.get"] = {"screen": "other", "title": "Game Menu"}
+    reply = session.goto(x=1, y=0, z=1, reach=3)
+    assert reply["ok"] is False and reply["code"] == "screen_open"
+    assert not any(c.startswith("packpack agent lease") for c in session.server.commands)
+
+
 def test_act_validates_keys_and_caps_the_duration(make):
     session = make()
     bad = session.act(keys=["fly"])
     assert bad["ok"] is False and bad["code"] == "bad_keys"
+    presses = _keyboard(session)
     capped = session.act(keys=["forward"], duration_ticks=99)
     assert capped["ok"] is True and "duration_ticks is capped at 20" in capped["warnings"]
-    sequence = [p for m, p in session.fake.calls if m == "control.sequence"][-1]
-    assert sequence["steps"][:2] == [{"input": "forward", "down": True}, {"waitTicks": 20}]
-    assert any(c.startswith(f"packpack agent lease {PLAYER}") for c in session.server.commands)
+    assert presses == [("focus",), ("down", "w"), ("up", "w")]
+
+
+def test_act_takes_no_motion_lease_so_keys_that_do_not_walk_are_not_read_as_stuck(make):
+    """Held at the typewriter helm the keys drive the sub and the player stands still; a lease made that a rescue."""
+    session = make()
+    _keyboard(session)
+    session.act(keys=["forward"], duration_ticks=20)
+    session.act(keys=["jump"], duration_ticks=2)
+    assert not any(c.startswith("packpack agent lease") for c in session.server.commands)
+
+
+def _keyboard(session):
+    presses = []
+    game = session.tier.game
+    game.focus = lambda: presses.append(("focus",))
+    game.key_down = lambda key: presses.append(("down", key))
+    game.key_up = lambda key: presses.append(("up", key))
+    return presses
+
+
+def test_act_moves_with_real_key_events_so_the_typewriter_helm_hears_them(make):
+    session = make()
+    presses = _keyboard(session)
+    session.act(keys=["forward", "sprint", "jump"], duration_ticks=1)
+    assert presses == [("focus",), ("down", "w"), ("down", "ctrl"), ("down", "space"),
+                       ("up", "space"), ("up", "ctrl"), ("up", "w")]
+    assert "control.sequence" not in method_names(session)
+
+
+def test_act_releases_the_keys_when_pressing_fails_midway(make):
+    session = make()
+    presses = _keyboard(session)
+
+    def press(key):
+        if key == "ctrl":
+            raise RuntimeError("xdotool died")
+        presses.append(("down", key))
+
+    session.tier.game.key_down = press
+    with pytest.raises(RuntimeError):
+        session.hold_real_keys(["forward", "sprint"], 1)
+    assert presses[-1] == ("up", "w")
+
+
+def test_goto_still_steers_through_control_sequence(make):
+    session = make()
+    presses = _keyboard(session)
+    session.hold_keys(90.0, None, {"forward": True}, 2)
+    assert "control.sequence" in method_names(session) and presses == []
 
 
 def test_act_aims_and_picks_a_hotbar_slot(make):
@@ -433,3 +491,102 @@ def test_setting_up_the_power_cell_twice_gives_one_and_the_ledger_lists_one(make
     assert session.setup("power_cell") == {"setup": "power_cell", "given": False}
     assert len(held) == 1
     assert session.ledger.summary()["setup"] == ["power_cell"]
+
+
+def _screen_with_a_picture(session, width=1280, height=720):
+    import base64
+    import io
+
+    from PIL import Image
+    image = Image.effect_noise((width, height), 90).convert("RGB")
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    session.fake.results["vision.screenshot"] = {"base64": base64.b64encode(buffer.getvalue()).decode(), "width": width, "height": height}
+    session.fake.results["screen.get"] = {"screen": "other", "title": "Quests"}
+    session.fake.results["ui.widgets"] = {"widgets": []}
+    moves = []
+    session.tier.game.display = SimpleNamespace(width=width, height=height)
+    session.tier.game.window = "77"
+    session.tier.game.focus = lambda: moves.append(("focus",))
+    session.tier.game.xdotool = lambda *args, **kw: moves.append(args)
+    session.tier.game.click = lambda button=1: moves.append(("click", button))
+    return moves
+
+
+def test_a_position_click_maps_the_960_wide_picture_to_window_pixels(make):
+    session = make()
+    moves = _screen_with_a_picture(session)
+    session.read_screen()
+    reply = session.click(x=480, y=270, button="right")
+    assert reply["ok"] is True and reply["result"]["window_pixel"] == [640, 360]
+    assert ("mousemove", "--window", "77", "640", "360") in moves and moves[-1] == ("click", 3)
+
+
+def test_a_shift_position_click_holds_shift_round_a_left_click(make):
+    session = make()
+    moves = _screen_with_a_picture(session)
+    session.read_screen()
+    session.click(x=480, y=270, button="shift")
+    assert moves[-3:] == [("keydown", "shift"), ("click", 1), ("keyup", "shift")]
+
+
+def test_a_position_click_needs_a_picture_and_an_open_screen_and_a_point_inside(make):
+    session = make()
+    moves = _screen_with_a_picture(session)
+    assert session.click(x=1, y=1)["code"] == "no_picture"
+    session.read_screen()
+    assert session.click(x=961, y=10)["code"] == "off_screen"
+    session.fake.results["screen.get"] = {"screen": "none"}
+    assert session.click(x=10, y=10)["code"] == "no_screen"
+    assert not [m for m in moves if m and m[0] == "click"]
+
+
+def test_click_takes_exactly_one_of_widget_slot_or_position(make):
+    session = make()
+    _screen_with_a_picture(session)
+    for kwargs in ({}, {"widget": 1, "slot": 2}, {"widget": 1, "x": 3, "y": 4}, {"slot": 2, "x": 3, "y": 4}, {"x": 3}):
+        assert session.click(**kwargs)["code"] == "bad_click", kwargs
+
+
+def test_the_two_page_arrows_of_a_book_screen_get_hints(make):
+    session = make()
+    _screen_with_a_picture(session)
+    arrow = {"type": "button", "text": "", "width": 23, "height": 13, "y": 100}
+    session.fake.results["ui.widgets"] = {"widgets": [{"id": 1, "x": 200, **arrow}, {"id": 0, "x": 100, **arrow},
+                                                      {"id": 2, "type": "button", "text": "Done", "x": 150, "y": 150, "width": 200, "height": 20}]}
+    widgets = {w["id"]: w for w in session.read_screen()["widgets"]}
+    assert widgets[0]["hint"] == "previous page" and widgets[1]["hint"] == "next page" and "hint" not in widgets[2]
+
+
+def test_a_screen_the_game_refuses_to_list_says_to_click_by_position(make):
+    session = make()
+    _screen_with_a_picture(session)
+    session.fake.results["screen.get"] = {"screen": "other", "title": "Lectern"}
+    session.fake.results["ui.widgets"] = {"__error": "ui_refused", "message": "Screens of this kind are not available"}
+    reply = session.read_screen()
+    assert reply["ok"] is True and "widgets" not in reply and "click(x, y)" in reply["widgets_note"]
+
+
+def test_a_widget_click_the_game_refuses_names_the_position_click(make):
+    session = make()
+    session.fake.results["ui.click"] = {"__error": "ui_refused", "message": "Screens of this kind are not available"}
+    reply = session.click(widget=2)
+    assert reply["ok"] is False and reply["code"] == "ui_refused" and "click(x, y)" in reply["hint"]
+
+
+def test_a_lectern_page_turns_with_a_position_click(make):
+    session = make()
+    moves = _screen_with_a_picture(session)
+    session.fake.results["ui.widgets"] = {"__error": "ui_refused", "message": "no"}
+    session.read_screen()
+    reply = session.click(x=520, y=165)
+    assert reply["ok"] is True and ("mousemove", "--window", "77", "693", "220") in moves and moves[-1] == ("click", 1)
+
+
+def test_the_helmsman_role_starts_with_the_launch_set_up_and_the_pilot_with_nothing(make):
+    pilot = make()
+    assert pilot.stage_role() == [] and pilot.ledger.summary()["setup"] == []
+    helmsman = make()
+    helmsman.role = "helmsman"
+    assert helmsman.stage_role() == ["launch_prerequisites"]
+    assert helmsman.ledger.summary()["setup"] == ["launch_prerequisites"]
