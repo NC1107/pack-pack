@@ -15,9 +15,8 @@ import time
 from dataclasses import dataclass
 
 from e2e import client_tier
-from e2e.client_tier import Options, Refused, Tier
-from e2e.display import IsolationError
-from e2e.result import ERROR, SKIP, Run
+from e2e.client_tier import Options, Tier
+from e2e.result import Run
 
 
 @dataclass
@@ -59,22 +58,8 @@ def run_probe(options: ProbeOptions) -> str:
     run = Run.start("respawn-probe")
     tier = Tier(run, Options(java=options.java, memory=options.memory, keep=options.keep, skip_voyage=True,
                              server_jvm=options.server_jvm))
-    try:
-        try:
-            execute(tier, options.deaths, options.before)
-            return client_tier.finish(tier)
-        except (Refused, IsolationError) as refusal:
-            print(f"REFUSED: {refusal}", flush=True)
-            tier.shutdown(True)
-            return run.finish(SKIP if isinstance(refusal, Refused) else ERROR, f"refused to run: {refusal}")
-        except Exception as error:
-            import traceback
-            text = traceback.format_exc()
-            print(text, flush=True)
-            (run.artifacts / "traceback.txt").write_text(text, encoding="utf-8")
-            crashed = client_tier.server_jvm_crashed(tier)
-            tier.shutdown(True)
-            return run.finish() if crashed else run.finish(ERROR, f"{type(error).__name__}: {error}")
-    finally:
-        if tier.game and tier.game.pgid:
-            tier.game.stop()
+    def body() -> str:
+        execute(tier, options.deaths, options.before)
+        return client_tier.finish(tier)
+
+    return client_tier.guarded(tier, body)

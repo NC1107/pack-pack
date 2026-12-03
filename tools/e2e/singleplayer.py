@@ -32,9 +32,8 @@ import numpy as np
 import nbt
 from e2e import airlock, client, spawn_check
 from e2e.client import GameClient, LaunchSpec
-from e2e.client_tier import Options, Refused, Tier, finish
-from e2e.display import IsolationError
-from e2e.result import ERROR, SKIP, Run
+from e2e.client_tier import Options, Refused, Tier, finish, guarded
+from e2e.result import Run
 
 DEATH = "was flattened by the crushing weight of the abyss"
 JOINED = re.compile(rf"{client.USERNAME} {client.JOINED}")
@@ -220,23 +219,9 @@ def run_singleplayer_check(options: SingleplayerOptions) -> str:
     overlay = spawn_check.variant_pack(Path(tempfile.mkdtemp(prefix="singleplayer-check-")) / "pack", spawn_check.SpawnOptions())
     run.notes.update({"tweaks_jar": str(options.tweaks_jar or "the checkout's"), "overlay": str(overlay)})
     tier = Tier(run, Options(java=options.java, keep=options.keep, skip_voyage=True, overlay=overlay))
-    try:
-        try:
-            preflight(tier)
-            execute(tier, options, overlay)
-            return finish(tier)
-        except (Refused, IsolationError) as refusal:
-            print(f"REFUSED: {refusal}", flush=True)
-            tier.shutdown(True)
-            return run.finish(SKIP if isinstance(refusal, Refused) else ERROR, f"refused to run: {refusal}")
-        except Exception as error:
-            import traceback
-            text = traceback.format_exc()
-            print(text, flush=True)
-            (run.artifacts / "traceback.txt").write_text(text, encoding="utf-8")
-            tier.shutdown(True)
-            return run.finish(ERROR, f"{type(error).__name__}: {error}")
-    finally:
-        if tier.game and tier.game.pgid:
-            tier.game.stop()
-        shutil.rmtree(overlay.parent, ignore_errors=True)
+    def body() -> str:
+        preflight(tier)
+        execute(tier, options, overlay)
+        return finish(tier)
+
+    return guarded(tier, body, cleanup=lambda: shutil.rmtree(overlay.parent, ignore_errors=True))

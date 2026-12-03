@@ -38,10 +38,9 @@ import build_worldgen
 import start_sub
 from e2e import client, client_tier, look, rescue, snbt
 from e2e.client import GameClient, LaunchSpec
-from e2e.client_tier import PLAYER, Options, Refused, Tier
-from e2e.display import IsolationError
+from e2e.client_tier import PLAYER, Options, Tier
 from e2e.plot import PlotMap
-from e2e.result import ERROR, SKIP, Run
+from e2e.result import Run
 from e2e.scenarios import world as world_scenarios
 from e2e.scenarios.sub import box_states
 from e2e.ship import ORIGIN
@@ -855,22 +854,8 @@ def run_robustness(options: RobustnessOptions) -> str:
     run = Run.start("robustness-tier")
     tier = Tier(run, Options(java=options.java, memory=options.memory, keep=options.keep, skip_voyage=True,
                              server_jvm=options.server_jvm))
-    try:
-        try:
-            Robustness(tier, options).execute()
-            return client_tier.finish(tier)
-        except (Refused, IsolationError) as refusal:
-            print(f"REFUSED: {refusal}", flush=True)
-            tier.shutdown(True)
-            return run.finish(SKIP if isinstance(refusal, Refused) else ERROR, f"refused to run: {refusal}")
-        except Exception as error:
-            import traceback
-            text = traceback.format_exc()
-            print(text, flush=True)
-            (run.artifacts / "traceback.txt").write_text(text, encoding="utf-8")
-            crashed = client_tier.server_jvm_crashed(tier)
-            tier.shutdown(True)
-            return run.finish() if crashed else run.finish(ERROR, f"{type(error).__name__}: {error}")
-    finally:
-        if tier.game and tier.game.pgid:
-            tier.game.stop()
+    def body() -> str:
+        Robustness(tier, options).execute()
+        return client_tier.finish(tier)
+
+    return client_tier.guarded(tier, body)
