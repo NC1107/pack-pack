@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.28.0](https://github.com/NC1107/pack-pack/compare/v0.27.0...v0.28.0) (2026-12-03)
+
+
+### Features
+
+* a visitor agent role at the first dome, and the airlock fixes it found ([#144](https://github.com/NC1107/pack-pack/issues/144)) ([c844f1b](https://github.com/NC1107/pack-pack/commit/c844f1b4fd3881572f449ba45fa0b80f54f0e1e6))
+
+
+### Bug Fixes
+
+* a ladder under the deck hatch so you can climb out of the engine bay ([#138](https://github.com/NC1107/pack-pack/issues/138)) ([8f44c5c](https://github.com/NC1107/pack-pack/commit/8f44c5ccaa0d655fba72850b1da5aff8f9bf6237))
+* agent input for quests, the lectern and the typewriter helm, and no false stuck rescues ([#139](https://github.com/NC1107/pack-pack/issues/139)) ([1a6719d](https://github.com/NC1107/pack-pack/commit/1a6719d2316683da08416b28c817440a0a8c61ef))
+* helm readout wording and width, and the Helmsman quest says where each lever is ([#141](https://github.com/NC1107/pack-pack/issues/141)) ([3f3e21d](https://github.com/NC1107/pack-pack/commit/3f3e21d69975b595d092686cb699a58235405a4e))
+* Iron from the Deep splits onto two pages, since the quest panel cut the text off with no scrollbar ([#140](https://github.com/NC1107/pack-pack/issues/140)) ([65b1c0b](https://github.com/NC1107/pack-pack/commit/65b1c0ba4576572e628de3297b3c0ed73c432cde))
+* the dredge quests say a stack washes in one go and the digging is the real work ([#143](https://github.com/NC1107/pack-pack/issues/143)) ([9632d97](https://github.com/NC1107/pack-pack/commit/9632d974a2f38c31903feb6ba2e2e339b2e9c714))
+
 ## [0.27.0](https://github.com/NC1107/pack-pack/compare/v0.26.0...v0.27.0) (2026-12-03)
 
 
