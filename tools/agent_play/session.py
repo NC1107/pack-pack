@@ -260,6 +260,8 @@ class Session:
         run_id = getattr(tier.run, "run_id", "run")
         if self.run_dir == self.root:
             self.run_dir = self.root / "runs" / run_id
+        self.last_grab_scale = 1.0
+        self.screen_picture_scale: float | None = None
         self.ledger = Ledger(self.run_dir / "ledger.jsonl", run_id, self.mode, clock=self._tick_quiet)
         self.ledger.hide(*self._tokens, getattr(tier.server, "password", ""))
         server = tier.server
@@ -631,6 +633,7 @@ class Session:
         with contextlib.suppress(BridgeError):
             png = self.bridge.screenshot_png()
         image = Image.open(io.BytesIO(png)).convert("RGB") if png else None
+        self.last_grab_scale = 1.0
         if image is None or _blank(image):
             path = self.tier.snapshot(name)
             image = Image.open(path).convert("RGB")
@@ -639,6 +642,7 @@ class Session:
             x0, y0, x1, y1 = crop
             image = image.crop((max(0, x0), max(0, y0), min(image.width, x1), min(image.height, y1)))
         elif scale and image.width > 960:
+            self.last_grab_scale = image.width / 960
             image = image.resize((960, round(image.height * 960 / image.width)))
         buffer = io.BytesIO()
         image.save(buffer, "PNG")
@@ -664,28 +668,54 @@ class Session:
             out["title"] = untrusted.wrap(screen["title"])
         widgets = b.try_call("ui.widgets")
         if widgets:
-            out["widgets"] = untrusted.wrap_tree(widgets.get("widgets", []), UNTRUSTED_KEYS)
+            out["widgets"] = untrusted.wrap_tree(_hint_page_arrows(widgets.get("widgets", [])), UNTRUSTED_KEYS)
         container = b.try_call("container.state")
         if container and container.get("open"):
             out["container"] = untrusted.wrap_tree(container, UNTRUSTED_KEYS)
         out["note"] = ("book and quest screens carry their text only in the picture; read it from the image"
                        if out["kind"] == "other" else "")
         png, path = self.grab("screen")
+        self.screen_picture_scale = self.last_grab_scale
         out["png"], out["saved"] = png, str(path.relative_to(self.run_dir))
         return out
 
     @tool(changes=True)
-    def click(self, widget: int | str | None = None, slot: int | None = None, button: str = "left") -> dict:
-        if (widget is None) == (slot is None):
-            raise SessionError("bad_click", "give either widget or slot")
+    def click(self, widget: int | str | None = None, slot: int | None = None, button: str = "left",
+              x: int | None = None, y: int | None = None) -> dict:
+        position = (x is not None) + (y is not None)
+        if position == 1:
+            raise SessionError("bad_click", "a position needs both x and y")
+        if (widget is not None) + (slot is not None) + (position == 2) != 1:
+            raise SessionError("bad_click", "give exactly one of widget, slot, or a position x and y")
         if button not in ("left", "right", "shift"):
             raise SessionError("bad_click", "button is left, right or shift")
+        if position:
+            return self.click_picture(x, y, button)
         if widget is not None:
             reply = self.bridge.call("ui.click", {"widget": widget})
         else:
             mode = "quick_move" if button == "shift" else "pickup"
             reply = self.bridge.call("container.click", {"slot": slot, "button": 1 if button == "right" else 0, "mode": mode})
         return {"result": untrusted.wrap_tree(reply, UNTRUSTED_KEYS)}
+
+    def click_picture(self, x: int, y: int, button: str) -> dict:
+        """Click where read_screen's picture shows something, for canvases the widget list cannot see (quest nodes, book arrows)."""
+        screen = self.bridge.try_call("screen.get") or {}
+        if screen.get("screen", screen.get("kind", "none")) in ("none", "", None):
+            raise SessionError("no_screen", "no screen is open; a position click only acts on an open screen")
+        scale = self.screen_picture_scale
+        if scale is None:
+            raise SessionError("no_picture", "call read_screen first; x and y are pixels of its picture")
+        width, height = self.tier.game.display.width, self.tier.game.display.height
+        pixel_x, pixel_y = round(x * scale), round(y * scale)
+        if not (0 <= pixel_x < width and 0 <= pixel_y < height):
+            raise SessionError("off_screen", f"x and y must lie inside the picture read_screen returned ({round(width / scale)} by {round(height / scale)})")
+        game = self.tier.game
+        game.focus()
+        game.xdotool("mousemove", "--window", game.window, str(pixel_x), str(pixel_y))
+        time.sleep(0.15)
+        game.click(3 if button == "right" else 1)
+        return {"result": {"clicked": [x, y], "window_pixel": [pixel_x, pixel_y]}}
 
     # ---- hands ---------------------------------------------------------------------------------------------------------
 
@@ -917,6 +947,15 @@ def _looked_at_cell(looking_at) -> tuple[int, int, int] | None:
     if not isinstance(seen, dict) or not {"x", "y", "z"} <= set(seen):
         return None
     return (seen["x"], seen["y"], seen["z"])
+
+
+def _hint_page_arrows(widgets: list) -> list:
+    """Book and lectern page arrows are text-less 23 by 13 buttons; name them, as the game gives them no label."""
+    arrows = sorted((w for w in widgets if isinstance(w, dict) and w.get("type") == "button" and not w.get("text")
+                     and (w.get("width"), w.get("height")) == (23, 13)), key=lambda w: w.get("x", 0))
+    if len(arrows) == 2 and arrows[0].get("y") == arrows[1].get("y"):
+        arrows[0]["hint"], arrows[1]["hint"] = "previous page", "next page"
+    return widgets
 
 
 def _blank(image) -> bool:

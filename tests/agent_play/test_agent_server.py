@@ -14,7 +14,7 @@ SCHEMA = {
     "use_block": ["x", "y", "z"],
     "goto": ["x", "y", "z", "reach", "timeout_s"],
     "read_screen": [],
-    "click": ["widget", "slot", "button"],
+    "click": ["widget", "slot", "button", "x", "y"],
     "chat": ["text"],
     "report_finding": ["kind", "title", "expected", "observed", "severity", "screenshot"],
     "sub_status": [],

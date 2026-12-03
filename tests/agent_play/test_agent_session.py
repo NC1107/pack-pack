@@ -433,3 +433,60 @@ def test_setting_up_the_power_cell_twice_gives_one_and_the_ledger_lists_one(make
     assert session.setup("power_cell") == {"setup": "power_cell", "given": False}
     assert len(held) == 1
     assert session.ledger.summary()["setup"] == ["power_cell"]
+
+
+def _screen_with_a_picture(session, width=1280, height=720):
+    import base64
+    import io
+
+    from PIL import Image
+    image = Image.effect_noise((width, height), 90).convert("RGB")
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    session.fake.results["vision.screenshot"] = {"base64": base64.b64encode(buffer.getvalue()).decode(), "width": width, "height": height}
+    session.fake.results["screen.get"] = {"screen": "other", "title": "Quests"}
+    session.fake.results["ui.widgets"] = {"widgets": []}
+    moves = []
+    session.tier.game.display = SimpleNamespace(width=width, height=height)
+    session.tier.game.window = "77"
+    session.tier.game.focus = lambda: moves.append(("focus",))
+    session.tier.game.xdotool = lambda *args, **kw: moves.append(args)
+    session.tier.game.click = lambda button=1: moves.append(("click", button))
+    return moves
+
+
+def test_a_position_click_maps_the_960_wide_picture_to_window_pixels(make):
+    session = make()
+    moves = _screen_with_a_picture(session)
+    session.read_screen()
+    reply = session.click(x=480, y=270, button="right")
+    assert reply["ok"] is True and reply["result"]["window_pixel"] == [640, 360]
+    assert ("mousemove", "--window", "77", "640", "360") in moves and moves[-1] == ("click", 3)
+
+
+def test_a_position_click_needs_a_picture_and_an_open_screen_and_a_point_inside(make):
+    session = make()
+    moves = _screen_with_a_picture(session)
+    assert session.click(x=1, y=1)["code"] == "no_picture"
+    session.read_screen()
+    assert session.click(x=961, y=10)["code"] == "off_screen"
+    session.fake.results["screen.get"] = {"screen": "none"}
+    assert session.click(x=10, y=10)["code"] == "no_screen"
+    assert not [m for m in moves if m and m[0] == "click"]
+
+
+def test_click_takes_exactly_one_of_widget_slot_or_position(make):
+    session = make()
+    _screen_with_a_picture(session)
+    for kwargs in ({}, {"widget": 1, "slot": 2}, {"widget": 1, "x": 3, "y": 4}, {"slot": 2, "x": 3, "y": 4}, {"x": 3}):
+        assert session.click(**kwargs)["code"] == "bad_click", kwargs
+
+
+def test_the_two_page_arrows_of_a_book_screen_get_hints(make):
+    session = make()
+    _screen_with_a_picture(session)
+    arrow = {"type": "button", "text": "", "width": 23, "height": 13, "y": 100}
+    session.fake.results["ui.widgets"] = {"widgets": [{"id": 1, "x": 200, **arrow}, {"id": 0, "x": 100, **arrow},
+                                                      {"id": 2, "type": "button", "text": "Done", "x": 150, "y": 150, "width": 200, "height": 20}]}
+    widgets = {w["id"]: w for w in session.read_screen()["widgets"]}
+    assert widgets[0]["hint"] == "previous page" and widgets[1]["hint"] == "next page" and "hint" not in widgets[2]

@@ -126,9 +126,11 @@ class Runtime:
         text is only in the picture."""
         return self._call("read_screen")
 
-    def click(self, widget: int | str | None = None, slot: int | None = None, button: Literal["left", "right", "shift"] = "left"):
-        """Click a widget of the open screen (by id or label) or a container slot. Shift quick-moves a stack."""
-        return self._call("click", widget=widget, slot=slot, button=button)
+    def click(self, widget: int | str | None = None, slot: int | None = None, button: Literal["left", "right", "shift"] = "left",
+              x: int | None = None, y: int | None = None):
+        """Click a widget of the open screen (by id or label), a container slot, or a position x, y in the picture read_screen
+        returned (quest nodes and other canvas drawings are not widgets). Give exactly one of those. Shift quick-moves a stack."""
+        return self._call("click", widget=widget, slot=slot, button=button, x=x, y=y)
 
     def chat(self, text: str):
         """Say something in plain chat. A message starting with / is refused."""
