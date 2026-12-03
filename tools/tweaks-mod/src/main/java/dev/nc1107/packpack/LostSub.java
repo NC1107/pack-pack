@@ -3,8 +3,11 @@ package dev.nc1107.packpack;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import dev.ryanhcode.sable.Sable;
 import mcjty.lostcities.api.ILostCities;
@@ -17,18 +20,24 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.InterModComms;
 import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
@@ -69,6 +78,13 @@ public final class LostSub {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private static volatile ILostCities lostCities;
+
+    /** What the respawn position event decided for a player, until their respawn event carries it out. */
+    private record Decision(RespawnPlan.Choice choice, ResourceKey<Level> level, BlockPos spot, Vec3 landing, boolean ownSpawn,
+                            Optional<LaunchedSub.Launched> launched) {
+    }
+
+    private static final Map<UUID, Decision> DECIDED = new ConcurrentHashMap<>();
 
     private LostSub() {
     }
@@ -118,43 +134,93 @@ public final class LostSub {
         return 1;
     }
 
+    /**
+     * Decides where the player respawns, before the new player exists. The respawn event is too late to move them:
+     * it fires while the connection still belongs to the dead player, so a teleport there moves the corpse, and the new
+     * player stays at the world spawn, in the sea, until their client acknowledges the position packet.
+     */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void chooseRespawn(PlayerRespawnPositionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer old)) {
+            return;
+        }
+        DECIDED.remove(old.getUUID());
+        DimensionTransition transition = event.getDimensionTransition();
+        ServerLevel level = transition.newLevel();
+        Vec3 at = transition.pos();
+        if (OuterSea.level(level) == null) {
+            return;
+        }
+        BlockPos eyes = BlockPos.containing(at.x, at.y + old.getEyeHeight(Pose.STANDING), at.z);
+        BlockPos pod = StartStorage.origin(level).offset(StartStorage.current(level.getServer()).pod());
+        RespawnPlan.Choice choice = RespawnPlan.choose(event.isFromEndFight(), level.getFluidState(eyes).is(FluidTags.WATER),
+                old.getTags().contains(REACHED_DOME), isDry(level, pod));
+        if (choice == RespawnPlan.Choice.STAY) {
+            return;
+        }
+        boolean ownSpawn = RespawnPlan.ownSpawn(old.getRespawnPosition() != null, old.isRespawnForced(), transition.missingRespawnBlock());
+        Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
+        String name = old.getName().getString();
+        BlockPos spot = pod;
+        if (choice == RespawnPlan.Choice.POD) {
+            LOGGER.info("{} respawned in the sea before reaching a dome: moved to the escape pod at {} ({})", name, pod,
+                    launched.isPresent() ? "the sub has launched" : "the sub is still here");
+        } else {
+            spot = domeSpot(level, old.getRandom());
+            if (spot == null) {
+                LOGGER.warn("{} respawned in the sea and no dome was found to move them to (Lost Cities API {})", name,
+                        lostCities == null ? "missing" : "present");
+                return;
+            }
+            LOGGER.info("{} respawned in the sea ({}): moved to a dome at {}", name,
+                    ownSpawn ? "their bed is under water" : launched.isPresent() ? "the sub has launched" : "the start sub is gone", spot);
+        }
+        Vec3 landing = new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+        event.setDimensionTransition(new DimensionTransition(level, landing, transition.speed(), transition.yRot(), transition.xRot(),
+                transition.missingRespawnBlock(), transition.postDimensionTransition()));
+        DECIDED.put(old.getUUID(), new Decision(choice, level.dimension(), spot, landing, ownSpawn, launched));
+    }
+
+    /**
+     * The new player exists now: gives them what the decision promised, and puts them where it said if another mod moved
+     * the respawn after it. The kit goes only to those the pack put there: the world spawn (no respawn position) and the dome
+     * spot set here (forced). A bed is the player's own doing, and one left under water would otherwise hand out a fresh suit
+     * on every death.
+     */
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.isEndConquered() || !(event.getEntity() instanceof ServerPlayer player)) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        ServerLevel level = player.serverLevel();
-        if (OuterSea.level(level) == null
-                || !level.getFluidState(BlockPos.containing(player.getEyePosition())).is(FluidTags.WATER)) {
+        Decision decision = DECIDED.remove(player.getUUID());
+        if (decision == null) {
             return;
         }
-        boolean ownSpawn = hasOwnSpawn(player);
-        Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
-        BlockPos pod = StartStorage.origin(level).offset(StartStorage.current(level.getServer()).pod());
-        if (!player.getTags().contains(REACHED_DOME) && isDry(level, pod)) {
-            LOGGER.info("{} respawned in the sea before reaching a dome: moved to the escape pod at {} ({})",
-                    player.getName().getString(), pod, launched.isPresent() ? "the sub has launched" : "the sub is still here");
-            player.teleportTo(level, pod.getX() + 0.5, pod.getY(), pod.getZ() + 0.5, Set.of(), player.getYRot(), 0);
-            if (!ownSpawn) {
-                giveKit(player);
-            }
-            player.sendSystemMessage(Component.literal(RespawnText.pod(ownSpawn, launched, pod.getX() + 0.5, pod.getZ() + 0.5)));
-            return;
+        ServerLevel level = player.getServer().getLevel(decision.level());
+        Vec3 now = player.position();
+        Vec3 landing = decision.landing();
+        if (!RespawnPlan.landedAt(player.serverLevel() == level, new double[]{landing.x, landing.y, landing.z}, new double[]{now.x, now.y, now.z})) {
+            LOGGER.warn("{} was decided to wake at {} but is at {} in {}: another mod moved the respawn, moving them there instead",
+                    player.getName().getString(), landing, now, player.serverLevel().dimension().location());
+            player.teleportTo(level, landing.x, landing.y, landing.z, Set.of(), player.getYRot(), 0);
         }
-        BlockPos spot = domeSpot(level, player.getRandom());
-        if (spot == null) {
-            LOGGER.warn("{} respawned in the sea and no dome was found to move them to (Lost Cities API {})",
-                    player.getName().getString(), lostCities == null ? "missing" : "present");
-            return;
+        BlockPos spot = decision.spot();
+        if (decision.choice() == RespawnPlan.Choice.DOME) {
+            player.setRespawnPosition(level.dimension(), spot, 0, true, false);
         }
-        LOGGER.info("{} respawned in the sea ({}): moved to a dome at {}", player.getName().getString(),
-                ownSpawn ? "their bed is under water" : launched.isPresent() ? "the sub has launched" : "the start sub is gone", spot);
-        player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), player.getYRot(), 0);
-        player.setRespawnPosition(level.dimension(), spot, 0, true, false);
-        if (!ownSpawn) {
+        if (!decision.ownSpawn()) {
             giveKit(player);
         }
-        player.sendSystemMessage(Component.literal(RespawnText.dome(ownSpawn, launched, spot.getX() + 0.5, spot.getZ() + 0.5)));
+        double x = spot.getX() + 0.5;
+        double z = spot.getZ() + 0.5;
+        String text = decision.choice() == RespawnPlan.Choice.POD ? RespawnText.pod(decision.ownSpawn(), decision.launched(), x, z)
+                : RespawnText.dome(decision.ownSpawn(), decision.launched(), x, z);
+        player.sendSystemMessage(Component.literal(text));
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        DECIDED.remove(event.getEntity().getUUID());
     }
 
     /**
@@ -230,16 +296,6 @@ public final class LostSub {
         for (String id : KIT) {
             player.getInventory().placeItemBackInInventory(kitItem(id));
         }
-    }
-
-    /**
-     * Anyone who respawns under the sea is moved, or they would die there forever. The suit is
-     * only for those the pack put there: the world spawn (no respawn position) and the dome
-     * spot set here (forced). A bed is the player's own doing, and one left under water would
-     * otherwise hand out a fresh suit on every death.
-     */
-    private static boolean hasOwnSpawn(ServerPlayer player) {
-        return player.getRespawnPosition() != null && !player.isRespawnForced();
     }
 
     private static ItemStack kitItem(String id) {

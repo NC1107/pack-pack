@@ -65,6 +65,7 @@ WALK_S = 2.5
 SUIT_SLOTS = (("armor.head", "create:copper_diving_helmet"), ("armor.chest", "create_submarine:diving_chestplate"),
               ("armor.legs", "create_submarine:diving_leggings"), ("armor.feet", "create:copper_diving_boots"))
 RESCUE_ENDS = re.compile(r'PPRESCUE .*"action":"(teleport|died|no_safe_anchor|capped)"')
+DOME_TAG = "packpack_reached_dome"
 KIT = ("create:copper_diving_helmet", "create_submarine:diving_chestplate", "create_submarine:diving_leggings",
        "create:copper_diving_boots", "create:copper_backtank")
 
@@ -466,12 +467,24 @@ class Robustness:
         at = self.position_of(PLAYER)
         in_pod = abs(at[0] - (pod[0] + 0.5)) < 2 and abs(at[2] - (pod[2] + 0.5)) < 2 and abs(at[1] - pod[1]) < 2
         self.run.check("it respawns in the dry escape pod", in_pod and tier.alive(), f"at {at}, the pod is at {pod}")
-        ok, why = rescue.judge_left_alone(events)
+        self.check_respawned_in_the_pod(events)
+        ok, why = rescue.judge_left_alone([e for e in events if e.action != "respawned"])
         self.run.check(f"and gets no PPRESCUE line for {RESPAWN_QUIET_S:.0f} s: the pod is safe, the sea it died in is not read", ok, why)
         self.run.check("and stays unhurt", tier.health() >= 20.0, f"health {tier.health()}")
         self.run.notes["rescue_respawn_lines"] = [vars(e) for e in events]
         self.rcon(f"clear {PLAYER}")
         self.settle_in_a_sealed_cell()
+
+    def pod_spot(self) -> dict[str, tuple[float, float, float]]:
+        pod = self.tier.cell_world(start_sub.pod_feet())
+        return {"the escape pod": (pod[0] + 0.5, pod[1], pod[2] + 0.5)}
+
+    def check_respawned_in_the_pod(self, events: list[rescue.RescueEvent]) -> None:
+        """The server itself put the new player in the pod: the line after every respawn handler has run, not the client's view."""
+        ok, why = rescue.judge_respawned_at(events, self.pod_spot())
+        self.run.check("the server has the respawned agent in the escape pod at once, with no stop in the sea first", ok, why)
+        ok, why = rescue.judge_no_depth_after_respawn(events)
+        self.run.check("and no depth trigger follows the respawn", ok, why)
 
     def observed_and_died(self) -> None:
         tier = self.tier
@@ -501,8 +514,11 @@ class Robustness:
         respawn hands out is taken off again so the next scenario starts unsuited."""
         tier = self.tier
         self.agent("mode act")
+        mark = tier.server.mark()
         tier.press_respawn_until_alive()
         self.run.check("after the death the player is alive again, through a real click on Respawn", tier.alive(), "")
+        time.sleep(2.0)
+        self.check_respawned_in_the_pod(self.rescue_events(mark))
         self.rcon(f"clear {PLAYER}")
         self.settle_in_a_sealed_cell()
 
@@ -566,6 +582,46 @@ class Robustness:
         self.run.notes["rescue_status"] = self.agent("status")
         self.settle_in_a_sealed_cell()
 
+    def respawned_in_a_dome(self) -> None:
+        """A player who has reached a dome dies in the sea after the launch and wakes inside a dome, with no stop in the sea first."""
+        tier = self.tier
+        self.agent("mode act")
+        self.rcon(f"clear {PLAYER}", setup="the agent's inventory cleared, so it wears no suit")
+        self.rcon(f"tag {PLAYER} add {DOME_TAG}", setup="the agent tagged as having reached a dome, which the mod does on entering one")
+        self.settle_in_a_sealed_cell()
+        time.sleep(2.0)
+        if not self.precondition("the respawn in a dome", "act", suited=False, sealed=True):
+            return
+        self.put_outside_at_depth()
+        self.rcon(f"kill {PLAYER}", setup="the agent killed in the open sea, as the pressure would")
+        time.sleep(1.0)
+        self.run.check("the agent is dead in the sea before the respawn", not tier.alive(), "")
+        mark = tier.server.mark()
+        tier.press_respawn_until_alive()
+        time.sleep(RESPAWN_QUIET_S)
+        log = tier.server.log_since(mark)
+        events = rescue.parse_events(log, PLAYER)
+        tier.snapshot("rescue-respawn-dome")
+        spot = rescue.dome_spot(log)
+        self.run.check("the mod chose a dome spot for the respawn", spot is not None, "no 'moved to a dome' line")
+        if spot is None:
+            return
+        ok, why = rescue.judge_respawned_at(events, {"the dome spot": spot}, reach=1.0)
+        self.run.check("the server has the respawned agent at that dome spot at once, with no stop in the sea first", ok, why)
+        ok, why = rescue.judge_no_depth_after_respawn(events)
+        self.run.check("and no depth trigger follows the respawn", ok, why)
+        self.run.check("the agent is alive and unhurt in the dome", tier.alive() and tier.health() >= 20.0, f"at {self.position_of(PLAYER)}")
+        stored = [self.entity_of(PLAYER, key) for key in ("SpawnX", "SpawnY", "SpawnZ", "SpawnForced")]
+        wanted = [f"{int(spot[0] - 0.5)}", f"{int(spot[1])}", f"{int(spot[2] - 0.5)}", "1b"]
+        self.run.check("and the dome spot is their forced respawn position", [value.rstrip("b") for value in stored] == [w.rstrip("b") for w in wanted],
+                       f"stored {stored}, wanted {wanted}")
+        self.run.check("and they got the kit", all(self.holds(PLAYER, item) or self.wears(item) for item in KIT), "")
+        self.run.notes["rescue_dome_lines"] = [vars(e) for e in events]
+        self.rcon(f"tag {PLAYER} remove {DOME_TAG}")
+
+    def wears(self, item: str) -> bool:
+        return any(passed(self.tier.rcon(f"execute if items entity {PLAYER} {slot} {item}", resend=True)) for slot, _ in SUIT_SLOTS)
+
     def agent_rescue(self) -> None:
         tier = self.tier
         self.ensure_launched()
@@ -578,6 +634,7 @@ class Robustness:
         self.observed_and_died()
         self.leased_stuck_and_walking()
         self.suited_at_a_safe_depth()
+        self.respawned_in_a_dome()
         self.rcon(f"tag {PLAYER} remove {rescue.TAG}")
         lines = [line for line in tier.server.log_since(mark).splitlines() if "PPRESCUE" in line]
         Path(self.run.artifacts / "rescue.log").write_text("".join(line + "\n" for line in lines), "utf-8")
