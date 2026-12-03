@@ -4,11 +4,11 @@ setblock ~0 ~-1 ~1 minecraft:waxed_exposed_cut_copper
 setblock ~0 ~-1 ~2 minecraft:waxed_weathered_cut_copper
 setblock ~0 ~-1 ~3 minecraft:waxed_oxidized_cut_copper
 setblock ~0 ~0 ~0 minecraft:water
-setblock ~0 ~0 ~1 minecraft:waxed_oxidized_cut_copper
+setblock ~0 ~0 ~1 minecraft:water
 setblock ~0 ~0 ~2 minecraft:waxed_weathered_cut_copper
 setblock ~0 ~0 ~3 minecraft:water
 setblock ~0 ~1 ~0 minecraft:water
-setblock ~0 ~1 ~1 minecraft:waxed_oxidized_cut_copper
+setblock ~0 ~1 ~1 minecraft:water
 setblock ~0 ~1 ~2 minecraft:sea_lantern
 setblock ~0 ~1 ~3 minecraft:waxed_oxidized_cut_copper
 setblock ~0 ~2 ~0 minecraft:waxed_weathered_cut_copper

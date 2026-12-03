@@ -19,6 +19,9 @@ HULL = ("minecraft:waxed_weathered_cut_copper", "minecraft:waxed_oxidized_cut_co
 LIGHT = "minecraft:sea_lantern"
 BARREL = (2, 1, 1)
 LIGHT_CELL = (0, 2, 2)
+# Diving boots keep a diver on the floor, so the random tears (often knee high, or only in the roof) are not a way
+# in: every hull is torn open in the bow beside its light, in line with the barrel.
+BREACH = ((0, 1, 1), (0, 2, 1))
 STERN = (LENGTH - 2, 1, 2)
 
 
@@ -68,6 +71,8 @@ def blocks(wreck: Wreck) -> dict[Cell, str]:
                 shell = x in (0, LENGTH - 1) or y in (0, HEIGHT - 1) or z in (0, WIDTH - 1)
                 torn = shell and y > 0 and rng.random() < 0.18
                 cells[(x, y, z)] = rng.choice(HULL) if shell and not torn else "minecraft:water"
+    for cell in BREACH:
+        cells[cell] = "minecraft:water"
     cells[BARREL] = f'minecraft:barrel[facing=up]{{LootTable:"packpack:chests/wreck_{wreck.name}"}}'
     cells[LIGHT_CELL] = LIGHT
     if wreck.stern:

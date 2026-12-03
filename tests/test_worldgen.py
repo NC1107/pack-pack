@@ -106,6 +106,26 @@ def test_wrecks_hold_the_bootstrap_and_the_thruster():
         assert 40 <= (w.x ** 2 + w.z ** 2) ** 0.5 <= 160
 
 
+def walk_in_doorways(cells: dict, length: int, width: int) -> list[tuple[int, int]]:
+    """Wall columns (not corners) open two blocks high from the hull's floor, the only way in for a diver whose
+    boots keep them from swimming up to a hole in the roof."""
+    def open_(x, y, z):
+        return cells[(x, y, z)] == "minecraft:water"
+    walls = [(x, z) for x in range(length) for z in range(width)
+             if (x in (0, length - 1)) != (z in (0, width - 1))]
+    return [(x, z) for x, z in walls if open_(x, 1, z) and open_(x, 2, z)]
+
+
+def test_every_wreck_can_be_walked_into_by_its_light():
+    """A playtest diver walked round the skiff and found only knee-high holes; the survey sub had no doorway at all."""
+    import wrecks
+    for w in wrecks.WRECKS:
+        cells = wrecks.blocks(w)
+        doors = walk_in_doorways(cells, wrecks.LENGTH, wrecks.WIDTH)
+        lx, _, lz = wrecks.LIGHT_CELL
+        assert any(x == lx and abs(z - lz) == 1 for x, z in doors), f"{w.name}: no doorway beside the light, {doors}"
+
+
 def test_chapter1_quests_wait_on_advancements_that_exist():
     import build_quests
     names = {f"packpack:chapter1/{name}" for name in wg.CHAPTER1_ADVANCEMENTS}
