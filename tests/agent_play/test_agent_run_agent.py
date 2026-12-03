@@ -116,3 +116,9 @@ def test_a_java_argument_that_could_be_an_option_is_a_usage_error(capsys):
     with pytest.raises(SystemExit):
         run_agent.parser().parse_args(["--java", "-javaagent:evil.jar"])
     assert "--java" in capsys.readouterr().err
+
+
+def test_a_model_argument_that_could_be_an_option_is_a_usage_error(capsys):
+    with pytest.raises(SystemExit):
+        run_agent.parser().parse_args(["--model", "--dangerously-skip-permissions"])
+    assert "--model" in capsys.readouterr().err

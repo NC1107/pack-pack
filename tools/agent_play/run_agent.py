@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent_play import procs  # noqa: E402
-from agent_play.cli_args import java_executable, java_path  # noqa: E402
+from agent_play.cli_args import java_executable, java_path, model_name, one_of  # noqa: E402
 from agent_play.report import headline  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -30,6 +30,14 @@ DEFAULT_JAVA = "/home/npc/.jdk21/bin/java"
 KICKOFF = ("Begin. Call session_start with mode={mode} and rescue={rescue}, then play as your instructions say. "
            "Call session_stop when you are done or stuck.")
 ALLOWED_TOOLS = f"mcp__{SERVER_NAME}__*"
+
+
+MODES = ("fair", "god")
+RESCUES = ("act", "observe_only")
+
+
+def roles() -> tuple[str, ...]:
+    return tuple(sorted(path.stem for path in PROMPTS.glob("*.md"))) or ("pilot",)
 
 
 def venv_python(root: Path | None = None) -> Path:
@@ -52,10 +60,11 @@ def mcp_config(java: str, token: str, python: Path | None = None) -> dict:
 
 
 def claude_command(config_path: Path, args: argparse.Namespace) -> list[str]:
-    command = ["claude", "-p", KICKOFF.format(mode=args.mode, rescue=args.rescue), "--model", args.model,
+    mode, rescue, role = one_of(args.mode, MODES), one_of(args.rescue, RESCUES), one_of(args.role, roles())
+    command = ["claude", "-p", KICKOFF.format(mode=mode, rescue=rescue), "--model", model_name(args.model),
                "--mcp-config", str(config_path), "--strict-mcp-config", "--restricted", "--tools", "",
                "--allowedTools", ALLOWED_TOOLS, "--permission-mode", "dontAsk", "--no-session-persistence",
-               "--system-prompt", prompt_text(args.role), "--output-format", "stream-json", "--verbose"]
+               "--system-prompt", prompt_text(role), "--output-format", "stream-json", "--verbose"]
     if args.max_budget_usd:
         command += ["--max-budget-usd", str(args.max_budget_usd)]
     return command
@@ -69,10 +78,10 @@ def child_environment() -> dict[str, str]:
 
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--role", default="pilot", choices=sorted(path.stem for path in PROMPTS.glob("*.md")) or ["pilot"])
-    p.add_argument("--mode", default="fair", choices=["fair", "god"])
-    p.add_argument("--rescue", default="act", choices=["act", "observe_only"])
-    p.add_argument("--model", default="sonnet")
+    p.add_argument("--role", default="pilot", choices=roles())
+    p.add_argument("--mode", default="fair", choices=MODES)
+    p.add_argument("--rescue", default="act", choices=RESCUES)
+    p.add_argument("--model", default="sonnet", type=model_name)
     p.add_argument("--java", default=os.environ.get("PACK_JAVA", DEFAULT_JAVA), type=java_path)
     p.add_argument("--max-budget-usd", type=float, default=None)
     p.add_argument("--dry-run", action="store_true", help="print the command and the MCP config, start nothing")

@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 JAVA_NAME = re.compile(r"java(\.exe)?")
+MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,63}")
 PID = re.compile(r"[1-9][0-9]{0,9}")
 
 
@@ -50,3 +51,18 @@ def pid_number(value: object) -> int:
     if isinstance(value, bool) or not PID.fullmatch(text):
         raise ValueError(f"not a process id: {value!r}")
     return int(text)
+
+
+def model_name(value: str) -> str:
+    """A model alias or id: letters, digits and a few separators, never something that starts like an option."""
+    if not MODEL.fullmatch(value):
+        raise ValueError(f"not a model name: {value!r}")
+    return value
+
+
+def one_of(value: str, allowed: tuple[str, ...]) -> str:
+    """The allowed constant that equals the value, so what reaches a command line is one of ours."""
+    for candidate in allowed:
+        if candidate == value:
+            return candidate
+    raise ValueError(f"{value!r} is not one of {', '.join(allowed)}")

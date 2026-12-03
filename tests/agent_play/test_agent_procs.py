@@ -2,6 +2,7 @@ import contextlib
 import os
 import subprocess
 import sys
+import threading
 import textwrap
 import time
 from pathlib import Path
@@ -336,11 +337,12 @@ def test_a_process_state_is_read_only_from_a_plain_integer_pid():
         assert procs.proc_state(hostile) is None
 
 
-def test_the_actor_reports_a_call_that_ended_without_a_result(monkeypatch):
+def test_the_actor_gives_up_on_a_call_that_does_not_finish_in_time():
     actor = procs.Actor("test-actor")
+    release = threading.Event()
     try:
-        monkeypatch.setattr(procs.threading.Event, "wait", lambda self, timeout=None: True)
-        with pytest.raises(RuntimeError, match="without a result"):
-            actor.call(lambda: 1, timeout=0.1)
+        with pytest.raises(TimeoutError):
+            actor.call(lambda: release.wait(10), timeout=0.1)
     finally:
+        release.set()
         actor.stop()

@@ -449,13 +449,12 @@ class Actor:
             job = self._jobs.get()
             if job is None:
                 return
-            fn, box, done = job
+            fn, outcome = job
             try:
-                box.append((True, fn()))
+                outcome.put((True, fn()))
             # Handed back to the caller
             except BaseException as error:  # noqa: BLE001
-                box.append((False, error))
-            done.set()
+                outcome.put((False, error))
 
     @property
     def here(self) -> bool:
@@ -464,14 +463,12 @@ class Actor:
     def call(self, fn: Callable, timeout: float | None = None):
         if self.here:
             return fn()
-        box: list = []
-        done = threading.Event()
-        self._jobs.put((fn, box, done))
-        if not done.wait(timeout):
-            raise TimeoutError("the harness call did not finish in time")
-        if not box:
-            raise RuntimeError("the harness call ended without a result")
-        ok, value = box[0]
+        outcome: queue.SimpleQueue = queue.SimpleQueue()
+        self._jobs.put((fn, outcome))
+        try:
+            ok, value = outcome.get(timeout=timeout)
+        except queue.Empty:
+            raise TimeoutError("the harness call did not finish in time") from None
         if not ok:
             raise value
         return value
