@@ -138,6 +138,16 @@ def test_a_goto_inside_the_known_area_runs_the_steering_loop(make):
     assert reply["ok"] is True and reply["goto"]["code"] == "reached"
 
 
+def test_a_goto_with_a_screen_open_refuses_before_it_takes_a_motion_lease(make):
+    session = make("god")
+    session.server.look = Grid().room(-6, 6, -6, 6).look((0, 0, 0), radius=6)
+    session.observe()
+    session.fake.results["screen.get"] = {"screen": "other", "title": "Game Menu"}
+    reply = session.goto(x=1, y=0, z=1, reach=3)
+    assert reply["ok"] is False and reply["code"] == "screen_open"
+    assert not any(c.startswith("packpack agent lease") for c in session.server.commands)
+
+
 def test_act_validates_keys_and_caps_the_duration(make):
     session = make()
     bad = session.act(keys=["fly"])

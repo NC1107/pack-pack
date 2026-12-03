@@ -890,6 +890,12 @@ class Session:
     def goto(self, x: float | str, y: float | None = None, z: float | None = None, reach: float = 2.0,
              timeout_s: float = 30.0) -> dict:
         target = fair.resolve_target(x if isinstance(x, str) else (x, y, z), self.mode, self.discovered, self.names())
+        screen = (self.bridge.try_call("screen.get") or {}).get("screen", "none")
+        if screen not in ("none", "", None):
+            # Keys do not walk the player while a screen is open, so the steering would stand still under a motion
+            # lease and the watchdog would rescue a player who is only in a menu.
+            raise SessionError("screen_open", f"a screen is open ({screen}), and the player cannot walk until it closes",
+                               "close it with act keys=['escape'] and check observe shows screen_kind none")
         if self.look_grid(1).frame == "ship":
             raise SessionError("frame_unsupported", "you stand on a moving ship, whose grid is ship-local while targets are world positions",
                                "step off the ship first")
