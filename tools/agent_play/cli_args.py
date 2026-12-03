@@ -13,13 +13,22 @@ JAVA_NAME = re.compile(r"java(\.exe)?")
 PID = re.compile(r"[1-9][0-9]{0,9}")
 
 
-def java_executable(value: str) -> str:
-    """An absolute path to an existing executable file named java: nothing that can parse as an option or run a shell."""
+def java_path(value: str) -> str:
+    """The shape of a java path, for an argument that may name a machine other than this one (a dry run, CI): an
+    absolute path whose last part is java, so nothing can parse as an option or name another program."""
     path = Path(value)
     if not path.is_absolute():
         raise ValueError(f"the java path must be absolute: {value!r}")
+    if not JAVA_NAME.fullmatch(path.name):
+        raise ValueError(f"not a java executable: {value!r}")
+    return str(path)
+
+
+def java_executable(value: str) -> str:
+    """java_path, and the file exists here and can run: the check made right before a process is started."""
+    path = Path(java_path(value))
     resolved = path.resolve()
-    if not JAVA_NAME.fullmatch(resolved.name) and not JAVA_NAME.fullmatch(path.name):
+    if not JAVA_NAME.fullmatch(resolved.name):
         raise ValueError(f"not a java executable: {value!r}")
     if not (resolved.is_file() and os.access(resolved, os.X_OK)):
         raise ValueError(f"no executable file at {value!r}")

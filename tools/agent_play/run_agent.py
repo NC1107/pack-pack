@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent_play import procs  # noqa: E402
-from agent_play.cli_args import java_executable  # noqa: E402
+from agent_play.cli_args import java_executable, java_path  # noqa: E402
 from agent_play.report import headline  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -73,7 +73,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--mode", default="fair", choices=["fair", "god"])
     p.add_argument("--rescue", default="act", choices=["act", "observe_only"])
     p.add_argument("--model", default="sonnet")
-    p.add_argument("--java", default=os.environ.get("PACK_JAVA", DEFAULT_JAVA), type=java_executable)
+    p.add_argument("--java", default=os.environ.get("PACK_JAVA", DEFAULT_JAVA), type=java_path)
     p.add_argument("--max-budget-usd", type=float, default=None)
     p.add_argument("--dry-run", action="store_true", help="print the command and the MCP config, start nothing")
     return p
@@ -88,6 +88,10 @@ def main(argv: list[str] | None = None) -> int:
                           "venv_python_exists": venv_python().is_file(), "lock": str(procs.RUN_DIR / procs.LOCK_NAME)},
                          indent=2))
         return 0
+    try:
+        java = java_executable(args.java)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     if not venv_python().is_file():
         raise SystemExit("run python3 tools/agent_play/setup.py first")
     try:
@@ -99,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
         run_dir = procs.RUN_DIR / "runs" / f"launch-{os.getpid()}"
         run_dir.mkdir(parents=True, exist_ok=True)
         config_path = run_dir / "mcp.json"
-        config_path.write_text(json.dumps(mcp_config(args.java, lock.token), indent=2), "utf-8")
+        config_path.write_text(json.dumps(mcp_config(java, lock.token), indent=2), "utf-8")
         print(f"{headline(args.mode, args.rescue)}; reaped {reaped}; config {config_path}", flush=True)
         with (run_dir / "claude-stream.jsonl").open("wb") as stream:
             return subprocess.run(claude_command(config_path, args), cwd=run_dir, env=child_environment(), stdout=stream,

@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mcp import ClientSession, StdioServerParameters  # noqa: E402
 from mcp.client.stdio import stdio_client  # noqa: E402
 
-from agent_play.cli_args import java_executable  # noqa: E402
+from agent_play.cli_args import java_path  # noqa: E402
 from agent_play import procs, safety, session as session_mod  # noqa: E402
 from agent_play.driver import POWER_CELL, CabinPlayer, DriverError  # noqa: E402
 from agent_play.ledger import Ledger  # noqa: E402
@@ -163,7 +163,7 @@ def run_once(java: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--java", default="/home/npc/.jdk21/bin/java", type=java_executable)
+    parser.add_argument("--java", default="/home/npc/.jdk21/bin/java", type=java_path)
     args = parser.parse_args()
     outcome = run_once(args.java)
     print(json.dumps(outcome, indent=1, default=str), flush=True)

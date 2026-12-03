@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from agent_play.cli_args import java_executable, pid_number, within
+from agent_play.cli_args import java_executable, java_path, pid_number, within
 from agent_play.platform_guard import require_linux
 
 
@@ -27,6 +27,13 @@ def test_a_java_path_that_could_be_an_option_or_another_program_is_refused(hosti
         java_executable(hostile)
 
 
+def test_the_shape_check_does_not_need_the_file_so_a_dry_run_works_anywhere():
+    assert java_path("/opt/missing/bin/java") == "/opt/missing/bin/java"
+    for hostile in ("java", "-javaagent:x", "/bin/sh"):
+        with pytest.raises(ValueError):
+            java_path(hostile)
+
+
 def test_a_non_executable_java_file_is_refused(tmp_path):
     path = tmp_path / "java"
     path.write_text("")
@@ -37,7 +44,7 @@ def test_a_non_executable_java_file_is_refused(tmp_path):
 
 def test_the_java_check_is_a_usage_error_for_argparse(capsys):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--java", type=java_executable)
+    parser.add_argument("--java", type=java_path)
     with pytest.raises(SystemExit):
         parser.parse_args(["--java", "--evil"])
     assert "--java" in capsys.readouterr().err

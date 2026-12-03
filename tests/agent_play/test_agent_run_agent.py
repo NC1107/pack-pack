@@ -62,17 +62,26 @@ def test_the_parents_display_is_not_passed_to_claude(monkeypatch):
     assert "DISPLAY" not in env and "WAYLAND_DISPLAY" not in env and "HOME" in env
 
 
-def test_a_real_start_without_the_venv_stops_with_a_pointer_to_setup(monkeypatch, tmp_path):
+@pytest.fixture
+def java(tmp_path):
+    path = tmp_path / "jdk" / "java"
+    path.parent.mkdir()
+    path.write_text("#!/bin/sh\n")
+    path.chmod(0o755)
+    return str(path)
+
+
+def test_a_real_start_without_the_venv_stops_with_a_pointer_to_setup(monkeypatch, tmp_path, java):
     def nothing_starts(*args, **kwargs):
         raise AssertionError("claude was started")
 
     monkeypatch.setattr(run_agent, "venv_python", lambda root=None: tmp_path / "no-venv" / "python")
     monkeypatch.setattr(run_agent.subprocess, "run", nothing_starts)
     with pytest.raises(SystemExit, match="setup.py"):
-        run_agent.main([])
+        run_agent.main(["--java", java])
 
 
-def test_a_real_start_takes_the_lock_writes_the_config_and_releases_the_lock(monkeypatch, tmp_path):
+def test_a_real_start_takes_the_lock_writes_the_config_and_releases_the_lock(monkeypatch, tmp_path, java):
     started = []
     monkeypatch.setattr(procs, "RUN_DIR", tmp_path)
     monkeypatch.setattr(run_agent, "venv_python", lambda root=None: tmp_path / "venv" / "python")
@@ -89,9 +98,21 @@ def test_a_real_start_takes_the_lock_writes_the_config_and_releases_the_lock(mon
         return type("Done", (), {"returncode": 0})()
 
     monkeypatch.setattr(run_agent.subprocess, "run", fake_run)
-    assert run_agent.main([]) == 0
+    assert run_agent.main(["--java", java]) == 0
     command, cwd = started[0]
     config = json.loads((cwd / "mcp.json").read_text())
     token = config["mcpServers"]["packpack-play"]["env"][procs.LOCK_TOKEN_ENV]
     assert token and command[0] == "claude"
     procs.RunLock(tmp_path).acquire().release()
+
+
+def test_a_real_start_refuses_a_java_that_is_not_there(monkeypatch, tmp_path):
+    monkeypatch.setattr(procs.RunLock, "acquire", lambda self: pytest.fail("the lock was taken"))
+    with pytest.raises(SystemExit, match="no executable file"):
+        run_agent.main(["--java", str(tmp_path / "java")])
+
+
+def test_a_java_argument_that_could_be_an_option_is_a_usage_error(capsys):
+    with pytest.raises(SystemExit):
+        run_agent.parser().parse_args(["--java", "-javaagent:evil.jar"])
+    assert "--java" in capsys.readouterr().err
