@@ -2704,7 +2704,7 @@ metafile = true
 
 [[files]]
 file = "mods/lostcities-1.21-8.4.8-packpack.jar"
-hash = "5c9e35ba63bc1159655a71062e8c86bbbbe8a370c8f0da64dbdcda1c2df84241"
+hash = "fa2cda3487d9aa33787eb997c28d8783b57c1d1aeaf5bb3deed3ec67d6d98162"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
@@ -2747,7 +2747,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "71c8ec3672101dfb5728d7c4cfa8cf69ecd244109192008ce61f3ebf374a66cc"
+hash = "7bf0d9e54bfc960137f4596ac616851c20d974c1fab672cd11b39a02abb3ffeb"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

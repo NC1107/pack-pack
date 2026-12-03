@@ -28,7 +28,7 @@ from agent_play import bridge as bridge_mod
 from agent_play import fair, procs, report, untrusted
 from agent_play.bridge import Bridge, BridgeError, ConfigError
 from agent_play.ledger import Ledger
-from agent_play import steer
+from agent_play import staging, steer
 from agent_play.steer import Look, Steering, SteerError, ship_to_world_direction
 from e2e import client, rescue, telemetry
 
@@ -95,7 +95,7 @@ UNTRUSTED_KEYS = frozenset({"title", "text", "message", "name", "label", "lore",
 
 
 # Setups a role starts from: the chapter's grind is the pilot's to play, so the helmsman begins with it done.
-ROLE_SETUP: dict[str, tuple[str, ...]] = {"helmsman": ("launch_prerequisites",)}
+ROLE_SETUP: dict[str, tuple[str, ...]] = {"helmsman": ("launch_prerequisites",), "visitor": ("at_the_dome",)}
 
 class SessionError(RuntimeError):
     def __init__(self, code: str, message: str, hint: str = "") -> None:
@@ -365,8 +365,14 @@ class Session:
         elif name == "launch_prerequisites":
             self.ledger.setup(name, "the relic thruster seated and powered, the nine propellers on the screw, the battery repaired")
             self.tier.world.prepare_launch(repaired=True)
+        elif name == "at_the_dome":
+            self.ledger.setup(name, "the voyage: suited, the keycard the relic computer prints in hand, in the sea outside the first dome's airlock")
+            try:
+                staging.at_the_dome(lambda command: self.tier.server.rcon(command, resend=True), PLAYER)
+            except staging.StagingError as error:
+                raise SessionError("setup_failed", str(error)) from error
         else:
-            raise SessionError("unknown_setup", f"{name!r} is not one of {sorted([*SETUP, 'launch_prerequisites'])}")
+            raise SessionError("unknown_setup", f"{name!r} is not one of {sorted([*SETUP, 'launch_prerequisites', 'at_the_dome'])}")
         return {"setup": name, "given": True}
 
     def carries(self, item: str) -> bool:

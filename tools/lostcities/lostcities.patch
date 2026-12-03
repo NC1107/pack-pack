@@ -236,7 +236,7 @@ index a90e3d2e..eaa63245 100644
          return x == 0 || x == 15 || z == 0 || z == 15;
      }
 diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
-index 02cf8bcd..f4c7c92c 100644
+index 02cf8bcd..e93a598d 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 @@ -1,6 +1,8 @@
@@ -290,7 +290,7 @@ index 02cf8bcd..f4c7c92c 100644
              } finally {
                  driver.setPrimer(oldRegion, oldChunk);
              }
-@@ -58,6 +77,324 @@ public class Spheres {
+@@ -58,6 +77,327 @@ public class Spheres {
          }
      }
  
@@ -545,8 +545,10 @@ index 02cf8bcd..f4c7c92c 100644
 +                for (int up = 0; up <= 3; up++) {
 +                    boolean opening = across == 0 && (up == 1 || up == 2);
 +                    boolean outer = depth == 0;
-+                    BlockState state = opening ? (outer ? door : Blocks.AIR.defaultBlockState())
-+                            : outer && across == 0 && up == 3 ? light : frame;
++                    // The light over the door outside, and one in the tube's ceiling over the cache, which
++                    // with no daylight under the sea was dark enough to walk past without seeing the barrel.
++                    boolean lit = across == 0 && up == 3 && (outer || depth == AIRLOCK_CACHE_DEPTH);
++                    BlockState state = opening ? (outer ? door : Blocks.AIR.defaultBlockState()) : lit ? light : frame;
 +                    BlockPos column = doorCell.relative(out.getOpposite(), depth).relative(side, across);
 +                    int x = column.getX() - (chunkX << 4);
 +                    int z = column.getZ() - (chunkZ << 4);
@@ -562,6 +564,7 @@ index 02cf8bcd..f4c7c92c 100644
 +    }
 +
 +    private static final int AIRLOCK_DEPTH = 5;
++    private static final int AIRLOCK_CACHE_DEPTH = 2;
 +
 +    /** Where the cache barrel sits in the airlock tube: its side wall, a step in from the door. */
 +    @Nullable
@@ -571,7 +574,7 @@ index 02cf8bcd..f4c7c92c 100644
 +            return null;
 +        }
 +        Direction out = CitySphere.airlockFacing(sphere.getCenterPos());
-+        return doorCell.relative(out.getOpposite(), 2).relative(out.getClockWise());
++        return doorCell.relative(out.getOpposite(), AIRLOCK_CACHE_DEPTH).relative(out.getClockWise());
 +    }
 +
 +    /** pack-pack: fills the airlock cache barrel once the chunk's blocks exist. */
@@ -615,7 +618,7 @@ index 02cf8bcd..f4c7c92c 100644
      private static void fillSphere(LostCityTerrainFeature feature, int centerx, int centery, int centerz, int radius,
                                     BlockState glass, BlockState sideBlock) {
          IDimensionInfo provider = feature.provider;
-@@ -99,7 +436,13 @@ public class Spheres {
+@@ -99,7 +439,13 @@ public class Spheres {
                              if (y < bottom) {
                                  bottom = y - 1;
                              }
@@ -630,7 +633,7 @@ index 02cf8bcd..f4c7c92c 100644
                          }
                          driver.incY();
                      }
-@@ -156,8 +499,11 @@ public class Spheres {
+@@ -156,8 +502,11 @@ public class Spheres {
                  } else if (dxdx + dzdz <= sqradiusOuter) {
                      // If we are in a space profile then we clear the sphere area too
                      if (profile.isFloating() || profile.isSpace()) {
@@ -644,7 +647,7 @@ index 02cf8bcd..f4c7c92c 100644
                              driver.block(y <= outerSeaLevel ? feature.liquid : air);
                              driver.incY();
                          }
-@@ -165,5 +511,6 @@ public class Spheres {
+@@ -165,5 +514,6 @@ public class Spheres {
                  }
              }
          }
