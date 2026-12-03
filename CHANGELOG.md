@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.27.0](https://github.com/NC1107/pack-pack/compare/v0.26.0...v0.27.0) (2026-12-03)
+
+
+### Features
+
+* a test-only rescue watchdog that keeps playtest agents from drowning ([#133](https://github.com/NC1107/pack-pack/issues/133)) ([d6dd8ea](https://github.com/NC1107/pack-pack/commit/d6dd8eaa69f9a071f4e7a222a38a0827e11980a6))
+* an MCP harness so claude agents can playtest the pack in the isolated test client ([#136](https://github.com/NC1107/pack-pack/issues/136)) ([1febf56](https://github.com/NC1107/pack-pack/commit/1febf56cee7ddc2ce97b9254a1c82af7f4be5b33))
+* the log points toward the first dome, and the sea gives driftwood instead of logs ([#131](https://github.com/NC1107/pack-pack/issues/131)) ([918b3cb](https://github.com/NC1107/pack-pack/commit/918b3cbbed13212ef5c91705b22a1eb47f369279))
+
+
+### Bug Fixes
+
+* a player who respawns in the sea wakes in the pod or dome, not at the world spawn ([#135](https://github.com/NC1107/pack-pack/issues/135)) ([6a8df5c](https://github.com/NC1107/pack-pack/commit/6a8df5ce67a4111e1731e4d6bd53b97996579cc8))
+* move to GregTech CEu 4b71606, which has no freshness mixin to miscompile ([#132](https://github.com/NC1107/pack-pack/issues/132)) ([168ebaf](https://github.com/NC1107/pack-pack/commit/168ebafee374565c124ea8c9edb94fefcfd4395f))
+* spread the one-time world setup over many ticks ([#137](https://github.com/NC1107/pack-pack/issues/137)) ([65ef2ae](https://github.com/NC1107/pack-pack/commit/65ef2aeb88006d62e581b49322341cd9fc9143f2))
+
 ## [0.26.0](https://github.com/NC1107/pack-pack/compare/v0.25.0...v0.26.0) (2026-12-02)
 
 
