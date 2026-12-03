@@ -146,7 +146,15 @@ def test_act_validates_keys_and_caps_the_duration(make):
     capped = session.act(keys=["forward"], duration_ticks=99)
     assert capped["ok"] is True and "duration_ticks is capped at 20" in capped["warnings"]
     assert presses == [("focus",), ("down", "w"), ("up", "w")]
-    assert any(c.startswith(f"packpack agent lease {PLAYER}") for c in session.server.commands)
+
+
+def test_act_takes_no_motion_lease_so_keys_that_do_not_walk_are_not_read_as_stuck(make):
+    """Held at the typewriter helm the keys drive the sub and the player stands still; a lease made that a rescue."""
+    session = make()
+    _keyboard(session)
+    session.act(keys=["forward"], duration_ticks=20)
+    session.act(keys=["jump"], duration_ticks=2)
+    assert not any(c.startswith("packpack agent lease") for c in session.server.commands)
 
 
 def _keyboard(session):

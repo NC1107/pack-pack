@@ -795,7 +795,8 @@ class Session:
             self._tap(SPECIAL_KEYS[key])
         held = [k for k in keys if k in MOVE_KEYS]
         if held:
-            self.lease(ticks + 30)
+            # No motion lease: an act is the agent's own short input, often one that should not move the player
+            # (the typewriter helm, a jump in place), and the stuck rescue would read standing still as trapped.
             self.hold_real_keys(held, ticks)
         if use:
             self.bridge.call("interact.useItem", {})
