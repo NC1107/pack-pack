@@ -102,9 +102,10 @@ class World:
     def wait_built(self, timeout: float = BUILD_TIMEOUT_S) -> None:
         """Wait for the pack's one-time world setup: the start sub built and every wreck placed.
 
-        Each wreck force-loads its chunk and removes the forceload once it is built. A chunk has one forceload
-        flag, not a count, so a wreck finishing after the harness has force-loaded the same chunk for its corridor
-        would unload it under the harness (the supply skiff shares chunk (4, 1) with every eastward corridor).
+        Each wreck holds its chunk with a ticket until it is built. A chunk has one forceload flag, not a count, so
+        a wreck finishing after the harness has force-loaded the same chunk for its corridor would unload it under
+        the harness (the supply skiff shares chunk (4, 1) with every eastward corridor): `packpack release` leaves
+        a chunk that is on the forceload list alone, and the wait keeps the harness from racing the build.
         """
         deadline = time.monotonic() + timeout
         while not self.setup_done():

@@ -122,8 +122,13 @@ def test_wrecks_are_started_one_after_another_never_in_the_same_tick():
     assert queue[-1] == f"schedule function packpack:wreck_{wrecks.WRECKS[0].name}_start {wrecks.START_GAP_TICKS}t"
     for index, w in enumerate(wrecks.WRECKS):
         lines = wrecks.start_lines(index)
-        assert sum(line.endswith(f"run forceload add {w.x} {w.z}") for line in lines) == 1
-        assert not any("forceload add" in line and f" {w.x} {w.z}" not in line for line in lines)
+        assert sum(line.endswith(f"run packpack preload {w.x} {w.z}") for line in lines) == 1
+        assert not any("packpack preload" in line and f" {w.x} {w.z}" not in line for line in lines)
+        assert not any("forceload" in line for line in lines), "forceload waits for the chunk on the server thread"
+        assert f"packpack release {w.x} {w.z}" in wrecks.finish_lines(w)
+        polls = [line for line in lines if f"schedule function packpack:wreck_{w.name}_start" in line]
+        assert polls == [f"execute unless data storage packpack:wrecks {w.name} run schedule function"
+                         f" packpack:wreck_{w.name}_start {wrecks.POLL_TICKS}t"]
         later = [line for line in lines if "schedule function" in line and "_start" in line and line.startswith("execute if")]
         if index + 1 < len(wrecks.WRECKS):
             assert later == [f"execute if data storage packpack:wrecks {w.name} run schedule function"

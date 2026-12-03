@@ -498,6 +498,29 @@ def test_log_sends_the_player_to_the_compass_and_names_only_a_rough_direction():
     assert not re.search(r"\d", before_the_depth_advice)
 
 
+def built_lines(functions: Path) -> list[str]:
+    """The build's commands in the order the slices run them."""
+    lines, index = [], 0
+    while (path := functions / f"build_start_{index}.mcfunction").exists():
+        lines += path.read_text().splitlines()
+        index += 1
+    return lines
+
+
+def replay(lines: list[str]) -> dict[tuple[int, int, int], str]:
+    world = {}
+    for line in lines:
+        if m := re.fullmatch(r"fill ~(-?\d+) ~(-?\d+) ~(-?\d+) ~(-?\d+) ~(-?\d+) ~(-?\d+) (\S+)", line):
+            x0, y0, z0, x1, y1, z1 = map(int, m.groups()[:6])
+            for x in range(min(x0, x1), max(x0, x1) + 1):
+                for y in range(min(y0, y1), max(y0, y1) + 1):
+                    for z in range(min(z0, z1), max(z0, z1) + 1):
+                        world[x, y, z] = m[7]
+        elif m := re.fullmatch(r"setblock ~(-?\d+) ~(-?\d+) ~(-?\d+) (.+)", line):
+            world[int(m[1]), int(m[2]), int(m[3])] = m[4]
+    return world
+
+
 def test_log_falls_back_to_compass_only_wording_that_reads_whole():
     text = rendered_pages(sub.DOME_LINE_FALLBACK)[-1]
     assert text.startswith("The nearest dome is a long way out. The relic computer prints a compass that points at its airlock.")
@@ -515,7 +538,7 @@ def test_start_log_sets_the_fallback_before_the_mod_and_the_macro(tmp_path, monk
         "function packpack:place_log with storage packpack:start",
     ]
     assert (functions / "place_log.mcfunction").read_text() == wg.expedition_log() + "\n"
-    build = (functions / "build_start.mcfunction").read_text().splitlines()
+    build = built_lines(functions)
     assert "function packpack:start_log" in build
     assert not any("has_book" in line for line in build), "the book is placed by the macro only"
     stored = max(i for i, line in enumerate(build) if line.startswith("execute store result storage packpack:start z"))
@@ -529,7 +552,7 @@ def test_log_mentions_the_kelp_in_the_barrel():
 def test_build_function_places_the_sub_stores_the_contract_and_sets_the_spawn(tmp_path, monkeypatch):
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     assert wg.write_start_functions() == ["packpack:start_tick", "packpack:wreck_tick"]
-    lines = (tmp_path / "data/packpack/function/build_start.mcfunction").read_text().splitlines()
+    lines = built_lines(tmp_path / "data/packpack/function")
     assert "setworldspawn ~0 ~4 ~0" in lines
     assert any(line.startswith("data merge storage packpack:start {version:1,launch_box:[I;") for line in lines)
     assert not any("first_airlock" in line for line in lines), "the mod stores the airlock, from the seed's own dome"
@@ -578,7 +601,7 @@ def test_new_players_get_the_book_out_of_hand_and_nothing_resets_the_spawn(tmp_p
     assert f"item replace entity @s hotbar.{wg.QUEST_BOOK_SLOT} with ftbquests:book" in placed
     assert 0 < wg.QUEST_BOOK_SLOT <= 8, "slot 0 is the one a new player has selected"
     assert not any(line.startswith("give ") for line in placed)
-    written = "".join(path.read_text() for path in functions.glob("*.mcfunction") if path.stem != "build_start")
+    written = "".join(path.read_text() for path in functions.glob("*.mcfunction") if not path.stem.startswith("build_start"))
     assert "setworldspawn" not in written and not (functions / "keep_spawn.mcfunction").exists()
     loaded = (functions / "start.mcfunction").read_text()
     assert "setworldspawn" not in loaded and "keep_spawn" not in loaded, "a load must not override a spawn an operator set"
@@ -588,7 +611,7 @@ def test_new_players_get_the_book_out_of_hand_and_nothing_resets_the_spawn(tmp_p
 def test_the_build_records_the_absolute_origin_and_forgets_an_old_launch(tmp_path, monkeypatch):
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_start_functions()
-    lines = (tmp_path / "data/packpack/function/build_start.mcfunction").read_text().splitlines()
+    lines = built_lines(tmp_path / "data/packpack/function")
     for axis, key in enumerate("xyz"):
         assert any(line.startswith(f"execute store result storage packpack:start {key} int 1 run data get entity")
                    and line.endswith(f"Pos[{axis}]") for line in lines), key
@@ -602,3 +625,49 @@ def test_the_start_is_found_through_its_origin_never_the_world_spawn():
     assert "world_spawn" in sources["HelmCommands.java"]
     for name in ("RelicHelm.java", "LostSub.java", "ShipTelemetry.java"):
         assert "StartStorage.origin(" in sources[name], name
+
+
+def test_the_build_runs_in_slices_a_tick_apart_and_places_exactly_the_sub(tmp_path, monkeypatch):
+    """Slicing is only about when blocks are placed: the finished box is the sub's cells with water around them."""
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_start_functions()
+    functions = tmp_path / "data/packpack/function"
+    entries = len(list(functions.glob("build_start_*_entry.mcfunction")))
+    slices = [functions / f"build_start_{i}.mcfunction" for i in range(entries + 1)]
+    assert len(slices) > 1 and all(path.exists() for path in slices)
+    for index, path in enumerate(slices):
+        lines = path.read_text().splitlines()
+        placed = [line for line in lines if re.match(r"setblock |fill .* minecraft:air$", line)]
+        assert len(lines) <= wg.BUILD_SLICE_LINES + 4 or len(placed) == len(lines) - 1, \
+            "a slice is a bounded amount of fills for one tick, except the air and what is placed in it"
+        last = index == len(slices) - 1
+        assert (lines[-1] == "forceload remove -17 -17 17 17") is last
+        assert (lines[-1] == f"schedule function packpack:build_start_{index + 1}_entry 1t") is not last
+        assert ("data modify storage packpack:start built set value 1b" in lines) is last
+        if index:
+            entry = (functions / f"build_start_{index}_entry.mcfunction").read_text()
+            assert entry == f"execute positioned 0 {wg.DOME_FLOOR_Y} 0 run function packpack:build_start_{index}\n"
+    assert (functions / "build_start.mcfunction").read_text() == "function packpack:build_start_0\n"
+    start_tick = (functions / "start_tick.mcfunction").read_text().splitlines()
+    assert "unless data storage packpack:start building" in start_tick[1], "the build must not be entered a second time"
+    world = replay(built_lines(functions))
+    expected = sub.blocks()
+    assert {cell: block for cell, block in world.items() if cell in expected} == expected
+    assert {block for cell, block in world.items() if cell not in expected} == {"minecraft:water"}
+
+
+def test_the_air_and_the_blocks_in_it_go_in_one_tick_after_the_hull(tmp_path, monkeypatch):
+    """Water flows into the air through any gap in the hull and pops levers, so the hull is whole before the air
+    goes in and the blocks inside go in the same tick as the air."""
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_start_functions()
+    functions = tmp_path / "data/packpack/function"
+    entries = len(list(functions.glob("build_start_*_entry.mcfunction")))
+    slices = [(functions / f"build_start_{i}.mcfunction").read_text().splitlines() for i in range(entries + 1)]
+    air = [i for i, lines in enumerate(slices) if any(line.endswith(" minecraft:air") for line in lines)]
+    placed = [i for i, lines in enumerate(slices) if any(line.startswith("setblock ") for line in lines)]
+    walls = [i for i, lines in enumerate(slices) if any(line.startswith("fill") and sub.HULL in line for line in lines)]
+    assert len(air) == 1 and air == placed, "the air and every setblock share a slice"
+    assert max(walls) < air[0]
+    assert not any("item replace" in line for line in slices[air[0]]), "containers wait for the blocks that hold them"
+    assert all(index > air[0] for index, lines in enumerate(slices) if any("item replace" in line for line in lines))

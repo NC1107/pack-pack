@@ -101,10 +101,12 @@ SEARCH_FROM_Y = 40
 SEARCH_UNTIL_Y = -40
 SEARCH_PREDICATE = "packpack:wreck_search"
 # `forceload add` waits for the chunk to be generated (Lost Cities, Lost Worlds, and the neighbours the
-# generation needs) on the thread that runs the server, so every wreck is a freeze of its own. They are
-# started one after the other with this gap, so the freezes never pile into one tick and the server
-# gets its ticks back in between. Measured on two cores, all three in one tick froze it for 2.4 s.
+# generation needs) on the thread that runs the server: 150 to 250 ms of freeze per wreck on a dev machine
+# pinned to two cores, several times that on a CI runner. `packpack preload` takes the same ticket without waiting, the start function polls for the chunk every POLL_TICKS and builds when it is
+# there. Wrecks are still started one after the other with this gap, so the main thread's share of finishing a
+# chunk (a tick of 60 to 100 ms) never piles up with the next one.
 START_GAP_TICKS = 20
+POLL_TICKS = 2
 WRECKS_STORAGE = "packpack:wrecks"
 
 
@@ -119,15 +121,15 @@ def queue_lines() -> list[str]:
 
 
 def start_lines(index: int) -> list[str]:
-    """Force-load one wreck's chunk until it is built, then hand over to the next wreck after the gap."""
+    """Hold one wreck's chunk until it is built, then hand over to the next wreck after the gap."""
     w = WRECKS[index]
     flag = f"data storage {WRECKS_STORAGE} {w.name}"
     start = f"packpack:wreck_{w.name}_start"
     lines = [
-        f"execute unless {flag} run forceload add {w.x} {w.z}",
+        f"execute unless {flag} run packpack preload {w.x} {w.z}",
         f"execute unless {flag} if loaded {w.x} 0 {w.z} positioned {w.x} {SEARCH_FROM_Y} {w.z}"
         f" run function packpack:wreck_{w.name}_settle",
-        f"execute unless {flag} run schedule function {start} {START_GAP_TICKS}t",
+        f"execute unless {flag} run schedule function {start} {POLL_TICKS}t",
     ]
     if index + 1 < len(WRECKS):
         lines.append(f"execute if {flag} run schedule function packpack:wreck_{WRECKS[index + 1].name}_start {START_GAP_TICKS}t")
@@ -150,4 +152,4 @@ def settle_lines(wreck: Wreck) -> list[str]:
 
 
 def finish_lines(wreck: Wreck) -> list[str]:
-    return [f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b", f"forceload remove {wreck.x} {wreck.z}"]
+    return [f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b", f"packpack release {wreck.x} {wreck.z}"]

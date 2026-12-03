@@ -389,6 +389,37 @@ def container_commands() -> list[str]:
             for (x, y, z), items in start_sub.container_contents().items() for slot, item, count in items]
 
 
+# The start sub is some 1300 fills over a box of 14000 blocks, and every block placed in water schedules a fluid tick
+# and updates its neighbours: in one tick that is the biggest stall of the world's first seconds (350 ms on two
+# cores, 1.2 to 1.6 s on a Windows runner). So the build runs in slices a tick apart. Scheduled functions run at the
+# world origin, so each slice is entered through a function that positions it at the sea floor again. "built" is set
+# only by the last slice: nobody is placed before then.
+BUILD_SLICE_LINES = 40
+
+
+def chunked(lines: list[str]) -> list[list[str]]:
+    return [lines[i:i + BUILD_SLICE_LINES] for i in range(0, len(lines), BUILD_SLICE_LINES)]
+
+
+def write_build_slices(functions: Path, steps: list[list[str]]) -> None:
+    """One function per step, each run a tick after the one before."""
+    for stale in functions.glob("build_start*.mcfunction"):
+        stale.unlink()
+    for index, lines in enumerate(steps):
+        last = index == len(steps) - 1
+        head = ["data remove storage packpack:start launched",
+                "data modify storage packpack:start building set value 1b"] if index == 0 else []
+        tail = ["data remove storage packpack:start building",
+                "data modify storage packpack:start built set value 1b",
+                "forceload remove -17 -17 17 17"] if last else \
+            [f"schedule function packpack:build_start_{index + 1}_entry 1t"]
+        (functions / f"build_start_{index}.mcfunction").write_text("\n".join([*head, *lines, *tail]) + "\n")
+        if index:
+            (functions / f"build_start_{index}_entry.mcfunction").write_text(
+                f"execute positioned 0 {DOME_FLOOR_Y} 0 run function packpack:build_start_{index}\n")
+    (functions / "build_start.mcfunction").write_text("function packpack:build_start_0\n")
+
+
 def write_start_functions() -> list[str]:
     """Write the start submarine functions and return the function ids the tick tag must run."""
     functions = DATAPACK / "data/packpack/function"
@@ -407,11 +438,16 @@ def write_start_functions() -> list[str]:
             detail.append((cell, block))
     detail.sort(key=lambda item: (placement_phase(item[1]), item[1], item[0]))
     sx, sy, sz = start_sub.SPAWN_REL
-    build = [
-        "data remove storage packpack:start launched",
-        *fill_runs(clear, "minecraft:water"),
-        *[line for block, cells in bulk.items() for line in fill_runs(cells, block)],
-        *[f"setblock ~{x} ~{y} ~{z} {block}" for (x, y, z), block in detail],
+    solids = [line for block, cells in bulk.items() if block != "minecraft:air" for line in fill_runs(cells, block)]
+    # The sub is sealed (water, then the hull) a few lines at a time, but the air inside and the blocks in it go in
+    # one tick: the water around the sub would flow through whatever is still missing in the hull, and into the
+    # air before the levers and the like are placed, which pops them. Placed together, as they were when the whole
+    # build was one tick, nothing flows before they are all there. The cells are disjoint, so the finished blocks
+    # do not depend on the order.
+    sealing = [*fill_runs(clear, "minecraft:water"), *solids]
+    interior = [*fill_runs(bulk.get("minecraft:air", []), "minecraft:air"),
+                *[f"setblock ~{x} ~{y} ~{z} {block}" for (x, y, z), block in detail]]
+    contents = [
         *container_commands(),
         start_storage_command(),
         f"setworldspawn ~{sx} ~{sy} ~{sz}",
@@ -420,10 +456,9 @@ def write_start_functions() -> list[str]:
           f" @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[{axis}]" for axis, key in enumerate("xyz")],
         "kill @e[type=minecraft:marker,tag=packpack_start]",
         "function packpack:start_log",
-        "data modify storage packpack:start built set value 1b",
-        "forceload remove -17 -17 17 17",
     ]
-    (functions / "build_start.mcfunction").write_text("\n".join(build) + "\n")
+    build = [*chunked(sealing), interior, *chunked(contents)]
+    write_build_slices(functions, build)
     write_start_refresh(functions, [cell for cell in clear if cell not in sub])
     write_place_log(functions)
     # In a new world the load tag runs before the chunks under spawn exist, so the wreck is
@@ -434,7 +469,8 @@ def write_start_functions() -> list[str]:
     (functions / "start_tick.mcfunction").write_text("\n".join([
         "execute unless data storage packpack:start built run forceload add -17 -17 17 17",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
-        f"execute unless data storage packpack:start built positioned 0 {DOME_FLOOR_Y} 0 {corners}"
+        "execute unless data storage packpack:start built unless data storage packpack:start building"
+        f" positioned 0 {DOME_FLOOR_Y} 0 {corners}"
         " run function packpack:build_start",
         "execute if data storage packpack:start built as @a[tag=!packpack_started]"
         " run function packpack:place_new_player with storage packpack:start",
