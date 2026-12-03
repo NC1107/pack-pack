@@ -122,3 +122,9 @@ def test_a_model_argument_that_could_be_an_option_is_a_usage_error(capsys):
     with pytest.raises(SystemExit):
         run_agent.parser().parse_args(["--model", "--dangerously-skip-permissions"])
     assert "--model" in capsys.readouterr().err
+
+
+def test_the_mcp_config_carries_the_role_to_the_server():
+    from agent_play import run_agent, server
+    env = run_agent.mcp_config("/java", "tok", role="helmsman")["mcpServers"][run_agent.SERVER_NAME]["env"]
+    assert env[run_agent.ROLE_ENV] == "helmsman" and run_agent.ROLE_ENV == server.ROLE_ENV

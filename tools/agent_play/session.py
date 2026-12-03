@@ -94,6 +94,9 @@ BACKTANK = start_sub.STARTER_KIT[-1].split("[")[0]
 UNTRUSTED_KEYS = frozenset({"title", "text", "message", "name", "label", "lore", "chat", "screen_title"})
 
 
+# Setups a role starts from: the chapter's grind is the pilot's to play, so the helmsman begins with it done.
+ROLE_SETUP: dict[str, tuple[str, ...]] = {"helmsman": ("launch_prerequisites",)}
+
 class SessionError(RuntimeError):
     def __init__(self, code: str, message: str, hint: str = "") -> None:
         super().__init__(message)
@@ -243,11 +246,19 @@ class Session:
             tier.check_join()
             self.attach(tier, Bridge(port, self._tokens[0], on_call=self._on_bridge_call))
             self._arm()
+            staged = self.stage_role()
         except BaseException:
             self.teardown("boot_failed")
             raise
         return {"run": run.run_id, "mode": self.mode, "rescue": self.rescue_mode,
-                "headline": report.headline(self.mode, self.rescue_mode)}
+                "headline": report.headline(self.mode, self.rescue_mode), **({"set_up": staged} if staged else {})}
+
+    def stage_role(self) -> list[str]:
+        """Put in place what the role starts from but does not play: the helmsman starts where the grind ends."""
+        staged = list(ROLE_SETUP.get(self.role, ()))
+        for name in staged:
+            self.setup(name)
+        return staged
 
     @staticmethod
     def _lease_port() -> int:

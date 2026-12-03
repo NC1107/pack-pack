@@ -581,3 +581,12 @@ def test_a_lectern_page_turns_with_a_position_click(make):
     session.read_screen()
     reply = session.click(x=520, y=165)
     assert reply["ok"] is True and ("mousemove", "--window", "77", "693", "220") in moves and moves[-1] == ("click", 1)
+
+
+def test_the_helmsman_role_starts_with_the_launch_set_up_and_the_pilot_with_nothing(make):
+    pilot = make()
+    assert pilot.stage_role() == [] and pilot.ledger.summary()["setup"] == []
+    helmsman = make()
+    helmsman.role = "helmsman"
+    assert helmsman.stage_role() == ["launch_prerequisites"]
+    assert helmsman.ledger.summary()["setup"] == ["launch_prerequisites"]

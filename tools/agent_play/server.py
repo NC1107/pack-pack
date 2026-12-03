@@ -22,6 +22,7 @@ from agent_play import fair, procs, untrusted  # noqa: E402
 from agent_play.bridge import BridgeError, ConfigError  # noqa: E402
 
 GATE_ENV = "PACKPACK_AGENT_PLAY"
+ROLE_ENV = "PACKPACK_AGENT_ROLE"
 PILOT_TOOLS = ("session_start", "session_stop", "observe", "screenshot", "act", "use_block", "goto", "read_screen",
                "click", "chat", "report_finding", "sub_status")
 Mode = Literal["fair", "god"]
@@ -73,6 +74,7 @@ class Runtime:
             return self._error("already_started", "a session is already running")
         if world != "fresh":
             return self._error("unsupported_world", "only a fresh world exists in this build")
+        role = (os.environ if self.environ is None else self.environ).get(ROLE_ENV) or role
         session = self._factory(mode=mode, rescue_mode=rescue, role=role, budget=budget, seed=seed)
         try:
             self.session = session
