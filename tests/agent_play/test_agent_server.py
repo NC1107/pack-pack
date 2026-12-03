@@ -14,7 +14,7 @@ SCHEMA = {
     "use_block": ["x", "y", "z"],
     "goto": ["x", "y", "z", "reach", "timeout_s"],
     "read_screen": [],
-    "click": ["widget", "slot", "button"],
+    "click": ["widget", "slot", "button", "x", "y"],
     "chat": ["text"],
     "report_finding": ["kind", "title", "expected", "observed", "severity", "screenshot"],
     "sub_status": [],
@@ -138,3 +138,10 @@ def test_the_server_script_exits_at_once_without_the_gate_variable():
     script = Path(server.__file__)
     result = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, check=False, timeout=60, env={})
     assert result.returncode == 2 and "PACKPACK_AGENT_PLAY=1" in result.stderr
+
+
+def test_the_launched_role_holds_whatever_role_session_start_is_given():
+    runtime = server.Runtime(session_factory=lambda **kw: StubSession(**kw),
+                             environ={"PACKPACK_AGENT_PLAY": "1", server.ROLE_ENV: "helmsman"})
+    runtime.session_start(role="pilot")
+    assert runtime.session.kwargs["role"] == "helmsman"

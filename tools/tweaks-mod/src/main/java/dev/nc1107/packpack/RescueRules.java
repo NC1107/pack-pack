@@ -92,6 +92,18 @@ final class RescueRules {
         return depth >= line || descentPerTick > 0 && depth + descentPerTick * DEPTH_HORIZON_TICKS >= line;
     }
 
+    /**
+     * The descent the depth trigger projects, stopped by the floor under the player: a diver dropping out of an airlock
+     * onto the sea floor falls fast for a moment but can only sink as far as the ground. {@code floorDepth} is the depth of
+     * the first floor below within the horizon, or infinity when there is none.
+     */
+    static double descentOverFloor(double depth, double descentPerTick, double floorDepth) {
+        if (descentPerTick <= 0 || Double.isInfinite(floorDepth)) {
+            return descentPerTick;
+        }
+        return Math.min(descentPerTick, Math.max(0, floorDepth - depth) / DEPTH_HORIZON_TICKS);
+    }
+
     static boolean health(float health, boolean wasActive) {
         return health <= (wasActive ? HEALTH_EXIT : HEALTH_ENTER);
     }
@@ -146,15 +158,17 @@ final class RescueRules {
 
     /**
      * What a rescue does, in order: say so, give breath back when the air ran short, and take the player to an anchor.
-     * A player already in a sealed cell is only moved when they are stuck or under the world, since a sealed cell is
-     * where the anchor would put them anyway.
+     * A player already in a sealed cell is only moved when they are under the world, since a sealed cell is where the
+     * anchor would put them anyway. Stuck on its own only warns: a player who cannot move but is in no danger is
+     * something for the agent to find and report, and moving them back to the sub threw away the dive they were on.
      */
     static List<Step> ladder(Set<Trigger> active, boolean sealed) {
         List<Step> steps = new ArrayList<>(List.of(Step.WARN));
         if (active.contains(Trigger.AIR)) {
             steps.add(Step.REFILL_AIR);
         }
-        if (!sealed || active.contains(Trigger.STUCK) || active.contains(Trigger.VOID)) {
+        boolean danger = active.stream().anyMatch(trigger -> trigger != Trigger.STUCK);
+        if (active.contains(Trigger.VOID) || !sealed && danger) {
             steps.add(Step.RETURN);
         }
         return steps;

@@ -38,9 +38,13 @@ MOVE_KEYS = {"forward": "forward", "back": "back", "left": "left", "right": "rig
              "sneak": "sneak", "sprint": "sprint"}
 # Keys a player presses that are not movement: the game window gets them as real key presses.
 SPECIAL_KEYS = {"escape": "Escape", "inventory": "e", "drop": "q", "swap": "f", "chat": "t"}
+# The keys `act` presses on the game window, by their X names: the game's default bindings.
+KEYBOARD_KEYS = {"forward": "w", "back": "s", "left": "a", "right": "d", "jump": "space", "sneak": "shift", "sprint": "ctrl"}
 MAX_ACT_TICKS = 20
 AIM_OFFSETS = ((0, 0, 0),) + tuple((dx, dy, dz) for dx in (-0.35, 0.35) for dy in (-0.35, 0.35) for dz in (-0.35, 0.35))
 TICK_S = 0.05
+UI_REFUSED = "ui_refused"
+POSITION_HINT = "click by position instead: click(x, y) on what read_screen's picture shows (page arrows, Take Book, Done)"
 REACH = 4.5
 NAME = r"\w{1,16}"
 SELECTOR_ARGS = r"[\w@:.\[\]{}=,~^!+\-/\"' ]+"
@@ -89,6 +93,9 @@ SUIT_PIECES = tuple(item.split("[")[0] for item in start_sub.STARTER_KIT[:4])
 BACKTANK = start_sub.STARTER_KIT[-1].split("[")[0]
 UNTRUSTED_KEYS = frozenset({"title", "text", "message", "name", "label", "lore", "chat", "screen_title"})
 
+
+# Setups a role starts from: the chapter's grind is the pilot's to play, so the helmsman begins with it done.
+ROLE_SETUP: dict[str, tuple[str, ...]] = {"helmsman": ("launch_prerequisites",)}
 
 class SessionError(RuntimeError):
     def __init__(self, code: str, message: str, hint: str = "") -> None:
@@ -239,11 +246,19 @@ class Session:
             tier.check_join()
             self.attach(tier, Bridge(port, self._tokens[0], on_call=self._on_bridge_call))
             self._arm()
+            staged = self.stage_role()
         except BaseException:
             self.teardown("boot_failed")
             raise
         return {"run": run.run_id, "mode": self.mode, "rescue": self.rescue_mode,
-                "headline": report.headline(self.mode, self.rescue_mode)}
+                "headline": report.headline(self.mode, self.rescue_mode), **({"set_up": staged} if staged else {})}
+
+    def stage_role(self) -> list[str]:
+        """Put in place what the role starts from but does not play: the helmsman starts where the grind ends."""
+        staged = list(ROLE_SETUP.get(self.role, ()))
+        for name in staged:
+            self.setup(name)
+        return staged
 
     @staticmethod
     def _lease_port() -> int:
@@ -260,6 +275,8 @@ class Session:
         run_id = getattr(tier.run, "run_id", "run")
         if self.run_dir == self.root:
             self.run_dir = self.root / "runs" / run_id
+        self.last_grab_scale = 1.0
+        self.screen_picture_scale: float | None = None
         self.ledger = Ledger(self.run_dir / "ledger.jsonl", run_id, self.mode, clock=self._tick_quiet)
         self.ledger.hide(*self._tokens, getattr(tier.server, "password", ""))
         server = tier.server
@@ -631,6 +648,7 @@ class Session:
         with contextlib.suppress(BridgeError):
             png = self.bridge.screenshot_png()
         image = Image.open(io.BytesIO(png)).convert("RGB") if png else None
+        self.last_grab_scale = 1.0
         if image is None or _blank(image):
             path = self.tier.snapshot(name)
             image = Image.open(path).convert("RGB")
@@ -639,6 +657,7 @@ class Session:
             x0, y0, x1, y1 = crop
             image = image.crop((max(0, x0), max(0, y0), min(image.width, x1), min(image.height, y1)))
         elif scale and image.width > 960:
+            self.last_grab_scale = image.width / 960
             image = image.resize((960, round(image.height * 960 / image.width)))
         buffer = io.BytesIO()
         image.save(buffer, "PNG")
@@ -662,30 +681,73 @@ class Session:
         out: dict = {"kind": screen.get("screen", screen.get("kind", "unknown"))}
         if screen.get("title"):
             out["title"] = untrusted.wrap(screen["title"])
-        widgets = b.try_call("ui.widgets")
+        try:
+            widgets = b.call("ui.widgets")
+        except BridgeError as error:
+            widgets = None
+            if error.code == UI_REFUSED:
+                out["widgets_note"] = f"the game does not list widgets on this screen; {POSITION_HINT}"
         if widgets:
-            out["widgets"] = untrusted.wrap_tree(widgets.get("widgets", []), UNTRUSTED_KEYS)
+            out["widgets"] = untrusted.wrap_tree(_hint_page_arrows(widgets.get("widgets", [])), UNTRUSTED_KEYS)
         container = b.try_call("container.state")
         if container and container.get("open"):
             out["container"] = untrusted.wrap_tree(container, UNTRUSTED_KEYS)
         out["note"] = ("book and quest screens carry their text only in the picture; read it from the image"
                        if out["kind"] == "other" else "")
         png, path = self.grab("screen")
+        self.screen_picture_scale = self.last_grab_scale
         out["png"], out["saved"] = png, str(path.relative_to(self.run_dir))
         return out
 
     @tool(changes=True)
-    def click(self, widget: int | str | None = None, slot: int | None = None, button: str = "left") -> dict:
-        if (widget is None) == (slot is None):
-            raise SessionError("bad_click", "give either widget or slot")
+    def click(self, widget: int | str | None = None, slot: int | None = None, button: str = "left",
+              x: int | None = None, y: int | None = None) -> dict:
+        position = (x is not None) + (y is not None)
+        if position == 1:
+            raise SessionError("bad_click", "a position needs both x and y")
+        if (widget is not None) + (slot is not None) + (position == 2) != 1:
+            raise SessionError("bad_click", "give exactly one of widget, slot, or a position x and y")
         if button not in ("left", "right", "shift"):
             raise SessionError("bad_click", "button is left, right or shift")
+        if position:
+            return self.click_picture(x, y, button)
         if widget is not None:
-            reply = self.bridge.call("ui.click", {"widget": widget})
+            try:
+                reply = self.bridge.call("ui.click", {"widget": widget})
+            except BridgeError as error:
+                if error.code == UI_REFUSED:
+                    raise SessionError(UI_REFUSED, error.message, POSITION_HINT) from error
+                raise
         else:
             mode = "quick_move" if button == "shift" else "pickup"
             reply = self.bridge.call("container.click", {"slot": slot, "button": 1 if button == "right" else 0, "mode": mode})
         return {"result": untrusted.wrap_tree(reply, UNTRUSTED_KEYS)}
+
+    def click_picture(self, x: int, y: int, button: str) -> dict:
+        """Click where read_screen's picture shows something, for canvases the widget list cannot see (quest nodes, book arrows)."""
+        screen = self.bridge.try_call("screen.get") or {}
+        if screen.get("screen", screen.get("kind", "none")) in ("none", "", None):
+            raise SessionError("no_screen", "no screen is open; a position click only acts on an open screen")
+        scale = self.screen_picture_scale
+        if scale is None:
+            raise SessionError("no_picture", "call read_screen first; x and y are pixels of its picture")
+        width, height = self.tier.game.display.width, self.tier.game.display.height
+        pixel_x, pixel_y = round(x * scale), round(y * scale)
+        if not (0 <= pixel_x < width and 0 <= pixel_y < height):
+            raise SessionError("off_screen", f"x and y must lie inside the picture read_screen returned ({round(width / scale)} by {round(height / scale)})")
+        game = self.tier.game
+        game.focus()
+        game.xdotool("mousemove", "--window", game.window, str(pixel_x), str(pixel_y))
+        time.sleep(0.15)
+        if button == "shift":
+            game.xdotool("keydown", "shift")
+            try:
+                game.click(1)
+            finally:
+                game.xdotool("keyup", "shift")
+        else:
+            game.click(3 if button == "right" else 1)
+        return {"result": {"clicked": [x, y], "window_pixel": [pixel_x, pixel_y]}}
 
     # ---- hands ---------------------------------------------------------------------------------------------------------
 
@@ -705,6 +767,23 @@ class Session:
             if not status.get("running", status.get("active", False)):
                 return
             time.sleep(0.05)
+
+    def hold_real_keys(self, keys: list[str], ticks: int) -> None:
+        """Press the keys on the game window like a player and release them after the ticks, whatever happens.
+
+        Control blocks such as the typewriter helm read real key events and ignore the KeyMapping state
+        that control.sequence sets, so `act` goes through the keyboard."""
+        game = self.tier.game
+        game.focus()
+        pressed: list[str] = []
+        try:
+            for key in keys:
+                game.key_down(KEYBOARD_KEYS[key])
+                pressed.append(KEYBOARD_KEYS[key])
+            time.sleep(ticks * TICK_S)
+        finally:
+            for name in reversed(pressed):
+                game.key_up(name)
 
     def lease(self, ticks: int) -> None:
         self.tier.server.rcon(f"packpack agent lease {PLAYER} {max(41, min(ticks, 400))}")
@@ -732,10 +811,11 @@ class Session:
             self.bridge.call("inventory.selectHotbar", {"slot": hotbar - 1})
         for key in (k for k in keys if k in SPECIAL_KEYS):
             self._tap(SPECIAL_KEYS[key])
-        held = {MOVE_KEYS[k]: True for k in keys if k in MOVE_KEYS}
+        held = [k for k in keys if k in MOVE_KEYS]
         if held:
-            self.lease(ticks + 30)
-            self.hold_keys(None, None, held, ticks)
+            # No motion lease: an act is the agent's own short input, often one that should not move the player
+            # (the typewriter helm, a jump in place), and the stuck rescue would read standing still as trapped.
+            self.hold_real_keys(held, ticks)
         if use:
             self.bridge.call("interact.useItem", {})
         if attack:
@@ -828,6 +908,12 @@ class Session:
     def goto(self, x: float | str, y: float | None = None, z: float | None = None, reach: float = 2.0,
              timeout_s: float = 30.0) -> dict:
         target = fair.resolve_target(x if isinstance(x, str) else (x, y, z), self.mode, self.discovered, self.names())
+        screen = (self.bridge.try_call("screen.get") or {}).get("screen", "none")
+        if screen not in ("none", "", None):
+            # Keys do not walk the player while a screen is open, so the steering would stand still under a motion
+            # lease and the watchdog would rescue a player who is only in a menu.
+            raise SessionError("screen_open", f"a screen is open ({screen}), and the player cannot walk until it closes",
+                               "close it with act keys=['escape'] and check observe shows screen_kind none")
         if self.look_grid(1).frame == "ship":
             raise SessionError("frame_unsupported", "you stand on a moving ship, whose grid is ship-local while targets are world positions",
                                "step off the ship first")
@@ -917,6 +1003,15 @@ def _looked_at_cell(looking_at) -> tuple[int, int, int] | None:
     if not isinstance(seen, dict) or not {"x", "y", "z"} <= set(seen):
         return None
     return (seen["x"], seen["y"], seen["z"])
+
+
+def _hint_page_arrows(widgets: list) -> list:
+    """Book and lectern page arrows are text-less 23 by 13 buttons; name them, as the game gives them no label."""
+    arrows = sorted((w for w in widgets if isinstance(w, dict) and w.get("type") == "button" and not w.get("text")
+                     and (w.get("width"), w.get("height")) == (23, 13)), key=lambda w: w.get("x", 0))
+    if len(arrows) == 2 and arrows[0].get("y") == arrows[1].get("y"):
+        arrows[0]["hint"], arrows[1]["hint"] = "previous page", "next page"
+    return widgets
 
 
 def _blank(image) -> bool:
