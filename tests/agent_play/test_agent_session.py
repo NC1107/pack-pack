@@ -522,6 +522,14 @@ def test_a_position_click_maps_the_960_wide_picture_to_window_pixels(make):
     assert ("mousemove", "--window", "77", "640", "360") in moves and moves[-1] == ("click", 3)
 
 
+def test_a_shift_position_click_holds_shift_round_a_left_click(make):
+    session = make()
+    moves = _screen_with_a_picture(session)
+    session.read_screen()
+    session.click(x=480, y=270, button="shift")
+    assert moves[-3:] == [("keydown", "shift"), ("click", 1), ("keyup", "shift")]
+
+
 def test_a_position_click_needs_a_picture_and_an_open_screen_and_a_point_inside(make):
     session = make()
     moves = _screen_with_a_picture(session)

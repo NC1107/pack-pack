@@ -728,7 +728,14 @@ class Session:
         game.focus()
         game.xdotool("mousemove", "--window", game.window, str(pixel_x), str(pixel_y))
         time.sleep(0.15)
-        game.click(3 if button == "right" else 1)
+        if button == "shift":
+            game.xdotool("keydown", "shift")
+            try:
+                game.click(1)
+            finally:
+                game.xdotool("keyup", "shift")
+        else:
+            game.click(3 if button == "right" else 1)
         return {"result": {"clicked": [x, y], "window_pixel": [pixel_x, pixel_y]}}
 
     # ---- hands ---------------------------------------------------------------------------------------------------------
