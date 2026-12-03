@@ -22,6 +22,7 @@ from agent_play import fair, procs, untrusted  # noqa: E402
 from agent_play.bridge import BridgeError, ConfigError  # noqa: E402
 
 GATE_ENV = "PACKPACK_AGENT_PLAY"
+ROLE_ENV = "PACKPACK_AGENT_ROLE"
 PILOT_TOOLS = ("session_start", "session_stop", "observe", "screenshot", "act", "use_block", "goto", "read_screen",
                "click", "chat", "report_finding", "sub_status")
 Mode = Literal["fair", "god"]
@@ -73,6 +74,7 @@ class Runtime:
             return self._error("already_started", "a session is already running")
         if world != "fresh":
             return self._error("unsupported_world", "only a fresh world exists in this build")
+        role = (os.environ if self.environ is None else self.environ).get(ROLE_ENV) or role
         session = self._factory(mode=mode, rescue_mode=rescue, role=role, budget=budget, seed=seed)
         try:
             self.session = session
@@ -126,9 +128,11 @@ class Runtime:
         text is only in the picture."""
         return self._call("read_screen")
 
-    def click(self, widget: int | str | None = None, slot: int | None = None, button: Literal["left", "right", "shift"] = "left"):
-        """Click a widget of the open screen (by id or label) or a container slot. Shift quick-moves a stack."""
-        return self._call("click", widget=widget, slot=slot, button=button)
+    def click(self, widget: int | str | None = None, slot: int | None = None, button: Literal["left", "right", "shift"] = "left",
+              x: int | None = None, y: int | None = None):
+        """Click a widget of the open screen (by id or label), a container slot, or a position x, y in the picture read_screen
+        returned (quest nodes and other canvas drawings are not widgets). Give exactly one of those. Shift quick-moves a stack."""
+        return self._call("click", widget=widget, slot=slot, button=button, x=x, y=y)
 
     def chat(self, text: str):
         """Say something in plain chat. A message starting with / is refused."""
