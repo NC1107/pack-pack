@@ -96,6 +96,22 @@ class RescueRulesTest {
     }
 
     @Test
+    void aDiverDroppingOutOfTheAirlockOntoTheSeaFloorIsNotProjectedThroughIt() {
+        // The third pilot run: 198.87 m and falling 0.19 a tick out of the start sub's airlock, the floor under a metre below.
+        double rate = RescueRules.descentOverFloor(198.87, 0.19, 199.0);
+        assertTrue(RescueRules.depth(198.87, 0.19, SUIT, false, true, false), "unclamped, the fall projects past the line");
+        assertFalse(RescueRules.depth(198.87, rate, SUIT, false, true, false));
+    }
+
+    @Test
+    void aFloorPastTheLineStillLetsTheDescentTrigger() {
+        double rate = RescueRules.descentOverFloor(200, 0.5, 240);
+        assertTrue(RescueRules.depth(200, rate, SUIT, false, true, false));
+        assertEquals(0.5, RescueRules.descentOverFloor(200, 0.5, Double.POSITIVE_INFINITY));
+        assertEquals(-0.2, RescueRules.descentOverFloor(200, -0.2, 201));
+    }
+
+    @Test
     void depthHoldsFiveMetresPastItsLineBeforeItLetsGo() {
         double line = SUIT - RescueRules.DEPTH_MARGIN;
         assertFalse(RescueRules.depth(line - 1, 0, SUIT, false, true, false));

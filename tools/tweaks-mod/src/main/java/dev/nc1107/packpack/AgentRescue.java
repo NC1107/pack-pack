@@ -337,7 +337,9 @@ public final class AgentRescue {
         if (sealed && player.onGround() && now % REMEMBER_EVERY_TICKS == 0 && !feetInWater(level, player)) {
             remember(level, player, watch);
         }
-        RescueRules.Reading reading = new RescueRules.Reading(pos.y, level.getMinBuildHeight(), depth, watch.descentPerTick(now), SuitRating.metres(wearsSuit(player)),
+        double falling = watch.descentPerTick(now);
+        double descent = RescueRules.descentOverFloor(depth, falling, floorDepth(level, player, depth, falling));
+        RescueRules.Reading reading = new RescueRules.Reading(pos.y, level.getMinBuildHeight(), depth, descent, SuitRating.metres(wearsSuit(player)),
                 player.getAirSupply(), player.getHealth(), sealed, submerged, watch.pressureTick == NEVER ? Long.MAX_VALUE : now - watch.pressureTick,
                 watch.leaseActive(now), now - watch.leaseFrom, watch.displacement(now));
         RescueTracker.Decision decision = watch.tracker.decide(now, reading, mode == Mode.ACT);
@@ -359,6 +361,25 @@ public final class AgentRescue {
     private static boolean eyeInWater(ServerLevel level, ServerPlayer player) {
         return level.dimension() == Level.OVERWORLD
                 && level.getFluidState(BlockPos.containing(player.getEyePosition())).is(FluidTags.WATER);
+    }
+
+    /** The depth of the top of the first block with a collision shape below the player, within the descent horizon. */
+    private static double floorDepth(ServerLevel level, ServerPlayer player, double depth, double descentPerTick) {
+        if (descentPerTick <= 0) {
+            return Double.POSITIVE_INFINITY;
+        }
+        int reach = (int) Math.ceil(descentPerTick * RescueRules.DEPTH_HORIZON_TICKS) + 1;
+        BlockPos feet = player.blockPosition();
+        for (int down = 0; down <= reach; down++) {
+            BlockPos at = feet.below(down);
+            if (at.getY() < level.getMinBuildHeight()) {
+                break;
+            }
+            if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) {
+                return depth + (player.getY() - (at.getY() + 1));
+            }
+        }
+        return Double.POSITIVE_INFINITY;
     }
 
     private static boolean feetInWater(ServerLevel level, ServerPlayer player) {

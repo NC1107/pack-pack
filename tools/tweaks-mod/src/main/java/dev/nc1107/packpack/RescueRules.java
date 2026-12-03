@@ -92,6 +92,18 @@ final class RescueRules {
         return depth >= line || descentPerTick > 0 && depth + descentPerTick * DEPTH_HORIZON_TICKS >= line;
     }
 
+    /**
+     * The descent the depth trigger projects, stopped by the floor under the player: a diver dropping out of an airlock
+     * onto the sea floor falls fast for a moment but can only sink as far as the ground. {@code floorDepth} is the depth of
+     * the first floor below within the horizon, or infinity when there is none.
+     */
+    static double descentOverFloor(double depth, double descentPerTick, double floorDepth) {
+        if (descentPerTick <= 0 || Double.isInfinite(floorDepth)) {
+            return descentPerTick;
+        }
+        return Math.min(descentPerTick, Math.max(0, floorDepth - depth) / DEPTH_HORIZON_TICKS);
+    }
+
     static boolean health(float health, boolean wasActive) {
         return health <= (wasActive ? HEALTH_EXIT : HEALTH_ENTER);
     }
