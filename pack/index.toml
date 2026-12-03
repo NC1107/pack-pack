@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "967b15353a97ef2120368a36ee1fca8a73b18de0746cd088d8d2ffeb211340be"
+hash = "38896b4147ffa65d0f68a4ee31cca38c371acfc5765e97c9945662221f7f1c22"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -2747,7 +2747,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "a9bf9a6825c02ae98035d9be66e367209484c79a6a5cf2b00f5f00de7589ff2c"
+hash = "16642dc5e3d707b6d1b1cdda610ae0754a9c3ee6b74d109ee28555547658b72b"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

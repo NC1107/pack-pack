@@ -267,11 +267,26 @@ class HelmLawsTest {
         assertEquals(270, HelmReadout.bearing(0, 0, -10, 0));
         assertEquals("stop", HelmReadout.order(true, true));
         assertEquals("ahead", HelmReadout.order(true, false));
-        assertEquals("governor_off", HelmReadout.governorKey(false, 0.0, "wall"));
-        assertEquals("governed.wall", HelmReadout.governorKey(true, 0.0, "wall"));
-        assertEquals("ballast_blow", HelmReadout.governorKey(true, 0.0, "ballast_blow"));
-        assertEquals("limited.rising_ground", HelmReadout.governorKey(true, 0.25, "rising_ground"));
-        assertEquals("governor_clear", HelmReadout.governorKey(true, 1.0, null));
+        assertEquals("governor_off", HelmReadout.governorKey(false, 0.0, "wall", false));
+        assertEquals("governed.wall", HelmReadout.governorKey(true, 0.0, "wall", true));
+        assertEquals("ballast_blow", HelmReadout.governorKey(true, 0.0, "ballast_blow", true));
+        assertEquals("limited.rising_ground", HelmReadout.governorKey(true, 0.25, "rising_ground", true));
+        assertEquals("governor_clear", HelmReadout.governorKey(true, 1.0, null, false));
+    }
+
+    @Test
+    void heldForRisingGroundInFollowSaysSheIsClimbingNotToSwitchFollowOn() {
+        // The helmsman run: FOLLOW on, held for rising ground, and the line said "switch Follow on".
+        assertEquals("governed.rising_ground_follow", HelmReadout.governorKey(true, 0.0, "rising_ground", true));
+        assertEquals("governed.rising_ground", HelmReadout.governorKey(true, 0.0, "rising_ground", false));
+    }
+
+    @Test
+    void theGovernorNamesTheWayTheSubIsDriven() {
+        // The helmsman run: ASTERN latched, and the line said "Rising ground ahead".
+        assertEquals("toward.astern", HelmReadout.toward("astern"));
+        assertEquals("toward.ahead", HelmReadout.toward("ahead"));
+        assertEquals("toward.ahead", HelmReadout.toward("stop"));
     }
 
     // ---- the governor -----------------------------------------------------------------------------------
