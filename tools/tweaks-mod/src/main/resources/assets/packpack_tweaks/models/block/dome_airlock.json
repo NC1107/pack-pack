@@ -1,8 +1,22 @@
 {
-  "parent": "minecraft:block/orientable",
+  "parent": "minecraft:block/block",
   "textures": {
-    "front": "packpack_tweaks:block/dome_airlock",
-    "side": "packpack_tweaks:block/relic_hull",
-    "top": "packpack_tweaks:block/relic_hull"
-  }
+    "particle": "packpack_tweaks:block/dome_airlock",
+    "door": "packpack_tweaks:block/dome_airlock",
+    "hull": "packpack_tweaks:block/relic_hull"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#door", "cullface": "north"},
+        "south": {"uv": [16, 0, 0, 16], "texture": "#door", "cullface": "south"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#hull", "cullface": "east"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#hull", "cullface": "west"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#hull", "cullface": "up"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#hull", "cullface": "down"}
+      }
+    }
+  ]
 }
