@@ -49,6 +49,6 @@ def make_tier(tmp_path, server: FakeServer | None = None):
     server.dir = tmp_path / "server"
     server.dir.mkdir(exist_ok=True)
     return SimpleNamespace(run=SimpleNamespace(run_id="r1", artifacts=tmp_path / "art", finish=lambda v=None: v), server=server,
-                           game=SimpleNamespace(alive=True, log_path=tmp_path / "g.log"), shutdown=lambda failed: None,
+                           game=SimpleNamespace(alive=True, log_path=tmp_path / "g.log", focus=lambda: None, key_down=lambda key: None, key_up=lambda key: None), shutdown=lambda failed: None,
                            snapshot=lambda name: (_ for _ in ()).throw(AssertionError("fallback used")),
                            cell_world=lambda c: c, world=SimpleNamespace(prepare_launch=lambda **k: None))

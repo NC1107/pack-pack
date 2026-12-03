@@ -38,9 +38,13 @@ MOVE_KEYS = {"forward": "forward", "back": "back", "left": "left", "right": "rig
              "sneak": "sneak", "sprint": "sprint"}
 # Keys a player presses that are not movement: the game window gets them as real key presses.
 SPECIAL_KEYS = {"escape": "Escape", "inventory": "e", "drop": "q", "swap": "f", "chat": "t"}
+# The keys `act` presses on the game window, by their X names: the game's default bindings.
+KEYBOARD_KEYS = {"forward": "w", "back": "s", "left": "a", "right": "d", "jump": "space", "sneak": "shift", "sprint": "ctrl"}
 MAX_ACT_TICKS = 20
 AIM_OFFSETS = ((0, 0, 0),) + tuple((dx, dy, dz) for dx in (-0.35, 0.35) for dy in (-0.35, 0.35) for dz in (-0.35, 0.35))
 TICK_S = 0.05
+UI_REFUSED = "ui_refused"
+POSITION_HINT = "click by position instead: click(x, y) on what read_screen's picture shows (page arrows, Take Book, Done)"
 REACH = 4.5
 NAME = r"\w{1,16}"
 SELECTOR_ARGS = r"[\w@:.\[\]{}=,~^!+\-/\"' ]+"
@@ -666,7 +670,12 @@ class Session:
         out: dict = {"kind": screen.get("screen", screen.get("kind", "unknown"))}
         if screen.get("title"):
             out["title"] = untrusted.wrap(screen["title"])
-        widgets = b.try_call("ui.widgets")
+        try:
+            widgets = b.call("ui.widgets")
+        except BridgeError as error:
+            widgets = None
+            if error.code == UI_REFUSED:
+                out["widgets_note"] = f"the game does not list widgets on this screen; {POSITION_HINT}"
         if widgets:
             out["widgets"] = untrusted.wrap_tree(_hint_page_arrows(widgets.get("widgets", [])), UNTRUSTED_KEYS)
         container = b.try_call("container.state")
@@ -692,7 +701,12 @@ class Session:
         if position:
             return self.click_picture(x, y, button)
         if widget is not None:
-            reply = self.bridge.call("ui.click", {"widget": widget})
+            try:
+                reply = self.bridge.call("ui.click", {"widget": widget})
+            except BridgeError as error:
+                if error.code == UI_REFUSED:
+                    raise SessionError(UI_REFUSED, error.message, POSITION_HINT) from error
+                raise
         else:
             mode = "quick_move" if button == "shift" else "pickup"
             reply = self.bridge.call("container.click", {"slot": slot, "button": 1 if button == "right" else 0, "mode": mode})
@@ -736,6 +750,23 @@ class Session:
                 return
             time.sleep(0.05)
 
+    def hold_real_keys(self, keys: list[str], ticks: int) -> None:
+        """Press the keys on the game window like a player and release them after the ticks, whatever happens.
+
+        Control blocks such as the typewriter helm read real key events and ignore the KeyMapping state
+        that control.sequence sets, so `act` goes through the keyboard."""
+        game = self.tier.game
+        game.focus()
+        pressed: list[str] = []
+        try:
+            for key in keys:
+                game.key_down(KEYBOARD_KEYS[key])
+                pressed.append(KEYBOARD_KEYS[key])
+            time.sleep(ticks * TICK_S)
+        finally:
+            for name in reversed(pressed):
+                game.key_up(name)
+
     def lease(self, ticks: int) -> None:
         self.tier.server.rcon(f"packpack agent lease {PLAYER} {max(41, min(ticks, 400))}")
 
@@ -762,10 +793,10 @@ class Session:
             self.bridge.call("inventory.selectHotbar", {"slot": hotbar - 1})
         for key in (k for k in keys if k in SPECIAL_KEYS):
             self._tap(SPECIAL_KEYS[key])
-        held = {MOVE_KEYS[k]: True for k in keys if k in MOVE_KEYS}
+        held = [k for k in keys if k in MOVE_KEYS]
         if held:
             self.lease(ticks + 30)
-            self.hold_keys(None, None, held, ticks)
+            self.hold_real_keys(held, ticks)
         if use:
             self.bridge.call("interact.useItem", {})
         if attack:

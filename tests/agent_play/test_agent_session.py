@@ -142,11 +142,51 @@ def test_act_validates_keys_and_caps_the_duration(make):
     session = make()
     bad = session.act(keys=["fly"])
     assert bad["ok"] is False and bad["code"] == "bad_keys"
+    presses = _keyboard(session)
     capped = session.act(keys=["forward"], duration_ticks=99)
     assert capped["ok"] is True and "duration_ticks is capped at 20" in capped["warnings"]
-    sequence = [p for m, p in session.fake.calls if m == "control.sequence"][-1]
-    assert sequence["steps"][:2] == [{"input": "forward", "down": True}, {"waitTicks": 20}]
+    assert presses == [("focus",), ("down", "w"), ("up", "w")]
     assert any(c.startswith(f"packpack agent lease {PLAYER}") for c in session.server.commands)
+
+
+def _keyboard(session):
+    presses = []
+    game = session.tier.game
+    game.focus = lambda: presses.append(("focus",))
+    game.key_down = lambda key: presses.append(("down", key))
+    game.key_up = lambda key: presses.append(("up", key))
+    return presses
+
+
+def test_act_moves_with_real_key_events_so_the_typewriter_helm_hears_them(make):
+    session = make()
+    presses = _keyboard(session)
+    session.act(keys=["forward", "sprint", "jump"], duration_ticks=1)
+    assert presses == [("focus",), ("down", "w"), ("down", "ctrl"), ("down", "space"),
+                       ("up", "space"), ("up", "ctrl"), ("up", "w")]
+    assert "control.sequence" not in method_names(session)
+
+
+def test_act_releases_the_keys_when_pressing_fails_midway(make):
+    session = make()
+    presses = _keyboard(session)
+
+    def press(key):
+        if key == "ctrl":
+            raise RuntimeError("xdotool died")
+        presses.append(("down", key))
+
+    session.tier.game.key_down = press
+    with pytest.raises(RuntimeError):
+        session.hold_real_keys(["forward", "sprint"], 1)
+    assert presses[-1] == ("up", "w")
+
+
+def test_goto_still_steers_through_control_sequence(make):
+    session = make()
+    presses = _keyboard(session)
+    session.hold_keys(90.0, None, {"forward": True}, 2)
+    assert "control.sequence" in method_names(session) and presses == []
 
 
 def test_act_aims_and_picks_a_hotbar_slot(make):
@@ -490,3 +530,28 @@ def test_the_two_page_arrows_of_a_book_screen_get_hints(make):
                                                       {"id": 2, "type": "button", "text": "Done", "x": 150, "y": 150, "width": 200, "height": 20}]}
     widgets = {w["id"]: w for w in session.read_screen()["widgets"]}
     assert widgets[0]["hint"] == "previous page" and widgets[1]["hint"] == "next page" and "hint" not in widgets[2]
+
+
+def test_a_screen_the_game_refuses_to_list_says_to_click_by_position(make):
+    session = make()
+    _screen_with_a_picture(session)
+    session.fake.results["screen.get"] = {"screen": "other", "title": "Lectern"}
+    session.fake.results["ui.widgets"] = {"__error": "ui_refused", "message": "Screens of this kind are not available"}
+    reply = session.read_screen()
+    assert reply["ok"] is True and "widgets" not in reply and "click(x, y)" in reply["widgets_note"]
+
+
+def test_a_widget_click_the_game_refuses_names_the_position_click(make):
+    session = make()
+    session.fake.results["ui.click"] = {"__error": "ui_refused", "message": "Screens of this kind are not available"}
+    reply = session.click(widget=2)
+    assert reply["ok"] is False and reply["code"] == "ui_refused" and "click(x, y)" in reply["hint"]
+
+
+def test_a_lectern_page_turns_with_a_position_click(make):
+    session = make()
+    moves = _screen_with_a_picture(session)
+    session.fake.results["ui.widgets"] = {"__error": "ui_refused", "message": "no"}
+    session.read_screen()
+    reply = session.click(x=520, y=165)
+    assert reply["ok"] is True and ("mousemove", "--window", "77", "693", "220") in moves and moves[-1] == ("click", 1)
