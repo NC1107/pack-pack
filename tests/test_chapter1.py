@@ -136,14 +136,24 @@ def test_the_dredge_washes_what_the_quests_say():
     assert chances["minecraft:iron_nugget"] == (1, 0.5)
     assert "create:crushed_raw_iron" not in chances
     assert {percent(item) for item in chances} <= numbers("dredge")
-    assert numbers("dredge") == {percent(item) for item in chances}
+    assert numbers("dredge") == {percent(item) for item in chances} | {bq.stack_wash_seconds(), bq.STACK}
+
+
+def test_the_dredge_says_a_stack_washes_in_one_go():
+    # Agents read "about 140 washes" as 140 separate jobs and gave up; the fan takes a whole stack at once.
+    # 150 ticks per 16 items is Create's default fanProcessingTime, which the pack does not change.
+    assert bq.stack_wash_seconds() == 30
+    assert "about 30 seconds for 64" in text("dredge")
+    configs = [path for path in (ROOT / "pack").rglob("*.toml") if "fanProcessingTime" in path.read_text(errors="ignore")]
+    assert configs == []
 
 
 def test_zinc_washes_are_enough_for_the_battery_and_the_screw():
     nuggets = cell_zinc() * 9
     expected = math.ceil(nuggets / sediment_chances()["create:zinc_nugget"][1])
-    assert numbers("zinc") == {percent("create:zinc_nugget"), 100, 9, cell_zinc(), expected, 200}
+    assert numbers("zinc") == {percent("create:zinc_nugget"), 100, 9, cell_zinc(), expected, 200, 3, 4}
     assert "150-200 washes" in text("zinc")
+    assert "3 or 4 stacks" in text("zinc")
     assert at_least(200, 0.12, nuggets) >= 0.9
     raw_needed = iron_budget()["raw"]
     assert at_least(200, 0.2, raw_needed) >= 0.9
