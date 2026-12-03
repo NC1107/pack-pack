@@ -134,6 +134,9 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   Every trigger and action is a `PPRESCUE {json}` log line (`RescueLog`), and the commands are `/packpack agent status|mode|lease|reset|anchor` at op level 4.
   `RescueSwitch` holds the property and the tag, `SuitRating` the depth the diving suit is rated for, which the diver pressure mixin shares.
   The whole design is in docs/testing.md, "The agent rescue".
+- `ChunkPreload` adds `/packpack preload <x> <z>` and `/packpack release <x> <z>` at op level 2: the ticket `/forceload add` takes (type forced, distance 2), given and taken back without the command waiting for the chunk.
+  `/forceload add` generates the chunk on the server thread before it returns, a freeze of 150 to 250 ms per wreck on two cores.
+  The wreck functions preload, poll `if loaded` every 2 ticks and release when the wreck is placed.
 - `HelmCommands` adds `/packpack helm ...` at op level 2, described below.
   The helm it finds is the nearest to the command source, in the start sub's footprint or on any loaded ship.
 - `HelmBlockEntity` is the helm of a launched sub, described below, and `HelmLaws` holds its laws as pure functions.

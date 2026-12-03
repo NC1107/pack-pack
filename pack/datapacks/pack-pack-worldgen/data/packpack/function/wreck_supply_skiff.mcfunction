@@ -144,4 +144,4 @@ setblock ~8 ~2 ~1 minecraft:waxed_exposed_cut_copper
 setblock ~8 ~2 ~2 minecraft:waxed_exposed_cut_copper
 setblock ~8 ~2 ~3 minecraft:waxed_weathered_cut_copper
 data modify storage packpack:wrecks supply_skiff set value 1b
-forceload remove 64 24
+packpack release 64 24

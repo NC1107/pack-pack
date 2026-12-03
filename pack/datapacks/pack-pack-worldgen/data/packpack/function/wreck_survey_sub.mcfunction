@@ -144,4 +144,4 @@ setblock ~8 ~2 ~1 minecraft:water
 setblock ~8 ~2 ~2 minecraft:water
 setblock ~8 ~2 ~3 minecraft:waxed_exposed_cut_copper
 data modify storage packpack:wrecks survey_sub set value 1b
-forceload remove 40 -110
+packpack release 40 -110
