@@ -67,6 +67,8 @@ class FakeBridge:
                 result = owner.results.get(method)
                 if callable(result):
                     result = result(params)
+                if isinstance(result, dict) and "__error" in result:
+                    return self._send(200, {"ok": False, "error": {"code": result["__error"], "message": result.get("message", "")}})
                 if isinstance(result, Exception):
                     return self._send(200, {"ok": False, "error": {"code": "refused", "message": str(result)}})
                 self._send(200, {"ok": True, "result": {} if result is None else result})

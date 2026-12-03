@@ -30,6 +30,8 @@ DEFAULT_JAVA = "/home/npc/.jdk21/bin/java"
 KICKOFF = ("Begin. Call session_start with mode={mode} and rescue={rescue}, then play as your instructions say. "
            "Call session_stop when you are done or stuck.")
 ALLOWED_TOOLS = f"mcp__{SERVER_NAME}__*"
+# The role the run was launched for; the MCP server holds the session to it whatever session_start is passed.
+ROLE_ENV = "PACKPACK_AGENT_ROLE"
 
 
 MODES = ("fair", "god")
@@ -51,11 +53,11 @@ def prompt_text(role: str) -> str:
     return path.read_text("utf-8")
 
 
-def mcp_config(java: str, token: str, python: Path | None = None) -> dict:
+def mcp_config(java: str, token: str, python: Path | None = None, role: str = "pilot") -> dict:
     """The explicit config: the gate variable and the run's token live here and nowhere else."""
     return {"mcpServers": {SERVER_NAME: {
         "type": "stdio", "command": str(python or venv_python()), "args": [str(SERVER_SCRIPT)],
-        "env": {"PACKPACK_AGENT_PLAY": "1", procs.LOCK_TOKEN_ENV: token, "PACK_JAVA": java,
+        "env": {"PACKPACK_AGENT_PLAY": "1", procs.LOCK_TOKEN_ENV: token, "PACK_JAVA": java, ROLE_ENV: role,
                 "HOME": os.environ.get("HOME", "/"), "PATH": "/usr/local/bin:/usr/bin:/bin"}}}}
 
 
@@ -112,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         run_dir = procs.RUN_DIR / "runs" / f"launch-{os.getpid()}"
         run_dir.mkdir(parents=True, exist_ok=True)
         config_path = run_dir / "mcp.json"
-        config_path.write_text(json.dumps(mcp_config(java, lock.token), indent=2), "utf-8")
+        config_path.write_text(json.dumps(mcp_config(java, lock.token, role=args.role), indent=2), "utf-8")
         print(f"{headline(args.mode, args.rescue)}; reaped {reaped}; config {config_path}", flush=True)
         with (run_dir / "claude-stream.jsonl").open("wb") as stream:
             return subprocess.run(claude_command(config_path, args.mode, args.rescue, args.role, args.model, args.max_budget_usd), cwd=run_dir, env=child_environment(), stdout=stream,

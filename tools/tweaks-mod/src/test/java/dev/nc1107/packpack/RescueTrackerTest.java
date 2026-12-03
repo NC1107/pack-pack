@@ -126,14 +126,14 @@ class RescueTrackerTest {
     }
 
     @Test
-    void aSealedAgentWhoLaterGetsStuckIsStillRescuedAfterManyWarns() {
+    void aSealedAgentWhoLaterGetsStuckIsStillWarnedAfterManyWarns() {
         RescueTracker tracker = new RescueTracker();
         for (long tick = 0; tick < 500; tick++) {
             tracker.decide(tick, sealedAndHurt(), true);
         }
         Reading stuck = new Reading(-14, -64, 200, 0, SUIT, 300, 4f, true, false, Long.MAX_VALUE, true, 100, 0);
         Decision d = tracker.decide(500, stuck, true);
-        assertEquals(List.of(Step.WARN, Step.RETURN), d.steps());
+        assertEquals(List.of(Step.WARN), d.steps());
     }
 
     @Test
