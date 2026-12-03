@@ -15,7 +15,7 @@
     python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
-    python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,newcomer]
+    python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
     python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
     python3 tools/e2e_run.py reap
 

@@ -133,6 +133,28 @@ def check_packwiz_index() -> list[Problem]:
     return problems
 
 
+# The test client's bridge mod is vetted for the agent playtests only and must never reach the pack players get.
+TEST_ONLY_MOD = "mcpfabric"
+MAX_SCANNED_BYTES = 2_000_000
+
+
+def check_no_test_only_mods(files: list[PurePosixPath]) -> list[Problem]:
+    """No MCPFabric jar, config or mention anywhere under pack/."""
+    problems = []
+    for f in files:
+        if f.parts[0] != "pack":
+            continue
+        if TEST_ONLY_MOD in str(f).lower():
+            problems.append(Problem("test-only-mod", str(f), "the agent-play bridge mod must not be part of the pack"))
+            continue
+        path = REPO / f
+        if f.suffix.lower() in BINARY_SUFFIXES or path.stat().st_size > MAX_SCANNED_BYTES:
+            continue
+        if TEST_ONLY_MOD.encode() in path.read_bytes().lower():
+            problems.append(Problem("test-only-mod", str(f), "mentions the agent-play bridge mod, which is test-client only"))
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Cross-platform repository hygiene checks for the pack.")
     parser.add_argument("--json", action="store_true", help="print problems as JSON for agents and CI")
@@ -144,6 +166,7 @@ def main() -> int:
         *check_windows_names(files),
         *check_line_endings(files),
         *check_packwiz_index(),
+        *check_no_test_only_mods(files),
     ]
 
     if args.json:

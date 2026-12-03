@@ -17,6 +17,9 @@ A real client on the invisible display (the client tier's display, server and cl
 5. the agent rescue (`AgentRescue`, docs/testing.md "The agent rescue"): a player tagged packpack_agent who is put outside the
    launched hull at depth without a suit is taken to a sealed cell and lives, the same with observe_only dies and the log
    says so, a motion lease triggers "stuck" only when nothing moves, and a suited player at a safe depth gets no line.
+6. the agent look and the fair mode (`AgentLook`, `AgentFair`): `/packpack agent look` names the lectern and the bed at the cells the
+   build put them in, in the start sub and again on the launched ship in the ship's own frame, and with fair mode on a command the
+   real client types in chat is cancelled, logged as PPFAIR and has no effect.
 
 Everything the player would do goes through xdotool on the invisible display; the rest (placing the blocks to break,
 putting the battery and the screw in place) goes over RCON and is listed in the result's notes under `set_up_over_rcon`.
@@ -33,7 +36,7 @@ from dataclasses import dataclass
 
 import build_worldgen
 import start_sub
-from e2e import client, client_tier, rescue, snbt
+from e2e import client, client_tier, look, rescue, snbt
 from e2e.client import GameClient, LaunchSpec
 from e2e.client_tier import PLAYER, Options, Refused, Tier
 from e2e.display import IsolationError
@@ -44,7 +47,7 @@ from e2e.scenarios.sub import box_states
 from e2e.ship import ORIGIN
 from e2e.telemetry import parse_json
 
-PHASES = ("origin", "hand", "launch", "rescue", "newcomer")
+PHASES = ("origin", "hand", "launch", "rescue", "agent_look", "newcomer")
 SECOND_PLAYER = "Deckhand"
 EYE_HEIGHT = 1.62
 # A bare hand takes 75 s to break a block of hardness 50 (30 ticks of damage per unit of hardness once it needs no tool),
@@ -64,6 +67,13 @@ LEASE_WALK = 60
 WALK_S = 2.5
 SUIT_SLOTS = (("armor.head", "create:copper_diving_helmet"), ("armor.chest", "create_submarine:diving_chestplate"),
               ("armor.legs", "create_submarine:diving_leggings"), ("armor.feet", "create:copper_diving_boots"))
+# The agent look: where the player stands in the cabin (build x, centre line), the look's radius, and how many cells either side of that
+# the air check covers, which leaves room for the player to have been moved a block by the ship before the look.
+LOOK_STAND_X = 4
+LOOK_AIR_SPAN = 2
+LOOK_WAIT_S = 10.0
+CHAT_OPEN_S = 0.6
+FAIR_SETTLE_S = 2.0
 RESCUE_ENDS = re.compile(r'PPRESCUE .*"action":"(teleport|died|no_safe_anchor|capped)"')
 DOME_TAG = "packpack_reached_dome"
 KIT = ("create:copper_diving_helmet", "create_submarine:diving_chestplate", "create_submarine:diving_leggings",
@@ -639,6 +649,118 @@ class Robustness:
         lines = [line for line in tier.server.log_since(mark).splitlines() if "PPRESCUE" in line]
         Path(self.run.artifacts / "rescue.log").write_text("".join(line + "\n" for line in lines), "utf-8")
 
+    # ---- 6. the agent look and the fair mode -------------------------------------------------------------------------
+
+    def looked(self, radius: int = look.DEFAULT_RADIUS) -> look.Look:
+        """The PPLOOK line the server logs for the player, which is what the harness reads (an RCON reply of a big grid is not one packet)."""
+        mark = self.tier.server.mark()
+        self.agent(f"look {PLAYER} {radius}")
+        deadline = time.monotonic() + LOOK_WAIT_S
+        while time.monotonic() < deadline:
+            seen = look.parse_looks(self.tier.server.log_since(mark), PLAYER)
+            if seen:
+                return seen[-1]
+            time.sleep(0.2)
+        raise RuntimeError(f"no PPLOOK line for {PLAYER} within {LOOK_WAIT_S:.0f} s of /packpack agent look")
+
+    def cabin_air(self) -> list[tuple[int, int, int]]:
+        """The build's own air cells at feet and head height around where the player stands, in build coordinates."""
+        placed = start_sub.blocks()
+        return [(x, y, z) for x in range(LOOK_STAND_X - LOOK_AIR_SPAN, LOOK_STAND_X + LOOK_AIR_SPAN + 1)
+                for z in range(-LOOK_AIR_SPAN, LOOK_AIR_SPAN + 1) for y in (start_sub.STAND_Y, start_sub.STAND_Y + 1)
+                if placed.get((x, y, z)) == "minecraft:air"]
+
+    def check_look(self, seen: look.Look, frame: str, where, label: str) -> None:
+        """The checks both frames share; `where` takes a build cell to the cell it has in the frame the look is in."""
+        named = start_sub.named_blocks()
+        for ok, why in (look.judge_frame(seen, frame), look.judge_grid(seen)):
+            self.run.check(f"the look {label} is in the {frame} frame with a whole grid", ok, why)
+        ok, why = look.judge_notable(seen, "minecraft:lectern", where(named["lectern"]))
+        self.run.check(f"the look {label} lists the lectern at the cell the build put it in", ok, why)
+        beds = [where(named["bed"]), where((named["bed"][0] + 1, named["bed"][1], named["bed"][2]))]
+        found = seen.named("minecraft:red_bed")
+        self.run.check(f"the look {label} lists both halves of the bed at the cells the build put them in", all(b in found for b in beds),
+                       f"red_bed listed at {found}, wanted {beds}")
+        air = [where(cell) for cell in self.cabin_air()]
+        ok, why = look.judge_cells(seen, air, look.AIR)
+        self.run.check(f"the look {label} reads the cabin's air as air", bool(air) and ok, why)
+        floor = [where((x, start_sub.DECK_Y, 0)) for x in range(LOOK_STAND_X - LOOK_AIR_SPAN, LOOK_STAND_X + LOOK_AIR_SPAN + 1)]
+        ok, why = look.judge_cells(seen, floor, look.SOLID)
+        self.run.check(f"the look {label} reads the cabin's floor as solid", ok, why)
+
+    def static_look(self) -> None:
+        self.rcon(f"tp {PLAYER} {ORIGIN[0] + LOOK_STAND_X + 0.5} {ORIGIN[1] + start_sub.STAND_Y} {ORIGIN[2] + 0.5}",
+                  setup="the player stood in the start sub's cabin for the look")
+        time.sleep(1.5)
+        seen = self.looked()
+        self.check_look(seen, look.WORLD, world_cell, "in the start sub")
+        self.run.check("the look in the start sub has the player's feet in the cell they stand in",
+                       seen.feet == world_cell((LOOK_STAND_X, start_sub.STAND_Y, 0)), f"feet {seen.feet}")
+        self.run.check("the look in the start sub finds the eye in air", not seen.eye_in_water, f"eye_in_water {seen.eye_in_water}")
+        self.run.notes["look_static"] = vars(seen)
+
+    def ship_look(self) -> None:
+        tier = self.tier
+        self.in_cabin(LOOK_STAND_X)
+        time.sleep(2.0)
+        assert tier.plot
+        seen = self.looked()
+        tier.snapshot("agent-look-ship")
+        self.check_look(seen, look.SHIP, tier.plot.cell, "on the launched ship")
+        lectern = tier.plot.cell(start_sub.named_blocks()["lectern"])
+        self.run.check("the lectern is at the same ship-local cell after the launch as the build's cell moved by the plot offset",
+                       lectern in seen.named("minecraft:lectern"), f"lectern {seen.named('minecraft:lectern')}, plot offset {tier.plot.offset}")
+        self.run.notes["look_ship"] = vars(seen)
+
+    def typed(self, text: str) -> None:
+        """What a player does to send a chat line: open chat, type, press Enter."""
+        game = self.tier.game
+        assert game
+        game.tap("t")
+        time.sleep(CHAT_OPEN_S)
+        game.xdotool("type", "--delay", "40", text)
+        time.sleep(0.3)
+        game.tap("Return")
+        time.sleep(FAIR_SETTLE_S)
+
+    def tags(self) -> str:
+        return self.entity_of(PLAYER, "Tags")
+
+    def fair_chat(self) -> None:
+        tier = self.tier
+        allowed, blocked = "fair_probe_allowed", "fair_probe_blocked"
+        self.run.check("fair mode starts off", self.agent_json("status")["fair"] is False, "")
+        self.typed(f"/tag @s add {allowed}")
+        self.run.check("with fair mode off the real client's chat command runs (the negative control)", allowed in self.tags(), self.tags())
+        self.agent("fair on")
+        self.run.check("fair mode is on in the status", self.agent_json("status")["fair"] is True, "")
+        mark = tier.server.mark()
+        self.typed(f"/tag @s add {blocked}")
+        tier.snapshot("agent-fair-chat")
+        refusals = look.parse_refusals(tier.server.log_since(mark), PLAYER)
+        ok, why = look.judge_cancelled(refusals, f"/tag @s add {blocked}")
+        self.run.check("with fair mode on the real client's chat command is cancelled and logged as PPFAIR", ok, why)
+        self.run.check("and had no effect", blocked not in self.tags(), self.tags())
+        self.run.notes["fair_refusals"] = [vars(r) for r in refusals]
+        self.agent("fair off")
+        self.run.check("RCON still works with fair mode on and turns it off", self.agent_json("status")["fair"] is False, "")
+        for name in (allowed, blocked):
+            self.rcon(f"tag {PLAYER} remove {name}")
+
+    def agent_look(self) -> None:
+        tier = self.tier
+        self.rcon(f"gamemode survival {PLAYER}")
+        self.rcon(f"tag {PLAYER} add {rescue.TAG}", setup="the player tagged packpack_agent, which the agent look and fair mode need")
+        mark = tier.server.mark()
+        if not self.launched:
+            self.static_look()
+        self.ensure_launched()
+        self.ship_look()
+        self.fair_chat()
+        self.rcon(f"tag {PLAYER} remove {rescue.TAG}")
+        lines = [line for line in tier.server.log_since(mark).splitlines() if "PPLOOK" in line or "PPFAIR" in line]
+        Path(self.run.artifacts / "look.log").write_text("".join(line + "\n" for line in lines), "utf-8")
+
     # ---- 3. a join after the launch ---------------------------------------------------------------------------------
 
     def start_second_client(self) -> GameClient:
@@ -711,7 +833,7 @@ class Robustness:
         time.sleep(2.0)
         if "origin" in phases:
             self.placed_at_stored_origin()
-        if "hand" in phases or "launch" in phases:
+        if "hand" in phases or "launch" in phases or "agent_look" in phases:
             tier.rcon(f"tp {PLAYER} {ORIGIN[0] + 0.5} {ORIGIN[1] + start_sub.STAND_Y} {ORIGIN[2] + 0.5}")
             time.sleep(1.5)
         if "hand" in phases:
@@ -720,6 +842,8 @@ class Robustness:
             self.launch_fails_then_works()
         if "rescue" in phases:
             self.agent_rescue()
+        if "agent_look" in phases:
+            self.agent_look()
         if "newcomer" in phases:
             self.ensure_launched()
             self.newcomer()

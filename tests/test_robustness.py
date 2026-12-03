@@ -258,7 +258,7 @@ def test_the_thruster_quest_says_a_pickaxe_is_quickest():
 
 
 def test_the_robustness_tier_has_its_phases_in_the_order_they_need():
-    assert robustness_tier.PHASES == ("origin", "hand", "launch", "rescue", "newcomer")
+    assert robustness_tier.PHASES == ("origin", "hand", "launch", "rescue", "agent_look", "newcomer")
 
 
 def test_every_function_the_start_functions_call_is_written(tmp_path, monkeypatch):
