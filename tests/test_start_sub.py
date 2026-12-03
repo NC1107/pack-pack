@@ -388,7 +388,12 @@ def test_hatch_ladder_and_airlock_are_usable():
     placed = sub.blocks()
     names = sub.named_blocks()
     x, y, z = names["hatch"]
-    assert placed[(x, y - 1, z)] == AIR and placed[(x, y + 1, z)] == AIR
+    assert placed[(x, y + 1, z)] == AIR
+    assert "facing=north" in placed[(x, y, z)]
+    floor = max(c[1] for c in placed if c[0] == x and c[2] == z and c[1] < y and placed[c] == sub.HULL)
+    for y_ in range(floor + 1, y):
+        assert placed[(x, y_, z)] == "minecraft:ladder[facing=north]"
+        assert placed[(x, y_, z + 1)] == sub.HULL
     lx, ly, lz = names["ladder"]
     assert [block_id(placed[(lx, y_, lz)]) for y_ in range(ly, sub.SAIL["y1"])] == ["minecraft:ladder"] * 9
     assert placed[(lx, sub.SAIL["y1"] - 1, lz)] != AIR and placed[(lx, sub.SAIL["y1"], lz)] == sub.HULL
