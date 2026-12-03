@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import re
 
+import build_quests as bq
+
 from chapter1 import analysis, seabed
 from chapter1 import recipes as rc
 from e2e import recipelist
@@ -67,6 +69,72 @@ def drill_dome_glass(ctx: Context) -> None:
               f"{intact(world, glass, GLASS)} of {len(glass)} glass blocks left")
     ctx.check("the drill at the glass is still turning at 64 rpm", drill_speed(world, x, y, z) == DRILL_RPM,
               f"speed {drill_speed(world, x, y, z)}")
+
+
+# The dredge: an encased fan on the open sea floor, turned at the hand crank's speed. Create washes a dropped stack in
+# one go, fanProcessingTime ticks for every 16 items, but at crank speed the stream is short and blows a stack along
+# and out of it, and a drop in water lands a little to one side. A pen (a block either side of the two spaces in front
+# and one at the end) keeps the stack in the stream, and holds what the wash gives. The Dredge quest says to build one.
+DREDGE_SITE = (30, 12)
+CRANK_RPM = 32
+SEDIMENT = "packpack_tweaks:sea_sediment"
+DREDGE_OUTPUTS = ("minecraft:raw_iron", "minecraft:iron_nugget", "create:copper_nugget")
+
+
+def items_near(world, x: int, y: int, z: int, item_id: str) -> int:
+    """How many item entities of item_id lie around the pen (entities, not their stack counts)."""
+    reply = world.server.rcon(f'execute if entity @e[type=item,x={x - 1},y={y - 1},z={z - 2},dx=14,dy=6,dz=4,'
+                              f'nbt={{Item:{{id:"{item_id}"}}}}]', resend=True)
+    match = re.search(r"count: (\d+)", reply)
+    return int(match[1]) if match else 0
+
+
+def sediment_state(world, x: int, y: int, z: int) -> str:
+    """Where the sediment is and how far Create's wash timer has got, for a failed check's detail."""
+    rcon = world.server.rcon
+    picked = f'@e[type=item,x={x - 1},y={y - 1},z={z - 2},dx=14,dy=6,dz=4,nbt={{Item:{{id:"{SEDIMENT}"}}}},limit=1]'
+    where = rcon(f"execute as {picked} run data get entity @s Pos", resend=True)
+    timer = rcon(f"execute as {picked} run data get entity @s NeoForgeData", resend=True)
+    return f"{where.split(':', 1)[-1].strip()} {timer.split(':', 1)[-1].strip()}"
+
+
+def build_dredge(world, x: int, y: int, z: int) -> None:
+    """A fan facing east in open water at crank speed, with a pen two blocks long in front of it."""
+    rcon = world.server.rcon
+    rcon(f"fill {x - 1} {y - 1} {z - 1} {x + 4} {y - 1} {z + 1} minecraft:sand", resend=True)
+    rcon(f"fill {x - 1} {y} {z - 1} {x + 4} {y + 3} {z + 1} minecraft:water", resend=True)
+    rcon(f"setblock {x} {y} {z} create:encased_fan[facing=east]", resend=True)
+    rcon(f"setblock {x - 1} {y} {z} create:creative_motor[facing=east]{{ScrollValue:{CRANK_RPM}}}", resend=True)
+    for side in (z - 1, z + 1):
+        rcon(f"fill {x + 1} {y} {side} {x + 2} {y} {side} minecraft:stone", resend=True)
+    rcon(f"setblock {x + 3} {y} {z} minecraft:stone", resend=True)
+
+
+@scenario("ch1.dredge_washes_underwater", "a fan on the open sea floor at hand crank speed washes a whole stack of sediment in a pen in one go")
+def dredge_washes_underwater(ctx: Context) -> None:
+    world = ctx.boot()
+    x, z = DREDGE_SITE
+    rcon = world.server.rcon
+    rcon("save-all flush", resend=True)
+    field = floor_heightfield(world.server.region_dir, (x - 2, z - 2, x + 5, z + 2), start_sub_mask(), cache_dir=None)
+    if (field.tops == NO_DATA).any():
+        raise RuntimeError("the floor at the dredge site is not generated or not saved")
+    y = int(field.tops.max()) + 1
+    build_dredge(world, x, y, z)
+    world.clock.advance(20)
+    speed = re.search(r"Speed: (-?[\d.]+)f", rcon(f"data get block {x} {y} {z}", resend=True))
+    ctx.check(f"the fan turns at {CRANK_RPM} rpm in water", speed is not None and abs(float(speed[1])) == CRANK_RPM
+              and "passed" in rcon(f"execute if block {x + 1} {y} {z} minecraft:water", resend=True), f"speed {speed and speed[1]}")
+    rcon(f'summon minecraft:item {x + 1}.5 {y}.1 {z}.5 {{Item:{{id:"{SEDIMENT}",count:{bq.STACK}}},PickupDelay:32767}}', resend=True)
+    ticks = bq.FAN_PROCESSING_TICKS * (bq.STACK // bq.FAN_BATCH)
+    world.clock.advance(ticks // 2)
+    ctx.check("half way through its time the stack is in the stream and not washed yet",
+              items_near(world, x, y, z, SEDIMENT) == 1 and "Processing" in sediment_state(world, x, y, z), sediment_state(world, x, y, z))
+    world.clock.advance(ticks // 2 + 40)
+    ctx.check(f"the whole stack of {bq.STACK} washes in one go within {bq.stack_wash_seconds()} seconds and 2 more",
+              items_near(world, x, y, z, SEDIMENT) == 0, sediment_state(world, x, y, z))
+    found = {item: items_near(world, x, y, z, item) for item in DREDGE_OUTPUTS}
+    ctx.check("the wash gives the dredge's iron and copper", all(found.values()), str(found))
 
 
 # A fresh world's floor within 3 chunks of the start sub, dug 8 blocks down. The closure solver takes sand, gravel and

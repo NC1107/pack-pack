@@ -80,6 +80,9 @@ CELL_ZINC_INGOTS = 2
 # How far past the expected number of washes bad luck still gets the nuggets.
 WASH_SLACK = 1.3
 WASH_ROUND = 50
+# Create's defaults, which the pack keeps: a fan washes a dropped stack in one go, taking fanProcessingTime ticks
+# for every 16 items in it. The e2e scenario ch1.dredge_washes_underwater holds the quest text to it.
+FAN_PROCESSING_TICKS, FAN_BATCH, STACK = 150, 16, 64
 HELMSMAN_BLOCKS = HELM["chapter1"]["helmsman_blocks"]
 KEYCARD_COOLDOWN_TICKS = HELM["chapter1"]["keycard_cooldown_ticks"]
 TICKS_PER_MINUTE = 20 * 60
@@ -124,6 +127,14 @@ def washes_for(item_id: str, needed: int) -> int:
 
 def washes_upper(expected: int) -> int:
     return math.ceil(expected * WASH_SLACK / WASH_ROUND) * WASH_ROUND
+
+
+def stack_wash_seconds(count: int = STACK) -> int:
+    return round(FAN_PROCESSING_TICKS * math.ceil(count / FAN_BATCH) / 20)
+
+
+def stacks(count: int) -> int:
+    return math.ceil(count / STACK)
 
 
 def loot(wreck_name: str) -> dict[str, int]:
@@ -242,6 +253,8 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("dredge", "The Dredge", (
             "An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea.",
             "The fan is a shaft, an andesite casing and a propeller. Drop sea sediment in front of it, turned by the hand crank.",
+            "A cranked fan's stream is short and blows things along, so pen it: a block either side of the two spaces in front, and one at the end.",
+            f"Drop a whole stack in the pen and it washes in one go, about {stack_wash_seconds()} seconds for {STACK}, and what it gives stays in the pen.",
             f"Each wash gives iron nuggets ({percent('minecraft:iron_nugget')}%), raw iron ({percent('minecraft:raw_iron')}%), "
             f"copper nuggets ({percent('create:copper_nugget')}%), zinc nuggets ({percent('create:zinc_nugget')}%), "
             f"clay ({percent('minecraft:clay_ball')}%) and flint ({percent('minecraft:flint')}%).",
@@ -252,6 +265,8 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("zinc", "Zinc", (
             f"Zinc only turns up in about {percent('create:zinc_nugget')} washes in 100, and {NUGGETS_PER_INGOT} nuggets make an ingot. "
             f"The battery needs {CELL_ZINC_INGOTS} ingots, so expect about {zinc_washes}-{washes_upper(zinc_washes)} washes.",
+            f"A wash is one sediment, so that is {stacks(zinc_washes)} or {stacks(washes_upper(zinc_washes))} stacks under the fan. "
+            "Each sediment is a sand and a gravel, and the digging is the real work: a shovel helps.",
             "Raw iron comes up in the same washes, so one long campaign pays for the screw's iron too.",
         ), 8, 4, "create:zinc_ingot", (item("create:zinc_ingot", CELL_ZINC_INGOTS),), after=("dredge",)),
         Quest("cell", "Relic Power Cell", (
