@@ -347,6 +347,17 @@ def test_the_small_recipe_numbers_in_the_text_are_the_vanilla_ones():
     assert not numbers("suit") and not numbers("air") and not numbers("launch") and not numbers("plating")
 
 
+def test_every_page_of_quest_text_fits_the_panel():
+    for q in bq.CHAPTER1:
+        page = 0
+        for line in (*q.description, bq.PAGEBREAK):
+            if line == bq.PAGEBREAK:
+                assert page <= bq.PAGE_CHARS, (q.key, page)
+                page = 0
+            else:
+                page += len(line) + 1
+
+
 def test_quest_text_follows_the_house_style():
     for q in bq.CHAPTER1:
         for line in (q.title, *q.description):
