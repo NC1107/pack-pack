@@ -80,7 +80,7 @@ CELL_ZINC_INGOTS = 2
 WASH_SLACK = 1.3
 WASH_ROUND = 50
 # Create's defaults, which the pack keeps: a fan washes a dropped stack in one go, taking fanProcessingTime ticks
-# for every 16 items in it. Measured live under water on the sea floor: 16 sediment came out washed inside 8 seconds.
+# for every 16 items in it. The e2e scenario ch1.dredge_washes_underwater holds the quest text to it.
 FAN_PROCESSING_TICKS, FAN_BATCH, STACK = 150, 16, 64
 HELMSMAN_BLOCKS = HELM["chapter1"]["helmsman_blocks"]
 KEYCARD_COOLDOWN_TICKS = HELM["chapter1"]["keycard_cooldown_ticks"]
@@ -243,7 +243,8 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("dredge", "The Dredge", (
             "An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea.",
             "The fan is a shaft, an andesite casing and a propeller. Drop sea sediment in front of it, turned by the hand crank.",
-            f"Drop a whole stack: the fan washes it in one go, about {stack_wash_seconds()} seconds for {STACK}.",
+            "A cranked fan's stream is short and blows things along, so pen it: a block either side of the two spaces in front, and one at the end.",
+            f"Drop a whole stack in the pen and it washes in one go, about {stack_wash_seconds()} seconds for {STACK}, and what it gives stays in the pen.",
             f"Each wash gives iron nuggets ({percent('minecraft:iron_nugget')}%), raw iron ({percent('minecraft:raw_iron')}%), "
             f"copper nuggets ({percent('create:copper_nugget')}%), zinc nuggets ({percent('create:zinc_nugget')}%), "
             f"clay ({percent('minecraft:clay_ball')}%) and flint ({percent('minecraft:flint')}%).",

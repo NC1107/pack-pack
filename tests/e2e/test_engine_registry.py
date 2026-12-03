@@ -4,7 +4,7 @@ from e2e.runner import NEGATIVE_CONTROL
 SPEC_D6 = {
     "sub.build_static", "sub.launch_hover", "sub.kinetics", "sub.controls", "sub.governor_ramp", "sub.negative_control",
     "ch1.voyage_south", "ch1.voyage_straight", "sub.reload", "sub.battery_after_assembly", "ch1.drill_dome_glass",
-    "world.wrecks_on_floor",
+    "world.wrecks_on_floor", "ch1.dredge_washes_underwater",
 }
 
 

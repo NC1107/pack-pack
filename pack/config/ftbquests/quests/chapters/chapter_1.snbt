@@ -166,7 +166,7 @@
 		}
 		{
 			dependencies: ["2FD9EC30CB840A15"]
-			description: ["An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea." "The fan is a shaft, an andesite casing and a propeller. Drop sea sediment in front of it, turned by the hand crank." "Drop a whole stack: the fan washes it in one go, about 30 seconds for 64." "Each wash gives iron nuggets (50%), raw iron (20%), copper nuggets (40%), zinc nuggets (12%), clay (25%) and flint (10%)." "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. Raw iron is what smelts into an ingot in the furnace." "Before the relic thruster goes into the sub, put it on a lever next to a shaft and it can turn the fan for you."]
+			description: ["An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea." "The fan is a shaft, an andesite casing and a propeller. Drop sea sediment in front of it, turned by the hand crank." "A cranked fan's stream is short and blows things along, so pen it: a block either side of the two spaces in front, and one at the end." "Drop a whole stack in the pen and it washes in one go, about 30 seconds for 64, and what it gives stays in the pen." "Each wash gives iron nuggets (50%), raw iron (20%), copper nuggets (40%), zinc nuggets (12%), clay (25%) and flint (10%)." "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. Raw iron is what smelts into an ingot in the furnace." "Before the relic thruster goes into the sub, put it on a lever next to a shaft and it can turn the fan for you."]
 			icon: { count: 1, id: "create:encased_fan" }
 			id: "34A963B56FDB52AD"
 			rewards: [{
