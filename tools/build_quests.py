@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
+import start_sub
 import wrecks
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -183,6 +184,15 @@ def levers() -> list[str]:
     return [name for name in HELM["frequencies"] if name != "BRAKE"]
 
 
+def lever_walls() -> str:
+    """Where each telegraph lever is: they look alike, and the helmsman agent took ASTERN for AHEAD and drove away from the dome."""
+    walls = []
+    for side, wall in ((-1, "port"), (1, "starboard")):
+        names = [name for name, (on, x) in sorted(start_sub.TELEGRAPH.items(), key=lambda kv: -kv[1][1]) if on == side]
+        walls.append(f"on the {wall} wall, bow to stern, {', '.join(names[:-1])} and {names[-1]}")
+    return f"The levers sit at your feet along the bridge walls: {walls[0]}; {walls[1]}."
+
+
 def build_chapter() -> tuple[Quest, ...]:
     iron = iron_budget()
     zinc_nuggets = CELL_ZINC_INGOTS * NUGGETS_PER_INGOT
@@ -298,6 +308,8 @@ def build_chapter() -> tuple[Quest, ...]:
             "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",
             f"The telegraph levers do the same hands-free: {', '.join(levers()[:-1])} and {levers()[-1]}. "
             f"Latch FOLLOW and the sub keeps her keel about {clearance} blocks over the floor, and RISE and DIVE change that.",
+            lever_walls(),
+            PAGEBREAK,
             "GOVERNOR is on: it slows her down for rising ground and walls, and stops her short of them, before the hull finds them. You can switch it off at your own risk, and the readout then warns Governor off.",
             f"The helm never takes the sail within {surface_gap} m of the surface, the air up there burns.",
             "Right-click the helm once she's under way for the readout: depth, heading, keel clearance and the dome bearing.",
