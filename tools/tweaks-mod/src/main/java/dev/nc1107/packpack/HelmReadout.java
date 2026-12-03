@@ -42,6 +42,17 @@ public final class HelmReadout {
         return "astern".equals(order) ? "toward.astern" : "toward.ahead";
     }
 
+    /**
+     * The keel clearance as the readout shows it. Resting on the floor the measured clearance comes out a hair under
+     * zero, which formatted as "-0.0"; on the bottom is 0.0.
+     */
+    public static String keel(double clearance) {
+        if (Double.isNaN(clearance)) {
+            return "--";
+        }
+        return String.format(java.util.Locale.ROOT, "%.1f", Math.max(0.0, clearance));
+    }
+
     /** What the telegraph orders amount to: the gearshift is neutral with both or neither. */
     public static String order(boolean ahead, boolean astern) {
         return ahead == astern ? "stop" : ahead ? "ahead" : "astern";

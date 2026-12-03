@@ -282,6 +282,15 @@ class HelmLawsTest {
     }
 
     @Test
+    void aSubRestingOnTheFloorReadsKeelZeroNotMinusZero() {
+        // The second helmsman run: HOLD over the floor, and the readout said "KEEL -0.0".
+        assertEquals("0.0", HelmReadout.keel(-0.04));
+        assertEquals("0.0", HelmReadout.keel(-0.7));
+        assertEquals("5.2", HelmReadout.keel(5.2));
+        assertEquals("--", HelmReadout.keel(Double.NaN));
+    }
+
+    @Test
     void theGovernorNamesTheWayTheSubIsDriven() {
         // The helmsman run: ASTERN latched, and the line said "Rising ground ahead".
         assertEquals("toward.astern", HelmReadout.toward("astern"));

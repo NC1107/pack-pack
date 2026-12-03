@@ -555,7 +555,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         Snapshot s = snapshot;
         String order = HelmReadout.order(held("AHEAD"), held("ASTERN"));
         String depth = s.depth() < 0 ? "--" : s.depth() + ">" + s.target();
-        String keel = Double.isNaN(s.clearance()) ? "--" : String.format(java.util.Locale.ROOT, "%.1f", s.clearance());
+        String keel = HelmReadout.keel(s.clearance());
         Component governorLine = Component.translatable(
                 "hud.packpack_tweaks." + HelmReadout.governorKey(governorOn, governor.limit(), governor.reason(), FOLLOW.equals(mode)),
                 Component.translatable("hud.packpack_tweaks." + HelmReadout.toward(order)));
