@@ -59,14 +59,14 @@ def mcp_config(java: str, token: str, python: Path | None = None) -> dict:
                 "HOME": os.environ.get("HOME", "/"), "PATH": "/usr/local/bin:/usr/bin:/bin"}}}}
 
 
-def claude_command(config_path: Path, args: argparse.Namespace) -> list[str]:
-    mode, rescue, role = one_of(args.mode, MODES), one_of(args.rescue, RESCUES), one_of(args.role, roles())
-    command = ["claude", "-p", KICKOFF.format(mode=mode, rescue=rescue), "--model", model_name(args.model),
-               "--mcp-config", str(config_path), "--strict-mcp-config", "--restricted", "--tools", "",
-               "--allowedTools", ALLOWED_TOOLS, "--permission-mode", "dontAsk", "--no-session-persistence",
-               "--system-prompt", prompt_text(role), "--output-format", "stream-json", "--verbose"]
-    if args.max_budget_usd:
-        command += ["--max-budget-usd", str(args.max_budget_usd)]
+def claude_command(config_path: Path, mode: str, rescue: str, role: str, model: str, max_budget_usd: float | None) -> list[str]:
+    """The claude command line. Every option value is one of our constants, a checked model name or a number."""
+    command = ["claude", "-p", KICKOFF.format(mode=one_of(mode, MODES), rescue=one_of(rescue, RESCUES)),
+               "--model", model_name(model), "--mcp-config", str(config_path), "--strict-mcp-config", "--restricted",
+               "--tools", "", "--allowedTools", ALLOWED_TOOLS, "--permission-mode", "dontAsk", "--no-session-persistence",
+               "--system-prompt", prompt_text(one_of(role, roles())), "--output-format", "stream-json", "--verbose"]
+    if max_budget_usd:
+        command += ["--max-budget-usd", str(float(max_budget_usd))]
     return command
 
 
@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     if args.dry_run:
         config_path = procs.RUN_DIR / "runs" / "<run>" / "mcp.json"
-        print(json.dumps({"headline": headline(args.mode, args.rescue), "command": claude_command(config_path, args),
+        print(json.dumps({"headline": headline(args.mode, args.rescue), "command": claude_command(config_path, args.mode, args.rescue, args.role, args.model, args.max_budget_usd),
                           "mcp_config_path": str(config_path), "mcp_config": mcp_config(args.java, "<token>"),
                           "venv_python_exists": venv_python().is_file(), "lock": str(procs.RUN_DIR / procs.LOCK_NAME)},
                          indent=2))
@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
         config_path.write_text(json.dumps(mcp_config(java, lock.token), indent=2), "utf-8")
         print(f"{headline(args.mode, args.rescue)}; reaped {reaped}; config {config_path}", flush=True)
         with (run_dir / "claude-stream.jsonl").open("wb") as stream:
-            return subprocess.run(claude_command(config_path, args), cwd=run_dir, env=child_environment(), stdout=stream,
+            return subprocess.run(claude_command(config_path, args.mode, args.rescue, args.role, args.model, args.max_budget_usd), cwd=run_dir, env=child_environment(), stdout=stream,
                                   check=False).returncode
     finally:
         lock.release()
