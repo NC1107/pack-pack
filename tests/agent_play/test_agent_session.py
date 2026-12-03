@@ -131,6 +131,28 @@ def test_goto_by_name_is_refused_in_fair_mode_and_unseen_coordinates_too(make):
     assert far["ok"] is False and far["code"] == "unseen_target"
 
 
+def test_a_goto_without_a_height_says_so_and_is_ledgered(make):
+    """A playtest agent gave only x and z twice and got a bare 'Error executing tool goto' with no code."""
+    session = make()
+    session.observe()
+    reply = session.goto(x=1, z=1)
+    assert reply["ok"] is False and reply["code"] == "bad_target" and "y" in reply["message"]
+    assert session.ledger.of_kind("tool_call")[-1]["code"] == "bad_target"
+
+
+def test_an_unexpected_failure_inside_a_tool_comes_back_as_data_and_is_ledgered(make, monkeypatch):
+    session = make("god")
+
+    def broken_steering(*_):
+        raise KeyError("armor")
+
+    monkeypatch.setattr(session, "_goto", broken_steering)
+    session.observe()
+    reply = session.goto(x=1, y=-9, z=1)
+    assert reply["ok"] is False and reply["code"] == "internal_error" and "KeyError" in reply["message"]
+    assert session.ledger.of_kind("tool_call")[-1]["code"] == "internal_error"
+
+
 def test_a_goto_inside_the_known_area_runs_the_steering_loop(make):
     session = make("god")
     session.server.look = Grid().room(-6, 6, -6, 6).look((0, 0, 0), radius=6)

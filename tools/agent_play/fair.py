@@ -132,9 +132,13 @@ def resolve_target(target, mode: str, discovered: DiscoveredPoints,
         if target not in (names or {}):
             raise FairError("named_target_unknown", f"{target!r} is not one of {sorted(names or {})}")
         return tuple((names or {})[target])
-    point = tuple(float(v) for v in target)
-    if len(point) != 3:
+    if len(target) != 3:
         raise FairError("bad_target", "a target is x, y, z")
+    missing = [axis for axis, v in zip("xyz", target, strict=True) if v is None]
+    if missing:
+        raise FairError("bad_target", f"a target is x, y and z, and {' and '.join(missing)} is missing",
+                        "observe gives your own position; use its y for a spot on the same level")
+    point = tuple(float(v) for v in target)
     if mode == FAIR and not discovered.knows(point):
         raise FairError("unseen_target", "that spot is not near anywhere you have been or looked at",
                         "walk or look toward it first, then give coordinates near what you saw")

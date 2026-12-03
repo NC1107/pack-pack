@@ -545,6 +545,11 @@ class Session:
             ok, code = False, error.code
             envelope = {"ok": False, "code": error.code, "message": untrusted.wrap(error.message),
                         "hint": "the game refused or did not answer; look at the screen and try again"}
+        # Reported to the agent as data and ledgered, never a bare tool error the agent cannot act on
+        except Exception as error:  # noqa: BLE001
+            ok, code = False, "internal_error"
+            envelope = {"ok": False, "code": code, "message": f"{type(error).__name__}: {str(error)[:300]}",
+                        "hint": "the harness failed, not the game; try another way and report it if it repeats"}
         ms = (time.monotonic() - start) * 1000
         logged = {k: v for k, v in args.items() if k != "text"}
         if "text" in args:
