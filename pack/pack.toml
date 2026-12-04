@@ -1,6 +1,6 @@
 name = "pack-pack"
 author = "NC1107"
-version = "0.30.1"
+version = "0.31.0"
 pack-format = "packwiz:1.1.0"
 
 [index]
