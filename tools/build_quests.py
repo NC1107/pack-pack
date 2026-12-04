@@ -249,6 +249,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone.",
             "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.",
             "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of.",
+            "The sub's outer door is four blocks off the floor, higher than the boots can jump: pile a few blocks of sand under it to climb back in.",
         ), 2, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",), optional=True),
         Quest("andesite", "Andesite", (
             "Stone, gravel and a clay ball make 2 andesite: the start of everything Create.",
@@ -256,19 +257,20 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("alloy", "Andesite Alloy", (
             "Andesite alloy is 2 andesite and 2 iron nuggets (2 zinc nuggets work too) set diagonally in the crafting grid. Shafts, cogwheels and the hand crank all start here.",
             "The salvage barrels already hold alloy and nuggets, and the stone branch below makes the andesite for more.",
-            "For a casing, place a dried kelp block and use the alloy on it. An axe takes it back off.",
+            "For a casing, place a dried kelp block and use the alloy on it. To pick a casing up, break it with an axe: by hand it barely cracks.",
         ), 4, 4, "create:andesite_alloy", (item("create:andesite_alloy", 4),), after=("salvage",)),
         Quest("dredge", "The Dredge", (
-            "An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea.",
+            "An encased fan's stream through water washes what it passes over, and it works fine at the bottom of the sea.",
             "The fan is a shaft, an andesite casing and a propeller, and the hand crank turns it. "
             "The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says.",
             "A placed fan faces back at you, or up if you look down steeply to place it: stand three blocks back and place it on the floor, "
             "and the pen goes between you and it. The crank only turns it from its back, and its planks come from dried kelp blocks.",
             "A cranked fan's stream is short and moves things along, so pen it: a block either side of the two spaces in front, and one at the end, "
             "on a floor level with the fan's.",
-            f"Drop a whole stack in the pen and it washes in one go, about {stack_wash_seconds()} seconds for {STACK}, and what it gives stays in the pen. "
-            "Stand clear while it washes: walking into the pen picks it all up again.",
             PAGEBREAK,
+            f"Stand on the end block, look down at the pen floor in front of you, not at your feet, and drop a whole stack: it washes in one go, about {stack_wash_seconds()} seconds for {STACK}, "
+            "while you hold use on the crank, and what it gives stays in the pen. "
+            "Wait for the white bubbles to stop: walking in or picking it up early gives the stack back unwashed.",
             f"Each wash gives {wash_odds('iron nuggets', 'minecraft:iron_nugget')}, {wash_odds('raw iron', 'minecraft:raw_iron')}, "
             f"{wash_odds('copper nuggets', 'create:copper_nugget')}, {wash_odds('zinc nuggets', 'create:zinc_nugget')}, "
             f"{wash_odds('clay', 'minecraft:clay_ball')} and {wash_odds('flint', 'minecraft:flint')}.",
