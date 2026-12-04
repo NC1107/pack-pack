@@ -84,7 +84,37 @@ def test_a_ladder_is_climbed_not_jumped():
     path = plan(grid.look((0, 0, 2)), (0, 4, 0), reach=0.5)
     assert path.complete and path.cells[-1] == (0, 4, 0)
     leg = steer.first_leg(grid.look((0, 0, 2)), path.cells)
-    assert leg.climbing == 1 and steer.leg_input(leg)["jump"] is True
+    assert leg.climbing == 1 and leg.cells == 4
+
+
+def sub_hatch() -> Grid:
+    """The sub's hold hatch as a live run saw it: a ladder on its wall to the south, the open hatch over it climbable,
+    the hold open to the east at the bottom and the deck to the east at the top."""
+    grid = Grid().room(-6, 6, -6, 6, height=8)
+    grid.fill((-6, 0, -6), (6, 2, 6), "s")
+    grid.fill((1, 0, 0), (6, 1, 0), "a")
+    grid.fill((0, 0, 0), (0, 2, 0), "c")
+    return grid
+
+
+def test_a_ladder_is_climbed_facing_its_wall_in_one_leg_and_the_player_kept_from_sliding_back():
+    """Live, a released ladder slides the player to the bottom within a second, and forward climbs only into a wall:
+    facing the exit side at the bottom walked out into the hold instead."""
+    grid = sub_hatch()
+    path = plan(grid.look((0, 0, 0)), (1, 3, 0), reach=0.5)
+    assert path.complete and path.cells == [(0, 0, 0), (0, 1, 0), (0, 2, 0), (1, 3, 0)]
+    leg = steer.first_leg(grid.look((0, 0, 0)), path.cells)
+    assert leg.climbing == 1 and leg.cells == 2 and leg.heading in ((0, 0, 1), (0, 0, -1), (-1, 0, 0))
+    assert steer.leg_input(leg) == {"forward": True, "sneak": True} and leg.keep == ("sneak",)
+    top = steer.first_leg(grid.look((0, 2, 0)), [(0, 0, 0), (1, 1, 0)])
+    assert top.heading == (1, 0, 0) and top.climbing == 1
+
+
+def test_a_ladder_is_gone_down_by_letting_go():
+    """Forward with sneak climbs up a ladder too, so going down holds nothing and slides."""
+    grid = sub_hatch()
+    leg = steer.first_leg(grid.look((0, 2, 0)), [(0, 0, 0), (0, -1, 0), (0, -2, 0)])
+    assert leg.climbing == -1 and leg.cells == 2 and not any(steer.leg_input(leg).values()) and leg.keep == ()
 
 
 def test_danger_and_unloaded_cells_are_never_stepped_on():
@@ -235,3 +265,19 @@ def test_a_block_centre_target_is_the_cell_it_is_in_on_both_parities_and_below_z
     body = SimBody(Grid().room(-12, 12, -12, 12), (-9, 0, 9))
     result = Steering(body).goto(target, reach=0.5, timeout_s=60)
     assert result.ok and body.feet == tuple(math.floor(v) for v in target)
+
+
+def test_a_climb_that_has_not_topped_out_yet_is_tried_again_not_walled_off():
+    """Live, the step off the hatch's ladder sometimes left the feet in the same cell; marking that as a thin wall made
+    the next plan fail with no_path one block below the deck."""
+    body = SimBody(sub_hatch(), (0, 0, 0))
+    result = Steering(body).goto((1, 3, 0), reach=0.5, timeout_s=30)
+    assert result.code == "stuck" and len(body.holds) == steer.STUCK_LIMIT
+    assert all(keys == {"forward": True, "sneak": True} for _, _, keys, _ in body.holds) and body.kept == ()
+
+
+def test_a_drop_is_held_long_enough_to_carry_over_a_rim_and_a_flat_step_is_not():
+    grid = sub_hatch()
+    drop = steer.first_leg(grid.look((-1, 3, 0)), [(0, 0, 0), (1, -1, 0)])
+    flat = steer.first_leg(grid.look((-2, 3, 0)), [(0, 0, 0), (1, 0, 0)])
+    assert drop.ticks == 6 and flat.ticks == steer.MIN_TICKS

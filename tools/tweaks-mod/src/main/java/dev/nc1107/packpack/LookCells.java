@@ -9,8 +9,9 @@ import java.util.Set;
  * grid prints for it, and whether a block is worth naming in the look's list of notable blocks.
  * <p>
  * The cell kinds are in order of what matters to someone walking: a cell that is not loaded says so, a danger beats
- * everything else, a door is a way through even while it is shut, a climbable cell is one to climb, and only then does
- * a collision shape make a cell solid and water make it wet.
+ * everything else, a shut door is a way through to open, an open one is a way through as it stands (steering that read it as
+ * a door clicked it shut again), a climbable cell is one to climb, and only then does a collision shape make a cell solid
+ * and water make it wet.
  */
 final class LookCells {
     static final char AIR = 'a';
@@ -32,7 +33,7 @@ final class LookCells {
     }
 
     /** Everything the classification reads from the world for one cell. */
-    record Probe(boolean loaded, String block, boolean collides, boolean water, boolean lava, boolean climbable, boolean openable) {
+    record Probe(boolean loaded, String block, boolean collides, boolean water, boolean lava, boolean climbable, boolean openable, boolean open) {
     }
 
     static char classify(Probe cell) {
@@ -42,8 +43,11 @@ final class LookCells {
         if (cell.lava() || HARMFUL.contains(cell.block())) {
             return DANGER;
         }
-        if (cell.openable()) {
+        if (cell.openable() && !cell.open()) {
             return DOOR;
+        }
+        if (cell.openable()) {
+            return cell.climbable() ? CLIMBABLE : cell.water() ? WATER : AIR;
         }
         if (cell.climbable()) {
             return CLIMBABLE;
@@ -59,7 +63,7 @@ final class LookCells {
         legend.put(String.valueOf(AIR), "air");
         legend.put(String.valueOf(WATER), "water");
         legend.put(String.valueOf(SOLID), "solid");
-        legend.put(String.valueOf(DOOR), "door or openable");
+        legend.put(String.valueOf(DOOR), "shut door or openable");
         legend.put(String.valueOf(CLIMBABLE), "climbable");
         legend.put(String.valueOf(DANGER), "danger");
         legend.put(String.valueOf(UNLOADED), "unloaded");

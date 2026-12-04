@@ -16,7 +16,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -92,8 +96,21 @@ public final class AgentLook {
     private static LookCells.Probe probe(ServerLevel level, BlockPos pos, BlockState state, String id) {
         FluidState fluid = state.getFluidState();
         return new LookCells.Probe(level.hasChunkAt(pos), id, !state.getCollisionShape(level, pos).isEmpty(), fluid.is(FluidTags.WATER),
-                fluid.is(FluidTags.LAVA), state.is(BlockTags.CLIMBABLE),
-                state.is(BlockTags.DOORS) || state.is(BlockTags.TRAPDOORS) || state.is(BlockTags.FENCE_GATES));
+                fluid.is(FluidTags.LAVA), state.is(BlockTags.CLIMBABLE) || topsALadder(level, pos, state),
+                state.is(BlockTags.DOORS) || state.is(BlockTags.TRAPDOORS) || state.is(BlockTags.FENCE_GATES),
+                state.getOptionalValue(BlockStateProperties.OPEN).orElse(false));
+    }
+
+    /**
+     * Minecraft lets an open trapdoor over a ladder facing the same way be climbed like the ladder (the sub's hold hatch),
+     * so a player stepping into it hangs there instead of dropping through, and the steering has to climb it.
+     */
+    private static boolean topsALadder(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!(state.getBlock() instanceof TrapDoorBlock) || !state.getValue(TrapDoorBlock.OPEN)) {
+            return false;
+        }
+        BlockState below = level.getBlockState(pos.below());
+        return below.is(Blocks.LADDER) && below.getValue(LadderBlock.FACING) == state.getValue(TrapDoorBlock.FACING);
     }
 
     private static LookReport.ShipPose pose(ServerSubLevel ship) {
