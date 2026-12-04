@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.29.2](https://github.com/NC1107/pack-pack/compare/v0.29.1...v0.29.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* agents can hold attack long enough to break a casing, and the alloy quest says an axe takes it back ([#157](https://github.com/NC1107/pack-pack/issues/157)) ([fe6f0f5](https://github.com/NC1107/pack-pack/commit/fe6f0f58366c5a80923cc34a5829c26bf77c3509))
+* quests say how to climb back into the sub, where to drop the stack, and how to pick up a casing ([#159](https://github.com/NC1107/pack-pack/issues/159)) ([055d028](https://github.com/NC1107/pack-pack/commit/055d028785c889d96285afd6cb1123e18eb63f3f))
+
 ## [0.29.1](https://github.com/NC1107/pack-pack/compare/v0.29.0...v0.29.1) (2026-12-04)
 
 
