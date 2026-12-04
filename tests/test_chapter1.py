@@ -397,3 +397,12 @@ def test_seabed_gravel_patches_cover_the_sand_floors_but_not_dry_ground(tmp_path
     kinds = {p["type"]: p for p in placed["placement"]}
     assert kinds["minecraft:count"]["count"] == 2
     assert kinds["minecraft:block_predicate_filter"]["predicate"]["fluids"] == "minecraft:water"
+
+
+def test_the_cell_quest_says_where_the_battery_is():
+    # A fitter agent spent three minutes searching both decks: the battery sits beside the computer, behind the lectern.
+    import start_sub
+    names = start_sub.named_blocks()
+    battery, computer, lectern = names["battery"], names["computer"], names["lectern"]
+    assert sum(abs(a - b) for a, b in zip(battery, computer, strict=True)) == 1 and sum(abs(a - b) for a, b in zip(battery, lectern, strict=True)) == 1
+    assert "beside the relic computer on the bridge, behind the lectern" in text("cell")
