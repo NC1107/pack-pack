@@ -657,6 +657,28 @@ def test_the_dredger_starts_suited_with_every_wrecks_salvage(make):
     assert len(gives) == sum(len(w.loot) for w in wrecks.WRECKS)
 
 
+def test_the_fitter_starts_with_the_salvage_and_what_the_dredge_campaign_washed_out(make):
+    import build_quests as bq
+    import wrecks
+    fitter = make()
+    fitter.role = "fitter"
+    server = fitter.tier.server
+    server.rcon = lambda command, resend=None: (server.commands.append(command), "")[1]
+    assert fitter.stage_role() == ["dredged"]
+    assert fitter.ledger.summary()["setup"] == ["dredged"] and fitter.ledger.summary()["cheats"] == []
+    gives = [c for c in server.commands if c.startswith("give ")]
+    assert len(gives) == sum(len(w.loot) for w in wrecks.WRECKS) + len(staging.dredge_haul())
+    # Enough for the cell's ingots and the screw's iron and alloy, exactly as the quests count them.
+    nuggets = bq.CELL_ZINC_INGOTS * bq.NUGGETS_PER_INGOT
+    assert f"give {PLAYER} create:zinc_nugget {nuggets}" in gives and f"give {PLAYER} create:copper_nugget {nuggets}" in gives
+    assert f"give {PLAYER} minecraft:raw_iron {bq.iron_budget()['raw']}" in gives
+
+
+def test_the_fitter_gets_the_steps_for_the_whole_refit(tmp_path):
+    from agent_play.session import ROLE_BUDGET, Session
+    assert Session(root=tmp_path, role="fitter").budget.steps == ROLE_BUDGET["fitter"]["steps"] > ROLE_BUDGET["dredger"]["steps"]
+
+
 def test_a_world_without_a_first_airlock_fails_the_visitor_setup_plainly(make, monkeypatch):
     monkeypatch.setattr(staging.time, "sleep", lambda seconds: None)
     visitor = make()
