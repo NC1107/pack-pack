@@ -146,7 +146,7 @@
 		}
 		{
 			dependencies: ["2D8DD96E25D91D9C"]
-			description: ["Andesite alloy is 2 andesite and 2 iron nuggets (2 zinc nuggets work too) set diagonally in the crafting grid. Shafts, cogwheels and the hand crank all start here." "The salvage barrels already hold alloy and nuggets, and the stone branch below makes the andesite for more." "For a casing, place a dried kelp block and use the alloy on it."]
+			description: ["Andesite alloy is 2 andesite and 2 iron nuggets (2 zinc nuggets work too) set diagonally in the crafting grid. Shafts, cogwheels and the hand crank all start here." "The salvage barrels already hold alloy and nuggets, and the stone branch below makes the andesite for more." "For a casing, place a dried kelp block and use the alloy on it. An axe takes it back off."]
 			icon: { count: 1, id: "create:andesite_alloy" }
 			id: "2FD9EC30CB840A15"
 			rewards: [{

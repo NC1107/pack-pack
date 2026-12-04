@@ -41,6 +41,9 @@ SPECIAL_KEYS = {"escape": "Escape", "inventory": "e", "drop": "q", "swap": "f", 
 # The keys `act` presses on the game window, by their X names: the game's default bindings.
 KEYBOARD_KEYS = {"forward": "w", "back": "s", "left": "a", "right": "d", "jump": "space", "sneak": "shift", "sprint": "ctrl"}
 MAX_ACT_TICKS = 20
+# Letting go of attack starts a block's breaking over, and a casing or a log takes several seconds even with an axe:
+# at 20 ticks a playtest agent could never break one. An attack with no movement may be held this long.
+MAX_ATTACK_TICKS = 140
 AIM_OFFSETS = ((0, 0, 0),) + tuple((dx, dy, dz) for dx in (-0.35, 0.35) for dy in (-0.35, 0.35) for dz in (-0.35, 0.35))
 TICK_S = 0.05
 UI_REFUSED = "ui_refused"
@@ -825,9 +828,10 @@ class Session:
     def act(self, keys: list[str] | None = None, duration_ticks: int = 10, look: dict | None = None,
             hotbar: int | None = None, use: bool | None = None, attack: bool | None = None) -> dict:
         keys = keys or []
-        ticks = max(1, min(int(duration_ticks), MAX_ACT_TICKS))
+        cap = MAX_ATTACK_TICKS if attack and not any(k in MOVE_KEYS for k in (keys or [])) else MAX_ACT_TICKS
+        ticks = max(1, min(int(duration_ticks), cap))
         if ticks != duration_ticks:
-            self.warnings.append(f"duration_ticks is capped at {MAX_ACT_TICKS}")
+            self.warnings.append(f"duration_ticks is capped at {cap}")
         unknown = [k for k in keys if k not in MOVE_KEYS and k not in SPECIAL_KEYS]
         if unknown:
             raise SessionError("bad_keys", f"unknown keys {unknown}", f"movement {sorted(MOVE_KEYS)}, special {sorted(SPECIAL_KEYS)}")
