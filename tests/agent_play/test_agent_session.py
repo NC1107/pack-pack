@@ -292,6 +292,14 @@ def test_the_step_budget_ends_the_run_and_later_changes_are_refused(make):
     assert third["ok"] is False and third["code"] == "budget_exhausted"
     after = session.observe()
     assert after["ok"] is False and after["code"] == "run_ended"
+    late = session.report_finding("balance", "digging", "a stack in a few minutes", "it took the whole budget", screenshot=False)
+    assert late["ok"] is True and session.ledger.summary()["findings"] == 1
+
+
+def test_the_dredger_gets_the_steps_to_dig_a_stack_and_wash_it(tmp_path):
+    from agent_play.session import ROLE_BUDGET, Session
+    assert Session(root=tmp_path, role="dredger").budget.steps == ROLE_BUDGET["dredger"]["steps"] > Session(root=tmp_path).budget.steps
+    assert Session(root=tmp_path, role="dredger", budget={"steps": 50}).budget.steps == 50
 
 
 def test_too_many_rescues_end_the_run_as_distress(make):

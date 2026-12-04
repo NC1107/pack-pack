@@ -95,6 +95,8 @@ UNTRUSTED_KEYS = frozenset({"title", "text", "message", "name", "label", "lore",
 
 
 # Setups a role starts from: the chapter's grind is the pilot's to play, so the helmsman begins with it done.
+# The dredger digs a stack of sand and gravel before it can wash: a run spent its 400 steps getting there.
+ROLE_BUDGET: dict[str, dict] = {"dredger": {"steps": 1000, "tool_calls": 2000}}
 ROLE_SETUP: dict[str, tuple[str, ...]] = {"helmsman": ("launch_prerequisites",), "visitor": ("at_the_dome",),
                                           "dredger": ("salvaged",)}
 
@@ -183,7 +185,7 @@ class Session:
         if rescue_mode not in rescue.MODES:
             raise SessionError("bad_rescue", f"rescue is one of {rescue.MODES}")
         self.root, self.java, self.mode, self.rescue_mode, self.role, self.seed = root, java, mode, rescue_mode, role, seed
-        self.budget = Budget.from_dict(budget)
+        self.budget = Budget.from_dict(budget if budget is not None else ROLE_BUDGET.get(role))
         self.actor = procs.Actor()
         self.registry = procs.PidRegistry(root / procs.PIDS_NAME)
         self.restarts = procs.RestartBudget()
@@ -527,7 +529,8 @@ class Session:
         start = time.monotonic()
         code = None
         try:
-            if self.ended and name != "session_stop":
+            # A finding changes nothing in the world, and one written as the budget ran out is often the run's best
+            if self.ended and name not in ("session_stop", "report_finding"):
                 raise SessionError("run_ended", f"the run ended: {self.verdict}", "call session_stop")
             if changes and self.ledger.step >= self.budget.steps:
                 self._end("budget_steps")

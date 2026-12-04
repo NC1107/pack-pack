@@ -254,7 +254,8 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 4, 4, "create:andesite_alloy", (item("create:andesite_alloy", 4),), after=("salvage",)),
         Quest("dredge", "The Dredge", (
             "An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea.",
-            "The fan is a shaft, an andesite casing and a propeller, and the hand crank turns it.",
+            "The fan is a shaft, an andesite casing and a propeller, and the hand crank turns it. "
+            "The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says.",
             "A placed fan faces away from the block you put it against, and the crank only turns it from its back: "
             "place the fan against a block, dig that block out and put the crank there.",
             "A cranked fan's stream is short and moves things along, so pen it: a block either side of the two spaces in front, and one at the end.",
