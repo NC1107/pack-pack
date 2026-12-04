@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.29.0](https://github.com/NC1107/pack-pack/compare/v0.28.1...v0.29.0) (2026-12-04)
+
+
+### Features
+
+* a dredger agent role that starts suited in the sub with the wrecks' salvage ([#150](https://github.com/NC1107/pack-pack/issues/150)) ([d953fbe](https://github.com/NC1107/pack-pack/commit/d953fbe2abeeed69ed241147ad3e094b83f44b6b))
+
+
+### Bug Fixes
+
+* the Dredge quest says how a player places the fan and crank, and the test turns it their way ([#151](https://github.com/NC1107/pack-pack/issues/151)) ([840e261](https://github.com/NC1107/pack-pack/commit/840e2614370a387a07441311bd6b04af4537a597))
+* the watchdog's stuck warning says it did nothing, and runs count only real rescues ([#149](https://github.com/NC1107/pack-pack/issues/149)) ([ffd38ac](https://github.com/NC1107/pack-pack/commit/ffd38acdaf0b3e24a87e1f4a5cacd77fd10e9af1))
+* the worldgen check fails plainly when pre-generation did not finish ([#153](https://github.com/NC1107/pack-pack/issues/153)) ([43ddcbb](https://github.com/NC1107/pack-pack/commit/43ddcbb592350867dccbc512ffe2135789f31c56))
+
 ## [0.28.1](https://github.com/NC1107/pack-pack/compare/v0.28.0...v0.28.1) (2026-12-04)
 
 
