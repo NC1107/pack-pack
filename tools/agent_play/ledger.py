@@ -159,6 +159,7 @@ class Ledger:
                 "tool_calls": len(calls), "calls_by_path": dict(Counter(r["path"] for r in calls)),
                 "cheats": [r["command"] for r in records if r["kind"] == "cheat"],
                 "setup": [r["name"] for r in records if r["kind"] == "setup"],
-                "rescues": sum(1 for r in records if r["kind"] == "rescue"),
+                "rescues": sum(1 for r in records if r["kind"] == "rescue" and r["event"].get("action") == "teleport"),
+                "watchdog_warnings": sum(1 for r in records if r["kind"] == "rescue" and r["event"].get("action") == "warn"),
                 "fair_breaches": len(self.unexpected_breaches()),
                 "findings": sum(1 for r in records if r["kind"] == "finding")}

@@ -149,6 +149,18 @@ final class RescueRules {
         return active.stream().min(Enum::compareTo).orElse(null);
     }
 
+    /**
+     * The action bar line a rescue starts with. Stuck alone moves nobody (see {@link #ladder}), and a playtest agent read
+     * "Rescue: stuck danger" as being in danger while it stood dry against a door, so that one says what it is.
+     */
+    static String warning(Set<Trigger> active) {
+        Trigger trigger = primary(active);
+        if (trigger == Trigger.STUCK) {
+            return "Watchdog: you have not moved for " + STUCK_WINDOW_TICKS / 20 + " seconds (nothing was done)";
+        }
+        return "Rescue: " + trigger.id() + " danger";
+    }
+
     static Admission admit(long tick, long lastRescueTick, int rescuesSoFar) {
         if (rescuesSoFar >= MAX_RESCUES) {
             return Admission.CAPPED;
