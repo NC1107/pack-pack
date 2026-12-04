@@ -55,16 +55,19 @@ class SimBody:
         self.rescue_after: int | None = None
         self.frozen = False
         self.ghost_walls: set[Cell] = set()
+        self.kept: tuple[str, ...] = ()
 
     def look(self, radius: int) -> Look:
         return self.grid.look(self.feet, radius, self.frame, self.ship)
 
-    def hold(self, yaw: float, pitch: float, keys: dict, ticks: int) -> None:
+    def hold(self, yaw: float, pitch: float, keys: dict, ticks: int, keep: tuple[str, ...] = ()) -> None:
         self.holds.append((yaw, pitch, dict(keys), ticks))
+        self.kept = keep
         if self.frozen:
             return
         dx, dz = -math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
-        for _ in range(int(ticks * 0.2)):
+        # The game carries a player on a little after the keys are let go, so even the shortest leg moves a block
+        for _ in range(max(1, int(ticks * 0.2))):
             x, y, z = self.feet
             step = (round(dx), round(dz))
             if keys.get("jump") and not keys.get("sneak") and not keys.get("forward"):
@@ -84,6 +87,9 @@ class SimBody:
         for dy in (0, 1):
             if self.grid.at((x, y + dy, z)) == "d":
                 self.grid.cells[(x, y + dy, z)] = "a"
+
+    def release(self) -> None:
+        self.kept = ()
 
     def rescued(self) -> bool:
         return self.rescue_after is not None and len(self.holds) >= self.rescue_after

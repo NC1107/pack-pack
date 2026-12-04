@@ -24,6 +24,12 @@ FREE_TO_WALK = AIR + DOOR + CLIMB
 FREE_TO_SWIM = AIR + WATER + DOOR + CLIMB
 WALK_BLOCKS_PER_TICK = 0.2
 SWIM_BLOCKS_PER_TICK = 0.1
+# Measured live on the sub's hatch ladder: 2.5 blocks up in 20 ticks holding forward into the wall; let go, a player
+# slides back down about as fast.
+CLIMB_BLOCKS_PER_TICK = 0.12
+SLIDE_BLOCKS_PER_TICK = 0.15
+MAX_CLIMB_TICKS = 60
+CLIMB_OFF_TICKS = 16
 DOOR_TRIES = 2
 MIN_TICKS, MAX_TICKS = 4, 20
 DOOR_COST = 6.0
@@ -211,6 +217,7 @@ class Leg:
     door: Cell | None
     climbing: int = 0
     swim: bool = False
+    keep: tuple[str, ...] = ()
 
 
 def first_leg(look: Look, path: list[Cell], swim: bool = False) -> Leg | None:
@@ -222,7 +229,7 @@ def first_leg(look: Look, path: list[Cell], swim: bool = False) -> Leg | None:
     if DOOR in (look.cell(*first), look.cell(first[0], first[1] + 1, first[2])):
         return Leg(delta, 1, MIN_TICKS, False, first if look.cell(*first) == DOOR else (first[0], first[1] + 1, first[2]))
     if not swim and look.cell(*path[0]) == CLIMB and delta[1] != 0:
-        return Leg(delta, 1, 6, False, None, climbing=delta[1])
+        return _climb_leg(look, path, delta)
     if not swim and delta[1] > 0:
         return Leg((delta[0], 0, delta[2]), 1, 8, True, None)
     cells = 1
@@ -233,8 +240,39 @@ def first_leg(look: Look, path: list[Cell], swim: bool = False) -> Leg | None:
             break
         cells += 1
     speed = SWIM_BLOCKS_PER_TICK if swim else WALK_BLOCKS_PER_TICK
-    ticks = min(MAX_TICKS, max(MIN_TICKS, math.ceil(cells / speed) + 1))
+    # A player keeps sliding a little after the keys are let go: held a tick per 0.2 blocks plus one, a one-block step
+    # ran two blocks live and a goto with a tight reach bounced either side of its cell until it timed out. A drop
+    # still needs the longer hold: the short one stopped on the rim of the sub's hatch instead of carrying over it.
+    ticks = min(MAX_TICKS, max(MIN_TICKS, math.ceil(cells / speed) + (1 if delta[1] < 0 else -1)))
     return Leg(delta, cells, ticks, False, None, swim=swim)
+
+
+def _vertical_run(path: list[Cell], dy: int) -> int:
+    run = 0
+    for here, there in zip(path, path[1:], strict=False):
+        if (there[0] - here[0], there[1] - here[1], there[2] - here[2]) != (0, dy, 0):
+            break
+        run += 1
+    return run
+
+
+def _climb_leg(look: Look, path: list[Cell], delta: Cell) -> Leg:
+    """A ladder only climbs while the player pushes into a wall, and slides back down as soon as the keys are let go, so
+    a climb is one leg up the whole run, facing a wall beside the ladder, with sneak left held to hang on at the top
+    until the next leg steps off. Forward with sneak still climbs, so going down holds nothing at all."""
+    if delta[1] < 0:
+        cells = _vertical_run(path, -1)
+        return Leg((0, -1, 0), cells, math.ceil(cells / SLIDE_BLOCKS_PER_TICK) + 2, False, None, climbing=-1)
+    if delta[0] or delta[2]:
+        return Leg((delta[0], 0, delta[2]), 1, CLIMB_OFF_TICKS, False, None, climbing=1, keep=("sneak",))
+    cells = _vertical_run(path, 1)
+    after = path[cells + 1] if len(path) > cells + 1 else None
+    exit_side = (after[0] - path[cells][0], after[2] - path[cells][2]) if after else None
+    x, y, z = path[0]
+    walls = [d for d in ([exit_side] if exit_side else []) + list(MOVES) if look.cell(x + d[0], y, z + d[1]) == SOLID]
+    side = walls[0] if walls else (exit_side or MOVES[0])
+    ticks = min(MAX_CLIMB_TICKS, math.ceil(cells / CLIMB_BLOCKS_PER_TICK) + 3)
+    return Leg((side[0], 0, side[1]), cells, ticks, False, None, climbing=1, keep=("sneak",))
 
 
 def rotate(quat: list[float], vector: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -263,7 +301,7 @@ def leg_input(leg: Leg) -> dict[str, bool]:
         keys["jump"] = leg.heading[1] > 0
         keys["sneak"] = leg.heading[1] < 0
     if leg.climbing:
-        keys = {"forward": True, "jump": leg.climbing > 0, "sneak": leg.climbing < 0}
+        keys = {"forward": True, "sneak": True} if leg.climbing > 0 else {"forward": False}
     return keys
 
 
@@ -273,7 +311,8 @@ class Body(Protocol):
     """What the steering loop needs of the session: eyes, hands, and the watchdog's word."""
 
     def look(self, radius: int) -> Look: ...
-    def hold(self, yaw: float, pitch: float, keys: dict[str, bool], ticks: int) -> None: ...
+    def hold(self, yaw: float, pitch: float, keys: dict[str, bool], ticks: int, keep: tuple[str, ...] = ()) -> None: ...
+    def release(self) -> None: ...
     def open_door(self, look: Look, cell: Cell) -> None: ...
     def rescued(self) -> bool: ...
     def suited(self) -> bool: ...
@@ -304,6 +343,12 @@ class Steering:
     def goto(self, target: tuple[float, float, float], reach: float = 2.0, timeout_s: float = 30.0,
              frame: str | None = None) -> Result:
         """Walk (or swim, suited) to within `reach` of a target given in the frame the player stands in now."""
+        try:
+            return self._steer(target, reach, timeout_s, frame)
+        finally:
+            self.body.release()
+
+    def _steer(self, target: tuple[float, float, float], reach: float, timeout_s: float, frame: str | None) -> Result:
         deadline = self.clock() + timeout_s
         goal = tuple(math.floor(v) for v in target)
         look = self.body.look(self.radius)
@@ -340,7 +385,8 @@ class Steering:
             iterations += 1
             after = self.body.look(self.radius)
             didnt_move = after.feet == look.feet and leg.door is None
-            if didnt_move:
+            # A ladder can leave the feet in the same cell after a leg (still short of the top), which is not a thin wall
+            if didnt_move and not leg.climbing:
                 blocked.add(look.absolute(chosen.cells[1]))
             stalled = stalled + 1 if didnt_move else 0
             if stalled >= STUCK_LIMIT:
@@ -369,4 +415,4 @@ class Steering:
         if not leg.swim:
             pitch = 0.0 if not leg.climbing else -30.0 * leg.climbing
         self.body.lease(leg.ticks + 30)
-        self.body.hold(yaw, pitch, leg_input(leg), leg.ticks)
+        self.body.hold(yaw, pitch, leg_input(leg), leg.ticks, leg.keep)

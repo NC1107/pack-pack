@@ -198,6 +198,7 @@ class Session:
         self.bridge_calls = 0
         self.bridge_failures = 0
         self.tool_calls = 0
+        self.kept_keys: tuple[str, ...] = ()
         self.last_obs: dict = {}
         self._last_tick = 0
         self._seen_events: set[str] = set()
@@ -762,14 +763,18 @@ class Session:
 
     # ---- hands ---------------------------------------------------------------------------------------------------------
 
-    def hold_keys(self, yaw: float | None, pitch: float | None, keys: dict[str, bool], ticks: int) -> None:
-        """Look somewhere and hold keys for some ticks, then release them; returns when the game has finished."""
+    def hold_keys(self, yaw: float | None, pitch: float | None, keys: dict[str, bool], ticks: int,
+                  keep: tuple[str, ...] = ()) -> None:
+        """Look somewhere and hold keys for some ticks, then release them, all but `keep`, which stay down until the next
+        hold or `release_keys`; returns when the game has finished."""
         b = self.bridge
         if yaw is not None or pitch is not None:
             b.call("control.look", {k: v for k, v in (("yaw", yaw), ("pitch", pitch)) if v is not None})
         names = [name for name, down in keys.items() if down]
-        steps = [{"input": name, "down": True} for name in names] + [{"waitTicks": ticks}]
-        steps += [{"input": name, "down": False} for name in names] + [{"waitTicks": 1}]
+        steps = [{"input": name, "down": False} for name in self.kept_keys if name not in names]
+        steps += [{"input": name, "down": True} for name in names] + [{"waitTicks": ticks}]
+        steps += [{"input": name, "down": False} for name in names if name not in keep] + [{"waitTicks": 1}]
+        self.kept_keys = tuple(name for name in keep if name in names)
         b.call("control.sequence", {"steps": steps, "timeoutTicks": ticks + 40})
         deadline = time.monotonic() + ticks * TICK_S + 3.0
         time.sleep(ticks * TICK_S)
@@ -778,6 +783,12 @@ class Session:
             if not status.get("running", status.get("active", False)):
                 return
             time.sleep(0.05)
+
+    def release_keys(self) -> None:
+        if self.kept_keys:
+            self.bridge.call("control.sequence", {"steps": [{"input": name, "down": False} for name in self.kept_keys]
+                                                  + [{"waitTicks": 1}], "timeoutTicks": 40})
+            self.kept_keys = ()
 
     def hold_real_keys(self, keys: list[str], ticks: int) -> None:
         """Press the keys on the game window like a player and release them after the ticks, whatever happens.
@@ -1041,8 +1052,11 @@ class _Body:
     def look(self, radius: int) -> Look:
         return self.session.look_grid(radius)
 
-    def hold(self, yaw: float, pitch: float, keys: dict[str, bool], ticks: int) -> None:
-        self.session.hold_keys(yaw, pitch, keys, ticks)
+    def hold(self, yaw: float, pitch: float, keys: dict[str, bool], ticks: int, keep: tuple[str, ...] = ()) -> None:
+        self.session.hold_keys(yaw, pitch, keys, ticks, keep)
+
+    def release(self) -> None:
+        self.session.release_keys()
 
     def open_door(self, look: Look, cell: tuple[int, int, int]) -> None:
         self.session.aim_and_use(look, cell)

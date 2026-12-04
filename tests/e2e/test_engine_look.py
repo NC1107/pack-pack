@@ -9,7 +9,7 @@ from e2e import look
 
 FIXTURE = Path(__file__).parent / "fixtures" / "pplook_lines.log"
 PLAYER = "Agent1"
-LEGEND = {"a": "air", "w": "water", "s": "solid", "d": "door or openable", "c": "climbable", "x": "danger", "?": "unloaded"}
+LEGEND = {"a": "air", "w": "water", "s": "solid", "d": "shut door or openable", "c": "climbable", "x": "danger", "?": "unloaded"}
 
 
 def look_line(rows_by_dy, radius=1, frame="world", ship=None, feet=(0, 0, 0), notable=(), player=PLAYER):

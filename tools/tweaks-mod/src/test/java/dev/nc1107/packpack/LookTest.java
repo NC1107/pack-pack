@@ -16,7 +16,11 @@ import org.junit.jupiter.api.Test;
 
 class LookTest {
     private static LookCells.Probe cell(String block, boolean collides, boolean water, boolean lava, boolean climbable, boolean openable) {
-        return new LookCells.Probe(true, block, collides, water, lava, climbable, openable);
+        return new LookCells.Probe(true, block, collides, water, lava, climbable, openable, false);
+    }
+
+    private static LookCells.Probe open(String block, boolean collides, boolean water, boolean climbable) {
+        return new LookCells.Probe(true, block, collides, water, false, climbable, true, true);
     }
 
     @Test
@@ -33,9 +37,18 @@ class LookTest {
     }
 
     @Test
-    void doorsAndOtherOpenablesAreDoorsWhetherShutOrOpen() {
+    void shutDoorsAndOtherOpenablesAreDoors() {
         assertEquals('d', LookCells.classify(cell("minecraft:iron_door", true, false, false, false, true)));
         assertEquals('d', LookCells.classify(cell("minecraft:oak_trapdoor", false, false, false, false, true)));
+    }
+
+    /** A playtest's goto clicked the sub's open airlock door and hatch shut again and gave up with door_stuck. */
+    @Test
+    void anOpenDoorIsAWayThroughAsItStands() {
+        assertEquals('a', LookCells.classify(open("minecraft:oak_door", true, false, false)));
+        assertEquals('w', LookCells.classify(open("minecraft:oak_door", true, true, false)));
+        assertEquals('w', LookCells.classify(open("minecraft:oak_trapdoor", true, true, false)));
+        assertEquals('c', LookCells.classify(open("minecraft:oak_trapdoor", true, false, true)));
     }
 
     @Test
@@ -50,7 +63,7 @@ class LookTest {
         assertEquals('x', LookCells.classify(cell("minecraft:magma_block", true, false, false, false, false)));
         assertEquals('x', LookCells.classify(cell("minecraft:fire", false, false, false, false, false)));
         assertEquals('x', LookCells.classify(cell("minecraft:cactus", true, false, false, false, false)));
-        assertEquals('?', LookCells.classify(new LookCells.Probe(false, "minecraft:lava", false, false, true, false, false)));
+        assertEquals('?', LookCells.classify(new LookCells.Probe(false, "minecraft:lava", false, false, true, false, false, false)));
     }
 
     @Test
