@@ -1,3 +1,6 @@
+fill ~-3 ~6 ~-5 ~-3 ~6 ~-5 packpack_tweaks:relic_glass
+fill ~-3 ~6 ~5 ~-3 ~6 ~5 packpack_tweaks:relic_glass
+fill ~-3 ~7 ~-5 ~-3 ~7 ~-4 packpack_tweaks:relic_glass
 fill ~-3 ~7 ~4 ~-3 ~7 ~5 packpack_tweaks:relic_glass
 fill ~-3 ~8 ~-4 ~-3 ~8 ~-4 packpack_tweaks:relic_glass
 fill ~-3 ~8 ~4 ~-3 ~8 ~4 packpack_tweaks:relic_glass
@@ -35,7 +38,4 @@ fill ~1 ~11 ~-2 ~1 ~11 ~2 packpack_tweaks:relic_glass
 fill ~1 ~12 ~-2 ~1 ~12 ~2 packpack_tweaks:relic_glass
 fill ~2 ~5 ~-5 ~2 ~5 ~-5 packpack_tweaks:relic_glass
 fill ~2 ~5 ~5 ~2 ~5 ~5 packpack_tweaks:relic_glass
-fill ~2 ~6 ~-5 ~2 ~6 ~-5 packpack_tweaks:relic_glass
-fill ~2 ~6 ~5 ~2 ~6 ~5 packpack_tweaks:relic_glass
-fill ~2 ~7 ~-5 ~2 ~7 ~-5 packpack_tweaks:relic_glass
 schedule function packpack:build_start_25_entry 1t

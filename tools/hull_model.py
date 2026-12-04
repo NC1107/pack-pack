@@ -59,6 +59,9 @@ RATED = {
     "create_submarine:submarine_propeller": 400,
     "create_submarine:ballast_vent": 400,
     "minecraft:dark_oak_door": 49,
+    # A ladder holds no water out, but Deep Seas rates every block in the shell, so without a row the boarding
+    # ladder under the airlock (or one a player hangs on their own sub) would cap the whole hull at the default.
+    "minecraft:ladder": 400,
 }
 
 # Blocks with an empty collision shape: no mass, no lift, no part of the hull.

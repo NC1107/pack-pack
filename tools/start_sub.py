@@ -226,6 +226,14 @@ def airlock() -> dict[Cell, str]:
     return room
 
 
+def boarding_ladder() -> dict[Cell, str]:
+    """The outer sill is higher than suit boots can jump, so a ladder on a strut of hull climbs to it from the floor."""
+    out_z = _airlock_wall_z() + 4
+    parts: dict[Cell, str] = {(0, y, out_z): HULL for y in range(0, DECK_Y)}
+    parts.update({(0, y, out_z + 1): "minecraft:ladder[facing=south]" for y in range(0, STAND_Y)})
+    return parts
+
+
 def screw_cells() -> list[Cell]:
     """The 3x3 of propellers the player mounts on the transom, centred on the drive line."""
     return [(XMIN - 1, y, z) for y in (CY - 1, CY, CY + 1) for z in (-1, 0, 1)]
@@ -376,6 +384,7 @@ def blocks() -> dict[Cell, str]:
     for cell in shell:
         placed[cell] = WINDOW if _is_glass(cell) else HULL
     placed.update(airlock())
+    placed.update(boarding_ladder())
     placed.update(_drive_line())
     placed.update(_utility_and_midship())
     placed.update(_bridge_and_telegraph())

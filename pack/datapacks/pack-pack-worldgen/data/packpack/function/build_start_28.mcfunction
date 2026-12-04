@@ -250,6 +250,10 @@ setblock ~-7 ~5 ~0 simulated:directional_gearshift[facing=up,axis_along_first=tr
 setblock ~10 ~4 ~0 simulated:linked_typewriter[facing=west]{Keys:[{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:lime_dye",count:1},GLFWKey:87},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:red_dye",count:1},GLFWKey:83},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:yellow_dye",count:1},GLFWKey:65},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:light_blue_dye",count:1},GLFWKey:68},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:white_dye",count:1},GLFWKey:32},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:black_dye",count:1},GLFWKey:340}]}
 setblock ~-2 ~1 ~1 minecraft:ladder[facing=north]
 setblock ~-2 ~2 ~1 minecraft:ladder[facing=north]
+setblock ~0 ~0 ~10 minecraft:ladder[facing=south]
+setblock ~0 ~1 ~10 minecraft:ladder[facing=south]
+setblock ~0 ~2 ~10 minecraft:ladder[facing=south]
+setblock ~0 ~3 ~10 minecraft:ladder[facing=south]
 setblock ~3 ~4 ~-1 minecraft:ladder[facing=south]
 setblock ~3 ~5 ~-1 minecraft:ladder[facing=south]
 setblock ~3 ~6 ~-1 minecraft:ladder[facing=south]

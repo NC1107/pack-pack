@@ -1,3 +1,6 @@
+fill ~1 ~4 ~-5 ~1 ~4 ~-5 packpack_tweaks:relic_hull
+fill ~1 ~4 ~5 ~1 ~4 ~9 packpack_tweaks:relic_hull
+fill ~1 ~5 ~5 ~1 ~5 ~9 packpack_tweaks:relic_hull
 fill ~1 ~6 ~5 ~1 ~6 ~9 packpack_tweaks:relic_hull
 fill ~1 ~7 ~5 ~1 ~7 ~9 packpack_tweaks:relic_hull
 fill ~1 ~13 ~-2 ~1 ~13 ~2 packpack_tweaks:relic_hull
@@ -35,7 +38,4 @@ fill ~4 ~2 ~-4 ~4 ~2 ~-4 packpack_tweaks:relic_hull
 fill ~4 ~2 ~4 ~4 ~2 ~4 packpack_tweaks:relic_hull
 fill ~4 ~3 ~-5 ~4 ~3 ~5 packpack_tweaks:relic_hull
 fill ~4 ~4 ~-5 ~4 ~4 ~-5 packpack_tweaks:relic_hull
-fill ~4 ~4 ~5 ~4 ~4 ~5 packpack_tweaks:relic_hull
-fill ~4 ~5 ~-5 ~4 ~5 ~-5 packpack_tweaks:relic_hull
-fill ~4 ~5 ~5 ~4 ~5 ~5 packpack_tweaks:relic_hull
 schedule function packpack:build_start_21_entry 1t
