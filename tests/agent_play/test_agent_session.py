@@ -630,6 +630,20 @@ def test_the_visitor_starts_suited_with_the_keycard_facing_the_first_airlock(mak
     assert f"tp {PLAYER} 657.0 -12.0 4.5 -90.0 0" in server.commands
 
 
+def test_the_dredger_starts_suited_with_every_wrecks_salvage(make):
+    import wrecks
+    dredger = make()
+    dredger.role = "dredger"
+    server = dredger.tier.server
+    server.rcon = lambda command, resend=None: (server.commands.append(command), "")[1]
+    assert dredger.stage_role() == ["salvaged"]
+    assert dredger.ledger.summary()["setup"] == ["salvaged"] and dredger.ledger.summary()["cheats"] == []
+    assert f"item replace entity {PLAYER} armor.head with create:copper_diving_helmet" in server.commands
+    assert f"give {PLAYER} create:propeller 2" in server.commands and f"give {PLAYER} create:mechanical_press 1" in server.commands
+    gives = [c for c in server.commands if c.startswith("give ")]
+    assert len(gives) == sum(len(w.loot) for w in wrecks.WRECKS)
+
+
 def test_a_world_without_a_first_airlock_fails_the_visitor_setup_plainly(make, monkeypatch):
     monkeypatch.setattr(staging.time, "sleep", lambda seconds: None)
     visitor = make()

@@ -84,12 +84,16 @@ def test_breaches_count_unless_a_negative_control_expected_them(ledger):
 def test_the_summary_lists_cheats_setup_and_rescues(ledger):
     ledger.cheat("give @s diamond", "god mode test")
     ledger.setup("power_cell", "why")
-    ledger.rescue({"trigger": "air"})
+    ledger.rescue({"trigger": "air", "action": "trigger"})
+    ledger.rescue({"trigger": "air", "action": "teleport"})
+    ledger.rescue({"trigger": "stuck", "action": "trigger"})
+    ledger.rescue({"trigger": "stuck", "action": "warn"})
     ledger.tool_call("goto", {}, True, 3.0, path="player")
     ledger.tool_call("tick", {}, True, 3.0, path="harness")
     summary = ledger.summary()
     assert summary["cheats"] == ["give @s diamond"] and summary["setup"] == ["power_cell"]
-    assert summary["rescues"] == 1 and summary["calls_by_path"] == {"player": 1, "harness": 1}
+    # A stuck warning moves nobody, and one rescue writes several records: the report counted 2 for a single warning
+    assert summary["rescues"] == 1 and summary["watchdog_warnings"] == 1 and summary["calls_by_path"] == {"player": 1, "harness": 1}
 
 
 def test_a_second_writer_on_the_same_file_carries_on_the_sequence(tmp_path):
