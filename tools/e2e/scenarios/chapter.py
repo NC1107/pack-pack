@@ -77,6 +77,9 @@ def drill_dome_glass(ctx: Context) -> None:
 # and one at the end) keeps the stack in the stream, and holds what the wash gives. The Dredge quest says to build one.
 DREDGE_SITE = (30, 12)
 CRANK_RPM = 32
+# A hand crank on the back of an east-facing fan, clicked by a suited player, turned it at -32 live: it pulls toward the
+# fan. A creative motor at +32 blew the other way, so the dredge test turns it the way the crank does.
+CRANK_FAN_SPEED = -CRANK_RPM
 SEDIMENT = "packpack_tweaks:sea_sediment"
 DREDGE_OUTPUTS = ("minecraft:raw_iron", "minecraft:iron_nugget", "create:copper_nugget")
 
@@ -99,12 +102,12 @@ def sediment_state(world, x: int, y: int, z: int) -> str:
 
 
 def build_dredge(world, x: int, y: int, z: int) -> None:
-    """A fan facing east in open water at crank speed, with a pen two blocks long in front of it."""
+    """A fan facing east in open water turned as a hand crank on its back turns it, with a pen two blocks long in front of it."""
     rcon = world.server.rcon
     rcon(f"fill {x - 1} {y - 1} {z - 1} {x + 4} {y - 1} {z + 1} minecraft:sand", resend=True)
     rcon(f"fill {x - 1} {y} {z - 1} {x + 4} {y + 3} {z + 1} minecraft:water", resend=True)
     rcon(f"setblock {x} {y} {z} create:encased_fan[facing=east]", resend=True)
-    rcon(f"setblock {x - 1} {y} {z} create:creative_motor[facing=east]{{ScrollValue:{CRANK_RPM}}}", resend=True)
+    rcon(f"setblock {x - 1} {y} {z} create:creative_motor[facing=east]{{ScrollValue:{CRANK_FAN_SPEED}}}", resend=True)
     for side in (z - 1, z + 1):
         rcon(f"fill {x + 1} {y} {side} {x + 2} {y} {side} minecraft:stone", resend=True)
     rcon(f"setblock {x + 3} {y} {z} minecraft:stone", resend=True)
@@ -123,7 +126,7 @@ def dredge_washes_underwater(ctx: Context) -> None:
     build_dredge(world, x, y, z)
     world.clock.advance(20)
     speed = re.search(r"Speed: (-?[\d.]+)f", rcon(f"data get block {x} {y} {z}", resend=True))
-    ctx.check(f"the fan turns at {CRANK_RPM} rpm in water", speed is not None and abs(float(speed[1])) == CRANK_RPM
+    ctx.check(f"the fan turns at {CRANK_FAN_SPEED} rpm in water, the way a clicked hand crank turns it", speed is not None and float(speed[1]) == CRANK_FAN_SPEED
               and "passed" in rcon(f"execute if block {x + 1} {y} {z} minecraft:water", resend=True), f"speed {speed and speed[1]}")
     rcon(f'summon minecraft:item {x + 1}.5 {y}.1 {z}.5 {{Item:{{id:"{SEDIMENT}",count:{bq.STACK}}},PickupDelay:32767}}', resend=True)
     ticks = bq.FAN_PROCESSING_TICKS * (bq.STACK // bq.FAN_BATCH)
