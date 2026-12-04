@@ -242,6 +242,7 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("sediment", "Sea Sediment", (
             "There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone.",
             "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.",
+            "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of.",
         ), 2, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",), optional=True),
         Quest("andesite", "Andesite", (
             "Stone, gravel and a clay ball make 2 andesite: the start of everything Create.",
@@ -253,15 +254,19 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 4, 4, "create:andesite_alloy", (item("create:andesite_alloy", 4),), after=("salvage",)),
         Quest("dredge", "The Dredge", (
             "An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea.",
-            "The fan is a shaft, an andesite casing and a propeller. Drop sea sediment in front of it, turned by the hand crank.",
-            "A cranked fan's stream is short and blows things along, so pen it: a block either side of the two spaces in front, and one at the end.",
-            f"Drop a whole stack in the pen and it washes in one go, about {stack_wash_seconds()} seconds for {STACK}, and what it gives stays in the pen.",
+            "The fan is a shaft, an andesite casing and a propeller, and the hand crank turns it.",
+            "A placed fan faces away from the block you put it against, and the crank only turns it from its back: "
+            "place the fan against a block, dig that block out and put the crank there.",
+            "A cranked fan's stream is short and moves things along, so pen it: a block either side of the two spaces in front, and one at the end.",
+            f"Drop a whole stack in the pen and it washes in one go, about {stack_wash_seconds()} seconds for {STACK}, and what it gives stays in the pen. "
+            "Stand clear while it washes: walking into the pen picks it all up again.",
+            PAGEBREAK,
             f"Each wash gives iron nuggets ({percent('minecraft:iron_nugget')}%), raw iron ({percent('minecraft:raw_iron')}%), "
             f"copper nuggets ({percent('create:copper_nugget')}%), zinc nuggets ({percent('create:zinc_nugget')}%), "
             f"clay ({percent('minecraft:clay_ball')}%) and flint ({percent('minecraft:flint')}%).",
             "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. "
             "Raw iron is what smelts into an ingot in the furnace.",
-            "Before the relic thruster goes into the sub, put it on a lever next to a shaft and it can turn the fan for you.",
+            "Before the relic thruster goes into the sub it can turn the fan instead of the crank: a shaft from its front to the fan's back, and a lever on the thruster to start it.",
         ), 6, 4, "create:encased_fan", (item("create:encased_fan"),), after=("alloy",), xp=50),
         Quest("zinc", "Zinc", (
             f"Zinc only turns up in about {percent('create:zinc_nugget')} washes in 100, and {NUGGETS_PER_INGOT} nuggets make an ingot. "
