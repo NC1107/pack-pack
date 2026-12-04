@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "cfdccdcba49615e7c03d784e638c62e272b71516afd7006b7c413bec521bb047"
+hash = "a7b875badabfeae8b27f992024c58483a3c6dca1d4be4649503eb663a00a1d03"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"

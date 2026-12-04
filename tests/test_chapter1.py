@@ -167,32 +167,36 @@ def iron_budget() -> dict[str, int]:
     crafted = 9 - spare
     sheets = crafted * 4
     block_ingots = -(-9 // 2)
-    ingots = sheets + block_ingots
+    ingots = sheets + block_ingots + 1  # the stonecutter
     salvaged = dict(wreck("survey_sub").loot)["minecraft:iron_ingot"]
     raw = ingots - salvaged
     # 1 raw iron in 5 washes: the expected count is exact integer arithmetic.
     return {"crafted": crafted, "sheets": sheets, "block_ingots": block_ingots, "ingots": ingots, "salvaged": salvaged,
-            "raw": raw, "washes": -(-raw * 5 // 1), "by_hand": 6 + 2 * sheets + block_ingots}
+            "raw": raw, "washes": -(-raw * 5 // 1), "by_hand": 6 + 2 * sheets + block_ingots + 1}
 
 
 def alloy_budget(crafted: int) -> dict[str, int]:
-    """One alloy per crafted propeller, and 2 alloy for every 8 of the shafts the survey sub lacks."""
-    shafts_short = 9 - dict(wreck("survey_sub").loot)["create:shaft"]
+    """One alloy per crafted propeller, and 2 alloy for every 8 of the shafts the survey sub lacks once the fan has
+    one. Before that the dredge's casing and crank take 2, the power cell 1, and the press's depot and its casing 2."""
+    shafts_short = 9 - (dict(wreck("survey_sub").loot)["create:shaft"] - 1)
     alloy = crafted + 2 * -(-shafts_short // 8)
+    before = 2 + 1 + 2
     held = sum(dict(w.loot).get("create:andesite_alloy", 0) for w in wrecks.WRECKS)
-    return {"shafts_short": shafts_short, "alloy": alloy, "alloy_salvaged": held, "alloy_to_make": alloy - held,
-            "andesite": 2 * (alloy - held), "alloy_nuggets": 2 * (alloy - held)}
+    to_make = alloy + before - held
+    return {"shafts_short": shafts_short, "alloy": alloy, "alloy_before": before, "alloy_salvaged": held, "alloy_to_make": to_make,
+            "andesite": 2 * to_make, "alloy_nuggets": 2 * to_make}
 
 
 def test_the_iron_budget_in_the_text_is_the_arithmetic():
     iron = iron_budget()
-    assert iron == {"crafted": 8, "sheets": 32, "block_ingots": 5, "ingots": 37, "salvaged": 9, "raw": 28, "washes": 140,
-                    "by_hand": 75}
+    assert iron == {"crafted": 8, "sheets": 32, "block_ingots": 5, "ingots": 38, "salvaged": 9, "raw": 29, "washes": 145,
+                    "by_hand": 76}
     alloy = alloy_budget(iron["crafted"])
-    assert alloy == {"shafts_short": 5, "alloy": 10, "alloy_salvaged": 4, "alloy_to_make": 6, "andesite": 12,
-                     "alloy_nuggets": 12}
+    assert alloy == {"shafts_short": 6, "alloy": 10, "alloy_before": 5, "alloy_salvaged": 4, "alloy_to_make": 11, "andesite": 22,
+                     "alloy_nuggets": 22}
     assert bq.iron_budget() == {**iron, **alloy, "by_hand_raw": iron["by_hand"] - iron["salvaged"]}
-    assert numbers("iron") == {9, 2, 8, 4, 1, 32, 5, 37, 28, 140, 6, 75, 10, 12}
+    # 3 is the stonecutter's stone, and 5 both the industrial-block ingots and the alloy taken before the screw.
+    assert numbers("iron") == {9, 2, 8, 4, 1, 3, 32, 5, 38, 29, 145, 6, 76, 10, 11, 22}
     assert 1.8 <= iron["by_hand"] / iron["ingots"] <= 2.2
     assert "twice the iron" in text("iron")
     assert "andesite" in text("iron") and "stone branch" in text("iron")

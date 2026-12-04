@@ -28,7 +28,7 @@
 		}
 		{
 			dependencies: ["35045DFCA6A842A6"]
-			description: ["The diving suit and the backtank are in the chest by the bunks." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep."]
+			description: ["The diving suit and the backtank are in the chest by the bunks." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep." "The sub's outer door is four blocks off the floor, higher than the boots can jump: pile a few blocks of sand under it to climb back in."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "2D402DF8A770B8BE"
 			rewards: [{
@@ -104,7 +104,7 @@
 		}
 		{
 			dependencies: ["40BC90ED63EB9E60"]
-			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel." "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of." "The sub's outer door is four blocks off the floor, higher than the boots can jump: pile a few blocks of sand under it to climb back in."]
+			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel." "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of."]
 			icon: { count: 1, id: "packpack_tweaks:sea_sediment" }
 			id: "1F44F229946C285E"
 			optional: true
@@ -285,7 +285,7 @@
 		}
 		{
 			dependencies: ["2D8DD96E25D91D9C"]
-			description: ["The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home." "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan." "Later it goes into the cradle in the engine bay, where it seats itself on the drive."]
+			description: ["The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home." "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan." "Later it goes into the cradle in the engine bay, the space beside the gearbox, where it seats itself on the drive."]
 			icon: { count: 1, id: "packpack_tweaks:relic_thruster" }
 			id: "3AEEADEC87A536D2"
 			rewards: [{
@@ -304,7 +304,7 @@
 		}
 		{
 			dependencies: ["3AEEADEC87A536D2", "34A963B56FDB52AD"]
-			description: ["The screw takes 9 submarine propellers, each built round a propeller. The skiff's 2 propellers go in the dredge's fan and the screw, so craft 8 more: 4 iron sheets and 1 andesite alloy each, 32 sheets." "Each submarine propeller also takes an industrial iron block, which a stonecutter cuts from an ingot (2 per ingot), and a shaft: 5 more ingots." "The survey sub's mechanical press turns an ingot into a sheet. In all that is 37 ingots, 9 of them in the survey sub's barrel, so smelt about 28 raw iron from the dredge, which is about 140 washes." "{@pagebreak}" "With no press, GregTech's way works by hand: an iron hammer (6 ingots and a stick), then 2 ingots hammered into 1 plate. That is 75 ingots, about twice the iron." "The screw needs andesite alloy too: 10 in all, one per crafted propeller and the rest for the 5 shafts the survey sub does not hold. The wrecks hold 4, and the dredge takes some of those, so make at least 6 more from 12 andesite and 12 iron nuggets. That andesite comes from the stone branch: sea sediment, then andesite." "Tick the first box once you have the press, and the second once you have every sheet or plate the propellers need. Pressing and crafting use them up as you go, so the book cannot count them for you."]
+			description: ["The screw takes 9 submarine propellers, each built round a propeller. The skiff's 2 propellers go in the dredge's fan and the screw, so craft 8 more: 4 iron sheets and 1 andesite alloy each, 32 sheets." "Each submarine propeller also takes an industrial iron block, which a stonecutter cuts from an ingot (2 per ingot), and a shaft: 5 more ingots. A stonecutter is 3 stone over an ingot, and the stone is smelted sea sediment." "In all that is 38 ingots, 9 of them in the survey sub's barrel, so smelt about 29 raw iron from the dredge, which is about 145 washes." "The survey sub's mechanical press turns an ingot into a sheet on a depot (a casing and an alloy) under it, with one empty block between them. Put the ingot on the depot and hold use on a hand crank on one of the press's two sides that show a shaft end." "{@pagebreak}" "With no press, GregTech's way works by hand: an iron hammer (6 ingots and a stick), then 2 ingots hammered into 1 plate. That is 76 ingots, about twice the iron." "The screw needs andesite alloy too: 10 in all, one per crafted propeller and the rest for the 6 shafts the survey sub does not hold once the fan has one. The dredge's casing and crank, the power cell and the press's depot take 5 more first. The wrecks hold 4, so make at least 11 more from 22 andesite and 22 iron nuggets. That andesite comes from the stone branch: sea sediment, then andesite." "Tick the first box once you have the press, and the second once you have every sheet or plate the propellers need. Pressing and crafting use them up as you go, so the book cannot count them for you."]
 			icon: { count: 1, id: "create:iron_sheet" }
 			id: "39028BC71C43F09C"
 			rewards: [{
