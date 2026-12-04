@@ -298,7 +298,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "Raw iron comes up in the same washes, so one long campaign pays for the screw's iron too.",
         ), 8, 4, "create:zinc_ingot", (item("create:zinc_ingot", CELL_ZINC_INGOTS),), after=("dredge",)),
         Quest("cell", "Relic Power Cell", (
-            "The sub's relic battery is flat. Around noon a little light reaches the floor and it wakes, but the charge won't hold.",
+            "The sub's relic battery is flat: it is the block beside the relic computer on the bridge, behind the lectern. Around noon a little light reaches the floor and it wakes, but the charge won't hold.",
             f"Copper above and below, zinc either side of an andesite alloy core ({CELL_ZINC_INGOTS} copper ingots, {CELL_ZINC_INGOTS} zinc ingots and 1 alloy) make a new cell. "
             "Use it on the battery and it holds a charge day and night.",
         ), 10, 4, "packpack_tweaks:relic_power_cell", (item("packpack_tweaks:relic_power_cell"),), after=("zinc",), xp=50),
