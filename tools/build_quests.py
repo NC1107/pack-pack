@@ -74,6 +74,12 @@ FAN_PROPELLERS = 1
 SCREW_PROPELLERS = 9
 ALLOY_PER_PROPELLER = 1
 SHAFTS_PER_CRAFT, ALLOY_PER_SHAFT_CRAFT = 8, 2
+# The fan takes one of the survey sub's shafts, so the screw is short one more.
+FAN_SHAFTS = 1
+# A playtest agent made the alloy the quest asked for and came up short: these take alloy before the screw does.
+# A casing is an alloy on a kelp block, and the depot the press works on is a casing and an alloy.
+ALLOY_BEFORE_THE_SCREW = {"the dredge's casing and crank": 2, "the power cell": 1, "the press's depot": 2}
+STONECUTTER_INGOTS = 1
 ANDESITE_PER_ALLOY = 2
 NUGGETS_PER_ALLOY = 2
 CELL_ZINC_INGOTS = 2
@@ -155,12 +161,18 @@ def salvaged(item_id: str) -> int:
 def alloy_budget(crafted_propellers: int) -> dict[str, int]:
     """The andesite alloy the screw takes besides its iron: one per crafted propeller, and the shafts the
     survey sub does not hold, crafted 8 from 2 alloy."""
-    shafts_short = max(0, SCREW_PROPELLERS - loot("survey_sub")["create:shaft"])
+    shafts_short = max(0, SCREW_PROPELLERS - (loot("survey_sub")["create:shaft"] - FAN_SHAFTS))
     shaft_alloy = math.ceil(shafts_short / SHAFTS_PER_CRAFT) * ALLOY_PER_SHAFT_CRAFT
     alloy = crafted_propellers * ALLOY_PER_PROPELLER + shaft_alloy
-    to_make = max(0, alloy - salvaged("create:andesite_alloy"))
-    return {"shafts_short": shafts_short, "alloy": alloy, "alloy_salvaged": salvaged("create:andesite_alloy"),
+    before = sum(ALLOY_BEFORE_THE_SCREW.values())
+    to_make = max(0, alloy + before - salvaged("create:andesite_alloy"))
+    return {"shafts_short": shafts_short, "alloy": alloy, "alloy_before": before, "alloy_salvaged": salvaged("create:andesite_alloy"),
             "alloy_to_make": to_make, "andesite": to_make * ANDESITE_PER_ALLOY, "alloy_nuggets": to_make * NUGGETS_PER_ALLOY}
+
+
+def alloy_before_text(total: int) -> str:
+    takers = list(ALLOY_BEFORE_THE_SCREW)
+    return f"{', '.join(takers[:-1])} and {takers[-1]} take {total} more first.".capitalize()
 
 
 def iron_budget() -> dict[str, int]:
@@ -169,10 +181,10 @@ def iron_budget() -> dict[str, int]:
     crafted = SCREW_PROPELLERS - spare
     sheets = crafted * SHEETS_PER_PROPELLER
     block_ingots = math.ceil(SCREW_PROPELLERS / INDUSTRIAL_BLOCKS_PER_INGOT)
-    ingots = sheets + block_ingots
+    ingots = sheets + block_ingots + STONECUTTER_INGOTS
     in_barrel = loot("survey_sub")["minecraft:iron_ingot"]
     raw = ingots - in_barrel
-    by_hand = HAMMER_INGOTS + INGOTS_PER_PLATE_BY_HAND * sheets + block_ingots
+    by_hand = HAMMER_INGOTS + INGOTS_PER_PLATE_BY_HAND * sheets + block_ingots + STONECUTTER_INGOTS
     return {"crafted": crafted, "sheets": sheets, "block_ingots": block_ingots, "ingots": ingots, "salvaged": in_barrel,
             "raw": raw, "washes": washes_for("minecraft:raw_iron", raw), "by_hand": by_hand,
             "by_hand_raw": by_hand - in_barrel, **alloy_budget(crafted)}
@@ -227,6 +239,7 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("suit", "Suit Up", (
             "The diving suit and the backtank are in the chest by the bunks.",
             "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep.",
+            "The sub's outer door is four blocks off the floor, higher than the boots can jump: pile a few blocks of sand under it to climb back in.",
         ), 2, 0, "create:copper_diving_helmet", (item("create:copper_diving_helmet"),), after=("wake",)),
         Quest("air", "Air", (
             "The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
@@ -249,7 +262,6 @@ def build_chapter() -> tuple[Quest, ...]:
             "There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone.",
             "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.",
             "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of.",
-            "The sub's outer door is four blocks off the floor, higher than the boots can jump: pile a few blocks of sand under it to climb back in.",
         ), 2, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",), optional=True),
         Quest("andesite", "Andesite", (
             "Stone, gravel and a clay ball make 2 andesite: the start of everything Create.",
@@ -306,20 +318,23 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("thruster", "The Courier's Drive", (
             "The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home.",
             "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan.",
-            "Later it goes into the cradle in the engine bay, where it seats itself on the drive.",
+            "Later it goes into the cradle in the engine bay, the space beside the gearbox, where it seats itself on the drive.",
         ), 6, 2, "packpack_tweaks:relic_thruster", (item("packpack_tweaks:relic_thruster"),), after=("salvage",)),
         Quest("iron", "Iron from the Deep", (
             f"The screw takes {SCREW_PROPELLERS} submarine propellers, each built round a propeller. The skiff's {skiff_propellers} propellers go in the dredge's fan "
             f"and the screw, so craft {iron['crafted']} more: {SHEETS_PER_PROPELLER} iron sheets and 1 andesite alloy each, {iron['sheets']} sheets.",
             f"Each submarine propeller also takes an industrial iron block, which a stonecutter cuts from an ingot ({INDUSTRIAL_BLOCKS_PER_INGOT} per ingot), "
-            f"and a shaft: {iron['block_ingots']} more ingots.",
-            f"The survey sub's mechanical press turns an ingot into a sheet. In all that is {iron['ingots']} ingots, {iron['salvaged']} of them in the survey sub's barrel, "
+            f"and a shaft: {iron['block_ingots']} more ingots. A stonecutter is 3 stone over an ingot, and the stone is smelted sea sediment.",
+            f"In all that is {iron['ingots']} ingots, {iron['salvaged']} of them in the survey sub's barrel, "
             f"so smelt about {iron['raw']} raw iron from the dredge, which is about {iron['washes']} washes.",
+            "The survey sub's mechanical press turns an ingot into a sheet on a depot (a casing and an alloy) under it, with one empty block between them. "
+            "Put the ingot on the depot and hold use on a hand crank on one of the press's two sides that show a shaft end.",
             PAGEBREAK,
             f"With no press, GregTech's way works by hand: an iron hammer ({HAMMER_INGOTS} ingots and a stick), then {INGOTS_PER_PLATE_BY_HAND} ingots hammered into 1 plate. "
             f"That is {iron['by_hand']} ingots, about twice the iron.",
-            f"The screw needs andesite alloy too: {iron['alloy']} in all, one per crafted propeller and the rest for the {iron['shafts_short']} shafts the survey sub "
-            f"does not hold. The wrecks hold {iron['alloy_salvaged']}, and the dredge takes some of those, so make at least {iron['alloy_to_make']} more from "
+            f"The screw needs andesite alloy too: {iron['alloy']} in all, one per crafted propeller and the rest for the {iron['shafts_short']} shafts "
+            f"the survey sub does not hold once the fan has one. {alloy_before_text(iron['alloy_before'])} "
+            f"The wrecks hold {iron['alloy_salvaged']}, so make at least {iron['alloy_to_make']} more from "
             f"{iron['andesite']} andesite and {iron['alloy_nuggets']} iron nuggets. That andesite comes from the stone branch: sea sediment, then andesite.",
             "Tick the first box once you have the press, and the second once you have every sheet or plate the propellers need. "
             "Pressing and crafting use them up as you go, so the book cannot count them for you.",
