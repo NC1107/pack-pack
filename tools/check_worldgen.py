@@ -15,6 +15,7 @@ trident or TNT. The biome mix and Hybrid Aquatic's features that never place are
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import re
 import shutil
@@ -99,6 +100,9 @@ def neoforge_version() -> str:
     return tomllib.loads(boot_server.PACK_TOML.read_text("utf-8"))["versions"]["neoforge"]
 
 
+LOG_TAIL_LINES = 40
+
+
 def use_seed(seed: str) -> None:
     """Point the boot test server at another world seed for the next generation."""
     properties = boot_server.SERVER / "server.properties"
@@ -117,12 +121,15 @@ def pregenerate(java: str, area: Area) -> tuple[float, list[str]]:
     finished = threading.Event()
     started = None
     failed = []
+    ended_by = ""
+    tail: collections.deque[str] = collections.deque(maxlen=LOG_TAIL_LINES)
     try:
         proc = subprocess.Popen(boot_server.server_command(java, neoforge_version()), cwd=boot_server.SERVER,
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, encoding="utf-8", errors="replace")
         assert proc.stdin and proc.stdout
         for line in proc.stdout:
+            tail.append(line.rstrip())
             if error := CHUNK_ERROR.search(line):
                 failed.append(error.group(0))
             if boot_server.DONE_LINE.search(line):
@@ -134,14 +141,17 @@ def pregenerate(java: str, area: Area) -> tuple[float, list[str]]:
                 proc.stdin.flush()
             if re.search(r"\[Chunky\] Task (finished|stopped|cancelled)", line) or "Preparing crash report" in line:
                 elapsed = time.monotonic() - (started or time.monotonic())
+                ended_by = line.strip()
                 finished.set()
                 proc.stdin.write("save-all flush\nstop\n")
                 proc.stdin.flush()
         proc.wait(timeout=120)
     finally:
         jar.unlink(missing_ok=True)
-    if not finished.is_set():
-        raise SystemExit("pre-generation did not finish")
+    if not finished.is_set() or "Task finished" not in ended_by:
+        # A crash or a stopped task used to pass as done, and the checks then read a world of a few chunks: a CI run
+        # reported "no domes generated" for a seed whose domes are fine, with nothing to say why
+        raise SystemExit(f"pre-generation did not finish: {ended_by or 'the server stopped first'}\n" + "\n".join(tail))
     chunks = sum(1 for _ in area.chunks())
     return chunks / max(elapsed, 1e-6), failed
 
@@ -515,6 +525,9 @@ def main() -> int:
     failures = [f"dome at {d['dome']}: {p}" for d in domes for p in d.get("problems", [])]
     if failed:
         failures.append(f"{len(failed)} chunks failed to generate, the first: {failed[0]}")
+    expected_chunks = sum(1 for _ in area.chunks())
+    if scan.chunks < expected_chunks:
+        failures.append(f"only {scan.chunks} of the test area's {expected_chunks} chunks are in the world")
     if not any(d["present"] for d in domes):
         failures.append("no domes generated in the test area")
     if biomes:
