@@ -394,7 +394,7 @@ public final class AgentRescue {
         for (Step step : decision.steps()) {
             switch (step) {
                 case WARN -> {
-                    player.displayClientMessage(Component.literal("Rescue: " + trigger + " danger"), true);
+                    player.displayClientMessage(Component.literal(RescueRules.warning(decision.active())), true);
                     record(player, trigger, "warn", null, null, "");
                 }
                 case REFILL_AIR -> {

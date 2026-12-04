@@ -13,7 +13,7 @@ def headline(mode: str, rescue: str, peaceful: bool = True) -> str:
 def markdown(summary: dict, head: str, verdict: str, extra: dict | None = None) -> str:
     lines = [f"# Agent run {summary['run']}", "", head, "", f"Verdict: {verdict}", "", "## Numbers", ""]
     lines += [f"- steps: {summary['steps']}", f"- tool calls: {summary['tool_calls']} {summary['calls_by_path']}",
-              f"- rescues: {summary['rescues']}", f"- fair breaches: {summary['fair_breaches']}",
+              f"- rescues: {summary['rescues']}", f"- watchdog warnings: {summary['watchdog_warnings']}", f"- fair breaches: {summary['fair_breaches']}",
               f"- findings: {summary['findings']}", ""]
     lines += ["## Cheats used", ""] + ([f"- {c}" for c in summary["cheats"]] or ["none"]) + [""]
     lines += ["## Set up by the harness, not played", ""] + ([f"- {s}" for s in summary["setup"]] or ["none"]) + [""]

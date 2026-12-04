@@ -227,4 +227,10 @@ class RescueRulesTest {
     void aSuitedPlayerAtASafeDepthHasNoTrigger() {
         assertEquals(NONE, RescueRules.evaluate(wet(100, 0.05, SUIT), NONE));
     }
+
+    @Test
+    void aStuckWarningSaysItDidNothingAndADangerSaysWhichOne() {
+        assertEquals("Watchdog: you have not moved for 2 seconds (nothing was done)", RescueRules.warning(EnumSet.of(Trigger.STUCK)));
+        assertEquals("Rescue: air danger", RescueRules.warning(EnumSet.of(Trigger.AIR, Trigger.STUCK)));
+    }
 }
