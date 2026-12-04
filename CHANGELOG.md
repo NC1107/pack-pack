@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.30.0](https://github.com/NC1107/pack-pack/compare/v0.29.2...v0.30.0) (2026-12-04)
+
+
+### Features
+
+* a fitter agent role plays the chapter from the washed metal to the launch ([#160](https://github.com/NC1107/pack-pack/issues/160)) ([b5b89c3](https://github.com/NC1107/pack-pack/commit/b5b89c348ffa78eb947300889e629b3d0aa97ef1))
+
+
+### Bug Fixes
+
+* Iron from the Deep says how to run the press and counts every alloy and ingot ([#162](https://github.com/NC1107/pack-pack/issues/162)) ([49f9c55](https://github.com/NC1107/pack-pack/commit/49f9c55b78d9997b472b7ab4a46c1458e5208a17))
+
 ## [0.29.2](https://github.com/NC1107/pack-pack/compare/v0.29.1...v0.29.2) (2026-12-04)
 
 
