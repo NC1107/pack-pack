@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.28.1](https://github.com/NC1107/pack-pack/compare/v0.28.0...v0.28.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* agent goto leaves open doors alone and can climb the sub's hatch ([#148](https://github.com/NC1107/pack-pack/issues/148)) ([5dc3341](https://github.com/NC1107/pack-pack/commit/5dc33412d2e66f0e5ae40ccb78560ccd12e63c7f))
+* agent tools report a missing goto height and unexpected failures as coded results ([#146](https://github.com/NC1107/pack-pack/issues/146)) ([20122bf](https://github.com/NC1107/pack-pack/commit/20122bf26ee19a9bbcab7a442dc92ddb5781945a))
+* tear every wreck open at its west end so a diver in boots can walk in ([#145](https://github.com/NC1107/pack-pack/issues/145)) ([8741510](https://github.com/NC1107/pack-pack/commit/87415104573cb23125a14ebdd48be974e128a7c1))
+
 ## [0.28.0](https://github.com/NC1107/pack-pack/compare/v0.27.0...v0.28.0) (2026-12-03)
 
 
