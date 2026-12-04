@@ -95,7 +95,8 @@ UNTRUSTED_KEYS = frozenset({"title", "text", "message", "name", "label", "lore",
 
 
 # Setups a role starts from: the chapter's grind is the pilot's to play, so the helmsman begins with it done.
-ROLE_SETUP: dict[str, tuple[str, ...]] = {"helmsman": ("launch_prerequisites",), "visitor": ("at_the_dome",)}
+ROLE_SETUP: dict[str, tuple[str, ...]] = {"helmsman": ("launch_prerequisites",), "visitor": ("at_the_dome",),
+                                          "dredger": ("salvaged",)}
 
 class SessionError(RuntimeError):
     def __init__(self, code: str, message: str, hint: str = "") -> None:
@@ -372,8 +373,11 @@ class Session:
                 staging.at_the_dome(lambda command: self.tier.server.rcon(command, resend=True), PLAYER)
             except staging.StagingError as error:
                 raise SessionError("setup_failed", str(error)) from error
+        elif name == "salvaged":
+            self.ledger.setup(name, "the Salvage quest: suited, carrying what all three wrecks' barrels hold")
+            staging.salvaged(lambda command: self.tier.server.rcon(command, resend=True), PLAYER)
         else:
-            raise SessionError("unknown_setup", f"{name!r} is not one of {sorted([*SETUP, 'launch_prerequisites', 'at_the_dome'])}")
+            raise SessionError("unknown_setup", f"{name!r} is not one of {sorted([*SETUP, 'launch_prerequisites', 'at_the_dome', 'salvaged'])}")
         return {"setup": name, "given": True}
 
     def carries(self, item: str) -> bool:
