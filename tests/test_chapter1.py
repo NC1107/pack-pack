@@ -136,7 +136,9 @@ def test_the_dredge_washes_what_the_quests_say():
     assert chances["minecraft:iron_nugget"] == (1, 0.5)
     assert "create:crushed_raw_iron" not in chances
     assert {percent(item) for item in chances} <= numbers("dredge")
-    assert numbers("dredge") == {percent(item) for item in chances} | {bq.stack_wash_seconds(), bq.STACK}
+    several = {count for count, _ in bq.splash_results().values() if count > 1}
+    assert several == {2} and "copper nuggets (40%, 2 at a time)" in text("dredge")
+    assert numbers("dredge") == {percent(item) for item in chances} | {bq.stack_wash_seconds(), bq.STACK} | several
 
 
 def test_the_dredge_says_a_stack_washes_in_one_go():
