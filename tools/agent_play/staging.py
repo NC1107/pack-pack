@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable
 
 import start_sub
+import wrecks
 
 DOOR = "packpack_tweaks:dome_airlock"
 KEYCARD = "packpack_tweaks:council_keycard"
@@ -41,6 +42,24 @@ def outside(door: tuple[int, int, int], out: tuple[int, int]) -> tuple[float, fl
     return (*spot, round(yaw, 1) + 0.0)
 
 
+def suit_up(rcon: Callable[[str], str], player: str) -> None:
+    """Wear the starter suit and carry its backtank, as the Suit Up quest leaves a player."""
+    for slot, item in zip(SUIT_SLOTS, start_sub.STARTER_KIT[:len(SUIT_SLOTS)], strict=True):
+        rcon(f"item replace entity {player} {slot} with {item}")
+    rcon(f"item replace entity {player} {BACKTANK_SLOT} with {start_sub.STARTER_KIT[-1]}")
+
+
+def salvaged(rcon: Callable[[str], str], player: str) -> list[str]:
+    """Suited in the sub, carrying everything the three wrecks' barrels hold, as a player who has done the Salvage quest."""
+    suit_up(rcon, player)
+    given = []
+    for wreck in wrecks.WRECKS:
+        for item, count in wreck.loot:
+            rcon(f"give {player} {item} {count}")
+            given.append(f"{count} {item}")
+    return given
+
+
 def at_the_dome(rcon: Callable[[str], str], player: str) -> tuple[float, float, float]:
     """Suit the player, put the keycard in their hand and stand them in the sea facing the first dome's airlock."""
     door = first_airlock(rcon("data get storage packpack:start first_airlock"))
@@ -50,9 +69,7 @@ def at_the_dome(rcon: Callable[[str], str], player: str) -> tuple[float, float, 
     facing = [name for name in DIRECTIONS if "passed" in rcon(f"execute if block {x} {door[1]} {z} {DOOR}[facing={name}]")]
     if not facing:
         raise StagingError(f"no airlock door at {door}")
-    for slot, item in zip(SUIT_SLOTS, start_sub.STARTER_KIT[:len(SUIT_SLOTS)], strict=True):
-        rcon(f"item replace entity {player} {slot} with {item}")
-    rcon(f"item replace entity {player} {BACKTANK_SLOT} with {start_sub.STARTER_KIT[-1]}")
+    suit_up(rcon, player)
     rcon(f"item replace entity {player} weapon.mainhand with {KEYCARD}")
     sx, sy, sz, yaw = outside(door, DIRECTIONS[facing[0]])
     rcon(f"tp {player} {sx} {sy} {sz} {yaw} 0")
