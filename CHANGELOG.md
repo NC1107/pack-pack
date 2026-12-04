@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.29.1](https://github.com/NC1107/pack-pack/compare/v0.29.0...v0.29.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* findings are taken after a run ends, the dredger gets the steps to wash, and the Dredge names the casing ([#154](https://github.com/NC1107/pack-pack/issues/154)) ([0ef6b81](https://github.com/NC1107/pack-pack/commit/0ef6b81db3e41d4662bb1c7db9f06d799030b437))
+* the Dredge places the fan by look angle, says copper comes two at a time, and levels the pen ([#156](https://github.com/NC1107/pack-pack/issues/156)) ([7b270d8](https://github.com/NC1107/pack-pack/commit/7b270d82d44535d8e0b3f716fe3704fcad470787))
+
 ## [0.29.0](https://github.com/NC1107/pack-pack/compare/v0.28.1...v0.29.0) (2026-12-04)
 
 
