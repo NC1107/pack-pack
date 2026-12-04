@@ -110,7 +110,8 @@ class Runtime:
             hotbar: int | None = None, use: bool | None = None, attack: bool | None = None):
         """Hold keys for up to 20 ticks (movement: forward back left right jump sneak sprint; special: escape inventory
         drop swap chat), turn the view with look ({yaw, pitch} or {dyaw, dpitch} or {at: [x, y, z]}), pick a hotbar slot 1 to 9,
-        use the held item or attack."""
+        use the held item or attack. Attack without movement keys holds for up to 140 ticks: breaking a block takes holding
+        it, and letting go starts it over."""
         return self._call("act", keys=keys, duration_ticks=duration_ticks, look=look, hotbar=hotbar, use=use, attack=attack)
 
     def use_block(self, x: int, y: int, z: int):

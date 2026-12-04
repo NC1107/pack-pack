@@ -179,6 +179,10 @@ def test_act_validates_keys_and_caps_the_duration(make):
     capped = session.act(keys=["forward"], duration_ticks=99)
     assert capped["ok"] is True and "duration_ticks is capped at 20" in capped["warnings"]
     assert presses == [("focus",), ("down", "w"), ("up", "w")]
+    mining = session.act(attack=True, duration_ticks=120)
+    assert mining["ok"] is True and not any("capped" in w for w in mining["warnings"])
+    walking = session.act(keys=["forward"], attack=True, duration_ticks=120)
+    assert "duration_ticks is capped at 20" in walking["warnings"]
 
 
 def test_act_takes_no_motion_lease_so_keys_that_do_not_walk_are_not_read_as_stuck(make):
@@ -196,6 +200,7 @@ def _keyboard(session):
     game.focus = lambda: presses.append(("focus",))
     game.key_down = lambda key: presses.append(("down", key))
     game.key_up = lambda key: presses.append(("up", key))
+    game.xdotool = lambda *args: presses.append(args)
     return presses
 
 

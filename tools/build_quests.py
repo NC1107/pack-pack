@@ -256,7 +256,7 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("alloy", "Andesite Alloy", (
             "Andesite alloy is 2 andesite and 2 iron nuggets (2 zinc nuggets work too) set diagonally in the crafting grid. Shafts, cogwheels and the hand crank all start here.",
             "The salvage barrels already hold alloy and nuggets, and the stone branch below makes the andesite for more.",
-            "For a casing, place a dried kelp block and use the alloy on it.",
+            "For a casing, place a dried kelp block and use the alloy on it. An axe takes it back off.",
         ), 4, 4, "create:andesite_alloy", (item("create:andesite_alloy", 4),), after=("salvage",)),
         Quest("dredge", "The Dredge", (
             "An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea.",
