@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.0](https://github.com/NC1107/pack-pack/compare/v0.30.1...v0.31.0) (2026-12-04)
+
+
+### Features
+
+* a ladder under the sub's outer door climbs back in from the sea floor ([#165](https://github.com/NC1107/pack-pack/issues/165)) ([6f1b089](https://github.com/NC1107/pack-pack/commit/6f1b089a3f0a1a6bd8985eabcae28a2e43deb328))
+
 ## [0.30.1](https://github.com/NC1107/pack-pack/compare/v0.30.0...v0.30.1) (2026-12-04)
 
 
