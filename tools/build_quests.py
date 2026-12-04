@@ -120,6 +120,12 @@ def percent(item_id: str) -> int:
     return round(splash_results()[item_id][1] * 100)
 
 
+def wash_odds(name: str, item_id: str) -> str:
+    """A playtest washed a stack and read twice the copper it expected: the recipe gives copper two at a time."""
+    count, _ = splash_results()[item_id]
+    return f"{name} ({percent(item_id)}%{f', {count} at a time' if count > 1 else ''})"
+
+
 def washes_for(item_id: str, needed: int) -> int:
     count, chance = splash_results()[item_id]
     return math.ceil(Fraction(needed) / (count * chance))
@@ -256,15 +262,16 @@ def build_chapter() -> tuple[Quest, ...]:
             "An encased fan blowing through water washes what it passes over, and it works fine at the bottom of the sea.",
             "The fan is a shaft, an andesite casing and a propeller, and the hand crank turns it. "
             "The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says.",
-            "A placed fan faces away from the block you put it against, and the crank only turns it from its back: "
-            "place the fan against a block, dig that block out and put the crank there.",
-            "A cranked fan's stream is short and moves things along, so pen it: a block either side of the two spaces in front, and one at the end.",
+            "A placed fan faces back at you, or up if you look down steeply to place it: stand three blocks back and place it on the floor, "
+            "and the pen goes between you and it. The crank only turns it from its back, and its planks come from dried kelp blocks.",
+            "A cranked fan's stream is short and moves things along, so pen it: a block either side of the two spaces in front, and one at the end, "
+            "on a floor level with the fan's.",
             f"Drop a whole stack in the pen and it washes in one go, about {stack_wash_seconds()} seconds for {STACK}, and what it gives stays in the pen. "
             "Stand clear while it washes: walking into the pen picks it all up again.",
             PAGEBREAK,
-            f"Each wash gives iron nuggets ({percent('minecraft:iron_nugget')}%), raw iron ({percent('minecraft:raw_iron')}%), "
-            f"copper nuggets ({percent('create:copper_nugget')}%), zinc nuggets ({percent('create:zinc_nugget')}%), "
-            f"clay ({percent('minecraft:clay_ball')}%) and flint ({percent('minecraft:flint')}%).",
+            f"Each wash gives {wash_odds('iron nuggets', 'minecraft:iron_nugget')}, {wash_odds('raw iron', 'minecraft:raw_iron')}, "
+            f"{wash_odds('copper nuggets', 'create:copper_nugget')}, {wash_odds('zinc nuggets', 'create:zinc_nugget')}, "
+            f"{wash_odds('clay', 'minecraft:clay_ball')} and {wash_odds('flint', 'minecraft:flint')}.",
             "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. "
             "Raw iron is what smelts into an ingot in the furnace.",
             "Before the relic thruster goes into the sub it can turn the fan instead of the crank: a shaft from its front to the fan's back, and a lever on the thruster to start it.",
