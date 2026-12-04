@@ -239,7 +239,7 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("suit", "Suit Up", (
             "The diving suit and the backtank are in the chest by the bunks.",
             "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep.",
-            "The sub's outer door is four blocks off the floor, higher than the boots can jump: pile a few blocks of sand under it to climb back in.",
+            "The boots are too heavy to swim in. To get back in, climb the ladder under the sub's outer door.",
         ), 2, 0, "create:copper_diving_helmet", (item("create:copper_diving_helmet"),), after=("wake",)),
         Quest("air", "Air", (
             "The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",

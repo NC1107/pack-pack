@@ -430,11 +430,12 @@ def test_pressure_model_scales_by_patch_width_the_way_the_game_does():
 
 def test_buoyancy_leaves_the_launched_sub_two_to_four_percent_heavy():
     """What the launch assembles (hull, seated thruster, screw) was measured in game: neutral at hull mass 0.957, so
-    4.5 percent heavy at 1.0, 2.9 at 0.985 and 1.4 at 0.97. The model reads 4.5, 3.0 and 1.6 on the same blocks."""
+    4.5 percent heavy at 1.0, 2.9 at 0.985 and 1.4 at 0.97. The model reads 4.5, 3.0 and 1.6 on the same blocks.
+    The boarding ladder came later; its strut is thin, exposed hull, so the model reads the sub 0.4 percent lighter."""
     placed = sub.launched_blocks()
     heavy = hull_model.buoyancy(placed, sub.HULL_MASS).heavy
     assert 0.02 <= heavy <= 0.04, f"{heavy:.1%} with hull mass {sub.HULL_MASS}"
-    assert hull_model.buoyancy(placed, 1.0).heavy == pytest.approx(0.0448, abs=0.002)
+    assert hull_model.buoyancy(placed, 1.0).heavy == pytest.approx(0.0404, abs=0.002)
     assert hull_model.buoyancy(placed, 0.957).heavy == pytest.approx(0.0, abs=0.01)
 
 

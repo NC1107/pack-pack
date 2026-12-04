@@ -1,3 +1,6 @@
+fill ~8 ~1 ~2 ~8 ~1 ~3 packpack_tweaks:relic_hull
+fill ~8 ~2 ~-4 ~8 ~2 ~-4 packpack_tweaks:relic_hull
+fill ~8 ~2 ~4 ~8 ~2 ~4 packpack_tweaks:relic_hull
 fill ~8 ~3 ~-4 ~8 ~3 ~4 packpack_tweaks:relic_hull
 fill ~8 ~4 ~-5 ~8 ~4 ~-5 packpack_tweaks:relic_hull
 fill ~8 ~4 ~5 ~8 ~4 ~5 packpack_tweaks:relic_hull
@@ -35,7 +38,4 @@ fill ~11 ~4 ~4 ~11 ~4 ~4 packpack_tweaks:relic_hull
 fill ~-19 ~4 ~0 ~-19 ~4 ~0 minecraft:sea_lantern
 fill ~-4 ~3 ~-2 ~-4 ~3 ~-2 minecraft:sea_lantern
 fill ~-4 ~3 ~2 ~-4 ~3 ~2 minecraft:sea_lantern
-fill ~-3 ~3 ~0 ~-3 ~3 ~0 minecraft:sea_lantern
-fill ~1 ~3 ~0 ~1 ~3 ~0 minecraft:sea_lantern
-fill ~4 ~12 ~1 ~4 ~12 ~1 minecraft:sea_lantern
 schedule function packpack:build_start_23_entry 1t

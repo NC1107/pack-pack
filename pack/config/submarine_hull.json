@@ -28,5 +28,9 @@
   "create_submarine:ballast_vent": {
     "maxWaterDepth": 400,
     "implosionChance": 0.02
+  },
+  "minecraft:ladder": {
+    "maxWaterDepth": 400,
+    "implosionChance": 0.02
   }
 }
