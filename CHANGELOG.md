@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.1](https://github.com/NC1107/pack-pack/compare/v0.30.0...v0.30.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* the power cell quest says where the relic battery is ([#163](https://github.com/NC1107/pack-pack/issues/163)) ([4db007b](https://github.com/NC1107/pack-pack/commit/4db007b175d64bb1391b2772a9cdbcd6f8396798))
+
 ## [0.30.0](https://github.com/NC1107/pack-pack/compare/v0.29.2...v0.30.0) (2026-12-04)
 
 
