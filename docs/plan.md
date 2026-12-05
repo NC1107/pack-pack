@@ -33,6 +33,7 @@ Tick things off when they're handled, add new ones when they come up.
     A relic saucer replaced the first copper wreck on 2026-11-28, and the relic cigar replaced the saucer on 2026-12-01 (see that entry).
     It's built once when the server starts (a storage flag keeps it from ever overwriting changes) and spawn is set inside it.
     A spare backtank under a hand crank by the bunks is the air supply, about two minutes of cranking for a 15 minute tank.
+    A placed backtank only takes in air where its intake is dry (`BacktankIntake`), so the pump works in the cabin, in domes and on a launched sub but a crank on the open floor fills nothing.
     The plan is to swap it for a real create sub later.
   - New players default to "bright" brightness and clear water removes the underwater fog, so it's readable without shaders.
 - **2026-11-24, ocean structures.**
@@ -78,6 +79,10 @@ Tick things off when they're handled, add new ones when they come up.
   - The suit holds 220 m, so the 200 m floor and not the trenches (down to about 240 m).
     Better suits come with gregtech tiers.
     This needs a mixin, since deep seas hardcodes 120 and 280 m.
+  - Air pockets in the open sea need rated walls (`PressurePockets`, `PressureRule`): once a second, for a player breathing air at depth, the connected dry cells are flooded to a cap of 256, and any wall or door that is rated for less than the water above it and touches the sea gives way, with a pocket that weak sand or wood connects to the sea within 8 blocks flooding too.
+    Deep Seas' per-block ratings decide (`submarine_hull.json`), so at the 200 m floor only relic plating and what we rate by hand holds; copper and iron doors (85 and 99 m) give way like wood.
+    Sable subs, the start sub before it launches, its pod, and any room over 256 cells (domes, cabins) are not touched.
+    The owner chose this over leaving the sand burrow alone, 2026-12-05.
   - Above the waterline your breath doesn't refill and you take slow damage.
     Sealed cabins with oxygen are fine.
   - Wood comes from kelp pressed into boards.

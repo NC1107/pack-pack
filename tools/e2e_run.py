@@ -15,6 +15,7 @@
     python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
     python3 tools/e2e_run.py hatch-climb --java /path/to/java21
     python3 tools/e2e_run.py boarding-climb --java /path/to/java21
+    python3 tools/e2e_run.py air-cheeses --java /path/to/java21
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
     python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
@@ -228,6 +229,11 @@ def boarding_climb_command(args: argparse.Namespace) -> str:
     return boarding_climb.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
 
 
+def air_cheeses_command(args: argparse.Namespace) -> str:
+    from e2e import air_cheeses
+    return air_cheeses.run_probe(air_cheeses.Options2(java=args.java, memory=args.memory, keep=args.keep, cheese_works=args.cheese_works))
+
+
 def first_airlock_command(args: argparse.Namespace) -> str:
     from e2e import airlock
     return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
@@ -383,6 +389,12 @@ def build_parser() -> argparse.ArgumentParser:
     boarding.add_argument("--memory", default="3G", help="server heap")
     boarding.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     boarding.set_defaults(handler=boarding_climb_command)
+    cheeses = commands.add_parser("air-cheeses", help="a suited client on the sea floor tries to breathe or refill in the open sea: a door, a box, a burrow, a cranked tank")
+    cheeses.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    cheeses.add_argument("--memory", default="3G", help="server heap")
+    cheeses.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    cheeses.add_argument("--cheese-works", action="store_true", help="for the build before the fix: the checks say the cheeses were reproduced")
+    cheeses.set_defaults(handler=air_cheeses_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
     crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
     crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")

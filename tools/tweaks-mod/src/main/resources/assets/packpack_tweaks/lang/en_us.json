@@ -2,6 +2,8 @@
   "block.packpack_tweaks.relic_hull": "Relic Hull Plating",
   "block.packpack_tweaks.relic_glass": "Relic Pressure Glass",
   "message.packpack_tweaks.toxic_air": "The air above the water burns your lungs",
+  "message.packpack_tweaks.pressure.gives_way": "%s gives way under the pressure. Only rated plating holds this deep",
+  "message.packpack_tweaks.backtank.no_air": "Intake under water: no air",
   "death.attack.toxic_air": "%1$s breathed the air above the sea",
   "death.attack.toxic_air.player": "%1$s breathed the air above the sea while escaping %2$s",
   "block.packpack_tweaks.sea_sediment": "Sea Sediment",

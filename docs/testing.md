@@ -487,6 +487,27 @@ What it found:
   A ship with nobody near it unloads within seconds of the last player leaving (about 3 s after the kick the ship's telemetry says "no loaded ship"), so a sub never drives off crewless on a latched lever while its crew is offline; it stops where it was and loads again, still under way, when they return.
 - The brown frames in a third person recording while the player walks the cabin are the camera inside the hull's plating, so after stepping off the seat the voyage returns to the first person view.
 
+### The air cheeses, with a real client
+
+```
+python3 tools/e2e_run.py air-cheeses --java /path/to/java21 [--cheese-works]
+```
+
+A suited survival player stands on the open floor 200 m down (`tools/e2e/air_cheeses.py`) and tries the ways to breathe or refill there that are not the pack's design.
+Each is judged as the player feels it: the player's eyes out of the water for most of 7 s, the carried tank not draining, the blocks still there, and for the cranked tank the air the server reads in the placed block entity.
+
+- A wooden door: a real click places it on the floor, it is opened and stood in (the open is by command, the click on it is the same).
+- A box of stone and a burrow two blocks tall five blocks under the floor, both set up by command: they are the end states of the sand and torch trick and of digging in, which would need a long scripted dig to reach.
+- A backtank and a hand crank placed with real clicks on the floor, then the use button held on the crank for 12 s.
+- The legit cases that must keep working: the start sub's own pump in its dry cabin, and a wooden door in the cabin.
+
+`--cheese-works` is for the jar before the fix: the same run, but each check says the cheese was reproduced, so it passes on the old build only if the exploits are real.
+Without it each check says the cheese is closed.
+The frames (`door-standing-in-it`, `door-after-watch`, `box-*`, `burrow-*`, `crank-*`, `door-in-the-cabin`) are in the run's `frames/`.
+The dome's airlock and the launched sub are covered by the milestones run and the client tier, which both run with the same jar.
+
+The rules are unit tested without a server in `PressureRuleTest` (the flood fill, the cap, a rated box, a weak block in a rated box, a door, a burrow within and beyond the 8 block reach, a room inside an air filled dome).
+
 ### The milestones run, with a real client
 
 ```
