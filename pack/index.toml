@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "85f745ce7b88b69a2e44d03ddc49ec97e54b4ed29d897c8fd0fd318da96feb69"
+hash = "9f92b034c86e9cf98d2d96ec32efc90e0327ccef7f25002632aa73eabff1d7b3"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -1434,7 +1434,7 @@ hash = "2627750b8415b9731e2901ac5c36010ba7c199715309cce58f6572f3efaf35e5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_28.mcfunction"
-hash = "8b53b5e167fbeae07af46f93507dd47e9d0f8e222edd65ee442ef62f86e87ef8"
+hash = "b6129dd4434f951e044078d0e1f087d170022bdc4fc9da7609e6438bbd196c35"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_28_entry.mcfunction"
@@ -1510,7 +1510,7 @@ hash = "5913ce1be6cc298a06a033a449d5aeb92609f854f9c61eb0b6b0c6aedeb338b2"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_log.mcfunction"
-hash = "7c01de9deaab2f9a7d5b3f57cef7d1f1033d2c3e1ce8845c0784fc723179b8a9"
+hash = "2418186e6ee4f7ef2cf77f086a7ef2a3c85d844bf25ca1807938d2c93ba5e6f0"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
@@ -2446,7 +2446,7 @@ hash = "29f2e8953af463f8b2dac584dd34f3ef795271da0375ec07c992d4ec5a1b25bd"
 
 [[files]]
 file = "kubejs/assets/create_submarine/lang/en_us.json"
-hash = "d3e26b7701e2e890c3ed7c2275303df9bf03c45dd3dd999e819c5bda60d86351"
+hash = "fc33f3a4a19aa0e4395467d02f8a62f278ea37e6aaec4248b095f7475bba670c"
 
 [[files]]
 file = "kubejs/config/web_server.json"
@@ -2747,7 +2747,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "ba627b4a0003ad174ecd3ce694af3d46c3d651bd3c95e5eb9526723a289ce734"
+hash = "bf69cf72c7f7377a9a588d5838d7f2e2d7a8a044acb2201f2ce0e0128090a101"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
