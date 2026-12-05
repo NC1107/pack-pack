@@ -447,6 +447,17 @@ What it checks:
 Everything except the clicks and keys goes over RCON: the pre-generation of the route, the launch, the levers, the telemetry.
 The player is op level 2, and the world is the same seed as the other tiers'.
 
+### The fish census
+
+```
+python3 tools/e2e_run.py fish-census --java /path/to/java21 [--label NAME] [--samples N]
+```
+
+A real client joins a dedicated server with mob spawning on, in creative, and stands at the start sub and in open water 60 blocks over the floor.
+At each place it waits 45 s, then every 30 s counts fish in 64 blocks over RCON: all fish, those with a fish of their own kind within 5 blocks, the biggest clump, their height over the origin, and `tick query` mspt.
+It saves a screenshot facing a school and one with F3 up (the fps line) per place, and writes `census.json`.
+Compare a run on a checkout before a spawning change with one after.
+
 ### The standing crew
 
 A player who stands and walks in the cabin of the launched sub, not seated, while she cruises, turns, rises and dives, must stay in the sealed volume, dry and unhurt.

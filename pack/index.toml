@@ -1,6 +1,10 @@
 hash-format = "sha256"
 
 [[files]]
+file = "config/boids.json5"
+hash = "fc6c6ad1176b26b8605fd8877e8b20bf06687c754cc7c1fbff806fb9000f3210"
+
+[[files]]
 file = "config/clearwater.jsonc"
 hash = "378815b273eefd969a562e303621ca53bdc8731c7f1d0c6e75f529273101c405"
 
@@ -754,39 +758,39 @@ hash = "36e356cf6f4f7f87597d41b9b953c14fedd43d17e7e72b06f7beec2a07dcad71"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/cold_ocean.json"
-hash = "13a19588a03ab7c14f6c12df4e01c12e2e24538bb2f11a12e0a07c0ee3a8f836"
+hash = "7751728e38ccab4f5ee8cff1e82172a48fc051591cb5b2db2fde6a5c8ce32310"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/deep_cold_ocean.json"
-hash = "c1ffb89466dc8021691a7bcd31dd9f7146336cd588cc23c37c7c4adb249f1991"
+hash = "e3a2668e00c6d29c2a4954a8372c02d2917ad8f2ccefb7165eb9adc4b81cf735"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/deep_frozen_ocean.json"
-hash = "3c63d7c7fc144bf9e87f7fb16221f303af86a38f1eb87deaacc081cadcc9dc97"
+hash = "9d247c3fa43a246e7c3146d1633c1331002217b859b4044a5df58aacdaa8418b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/deep_lukewarm_ocean.json"
-hash = "36ab27ded130f7c341b038c5f64c2840fafab94c385884f201667b46ccc4a034"
+hash = "5357736aa29b7545b3bb35619fda13f8a634f2db7b11a43d655c8d5a105ac636"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/deep_ocean.json"
-hash = "894abcfb4ee20af9837d5d398c8710fa5b91bab6d7b143427ec25f5136990828"
+hash = "06bd1bc4c5c17ac28635e92c158d507e2f1919639e189b92f3592d7b81184b9e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/frozen_ocean.json"
-hash = "cd7a790dee323a89116430723dcf810c331ccbd712f3bf6c4fbd0baef32356a9"
+hash = "eab6dc15d4da1af06bc0047a827a8cc1b6e184ceeb7ee8c167da9302c0505337"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/lukewarm_ocean.json"
-hash = "0d3615461f99df9d83b8f3024ea11ee1f714fa2c5103e1ba48530c1dfb964969"
+hash = "e3950dbf7d49263035fcde3c75cd1c68ef93e8ea58646489c4299a99244ec543"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/ocean.json"
-hash = "d2f6e6bc97d167b56ff34a1928c9f9f94927da01002af6fed6b64a4ec8a3e6d3"
+hash = "7650c117613e55c747d55c3fcae7e13d2829909a600cb2191c7681cf4b7f1165"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/biome/warm_ocean.json"
-hash = "1e821538ea8bf09eafbb2158560342d074a041e1dc4e2e49353717cd2995acc1"
+hash = "c6fec393faa2ae0adb14fc95ce85faf21ce80f0258afe79f818756a65302a55e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/noise_settings/overworld.json"
@@ -1614,19 +1618,19 @@ hash = "f6f57ea4f40c9a6bd75b3c9d2cecf3362f4330ecf5bc0895f24dfb06b3e9e067"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/cold_water_cold_ocean.json"
-hash = "ee5a4739d2a300f49334842dec359367e1d999c5394094165e0238afe406465b"
+hash = "5c75746fa1857f7ca3d6402a76add871072f548384fc96a2b8c8dd8ab0fb68f9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/cold_water_deep_cold_ocean.json"
-hash = "ee608986be60f7b5a8a67bd8ff4a3b949e7a4d5ccf0facd8116bc81fde104f67"
+hash = "8e3c69bb484ba0435ab6389ee7156d4b29c4f272bb1beb91d01e380b831863f0"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/cold_water_deep_frozen_ocean.json"
-hash = "209d180d77a2eded9526613e4df4373212413588a044886d96a07432ee6e0f7f"
+hash = "26a9b15e2767b4a8b4c7691f57a4d08a28e17d84e465376b0ada49dc8929d4b2"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/cold_water_frozen_ocean.json"
-hash = "9477e77907d8a1925f9ea1123ef6058544456f786f5ded0585c75a4c55cebb0c"
+hash = "2a706c703a174c22980cbd9b91af8592397552f38afe62bde3055c1d97b305e9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_anglerfish_all_trenches.json"
@@ -1790,7 +1794,7 @@ hash = "3bc55289a8c5a4a4005ae2e5f7eeda61807d44ebd8106b3566ac3c28b6bca8cb"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_damselfish_coral_reef.json"
-hash = "9301ed4c0425fc0ede369d8a852565d9fd557da0237743a952e1f399302c1cf3"
+hash = "2a0f3408980ad0d51c25910f6323af51fc0cc34c013e1d38aa5c21ef18a3d386"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_decorator_crab_coral_reef.json"
@@ -1858,11 +1862,11 @@ hash = "e158297eb2a16e4dd42277a29fa5faf56309470df0fe1bdc3a2be43430ff3464"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_flashlight_fish_coral_reef.json"
-hash = "a191a39d72f94ddae902b350123c42974ed27b948cc4bb19ea65c0395e3a7b51"
+hash = "8a426ea97520f9b904cde96d2e6db3b0812f589eeef19cbaef71b09ec4cc9101"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_flashlight_fish_deep_reef.json"
-hash = "8b9736b691c474700e07b057715172b002c6e5e2cf13890fea35fda2d31cdc32"
+hash = "60602515258c3421d96eb2e9ceb24f9db58543bacd08c1b012b2c4bffe3337e9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_flower_crab_red_meadow.json"
@@ -2066,7 +2070,7 @@ hash = "4f00c682309ce53d04dbdf0fa89e2ae2e4ac7cc00a49689f31be79b6dd226fea"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_needlefish_seagrass_bed.json"
-hash = "a9b4b2054846f0ae1a7c14e9fea12f3bc8f668bf9684ba8d7359c3ea0fc2e293"
+hash = "085f122a19a01a87255061e848940d969bf23111b363386a91033fa4802ca8ef"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_oarfish_lukewarm_trench.json"
@@ -2102,7 +2106,7 @@ hash = "a778d4d1b5d356d68e5021e8f69ec8a5a0d9fbcd302f46b3ab806403df14e8d4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_rockfish_deep_reef.json"
-hash = "4f08d80216ba2771f5dd60a797075998a14385305f923668282a10653f1ea8e2"
+hash = "0af6b17d6d3f97015921ad9f6033bc6b02f634fb191f2379b715931b75083b4c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_sand_tiger_shark_seagrass_bed.json"
@@ -2158,11 +2162,11 @@ hash = "1001a2076976b6f4fc8fbfb5b76ecd7cb9b3047fb188501e4e4497513b66b312"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_seahorse_coral_reef.json"
-hash = "73582f25ceef2b4c23bff69ede17da668d75e6150f8ce8d0d0044854d6d4c4e1"
+hash = "e88b069ad3cd1110501d09ad491877aae89cd42072d01358ad87f87ca7fd786f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_seahorse_seagrass_bed.json"
-hash = "ca9fc285d2cfc9d3379459c255552f64d64ac72b77cf8f76016fd9650a352ca6"
+hash = "00a8bd52dcb27f4e12ce75f9d3386a0b12ec75f6e7dc1bba949c1d139cd7896f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_shrimp_coral_reef.json"
@@ -2230,15 +2234,15 @@ hash = "c7e1ed556ee0163d85dcf4c2ef68e59b1909d7613f4107b316244ac58d3fde89"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_squirrelfish_coral_reef.json"
-hash = "b8c3d891e43a5bbae17e28d688ef8c438fc377fb5db71dee8f831fd4bf63e1f8"
+hash = "6b2d320ed2f8927917ccbf5f49b45c093fa1711bf7a8a8b0922c4e0f33f60d3a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_squirrelfish_deep_reef.json"
-hash = "13ed04b1c7e8fead5ebdec2d65a87bdb607887872d800bd8ac4d414f38f3efbb"
+hash = "097f7537dd2983fcae3dbe2dc09b2d6d89c3c349e891db1848ee9bd42ec8b3ea"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_squirrelfish_red_meadow.json"
-hash = "951acb351053c2c95db3f94206d725278ee75acb92e43c53f2f9396f4f908f7f"
+hash = "bf8ae8dc37e9ebc3e1b136e49a63e7977e6508d625bf729239d74088cece67ef"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_starfish_all_trenches.json"
@@ -2266,19 +2270,19 @@ hash = "e9768a83ca9c329a0a03ef703dafb713b1b06ebb9c3cbf1cb0447158ede3ceac"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_surgeonfish_coral_reef.json"
-hash = "83de6b3c1cc95042ce739e09c1805e69ec25c3d6f76cc7d22b5fec4a8119efd1"
+hash = "f9c6eac2b12d90392a26fe204aace697e277fbd4f772e492dab495fb07f62e1d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_surgeonfish_seagrass_bed.json"
-hash = "5365b5f0f36695c0b591befae46e46f8f04af42e230ffbc3e69b4a70a1e7ebd3"
+hash = "0a74eac1c37e7ac37c797851dbf0054186027c2a3cf97a0b47ab72d74c0a4b1e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_trevally_coral_reef.json"
-hash = "cc6102f93e21447136fd690ad91bc4cec7b059b7d64b33aa3f3238557f0b5dc5"
+hash = "0dd7b91e55f87c7ecb584325f536ea049f559174ad3cada3b131d7ab8191ef27"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_trevally_seagrass_bed.json"
-hash = "14693061d629960c85f2978b0f9ec3a42aca5426820d8aed31c67765e03f8890"
+hash = "e175d8bb44666ab148b27d7a44cbd3fc0d7242eb66373b2529bddcc8b19fb620"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_triggerfish_coral_reef.json"
@@ -2335,6 +2339,10 @@ hash = "e2bb11f099c268883c9c530b160c157e18ec7e71ef40a06b0173c5cbc4ded270"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/tags/entity_type/lair_bosses.json"
 hash = "1815179bf3ea4218971a1c66aa7af24966cfb3e070988e7049a9061775f7989d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/tags/entity_type/schooling_fish.json"
+hash = "7c319db09c5350202fc437e4e5d41ec76909c8c1f5fef69b75b99c0abc44b32e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/seabed_clay_patch.json"
@@ -2747,7 +2755,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "ba627b4a0003ad174ecd3ce694af3d46c3d651bd3c95e5eb9526723a289ce734"
+hash = "a8a792bba3a5a850c9fca3e5290597c0fd7c505176bf132c10d8f7120fbfefd9"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

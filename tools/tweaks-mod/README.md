@@ -1,6 +1,6 @@
 # pack-pack tweaks
 
-A small NeoForge mod with thirteen mixins and fifteen event handler classes, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
+A small NeoForge mod with sixteen mixins and fifteen event handler classes, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
 
 - `KelpFeatureMixin` makes generated kelp up to 75 blocks tall instead of 10.
 - `GrowingPlantHeadBlockMixin` keeps a growing kelp head from reaching the maximum age, so kelp keeps growing until it runs out of water.
@@ -18,6 +18,9 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
 - `GlobalTodoMixin` swaps the plain HashMaps in Lost Cities' `GlobalTodo` for concurrent ones.
   Every worldgen thread queues work there, and two of them in `compute` at once threw a ConcurrentModificationException that left the chunk out of the world (`Error generating chunk -12,86: null`, seen in a pregeneration that reached back to the spawn).
 - `ItemEntityMixin` makes items sink slowly (about a block a second) instead of floating up, so drops end up on the floor below.
+- `SchoolSizeMixin` and `HapiSpawnClusterMixin` multiply the school size of cod, salmon, tropical fish and Hybrid Aquatic's schooling fish, and their spawn group size, by `SchoolingFish.SCHOOL_SIZE_FACTOR` (4); `tools/build_worldgen.py` scales the biome spawn counts by the same factor and writes the entity tag `packpack:schooling_fish`.
+- `HapiSchoolingSpawnMixin` and `WaterAnimalMixin` let fish in that tag spawn in any water within 24 blocks above or below the nearest player, not only near the floor, so schools swim past in open water.
+  `pack/config/boids.json5` makes Boids Reforged flock Hybrid Aquatic's schooling fish as well as vanilla's.
 - `MobCategoryMixin` raises the small fish caps per player to 40 for vanilla's `water_ambient` and 60 for Hybrid Aquatic's own fish category (10 by default, which left the sea all cod and salmon), and the water creature cap (squid, sharks, rays) from 5 to 10.
 - `BacktankFillMixin` makes a placed Create backtank fill faster from slow rotation: a full tank takes a bit over 2 minutes on a hand crank instead of 10 and a half.
   The hand pump in the start sub is the only air at first. Fast shafts fill as quickly as before.

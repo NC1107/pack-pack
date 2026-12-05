@@ -5,8 +5,8 @@
   ],
   "spawners": {
     "type": "hybrid_aquatic:trevally",
-    "maxCount": 1,
-    "minCount": 1,
+    "maxCount": 4,
+    "minCount": 4,
     "weight": 3
   }
 }
