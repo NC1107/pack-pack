@@ -19,7 +19,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public final class SeaSediment {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
 
     /** The dust a falling sediment block leaves, the grey-brown of the texture. */
     private static final ColorRGBA DUST = new ColorRGBA(0x8a8170);
@@ -30,13 +29,12 @@ public final class SeaSediment {
                     .strength(0.6f)
                     .sound(SoundType.GRAVEL)));
 
-    public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties());
+    public static final DeferredItem<BlockItem> ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties());
 
     private SeaSediment() {
     }
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        ITEMS.register(modBus);
     }
 }
