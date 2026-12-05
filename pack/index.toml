@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "85f745ce7b88b69a2e44d03ddc49ec97e54b4ed29d897c8fd0fd318da96feb69"
+hash = "220742e8f27becc642f9b4f200454a9fe7fb31e26df719c72dc17b4b0a28a455"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -1550,7 +1550,7 @@ hash = "9a46e876e16ed29a82581e14e6ef93727023504d8e704ebb661cbe03ff784339"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier.mcfunction"
-hash = "48d440d92c8395a60e17f9b2242eaa94930ffdc0697b4c5f20100ab962c13d7f"
+hash = "88a3d98872af74857ebb554dec6d4cb0fa59485d96897694f6ddca1e6994b129"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier_settle.mcfunction"
@@ -1566,7 +1566,7 @@ hash = "f1cee30b60b1ca6490446e448781ff038ac5deae3eb4186fb9927c729415df44"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff.mcfunction"
-hash = "da4cc6fde99d7c25281b8a37dbb2f3f89251bb635370f6c55db078ef50caf00a"
+hash = "30dd51776b8a4368b98f7f644d555e778f81bdc886b41e13b57b1f85e5ec1a2c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff_settle.mcfunction"
@@ -1578,7 +1578,7 @@ hash = "915e12d42cb9feaa9a52c06af68b93e36a810637ba93e0a4e35bd49f0ee53a87"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub.mcfunction"
-hash = "58de2e4b3a92d5fbb84389f8a7ec7a610be25099c0e6cd83f26a29ca25e5cbf8"
+hash = "24c07884f384b022c5457fd8a7cefb8783beebfefb67325405a86c53519cf062"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub_settle.mcfunction"
@@ -2317,6 +2317,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/seabe
 hash = "a9ad7dd46a2b0efb458c1d49014d1fb694fbd2cbbd2c626707cf722599076a6d"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/structure_sediment.json"
+hash = "361eb1037c60bfb725c9ee4049765380adc5ae299535be900b45b047083a06d6"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/predicate/wreck_search.json"
 hash = "17d690737f2fa4c0b127e9047c8a329304256309fb9d73291ad1721d8cf0bdb8"
 
@@ -2337,6 +2341,14 @@ file = "datapacks/pack-pack-worldgen/data/packpack/tags/entity_type/lair_bosses.
 hash = "1815179bf3ea4218971a1c66aa7af24966cfb3e070988e7049a9061775f7989d"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/tags/worldgen/structure/sediment_patch_structures.json"
+hash = "8b92a3d80d9602b7e162ef36013001273d2d5d1ef43b62fd08dba62273a983ce"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/rich_sea_sediment_patch.json"
+hash = "4f080fabaa76b0e7b6ba3ba7da4cef2fe4601ede7c9978dab743e507d0987fb6"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/seabed_clay_patch.json"
 hash = "8abc2abad9beba0fa80e95d4317e39d21b80304b7e248981ee5395fb708e0f5b"
 
@@ -2349,6 +2361,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/s
 hash = "26792dca89b320817a8d9171ba13d0d9b935e0252752f7b8e83512e756990247"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/structure_sediment.json"
+hash = "68e01211b79c5a324804829ac19529c2863a77c1521dde792be27ce713578dc9"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/seabed_clay_patch.json"
 hash = "c1d99e9e3991f13c5bf1862446a49527c419ead73ed014607da4698759f3615c"
 
@@ -2359,6 +2375,10 @@ hash = "f5ce1f554a769ad34d40fd2cfb164b11cf2534dedefcfb3a331ad6fec43f98da"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/seabed_gravel_patch.json"
 hash = "9aad253b50aa762825587120214a2c0ca66330fcef14487efbe6ce7c05c3f8d6"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/structure_sediment.json"
+hash = "7835760e3874ae6502a96dcf166822b1467eadfc37a6a4f5a6c4c8f57d235b21"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/simulated/loot_table/blocks/linked_typewriter.json"
@@ -2466,7 +2486,7 @@ hash = "4af80690269df1580655446c016d82a3bcdc9f6c2173770bdeea94e2af1c97e5"
 
 [[files]]
 file = "kubejs/server_scripts/sediment.js"
-hash = "925509c63812f1a6aafa99cf8a2f65757a701da3a368186c815078a7d3884e80"
+hash = "d2d815d3bcd293921527c5cd26ceabce24a4aa33de43aaaeec431537c6b95675"
 
 [[files]]
 file = "mods/ambientsounds.pw.toml"
@@ -2747,7 +2767,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "b7d0515d5604a1395f1444f205d1d4b2d67c539a2b6e48e62e0b5a07931bea4b"
+hash = "a175c068d70fc17a517545fb7da8d4360c5aa5f8ca46e6371269d27e27a58f81"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

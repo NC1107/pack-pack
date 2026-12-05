@@ -42,7 +42,7 @@ public final class SeaSediment {
     public static final DeferredBlock<ColoredFallingBlock> RICH_BLOCK = BLOCKS.register("rich_sea_sediment", () -> new ColoredFallingBlock(DUST,
             BlockBehaviour.Properties.ofFullCopy(BLOCK.get())));
 
-    public static final DeferredItem<BlockItem> RICH_ITEM = ITEMS.registerItem("rich_sea_sediment",
+    public static final DeferredItem<BlockItem> RICH_ITEM = PackPackItems.ITEMS.registerItem("rich_sea_sediment",
             properties -> new RichSedimentItem(RICH_BLOCK.get(), properties));
 
     /** Says what the block is for, so a player who finds a patch knows to take it to the fan. */
