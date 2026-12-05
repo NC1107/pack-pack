@@ -60,6 +60,8 @@ class DataFilesTest {
     void theLangKeysTheLaunchAndTheComputerNeedAreThere() throws IOException {
         JsonObject lang = resource("/assets/packpack_tweaks/lang/en_us.json");
         for (String key : new String[]{
+                "item.packpack_tweaks.harpoon_gun", "item.packpack_tweaks.harpoon_gun.tooltip.use",
+                "item.packpack_tweaks.harpoon_gun.tooltip.repair", "entity.packpack_tweaks.harpoon_bolt",
                 "message.packpack_tweaks.helm.thruster_not_seated", "message.packpack_tweaks.helm.screw_incomplete",
                 "message.packpack_tweaks.computer.reprint", "message.packpack_tweaks.computer.cooldown",
                 "message.packpack_tweaks.airlock.locked", "message.packpack_tweaks.airlock.hold",

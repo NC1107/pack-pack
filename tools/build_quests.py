@@ -98,6 +98,8 @@ VOYAGE_WINDOW_MINUTES = HELM["chapter1"]["voyage_window_ticks"] // TICKS_PER_MIN
 VOYAGE_WINDOW_MINUTES_TEXT = NUMBER_WORDS[VOYAGE_WINDOW_MINUTES]
 HOLD_SAFE_DEPTH = 120
 START_FUEL_BLOCKS, BARREL_KELP_BLOCKS, BARREL_DRIED_KELP, BARREL_COD = 1, 2, 16, 4
+# pack/kubejs/server_scripts/harpoon_gun.js, which tests/test_chapter1.py holds these to.
+HARPOON_COPPER, HARPOON_NUGGETS = 3, 2
 
 WRECK_NAMES = {
     "create:propeller": ("propeller", "propellers"),
@@ -250,6 +252,8 @@ def build_chapter() -> tuple[Quest, ...]:
             f"{BARREL_DRIED_KELP} dried kelp and {BARREL_COD} cooked cod: your fuel and food for the first hours.",
             "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks.",
             "A placed dried kelp block also stands in for a stripped log when you make Create casings.",
+            "The sea is full of fish, and the suit cannot swim after them: the chest holds a harpoon gun. Use it to fire a line at a fish, use it again to reel the catch in, "
+            f"and cook it in the furnace. Copper ingots repair the gun, and {HARPOON_COPPER} copper ingots, {HARPOON_NUGGETS} iron nuggets and a redstone make another.",
         ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", 4),), after=("suit",)),
         Quest("salvage", "Salvage", (
             "Three subs went down near yours, each with a sea lantern still burning: "

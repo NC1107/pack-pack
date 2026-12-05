@@ -347,8 +347,17 @@ def test_the_thruster_can_turn_the_dredge_fan_first():
     assert "thruster" in text("dredge")
 
 
+def test_the_kelp_quest_quotes_the_harpoon_recipe_the_script_holds():
+    script = (SCRIPTS / "harpoon_gun.js").read_text()
+    pattern = re.search(r"\[\s*((?:'[^']*',?\s*)+)\]", script).group(1)
+    assert (pattern.count("C"), pattern.count("N"), pattern.count("R")) == (bq.HARPOON_COPPER, bq.HARPOON_NUGGETS, 1)
+    assert "harpoon gun" in text("kelp")
+    assert "redstone" in text("kelp")
+
+
 def test_the_kelp_quest_names_the_barrel_fuel_the_start_sub_holds():
-    assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD, 9, 4}
+    assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD, 9, 4,
+                              bq.HARPOON_COPPER, bq.HARPOON_NUGGETS}
     assert "Fuel in the Barrel" == QUESTS["kelp"].title
     placed = start_sub.blocks()
     held = {}

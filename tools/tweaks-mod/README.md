@@ -71,6 +71,16 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   With a cradle stored, the launch needs a relic thruster in it (`thruster_not_seated` otherwise, `no_thruster` if there is none aboard at all).
   With a screw stored, it needs all nine `create_submarine:submarine_propeller` in the 3x3 of cells across the ship's length around the stored centre (`screw_incomplete`, with the count as n/9).
   `LostSub` reads the pod offset from the same storage.
+- `Harpoon` adds the harpoon gun (`packpack_tweaks:harpoon_gun`), the way a diver in the suit, who cannot swim, catches fish.
+  Use fires a `HarpoonBolt` that flies 2.5 blocks a tick in a straight line (it moves by hand each tick, so the water does not slow it like an arrow), up to 16 blocks.
+  It hooks the first small water animal in its way (`HarpoonLine.huntable`: a `WaterAnimal` of at most 10 health that is not tagged `packpack:enlarged`, so cod, salmon, Hybrid Aquatic's fish and squid, never the big sharks) and stops in the first block it meets.
+  A line is drawn from the gun hand to the bolt (`HarpoonClient`).
+  Use again reels a hooked fish in at 0.75 blocks a tick, and when it is within 1.6 blocks of the diver's chest it dies as a player kill, so it drops its normal loot and not a bucket (a bucket needs a bucket in the diver's hand and the kit has none; the raw fish is what cooking and the barrel's cooked cod expect).
+  Use again with nothing hooked (the bolt flew its range, hit a block, or the fish got away) winds the bolt back.
+  The line parts at 24 blocks, and a bolt is wound in if the diver stops holding the gun.
+  Each shot costs one of the gun's 128 uses, with a half second of cooldown; copper ingots repair it at an anvil.
+  Its recipe, `pack/kubejs/server_scripts/harpoon_gun.js`, uses only what the wrecks hold, and the chapter 1 closure checks that.
+  `python3 tools/e2e_run.py harpoon-catch` shoots and reels a cod and a Hybrid Aquatic carp with a real client.
 - `RelicBlocks` also has the relic door, opened by hand and rated for 400 m in `pack/config/submarine_hull.json`: a wooden door is rated 49 m, cracks at the floor and leaves the cabin counted as open to the sea.
 - `RelicSystems` adds the start sub's relic battery and relic computer, a relic power cell and the council keycard.
   The battery only gives power around noon (10:00 to 14:00 in game time) until it's repaired with a power cell, crafted from what the dredge brings up (`pack/kubejs/server_scripts/relic_power_cell.js`); then it works day and night.

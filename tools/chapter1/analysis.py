@@ -32,6 +32,7 @@ CAMPAIGN_CONFIDENCE = 0.9
 PROPELLER = "create_submarine:submarine_propeller"
 CELL = "packpack_tweaks:relic_power_cell"
 THRUSTER = "packpack_tweaks:relic_thruster"
+HARPOON = "packpack_tweaks:harpoon_gun"
 IRON_INGOT = "minecraft:iron_ingot"
 RAW_IRON = "minecraft:raw_iron"
 IRON_NUGGET = "minecraft:iron_nugget"
@@ -106,7 +107,7 @@ class Analysis:
             for item in recipe.outputs():
                 producers.setdefault(item, []).append(recipe)
         machines = {item for groups in closure.MACHINES.values() for group in groups for item in group}
-        todo = [i for i in {*quest_items(), *final_products(), *machines} if self.closure.can_make(i)]
+        todo = [i for i in {*quest_items(), *final_products(), *machines, HARPOON} if self.closure.can_make(i)]
         seen, ids = set(todo), set()
         while todo:
             for recipe in producers.get(todo.pop(), ()):
@@ -133,7 +134,20 @@ class Analysis:
         for kind in closure.MACHINES:
             found.append(Finding(f"the {kind} recipes work in chapter 1", kind in self.closure.types,
                                  f"needs {' and '.join('/'.join(g) for g in closure.MACHINES[kind])}"))
+        found.append(self.harpoon_remade())
         return found
+
+    def harpoon_remade(self) -> Finding:
+        """A lost harpoon gun is made again from what the sub and the wrecks hold, without the one in the starter chest."""
+        stock = sources.stock(sources.START, sources.WRECK)
+        stock[HARPOON] = 0
+        stock = dict(stock)
+        reach = closure.reachable(self.recipes, stock, self.dig)
+        plan = closure.solve(self.recipes, {HARPOON: 1}, stock, self.dig, reach, closure.price(reach, stock, self.dig))
+        short = {item: str(math.ceil(n)) for item, n in plan.shortfall.items()}
+        crafted = "packpack:harpoon_gun" in plan.runs
+        return Finding("the harpoon gun can be made again from the start sub's and the wrecks' stock", crafted and not short,
+                       f"short of {short}" if short else f"{len(plan.runs)} recipes run")
 
     def feasibility(self) -> list[Finding]:
         campaign = self.plan(final_products())

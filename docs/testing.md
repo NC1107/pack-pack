@@ -487,6 +487,19 @@ What it found:
   A ship with nobody near it unloads within seconds of the last player leaving (about 3 s after the kick the ship's telemetry says "no loaded ship"), so a sub never drives off crewless on a latched lever while its crew is offline; it stops where it was and loads again, still under way, when they return.
 - The brown frames in a third person recording while the player walks the cabin are the camera inside the hull's plating, so after stepping off the seat the voyage returns to the first person view.
 
+### The harpoon run, with a real client
+
+```
+python3 tools/e2e_run.py harpoon-catch --java /path/to/java21 [--keep]
+```
+
+A suited player stands on the sea floor beside the start sub with the harpoon gun in the first hotbar slot.
+A fish with no AI (a cod, then a Hybrid Aquatic carp) floats 12 blocks ahead at the muzzle's height, and real right-clicks (xdotool, on the invisible display only) do the rest.
+`tools/e2e/harpoon_catch.py` reads the bolt's `Phase` over RCON (`data get entity`, which the bolt writes for this).
+It checks that the first click hooks the fish, that the second reels it in until it dies at the diver with its drop in the inventory and the bolt gone, that a shot into empty water ends `STUCK` and the next click winds it in, and that every shot wore the gun by one.
+Frames of the hooked line, the reel and the catch are in the run's `frames` directory.
+`tools/tweaks-mod`'s `HarpoonLineTest` holds the rules (phases, range, the reel step that never overshoots the diver, what is huntable).
+
 ### The milestones run, with a real client
 
 ```

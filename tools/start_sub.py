@@ -104,6 +104,7 @@ STARTER_KIT = [
     "create_submarine:diving_chestplate",
     "create_submarine:diving_leggings",
     "create:copper_diving_boots",
+    "packpack_tweaks:harpoon_gun",
     "create:copper_backtank[create:banktank_air=900]",
 ]
 
