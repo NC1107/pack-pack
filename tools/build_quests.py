@@ -260,8 +260,7 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 4, 2, "minecraft:barrel", (item("create:propeller"),), after=("suit",)),
         Quest("lamp", "Light in the Deep", (
             "No light reaches the floor. A diving lamp lights the water around you while it is in either hand, so it works in the off hand next to the helmet.",
-            "Break a wreck's sea lantern for its prismarine crystals (2 to 3). One crystal, 2 copper ingots, a redstone and a glass pane make a lamp: "
-            "the pane is the glass pane recipe on smelted sand, the lantern's crystal is the light core.",
+            "Break a wreck's sea lantern for its prismarine crystals (2 to 3). One crystal is the light core: set it between 2 copper ingots with a redstone above it and you have a lamp.",
         ), 6, 0, "packpack_tweaks:diving_lamp", (item("packpack_tweaks:diving_lamp"),), after=("salvage",), optional=True),
         Quest("sediment", "Sea Sediment", (
             "There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone.",
