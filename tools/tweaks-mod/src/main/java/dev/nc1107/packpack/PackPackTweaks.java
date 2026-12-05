@@ -13,6 +13,7 @@ public class PackPackTweaks {
         PackPackTab.register(modBus);
         RelicBlocks.register(modBus);
         SeaSediment.register(modBus);
+        SedimentPatches.register(modBus);
         RelicSystems.register(modBus);
         RelicShaftSeal.register(modBus);
         DomeAirlock.register(modBus);

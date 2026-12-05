@@ -40,6 +40,9 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   Anywhere with a roof overhead is safe, like a sub's cabin at the surface.
   It's why sailing over the top is no shortcut to the domes.
 - `SeaSediment` adds sea sediment, sand and gravel packed together, which falls like gravel. Its recipes are in `pack/kubejs/server_scripts/sediment.js`: it smelts into stone, and washing it under a fan gives iron, copper and zinc nuggets.
+  It also adds rich sea sediment, which is not crafted: it lies in small patches (`SedimentPatches`, two features) on sand and gravel beside wrecks and ruins, and washes for about a quarter more metal.
+  `structure_sediment` places 1 to 3 patches around each structure of the `packpack:sediment_patch_structures` tag from the structure's own bounding box, so every chunk that reaches the structure works out the same spots; it skips chunks a dome reaches (`DomeClearance`) and the start's floor.
+  `sediment_patch` puts one patch at its origin, which the wreck functions place around the three quest wrecks with `/place feature`.
 - `DomeAirlock` adds dome glass and the council airlock.
   Dome glass only breaks with a pickaxe that can mine `#neoforge:needs_netherite_tool` blocks; anything less makes no progress at all.
   The airlock is a door the patched Lost Cities sets into every dome (`airlockDoor` in the profile): used with the council keycard from the sea side it moves the player three blocks in, and used from inside it moves them one block out, so no water ever gets in.

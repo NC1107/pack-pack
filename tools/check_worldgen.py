@@ -31,6 +31,7 @@ import numpy as np
 import boot_server
 import build_worldgen as wg
 import salvage
+import wrecks
 import worldgen_scan
 from downloads import cached_download
 from region import Region, section_ids
@@ -346,6 +347,55 @@ def foreign_biomes(region: Region, area: Area) -> list[str]:
     return sorted(found)
 
 
+RICH_SEDIMENT = "packpack_tweaks:rich_sea_sediment"
+# Two patches of radius 1 hold about 29 blocks: a wreck with fewer than this has lost most of them.
+MIN_RICH_NEAR_WRECK = 12
+WRECK_PATCH_REACH = wrecks.PATCH_GAP + 6
+
+
+def rich_sediment_by_chunk(region: Region, chunks) -> dict[tuple[int, int], int]:
+    counts: dict[tuple[int, int], int] = {}
+    for cx, cz in chunks:
+        chunk = region.chunk(cx, cz)
+        found = 0
+        for section in (chunk or {}).get("sections", []):
+            palette, ids = section_ids(section)
+            if RICH_SEDIMENT in palette:
+                found += int((ids == palette.index(RICH_SEDIMENT)).sum())
+        if found:
+            counts[(cx, cz)] = found
+    return counts
+
+
+def rich_near(counts: dict[tuple[int, int], int], x0: int, z0: int, x1: int, z1: int) -> int:
+    """Rich sediment in the chunks that a box touches: close enough for a patch beside the box to be counted."""
+    return sum(n for (cx, cz), n in counts.items() if x0 >> 4 <= cx <= x1 >> 4 and z0 >> 4 <= cz <= z1 >> 4)
+
+
+def rich_sediment_failures(counts: dict[tuple[int, int], int], domes: list[dict]) -> list[str]:
+    """Each quest wreck has patches of rich sediment around it, and none lie in a dome."""
+    failures = []
+    for w in wrecks.WRECKS:
+        found = rich_near(counts, w.x - WRECK_PATCH_REACH, w.z - WRECK_PATCH_REACH,
+                          w.x + wrecks.LENGTH + WRECK_PATCH_REACH, w.z + wrecks.WIDTH + WRECK_PATCH_REACH)
+        if found < MIN_RICH_NEAR_WRECK:
+            failures.append(f"the {w.title} at {w.x}, {w.z} has {found} rich sediment blocks near it, "
+                            f"it should have patches (at least {MIN_RICH_NEAR_WRECK})")
+    failures += [f"{n} rich sediment blocks in chunk {chunk}, inside the dome at {d['dome']}"
+                 for chunk, n in counts.items() for d in domes
+                 if d["present"] and in_dome([d], chunk[0] * 16 + 8, chunk[1] * 16 + 8)]
+    return failures
+
+
+def structure_patch_share(scan: worldgen_scan.Scan, counts: dict[tuple[int, int], int]) -> tuple[int, int]:
+    """(structures of the patch tag with rich sediment beside them, those structures), for the report."""
+    tagged = {s for s in wg.SEDIMENT_PATCH_STRUCTURES}
+    mine = [start for start in scan.starts if start.id in tagged]
+    with_patch = [start for start in mine if rich_near(
+        counts, start.box[0] - 8, start.box[1] - 8, start.box[2] + 8, start.box[3] + 8)]
+    return len(with_patch), len(mine)
+
+
 def in_dome(domes: list[dict], x: float, z: float, margin: float = 0.0) -> bool:
     return any(d["present"] and np.hypot(x - d["centre"][0], z - d["centre"][1]) <= d["radius"] + margin for d in domes)
 
@@ -511,13 +561,16 @@ def main() -> int:
     sources = salvage.DataSources(boot_server.SERVER, boot_server.SERVER / "datapacks" / "pack-pack-worldgen")
     gregtech_config = (boot_server.SERVER / "config" / "gtceu.yaml").read_text(encoding="utf-8")
     leaks = leak_failures(scan, domes, sources, gregtech_config)
+    rich = rich_sediment_by_chunk(region, area.chunks())
+    patched, patchable = structure_patch_share(scan, rich)
     share, commonest = scan.biome_monoculture()
     hybrid = hybrid_aquatic_report(sources, scan)
     report = {"domes": domes, "foreign_biomes": biomes, "floating_blocks": floating, "loose_over_water": loose,
               "holes_in_bedrock": holes,
               "scan": {"chunks": scan.chunks, "loot_tables": dict(scan.containers.most_common()),
                        "ores": dict(scan.ores), "structure_starts": len(scan.starts),
-                       "biome_monoculture": round(share, 3), "commonest_biome": commonest,
+                       "rich_sediment_blocks": sum(rich.values()),
+                       "structures_with_rich_sediment": [patched, patchable], "biome_monoculture": round(share, 3), "commonest_biome": commonest,
                        "biomes": dict(scan.biomes.most_common()), "hybrid_aquatic": hybrid},
               "chunks_per_second": round(speed, 1) if speed else None}
     (boot_server.RUN / "worldgen-report.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -539,6 +592,7 @@ def main() -> int:
     if loose > MAX_LOOSE_OVER_WATER:
         failures.append(f"{loose} sand or gravel blocks rest on water between the domes, they will fall")
     failures.extend(leaks)
+    failures.extend(rich_sediment_failures(rich, domes))
     for d in domes:
         state = "absent" if not d["present"] else (
             f"radius {d['radius']}, shell missing {d['shell_missing']:.1%}, air outside {d['air_outside']}, "
@@ -550,6 +604,7 @@ def main() -> int:
           f"{len(scan.containers)} loot tables, {sum(scan.ores.values())} ore blocks, {len(scan.starts)} structure starts")
     print(f"[worldgen] early tier: {leaky_containers(scan, domes, sources)} containers outside the domes can give out "
           f"metal, diamonds, a trident or TNT, {len(structure_failures(scan, domes))} structures reach into a dome")
+    print(f"[worldgen] rich sediment: {sum(rich.values())} blocks, {patched} of {patchable} wrecks and ruins have a patch beside them")
     print(f"[worldgen] biome monoculture: {share:.1%} of the sampled sea floor is {commonest}, "
           f"{len(scan.biomes)} biomes in all")
     print(f"[worldgen] Hybrid Aquatic: {hybrid['reaching_a_biome_here']} of {hybrid['feature_modifiers']} feature "

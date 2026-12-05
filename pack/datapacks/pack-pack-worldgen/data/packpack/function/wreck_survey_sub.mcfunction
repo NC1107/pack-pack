@@ -143,5 +143,7 @@ setblock ~8 ~2 ~0 minecraft:water
 setblock ~8 ~2 ~1 minecraft:water
 setblock ~8 ~2 ~2 minecraft:water
 setblock ~8 ~2 ~3 minecraft:waxed_exposed_cut_copper
+place feature packpack:rich_sea_sediment_patch ~-5 ~ ~3
+place feature packpack:rich_sea_sediment_patch ~4 ~ ~6
 data modify storage packpack:wrecks survey_sub set value 1b
 packpack release 40 -110

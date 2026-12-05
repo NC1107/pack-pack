@@ -255,11 +255,13 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
 | `world.unique_blocks_drop` | the game's own answer (`/packpack probe drops`, test only) for every mod block the start sub and the wrecks place: the thruster, helm, battery, computer and shaft seal drop themselves to an empty hand and in every one of 300 simulated blasts; the others are reported in the run's notes (`drop_audit`) | no |
+| `world.rich_sediment_at_wrecks` | each quest wreck has at least 12 blocks of rich sea sediment in the floor around it, none under its hull and none buried or covered | no |
 | `world.wreck_sinks` | every block of the soft list and the sea pickle is in the tag the wrecks settle through, sand, gravel, stone and a hull are not | no |
 | `world.wreck_settles_through_plants` | the supply skiff is taken apart, its floor put back, a coral and two Hybrid Aquatic delesseria stood on its sample column and the build run again: its barrel is where it was and there is only one (before the fix it was rebuilt 3 blocks up, on the plants) | no |
 | `world.fishing_crates` | each of Hybrid Aquatic's ten crates is opened 40 times with an axe (the loot command): no iron, gold, diamond or raw metal, and the crates do give their treasure, so a leak would show | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
 | `ch1.recipe_closure` | the recipes chapter 1 depends on are `tests/fixtures/chapter1_recipes.json` (ids added, removed or changed are named), every closure finding of the chapter holds on the live recipes, and the floor within 3 chunks of the start sub holds sand and gravel within 8 blocks of the top and kelp | no |
+| `ch1.rich_sediment_washes_more` | two dredges side by side wash 960 rich and 960 packed sediment: the rich pile gives more of every washed metal and 10% to 60% more pieces in all | no |
 | `world.seabed_gravel` | on a fresh pregen of nine by nine chunks around spawn, the sand and mixed floors carry 1 to 3 gravel patches a chunk (build_worldgen places two disks, and overlapping ones join), and every gravel column is a column's top block with open water above it | no |
 
 Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while `start_sub.BANK_FORWARD_SIDE` is `left` (AHEAD then drives the stern first) and AHEAD once it is `right`.

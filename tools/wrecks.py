@@ -158,3 +158,27 @@ def settle_lines(wreck: Wreck) -> list[str]:
 
 def finish_lines(wreck: Wreck) -> list[str]:
     return [f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b", f"packpack release {wreck.x} {wreck.z}"]
+
+
+# Rich sea sediment lies in small patches around each wreck (the tweaks mod's `sediment_patch` feature, placed with
+# /place feature), so the first wreck a player explores shows them the block before they craft any sediment.
+# Two patches: one by the breach in the west end, where a player first looks at the wreck, and one on another side.
+PATCH_FEATURE = "packpack:rich_sea_sediment_patch"
+PATCH_RADIUS = 1
+PATCH_GAP = 3
+
+
+def patch_offsets(wreck: Wreck) -> list[tuple[int, int]]:
+    """Where each patch is centred, relative to the build origin: clear of the hull, one west and one on another side."""
+    rng = random.Random(wreck.seed + 1000)
+    west = (-PATCH_GAP - rng.randint(0, 2), rng.randint(0, WIDTH - 1))
+    others = [
+        (LENGTH - 1 + PATCH_GAP + rng.randint(0, 2), rng.randint(0, WIDTH - 1)),
+        (rng.randint(1, LENGTH - 2), -PATCH_GAP - rng.randint(0, 2)),
+        (rng.randint(1, LENGTH - 2), WIDTH - 1 + PATCH_GAP + rng.randint(0, 2)),
+    ]
+    return [west, rng.choice(others)]
+
+
+def patch_lines(wreck: Wreck) -> list[str]:
+    return [f"place feature {PATCH_FEATURE} ~{x} ~ ~{z}" for x, z in patch_offsets(wreck)]

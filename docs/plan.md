@@ -118,6 +118,13 @@ Tick things off when they're handled, add new ones when they come up.
     The advice to bring the shaft through the hull as an encased shaft is gone, since the sub has relic shaft seals.
   - Multiplayer for the start sub and the wrecks (a per-team set, quest progress per team) is future work.
     Cheap now: the keycard reprints per player and launching awards everyone within 24 blocks.
+- **2026-12-05, rich sea sediment.**
+  Sediment also occurs naturally in small patches (about 3 by 3, 1 to 3 deep, sand and gravel only) beside wrecks and ruins, so exploring pays off and players meet the block before they craft it.
+  The three quest wrecks get two patches each from their build functions, one by the breach; the vanilla, Hopo, Moog and Unwrecked ships and ruins get 1 to 3 each from a feature that works from the structure's own bounding box (`SedimentPatches`), never in a chunk a dome reaches or near the start.
+  Rich sediment washes for iron nuggets 65% (packed 50%), raw iron 25% (20%), copper nuggets 2 at 50% (40%) and zinc nuggets 15% (12%), clay and flint unchanged: a quarter more metal, and raw iron stays the only ingot path.
+  A patch holds about 14 blocks, so the quest wrecks' six hold about 87.
+  Washed, that is about 22 raw iron and 13 zinc nuggets against 17 and 10 from as many packed blocks, or about 109 packed washes' worth of a campaign of 140 to 200.
+  The patches pay for a detour and cover a part of the iron, but the zinc alone (the battery's 18 nuggets) is more than 13, so the dredge from dug sand and gravel stays the supply.
 - **2026-12-01, the relic cigar replaces the saucer.**
   The saucer's flat rims rated badly for pressure, it had no room for a drive, and grounding it on the ridge east of spawn showed nothing could see the floor ahead.
   - The start sub is a 25 block cigar with a round section 11 wide: ribbed relic glass over the upper half, a glass chin and bow so the pilot sees the floor ahead, and a glass sail you climb into by ladder.

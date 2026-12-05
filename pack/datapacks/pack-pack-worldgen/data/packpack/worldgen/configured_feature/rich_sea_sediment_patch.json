@@ -1,0 +1,6 @@
+{
+  "type": "packpack_tweaks:sediment_patch",
+  "config": {
+    "radius": 1
+  }
+}

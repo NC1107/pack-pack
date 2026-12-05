@@ -60,6 +60,19 @@ def sediment() -> Image.Image:
     return img
 
 
+def rich_sediment() -> Image.Image:
+    """The sediment texture with flecks of the metals it washes for: iron grey, copper orange, zinc blue-white."""
+    img = sediment()
+    flecks = ((2, 2, (196, 198, 204)), (8, 3, (196, 120, 62)), (13, 6, (176, 200, 214)), (5, 7, (196, 120, 62)),
+              (11, 10, (196, 198, 204)), (1, 10, (176, 200, 214)), (8, 13, (196, 120, 62)), (14, 14, (196, 198, 204)),
+              (4, 15, (176, 200, 214)), (15, 1, (196, 120, 62)))
+    for x, y, colour in flecks:
+        img.putpixel((x, y), colour + (255,))
+        if (x + y) % 2 == 0:
+            img.putpixel((x + 1 if x < 15 else x - 1, y), tuple(c * 3 // 4 for c in colour) + (255,))
+    return img
+
+
 def battery(charged: bool) -> Image.Image:
     """The hull plating with a cell window: dark when flat, teal when it has power."""
     img = hull()
@@ -260,6 +273,7 @@ if __name__ == "__main__":
     hull().save(OUT / "relic_hull.png")
     glass().save(OUT / "relic_glass.png")
     sediment().save(OUT / "sea_sediment.png")
+    rich_sediment().save(OUT / "rich_sea_sediment.png")
     battery(False).save(OUT / "relic_battery.png")
     battery(True).save(OUT / "relic_battery_on.png")
     computer().save(OUT / "relic_computer.png")

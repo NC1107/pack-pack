@@ -39,14 +39,19 @@ def wreck(name: str) -> wrecks.Wreck:
     return next(w for w in wrecks.WRECKS if w.name == name)
 
 
-def sediment_chances() -> dict[str, tuple[int, float]]:
-    """item -> (count, chance) of the wash recipe, read line by line from the script."""
+def sediment_chances(recipe: str = "dredge_sediment") -> dict[str, tuple[int, float]]:
+    """item -> (count, chance) of a wash recipe, read line by line from the script."""
     results = {}
+    current = {}
     for line in (SCRIPTS / "sediment.js").read_text().splitlines():
         found = re.search(r"id: '([^']+)'(?:, count: (\d+))?, chance: ([\d.]+)", line)
         if found:
-            results[found.group(1)] = (int(found.group(2) or 1), float(found.group(3)))
-    return results
+            current[found.group(1)] = (int(found.group(2) or 1), float(found.group(3)))
+        named = re.search(r"\.id\('packpack:([^']+)'\)", line)
+        if named and current:
+            results[named.group(1)] = current
+            current = {}
+    return results[recipe]
 
 
 def at_least(trials: int, chance: float, needed: int) -> float:
@@ -139,6 +144,24 @@ def test_the_dredge_washes_what_the_quests_say():
     several = {count for count, _ in bq.splash_results().values() if count > 1}
     assert several == {2} and "copper nuggets (40%, 2 at a time)" in text("dredge")
     assert numbers("dredge") == {percent(item) for item in chances} | {bq.stack_wash_seconds(), bq.STACK} | several
+
+
+def test_rich_sediment_washes_for_more_than_packed_but_never_makes_a_new_ingot_path():
+    packed, rich = sediment_chances(), sediment_chances("dredge_rich_sediment")
+    assert rich.keys() == packed.keys()
+    for item in ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget"):
+        assert packed[item][0] == rich[item][0]
+        assert 1.2 <= rich[item][1] / packed[item][1] <= 1.6, item
+    for item in ("minecraft:clay_ball", "minecraft:flint"):
+        assert rich[item] == packed[item]
+    assert "create:crushed_raw_iron" not in rich and "minecraft:iron_ingot" not in rich
+    assert bq.splash_results("dredge_rich_sediment")["create:zinc_nugget"][1] > bq.splash_results()["create:zinc_nugget"][1]
+
+
+def test_the_sediment_quest_tells_of_the_rich_patches_near_wrecks():
+    quest = text("sediment")
+    assert "rich sea sediment" in quest.lower() and "wrecks and ruins" in quest and "shovel" in quest
+    assert "dredge stays" in quest
 
 
 def test_the_dredge_says_a_stack_washes_in_one_go():

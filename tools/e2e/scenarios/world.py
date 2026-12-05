@@ -331,3 +331,36 @@ def fishing_crates(ctx: Context) -> None:
               bool(crates_up) and set(crates_up) <= {f"hybrid_aquatic:{wood}_crate" for wood in crates}, f"crates {crates_up}")
     ctx.check(f"{FISH_ROLLS} bites bring up no iron, gold, diamond or raw metal themselves", not set(items) & set(EARLY_TIER_ITEMS),
               str(sorted(set(items) & set(EARLY_TIER_ITEMS))))
+
+
+RICH_SEDIMENT = "packpack_tweaks:rich_sea_sediment"
+# Two patches of radius 1 are about 29 blocks; the floor and the hull take some, so a wreck is held to a lower bar.
+MIN_RICH_AROUND_WRECK = 12
+
+
+@scenario("world.rich_sediment_at_wrecks", "each quest wreck has patches of rich sea sediment in the floor around it, and none under its hull")
+def rich_sediment_at_wrecks(ctx: Context) -> None:
+    world = ctx.boot()
+    reach = wrecks.PATCH_GAP + 4
+    chunks: set[tuple[int, int]] = set()
+    for wreck in wrecks.WRECKS:
+        wait_wreck_built(world, wreck)
+        corners = ((wreck.x - reach, wreck.z - reach), (wreck.x + wrecks.LENGTH + reach, wreck.z + wrecks.WIDTH + reach))
+        low, high = (chunk_of(*corner) for corner in corners)
+        chunks |= {(cx, cz) for cx in range(low[0], high[0] + 1) for cz in range(low[1], high[1] + 1)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    blocks = census_mod.read_settled(lambda: world.server.rcon("save-all flush", resend=True), world.server.region_dir,
+                                     lambda read: all(barrel_y(read, wreck) is not None for wreck in wrecks.WRECKS))
+    for wreck in wrecks.WRECKS:
+        y = barrel_y(blocks, wreck) - wrecks.BARREL[1]
+        around = [(x, yy, z) for x in range(wreck.x - reach, wreck.x + wrecks.LENGTH + reach)
+                  for z in range(wreck.z - reach, wreck.z + wrecks.WIDTH + reach) for yy in range(y - 4, y + 2)]
+        rich = [cell for cell in around if (state := blocks.state(*cell)) is not None and state.name == RICH_SEDIMENT]
+        ctx.check(f"{wreck.title}: at least {MIN_RICH_AROUND_WRECK} blocks of rich sea sediment lie around it",
+                  len(rich) >= MIN_RICH_AROUND_WRECK, f"{len(rich)} blocks")
+        under_hull = [cell for cell in rich if wreck.x <= cell[0] < wreck.x + wrecks.LENGTH and wreck.z <= cell[2] < wreck.z + wrecks.WIDTH]
+        ctx.check(f"{wreck.title}: none lies under the hull", not under_hull, f"{under_hull[:2]}")
+        ctx.check(f"{wreck.title}: every patch block has open water or another patch block over it",
+                  all((above := blocks.state(x, yy + 1, z)) is None or above.name in ("minecraft:water", RICH_SEDIMENT) or is_soft(above.name)
+                      for x, yy, z in rich), "a patch is buried or covered")

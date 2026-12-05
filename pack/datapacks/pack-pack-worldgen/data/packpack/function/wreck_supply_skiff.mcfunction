@@ -143,5 +143,7 @@ setblock ~8 ~2 ~0 minecraft:waxed_oxidized_cut_copper
 setblock ~8 ~2 ~1 minecraft:waxed_exposed_cut_copper
 setblock ~8 ~2 ~2 minecraft:waxed_exposed_cut_copper
 setblock ~8 ~2 ~3 minecraft:waxed_weathered_cut_copper
+place feature packpack:rich_sea_sediment_patch ~-3 ~ ~1
+place feature packpack:rich_sea_sediment_patch ~7 ~ ~-3
 data modify storage packpack:wrecks supply_skiff set value 1b
 packpack release 64 24

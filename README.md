@@ -43,6 +43,7 @@ The courier's stern still holds a relic thruster: mine it out, quickest with a p
 Stone starts as sea sediment, two sand and two gravel, which smelts into stone, and stone with gravel and a clay ball makes andesite for create.
 The floor is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.
 Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc: raw iron to smelt into ingots, iron nuggets for andesite alloy, and about one wash in eight gives a zinc nugget.
+Rich sea sediment lies in small patches on the floor around wrecks and ruins, the three quest wrecks included, and washes for about a quarter more metal: a find worth a detour, while the dredge stays the renewable source.
 The relic thruster can turn that fan on a lever until it goes into the sub.
 The sub's relic battery is flat and only gives power around noon, when a little light reaches the floor, until you repair it with a power cell made from copper, zinc and andesite alloy.
 Once the battery is repaired, the relic computer on the bridge decrypts the council records and prints a keycard for the dome to the east; the noon charge alone does not hold long enough.

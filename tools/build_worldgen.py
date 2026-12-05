@@ -193,6 +193,7 @@ def build_datapack(village_factor: float) -> str:
     tick = DATAPACK / "data/minecraft/tags/function/tick.json"
     write_json(tick, {"values": write_start_functions()})
     write_seabed_cover()
+    write_sediment_patches()
     write_structure_overrides()
     write_ocean_biomes()
     write_structure_set_filters()
@@ -604,7 +605,7 @@ def write_wrecks(functions: Path) -> None:
     """The salvage wrecks near spawn (tools/wrecks.py), each built once, one after the other."""
     for index, wreck in enumerate(wrecks.WRECKS):
         (functions / f"wreck_{wreck.name}.mcfunction").write_text(
-            "\n".join(wrecks.build_function(wreck) + wrecks.finish_lines(wreck)) + "\n")
+            "\n".join(wrecks.build_function(wreck) + wrecks.patch_lines(wreck) + wrecks.finish_lines(wreck)) + "\n")
         write_json(DATAPACK / f"data/packpack/loot_table/chests/wreck_{wreck.name}.json", wrecks.loot_table(wreck))
         (functions / f"wreck_{wreck.name}_settle.mcfunction").write_text("\n".join(wrecks.settle_lines(wreck)) + "\n")
         (functions / f"wreck_{wreck.name}_start.mcfunction").write_text("\n".join(wrecks.start_lines(index)) + "\n")
@@ -881,8 +882,44 @@ def write_seabed_cover() -> None:
         })
 
 
+# Rich sea sediment turns up in small patches beside the wrecks and ruins of the open sea (the tweaks mod's
+# SedimentPatches), so exploring pays off and a player meets the block before crafting any sediment. The three quest
+# wrecks are built by functions and place their own (wrecks.patch_lines). Entries of mods are optional: a structure
+# that is not in the pack is skipped.
+SEDIMENT_PATCH_STRUCTURES = [
+    "minecraft:shipwreck", "minecraft:ocean_ruin_cold", "minecraft:ocean_ruin_warm",
+    "hopo:underwater/underwater_small_ruins", "hopo:underwater/underwater_warm_small_ruins",
+    "unwrecked_ships:ship",
+    *(f"mos:{name}" for name in (
+        "ship_wreck_oak", "ship_wreck_spruce", "ship_wreck_dark_oak", "sunken_ship", "ship_small", "long_ship",
+        "hauling_ship_1", "rare_travel_ship", "ruined_house", "ruined_church", "ruined_archway")),
+]
+SEDIMENT_PATCHES_PER_STRUCTURE = (1, 3)
+SEDIMENT_PATCH_RADIUS = wrecks.PATCH_RADIUS
 
-INCONTROL_SPAWN_RULES = REPO / "pack" / "config" / "incontrol" / "spawn.json"
+
+def write_sediment_patches() -> None:
+    worldgen = DATAPACK / "data/packpack/worldgen"
+    write_json(worldgen / "configured_feature/rich_sea_sediment_patch.json",
+               {"type": "packpack_tweaks:sediment_patch", "config": {"radius": wrecks.PATCH_RADIUS}})
+    write_json(worldgen / "configured_feature/structure_sediment.json", {
+        "type": "packpack_tweaks:structure_sediment",
+        "config": {"structures": "#packpack:sediment_patch_structures",
+                   "min_patches": SEDIMENT_PATCHES_PER_STRUCTURE[0], "max_patches": SEDIMENT_PATCHES_PER_STRUCTURE[1],
+                   "radius": SEDIMENT_PATCH_RADIUS}})
+    write_json(worldgen / "placed_feature/structure_sediment.json",
+               {"feature": "packpack:structure_sediment", "placement": [{"type": "minecraft:biome"}]})
+    write_json(DATAPACK / "data/packpack/tags/worldgen/structure/sediment_patch_structures.json",
+               {"values": [{"id": structure, "required": False} for structure in SEDIMENT_PATCH_STRUCTURES]})
+    write_json(DATAPACK / "data/packpack/neoforge/biome_modifier/structure_sediment.json", {
+        "type": "neoforge:add_features",
+        "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
+        "features": "packpack:structure_sediment",
+        "step": "underground_decoration",
+    })
+
+
+INCONTROL_SPAWN_RULES =REPO / "pack" / "config" / "incontrol" / "spawn.json"
 DROWNED_SPAWN_REFUSED = 0.75
 
 
