@@ -101,13 +101,18 @@ class Blocks:
         found = []
         for cx in range(x1 >> 4, (x2 >> 4) + 1):
             for cz in range(z1 >> 4, (z2 >> 4) + 1):
-                sections = self.sections(cx, cz)
-                for sy, (palette, ids) in (sections or {}).items():
-                    air = np.array([p.split(":", 1)[1] in AIR for p in palette])[ids]
-                    cells = np.argwhere(air)
-                    cells = cells[:, [2, 0, 1]] + (cx * 16, sy * 16, cz * 16)
-                    keep = ((cells >= (x1, y1, z1)) & (cells <= (x2, y2, z2))).all(1)
-                    found.append(cells[keep])
+                sections = self.sections(cx, cz) or {}
+                for sy in range(y1 >> 4, (y2 >> 4) + 1):
+                    if sy not in sections:
+                        continue
+                    palette, ids = sections[sy]
+                    # Only the part of the section inside the box, a block at a time on each axis.
+                    low = (max(x1 - cx * 16, 0), max(y1 - sy * 16, 0), max(z1 - cz * 16, 0))
+                    high = (min(x2 - cx * 16, 15), min(y2 - sy * 16, 15), min(z2 - cz * 16, 15))
+                    part = ids[low[1]:high[1] + 1, low[2]:high[2] + 1, low[0]:high[0] + 1]
+                    air = np.array([p.split(":", 1)[1] in AIR for p in palette])[part]
+                    cells = np.argwhere(air)[:, [2, 0, 1]] + (low[0] + cx * 16, low[1] + sy * 16, low[2] + cz * 16)
+                    found.append(cells)
         return np.concatenate(found) if found else np.zeros((0, 3), int)
 
 

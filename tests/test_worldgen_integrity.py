@@ -130,3 +130,11 @@ def test_air_above_the_sea_and_in_unbuilt_chunks_is_not_counted():
 
 def test_the_grid_matches_what_build_worldgen_configures():
     assert wi.SEA_LEVEL == wg.SEA_LEVEL
+
+
+def test_every_chunk_in_the_region_files_is_listed(tmp_path):
+    header = bytearray(8192)
+    for index in (0, 33, 1023):
+        header[4 * index:4 * index + 3] = (2).to_bytes(3, "big")
+    (tmp_path / "r.-1.2.mca").write_bytes(bytes(header))
+    assert Region(tmp_path).present_chunks() == [(-32, 64), (-31, 65), (-1, 95)]

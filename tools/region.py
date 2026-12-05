@@ -41,6 +41,17 @@ class Region:
         return chunk if any_status or chunk.get("Status") == "minecraft:full" else None
 
 
+    def present_chunks(self) -> list[tuple[int, int]]:
+        """Every chunk the region files hold, of any status."""
+        found = []
+        for path in sorted(self.region_dir.glob("r.*.mca")):
+            _, rx, rz, _ = path.name.split(".")
+            data = path.read_bytes()[:4096]
+            found += [(int(rx) * 32 + i % 32, int(rz) * 32 + i // 32) for i in range(1024)
+                      if data[4 * i:4 * i + 3] != b"\0\0\0"]
+        return found
+
+
 def section_ids(section: dict) -> tuple[list[str], np.ndarray]:
     """Palette and a 16x16x16 (y, z, x) array of palette indices for one chunk section."""
     states = section.get("block_states", {})

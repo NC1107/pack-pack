@@ -365,17 +365,18 @@ def structure_failures(scan: worldgen_scan.Scan, domes: list[dict]) -> list[str]
             if d["present"] and worldgen_scan.start_overlaps_dome(start, tuple(d["centre"]), d["radius"])]
 
 
-def integrity_failures(region: Region, area: Area, domes: list[dict]) -> list[str]:
+def integrity_failures(region: Region, domes: list[dict]) -> list[str]:
     """Structures a tube cuts through, air left inside structures, and block entities under the wrong block.
-    Chunks of any generation status are read, since the stale entities a flood leaves are found as often in the
-    chunks around the edge of the test area as in the finished ones."""
-    starts = worldgen_integrity.all_starts(region, area.chunks())
+    Every chunk in the files is read, of any generation status: the chunks Chunky leaves around the test area, only as
+    far as the light step, hold as many stale entities as the finished ones."""
+    chunks = region.present_chunks()
+    starts = worldgen_integrity.all_starts(region, chunks)
     failures = worldgen_integrity.tube_crossings(starts)
     air = worldgen_integrity.structure_air(region, starts, domes)
     if sum(air.values()) > MAX_STRUCTURE_AIR:
         failures.append(f"{sum(air.values())} air blocks at or below sea level inside structures, outside the tubes and "
                         f"domes: {dict(air.most_common(5))}")
-    stale = worldgen_integrity.stale_block_entities(region, area.chunks())
+    stale = worldgen_integrity.stale_block_entities(region, chunks)
     if stale:
         failures.append(f"{len(stale)} block entities sit under a block that cannot hold them, the first: {stale[0]}")
     return failures
@@ -535,7 +536,7 @@ def main() -> int:
     sources = salvage.DataSources(boot_server.SERVER, boot_server.SERVER / "datapacks" / "pack-pack-worldgen")
     gregtech_config = (boot_server.SERVER / "config" / "gtceu.yaml").read_text(encoding="utf-8")
     leaks = leak_failures(scan, domes, sources, gregtech_config)
-    integrity = integrity_failures(region, area, domes)
+    integrity = integrity_failures(region, domes)
     share, commonest = scan.biome_monoculture()
     hybrid = hybrid_aquatic_report(sources, scan)
     report = {"domes": domes, "foreign_biomes": biomes, "floating_blocks": floating, "loose_over_water": loose,
