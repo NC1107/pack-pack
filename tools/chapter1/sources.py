@@ -31,14 +31,20 @@ def start_stock() -> Counter[str]:
     return stock
 
 
+# A sea lantern drops 2 to 3 prismarine crystals, and every wreck has one burning beside its barrel.
+LANTERN_CRYSTALS = 2
+
+
 def wreck_stock() -> Counter[str]:
-    """Every wreck's barrel, and the drive that sits in the courier's stern and mines out as an item."""
+    """Every wreck's barrel, the drive that sits in the courier's stern and mines out as an item, and the crystals
+    of the lantern each hull carries."""
     stock: Counter[str] = Counter()
     for wreck in wrecks.WRECKS:
         for item, count in wreck.loot:
             stock[item] += count
         if wreck.stern:
             stock[bare(wreck.stern)] += 1
+        stock["minecraft:prismarine_crystals"] += LANTERN_CRYSTALS
     return stock
 
 

@@ -103,6 +103,26 @@
 			y: 2.0d
 		}
 		{
+			dependencies: ["2D8DD96E25D91D9C"]
+			description: ["No light reaches the floor. A diving lamp lights the water around you while it is in either hand, so it works in the off hand next to the helmet." "Break a wreck's sea lantern for its prismarine crystals (2 to 3). One crystal, 2 copper ingots, a redstone and a glass pane make a lamp: the pane is the glass pane recipe on smelted sand, the lantern's crystal is the light core."]
+			icon: { count: 1, id: "packpack_tweaks:diving_lamp" }
+			id: "79C7E067695E2E1D"
+			optional: true
+			rewards: [{
+				id: "3F615E0F48AF28A7"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "6E414BA40941FCA1"
+				item: { count: 1, id: "packpack_tweaks:diving_lamp" }
+				type: "item"
+			}]
+			title: "Light in the Deep"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
 			dependencies: ["40BC90ED63EB9E60"]
 			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel." "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of."]
 			icon: { count: 1, id: "packpack_tweaks:sea_sediment" }

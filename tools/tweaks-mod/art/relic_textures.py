@@ -101,6 +101,28 @@ def power_cell() -> Image.Image:
     return img
 
 
+def diving_lamp() -> Image.Image:
+    """A copper lantern with a glowing teal core and a ring to hold it by."""
+    img = Image.new("RGBA", (16, 16))
+    copper, dark, glow, bright = (184, 104, 64, 255), (120, 70, 44, 255), (90, 220, 214, 255), (220, 255, 245, 255)
+    for x in (7, 8):
+        img.putpixel((x, 0), dark)
+    for x in (6, 9):
+        img.putpixel((x, 1), dark)
+    for x in range(4, 12):
+        img.putpixel((x, 3), copper)
+        img.putpixel((x, 13), copper)
+    for y in range(4, 13):
+        for x in range(4, 12):
+            img.putpixel((x, y), dark if x in (4, 11) else glow)
+    for y in range(6, 11):
+        for x in range(6, 10):
+            img.putpixel((x, y), bright)
+    for x in range(5, 11):
+        img.putpixel((x, 14), dark)
+    return img
+
+
 def keycard() -> Image.Image:
     img = Image.new("RGBA", (16, 16))
     for y in range(4, 12):
@@ -281,4 +303,5 @@ if __name__ == "__main__":
     items.mkdir(exist_ok=True)
     power_cell().save(items / "relic_power_cell.png")
     keycard().save(items / "council_keycard.png")
+    diving_lamp().save(items / "diving_lamp.png")
     print(f"wrote {OUT}")

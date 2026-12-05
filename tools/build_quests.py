@@ -258,6 +258,11 @@ def build_chapter() -> tuple[Quest, ...]:
             f"The skiff's barrel holds {barrel_blurb('supply_skiff')}. The survey sub's holds {barrel_blurb('survey_sub')}. "
             f"The courier's holds {barrel_blurb('council_courier')}, and its stern still holds its drive.",
         ), 4, 2, "minecraft:barrel", (item("create:propeller"),), after=("suit",)),
+        Quest("lamp", "Light in the Deep", (
+            "No light reaches the floor. A diving lamp lights the water around you while it is in either hand, so it works in the off hand next to the helmet.",
+            "Break a wreck's sea lantern for its prismarine crystals (2 to 3). One crystal, 2 copper ingots, a redstone and a glass pane make a lamp: "
+            "the pane is the glass pane recipe on smelted sand, the lantern's crystal is the light core.",
+        ), 6, 0, "packpack_tweaks:diving_lamp", (item("packpack_tweaks:diving_lamp"),), after=("salvage",), optional=True),
         Quest("sediment", "Sea Sediment", (
             "There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone.",
             "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.",

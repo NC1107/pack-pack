@@ -12,6 +12,7 @@ public class PackPackTweaks {
         JitGuard.register(modBus);
         PackPackTab.register(modBus);
         RelicBlocks.register(modBus);
+        DivingLamp.register(modBus);
         SeaSediment.register(modBus);
         RelicSystems.register(modBus);
         RelicShaftSeal.register(modBus);

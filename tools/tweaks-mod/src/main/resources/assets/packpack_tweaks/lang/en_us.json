@@ -10,6 +10,8 @@
   "block.packpack_tweaks.relic_computer": "Relic Computer",
   "item.packpack_tweaks.relic_power_cell": "Relic Power Cell",
   "item.packpack_tweaks.council_keycard": "Council Keycard",
+  "item.packpack_tweaks.diving_lamp": "Diving Lamp",
+  "item.packpack_tweaks.diving_lamp.tooltip": "Lights the water around you while held",
   "message.packpack_tweaks.battery.flat": "The battery is flat. It only takes a charge around noon, when light reaches the floor",
   "message.packpack_tweaks.battery.noon": "The battery is drinking in the noon light, but the charge won't hold",
   "message.packpack_tweaks.battery.repaired": "The new cell takes. The relic battery holds a charge now, day and night",
