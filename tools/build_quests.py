@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-import start_sub
 import wrecks
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -209,19 +208,6 @@ def barrel_blurb(wreck_name: str) -> str:
     return ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
-def levers() -> list[str]:
-    return [name for name in HELM["frequencies"] if name != "BRAKE"]
-
-
-def lever_walls() -> str:
-    """Where each telegraph lever is: they look alike, and the helmsman agent took ASTERN for AHEAD and drove away from the dome."""
-    walls = []
-    for side, wall in ((-1, "port"), (1, "starboard")):
-        names = [name for name, (on, x) in sorted(start_sub.TELEGRAPH.items(), key=lambda kv: -kv[1][1]) if on == side]
-        walls.append(f"on the {wall} wall, bow to stern, {', '.join(names[:-1])} and {names[-1]}")
-    return f"The levers sit at your feet along the bridge walls: {walls[0]}; {walls[1]}."
-
-
 def build_chapter() -> tuple[Quest, ...]:
     iron = iron_budget()
     zinc_nuggets = CELL_ZINC_INGOTS * NUGGETS_PER_INGOT
@@ -320,7 +306,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan.",
             "It is the sub's drive, and it does nothing on its own or on the outside of the hull. Take the hatch in the deck near the stern down into the engine bay. "
             "The cradle is the pedestal on the bow side of the gearbox, in line with the drive shaft. Place the thruster there and it seats itself against the gearbox.",
-            "Seated, it runs while the repaired relic battery is within 16 blocks, or on a redstone signal. You do not steer it: the relic helm, the typewriter and the telegraph do.",
+            "Seated, it runs while the repaired relic battery is within 16 blocks, or on a redstone signal. You do not steer it: the relic helm and the typewriter do.",
         ), 6, 2, "packpack_tweaks:relic_thruster", (item("packpack_tweaks:relic_thruster"),), after=("salvage",)),
         Quest("iron", "Iron from the Deep", (
             f"The screw takes {SCREW_PROPELLERS} submarine propellers, each built round a propeller. The skiff's {skiff_propellers} propellers go in the dredge's fan "
@@ -349,7 +335,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "Stand astern, face the transom and place the propellers on its stern face so they point away from the sub, with the outer shaft seal in the middle of the square.",
             PAGEBREAK,
             "A propeller does nothing on its own and you cannot drive it directly. The thruster turns the shaft, the shaft the seals and the blades. "
-            "With all nine on, the thruster seated and the battery repaired, the relic helm launches her, and then the typewriter and the telegraph levers drive her.",
+            "With all nine on, the thruster seated and the battery repaired, the relic helm launches her, and then the typewriter drives her.",
             "Tick the box when all of them are on the transom: each one leaves your pack as you mount it, so the book cannot count them.",
         ), 10, 2, "create_submarine:submarine_propeller", (checkmark(f"I have mounted all {SCREW_PROPELLERS} propellers on the transom"),), after=("iron",)),
         Quest("launch", "Under Way", (
@@ -358,9 +344,8 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (
             "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",
-            f"The telegraph levers do the same hands-free: {', '.join(levers()[:-1])} and {levers()[-1]}. "
-            f"Latch FOLLOW and the sub keeps her keel about {clearance} blocks over the floor, and RISE and DIVE change that.",
-            lever_walls(),
+            "Two levers beside the seat start on, each with a sign. "
+            f"FOLLOW keeps her keel about {clearance} blocks over the floor, and Space and Left Shift change that.",
             PAGEBREAK,
             "GOVERNOR is on: it slows her down for rising ground and walls, and stops her short of them, before the hull finds them. You can switch it off at your own risk, and the readout then warns Governor off.",
             f"The helm never takes the sail within {surface_gap} m of the surface, the air up there burns.",

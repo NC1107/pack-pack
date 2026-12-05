@@ -259,17 +259,25 @@ def frequency(block: str) -> tuple[str, str]:
     return tuple(re.search(rf'{key}:{{id:"([a-z_:]+)",count:1}}', block).group(1) for key in ("FrequencyFirst", "FrequencyLast"))
 
 
-def test_telegraph_has_eight_levers_each_with_one_transmitter_on_its_frequency():
+def test_the_two_levers_by_the_seat_each_have_one_transmitter_on_its_frequency_and_a_sign():
     placed = sub.blocks()
     panel = sub.telegraph()
-    assert set(panel) == {"AHEAD", "ASTERN", "PORT", "STBD", "RISE", "DIVE", "FOLLOW", "GOVERNOR"}
+    assert set(panel) == {"FOLLOW", "GOVERNOR"}
+    assert not [name for name in sub.TYPEWRITER_KEYS if name in panel], "the movement orders are the typewriter's keys"
     levers = {lever for lever, _, _ in panel.values()}
-    assert len(levers) == 8
+    assert len(levers) == 2
+    seat = sub.named_blocks()["seat"]
     for name, (lever, transmitter, facing) in panel.items():
-        assert transmitter == (lever[0] + 1, lever[1], lever[2])
+        assert abs(lever[0] - seat[0]) + abs(lever[2] - seat[2]) <= 3, f"{name} is by the seat"
+        assert transmitter in around(lever)
+        sign = sub.TELEGRAPH[name][3]
+        assert placed[sign] != AIR and transmitter in around(sign)
+        assert placed[sign].startswith("minecraft:dark_oak_sign") and "has_glowing_text:1b" in placed[sign]
+        assert name in placed[sign]
         assert placed[lever].startswith("minecraft:lever[face=wall")
-        assert state(placed[lever], "powered") == str(name in ("FOLLOW", "GOVERNOR")).lower()
-        assert state(placed[lever], "facing") == facing == state(placed[transmitter], "facing")
+        assert state(placed[lever], "powered") == "true"
+        assert state(placed[lever], "facing") == facing
+        assert state(placed[transmitter], "facing") == "up"
         assert state(placed[transmitter], "receiver") == "false"
         assert frequency(placed[transmitter]) == tuple(sub.FREQUENCIES[name])
         touching = [n for n in around(transmitter) if n in levers]
@@ -277,8 +285,8 @@ def test_telegraph_has_eight_levers_each_with_one_transmitter_on_its_frequency()
         assert not [n for n in around(transmitter) if block_id(placed.get(n, AIR)) in (sub.RELIC_BATTERY, sub.RELIC_COMPUTER)], \
             f"{name} transmitter would read the relic battery"
         dx, _, dz = FACING[facing]
-        for cell in (lever, transmitter):
-            assert placed[(cell[0] - dx, cell[1], cell[2] - dz)] == sub.HULL, f"{name} hangs on nothing at {cell}"
+        assert placed[(lever[0] - dx, lever[1], lever[2] - dz)] == sub.HULL, f"{name} hangs on nothing"
+        assert placed[(transmitter[0], transmitter[1] - 1, transmitter[2])] == sub.HULL, f"{name} link stands on nothing"
 
 
 def test_typewriter_keys_are_preloaded_with_the_helm_frequencies():
@@ -466,8 +474,8 @@ def test_census_counts_every_part_the_start_promises():
     assert census["create_submarine:ballast_tank"] == 4
     assert census[sub.LARGE_COG.split("[")[0]] == 2 and census[sub.SMALL_COG.split("[")[0]] == 1
     assert census[sub.SHAFT_SEAL] == 2
-    assert census["minecraft:lever"] == 8
-    assert census["create:redstone_link"] == 8 + 4
+    assert census["minecraft:lever"] == 2
+    assert census["create:redstone_link"] == 2 + 4
     assert census[sub.RELIC_DOOR] == 4
     assert census[sub.RELIC_COMPUTER] == 1 and census[sub.RELIC_BATTERY] == 1
     assert census["packpack_tweaks:relic_helm"] == 1 and census["create_submarine:command_sub"] == 1

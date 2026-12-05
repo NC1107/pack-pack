@@ -32,7 +32,7 @@ The nearest dome is about 660 blocks east of where you start, and the rest are a
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
 Create and create deep seas are in, so submarines with pressure and oxygen are a thing.
 GregTech Modern is in too as the tech backbone, the 8.0 beta for 1.21.1, but nothing is gated around it yet either.
-To try a different one out, `/function packpack:test_sub` (cheats on) builds a small working sub at the surface above you, not the start sub: its levers at the stern start and reverse the propeller (the start sub's levers only drive her after the relic helm has launched her), and the relic computer screen sets how deep it goes (good to about 68 m).
+To try a different one out, `/function packpack:test_sub` (cheats on) builds a small working sub at the surface above you, not the start sub: its levers at the stern start and reverse the propeller (the start sub is driven with its typewriter, and only after the relic helm has launched her), and the relic computer screen sets how deep it goes (good to about 68 m).
 Under the floor it's sand down to bedrock, so there's no mining your way around anything, and gregtech's ore veins are off.
 There are no trees either, wood starts as kelp: smelt it in the sub's furnace, pack the dried kelp into a block, and a block crafts into four oak planks.
 The furnace starts with a dried kelp block for fuel, and the barrel by the bunks holds two more, sixteen dried kelp and four cooked cod.
@@ -55,7 +55,7 @@ It also takes about 10 andesite alloy, more than the wrecks hold, so the stone b
 The sub has relic shaft seals where the drive meets the hull, so nothing has to be cut through it.
 With the battery repaired, the thruster in its cradle and the screw mounted, the relic helm on the bridge frees her from the bottom, and her relic life support keeps the cabin dry once she's under way.
 You drive from the typewriter in front of the pilot's seat: right-click it with an empty hand, then W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives, and Esc lets go.
-Eight telegraph levers on the cabin walls do the same hands-free: AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR.
+Two levers beside the seat, FOLLOW and GOVERNOR, each with a sign, are the only other controls.
 FOLLOW, on from the start, keeps the keel about five blocks over the floor ahead, and GOVERNOR, also on, slows her down for rising ground and walls and stops her short of them; you can switch it off at your own risk.
 The depth itself is Deep Seas' onboard computer, pump and ballast tanks in the bilge, and its screen also sets a depth by hand.
 The helm turns her with a council gyro and holds her heading when you let go, and with FOLLOW off she holds the depth she had, which RISE and DIVE nudge.

@@ -73,21 +73,17 @@ BANK_FORWARD_SIDE = "right"
 
 # GLFW key codes the typewriter is preloaded with: W, S, A, D, space and left shift.
 TYPEWRITER_KEYS = {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
-# Telegraph levers on the cabin walls at floor level, where the shell is hull and the glass above stays clear.
-# Each lever has its transmitter on its east side. Heading east, starboard is +z; the levers at x 10 are within reach of the seat.
+# The sub is driven with the linked typewriter. Two levers stand by the seat, on the hull of the typewriter's alcove:
+# FOLLOW (keel over the floor) and GOVERNOR (slows her near terrain). Each has its transmitter on the floor next to it and
+# a sign by that, and none of the transmitters touches the relic computer or battery, whose signals they would read.
+# Per lever: the lever's cell and facing, the transmitter's cell, the sign's cell and its rotation (12 faces east, 8 north).
 TELEGRAPH = {
-    "AHEAD": (-1, 10), "ASTERN": (-1, 7), "PORT": (-1, 4), "STBD": (-1, -5),
-    "RISE": (1, 10), "DIVE": (1, 5), "FOLLOW": (1, 2), "GOVERNOR": (1, -5),
+    "FOLLOW": ((10, STAND_Y, 2), "south", (10, STAND_Y, 3), (9, STAND_Y, 3), 8),
+    "GOVERNOR": ((9, STAND_Y, -1), "west", (8, STAND_Y, -1), (7, STAND_Y, -1), 12),
 }
 LEVERS_ON = ("FOLLOW", "GOVERNOR")
-# What each lever does, as the four lines of the sign standing beside it (a sign line holds about fifteen characters).
+# What each lever does, as the lines of the sign beside it (a sign line holds about fifteen characters).
 LEVER_SIGNS = {
-    "AHEAD": ("AHEAD", "Screw drives", "her forward"),
-    "ASTERN": ("ASTERN", "Screw drives", "her astern"),
-    "PORT": ("PORT", "Turn to port"),
-    "STBD": ("STARBOARD", "Turn to", "starboard"),
-    "RISE": ("RISE", "Climb higher"),
-    "DIVE": ("DIVE", "Go deeper"),
     "FOLLOW": ("FOLLOW", "Holds depth", "over the floor"),
     "GOVERNOR": ("GOVERNOR", "Slows her near", "terrain"),
 }
@@ -162,12 +158,11 @@ def _hull_volume() -> tuple[set[Cell], set[Cell]]:
 
 @functools.cache
 def backing_cells() -> frozenset[Cell]:
-    """Hull behind the levers, links and the sail ladder: they pop off glass, which cannot support them."""
-    panel = telegraph()
+    """Hull behind the levers and the sail ladder: they pop off glass, which cannot support them."""
     backing = set()
-    for lever, transmitter, facing in panel.values():
+    for lever, _, facing in telegraph().values():
         dx, _, dz = FACING[facing]
-        backing |= {(c[0] - dx, c[1], c[2] - dz) for c in (lever, transmitter)}
+        backing.add((lever[0] - dx, lever[1], lever[2] - dz))
     backing |= {(LADDER_X, y, SAIL["z0"]) for y in range(SAIL["y0"], SAIL["y1"])}
     return frozenset(backing)
 
@@ -270,15 +265,8 @@ def _typewriter_keys() -> str:
 
 @functools.cache
 def telegraph() -> dict[str, tuple[Cell, Cell, str]]:
-    """Lever cell, transmitter cell (east of it) and facing for each telegraph key, on the cabin walls."""
-    _, air = hull_cells()
-    panel = {}
-    for name, (side, x) in TELEGRAPH.items():
-        z = 0
-        while (x, STAND_Y, z + side) in air:
-            z += side
-        panel[name] = ((x, STAND_Y, z), (x + 1, STAND_Y, z), "south" if side < 0 else "north")
-    return panel
+    """Lever cell, transmitter cell and the lever's facing for each lever by the seat."""
+    return {name: (lever, transmitter, facing) for name, (lever, facing, transmitter, _, _) in TELEGRAPH.items()}
 
 
 def _drive_line() -> dict[Cell, str]:
@@ -361,20 +349,17 @@ def _bridge_and_telegraph() -> dict[Cell, str]:
     for name, (lever, transmitter, facing) in telegraph().items():
         powered = str(name in LEVERS_ON).lower()
         parts[lever] = f"minecraft:lever[face=wall,facing={facing},powered={powered}]"
-        parts[transmitter] = _link(facing, False, FREQUENCIES[name])
-        beside = (lever[0] - 1, lever[1], lever[2])
-        if beside not in air:
-            beside = (lever[0] + 2, lever[1], lever[2])
-        parts[beside] = _lever_sign(name, facing)
+        parts[transmitter] = _link("up", False, FREQUENCIES[name])
+        parts[TELEGRAPH[name][3]] = _lever_sign(name, TELEGRAPH[name][4])
     return parts
 
 
-def _lever_sign(name: str, lever_facing: str) -> str:
-    """A waxed sign standing on the floor beside a lever, turned to read from the cabin."""
+def _lever_sign(name: str, rotation: int) -> str:
+    """A waxed dark oak sign with glowing text, standing on the floor and turned toward the seat."""
     lines = [*LEVER_SIGNS[name], "", "", ""][:4]
     messages = ",".join(f"'\"{line}\"'" for line in lines)
-    rotation = 0 if lever_facing == "south" else 8
-    return f"minecraft:oak_sign[rotation={rotation},waterlogged=false]{{is_waxed:1b,front_text:{{messages:[{messages}]}}}}"
+    return (f"minecraft:dark_oak_sign[rotation={rotation},waterlogged=false]"
+            f"{{is_waxed:1b,front_text:{{has_glowing_text:1b,color:\"white\",messages:[{messages}]}}}}")
 
 
 def _utility_and_midship() -> dict[Cell, str]:
@@ -545,10 +530,10 @@ LOG_PAGES = [
     "In the forest, break kelp at its base and the whole column comes down.",
     "The engine bay is empty, the thruster gone. The screw on the stern needs nine propellers, "
     "and iron for them is in the sediment. With the thruster seated, the screw whole and the battery "
-    "repaired, the helm frees her. Then the telegraph levers drive her.",
-    "The levers on the cabin walls and the typewriter keys (W S A D, space, shift) send on the same "
-    "wireless links beside each lever. The dye on a link is its channel, so leave them be. They do nothing until the "
-    "helm launches her. FOLLOW and GOVERNOR start on.",
+    "repaired, the helm frees her, and the typewriter drives her.",
+    "Drive with the typewriter by the seat: hold W, S, A, D, space or shift. It does nothing until the helm "
+    "launches her. The levers beside the seat, FOLLOW and GOVERNOR, start on. The dye on the link by each "
+    "is its channel, so leave the links be.",
     f"$({DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock. "
     "Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
 ]

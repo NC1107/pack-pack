@@ -65,7 +65,7 @@ RATED = {
 }
 
 # Blocks with an empty collision shape: no mass, no lift, no part of the hull.
-NO_COLLISION = {"minecraft:air", "minecraft:lever", "minecraft:light", "minecraft:oak_sign"}
+NO_COLLISION = {"minecraft:air", "minecraft:lever", "minecraft:light", "minecraft:dark_oak_sign"}
 
 # Sable's block mass tags (data/sable/physics_block_properties); everything else weighs 1.
 # relic_hull and relic_glass take the HULL_MASS the tweaks mod writes into its own physics data.

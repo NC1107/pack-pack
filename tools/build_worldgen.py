@@ -337,7 +337,7 @@ CHAPTER1_ADVANCEMENTS = {
                                   "conditions": {"items": [{"items": "packpack_tweaks:council_keycard"}]}}}),
     "launch": ("packpack_tweaks:relic_helm", "Under Way", "Free the sub from the bottom with the relic helm",
                "root", {"done": {"trigger": "minecraft:impossible"}}),
-    "helmsman": ("packpack_tweaks:relic_helm", "Helmsman", "Take her 256 blocks under way with the typewriter and the telegraph",
+    "helmsman": ("packpack_tweaks:relic_helm", "Helmsman", "Take her 256 blocks under way with the typewriter",
                  "launch", {"done": {"trigger": "minecraft:impossible"}}),
     "voyage": ("packpack_tweaks:dome_airlock", "Voyage", "Reach a dome aboard your own sub",
                "helmsman", {"done": {"trigger": "minecraft:impossible"}}),
