@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/NC1107/pack-pack/compare/v0.31.0...v0.32.0) (2026-12-05)
+
+
+### Features
+
+* a Pack Pack creative tab holds every item the tweaks mod registers ([#167](https://github.com/NC1107/pack-pack/issues/167)) ([94f8a73](https://github.com/NC1107/pack-pack/commit/94f8a73536598ec4b1fdfcbb3b517fc10b773cdd))
+
 ## [0.31.0](https://github.com/NC1107/pack-pack/compare/v0.30.1...v0.31.0) (2026-12-04)
 
 
