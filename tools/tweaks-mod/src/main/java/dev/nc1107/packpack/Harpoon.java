@@ -17,11 +17,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * bolt that flies straight through the water, hooks a small water animal, and reels it in to the diver.
  */
 public final class Harpoon {
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.ENTITY_TYPE, PackPackTweaks.MOD_ID);
 
-    public static final DeferredItem<HarpoonGun> GUN = ITEMS.register("harpoon_gun",
+    public static final DeferredItem<HarpoonGun> GUN = PackPackItems.ITEMS.register("harpoon_gun",
             () -> new HarpoonGun(new Item.Properties().stacksTo(1).durability(HarpoonLine.SHOTS_PER_GUN)));
     public static final DeferredHolder<EntityType<?>, EntityType<HarpoonBolt>> BOLT = ENTITIES.register("harpoon_bolt",
             () -> EntityType.Builder.<HarpoonBolt>of(HarpoonBolt::new, MobCategory.MISC)
@@ -32,7 +31,6 @@ public final class Harpoon {
     }
 
     public static void register(IEventBus modBus) {
-        ITEMS.register(modBus);
         ENTITIES.register(modBus);
     }
 
