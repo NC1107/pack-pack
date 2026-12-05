@@ -6,7 +6,7 @@ final class TabOrder {
     /** The hull first, then the engine bay and bridge in the order the sub is brought back to life, then the dome's. */
     static final List<String> ITEMS = List.of(
             "relic_hull", "relic_glass", "relic_door", "relic_shaft_seal", "relic_thruster", "relic_helm",
-            "relic_battery", "relic_computer", "relic_power_cell", "council_keycard",
+            "relic_battery", "relic_computer", "relic_power_cell", "council_keycard", "diving_lamp",
             "dome_glass", "dome_airlock", "sea_sediment");
 
     private TabOrder() {
