@@ -84,6 +84,26 @@
 			y: 2.0d
 		}
 		{
+			dependencies: ["40BC90ED63EB9E60"]
+			description: ["The suit's boots won't swim, so fish come to a trap. 4 kelp, 4 planks and an iron nugget make one: kelp in the corners, planks in the edges, the nugget in the middle." "Set it down in the water. It does nothing in air, in a cabin or in a dome." "Right-click it to open it. Kelp in the first slot is bait: with it the trap lands a fish about every 3 minutes and uses up one kelp each time, without it about every 10. The fish pile up in the other 8 slots, and a hopper can empty it." "Traps within 8 blocks of each other share the fish, so space them out."]
+			icon: { count: 1, id: "packpack_tweaks:fish_trap" }
+			id: "08514F32B12A6A49"
+			optional: true
+			rewards: [{
+				id: "5CF479ACDAD7672F"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "09C104C1FC3D6606"
+				item: { count: 1, id: "packpack_tweaks:fish_trap" }
+				type: "item"
+			}]
+			title: "Fish Trap"
+			x: 0.0d
+			y: 2.0d
+		}
+		{
 			dependencies: ["2D402DF8A770B8BE"]
 			description: ["Three subs went down near yours, each with a sea lantern still burning: a supply skiff about 70 blocks east (64, 24), a survey sub about 115 blocks north (40, -110) and a council courier about 140 blocks west (-120, 70)." "Each hull is torn open at its west end, beside the lantern, and the barrel stands just inside." "The skiff's barrel holds 2 propellers, 18 iron nuggets, 6 copper ingots, 12 redstone and 4 andesite alloy. The survey sub's holds 9 iron ingots, a mechanical press, 4 shafts, 2 cogwheels, 8 clay balls and 8 redstone. The courier's holds 2 encased shafts, 4 copper ingots and 9 iron nuggets, and its stern still holds its drive."]
 			icon: { count: 1, id: "minecraft:barrel" }

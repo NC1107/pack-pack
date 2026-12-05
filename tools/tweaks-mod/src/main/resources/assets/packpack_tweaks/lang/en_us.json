@@ -60,5 +60,7 @@
   "hud.packpack_tweaks.governed.wall": "Wall %1$s: holding",
   "hud.packpack_tweaks.governed.unloaded": "Seabed %1$s uncharted: holding",
   "hud.packpack_tweaks.ballast_blow": "Blowing ballast",
-  "hud.packpack_tweaks.dome_bearing": "Dome %1$s deg, %2$s m"
+  "hud.packpack_tweaks.dome_bearing": "Dome %1$s deg, %2$s m",
+  "block.packpack_tweaks.fish_trap": "Fish Trap",
+  "block.packpack_tweaks.fish_trap.tooltip": "Catches fish while under water. Bait it with kelp for a better haul."
 }

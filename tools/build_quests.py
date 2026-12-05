@@ -60,6 +60,7 @@ def checkmark(title: str = "") -> tuple:
 TWEAKS_RESOURCES = ROOT / "tools/tweaks-mod/src/main/resources/packpack"
 SCRIPTS = ROOT / "pack/kubejs/server_scripts"
 HELM = json.loads((TWEAKS_RESOURCES / "helm_constants.json").read_text())
+FISH_TRAP = json.loads((TWEAKS_RESOURCES / "fish_trap_constants.json").read_text())
 
 # The world spawn is the origin, and the wrecks are placed relative to it.
 SPAWN = (0, 0)
@@ -209,6 +210,11 @@ def barrel_blurb(wreck_name: str) -> str:
     return ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
+def trap_minutes_per_fish(one_in: int) -> int:
+    """The average minutes between fish of a lone trap that lands one attempt in `one_in`."""
+    return round(one_in * FISH_TRAP["attempt_ticks"] / TICKS_PER_MINUTE)
+
+
 def levers() -> list[str]:
     return [name for name in HELM["frequencies"] if name != "BRAKE"]
 
@@ -251,6 +257,13 @@ def build_chapter() -> tuple[Quest, ...]:
             "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks.",
             "A placed dried kelp block also stands in for a stripped log when you make Create casings.",
         ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", 4),), after=("suit",)),
+        Quest("fish_trap", "Fish Trap", (
+            "The suit's boots won't swim, so fish come to a trap. 4 kelp, 4 planks and an iron nugget make one: kelp in the corners, planks in the edges, the nugget in the middle.",
+            "Set it down in the water. It does nothing in air, in a cabin or in a dome.",
+            f"Right-click it to open it. Kelp in the first slot is bait: with it the trap lands a fish about every {trap_minutes_per_fish(FISH_TRAP['baited_one_in'])} minutes and uses up one kelp each time, "
+            f"without it about every {trap_minutes_per_fish(FISH_TRAP['unbaited_one_in'])}. The fish pile up in the other {FISH_TRAP['catch_slots']} slots, and a hopper can empty it.",
+            f"Traps within {FISH_TRAP['crowd_radius']} blocks of each other share the fish, so space them out.",
+        ), 0, 2, "packpack_tweaks:fish_trap", (item("packpack_tweaks:fish_trap"),), after=("kelp",), optional=True),
         Quest("salvage", "Salvage", (
             "Three subs went down near yours, each with a sea lantern still burning: "
             f"{wreck_blurb(skiff)}, {wreck_blurb(survey)} and {wreck_blurb(courier)}.",

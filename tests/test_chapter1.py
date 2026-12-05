@@ -81,7 +81,7 @@ def test_the_quest_graph_follows_the_chapter_design():
     edges = {
         "suit": {"wake"}, "air": {"suit"}, "kelp": {"suit"}, "salvage": {"suit"}, "alloy": {"salvage"},
         "dredge": {"alloy"}, "zinc": {"dredge"}, "cell": {"zinc"}, "keycard": {"cell"}, "dome": {"keycard"},
-        "sediment": {"kelp"}, "andesite": {"sediment"},
+        "sediment": {"kelp"}, "andesite": {"sediment"}, "fish_trap": {"kelp"},
         "thruster": {"salvage"}, "screw": {"iron"}, "helmsman": {"launch"}, "voyage": {"helmsman"},
     }
     for key, expected in edges.items():
@@ -94,7 +94,8 @@ def test_the_quest_graph_follows_the_chapter_design():
 
     assert "launch" not in ancestors("dome")
     assert not QUESTS["launch"].optional
-    assert QUESTS["sediment"].optional and QUESTS["andesite"].optional
+    assert QUESTS["sediment"].optional and QUESTS["andesite"].optional and QUESTS["fish_trap"].optional
+    assert not any("fish_trap" in QUESTS[key].after for key in QUESTS)
 
 
 def test_existing_quest_ids_do_not_move():
@@ -359,6 +360,26 @@ def test_the_kelp_quest_names_the_barrel_fuel_the_start_sub_holds():
     assert held[("minecraft:barrel", "minecraft:dried_kelp_block")] == bq.BARREL_KELP_BLOCKS
     assert held[("minecraft:barrel", "minecraft:dried_kelp")] == bq.BARREL_DRIED_KELP
     assert held[("minecraft:barrel", "minecraft:cooked_cod")] == bq.BARREL_COD
+
+
+def fish_trap_ingredients() -> dict[str, int]:
+    """item -> how many of it the fish trap's recipe takes, read from the script's pattern and key."""
+    script = (SCRIPTS / "fish_trap.js").read_text()
+    pattern = "".join(re.findall(r"'([A-Z]{3})'", script))
+    key = dict(re.findall(r"(\w): '([a-z_:]+)'", script))
+    return {item: pattern.count(letter) for letter, item in key.items()}
+
+
+def test_the_fish_trap_quest_is_the_recipe_and_the_traps_own_numbers():
+    ingredients = fish_trap_ingredients()
+    assert ingredients == {"minecraft:kelp": 4, "minecraft:oak_planks": 4, "minecraft:iron_nugget": 1}
+    assert f"{ingredients['minecraft:kelp']} kelp, {ingredients['minecraft:oak_planks']} planks and an iron nugget" in text("fish_trap")
+    constants = json.loads((ROOT / "tools/tweaks-mod/src/main/resources/packpack/fish_trap_constants.json").read_text())
+    minutes = lambda one_in: round(one_in * constants["attempt_ticks"] / 1200)  # noqa: E731
+    assert numbers("fish_trap") == {4, minutes(constants["baited_one_in"]), minutes(constants["unbaited_one_in"]),
+                                    constants["catch_slots"], constants["crowd_radius"]}
+    assert QUESTS["fish_trap"].tasks == (bq.item("packpack_tweaks:fish_trap"),)
+    assert constants["baited_one_in"] < constants["unbaited_one_in"]
 
 
 def test_the_small_recipe_numbers_in_the_text_are_the_vanilla_ones():
