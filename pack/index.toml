@@ -1525,6 +1525,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/function/refresh_start_done.m
 hash = "707dd4799e8cbada222a3c6a22e35539d168ffd2b4e40f232223e86201b59eb2"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/settle_difficulty.mcfunction"
+hash = "4ad9045db4707f032998b65387d98e5201f9ad363b6c232ffc8077decab5754c"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/settle_new_villagers.mcfunction"
 hash = "ad464ac8dea2c1f5e3b618be236aa5772b8adf4de6f8eff35dd21fbb944063ba"
 
@@ -1538,7 +1542,7 @@ hash = "74271e192af488fec4995cade6ab442a8309cea4f007577493d8cdbdf9a362d6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/start_tick.mcfunction"
-hash = "900e0d2ece2f87c0c244deae4dfc88802e3d6ec0ee29f669f7f5b6e5184989d2"
+hash = "288b24ec928cf5a5b3c58f81650c587381c93b7f1e94a7292d6b9afe86a593ab"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/test_sub.mcfunction"
@@ -2335,6 +2339,14 @@ hash = "e2bb11f099c268883c9c530b160c157e18ec7e71ef40a06b0173c5cbc4ded270"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/tags/entity_type/lair_bosses.json"
 hash = "1815179bf3ea4218971a1c66aa7af24966cfb3e070988e7049a9061775f7989d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/tags/entity_type/shark_hunters.json"
+hash = "b45e0379f3c018e143dd079fc9b73f54460405c96282b198b4a0186950854046"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/tags/entity_type/sharks.json"
+hash = "a3b44f7b22992848e67e72480458d336a08720c9a1ae475ce02f824ef18302d4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/seabed_clay_patch.json"

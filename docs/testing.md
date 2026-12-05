@@ -708,6 +708,19 @@ Before this the same probe measured 0 crashes in 6 with `-XX:CompileCommand=dont
   With the guard switched off on that build (`respawn-probe --server-jvm-flag=-Dpackpack.jitGuard=false`, the control that crashed in 6 of 12 runs on the old build) 6 runs of 6 survived their respawns, which at that 50 percent rate happens by chance about once in 64; the probe with the guard on passed too.
 - The mechanism and the reports are written up as drafts for GregTech CEu and for Adoptium, not posted.
 
+## The shark fight, with a real client
+
+```
+python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...] [--anger SPECIES...] [--difficulty hard]
+```
+
+A real client in the starter suit, in survival on Hard, stands on the sea floor outside the airlock (`e2e/shark_fight.py`).
+Each `--hit` species is summoned 2.5 blocks ahead held still by NoAI, takes a real left click, and is released: the player must lose health within 8 s.
+Each `--hunt` species is summoned 8 blocks away and left alone: the player must lose health within 20 s.
+Each `--anger` species is made angry at the player by data, on the floor and 6 blocks above it, which shows the goals that start from the anger apart from the ones that start from a hit.
+The shark's health, anger and distance are sampled every second into `result.json` under `notes.sharks`, with screenshots in `frames/`.
+The rules are in `SharkTemper` (JUnit) and the goals in `SharkFight`.
+
 ## The robustness tier
 
 ```
