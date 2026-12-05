@@ -38,7 +38,6 @@ import java.util.List;
  */
 public final class FishTrap {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, PackPackTweaks.MOD_ID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, PackPackTweaks.MOD_ID);
@@ -56,7 +55,7 @@ public final class FishTrap {
                     .noOcclusion()
                     .pushReaction(PushReaction.DESTROY)));
 
-    public static final DeferredItem<BlockItem> ITEM = ITEMS.register("fish_trap", () -> new BlockItem(BLOCK.get(), new Item.Properties()) {
+    public static final DeferredItem<BlockItem> ITEM = PackPackItems.ITEMS.register("fish_trap", () -> new BlockItem(BLOCK.get(), new Item.Properties()) {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
             lines.add(Component.translatable("block.packpack_tweaks.fish_trap.tooltip").withStyle(ChatFormatting.GRAY));
@@ -74,7 +73,6 @@ public final class FishTrap {
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         MENUS.register(modBus);
         modBus.addListener(FishTrap::exposeInventory);
