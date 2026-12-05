@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import build_quests
+import build_worldgen
 import start_sub
 from e2e import snbt
 from e2e.client_tier import (
@@ -66,6 +67,14 @@ BACKTANK_SLOT = "inventory.0"
 BACKTANK_INVENTORY_SLOT = 9
 FULL_AIR = 300
 OUTSIDE_BREATH_S = 30.0
+# How long the player stands at the airlock and in the moat to be hurt or not, and how far from the door the moat spot is
+# (the door is 60 to 75 blocks from the dome's centre, the moat floor is flat from 132 to 176).
+PRESSURE_S = 3.5
+MOAT_SPOT_BLOCKS = 100
+# Where the basin is photographed from, in blocks out from the door along its facing, and the height of the camera: the
+# rim of the slope, halfway down it, the edge of the moat and the plateau in front of the airlock. The player flies
+# (spectator) so no depth hurts and no wall is in the way.
+BASIN_VANTAGES = {"basin-rim": (270, -5.0), "basin-slope": (190, -10.0), "basin-moat": (110, -30.0), "basin-plateau": (14, -12.0)}
 DOOR = "packpack_tweaks:dome_airlock"
 KEYCARD = "packpack_tweaks:council_keycard"
 BOOK = "ftbquests:book"
@@ -335,6 +344,50 @@ class Milestones:
         self.did("the diving suit is put on from the starter kit (the chest's items, equipped by command), and the kit's "
                  "backtank goes in the inventory, where the diving chestplate lets the helmet breathe from it")
 
+    def depth_here(self) -> float:
+        return build_worldgen.SEA_LEVEL - self.tier.player_position()[1]
+
+    def the_suit_holds_at_the_airlock_and_gives_out_in_the_moat(self) -> None:
+        """The airlock's plateau is inside the suit's rating, the moat round it is past it and Deep Seas' pressure hurts there."""
+        self.put_on_the_suit()
+        self.rcon(f"effect clear {PLAYER}")
+        self.rcon(f"gamemode survival {PLAYER}")
+        rating = build_worldgen.suit_depth_metres()
+        self.did("the player is taken to the airlock and into the moat by command (a walker never gets there: the basin's slope is past the suit's depth)")
+        self.face_door_from_outside()
+        health_before = self.health()
+        time.sleep(PRESSURE_S)
+        depth = self.depth_here()
+        self.tier.snapshot("airlock-platform")
+        self.run.check(f"at the airlock the suit holds: {depth:.0f} m, inside its {rating} m, and the player is not hurt",
+                       depth < rating and self.health() >= health_before, f"health {health_before:g} -> {self.health():g}")
+        x, y, z = self.outside_spot()
+        spot = (x + self.out[0] * MOAT_SPOT_BLOCKS, build_worldgen.MOAT_FLOOR_Y, z + self.out[1] * MOAT_SPOT_BLOCKS)
+        self.rcon(f"forceload add {int(spot[0]) - 16} {int(spot[2]) - 16} {int(spot[0]) + 16} {int(spot[2]) + 16}", resend=True)
+        time.sleep(CHUNK_WAIT_S)
+        self.rcon(f"tp {PLAYER} {spot[0]:.2f} {spot[1]:.2f} {spot[2]:.2f}")
+        health_before = self.health()
+        time.sleep(PRESSURE_S)
+        depth = self.depth_here()
+        self.tier.snapshot("moat-pressure")
+        self.run.check(f"in the moat the suit gives out: {depth:.0f} m is past its {rating} m, and the pressure hurts",
+                       depth > rating and self.health() < health_before, f"health {health_before:g} -> {self.health():g}")
+        self.rcon(f"effect give {PLAYER} minecraft:instant_health 1 10 true")
+        time.sleep(1.0)
+
+    def basin_frames(self) -> None:
+        """Photographs of the way down: from the rim, halfway down the slope, over the moat and on the plateau, each looking
+        back at the dome. The camera is a spectator, so nothing here is the walker's experience; the pressure stages are."""
+        self.rcon(f"gamemode spectator {PLAYER}")
+        self.did("the player flies to four viewpoints round the basin by command, as a spectator, for photographs")
+        for name, (along, y) in BASIN_VANTAGES.items():
+            x, z = self.airlock[0] + 0.5 + self.out[0] * along, self.airlock[2] + 0.5 + self.out[1] * along
+            self.rcon(f"forceload add {int(x) - 16} {int(z) - 16} {int(x) + 16} {int(z) + 16}", resend=True)
+            yaw = yaw_pitch((x, y, z), self.door_centre())[0]
+            self.stand(x, y, z, yaw, 8.0 if name != "basin-plateau" else 4.0, settle=CHUNK_WAIT_S)
+            self.tier.snapshot(name)
+        self.rcon(f"gamemode survival {PLAYER}")
+
     def backtank_air(self) -> float | None:
         reply = self.rcon(f'data get entity {PLAYER} Inventory[{{Slot:{BACKTANK_INVENTORY_SLOT}b}}].components."create:banktank_air"')
         values = snbt.numbers(reply)
@@ -356,7 +409,7 @@ class Milestones:
     def airlock_stays_shut_without_a_card(self) -> None:
         self.put_on_the_suit()
         self.rcon(f"gamemode survival {PLAYER}")
-        self.did("the player is taken to the airlock by command (the walk or sail there is the voyage stage)")
+        self.did("the player is taken to the airlock by command (the sail there is the voyage stage)")
         self.face_door_from_outside()
         before = self.tier.player_position()
         self.click_block(self.door_centre())
@@ -365,7 +418,7 @@ class Milestones:
         moved = math.dist(before, after)
         self.run.check("without a keycard the airlock stays shut", self.distance_from_door() < 4 and not self.is_inside(), f"moved {moved:.1f}")
         self.run.check("the sealed airlock says it wants a keycard, in a frame of the action bar", shown, "")
-        self.run.check("the player is not hurt standing outside at this depth in the suit",
+        self.run.check("the player is not hurt standing outside the shut airlock at this depth in the suit, and has air",
                        self.health() >= 20.0 and self.air() > 0, f"health {self.health():g} air {self.air():g}")
 
     def repair_the_battery(self) -> None:
@@ -700,6 +753,8 @@ def execute(tier: Tier) -> None:
     m.read_airlock()
     m.force_quest("cell")
     m.force_quest("screw")
+    m.the_suit_holds_at_the_airlock_and_gives_out_in_the_moat()
+    m.basin_frames()
     m.airlock_stays_shut_without_a_card()
     m.breathes_outside_from_the_backtank()
     m.repair_the_battery()

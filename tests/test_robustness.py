@@ -286,9 +286,9 @@ def test_the_rescue_phase_walks_a_run_of_free_cabin_cells_and_stands_the_agent_a
             assert placed.get((x, start_sub.STAND_Y + height, 0)) == "minecraft:air", (x, height)
     top = max(y for (_, y, _), block in placed.items() if block != "minecraft:air")
     assert robustness_tier.RESCUE_ABOVE_ORIGIN > top
-    assert wg.SEA_LEVEL - robustness_tier.SAFE_DEPTH > wg.DOME_FLOOR_Y + top
+    assert wg.SEA_LEVEL - robustness_tier.SAFE_DEPTH > wg.START_FLOOR_Y + top
     unsuited_limit = 120
-    assert wg.SEA_LEVEL - (wg.DOME_FLOOR_Y + robustness_tier.RESCUE_ABOVE_ORIGIN) > unsuited_limit
+    assert wg.SEA_LEVEL - (wg.START_FLOOR_Y + robustness_tier.RESCUE_ABOVE_ORIGIN) > unsuited_limit
 
 
 def test_the_rescue_phase_lease_outlasts_the_stuck_window_and_the_walk_outlasts_the_window_of_movement():

@@ -278,7 +278,7 @@ def test_no_text_the_player_reads_carries_the_first_airlocks_position():
     for words in (pages, text("dome"), text("voyage"), text("wake"), text("keycard")):
         assert not re.search(r"\bx -?\d|\bz -?\d|bearing -?\d|bearing about|degrees|about \d+ blocks from your sub", words), words
     assert "Council Bearing" in text("dome") and "compass" in text("voyage")
-    assert numbers("dome") == {bq.HOLD_SAFE_DEPTH}
+    assert numbers("dome") == {bq.HOLD_SAFE_DEPTH, bq.SUIT_DEPTH, bq.DOME_DEPTH, bq.MOAT_DEPTH}
     assert numbers("voyage") == set()
 
 

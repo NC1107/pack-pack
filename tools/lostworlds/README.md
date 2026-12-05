@@ -9,6 +9,11 @@ Two things change, only for the `spheres` generator with a custom sea level:
 - Height lookups (`getBaseHeight`, `getBaseColumn`) answer from that same floor, in block coordinates.
   Upstream returns the world minimum there, which put structures in the wrong place and kept Lost Cities from generating drowned cities outside domes.
 
+Every dome stands on a plateau (`DOME_FLOOR`, -22, the domes' ground level in `build_worldgen.py`) in the middle of a basin: flat to `PLATEAU_RADIUS`, dropping to the moat (`MOAT_FLOOR`, -56) by `PLATEAU_EDGE_RADIUS`, flat to `MOAT_RADIUS`, then rising to the plain by `BASIN_RIM_RADIUS`, with the plain's relief faded back in over the next 96 blocks so the slope is one smooth ramp.
+The plateau is inside the diving suit's rating and the moat is past it, so the sub is the only way to the airlock.
+There is no basin where Lost Cities builds no dome (within its `citySpawnDistance1` of the origin), and the dome profile has `citySphereChance` 1 so every other slot has one.
+`tests/test_worldgen.py` checks the numbers against `build_worldgen.py`.
+
 `SeaFloor` keeps the floor flat around every 512 block step offset by 128, and the pack's domes (every 1024 blocks from 640, 128, `DOME_GRID_CHUNKS` and `DOME_GRID_OFFSET` in `tools/build_worldgen.py`) are a subset of those.
 Move the dome grid onto other positions and `SeaFloor` has to follow.
 

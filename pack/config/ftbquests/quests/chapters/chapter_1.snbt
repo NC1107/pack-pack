@@ -244,7 +244,7 @@
 		}
 		{
 			dependencies: ["3A4298BCF71C2458"]
-			description: ["The nearest dome's airlock faces your sub, under a sea lantern." "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in." "Aboard the sub, follow mode clears the ridges on the way; in hold mode stay at 120 m or shallower."]
+			description: ["The nearest dome's airlock faces your sub, under a sea lantern." "The dome stands on a rise in a basin too deep for the suit, which holds 220 m: the floor all round it falls to 240 m, and a walker is stopped by the depth long before the glass. Take the sub down and moor beside the airlock, which is about 210 m down, where the suit holds." "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in." "Aboard the sub, follow mode clears the ridges and follows the floor down into the basin; in hold mode stay at 120 m or shallower over the ridges, then set the depth to dive."]
 			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
 			id: "1D67DAADD871F608"
 			rewards: [{
@@ -346,7 +346,7 @@
 		}
 		{
 			dependencies: ["3359E9C3F3F42114", "292561B7223B918E"]
-			description: ["With the battery repaired, the thruster in its cradle and the screw complete, right-click the relic helm on the bridge: it frees her from the bottom." "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry."]
+			description: ["With the battery repaired, the thruster in its cradle and the screw complete, right-click the relic helm on the bridge: it frees her from the bottom." "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "69C256244DE84789"
 			rewards: [{

@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "85f745ce7b88b69a2e44d03ddc49ec97e54b4ed29d897c8fd0fd318da96feb69"
+hash = "f6412b2319e99c8b5d110c47d2a13a28245637c8eb8c16e06ed4a3c659780d0d"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -53,8 +53,12 @@ file = "config/lostcities/profiles/waterworld.json"
 hash = "3d0a85c66e79ad7eb10c76cd84961aea1088f777b5d0a5f1f99cf7bada5b58b7"
 
 [[files]]
+file = "config/lostcities/profiles/waterworld_around_domes.json"
+hash = "6e0aa5fab23fce8a3fd0113afc20c13e13b09ab8de78ff186948b848e1b2e60f"
+
+[[files]]
 file = "config/lostcities/profiles/waterworld_domes.json"
-hash = "62ff10dfdeead367cc0ad06d901c18397de9ddd055a7c3f80abe1409b1985d4a"
+hash = "0f315e7ebf38ea489ef56f5c770b579d29ae51085520878b13f7082aea92e246"
 
 [[files]]
 file = "config/modernfix-mixins.properties"
@@ -62,7 +66,7 @@ hash = "b55e21a78bbbebf52ed85df01b7c3a4e24ddac497462bece65ca701b2899df55"
 
 [[files]]
 file = "config/submarine_hull.json"
-hash = "76571027fc788c19270517cd99fd10bff0c68533a350cb01d243f91a93985a0a"
+hash = "368734f332ed1ff519331a4160d99c7dfed176b6500b5b2dbfe0130987379f6e"
 
 [[files]]
 file = "config/warputils_config.json"
@@ -790,7 +794,7 @@ hash = "1e821538ea8bf09eafbb2158560342d074a041e1dc4e2e49353717cd2995acc1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/noise_settings/overworld.json"
-hash = "4a6a862f888b5a0e5629cb0deddb1cc77a3546f42804da9a10e5c91728c393a9"
+hash = "325be26c1db2566c19cc4d44fbddb338a661d34045069987390d56ba6b7d2213"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/structure_set/mineshafts.json"
@@ -1510,7 +1514,7 @@ hash = "5913ce1be6cc298a06a033a449d5aeb92609f854f9c61eb0b6b0c6aedeb338b2"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_log.mcfunction"
-hash = "7c01de9deaab2f9a7d5b3f57cef7d1f1033d2c3e1ce8845c0784fc723179b8a9"
+hash = "ace2ad5fa6fc7ae22912cc34c5f7851dc698684dce46b025a1eb50a5331def73"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
@@ -2708,7 +2712,7 @@ hash = "fa2cda3487d9aa33787eb997c28d8783b57c1d1aeaf5bb3deed3ec67d6d98162"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
-hash = "77bfcf95517e7739d0b7de32cc850b94b1bddc6ad54a6b684e6bdfdc9ad9757b"
+hash = "82e36f2a690c303f82e52b2e32221e2a48c87dca427a683bda6a1a2871f5fdca"
 
 [[files]]
 file = "mods/mezzconfig.pw.toml"
@@ -2747,7 +2751,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "b7d0515d5604a1395f1444f205d1d4b2d67c539a2b6e48e62e0b5a07931bea4b"
+hash = "94728794b4d9be2a3f69ffe382ebc4ea7455dd42b8e7f0fec5d3d4f166b3dc3c"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

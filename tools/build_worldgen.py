@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -70,10 +71,36 @@ CITY_FULL_RADIUS = 600
 # Cities centres every dome on one ground level, so this raises all domes, not just the start.
 DOME_RAISE = 1
 
+# The start sub and the plain's drowned cities stand on the plain's sea floor.
+START_FLOOR_Y = SEABED_Y + DOME_RAISE
+
+# Every dome stands on a plateau in the middle of a basin (SeaFloor.java in the patched Lost Worlds, which has the same
+# numbers). The plateau is 208 m down at the feet, inside the diving suit's rating, so a player who moors a sub beside the
+# airlock can step out and key in. Around it is a moat 242 m down, past the rating, and the moat rises to the plain over a
+# long slope: a walker meets the suit's limit on that slope and the moat keeps them from the plateau, so the sub is the
+# only way to the door. Plateau and moat floors are the first water block over them.
+BASIN_SEABED_Y = -23
+MOAT_FLOOR_Y = -56
+# The plateau is flat out to this radius, wide enough for the dome (62 to 74 blocks plus the centre's jitter) and a sub
+# moored in front of its airlock, drops to the moat by PLATEAU_EDGE_RADIUS, the moat is flat out to MOAT_RADIUS and the
+# slope reaches the plain at BASIN_RIM_RADIUS.
+PLATEAU_RADIUS = 104
+PLATEAU_EDGE_RADIUS = 132
+MOAT_RADIUS = 176
+BASIN_RIM_RADIUS = 336
+
+SUIT_RATING_SOURCE = REPO / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/SuitRating.java"
+
+
+def suit_depth_metres() -> int:
+    """How deep the copper diving suit holds, as the tweaks mod enforces it."""
+    return int(re.search(r"DEPTH_METRES = (\d+);", SUIT_RATING_SOURCE.read_text()).group(1))
+
+
 # Terrain only exists inside domes (Lost Worlds makes its own seabed outside them). Inside
-# a dome it is a flat floor level with the sea floor, so domes sit on the bottom like a
+# a dome it is a flat floor level with the plateau around it, so domes sit on the bottom like a
 # city that survived the water rising.
-DOME_FLOOR_Y = SEABED_Y + DOME_RAISE
+DOME_FLOOR_Y = BASIN_SEABED_Y + DOME_RAISE
 # A dome every 64 chunks (1024 blocks), with the patched Lost Cities' gridChunks: fewer domes, each
 # one worth the trip. The grid sits on chunk (40, 8), so the nearest dome is ~660 blocks east of
 # spawn (648, 136) and always there; the one at chunk x -24 falls inside the empty ring around spawn.
@@ -295,7 +322,7 @@ QUEST_BOOK_SLOT = 8
 def write_start_refresh(functions: Path, water: list) -> None:
     cells = {}
     for x, y, z in sorted(water):
-        cells.setdefault((x >> 4, (DOME_FLOOR_Y + y) >> 4, z >> 4), (x, DOME_FLOOR_Y + y, z))
+        cells.setdefault((x >> 4, (START_FLOOR_Y + y) >> 4, z >> 4), (x, START_FLOOR_Y + y, z))
     (functions / "refresh_start.mcfunction").write_text("\n".join([
         *[f"execute if block {x} {y} {z} minecraft:water run setblock {x} {y} {z} minecraft:light[level=0,waterlogged=true]"
           for x, y, z in cells.values()],
@@ -416,7 +443,7 @@ def write_build_slices(functions: Path, steps: list[list[str]]) -> None:
         (functions / f"build_start_{index}.mcfunction").write_text("\n".join([*head, *lines, *tail]) + "\n")
         if index:
             (functions / f"build_start_{index}_entry.mcfunction").write_text(
-                f"execute positioned 0 {DOME_FLOOR_Y} 0 run function packpack:build_start_{index}\n")
+                f"execute positioned 0 {START_FLOOR_Y} 0 run function packpack:build_start_{index}\n")
     (functions / "build_start.mcfunction").write_text("function packpack:build_start_0\n")
 
 
@@ -470,7 +497,7 @@ def write_start_functions() -> list[str]:
         "execute unless data storage packpack:start built run forceload add -17 -17 17 17",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
         "execute unless data storage packpack:start built unless data storage packpack:start building"
-        f" positioned 0 {DOME_FLOOR_Y} 0 {corners}"
+        f" positioned 0 {START_FLOOR_Y} 0 {corners}"
         " run function packpack:build_start",
         "execute if data storage packpack:start built as @a[tag=!packpack_started]"
         " run function packpack:place_new_player with storage packpack:start",
@@ -941,7 +968,7 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     flooded = read_only_copy("atlantis")
     flooded["lostcity"]["seaLevel"] = SEA_LEVEL
     # The street level of a city is one above the top block of the floor.
-    flooded["lostcity"]["groundLevel"] = DOME_FLOOR_Y
+    flooded["lostcity"]["groundLevel"] = START_FLOOR_Y
     flooded["cities"].update({
         **{f"cityLevel{i}Height": SEABED_Y + 8 * i for i in range(8)},
         # Drowned cities only on the low plains: not on ridges, seamounts or in trenches.
@@ -965,6 +992,14 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     })
     write_json(PROFILES_OUT / "waterworld.json", flooded)
 
+    # Around a dome the street level is the dome's: Lost Cities hangs the monorail stubs that leave the
+    # glass at a height measured from the street level, and the chunks past the sphere read the outside
+    # profile, so with another street level there the tube steps up where the glass ends.
+    around_domes = json.loads(json.dumps(flooded))
+    around_domes["lostcity"]["groundLevel"] = DOME_FLOOR_Y
+    around_domes["lostcity"]["description"] = "pack-pack: drowned cities around a dome, at the dome's street level"
+    write_json(PROFILES_OUT / "waterworld_around_domes.json", around_domes)
+
     # Domed cities: dry glass spheres on the sea floor, flooded cities in between.
     domes = json.loads(json.dumps(flooded))
     # City chance, size and level heights from Lost Cities' own domed profile (biosphere),
@@ -982,6 +1017,8 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     # A dome's ground is flat, so every city level sits on it. Raised levels follow hills in
     # Lost Cities, and on flat ground they left lawns and plazas floating over open pits.
     domes["cities"].update({f"cityLevel{i}Height": DOME_FLOOR_Y for i in range(8)})
+    # The city's height window is read off the basin floor under the dome's centre.
+    domes["cities"].update({"cityMinHeight": DOME_FLOOR_Y - 20, "cityMaxHeight": DOME_FLOOR_Y + 12})
     # Lights in dome buildings keep their torches (and let dome villagers spawn); more
     # lots become buildings instead of lawn.
     domes["lostcity"].update({"generateLighting": True, "buildingChance": 0.6, "parkChance": 0.1})
@@ -1000,8 +1037,8 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
         "worldStyle": dome_world_style,
     })
     domes["cityspheres"].update({
-        "outsideProfile": "waterworld",
-        "citySphereChance": 0.8,
+        "outsideProfile": "waterworld_around_domes",
+        "citySphereChance": 1.0,
         "citySphereFactor": DOME_SPHERE_FACTOR,
         # Tubes join neighbouring domes, but Lost Cities only looks 63 chunks along a row for a
         # neighbour, so domes on the 64 chunk grid stand alone. Linked clusters come separately.

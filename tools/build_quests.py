@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
+import build_worldgen
 import start_sub
 import wrecks
 
@@ -97,6 +98,10 @@ VOYAGE_WINDOW_MINUTES = HELM["chapter1"]["voyage_window_ticks"] // TICKS_PER_MIN
 # Written out, so the text's numbers stay the ones the dome and the airlock give (tests/test_chapter1.py).
 VOYAGE_WINDOW_MINUTES_TEXT = NUMBER_WORDS[VOYAGE_WINDOW_MINUTES]
 HOLD_SAFE_DEPTH = 120
+SUIT_DEPTH = build_worldgen.suit_depth_metres()
+# The dome's airlock and the floor of the moat round it, rounded the way the text says them.
+DOME_DEPTH = round((build_worldgen.SEA_LEVEL - build_worldgen.DOME_FLOOR_Y) / 10) * 10
+MOAT_DEPTH = round((build_worldgen.SEA_LEVEL - build_worldgen.MOAT_FLOOR_Y) / 10) * 10
 START_FUEL_BLOCKS, BARREL_KELP_BLOCKS, BARREL_DRIED_KELP, BARREL_COD = 1, 2, 16, 4
 
 WRECK_NAMES = {
@@ -309,8 +314,12 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 12, 4, "packpack_tweaks:council_keycard", (advancement("packpack:chapter1/keycard"),), after=("cell",), xp=100),
         Quest("dome", "Under Glass", (
             "The nearest dome's airlock faces your sub, under a sea lantern.",
+            f"The dome stands on a rise in a basin too deep for the suit, which holds {SUIT_DEPTH} m: the floor all round it falls to {MOAT_DEPTH} m, "
+            f"and a walker is stopped by the depth long before the glass. Take the sub down and moor beside the airlock, which is about {DOME_DEPTH} m down, "
+            "where the suit holds.",
             "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in.",
-            f"Aboard the sub, follow mode clears the ridges on the way; in hold mode stay at {HOLD_SAFE_DEPTH} m or shallower.",
+            f"Aboard the sub, follow mode clears the ridges and follows the floor down into the basin; in hold mode stay at {HOLD_SAFE_DEPTH} m or shallower "
+            f"over the ridges, then set the depth to dive.",
         ), 14, 4, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dome"),), after=("keycard",), xp=200, shape="hexagon"),
         Quest("plating", "Hull Plating", (
             "Every dome's airlock tube holds a cache of relic plating, glass and a door: the plating your sub is made of, and the way to make her bigger.",
@@ -348,7 +357,7 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 10, 2, "create_submarine:submarine_propeller", (checkmark(f"I have mounted all {SCREW_PROPELLERS} propellers on the transom"),), after=("iron",)),
         Quest("launch", "Under Way", (
             "With the battery repaired, the thruster in its cradle and the screw complete, right-click the relic helm on the bridge: it frees her from the bottom.",
-            "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry.",
+            "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (
             "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",

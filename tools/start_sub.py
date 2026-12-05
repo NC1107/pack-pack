@@ -521,7 +521,7 @@ LOG_PAGES = [
     "The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, "
     "and iron for them is in the sediment. The telegraph levers on the bridge walls drive her.",
     f"$({DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock. "
-    "Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
+    "The dome lies too deep to walk to, so the sub takes you down. Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
 ]
 
 

@@ -391,6 +391,15 @@ The sea floor needs real elevation, like ridges, trenches and plateaus.
 - The ground is sand all the way down to bedrock at the bottom of the world, so there is nothing to mine and nothing to carve into around domes.
 - Real elevation needed a change to the Lost Worlds ground function, which a datapack cannot do, so the pack ships a patched Lost Worlds, see `tools/lostworlds/README.md`.
   The floor now has plates, ridges, trenches and seamounts, ranging from about -57 to +50, flat around domes and spawn, and structures and drowned cities follow it.
+- Domes sit on a plateau in a basin (2026-12-05).
+  Each dome stands on a flat plateau 104 blocks in radius at y -22 (208 m at the feet, 206 m at the eyes, inside the suit's 220 m and clear of the agent rescue's depth line at 210 m), which drops over 28 blocks to a moat at y -56 (242 m, past the suit), and the moat rises over the next 160 blocks to the plain.
+  A player moors the sub (rated 400 m) beside the airlock and steps out onto the plateau with the suit still holding, but a walker meets the 220 m limit on the slope and never crosses the moat, which is over 100 blocks wide where the suit still holds on either side.
+  The basin is `SeaFloor.java` in the patched Lost Worlds (every dome is on the 1024 block grid, so it is a pure function of x and z, seamless with the plain), the dome profile's ground level and the noise settings' floor follow `DOME_FLOOR_Y`, and `citySphereChance` is 1 so no basin is left without its dome.
+  The plateau sits 40 blocks above bedrock, so the sand and the cellars have room.
+  The start stays on the plain (`START_FLOOR_Y`).
+  Structures stay 380 blocks from a dome's centre (`DomeClearance`), since they place themselves at a fixed height.
+  The boss band (`TRENCH_TOP_Y`, -56 to -36) now takes in the moat: that is by design, the moat is a trench, a boss is rare (0.002 a second, one at a time) and stays near where it was found.
+  `check_worldgen` fails if the airlock is not 12 to 30 m inside the suit's rating, if the ground in front of it is not a level, open platform, if the moat is less than 15 m past the rating, if a walker held to the suit's depth gets within 40 blocks of the plateau, or if the basin's rim cannot be walked to or has cliffs.
 - Done: the old note about this below is kept for the reasoning.
 - Real elevation means changing the Lost Worlds ground function, which a datapack cannot do.
   The reviewer recommends a patched copy of Lost Worlds with a multi-scale ground function that is flat under domes, and a taller vertical budget.

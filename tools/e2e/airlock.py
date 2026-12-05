@@ -139,7 +139,7 @@ def storage_int(server: ServerInstance, key: str) -> int:
 
 def lectern_cell() -> Cell:
     (x, y, z), _ = start_sub.lectern()
-    return x, build_worldgen.DOME_FLOOR_Y + y, z
+    return x, build_worldgen.START_FLOOR_Y + y, z
 
 
 def wait_built(server: ServerInstance) -> bool:
@@ -220,7 +220,7 @@ def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: boo
         built = wait_built(server)
         origin = (storage_int(server, "x"), storage_int(server, "z")) if built else None
         log = read_log(server) if built else ""
-        chest = (origin[0], build_worldgen.DOME_FLOOR_Y + 1, origin[1] + 40) if origin else None
+        chest = (origin[0], build_worldgen.START_FLOOR_Y + 1, origin[1] + 40) if origin else None
         crates = crate_rolls(server, chest) if chest else {}
         server.rcon("save-all flush", resend=True)
     blocks = door_blocks(server_dir / "world" / "region", SEARCH)

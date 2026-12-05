@@ -28,7 +28,7 @@ def test_start_refresh_touches_every_section_of_the_wreck(tmp_path):
     lines = (tmp_path / "refresh_start.mcfunction").read_text().splitlines()
     done = (tmp_path / "refresh_start_done.mcfunction").read_text().splitlines()
     cells = [tuple(map(int, re.search(r"setblock (-?\d+) (-?\d+) (-?\d+)", line).groups())) for line in lines[:-1]]
-    sections = {(x >> 4, (wg.DOME_FLOOR_Y + y) >> 4, z >> 4) for x, y, z in start_sub.blocks()}
+    sections = {(x >> 4, (wg.START_FLOOR_Y + y) >> 4, z >> 4) for x, y, z in start_sub.blocks()}
     assert sections <= {(x >> 4, y >> 4, z >> 4) for x, y, z in cells}
     assert lines[-1].startswith("schedule function packpack:refresh_start_done")
     assert len(done) == len(cells) and all("minecraft:water" in line for line in done)
@@ -171,3 +171,65 @@ def test_wreck_settling_stops_at_a_floor_or_at_the_search_limit(tmp_path, monkey
     predicate = json.loads((tmp_path / "data/packpack/predicate/wreck_search.json").read_text())
     assert predicate["predicate"]["position"]["y"]["min"] == wrecks.SEARCH_UNTIL_Y
     assert wrecks.SEARCH_UNTIL_Y < -14 < wrecks.SEARCH_FROM_Y
+
+
+def java_constants(path: str) -> dict[str, float]:
+    from pathlib import Path
+    source = (Path(__file__).resolve().parents[1] / path).read_text()
+    return {name: float(value) for name, value in re.findall(r"(?:static|final) (?:final )?(?:int|double) (\w+) = (-?[\d.]+);", source)}
+
+
+def test_the_sea_floor_basin_matches_the_domes_ground_and_the_grid():
+    """SeaFloor.java in the patched Lost Worlds builds the plateau, moat and slope the profile's ground level and the domes sit in."""
+    floor = java_constants("tools/lostworlds/SeaFloor.java")
+    assert floor["DOME_FLOOR"] == wg.DOME_FLOOR_Y
+    assert floor["MOAT_FLOOR"] == wg.MOAT_FLOOR_Y
+    for name in ("PLATEAU_RADIUS", "PLATEAU_EDGE_RADIUS", "MOAT_RADIUS", "BASIN_RIM_RADIUS"):
+        assert floor[name] == getattr(wg, name), name
+    assert floor["DOME_GRID"] == wg.DOME_GRID_CHUNKS * 16
+    assert (floor["DOME_X"], floor["DOME_Z"]) == tuple(c * 16 for c in wg.DOME_GRID_OFFSET)
+    assert floor["DOME_FREE_RADIUS"] == wg.CITY_FREE_RADIUS
+    assert floor["MIN"] <= wg.MOAT_FLOOR_Y, "the deepest trench is no shallower than the moat"
+
+
+def test_the_basin_clearance_for_structures_covers_its_rim():
+    clearance = java_constants("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/DomeClearance.java")["CLEARANCE"]
+    assert clearance > wg.BASIN_RIM_RADIUS
+
+
+def test_the_plateau_is_inside_the_suit_and_the_moat_past_it_and_the_rescue_stays_quiet_on_the_plateau():
+    eye, rating = check_worldgen.PLAYER_EYE_HEIGHT, wg.suit_depth_metres()
+    plateau = check_worldgen.eye_depth_m(wg.DOME_FLOOR_Y)
+    rescue_margin = java_constants("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/RescueRules.java")["DEPTH_MARGIN"]
+    assert plateau <= rating - check_worldgen.DOOR_MARGIN_M
+    assert plateau < rating - rescue_margin, "the agent rescue's depth trigger must not fire on the plateau"
+    assert check_worldgen.eye_depth_m(wg.MOAT_FLOOR_Y) >= rating + check_worldgen.MOAT_MARGIN_M
+    assert wg.SEA_LEVEL - (wg.START_FLOOR_Y + eye) < rating
+    assert wg.DOME_FLOOR_Y - wg.BASIN_SEABED_Y == wg.DOME_RAISE
+    assert wg.PLATEAU_RADIUS < wg.PLATEAU_EDGE_RADIUS < wg.MOAT_RADIUS < wg.BASIN_RIM_RADIUS
+
+
+def test_the_flooded_profile_stays_on_the_plain_and_the_domes_profile_on_the_basin():
+    from pathlib import Path
+    profiles = Path(__file__).resolve().parents[1] / "pack/config/lostcities/profiles"
+    flooded = json.loads((profiles / "waterworld.json").read_text())
+    domes = json.loads((profiles / "waterworld_domes.json").read_text())
+    assert flooded["lostcity"]["groundLevel"] == wg.START_FLOOR_Y
+    assert domes["lostcity"]["groundLevel"] == wg.DOME_FLOOR_Y
+    around = json.loads((profiles / f"{domes['cityspheres']['outsideProfile']}.json").read_text())
+    assert around["lostcity"]["groundLevel"] == wg.DOME_FLOOR_Y, "a monorail stub must keep its height past the glass"
+    assert domes["cityspheres"]["citySphereChance"] == 1.0, "a slot without a dome would be an empty basin"
+    assert domes["cities"]["cityMinHeight"] < wg.DOME_FLOOR_Y < domes["cities"]["cityMaxHeight"]
+
+
+def test_a_walker_held_to_the_suit_stops_short_of_the_basin_floor_unless_a_shelf_leads_in():
+    import numpy as np
+    limit = check_worldgen.walkable_floor_y()
+    tops = np.full((41, 41), limit + 10)
+    tops[10:31, 10:31] = limit - 5
+    seeds = np.zeros(tops.shape, dtype=bool)
+    seeds[0, :] = True
+    reached = check_worldgen.reachable_on_foot(tops >= limit, seeds)
+    assert reached[5, 5] and not reached[20, 20]
+    tops[10:31, 20] = limit
+    assert check_worldgen.reachable_on_foot(tops >= limit, seeds)[20, 20]

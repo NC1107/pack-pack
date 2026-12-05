@@ -4,7 +4,10 @@
 Runs the server installed by boot_server.py with Chunky, pre-generates a rectangle of dome slots (two side by side by
 default) holding domes on the patched Lost Cities' 1024 block grid, then reads the region files and checks every dome: the glass
 shell is complete, no air touches the water (in the dome or in the tunnels out of it), there is no
-other air in the water outside it, nothing floats in the drowned city between the domes, and the ground outside the rim is level with the ground inside. It also fails if a mod's biome shows up, since Lost Cities does not
+other air in the water outside it, nothing floats in the drowned city between the domes, and the ground outside the rim is level with the ground inside.
+Every dome stands on a plateau in a basin whose moat is too deep for the diving suit: the airlock and the ground in front of
+it lie inside the suit's rating and open to a parked sub, the moat is past the rating, the basin's rim can be walked to,
+the slope has no cliffs, and a walker held to the suit's depth never gets near the plateau. It also fails if a mod's biome shows up, since Lost Cities does not
 build in those (that is how domes lost their glass before).
 
 The same patch is then read for what chapter 1's scarcity depends on (see worldgen_scan.py and early_tier.py): no ore,
@@ -17,6 +20,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -33,7 +37,9 @@ import build_worldgen as wg
 import salvage
 import worldgen_scan
 from downloads import cached_download
+from e2e import airlock
 from region import Region, section_ids
+import terrain
 
 CHUNKY_URL = "https://cdn.modrinth.com/data/fALzjamp/versions/LuFhm4eU/Chunky-NeoForge-1.4.23.jar"
 CHUNKY_SHA256 = "d72f235cf1f56f2c374f52c00bdda5034524b28142305a84cfc123a3f92ad274"
@@ -42,8 +48,8 @@ CHUNKY_SHA256 = "d72f235cf1f56f2c374f52c00bdda5034524b28142305a84cfc123a3f92ad27
 # chunk (40, 8), the one nearest spawn, and they repeat every 1024 blocks.
 FIRST_SLOT = (640, 128)
 SLOT_SPACING = 1024
-# Around the outermost slots, room for a dome's window.
-MARGIN = 164
+# Around the outermost slots, room for a dome's whole basin.
+MARGIN = wg.BASIN_RIM_RADIUS + 40
 # The patch also reaches back to the spawn, so the wrecks and the route to the first dome are read too: the leaks
 # that matter most are the ones a player passes in chapter 1.
 SPAWN_REACH = 160
@@ -58,7 +64,25 @@ MAX_LEAKS = 20
 MAX_WATER_UNDER_FLOOR = 20
 # Tunnels leave a dome along the 16 block wide chunk row and column that hold its centre.
 TUNNEL_WIDTH = 16
-RIM_GROUND = range(-15, -12)
+RIM_GROUND = range(wg.DOME_FLOOR_Y - 2, wg.DOME_FLOOR_Y + 1)
+# The airlock stands on a plateau inside the suit's rating, so a player moored beside it can step out: its door is at
+# least this many metres inside the rating at the eyes (the agent rescue's depth trigger starts 10 m short of it) and
+# no more than this far inside it. The moat around it is past the rating by the other margin.
+DOOR_MARGIN_M = 12
+MAX_DOOR_DEPTH_BELOW_RATING_M = 30
+MOAT_MARGIN_M = 15
+PLAYER_EYE_HEIGHT = 1.62
+# A sub moors over the plateau in front of the door: a block of ground this big and level, with this much water over it.
+PLATFORM_FROM, PLATFORM_TO, PLATFORM_HALF, SUB_HEIGHT = 3, 15, 6, 8
+MIN_PLATFORM_SHARE = 0.9
+# The biggest step between neighbouring columns on the way down a basin, which a walker can climb without a ladder.
+MAX_BASIN_STEP = 2
+# Drowned cities and rubble stand on the slope too, so a few steps are theirs and not the terrain's.
+MAX_STEEP_SHARE = 0.005
+# How wide, at least, the moat is between where a walker held to the suit's depth gets to and the plateau.
+MIN_MOAT_WIDTH = 40
+# Hills and trenches on the plain can cut a ring round the rim in places.
+MIN_RIM_WALKABLE = 0.7
 # The drowned city between the first two domes, clear of their shells.
 BETWEEN = (992, -32, 320)
 MAX_FLOATING = 200
@@ -277,6 +301,139 @@ def check_dome(region: Region, gx: int, gz: int) -> dict:
             "air_outside": air_outside, "leaks": leaks, "water_under_floor": under_floor, "rim_ground": rim, "problems": problems}
 
 
+def eye_depth_m(floor_y: int) -> float:
+    """How deep, in metres of water over the eyes, a player is who stands on a floor whose first water block is floor_y."""
+    return wg.SEA_LEVEL - (floor_y + PLAYER_EYE_HEIGHT)
+
+
+def walkable_floor_y() -> int:
+    """The lowest first water block of a floor a player can stand on with the eyes still inside the suit's rating."""
+    return math.ceil(wg.SEA_LEVEL - wg.suit_depth_metres() - PLAYER_EYE_HEIGHT)
+
+
+def ground_tops(blocks: np.ndarray) -> np.ndarray:
+    """The y of the highest ground block of every column of a box, or Y_MIN where there is none."""
+    ground = blocks == 4
+    top = ground.shape[1] - 1 - np.argmax(ground[:, ::-1, :], axis=1)
+    return np.where(ground.any(axis=1), top + Y_MIN, Y_MIN)
+
+
+def floor_tops(blocks: np.ndarray) -> np.ndarray:
+    """The y of the first block under the water of every column when it is ground, NaN where something else
+    stands on the floor (a building, coral, a wreck) so that it is not mistaken for the terrain's own shape."""
+    first = blocks.shape[1] - 1 - np.argmax(blocks[:, ::-1, :] != 3, axis=1)
+    surface = np.take_along_axis(blocks, first[:, None, :], axis=1)[:, 0, :]
+    return np.where(surface == 4, first + Y_MIN, np.nan)
+
+
+def steep_share(tops: np.ndarray, region: np.ndarray) -> tuple[float, int]:
+    """The share of neighbouring floor columns in the region whose heights differ by more than MAX_BASIN_STEP,
+    and the largest difference."""
+    steps = []
+    for axis in (0, 1):
+        both = region[:-1] if axis == 0 else region[:, :-1]
+        difference = np.abs(np.diff(tops, axis=axis))[both]
+        steps.append(difference[np.isfinite(difference)])
+    steps = np.concatenate(steps)
+    return float((steps > MAX_BASIN_STEP).mean()), int(steps.max())
+
+
+def reachable_on_foot(walkable: np.ndarray, seeds: np.ndarray) -> np.ndarray:
+    """The columns joined to a seed through walkable columns, steps of one column north, south, east or west."""
+    reached = seeds & walkable
+    frontier = np.argwhere(reached)
+    while len(frontier):
+        found = []
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            x, z = frontier[:, 0] + dx, frontier[:, 1] + dz
+            inside = (x >= 0) & (x < walkable.shape[0]) & (z >= 0) & (z < walkable.shape[1])
+            x, z = x[inside], z[inside]
+            fresh = walkable[x, z] & ~reached[x, z]
+            reached[x[fresh], z[fresh]] = True
+            found.append(np.c_[x[fresh], z[fresh]])
+        frontier = np.unique(np.concatenate(found), axis=0)
+    return reached
+
+
+def check_basin(region: Region, dome: dict, needs_door: bool) -> dict:
+    """The airlock and the platform in front of it lie inside the suit's rating and open to a parked sub, the moat
+    around the plateau lies past it, the basin's rim can be walked to, and a walker held to the suit's depth never
+    gets near the plateau."""
+    cx, cz = dome["centre"]
+    reach = wg.BASIN_RIM_RADIUS + 40
+    x0, z0 = int(cx) - reach, int(cz) - reach
+    size = 2 * reach
+    blocks = load(region, x0, z0, size)
+    # A sub settles onto sea plants and coral fans, so they do not spoil a mooring.
+    moorable = load(region, x0, z0, size, lambda block: 3 if terrain.is_soft(block) else classify_block(block))
+    tops = ground_tops(blocks)
+    xs, zs = np.meshgrid(np.arange(size) + x0 + 0.5, np.arange(size) + z0 + 0.5, indexing="ij")
+    distance = np.hypot(xs - cx, zs - cz)
+    doors = airlock.door_blocks(boot_server.SERVER / "world" / "region", (int(cx) - 120, int(cz) - 40, int(cx), int(cz) + 40))
+    door = airlock.lowest_door(doors)
+    problems = []
+    rating = wg.suit_depth_metres()
+    depth = platform = None
+    if door is None:
+        # Lost Cities skips the door when it falls in a chunk the sphere barely reaches. Only the first dome's
+        # airlock is part of the story, so only its absence fails.
+        if needs_door:
+            problems.append(f"found {len(doors)} airlock door blocks, not one door of two")
+        else:
+            print(f"[worldgen] note: the dome at {dome['dome']} generated no airlock door")
+    else:
+        depth = eye_depth_m(door[1])
+        if not rating - MAX_DOOR_DEPTH_BELOW_RATING_M <= depth <= rating - DOOR_MARGIN_M:
+            problems.append(f"the airlock is {depth:.0f} m down at the eyes, it should be {DOOR_MARGIN_M} to "
+                            f"{MAX_DOOR_DEPTH_BELOW_RATING_M} m inside the suit's {rating} m")
+        platform = airlock_platform(moorable, tops, (door[0] - x0, door[1], door[2] - z0), (cx - x0, cz - z0),
+                                    dome["radius"])
+        if platform < MIN_PLATFORM_SHARE:
+            problems.append(f"only {platform:.0%} of the ground in front of the airlock is flat at the door's level "
+                            f"with open water over it, a sub cannot moor there")
+    outside = distance > dome["radius"] + 2
+    moat = outside & (distance > wg.PLATEAU_EDGE_RADIUS) & (distance < wg.MOAT_RADIUS)
+    moat_depth = eye_depth_m(int(np.median(tops[moat])) + 1)
+    if moat_depth < rating + MOAT_MARGIN_M:
+        problems.append(f"the moat is {moat_depth:.0f} m down, the suit holds {rating} m and the margin is {MOAT_MARGIN_M} m")
+    walkable = outside & (tops + 1 >= walkable_floor_y())
+    rim = (distance > wg.BASIN_RIM_RADIUS + 10) & (distance < wg.BASIN_RIM_RADIUS + 30)
+    reached = reachable_on_foot(walkable & (distance > wg.PLATEAU_EDGE_RADIUS), rim)
+    rim_share = float((reached & rim).sum() / rim.sum())
+    if rim_share < MIN_RIM_WALKABLE:
+        problems.append(f"only {rim_share:.0%} of the basin's rim can be walked to from the rest of it")
+    slope = outside & (distance > wg.MOAT_RADIUS) & (distance < wg.BASIN_RIM_RADIUS)
+    steep, steps = steep_share(floor_tops(blocks), slope)
+    if steep > MAX_STEEP_SHARE:
+        problems.append(f"{steep:.1%} of the basin's slope rises more than {MAX_BASIN_STEP} blocks in one, "
+                        f"the highest by {steps}")
+    plateau = walkable & (distance <= wg.PLATEAU_EDGE_RADIUS)
+    gap = float(distance[reached].min() - distance[plateau].max()) if reached.any() and plateau.any() else float("inf")
+    if gap < MIN_MOAT_WIDTH:
+        problems.append(f"a walker within the suit's depth gets within {gap:.0f} blocks of the plateau, "
+                        f"the moat should be {MIN_MOAT_WIDTH} wide")
+    return {"door": list(door) if door else None, "airlock_depth_m": None if depth is None else round(depth, 1),
+            "platform": None if platform is None else round(platform, 3),
+            "moat_depth_m": round(moat_depth, 1), "rim_walkable": round(rim_share, 3), "steep_share": round(steep, 4),
+            "max_step": steps,
+            "moat_width": round(gap, 1), "problems": problems}
+
+
+def airlock_platform(blocks: np.ndarray, tops: np.ndarray, door: tuple[int, int, int], centre: tuple[float, float],
+                     radius: float) -> float:
+    """The share of the columns in a square in front of the door (on the side away from the dome) whose ground is level
+    with the door's floor and whose water is open to the sea over a sub's height."""
+    x, y, z = door
+    away = np.array([x - centre[0], z - centre[1]])
+    away /= np.hypot(*away)
+    cells = [(int(round(x + away[0] * d + side * -away[1])), int(round(z + away[1] * d + side * away[0])))
+             for d in range(PLATFORM_FROM, PLATFORM_TO) for side in range(-PLATFORM_HALF, PLATFORM_HALF + 1)]
+    column_y = y - Y_MIN
+    good = sum(1 for cx, cz in cells
+               if tops[cx, cz] == y - 2 and (blocks[cx, column_y:column_y + SUB_HEIGHT, cz] == 3).all())
+    return good / len(cells)
+
+
 FALLING_GROUND = {"sand", "red_sand", "gravel", "suspicious_sand", "suspicious_gravel"}
 
 
@@ -293,17 +450,19 @@ def loose_over_water(region: Region) -> int:
     return int(((blocks[:, 1:, :] == 1) & (blocks[:, :-1, :] == 2)).sum())
 
 
-def holes_in_bedrock(region: Region, area: Area) -> int:
-    """Blocks of the world's bottom layer in the test area that are not bedrock. Sand there has
+def holes_in_bedrock(region: Region, area: Area) -> dict[tuple[int, int], int]:
+    """Per chunk of the test area, the blocks of the world's bottom layer that are not bedrock. Sand there has
     the void under it and falls out of the world with everything above it."""
-    holes = 0
+    holes: dict[tuple[int, int], int] = {}
     for cx, cz in area.chunks():
         chunk = region.chunk(cx, cz)
         if not chunk:
             continue
         bottom = min(chunk["sections"], key=lambda section: section["Y"])
         palette, ids = section_ids(bottom)
-        holes += int((np.array([b.split("[")[0] != "minecraft:bedrock" for b in palette])[ids[0]]).sum())
+        missing = int((np.array([b.split("[")[0] != "minecraft:bedrock" for b in palette])[ids[0]]).sum())
+        if missing:
+            holes[(cx, cz)] = missing
     return holes
 
 
@@ -503,6 +662,10 @@ def main() -> int:
         speed, failed = pregenerate(args.java, area)
     region = Region(boot_server.SERVER / "world" / "region")
     domes = [check_dome(region, gx, gz) for gx, gz in area.domes]
+    for d in domes:
+        if d["present"]:
+            d["basin"] = check_basin(region, d, tuple(d["dome"]) == area.domes[0])
+            d["problems"].extend(d["basin"]["problems"])
     biomes = foreign_biomes(region, area)
     floating = floating_blocks(region)
     loose = loose_over_water(region)
@@ -514,7 +677,7 @@ def main() -> int:
     share, commonest = scan.biome_monoculture()
     hybrid = hybrid_aquatic_report(sources, scan)
     report = {"domes": domes, "foreign_biomes": biomes, "floating_blocks": floating, "loose_over_water": loose,
-              "holes_in_bedrock": holes,
+              "holes_in_bedrock": sum(holes.values()),
               "scan": {"chunks": scan.chunks, "loot_tables": dict(scan.containers.most_common()),
                        "ores": dict(scan.ores), "structure_starts": len(scan.starts),
                        "biome_monoculture": round(share, 3), "commonest_biome": commonest,
@@ -535,7 +698,8 @@ def main() -> int:
     if floating > MAX_FLOATING:
         failures.append(f"{floating} blocks float in the water between the domes")
     if holes:
-        failures.append(f"{holes} blocks of the bottom layer are not bedrock, sand there falls out of the world")
+        failures.append(f"{sum(holes.values())} blocks of the bottom layer are not bedrock, sand there falls out of the "
+                        f"world (chunks {sorted(holes)})")
     if loose > MAX_LOOSE_OVER_WATER:
         failures.append(f"{loose} sand or gravel blocks rest on water between the domes, they will fall")
     failures.extend(leaks)
@@ -544,8 +708,12 @@ def main() -> int:
             f"radius {d['radius']}, shell missing {d['shell_missing']:.1%}, air outside {d['air_outside']}, "
             f"leaks {d['leaks']}, water under floor {d['water_under_floor']}")
         print(f"[worldgen] dome {d['dome']}: {state}")
+        if basin := d.get("basin"):
+            print(f"[worldgen] basin of {d['dome']}: airlock {basin.get('airlock_depth_m')} m down, platform "
+                  f"{basin.get('platform')}, moat {basin.get('moat_depth_m')} m down and {basin.get('moat_width')} blocks "
+                  f"wide to a walker, rim walkable {basin.get('rim_walkable')}, biggest step {basin.get('max_step')}")
     print(f"[worldgen] floating blocks between the domes: {floating}, loose ground over water: {loose}, "
-          f"holes in the bedrock: {holes}")
+          f"holes in the bedrock: {sum(holes.values())}")
     print(f"[worldgen] scanned {scan.chunks} chunks: {sum(scan.containers.values())} containers using "
           f"{len(scan.containers)} loot tables, {sum(scan.ores.values())} ore blocks, {len(scan.starts)} structure starts")
     print(f"[worldgen] early tier: {leaky_containers(scan, domes, sources)} containers outside the domes can give out "

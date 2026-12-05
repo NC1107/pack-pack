@@ -11,9 +11,10 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   Their rules also want to see the sky from below the water, which the tall kelp blocks, so that check passes under the Lost Worlds sea.
 - `HapiSurfaceSpawnRulesMixin` gives its air breathers (orcas, dolphins, manatees, dugongs) the real surface instead, so they spawn where they can breathe.
 - `WaterAnimalMixin` also lets vanilla dolphins spawn just under the real surface and squid anywhere in the water.
-- `StructureMixin` refuses a structure start within 64 blocks of a dome (`DomeClearance`), under the Lost Worlds sea only.
+- `StructureMixin` refuses a structure start within 380 blocks of a dome's centre (`DomeClearance`), its basin and a margin, under the Lost Worlds sea only.
   Ruins, wrecks and temples from the structure mods started inside domes and came out of the glass with their chests in the streets.
-  `DomeClearance` asks the Lost Cities API about the start chunk's centre and a ring of eight points 64 blocks around it, so a start close enough for its pieces to reach the glass is refused, and the structure simply is not there.
+  Structures also place themselves at one fixed height, which on a basin's slope buries them or leaves them hanging.
+  `DomeClearance` asks the Lost Cities API for the spheres of the cells around the start chunk and refuses a start whose centre is within the clearance of an enabled sphere's centre, and the structure simply is not there.
   Until the overworld has loaded, or without Lost Cities, nothing is refused.
 - `GlobalTodoMixin` swaps the plain HashMaps in Lost Cities' `GlobalTodo` for concurrent ones.
   Every worldgen thread queues work there, and two of them in `compute` at once threw a ConcurrentModificationException that left the chunk out of the world (`Error generating chunk -12,86: null`, seen in a pregeneration that reached back to the spawn).
