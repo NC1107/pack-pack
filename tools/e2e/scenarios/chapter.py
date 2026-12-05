@@ -173,11 +173,14 @@ def recipe_closure(ctx: Context) -> None:
 
 # Rich sea sediment against packed over the same sample: two pens side by side wash equal piles at once, and the
 # totals are read from the item entities with a scoreboard. The sample is large enough that the gap between the two
-# recipes' expected zinc (0.15 against 0.12 a wash) and raw iron (0.25 against 0.20) is several standard deviations of
+# recipes' expected raw iron (0.25 against 0.20) is several standard deviations of
 # the count, so a recipe that stopped washing for more would fail.
 RICH_SEDIMENT = "packpack_tweaks:rich_sea_sediment"
 SAMPLE_STACKS = 15
 WASHED = ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget")
+# Zinc is rare enough (0.15 against 0.12 over 960 washes, a gap of about one standard deviation) that a single sample
+# can put the packed pile ahead, so it only counts in the total.
+WASHED_OFTEN = WASHED[:3]
 PEN_GAP = 8
 
 
@@ -216,7 +219,7 @@ def rich_sediment_washes_more(ctx: Context) -> None:
     packed, rich = totals[SEDIMENT], totals[RICH_SEDIMENT]
     ctx.check(f"all {sample} of each were washed (none left unwashed in the pens)",
               all(items_near(world, px, y, pz, item) == 0 for item, (px, pz) in pens.items()), str(totals))
-    for washed in WASHED:
+    for washed in WASHED_OFTEN:
         ctx.check(f"{washed}: the rich pile gave more than the packed one ({rich[washed]} against {packed[washed]})",
                   rich[washed] > packed[washed], str(totals))
     ratio = sum(rich.values()) / max(sum(packed.values()), 1)
