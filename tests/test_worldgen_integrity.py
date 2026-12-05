@@ -76,7 +76,7 @@ def test_stale_block_entities_are_found_in_chunks_of_any_status():
     blocks[(4, 1, 1)] = "minecraft:water"
     for status in ("light", "full"):
         region = FakeRegion({(0, 0): chunk(status, [section(0, blocks)], entities)})
-        stale = wi.stale_block_entities(region, [(0, 0)])
+        stale = wi.scan(region, [(0, 0)])[1]
         assert [(e.id, e.pos, e.block) for e in stale] == [
             ("minecraft:mob_spawner", (2, 1, 1), "water"), ("minecraft:brushable_block", (4, 1, 1), "water"),
             ("minecraft:conduit", (5, 1, 1), "air")]
@@ -86,12 +86,12 @@ def test_stale_block_entities_are_found_in_chunks_of_any_status():
 def test_a_block_entity_under_another_block_that_holds_entities_is_stale():
     region = FakeRegion({(0, 0): chunk("full", [section(0, {(1, 1, 1): "minecraft:white_stained_glass"})],
                                       [entity("minecraft:mob_spawner", 1, 1, 1)])})
-    assert [e.block for e in wi.stale_block_entities(region, [(0, 0)])] == ["white_stained_glass"]
+    assert [e.block for e in wi.scan(region, [(0, 0)])[1]] == ["white_stained_glass"]
 
 
 def test_a_chunk_before_the_features_step_holds_nothing_to_judge():
     region = FakeRegion({(0, 0): chunk("noise", [section(0, {})], [entity("minecraft:mob_spawner", 1, 1, 1)])})
-    assert wi.stale_block_entities(region, [(0, 0)]) == []
+    assert wi.scan(region, [(0, 0)])[1] == []
 
 
 def structure(piece: tuple[int, int, int, int, int, int], sid: str = "underwater_village:temple") -> dict:
@@ -102,7 +102,7 @@ def test_air_in_a_structure_counts_outside_the_tube_and_the_domes_only():
     # A 3 by 3 by 1 layer of air at x 8..10, z 0..2, y 5 in a flooded chunk.
     air = {(x, 5, z): "minecraft:air" for x in range(8, 11) for z in range(0, 3)}
     region = FakeRegion({(0, 0): chunk("full", [section(0, air)], structures=structure((0, 0, 0, 15, 15, 15)))})
-    starts = wi.all_starts(region, [(0, 0)])
+    starts = wi.scan(region, [(0, 0)])[0]
     assert wi.structure_air(region, starts, [])["underwater_village:temple"] == 9
     dome = {"present": True, "centre": [9.5, 1.5], "radius": 20}
     assert wi.structure_air(region, starts, [dome]) == {}
@@ -115,17 +115,17 @@ def test_air_in_the_bore_of_a_tube_is_not_the_structures():
     air = {(x, 5, z): "minecraft:air" for x in range(0, 16) for z in range(0, 16)}
     region = FakeRegion({(x0 // 16, 0): chunk("full", [section(0, air)],
                                               structures=structure((x0, 0, 0, x0 + 15, 15, 15)))})
-    assert wi.structure_air(region, wi.all_starts(region, [(x0 // 16, 0)]), []) == {}
+    assert wi.structure_air(region, wi.scan(region, [(x0 // 16, 0)])[0], []) == {}
 
 
 def test_air_above_the_sea_and_in_unbuilt_chunks_is_not_counted():
     air = {(x, 5, 1): "minecraft:air" for x in range(8, 11)}
     pieces = structure((0, 0, 0, 15, wi.SEA_LEVEL + 40, 15))
     region = FakeRegion({(0, 0): chunk("noise", [section(0, air)], structures=pieces)})
-    assert wi.structure_air(region, wi.all_starts(region, [(0, 0)]), []) == {}
+    assert wi.structure_air(region, wi.scan(region, [(0, 0)])[0], []) == {}
     region = FakeRegion({(0, 0): chunk("full", [section(0, air), section(wi.SEA_LEVEL // 16 + 1, {}, "minecraft:air")],
                                       structures=pieces)})
-    assert wi.structure_air(region, wi.all_starts(region, [(0, 0)]), [])["underwater_village:temple"] == 3
+    assert wi.structure_air(region, wi.scan(region, [(0, 0)])[0], [])["underwater_village:temple"] == 3
 
 
 def test_the_grid_matches_what_build_worldgen_configures():

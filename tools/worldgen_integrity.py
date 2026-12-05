@@ -60,37 +60,34 @@ def crosses_tube(start: Start) -> bool:
     return overlaps_corridor(x1, x2, TUBE_ORIGIN[0]) or overlaps_corridor(z1, z2, TUBE_ORIGIN[1])
 
 
-def all_starts(region: Region, chunks) -> list[Start]:
-    """Structure starts of every chunk in the files, whatever its status."""
-    return [start for cx, cz in chunks if (chunk := region.chunk(cx, cz, any_status=True))
-            for start in structure_starts(chunk)]
-
-
 def tube_crossings(starts: list[Start]) -> list[str]:
     return [f"{s.id} started at chunk {s.chunk} and reaches into a tube corridor, box x {s.box[0]}..{s.box[2]}, "
             f"z {s.box[1]}..{s.box[3]}" for s in starts if crosses_tube(s)]
 
 
 class Blocks:
-    """Block names of chunks by position, decoded once a section."""
+    """Block names of chunks by position, decoded a section at a time and only when asked for."""
 
     def __init__(self, region: Region):
         self.region = region
-        self.chunks: dict[tuple[int, int], dict[int, tuple[list[str], np.ndarray]] | None] = {}
+        self.raw: dict[tuple[int, int], dict[int, dict] | None] = {}
+        self.decoded: dict[tuple[int, int, int], tuple[list[str], np.ndarray]] = {}
 
-    def sections(self, cx: int, cz: int):
-        if (cx, cz) not in self.chunks:
+    def section(self, cx: int, sy: int, cz: int):
+        if (cx, cz) not in self.raw:
             chunk = self.region.chunk(cx, cz, any_status=True)
-            self.chunks[cx, cz] = None if chunk is None or chunk.get("Status") not in BUILT else {
-                s["Y"]: section_ids(s) for s in chunk["sections"]}
-        return self.chunks[cx, cz]
+            self.raw[cx, cz] = None if chunk is None or chunk.get("Status") not in BUILT else {
+                s["Y"]: s for s in chunk["sections"]}
+        raw = (self.raw[cx, cz] or {}).get(sy)
+        if raw is None:
+            return None
+        if (cx, sy, cz) not in self.decoded:
+            self.decoded[cx, sy, cz] = section_ids(raw)
+        return self.decoded[cx, sy, cz]
 
     def name_at(self, x: int, y: int, z: int) -> str | None:
         """The block's name without its namespace, None where the chunk or its section is not in the files."""
-        sections = self.sections(x >> 4, z >> 4)
-        if sections is None:
-            return None
-        section = sections.get(y >> 4)
+        section = self.section(x >> 4, y >> 4, z >> 4)
         if section is None:
             return None
         palette, ids = section
@@ -101,11 +98,10 @@ class Blocks:
         found = []
         for cx in range(x1 >> 4, (x2 >> 4) + 1):
             for cz in range(z1 >> 4, (z2 >> 4) + 1):
-                sections = self.sections(cx, cz) or {}
                 for sy in range(y1 >> 4, (y2 >> 4) + 1):
-                    if sy not in sections:
+                    if (section := self.section(cx, sy, cz)) is None:
                         continue
-                    palette, ids = sections[sy]
+                    palette, ids = section
                     # Only the part of the section inside the box, a block at a time on each axis.
                     low = (max(x1 - cx * 16, 0), max(y1 - sy * 16, 0), max(z1 - cz * 16, 0))
                     high = (min(x2 - cx * 16, 15), min(y2 - sy * 16, 15), min(z2 - cz * 16, 15))
@@ -151,17 +147,28 @@ def is_stale(entity_id: str, block: str | None) -> bool:
     return block is None or block in NO_BLOCK_ENTITY or (entity_id in BLOCKS_OF and block not in BLOCKS_OF[entity_id])
 
 
-def stale_block_entities(region: Region, chunks) -> list[StaleEntity]:
-    """Block entities stored in a chunk, of any status, whose block is not one that holds them."""
-    stale = []
-    blocks = Blocks(region)
+def scan(region: Region, chunks) -> tuple[list[Start], list[StaleEntity]]:
+    """The structure starts of every chunk in the files, and the block entities of its built chunks that sit under
+    a block that cannot hold them, in one read of the chunks."""
+    starts, stale = [], []
     for cx, cz in chunks:
         chunk = region.chunk(cx, cz, any_status=True)
-        if not chunk or chunk.get("Status") not in BUILT:
+        if not chunk:
             continue
+        starts.extend(structure_starts(chunk))
+        if chunk.get("Status") not in BUILT:
+            continue
+        sections = {s["Y"]: s for s in chunk["sections"]}
+        decoded: dict[int, tuple[list[str], np.ndarray]] = {}
         for entity in chunk.get("block_entities", []):
-            pos = (entity["x"], entity["y"], entity["z"])
-            block = blocks.name_at(*pos)
+            x, y, z = entity["x"], entity["y"], entity["z"]
+            raw = sections.get(y >> 4)
+            if raw is not None and y >> 4 not in decoded:
+                decoded[y >> 4] = section_ids(raw)
+            block = None
+            if raw is not None:
+                palette, ids = decoded[y >> 4]
+                block = palette[ids[y & 15, z & 15, x & 15]].split(":", 1)[1]
             if is_stale(entity["id"], block):
-                stale.append(StaleEntity(entity["id"], pos, block, chunk.get("Status", "?").removeprefix("minecraft:")))
-    return stale
+                stale.append(StaleEntity(entity["id"], (x, y, z), block, chunk["Status"].removeprefix("minecraft:")))
+    return starts, stale

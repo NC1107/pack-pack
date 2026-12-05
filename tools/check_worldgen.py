@@ -370,13 +370,12 @@ def integrity_failures(region: Region, domes: list[dict]) -> list[str]:
     Every chunk in the files is read, of any generation status: the chunks Chunky leaves around the test area, only as
     far as the light step, hold as many stale entities as the finished ones."""
     chunks = region.present_chunks()
-    starts = worldgen_integrity.all_starts(region, chunks)
+    starts, stale = worldgen_integrity.scan(region, chunks)
     failures = worldgen_integrity.tube_crossings(starts)
     air = worldgen_integrity.structure_air(region, starts, domes)
     if sum(air.values()) > MAX_STRUCTURE_AIR:
         failures.append(f"{sum(air.values())} air blocks at or below sea level inside structures, outside the tubes and "
                         f"domes: {dict(air.most_common(5))}")
-    stale = worldgen_integrity.stale_block_entities(region, chunks)
     if stale:
         failures.append(f"{len(stale)} block entities sit under a block that cannot hold them, the first: {stale[0]}")
     return failures
