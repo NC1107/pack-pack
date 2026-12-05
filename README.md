@@ -37,7 +37,7 @@ Under the floor it's sand down to bedrock, so there's no mining your way around 
 There are no trees either, wood starts as kelp: smelt it in the sub's furnace, pack the dried kelp into a block, and a block crafts into four oak planks.
 The furnace starts with a dried kelp block for fuel, and the barrel by the bunks holds two more, sixteen dried kelp and four cooked cod.
 A placed dried kelp block also stands in for a stripped log when you make create's casings.
-Three small wrecks lie within about 150 blocks of the sub, each with a sea lantern still burning: a supply skiff east, a survey sub north and a council courier west.
+Three crushed sub wrecks lie within about 150 blocks of the sub, split and half buried in the sea floor, each with a sea lantern still burning: a supply skiff east, a survey sub north and a council courier west.
 Their barrels hold the parts you can't make yet: two propellers, iron, copper and redstone, and a mechanical press (its own recipe needs an iron block nobody can make down here).
 The courier's stern still holds a relic thruster: mine it out, quickest with a pickaxe.
 Stone starts as sea sediment, two sand and two gravel, which smelts into stone, and stone with gravel and a clay ball makes andesite for create.

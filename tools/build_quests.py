@@ -254,7 +254,7 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("salvage", "Salvage", (
             "Three subs went down near yours, each with a sea lantern still burning: "
             f"{wreck_blurb(skiff)}, {wreck_blurb(survey)} and {wreck_blurb(courier)}.",
-            "Each hull is torn open at its west end, beside the lantern, and the barrel stands just inside.",
+            "Each hull was crushed and split by the pressure, and its barrel lies wedged in a gap at the foot of the wreck, beside the lantern.",
             f"The skiff's barrel holds {barrel_blurb('supply_skiff')}. The survey sub's holds {barrel_blurb('survey_sub')}. "
             f"The courier's holds {barrel_blurb('council_courier')}, and its stern still holds its drive.",
         ), 4, 2, "minecraft:barrel", (item("create:propeller"),), after=("suit",)),

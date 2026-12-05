@@ -253,7 +253,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
-| `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
+| `world.wrecks_on_floor` | each salvage wreck is built, matches its saved template, and rests on the sea floor | no |
 | `world.unique_blocks_drop` | the game's own answer (`/packpack probe drops`, test only) for every mod block the start sub and the wrecks place: the thruster, helm, battery, computer and shaft seal drop themselves to an empty hand and in every one of 300 simulated blasts; the others are reported in the run's notes (`drop_audit`) | no |
 | `world.wreck_sinks` | every block of the soft list and the sea pickle is in the tag the wrecks settle through, sand, gravel, stone and a hull are not | no |
 | `world.wreck_settles_through_plants` | the supply skiff is taken apart, its floor put back, a coral and two Hybrid Aquatic delesseria stood on its sample column and the build run again: its barrel is where it was and there is only one (before the fix it was rebuilt 3 blocks up, on the plants) | no |
@@ -864,3 +864,12 @@ The pure rules, the log format, the harness parser and the static proof that the
 - `checks.yml`, `worldgen`: after its dome checks it runs `route-check` for `south` and `straight` in FOLLOW mode with `--pregen`, each on an isolated server with its own Chunky corridor, so a route the helm cannot get over fails the job.
 - `e2e.yml`: the server-tier suite, `tools/e2e_run.py suite`, every night and on a pull request that carries the `e2e` label (again on each push to it).
   It boots the base install first, runs the negative control first, and uploads each scenario's `result.json`, samples, terrain picture and server console.
+
+## Crushed wrecks
+
+The three salvage wrecks are real Deep Seas implosions saved as structure templates in `tools/wreck_templates/`.
+Crushing one live was rejected: it is random, takes seconds to minutes, leaves live Sable pieces, and destroys the barrel and the thruster.
+To remake a template, run the intact sub from `tools/wreck_designs.py` (it carries a `creative_oxygenator`, which is what registers it with Deep Seas) in a client-tier world, hold it at about y -6 (200 m deep) until it breaks apart, then `sable paused true`, snap the pieces and copy each one into the world with `execute positioned X Y Z in_sub_level <uuid> run clone ~ ~ ~ ~ ~ ~ x y z masked`.
+Remove the sublevels only after the split has settled: removing them during Sable's heat map split crashes the server.
+Drop the machinery, place the barrel with its loot table, the lantern and the courier's thruster, void every other cell and save with a structure block.
+Run `python3 tools/build_worldgen.py` to copy the templates into the datapack.

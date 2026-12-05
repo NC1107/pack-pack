@@ -265,10 +265,8 @@ def test_the_salvage_text_matches_the_wrecks():
     assert numbers("salvage") == expected
 
 
-def test_the_salvage_text_points_at_the_breach():
-    """x grows east, so the hull's x 0 end is its west end."""
-    assert {x for x, _, _ in wrecks.BREACH} == {wrecks.LIGHT_CELL[0]} == {0}
-    assert "torn open at its west end, beside the lantern" in text("salvage")
+def test_the_salvage_text_says_the_wrecks_are_crushed():
+    assert "crushed and split by the pressure" in text("salvage")
 
 
 def test_no_text_the_player_reads_carries_the_first_airlocks_position():
