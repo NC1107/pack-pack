@@ -41,7 +41,8 @@ public final class StartSanctuary {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final AtomicBoolean ANNOUNCED = new AtomicBoolean();
-    private static final AtomicInteger DENIED = new AtomicInteger();
+    private static final AtomicInteger PREVENTED = new AtomicInteger();
+    private static final AtomicInteger LET_THROUGH = new AtomicInteger();
     /** Only the e2e control switches it off, to show that monsters do come to the door without it. */
     private static volatile boolean enabled = true;
 
@@ -69,8 +70,8 @@ public final class StartSanctuary {
                                 .then(Commands.literal("on").executes(c -> switchTo(c.getSource(), true)))
                                 .then(Commands.literal("off").executes(c -> switchTo(c.getSource(), false)))
                                 .then(Commands.literal("count").executes(c -> {
-                                    c.getSource().sendSuccess(() -> Component.literal("denied " + DENIED.get()), false);
-                                    return DENIED.get();
+                                    c.getSource().sendSuccess(() -> Component.literal("prevented " + PREVENTED.get() + " let through " + LET_THROUGH.get()), false);
+                                    return PREVENTED.get();
                                 })))));
     }
 
@@ -82,7 +83,7 @@ public final class StartSanctuary {
 
     @SubscribeEvent
     public static void check(MobSpawnEvent.SpawnPlacementCheck event) {
-        if (!enabled || !hostile(event.getEntityType()) || !BY_THEMSELVES.contains(event.getSpawnType())) {
+        if (!hostile(event.getEntityType()) || !BY_THEMSELVES.contains(event.getSpawnType())) {
             return;
         }
         ServerLevel level = event.getLevel().getLevel();
@@ -91,13 +92,19 @@ public final class StartSanctuary {
         }
         BlockPos spot = event.getPos();
         BlockPos origin = StartStorage.origin(level);
-        if (denies(event.getSpawnType(), true, spot.getX() - origin.getX(), spot.getY() - origin.getY(), spot.getZ() - origin.getZ())) {
-            event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
-            DENIED.incrementAndGet();
-            if (ANNOUNCED.compareAndSet(false, true)) {
-                LOGGER.info("Kept a {} from spawning at {}, {} blocks from the start (the first of many: nothing hostile spawns within {})",
-                        EntityType.getKey(event.getEntityType()), spot, (int) Math.sqrt(spot.distSqr(origin)), RADIUS);
-            }
+        if (!denies(event.getSpawnType(), true, spot.getX() - origin.getX(), spot.getY() - origin.getY(), spot.getZ() - origin.getZ())
+                || !event.getDefaultResult()) {
+            return;
+        }
+        if (!enabled) {
+            LET_THROUGH.incrementAndGet();
+            return;
+        }
+        event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
+        PREVENTED.incrementAndGet();
+        if (ANNOUNCED.compareAndSet(false, true)) {
+            LOGGER.info("Kept a {} from spawning at {}, {} blocks from the start (the first of many: nothing hostile spawns within {})",
+                    EntityType.getKey(event.getEntityType()), spot, (int) Math.sqrt(spot.distSqr(origin)), RADIUS);
         }
     }
 }

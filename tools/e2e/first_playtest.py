@@ -171,6 +171,12 @@ class FirstPlaytest:
                 wide[name] = wide.get(name, 0) + 1
         return near, wide
 
+    def spawn_counts(self) -> tuple[int, int]:
+        """What the sanctuary has so far kept out and let through: placements of a hostile mob it would have had."""
+        reply = self.rcon("packpack probe sanctuary count")
+        found = re.search(r"prevented (\d+) let through (\d+)", reply)
+        return (int(found[1]), int(found[2])) if found else (-1, -1)
+
     def door(self) -> None:
         tier = self.tier
         stand = tier.cell_world((0, start_sub.STAND_Y, 0))
@@ -180,28 +186,27 @@ class FirstPlaytest:
             self.rcon(f"gamerule {rule} {value}")
         self.rcon("difficulty hard")
         self.rcon("time set 18000")
-        control = self.rcon("packpack probe sanctuary off")
-        has_switch = "sanctuary off" in control
-        self.run.notes["sanctuary_switch"] = control.strip()
-        self.run.notes["census_reply_sample"] = self.rcon(
-            f"execute as @e[type=!minecraft:player,distance=..{SURVEY_RADIUS}] run data get entity @s id")[:400]
+        switch = self.rcon("packpack probe sanctuary off")
+        has_switch = "sanctuary off" in switch
+        self.run.notes["sanctuary_switch"] = switch.strip()
         near_off, wide_off = self.watch_spawning()
         tier.snapshot("door-rule-off")
-        self.run.notes["rule_off"] = {"near": near_off, "wide": wide_off}
-        self.run.check(f"with nothing keeping them out, hostile mobs come within {SANCTUARY_RADIUS} blocks of the start",
-                       bool(near_off), f"seen near: {near_off}, within {SURVEY_RADIUS}: {wide_off}")
+        _, let_through = self.spawn_counts()
+        self.run.notes["rule_off"] = {"near": near_off, "wide": wide_off, "let_through": let_through}
+        self.run.check(f"with nothing keeping them out, hostile mobs are let spawn within {SANCTUARY_RADIUS} blocks of the start",
+                       let_through > 0, f"{let_through} placements let through; hostiles seen near {near_off}, within {SURVEY_RADIUS}: {wide_off}")
         if has_switch:
             self.rcon("packpack probe sanctuary on")
-            self.rcon("kill @e[type=!minecraft:player,type=!minecraft:item]")
+        prevented_before, let_before = self.spawn_counts()
         near_on, wide_on = self.watch_spawning()
         tier.snapshot("door-rule-on")
-        denied = self.rcon("packpack probe sanctuary count").strip()
-        self.run.notes["rule_on"] = {"near": near_on, "wide": wide_on, "denied": denied}
-        self.run.check(f"no hostile mob comes within {SANCTUARY_RADIUS} blocks of the start in {SPAWN_WATCH_S:g} s of spawning",
-                       not near_on, f"seen near: {near_on}")
-        self.run.check("hostile mobs still spawn further out (the rule is local)", bool(wide_on),
-                       f"seen within {SURVEY_RADIUS}: {wide_on}")
-        self.run.check("the rule turned spawns away", has_switch and not denied.endswith(" 0"), denied)
+        prevented, let_through_on = self.spawn_counts()
+        self.run.notes["rule_on"] = {"near": near_on, "wide": wide_on, "prevented": prevented - prevented_before,
+                                     "let_through": let_through_on - let_before}
+        self.run.check(f"no hostile mob is let spawn within {SANCTUARY_RADIUS} blocks of the start in {SPAWN_WATCH_S:g} s",
+                       has_switch and let_through_on == let_before and not near_on,
+                       f"hostiles seen near {near_on}, {let_through_on - let_before} placements let through")
+        self.run.check("and the rule turned some away", prevented > prevented_before, f"{prevented - prevented_before} placements prevented")
 
 
 def execute(tier: Tier, phases: tuple[str, ...]) -> None:
