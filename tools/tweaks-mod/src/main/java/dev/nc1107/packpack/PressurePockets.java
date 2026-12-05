@@ -21,8 +21,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Applies {@link PressureRule} to the players who breathe air in the open sea: once a second, and only for a player
  * whose eyes are out of the water, so a swimmer costs one fluid lookup. Subs that Sable carries, the start sub before
- * it launches (and the pod beside it) are other hulls' business, and a room too big for the rule's cap is a dome or a
- * cabin.
+ * it launches (and the pod beside it) are other hulls' business, and so is any pocket that touches a dome's glass or
+ * airlock, tower and tube included, whatever they are built from. A room past the rule's cap is judged by the walls
+ * nearest the player.
  */
 public final class PressurePockets {
 
@@ -112,6 +113,12 @@ public final class PressurePockets {
         @Override
         public boolean water(BlockPos pos) {
             return level.getFluidState(pos).is(FluidTags.WATER);
+        }
+
+        @Override
+        public boolean dome(BlockPos pos) {
+            BlockState state = level.getBlockState(pos);
+            return state.is(DomeAirlock.GLASS.get()) || state.is(DomeAirlock.DOOR.get());
         }
 
         @Override

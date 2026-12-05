@@ -35,7 +35,7 @@ class PressureRuleTest {
         @Override
         public boolean dry(BlockPos pos) {
             return switch (at(pos)) {
-                case "air", "door", "relic_door" -> true;
+                case "air", "door", "relic_door", "dome" -> true;
                 default -> false;
             };
         }
@@ -53,6 +53,11 @@ class PressureRuleTest {
         @Override
         public int rating(BlockPos pos) {
             return ratings.getOrDefault(at(pos), 0);
+        }
+
+        @Override
+        public boolean dome(BlockPos pos) {
+            return at(pos).equals("dome");
         }
 
         /** Two cells of air in a shell of the given block, a person's height. */
@@ -177,15 +182,42 @@ class PressureRuleTest {
     }
 
     @Test
-    void aRoomBiggerThanTheCapIsLeftToItsOwnHull() {
+    void aBoxBiggerThanTheCapStillBreaksItsNearestWeakWalls() {
+        Sea sea = new Sea();
+        for (int x = -1; x <= 8; x++) {
+            for (int z = -1; z <= 8; z++) {
+                for (int y = 19; y <= 22; y++) {
+                    boolean inside = x >= 0 && x <= 7 && z >= 0 && z <= 7 && (y == 20 || y == 21);
+                    sea.set(x, y, z, inside ? "air" : "sand");
+                }
+            }
+        }
+        PressureRule.Verdict verdict = PressureRule.check(sea, new BlockPos(0, 21, 0), SEA, 10);
+        assertTrue(verdict.enclosed());
+        assertFalse(verdict.breaks().isEmpty(), "the walls beside the first cells give way");
+        assertTrue(verdict.flood());
+        assertTrue(verdict.breaks().stream().allMatch(b -> b.getX() <= 3 && b.getZ() <= 3), "only the walls near the player");
+    }
+
+    @Test
+    void aHallWhoseNearWallsTouchNoWaterIsLeftAlone() {
         Sea sea = new Sea();
         for (int x = 0; x < 20; x++) {
             for (int z = 0; z < 20; z++) {
                 sea.set(x, 20, z, "air");
             }
         }
-        PressureRule.Verdict verdict = atEye(sea, 0, 20, 0);
-        assertFalse(verdict.enclosed());
+        PressureRule.Verdict verdict = atEye(sea, 10, 20, 10);
+        assertFalse(verdict.flood());
+    }
+
+    @Test
+    void aTubeThatTouchesADomeAirlockIsNeverFlooded() {
+        Sea sea = new Sea();
+        sea.box(0, 20, 0, "sand");
+        sea.set(1, 20, 0, "dome");
+        PressureRule.Verdict verdict = atEye(sea, 0, 21, 0);
+        assertTrue(verdict.breaks().isEmpty());
         assertFalse(verdict.flood());
     }
 

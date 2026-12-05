@@ -17,7 +17,7 @@ import net.minecraft.core.Direction;
  */
 final class PressureRule {
 
-    /** Pockets bigger than this are rooms, domes and cabins, which the rule leaves to their own hulls. */
+    /** The fill stops growing here, so a hall is judged by the walls nearest the player, not by all of them. */
     static final int POCKET_CAP = 256;
     /** How many blocks of weak material still count as the sea's reach: a burrow shallower than this under the floor. */
     static final int SEA_REACH = 8;
@@ -37,6 +37,9 @@ final class PressureRule {
 
         /** Metres of water the block is rated for. */
         int rating(BlockPos pos);
+
+        /** A dome's glass or airlock: a pocket that touches one is the dome's, whatever its tube is built from. */
+        boolean dome(BlockPos pos);
     }
 
     /**
@@ -45,6 +48,7 @@ final class PressureRule {
      */
     record Verdict(boolean enclosed, Set<BlockPos> pocket, List<BlockPos> breaks, boolean flood) {
         static final Verdict OPEN = new Verdict(false, Set.of(), List.of(), false);
+        static final Verdict LEFT_ALONE = new Verdict(true, Set.of(), List.of(), false);
     }
 
     static int depthAt(int seaLevel, BlockPos pos) {
@@ -61,6 +65,7 @@ final class PressureRule {
         queue.add(eye);
         Set<BlockPos> candidates = new HashSet<>();
         Set<BlockPos> walls = new HashSet<>();
+        boolean capped = false;
         while (!queue.isEmpty()) {
             BlockPos cell = queue.poll();
             if (!world.air(cell)) {
@@ -72,14 +77,28 @@ final class PressureRule {
                     continue;
                 }
                 if (world.dry(next)) {
-                    if (next.getY() >= seaLevel || pocket.size() >= cap) {
+                    if (next.getY() >= seaLevel) {
                         return Verdict.OPEN;
                     }
-                    pocket.add(next);
-                    queue.add(next);
+                    if (pocket.size() >= cap) {
+                        capped = true;
+                    } else {
+                        pocket.add(next);
+                        queue.add(next);
+                    }
                 } else if (!world.water(next)) {
                     walls.add(next);
                 }
+            }
+        }
+        for (BlockPos block : pocket) {
+            if (world.dome(block)) {
+                return Verdict.LEFT_ALONE;
+            }
+        }
+        for (BlockPos block : walls) {
+            if (world.dome(block)) {
+                return Verdict.LEFT_ALONE;
             }
         }
         candidates.addAll(walls);
@@ -90,6 +109,9 @@ final class PressureRule {
             }
         }
         breaks.sort(null);
+        if (capped) {
+            return new Verdict(true, Set.of(), breaks, !breaks.isEmpty());
+        }
         boolean exposed = !breaks.isEmpty() || reachesWater(world, seaLevel, walls);
         return new Verdict(true, pocket, breaks, exposed);
     }
