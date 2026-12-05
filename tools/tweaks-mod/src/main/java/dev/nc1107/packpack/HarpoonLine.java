@@ -30,8 +30,8 @@ final class HarpoonLine {
     private HarpoonLine() {
     }
 
-    static boolean huntable(boolean waterAnimal, boolean enlarged, double maxHealth) {
-        return waterAnimal && !enlarged && maxHealth <= MAX_QUARRY_HEALTH;
+    static boolean huntable(boolean listed, boolean enlarged, double maxHealth) {
+        return listed && !enlarged && maxHealth <= MAX_QUARRY_HEALTH;
     }
 
     /** A hooked fish is reeled in; anything else out on the line is wound back. */

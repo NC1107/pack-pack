@@ -73,7 +73,7 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   `LostSub` reads the pod offset from the same storage.
 - `Harpoon` adds the harpoon gun (`packpack_tweaks:harpoon_gun`), the way a diver in the suit, who cannot swim, catches fish.
   Use fires a `HarpoonBolt` that flies 2.5 blocks a tick in a straight line (it moves by hand each tick, so the water does not slow it like an arrow), up to 16 blocks.
-  It hooks the first small water animal in its way (`HarpoonLine.huntable`: a `WaterAnimal` of at most 10 health that is not tagged `packpack:enlarged`, so cod, salmon, Hybrid Aquatic's fish and squid, never the big sharks) and stops in the first block it meets.
+  It hooks the first small water animal in its way (`HarpoonLine.huntable`: an entity type on the tag `packpack_tweaks:harpoonable` with at most 10 health that is not tagged `packpack:enlarged`; Hybrid Aquatic's animals are not `WaterAnimal`s, so the tag is written from its jar by `tools/harpoonable.py` and `tests/test_harpoonable.py` keeps it current, and it leaves out sharks, mammals, jellyfish and bosses) and stops in the first block it meets.
   A line is drawn from the gun hand to the bolt (`HarpoonClient`).
   Use again reels a hooked fish in at 0.75 blocks a tick, and when it is within 1.6 blocks of the diver's chest it dies as a player kill, so it drops its normal loot and not a bucket (a bucket needs a bucket in the diver's hand and the kit has none; the raw fish is what cooking and the barrel's cooked cod expect).
   Use again with nothing hooked (the bolt flew its range, hit a block, or the fish got away) winds the bolt back.

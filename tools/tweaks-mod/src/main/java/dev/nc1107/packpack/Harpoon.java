@@ -1,11 +1,12 @@
 package dev.nc1107.packpack;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -27,6 +28,10 @@ public final class Harpoon {
                     .sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
                     .build("harpoon_bolt"));
 
+    /** Hybrid Aquatic's animals do not extend WaterAnimal, so what can be hooked is a list, written by tools/harpoonable.py. */
+    public static final TagKey<EntityType<?>> HARPOONABLE =
+            TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(PackPackTweaks.MOD_ID, "harpoonable"));
+
     private Harpoon() {
     }
 
@@ -36,6 +41,6 @@ public final class Harpoon {
 
     static boolean huntable(Entity entity) {
         return entity instanceof LivingEntity living && entity.isAlive()
-                && HarpoonLine.huntable(entity instanceof WaterAnimal, entity.getType().is(SeaLife.ENLARGED), living.getMaxHealth());
+                && HarpoonLine.huntable(entity.getType().is(HARPOONABLE), entity.getType().is(SeaLife.ENLARGED), living.getMaxHealth());
     }
 }

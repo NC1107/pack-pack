@@ -1,0 +1,375 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cod",
+    "minecraft:salmon",
+    "minecraft:tropical_fish",
+    "minecraft:pufferfish",
+    "minecraft:squid",
+    "minecraft:glow_squid",
+    {
+      "id": "hybrid_aquatic:african_butterflyfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:anglerfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:arrow_squid",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:barracuda",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:barreleye",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:betta",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:blobfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:blowfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:boxfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:carp",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:cichlid",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:clownfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:coconut_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:coelacanth",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:corydora",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:crayfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:cuttlefish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:damselfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:danio",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:decorator_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:discus",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dragonfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:dungeness_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:fangtooth",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:fiddler_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:firefly_squid",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:flashlight_fish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:flower_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:flying_fish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:garden_eel",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:ghost_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:giant_isopod",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:golden_dorado",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:goldfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:gourami",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:hagfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:hatchetfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:hermit_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:herring",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:horseshoe_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:john_dory",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:lightfoot_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:lionfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:lobster",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:mackerel",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:mahi",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:moray_eel",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:nautilus",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:needlefish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:oarfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:octopus",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:opah",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:parrotfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:pearlfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:piranha",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:pleco",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:pupfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:ratfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:rockfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:scalyfoot_snail",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sea_angel",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sea_bass",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sea_cucumber",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sea_slug",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sea_urchin",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:seadragon",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:seahorse",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:shiner",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:shrimp",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:slickhead",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:snailfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:spider_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:squirrelfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:starfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:stingray",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:stonefish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:sunfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:surgeonfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:tetra",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:tiger_barb",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:trevally",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:triggerfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:tripod_fish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:trout",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:tuna",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:umbrella_octopus",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:vampire_crab",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:vampire_squid",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:viperfish",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:wrasse",
+      "required": false
+    },
+    {
+      "id": "hybrid_aquatic:yeti_crab",
+      "required": false
+    }
+  ]
+}
