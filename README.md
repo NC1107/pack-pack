@@ -32,7 +32,7 @@ The nearest dome is about 660 blocks east of where you start, and the rest are a
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
 Create and create deep seas are in, so submarines with pressure and oxygen are a thing.
 GregTech Modern is in too as the tech backbone, the 8.0 beta for 1.21.1, but nothing is gated around it yet either.
-To try one out, `/function packpack:test_sub` (cheats on) builds a small working sub at the surface above you: levers at the stern start and reverse the propeller, and the relic computer screen sets how deep it goes (good to about 68 m).
+To try a different one out, `/function packpack:test_sub` (cheats on) builds a small working sub at the surface above you, not the start sub: its levers at the stern start and reverse the propeller (the start sub's levers only drive her after the relic helm has launched her), and the relic computer screen sets how deep it goes (good to about 68 m).
 Under the floor it's sand down to bedrock, so there's no mining your way around anything, and gregtech's ore veins are off.
 There are no trees either, wood starts as kelp: smelt it in the sub's furnace, pack the dried kelp into a block, and a block crafts into four oak planks.
 The furnace starts with a dried kelp block for fuel, and the barrel by the bunks holds two more, sixteen dried kelp and four cooked cod.

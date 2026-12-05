@@ -80,6 +80,17 @@ TELEGRAPH = {
     "RISE": (1, 10), "DIVE": (1, 5), "FOLLOW": (1, 2), "GOVERNOR": (1, -5),
 }
 LEVERS_ON = ("FOLLOW", "GOVERNOR")
+# What each lever does, as the four lines of the sign standing beside it (a sign line holds about fifteen characters).
+LEVER_SIGNS = {
+    "AHEAD": ("AHEAD", "Screw drives", "her forward"),
+    "ASTERN": ("ASTERN", "Screw drives", "her astern"),
+    "PORT": ("PORT", "Turn to port"),
+    "STBD": ("STARBOARD", "Turn to", "starboard"),
+    "RISE": ("RISE", "Climb higher"),
+    "DIVE": ("DIVE", "Go deeper"),
+    "FOLLOW": ("FOLLOW", "Holds depth", "over the floor"),
+    "GOVERNOR": ("GOVERNOR", "Slows her near", "terrain"),
+}
 
 # An escape pod beside the sub: where you wake up if the sub is flooded or gone before you've reached a
 # dome (tweaks mod LostSub, which reads the pod from storage()), so breaking your own sub isn't a free trip to the domes.
@@ -332,6 +343,7 @@ BACKTANK = (-3, STAND_Y, 3)
 
 
 def _bridge_and_telegraph() -> dict[Cell, str]:
+    _, air = hull_cells()
     parts: dict[Cell, str] = {
         (9, STAND_Y, 0): "create:black_seat",
         (10, STAND_Y, 0): f"simulated:linked_typewriter[facing=west]{{{_typewriter_keys()}}}",
@@ -350,7 +362,19 @@ def _bridge_and_telegraph() -> dict[Cell, str]:
         powered = str(name in LEVERS_ON).lower()
         parts[lever] = f"minecraft:lever[face=wall,facing={facing},powered={powered}]"
         parts[transmitter] = _link(facing, False, FREQUENCIES[name])
+        beside = (lever[0] - 1, lever[1], lever[2])
+        if beside not in air:
+            beside = (lever[0] + 2, lever[1], lever[2])
+        parts[beside] = _lever_sign(name, facing)
     return parts
+
+
+def _lever_sign(name: str, lever_facing: str) -> str:
+    """A waxed sign standing on the floor beside a lever, turned to read from the cabin."""
+    lines = [*LEVER_SIGNS[name], "", "", ""][:4]
+    messages = ",".join(f"'\"{line}\"'" for line in lines)
+    rotation = 0 if lever_facing == "south" else 8
+    return f"minecraft:oak_sign[rotation={rotation},waterlogged=false]{{is_waxed:1b,front_text:{{messages:[{messages}]}}}}"
 
 
 def _utility_and_midship() -> dict[Cell, str]:
@@ -516,10 +540,15 @@ LOG_PAGES = [
     "The diving suit and the backtank are in the chest by the bunks. Wear the suit outside and carry the tank: "
     "the helmet breathes from it. The water crushes anyone without the suit this deep. "
     "The tank holds about fifteen minutes of air.",
-    "The hand pump holds a spare tank. Hold the crank and it fills, a couple of minutes for a full one. "
-    "The barrel by the furnace has dried kelp. It burns, so the furnace works. A kelp block lasts a long time.",
-    "The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, "
-    "and iron for them is in the sediment. The telegraph levers on the bridge walls drive her.",
+    "The hand pump holds a spare tank. Hold the crank to fill it, a couple of minutes. "
+    "The barrel by the furnace has dried kelp. It burns, so the furnace works. "
+    "In the forest, break kelp at its base and the whole column comes down.",
+    "The engine bay is empty, the thruster gone. The screw on the stern needs nine propellers, "
+    "and iron for them is in the sediment. With the thruster seated, the screw whole and the battery "
+    "repaired, the helm frees her. Then the telegraph levers drive her.",
+    "The levers on the cabin walls and the typewriter keys (W S A D, space, shift) send on the same "
+    "wireless links beside each lever. The dye on a link is its channel, so leave them be. They do nothing until the "
+    "helm launches her. FOLLOW and GOVERNOR start on.",
     f"$({DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock. "
     "Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
 ]

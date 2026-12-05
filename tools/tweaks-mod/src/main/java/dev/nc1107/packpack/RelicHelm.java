@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -149,11 +150,37 @@ public final class RelicHelm {
                     boolean on = helm.toggleReadout(reader);
                     player.displayClientMessage(Component.translatable("message.packpack_tweaks.helm." + (on ? "readout_on" : "readout_off")), true);
                 } else {
-                    player.displayClientMessage(launch(state, server, pos).message(), false);
+                    Result result = launch(state, server, pos);
+                    if (!result.launched() && !result.key().equals("under_way")) {
+                        showGaps(player, server, pos);
+                    }
+                    player.displayClientMessage(result.message(), false);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+    }
+
+    /** The action bar line that lists every part the launch still lacks. */
+    private static void showGaps(Player player, ServerLevel level, BlockPos helm) {
+        List<Result> failures = new ArrayList<>();
+        for (Check check : checks(level, helm)) {
+            if (!check.ok()) {
+                failures.add(check.failure());
+            }
+        }
+        List<HelmGate.Gap> gaps = HelmGate.gaps(failures);
+        if (gaps.isEmpty()) {
+            return;
+        }
+        MutableComponent parts = Component.empty();
+        for (int i = 0; i < gaps.size(); i++) {
+            if (i > 0) {
+                parts.append(", ");
+            }
+            parts.append(Component.translatable(gaps.get(i).key(), gaps.get(i).args().toArray()));
+        }
+        player.displayClientMessage(Component.translatable("message.packpack_tweaks.helm.missing", parts), true);
     }
 
     /** How a launch went: the message key under message.packpack_tweaks.helm and its arguments. */

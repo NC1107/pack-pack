@@ -54,9 +54,7 @@ fill ~-4 ~8 ~-3 ~-4 ~8 ~3 minecraft:air
 fill ~-4 ~9 ~-1 ~-4 ~9 ~1 minecraft:air
 fill ~-3 ~1 ~-1 ~-3 ~1 ~1 minecraft:air
 fill ~-3 ~2 ~-3 ~-3 ~2 ~3 minecraft:air
-fill ~-3 ~4 ~-4 ~-3 ~4 ~-4 minecraft:air
 fill ~-3 ~4 ~-2 ~-3 ~4 ~2 minecraft:air
-fill ~-3 ~4 ~4 ~-3 ~4 ~4 minecraft:air
 fill ~-3 ~5 ~-4 ~-3 ~5 ~2 minecraft:air
 fill ~-3 ~5 ~4 ~-3 ~5 ~4 minecraft:air
 fill ~-3 ~6 ~-4 ~-3 ~6 ~4 minecraft:air
@@ -98,7 +96,7 @@ fill ~0 ~9 ~-2 ~0 ~9 ~2 minecraft:air
 fill ~1 ~1 ~-2 ~1 ~1 ~2 minecraft:air
 fill ~1 ~2 ~-3 ~1 ~2 ~3 minecraft:air
 fill ~1 ~4 ~-4 ~1 ~4 ~-4 minecraft:air
-fill ~1 ~4 ~-2 ~1 ~4 ~4 minecraft:air
+fill ~1 ~4 ~-2 ~1 ~4 ~3 minecraft:air
 fill ~1 ~5 ~-4 ~1 ~5 ~4 minecraft:air
 fill ~1 ~6 ~-4 ~1 ~6 ~4 minecraft:air
 fill ~1 ~7 ~-4 ~1 ~7 ~4 minecraft:air
@@ -118,7 +116,7 @@ fill ~2 ~11 ~-1 ~2 ~11 ~1 minecraft:air
 fill ~2 ~12 ~-1 ~2 ~12 ~1 minecraft:air
 fill ~3 ~1 ~-2 ~3 ~1 ~2 minecraft:air
 fill ~3 ~2 ~-3 ~3 ~2 ~3 minecraft:air
-fill ~3 ~4 ~-4 ~3 ~4 ~-3 minecraft:air
+fill ~3 ~4 ~-3 ~3 ~4 ~-3 minecraft:air
 fill ~3 ~4 ~0 ~3 ~4 ~3 minecraft:air
 fill ~3 ~5 ~-4 ~3 ~5 ~-3 minecraft:air
 fill ~3 ~5 ~0 ~3 ~5 ~4 minecraft:air
@@ -134,7 +132,7 @@ fill ~3 ~11 ~0 ~3 ~11 ~1 minecraft:air
 fill ~3 ~12 ~0 ~3 ~12 ~1 minecraft:air
 fill ~4 ~1 ~-2 ~4 ~1 ~2 minecraft:air
 fill ~4 ~2 ~-3 ~4 ~2 ~3 minecraft:air
-fill ~4 ~4 ~-3 ~4 ~4 ~4 minecraft:air
+fill ~4 ~4 ~-3 ~4 ~4 ~3 minecraft:air
 fill ~4 ~5 ~-4 ~4 ~5 ~4 minecraft:air
 fill ~4 ~6 ~-4 ~4 ~6 ~4 minecraft:air
 fill ~4 ~7 ~-4 ~4 ~7 ~4 minecraft:air
@@ -153,7 +151,7 @@ fill ~5 ~8 ~-3 ~5 ~8 ~3 minecraft:air
 fill ~5 ~9 ~-2 ~5 ~9 ~2 minecraft:air
 fill ~6 ~1 ~-2 ~6 ~1 ~2 minecraft:air
 fill ~6 ~2 ~-3 ~6 ~2 ~3 minecraft:air
-fill ~6 ~4 ~-4 ~6 ~4 ~3 minecraft:air
+fill ~6 ~4 ~-3 ~6 ~4 ~3 minecraft:air
 fill ~6 ~5 ~-4 ~6 ~5 ~4 minecraft:air
 fill ~6 ~6 ~-4 ~6 ~6 ~4 minecraft:air
 fill ~6 ~7 ~-4 ~6 ~7 ~4 minecraft:air
@@ -179,9 +177,10 @@ fill ~8 ~8 ~-3 ~8 ~8 ~3 minecraft:air
 fill ~8 ~9 ~-1 ~8 ~9 ~1 minecraft:air
 fill ~9 ~1 ~-1 ~9 ~1 ~1 minecraft:air
 fill ~9 ~2 ~-2 ~9 ~2 ~2 minecraft:air
-fill ~9 ~4 ~-4 ~9 ~4 ~-3 minecraft:air
+fill ~9 ~4 ~-4 ~9 ~4 ~-4 minecraft:air
 fill ~9 ~4 ~-1 ~9 ~4 ~-1 minecraft:air
-fill ~9 ~4 ~1 ~9 ~4 ~4 minecraft:air
+fill ~9 ~4 ~1 ~9 ~4 ~2 minecraft:air
+fill ~9 ~4 ~4 ~9 ~4 ~4 minecraft:air
 fill ~9 ~5 ~-4 ~9 ~5 ~4 minecraft:air
 fill ~9 ~6 ~-4 ~9 ~6 ~4 minecraft:air
 fill ~9 ~7 ~-3 ~9 ~7 ~3 minecraft:air
@@ -236,6 +235,14 @@ setblock ~-8 ~3 ~0 minecraft:iron_bars
 setblock ~-8 ~3 ~1 minecraft:iron_bars
 setblock ~-8 ~3 ~2 minecraft:iron_bars
 setblock ~7 ~4 ~3 minecraft:lectern[facing=north]
+setblock ~9 ~4 ~-3 minecraft:oak_sign[rotation=0,waterlogged=false]{is_waxed:1b,front_text:{messages:['"AHEAD"','"Screw drives"','"her forward"','""']}}
+setblock ~6 ~4 ~-4 minecraft:oak_sign[rotation=0,waterlogged=false]{is_waxed:1b,front_text:{messages:['"ASTERN"','"Screw drives"','"her astern"','""']}}
+setblock ~3 ~4 ~-4 minecraft:oak_sign[rotation=0,waterlogged=false]{is_waxed:1b,front_text:{messages:['"PORT"','"Turn to port"','""','""']}}
+setblock ~-3 ~4 ~-4 minecraft:oak_sign[rotation=0,waterlogged=false]{is_waxed:1b,front_text:{messages:['"STARBOARD"','"Turn to"','"starboard"','""']}}
+setblock ~4 ~4 ~4 minecraft:oak_sign[rotation=8,waterlogged=false]{is_waxed:1b,front_text:{messages:['"DIVE"','"Go deeper"','""','""']}}
+setblock ~1 ~4 ~4 minecraft:oak_sign[rotation=8,waterlogged=false]{is_waxed:1b,front_text:{messages:['"FOLLOW"','"Holds depth"','"over the floor"','""']}}
+setblock ~-3 ~4 ~4 minecraft:oak_sign[rotation=8,waterlogged=false]{is_waxed:1b,front_text:{messages:['"GOVERNOR"','"Slows her near"','"terrain"','""']}}
+setblock ~9 ~4 ~3 minecraft:oak_sign[rotation=8,waterlogged=false]{is_waxed:1b,front_text:{messages:['"RISE"','"Climb higher"','""','""']}}
 setblock ~1 ~4 ~-3 minecraft:red_bed[facing=west,part=head]
 setblock ~-18 ~1 ~-1 packpack_tweaks:relic_battery[repaired=false,powered=false]
 setblock ~8 ~4 ~3 packpack_tweaks:relic_battery[repaired=false,powered=false]

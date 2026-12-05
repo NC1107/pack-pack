@@ -318,7 +318,9 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("thruster", "The Courier's Drive", (
             "The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home.",
             "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan.",
-            "Later it goes into the cradle in the engine bay, the space beside the gearbox, where it seats itself on the drive.",
+            "It is the sub's drive, and it does nothing on its own or on the outside of the hull. Take the hatch in the deck near the stern down into the engine bay. "
+            "The cradle is the pedestal on the bow side of the gearbox, in line with the drive shaft. Place the thruster there and it seats itself against the gearbox.",
+            "Seated, it runs while the repaired relic battery is within 16 blocks, or on a redstone signal. You do not steer it: the relic helm, the typewriter and the telegraph do.",
         ), 6, 2, "packpack_tweaks:relic_thruster", (item("packpack_tweaks:relic_thruster"),), after=("salvage",)),
         Quest("iron", "Iron from the Deep", (
             f"The screw takes {SCREW_PROPELLERS} submarine propellers, each built round a propeller. The skiff's {skiff_propellers} propellers go in the dredge's fan "
@@ -343,7 +345,11 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("screw", "The Screw", (
             f"{SCREW_PROPELLERS} submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about {cruise} blocks a second.",
             "A submarine propeller is a propeller on top, an industrial iron block and a shaft below, in a column.",
-            "Mount the screw on the transom from outside. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it.",
+            "Mount the screw on the transom from outside. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it. "
+            "Stand astern, face the transom and place the propellers on its stern face so they point away from the sub, with the outer shaft seal in the middle of the square.",
+            PAGEBREAK,
+            "A propeller does nothing on its own and you cannot drive it directly. The thruster turns the shaft, the shaft the seals and the blades. "
+            "With all nine on, the thruster seated and the battery repaired, the relic helm launches her, and then the typewriter and the telegraph levers drive her.",
             "Tick the box when all of them are on the transom: each one leaves your pack as you mount it, so the book cannot count them.",
         ), 10, 2, "create_submarine:submarine_propeller", (checkmark(f"I have mounted all {SCREW_PROPELLERS} propellers on the transom"),), after=("iron",)),
         Quest("launch", "Under Way", (
