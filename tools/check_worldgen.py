@@ -39,7 +39,7 @@ import worldgen_scan
 from downloads import cached_download
 from e2e import airlock
 from region import Region, section_ids
-import terrain
+from e2e import terrain
 
 CHUNKY_URL = "https://cdn.modrinth.com/data/fALzjamp/versions/LuFhm4eU/Chunky-NeoForge-1.4.23.jar"
 CHUNKY_SHA256 = "d72f235cf1f56f2c374f52c00bdda5034524b28142305a84cfc123a3f92ad274"
