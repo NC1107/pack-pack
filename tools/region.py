@@ -12,13 +12,14 @@ import nbt
 
 
 class Region:
-    """Fully generated chunks of one dimension's region folder."""
+    """Chunks of one dimension's region folder: the fully generated ones, or with `any_status` the unfinished ones too
+    (the border of a pre-generated square, or a world that was stopped, holds chunks in earlier steps)."""
 
     def __init__(self, region_dir: Path):
         self.region_dir = region_dir
         self.files: dict[tuple[int, int], bytes | None] = {}
 
-    def chunk(self, cx: int, cz: int) -> dict | None:
+    def chunk(self, cx: int, cz: int, any_status: bool = False) -> dict | None:
         key = (cx >> 5, cz >> 5)
         if key not in self.files:
             path = self.region_dir / f"r.{key[0]}.{key[1]}.mca"
@@ -37,7 +38,7 @@ class Region:
             chunk = nbt.read_bytes(zlib.decompress(data[offset + 5:offset + 4 + length]))
         except (zlib.error, ValueError, IndexError):
             return None  # still being written
-        return chunk if chunk.get("Status") == "minecraft:full" else None
+        return chunk if any_status or chunk.get("Status") == "minecraft:full" else None
 
 
 def section_ids(section: dict) -> tuple[list[str], np.ndarray]:
