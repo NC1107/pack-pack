@@ -139,9 +139,8 @@ class Analysis:
 
     def harpoon_remade(self) -> Finding:
         """A lost harpoon gun is made again from what the sub and the wrecks hold, without the one in the starter chest."""
-        stock = sources.stock(sources.START, sources.WRECK)
-        stock[HARPOON] = 0
-        stock = dict(stock)
+        stock = dict(sources.stock(sources.START, sources.WRECK))
+        del stock[HARPOON]
         reach = closure.reachable(self.recipes, stock, self.dig)
         plan = closure.solve(self.recipes, {HARPOON: 1}, stock, self.dig, reach, closure.price(reach, stock, self.dig))
         short = {item: str(math.ceil(n)) for item, n in plan.shortfall.items()}
