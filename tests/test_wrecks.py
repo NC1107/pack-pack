@@ -7,6 +7,7 @@ import pytest
 import build_worldgen as wg
 import nbt
 import wrecks
+from wreck_templates import generate
 
 SOLID_NOT = ("minecraft:water", "minecraft:air", "minecraft:sea_lantern", "minecraft:glass")
 NEIGHBOURS = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
@@ -44,6 +45,37 @@ def test_a_wreck_has_one_barrel_with_its_own_loot_table_and_a_light(wreck):
     assert len(barrels) == 1
     assert barrels[0]["nbt"]["LootTable"] == f"packpack:chests/wreck_{wreck.name}"
     assert wrecks.template(wreck).find("minecraft:sea_lantern")
+
+
+HULL_PLATING = {
+    "minecraft:waxed_weathered_cut_copper", "minecraft:waxed_oxidized_cut_copper", "minecraft:waxed_exposed_cut_copper",
+    "minecraft:waxed_cut_copper", "minecraft:deepslate_tiles", "minecraft:polished_deepslate", "minecraft:glass",
+    "minecraft:iron_bars", "packpack_tweaks:relic_hull", "packpack_tweaks:relic_thruster", "minecraft:sea_lantern",
+    "minecraft:barrel", "minecraft:water", "minecraft:air",
+}
+METAL_FOR_FREE = ("iron_block", "copper_block", "gold_block", "netherite", "raw_", "ingot", "zinc", "diamond_block")
+
+
+@pytest.mark.parametrize("wreck", wrecks.WRECKS, ids=lambda w: w.name)
+def test_a_wreck_is_plating_only_so_breaking_it_cannot_yield_ingots(wreck):
+    """Iron is scarce in chapter 1 on purpose: a wreck of iron blocks was about 1,800 ingots for free. Every block a wreck
+    places is plating, and the only things that give metal are its barrel's fixed loot and the thruster."""
+    names = {state.split("[", 1)[0] for state in wrecks.blocks(wreck).values()}
+    assert names <= HULL_PLATING, names - HULL_PLATING
+    assert not [n for n in names if any(metal in n for metal in METAL_FOR_FREE)]
+
+
+def test_only_the_courier_has_relic_plating_and_only_a_little_of_it():
+    counts = {w.name: sum(s.startswith("packpack_tweaks:relic_hull") for s in wrecks.blocks(w).values()) for w in wrecks.WRECKS}
+    assert counts["supply_skiff"] == counts["survey_sub"] == 0
+    assert counts["council_courier"] <= 16
+
+
+@pytest.mark.parametrize("wreck", wrecks.WRECKS, ids=lambda w: w.name)
+def test_a_wreck_is_broken_into_separate_sections_with_open_floor_between(wreck):
+    cells = set(wrecks.blocks(wreck))
+    sections = [c for c in generate.components(cells) if len(c) >= 20]
+    assert len(sections) >= 2
 
 
 @pytest.mark.parametrize("wreck", wrecks.WRECKS, ids=lambda w: w.name)
