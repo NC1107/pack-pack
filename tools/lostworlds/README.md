@@ -15,3 +15,5 @@ Move the dome grid onto other positions and `SeaFloor` has to follow.
 To rebuild: clone upstream at the commit above, copy `SeaFloor.java` into `src/main/java/mcjty/lostworlds/worldgen/`, apply `LWChunkGenerator.patch` with `patch -p1`, run `./gradlew build` with Java 21, and copy the jar from `build/libs` over the one in `pack/mods`.
 
 No structure may start within 10 chunks of 0,0 under the outer sea (in `LWChunkGenerator.tryGenerateStructure`, Lost Worlds' own copy of the vanilla method), so nothing generates through the start dome.
+No structure may reach into a tube corridor either, the 16 block wide chunk row and column of the 1024 block dome grid, on a 640, 128 origin like the pack's dome grid (the same place in `tryGenerateStructure`, which drops a start whose pieces' box touches one).
+Lost Cities lays its sealed tubes last and a tube cut straight through water temples and ruins, leaving the air of the tube in the middle of them.
