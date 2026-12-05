@@ -606,6 +606,7 @@ def write_wrecks(functions: Path) -> None:
         (functions / f"wreck_{wreck.name}.mcfunction").write_text(
             "\n".join(wrecks.build_function(wreck) + wrecks.finish_lines(wreck)) + "\n")
         write_json(DATAPACK / f"data/packpack/loot_table/chests/wreck_{wreck.name}.json", wrecks.loot_table(wreck))
+        (functions / f"wreck_{wreck.name}_mark.mcfunction").write_text("\n".join(wrecks.mark_lines(wreck)) + "\n")
         (functions / f"wreck_{wreck.name}_settle.mcfunction").write_text("\n".join(wrecks.settle_lines(wreck)) + "\n")
         (functions / f"wreck_{wreck.name}_start.mcfunction").write_text("\n".join(wrecks.start_lines(index)) + "\n")
     # Not required: a block a mod update removed must not make the game drop the whole tag.

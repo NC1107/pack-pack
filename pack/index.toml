@@ -1550,7 +1550,11 @@ hash = "9a46e876e16ed29a82581e14e6ef93727023504d8e704ebb661cbe03ff784339"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier.mcfunction"
-hash = "48d440d92c8395a60e17f9b2242eaa94930ffdc0697b4c5f20100ab962c13d7f"
+hash = "35cae1b5b4ddae79096ebc499b320f797b78ae8152cdb305de73e6cf5a56b2ff"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier_mark.mcfunction"
+hash = "10051f76d743ca1ccfde59606fd3aad6b229a54010fefcc900cf41da6fecb445"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_council_courier_settle.mcfunction"
@@ -1562,11 +1566,15 @@ hash = "af08669cee66e3d68d9fb624df9d0625df72d1a57313a309c2ca4d938576dfcc"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_queue.mcfunction"
-hash = "f1cee30b60b1ca6490446e448781ff038ac5deae3eb4186fb9927c729415df44"
+hash = "0aa2767f7d566d838cadfe6f3a1d1a5a9e37d28a6f678220b12488d77ab52797"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff.mcfunction"
-hash = "da4cc6fde99d7c25281b8a37dbb2f3f89251bb635370f6c55db078ef50caf00a"
+hash = "5194bc727312e77f8e93c810c24095b18f5e81c0f82d74fb89f74d5f9542eb17"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff_mark.mcfunction"
+hash = "e5373fad0ec4df3d9fd4bb0115a435786c5824c50b301df2135429207e598906"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_supply_skiff_settle.mcfunction"
@@ -1578,7 +1586,11 @@ hash = "915e12d42cb9feaa9a52c06af68b93e36a810637ba93e0a4e35bd49f0ee53a87"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub.mcfunction"
-hash = "58de2e4b3a92d5fbb84389f8a7ec7a610be25099c0e6cd83f26a29ca25e5cbf8"
+hash = "9dc10a8a1e6857897e2ddc8a443a3bb912a2063e4cb793d5bf651aac5773ef80"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub_mark.mcfunction"
+hash = "4576435a9ae5a6f8b6373140cd14116047a858166bc169ce3f1e68fb833b7d0c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/wreck_survey_sub_settle.mcfunction"
@@ -2747,7 +2759,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "ba627b4a0003ad174ecd3ce694af3d46c3d651bd3c95e5eb9526723a289ce734"
+hash = "9d82477f252a222ba03bfadbed4077f7b9511e91d8542957205fd76aeb9119b6"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

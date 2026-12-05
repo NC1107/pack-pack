@@ -113,6 +113,10 @@ SEARCH_PREDICATE = "packpack:wreck_search"
 START_GAP_TICKS = 20
 POLL_TICKS = 2
 WRECKS_STORAGE = "packpack:wrecks"
+# Where the wrecks are, for `packpack find`: the site (`[I; x, z]`) is written when the builds are queued and the loot
+# barrel's block position (`[x, y, z]` doubles) when a wreck is built, in a storage of its own because the setup check
+# reads the flags of packpack:wrecks and takes it to be a flat compound.
+SITES_STORAGE = "packpack:wreck_sites"
 
 
 def tick_lines() -> list[str]:
@@ -121,7 +125,8 @@ def tick_lines() -> list[str]:
 
 
 def queue_lines() -> list[str]:
-    return [f"data modify storage {WRECKS_STORAGE} queued set value 1b",
+    sites = [f"data modify storage {SITES_STORAGE} site.{w.name} set value [I; {w.x}, {w.z}]" for w in WRECKS]
+    return [f"data modify storage {WRECKS_STORAGE} queued set value 1b", *sites,
             f"schedule function packpack:wreck_{WRECKS[0].name}_start {START_GAP_TICKS}t"]
 
 
@@ -157,4 +162,11 @@ def settle_lines(wreck: Wreck) -> list[str]:
 
 
 def finish_lines(wreck: Wreck) -> list[str]:
-    return [f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b", f"packpack release {wreck.x} {wreck.z}"]
+    barrel = f"~{BARREL[0]} ~{BARREL[1] - 1} ~{BARREL[2]}"
+    return [f"execute positioned {barrel} summon minecraft:marker run function packpack:wreck_{wreck.name}_mark",
+            f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b", f"packpack release {wreck.x} {wreck.z}"]
+
+
+def mark_lines(wreck: Wreck) -> list[str]:
+    """Run as the marker standing in the loot barrel's block: keep where it is, then remove it."""
+    return [f"data modify storage {SITES_STORAGE} barrel.{wreck.name} set from entity @s Pos", "kill @s"]

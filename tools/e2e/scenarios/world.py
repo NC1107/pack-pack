@@ -9,6 +9,8 @@ import start_sub
 import wrecks
 from chapter1 import analysis
 from e2e import census as census_mod
+from e2e import find as find_mod
+from e2e import snbt
 from e2e import pregen, recipelist, seabed, softlist, terrain
 from e2e.forceload import chunk_of
 from e2e.scenarios import Invalid, scenario
@@ -80,6 +82,38 @@ def wrecks_on_floor(ctx: Context) -> None:
         floating = [(x, z) for x, z in columns if (below := blocks.state(x, origin[1] - 1, z)) is None or is_soft(below.name)]
         ctx.check(f"{name}: the hull rests on the sea floor under all {len(columns)} columns", not floating,
                   f"{len(floating)} columns over water, first {floating[:1]}")
+
+
+@scenario("world.find_command", "/packpack find names the coordinates of the blocks the world really has: each wreck's loot barrel and the start")
+def find_command(ctx: Context) -> None:
+    """`packpack find` is how a tester gets to the quest places, so its numbers are held against the region files: the
+    block at each wreck's reported position is the loot barrel, and the start and its pod are where the storage says."""
+    world = ctx.boot()
+    rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
+    chunks: set[tuple[int, int]] = set()
+    for wreck in wrecks.WRECKS:
+        wait_wreck_built(world, wreck)
+        chunks |= {chunk_of(wreck.x + wrecks.BARREL[0], wreck.z + wrecks.BARREL[2])}
+    reply = rcon("packpack find wrecks")
+    reported = find_mod.parse(reply)
+    ctx.check("every wreck has a position in `packpack find wrecks`", not find_mod.unplaced(reply) and len(reported) == len(wrecks.WRECKS), reply)
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    blocks = census_mod.read_settled(lambda: rcon("save-all flush"), world.server.region_dir,
+                                     lambda read: all(barrel_y(read, wreck) is not None for wreck in wrecks.WRECKS))
+    for wreck in wrecks.WRECKS:
+        place = reported.get(f"{wreck.name} loot barrel")
+        y = barrel_y(blocks, wreck)
+        expected = (wreck.x + wrecks.BARREL[0], y, wreck.z + wrecks.BARREL[2])
+        ctx.check(f"{wreck.title}: the reported position is its loot barrel", place is not None and place.cell == expected,
+                  f"reported {place}, the barrel is at {expected}")
+    start = find_mod.parse(rcon("packpack find start"))
+    origin = tuple(int(snbt.number(snbt.payload(rcon(f"data get storage packpack:start {axis}")))) for axis in "xyz")
+    ctx.check("the start sub is reported at the stored origin", start.get("start sub") is not None and start["start sub"].cell == origin,
+              f"reported {start.get('start sub')}, stored {origin}")
+    pod = start.get("escape pod")
+    ctx.check("the escape pod is reported where a player wakes in it, in air", pod is not None
+              and "passed" in rcon(f"execute if block {pod.cell[0]} {pod.cell[1]} {pod.cell[2]} minecraft:air"), f"reported {pod}")
 
 
 @scenario("world.wreck_settles_through_plants", "a wreck built over a mod plant and a coral at its sample column still lies on the floor")

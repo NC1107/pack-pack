@@ -143,5 +143,6 @@ setblock ~8 ~2 ~0 minecraft:water
 setblock ~8 ~2 ~1 minecraft:water
 setblock ~8 ~2 ~2 minecraft:water
 setblock ~8 ~2 ~3 minecraft:waxed_exposed_cut_copper
+execute positioned ~2 ~0 ~1 summon minecraft:marker run function packpack:wreck_survey_sub_mark
 data modify storage packpack:wrecks survey_sub set value 1b
 packpack release 40 -110
