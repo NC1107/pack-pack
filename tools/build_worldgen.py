@@ -849,6 +849,11 @@ def write_hapi_spawns() -> None:
                            {**modifier, "biomes": [f"minecraft:{b}" for b in biomes]})
 
 
+# The sea sediment recipe takes 2 gravel and 2 sand, andesite takes gravel, and a disk of half height h replaces the
+# h floor blocks under it, so a patch must be this deep to give a player more than a single block to dig.
+SEABED_GRAVEL_DEPTH = 4
+
+
 def write_seabed_cover() -> None:
     # Disks of up to radius 8, ten per chunk, leave well under 1% of the floor uncovered.
     # They run after ores, so ore that was showing on the floor gets covered too.
@@ -856,8 +861,8 @@ def write_seabed_cover() -> None:
     covered = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:sand", "minecraft:gravel"]}
     worldgen = DATAPACK / "data/packpack/worldgen"
     configured = {
-        "seabed_gravel": disk("minecraft:gravel", (5, 8), 3, sand),
-        "seabed_gravel_patch": disk("minecraft:gravel", (2, 5), 1, covered),
+        "seabed_gravel": disk("minecraft:gravel", (5, 8), SEABED_GRAVEL_DEPTH, sand),
+        "seabed_gravel_patch": disk("minecraft:gravel", (2, 5), SEABED_GRAVEL_DEPTH, covered),
         "seabed_clay_patch": disk("minecraft:clay", (2, 3), 1, covered),
     }
     # (count per chunk, 1 in how many chunks)

@@ -399,6 +399,16 @@ def test_seabed_gravel_patches_cover_the_sand_floors_but_not_dry_ground(tmp_path
     assert kinds["minecraft:block_predicate_filter"]["predicate"]["fluids"] == "minecraft:water"
 
 
+def test_seabed_gravel_is_deep_enough_to_dig_in_the_built_datapack(tmp_path, monkeypatch):
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_seabed_cover()
+    for name in ("seabed_gravel", "seabed_gravel_patch"):
+        built = json.loads((tmp_path / f"data/packpack/worldgen/configured_feature/{name}.json").read_text())
+        committed = json.loads((wg.REPO / f"pack/datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/{name}.json").read_text())
+        assert built["config"]["half_height"] >= 3, f"{name} leaves sand under the first gravel blocks"
+        assert committed == built, f"{name} in the datapack is stale, run tools/build_worldgen.py"
+
+
 def test_the_cell_quest_says_where_the_battery_is():
     # A fitter agent spent three minutes searching both decks: the battery sits beside the computer, behind the lectern.
     import start_sub

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import time
 
+import numpy as np
+
 import build_worldgen
 import start_sub
 import wrecks
@@ -28,6 +30,9 @@ SPAWN_PREGEN = (-64, -64, 79, 79)
 # lands on a floor that is not sand or gravel does not take, so the patches counted are fewer than two a chunk, and
 # never more than the disks placed plus the few a stray block splits.
 PATCHES_PER_CHUNK = (1.0, 3.0)
+# A patch is dug for sea sediment (2 gravel and 2 sand) and andesite, so most of its columns must hold a useful amount.
+MIN_PATCH_DEPTH = 3
+MIN_DEEP_COLUMNS = 0.5
 # A sand floor is only where the biome's cover is sand or mixed; the cold oceans get gravel everywhere instead. Spawn
 # is on whatever the seed gives, so the scenario names a seed whose spawn is on sand (the default seed's is a cold ocean).
 SEABED_SEED = "sand-c"
@@ -167,6 +172,11 @@ def seabed_gravel(ctx: Context) -> None:
         state = blocks.state(x, y, z)
         return (x, y, z) in ship or (state is not None and is_soft(state.name))
 
+    column_depths = seabed.depths(field, found, lambda x, y, z: getattr(blocks.state(x, y, z), "name", None))
+    deep = sum(d >= MIN_PATCH_DEPTH for d in column_depths) / max(len(column_depths), 1)
+    ctx.note(gravel_column_depths={d: column_depths.count(d) for d in sorted(set(column_depths))})
+    ctx.check(f"at least {MIN_DEEP_COLUMNS:.0%} of the gravel columns are {MIN_PATCH_DEPTH} or more blocks deep", deep >= MIN_DEEP_COLUMNS,
+              f"{deep:.0%} of {len(column_depths)} columns, median depth {int(np.median(column_depths)) if column_depths else 0}")
     under = seabed.buried(field, found, open_above)
     ctx.check("every gravel patch is the top of its columns, with open water above it", not under,
               f"{len(under)} of {sum(sizes)} gravel columns covered, first {under[:1]}")
