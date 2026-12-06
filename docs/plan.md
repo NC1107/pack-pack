@@ -428,3 +428,39 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [x] Performance budgets with baselines (`BUDGETS` in `tools/boot_server.py`, see "Budgets for an idle server").
 - [x] An e2e engine: isolated servers, a terrain oracle, route checks and a nightly scenario suite, `docs/testing.md`.
 - Recipe dump, overlap report, progression solvability graph and quest validator, in that order, once the tier map exists.
+
+## Backlog (2026-12-05 playtest)
+
+### Found playing the combined test build (`playtest/batch-1`, not merged)
+
+- [ ] All three quest wrecks sit in a flat cleared rectangle with sheer walls and a sand floor that ignores the terrain. They should settle into the seabed as it is.
+- [ ] Council courier: gravel mounds and bubble columns beside the wreck, and the loot barrel is buried badly.
+- [ ] Supply skiff: same bad spawn.
+- [ ] Crash sites read as scattered flat slabs more than crushed subs.
+- [ ] One dome generated raised on a large artificial hill instead of down in a basin, with its entrance at about 207 m, inside the suit rating.
+- [ ] The dome door can be skipped by breaking through the tunnels. Needs a design answer.
+- [ ] The second dome (1664, 128) has no airlock door, and `check_worldgen` was relaxed to allow that. Restore the check with the fix.
+- [ ] The sea floor is about 90% gravel. It should be sand with gravel patches.
+- [ ] Larger sea life gets stuck in seaweed.
+- [ ] The harpoon only hooks small creatures. It should also hurt things like drowned.
+- [ ] A harpoon that hits nothing stays out in the distance. It should come back on its own.
+- [ ] Change the harpoon sound.
+- [ ] Say in game how to repair the harpoon (copper ingots on an anvil) and make another (3 copper ingots, 2 iron nuggets, 1 redstone).
+- [ ] No rich sediment patches could be found in play.
+- [ ] Say in game what baits the fish trap (kelp).
+- [ ] Launching the start sub is still unclear: with the battery, thruster and one propeller placed, it is not treated as a sub and nothing says why until the helm is used. All nine propellers and a helm right-click are needed.
+
+### Built but not verified in game or not merged
+
+- [ ] `fix/first-playtest`: own kit, breakable pump tank, no ceiling drips, no spawns at the start.
+- [ ] `fix/drive-guidance`: tooltips, helm missing-parts message, typewriter driving, fewer kelp specks.
+- [ ] `feat/harpoon-gun`, `feat/diving-lamp`, `feat/fish-trap`, `feat/find-command`: in-game runs never finished.
+- [ ] `feat/crushed-wrecks`, `feat/sediment-patches`, `feat/dome-basins`, `fix/tubes-and-block-entities`: affected by the items above.
+- [ ] `sub.controls`, `ch1.voyage_south` and `ch1.voyage_straight` fail with `SENSING_MISMATCH`.
+
+### Unfinished (work in progress commits)
+
+- [ ] `fix/air-cheeses`: boxes, doors and burrows at depth flood unless the walls are rated; backtanks need a dry intake.
+- [ ] `fix/sharks-fight`: every shark fights back, big predators hunt, new worlds default to Hard.
+- [ ] `feat/fish-schools`: more and bigger fish schools.
+- [ ] `fix/night-light-gravel`: the cabin is darker than the sea at night, and gravel patches are one block deep.
