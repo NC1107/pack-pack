@@ -121,10 +121,21 @@ def test_wrecks_are_started_one_after_another_never_in_the_same_tick():
     assert queue[-1] == f"schedule function packpack:wreck_{wrecks.WRECKS[0].name}_start {wrecks.START_GAP_TICKS}t"
     for index, w in enumerate(wrecks.WRECKS):
         lines = wrecks.start_lines(index)
-        assert sum(line.endswith(f"run packpack preload {w.x} {w.z}") for line in lines) == 1
-        assert not any("packpack preload" in line and f" {w.x} {w.z}" not in line for line in lines)
+        held = wrecks.held_chunks(w)
+        length, _, width = wrecks.size(w)
+        for x, z in ((w.x - 1, w.z - 1), (w.x + length, w.z + width)):
+            assert (x >> 4, z >> 4) in held
+        build = next(line for line in lines if "_settle" in line)
+        for cx, cz in held:
+            assert f"execute unless data storage packpack:wrecks {w.name} run packpack preload {cx * 16} {cz * 16}" in lines
+            assert f"if loaded {cx * 16} 0 {cz * 16} " in build
+            assert f"packpack release {cx * 16} {cz * 16}" in wrecks.done_lines(w)
         assert not any("forceload" in line for line in lines), "forceload waits for the chunk on the server thread"
-        assert f"packpack release {w.x} {w.z}" in wrecks.finish_lines(w)
+        flag = f"data modify storage packpack:wrecks {w.name} set value 1b"
+        assert flag in wrecks.done_lines(w)
+        (finish,) = wrecks.finish_lines(w)
+        assert finish.endswith(f"run function packpack:wreck_{w.name}_done")
+        assert "minecraft:barrel" in finish and "minecraft:sea_lantern" in finish and finish.count("if block") >= 4
         polls = [line for line in lines if f"schedule function packpack:wreck_{w.name}_start" in line]
         assert polls == [f"execute unless data storage packpack:wrecks {w.name} run schedule function"
                          f" packpack:wreck_{w.name}_start {wrecks.POLL_TICKS}t"]
@@ -150,3 +161,22 @@ def test_wreck_settling_stops_at_a_floor_or_at_the_search_limit(tmp_path, monkey
     predicate = json.loads((tmp_path / "data/packpack/predicate/wreck_search.json").read_text())
     assert predicate["predicate"]["position"]["y"]["min"] == wrecks.SEARCH_UNTIL_Y
     assert wrecks.SEARCH_UNTIL_Y < -14 < wrecks.SEARCH_FROM_Y
+
+
+def test_the_worldgen_check_fails_a_wreck_that_is_missing_or_cut_short():
+    import types
+
+    import wrecks
+    world = {}
+    for w in wrecks.WRECKS:
+        for (x, y, z), state in wrecks.blocks(w).items():
+            world[(w.x + x, y - 20, w.z + z)] = types.SimpleNamespace(name=state.split("[", 1)[0])
+    blocks = types.SimpleNamespace(state=lambda x, y, z: world.get((x, y, z)))
+    assert check_worldgen.wreck_failures(blocks) == []
+    skiff = wrecks.WRECKS[0]
+    cell, name = wrecks.proof_cells(skiff)[1]
+    del world[(skiff.x + cell[0], cell[1] - 20, skiff.z + cell[2])]
+    (failure,) = check_worldgen.wreck_failures(blocks)
+    assert skiff.title in failure and "lacks 1 of" in failure
+    world.clear()
+    assert len(check_worldgen.wreck_failures(blocks)) == len(wrecks.WRECKS)

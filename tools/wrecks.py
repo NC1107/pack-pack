@@ -21,6 +21,7 @@ Cell = tuple[int, int, int]
 
 TEMPLATES = Path(__file__).resolve().parent / "wreck_templates"
 BARREL_BLOCK = "minecraft:barrel"
+LANTERN_BLOCK = "minecraft:sea_lantern"
 HULL_SAMPLE = "minecraft:waxed_weathered_cut_copper"
 
 
@@ -145,14 +146,26 @@ def queue_lines() -> list[str]:
             f"schedule function packpack:wreck_{WRECKS[0].name}_start {START_GAP_TICKS}t"]
 
 
+def held_chunks(wreck: Wreck) -> list[tuple[int, int]]:
+    """Every chunk the build writes to: `fill` and `place template` do nothing at all when one chunk of their box is
+    not loaded."""
+    length, _, width = size(wreck)
+    boxes = [((-1, length), (-1, width))]
+    return sorted({(cx, cz) for (x0, x1), (z0, z1) in boxes
+                   for cx in range((wreck.x + x0) >> 4, ((wreck.x + x1) >> 4) + 1)
+                   for cz in range((wreck.z + z0) >> 4, ((wreck.z + z1) >> 4) + 1)})
+
+
 def start_lines(index: int) -> list[str]:
-    """Hold one wreck's chunk until it is built, then hand over to the next wreck after the gap."""
+    """Hold one wreck's chunks until it is built, then hand over to the next wreck after the gap."""
     w = WRECKS[index]
     flag = f"data storage {WRECKS_STORAGE} {w.name}"
     start = f"packpack:wreck_{w.name}_start"
+    chunks = held_chunks(w)
+    loaded = " ".join(f"if loaded {cx * 16} 0 {cz * 16}" for cx, cz in chunks)
     lines = [
-        f"execute unless {flag} run packpack preload {w.x} {w.z}",
-        f"execute unless {flag} if loaded {w.x} 0 {w.z} positioned {w.x} {SEARCH_FROM_Y} {w.z}"
+        *(f"execute unless {flag} run packpack preload {cx * 16} {cz * 16}" for cx, cz in chunks),
+        f"execute unless {flag} {loaded} positioned {w.x} {SEARCH_FROM_Y} {w.z}"
         f" run function packpack:wreck_{w.name}_settle",
         f"execute unless {flag} run schedule function {start} {POLL_TICKS}t",
     ]
@@ -176,5 +189,24 @@ def settle_lines(wreck: Wreck) -> list[str]:
     ]
 
 
+def proof_cells(wreck: Wreck) -> list[tuple[Cell, str]]:
+    """The cells that show the template really was placed: the barrel, the lantern and the hull's far ends."""
+    named = {cell: state.split("[", 1)[0] for cell, state in blocks(wreck).items()}
+    hull = sorted(cell for cell, name in named.items()
+                  if name not in ("minecraft:water", "minecraft:air", BARREL_BLOCK, LANTERN_BLOCK))
+    lantern = min(cell for cell, name in named.items() if name == LANTERN_BLOCK)
+    ends = {min(hull), max(hull), min(hull, key=lambda c: c[2]), max(hull, key=lambda c: c[2])}
+    return [(barrel_cell(wreck), BARREL_BLOCK), (lantern, LANTERN_BLOCK), *((cell, named[cell]) for cell in sorted(ends))]
+
+
 def finish_lines(wreck: Wreck) -> list[str]:
-    return [f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b", f"packpack release {wreck.x} {wreck.z}"]
+    """The wreck only counts as built when its blocks are there, so a build that failed is tried again."""
+    proof = " ".join(f"if block ~{x} ~{y - 1} ~{z} {name}" for (x, y, z), name in proof_cells(wreck))
+    return [f"execute {proof} run function packpack:wreck_{wreck.name}_done"]
+
+
+def done_lines(wreck: Wreck) -> list[str]:
+    return [f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b",
+            *(f"packpack release {cx * 16} {cz * 16}" for cx, cz in held_chunks(wreck))]
+
+

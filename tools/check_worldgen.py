@@ -31,10 +31,14 @@ import numpy as np
 import boot_server
 import build_worldgen as wg
 import salvage
+import wrecks
 import worldgen_scan
 from downloads import cached_download
+from e2e import census
 from region import Region, section_ids
 
+WRECK_SEARCH = range(-64, 64)
+WRECK_BARRELS = ("minecraft:barrel", "lootr:lootr_barrel")
 CHUNKY_URL = "https://cdn.modrinth.com/data/fALzjamp/versions/LuFhm4eU/Chunky-NeoForge-1.4.23.jar"
 CHUNKY_SHA256 = "d72f235cf1f56f2c374f52c00bdda5034524b28142305a84cfc123a3f92ad274"
 # Each slot has a dome about 80% of the time, except the first, which always has one.
@@ -487,6 +491,30 @@ def hybrid_aquatic_report(sources: salvage.DataSources, scan: worldgen_scan.Scan
             "block_kinds_placed": len(scan.mod_blocks)}
 
 
+def wreck_failures(blocks) -> list[str]:
+    """Every quest wreck stands with its whole hull, its barrel and its lantern. A wreck that was never placed passes
+    every other check, and the pack's own built flag is what is under test."""
+    failures = []
+    for wreck in wrecks.WRECKS:
+        build = {cell: state.split("[", 1)[0] for cell, state in wrecks.blocks(wreck).items()}
+        build = {cell: name for cell, name in build.items() if name not in ("minecraft:water", "minecraft:air")}
+        x, y, z = wrecks.barrel_cell(wreck)
+        column = (wreck.x + x, wreck.z + z)
+        top = next((wy for wy in WRECK_SEARCH if (state := blocks.state(column[0], wy, column[1])) is not None
+                    and state.name in WRECK_BARRELS), None)
+        if top is None:
+            failures.append(f"the {wreck.title} has no loot barrel at x {column[0]}, z {column[1]}")
+            continue
+        missing = 0
+        for (cx, cy, cz), name in build.items():
+            state = blocks.state(wreck.x + cx, top - y + cy, wreck.z + cz)
+            allowed = WRECK_BARRELS if name == wrecks.BARREL_BLOCK else (name,)
+            missing += state is None or state.name not in allowed
+        if missing:
+            failures.append(f"the {wreck.title} lacks {missing} of its {len(build)} hull, barrel and lantern blocks")
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--java", default="java", help="Java 21 for the server")
@@ -511,6 +539,7 @@ def main() -> int:
     sources = salvage.DataSources(boot_server.SERVER, boot_server.SERVER / "datapacks" / "pack-pack-worldgen")
     gregtech_config = (boot_server.SERVER / "config" / "gtceu.yaml").read_text(encoding="utf-8")
     leaks = leak_failures(scan, domes, sources, gregtech_config)
+    broken_wrecks = wreck_failures(census.WorldBlocks(boot_server.SERVER / "world" / "region"))
     share, commonest = scan.biome_monoculture()
     hybrid = hybrid_aquatic_report(sources, scan)
     report = {"domes": domes, "foreign_biomes": biomes, "floating_blocks": floating, "loose_over_water": loose,
@@ -539,6 +568,7 @@ def main() -> int:
     if loose > MAX_LOOSE_OVER_WATER:
         failures.append(f"{loose} sand or gravel blocks rest on water between the domes, they will fall")
     failures.extend(leaks)
+    failures.extend(broken_wrecks)
     for d in domes:
         state = "absent" if not d["present"] else (
             f"radius {d['radius']}, shell missing {d['shell_missing']:.1%}, air outside {d['air_outside']}, "
@@ -548,6 +578,7 @@ def main() -> int:
           f"holes in the bedrock: {holes}")
     print(f"[worldgen] scanned {scan.chunks} chunks: {sum(scan.containers.values())} containers using "
           f"{len(scan.containers)} loot tables, {sum(scan.ores.values())} ore blocks, {len(scan.starts)} structure starts")
+    print(f"[worldgen] quest wrecks: {len(wrecks.WRECKS) - len(broken_wrecks)} of {len(wrecks.WRECKS)} complete")
     print(f"[worldgen] early tier: {leaky_containers(scan, domes, sources)} containers outside the domes can give out "
           f"metal, diamonds, a trident or TNT, {len(structure_failures(scan, domes))} structures reach into a dome")
     print(f"[worldgen] biome monoculture: {share:.1%} of the sampled sea floor is {commonest}, "
