@@ -449,6 +449,9 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [ ] No rich sediment patches could be found in play.
 - [ ] Say in game what baits the fish trap (kelp).
 - [ ] Launching the start sub is still unclear: with the battery, thruster and one propeller placed, it is not treated as a sub and nothing says why until the helm is used. All nine propellers and a helm right-click are needed.
+- [ ] The sub was crushed right after launching, with 9/9 propellers and the hull check passed, and nothing said why. Cause not confirmed. Suspects: weak blocks touching the hull (a pillar built to reach the stern) joining the ship, or the new cabin signs (rated 32 m). The hull check should refuse weak blocks and name them, and a failure should say what broke.
+- [ ] Nothing makes it clear that nine propellers go on the stern, or where. Show the spots in the world or in the quest.
+- [ ] Nothing makes it clear that the relic helm is where you check whether the sub is ready.
 
 ### Built but not verified in game or not merged
 
