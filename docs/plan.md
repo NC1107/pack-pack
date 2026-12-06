@@ -449,11 +449,13 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [ ] No rich sediment patches could be found in play.
 - [ ] Say in game what baits the fish trap (kelp).
 - [ ] Launching the start sub is still unclear: with the battery, thruster and one propeller placed, it is not treated as a sub and nothing says why until the helm is used. All nine propellers and a helm right-click are needed.
-- [ ] **Release blocker:** the start sub breaks apart seconds after launch, reproduced twice on `playtest/batch-1` in creative, the second time with the ground under her cleared. Lights, bed and furnace go and the hull comes apart. The log shows a normal launch and "Hull check passed" (ships 773b2796 at 20:09:19 and 33b0e4d8 at 20:14:03 on 2026-12-05), then nothing about the damage. Ground contact is ruled out as the only cause. Not yet tested: the new cabin signs (rated 32 m), and whether the cabin floods so that weak fittings are crushed.
+- [ ] Launching with the door open floods the cabin and crushes the lights, bed, furnace and hull. This was the cause of the two breakups on 2026-12-05: with the door closed first she launched fine. The helm should refuse to launch while a door is open and say which one, and nothing reports a leak today (`/submarine findhole` only works after launch).
 - [ ] Redesign the airlock: the double-door bay takes too much room. Consider a single hatch dropping out of the bottom.
-- [ ] The sub was crushed right after launching, with 9/9 propellers and the hull check passed, and nothing said why. Cause not confirmed. Suspects: weak blocks touching the hull (a pillar built to reach the stern) joining the ship, or the new cabin signs (rated 32 m). The hull check should refuse weak blocks and name them, and a failure should say what broke.
 - [ ] Nothing makes it clear that nine propellers go on the stern, or where. Show the spots in the world or in the quest.
 - [ ] Nothing makes it clear that the relic helm is where you check whether the sub is ready.
+- [ ] A new player spawns before the start sub has finished building.
+- [ ] Looking through relic glass hides the relic glass behind it.
+- [ ] Ramming a dome or the sea floor with the sub at full speed does almost nothing. Decide whether that is intended.
 
 ### Built but not verified in game or not merged
 
