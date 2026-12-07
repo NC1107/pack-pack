@@ -455,7 +455,8 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [ ] Nothing makes it clear that the relic helm is where you check whether the sub is ready.
 - [ ] A new player spawns before the start sub has finished building.
 - [ ] Looking through relic glass hides the relic glass behind it.
-- [ ] Ramming a dome or the sea floor with the sub at full speed does almost nothing. Decide whether that is intended.
+- [x] Ramming a dome or the sea floor with the sub at full speed does almost nothing. Decide whether that is intended.
+  - Decided: a hard hit cracks the sub's own hull at the impact point with Deep Seas' cracks, and the dome and the floor stay intact (`RamDamage`, e2e `sub.ram_damage` and `sub.soft_landing`).
 
 ### Built but not verified in game or not merged
 
