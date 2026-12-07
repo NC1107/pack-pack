@@ -27,7 +27,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public final class RelicBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
 
     /** Obsidian-hard, so breaking it by accident is unlikely and on purpose is slow. */
     private static final float HARDNESS = 50.0f;
@@ -70,9 +69,9 @@ public final class RelicBlocks {
             .pushReaction(PushReaction.DESTROY)
             .noLootTable()));
 
-    public static final DeferredItem<BlockItem> RELIC_HULL_ITEM = ITEMS.registerSimpleBlockItem(RELIC_HULL, new Item.Properties());
-    public static final DeferredItem<BlockItem> RELIC_GLASS_ITEM = ITEMS.registerSimpleBlockItem(RELIC_GLASS, new Item.Properties());
-    public static final DeferredItem<DoubleHighBlockItem> RELIC_DOOR_ITEM = ITEMS.register("relic_door",
+    public static final DeferredItem<BlockItem> RELIC_HULL_ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(RELIC_HULL, new Item.Properties());
+    public static final DeferredItem<BlockItem> RELIC_GLASS_ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(RELIC_GLASS, new Item.Properties());
+    public static final DeferredItem<DoubleHighBlockItem> RELIC_DOOR_ITEM = PackPackItems.ITEMS.register("relic_door",
         () -> new DoubleHighBlockItem(RELIC_DOOR.get(), new Item.Properties()));
 
     private RelicBlocks() {
@@ -80,7 +79,6 @@ public final class RelicBlocks {
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        ITEMS.register(modBus);
     }
 
     /** The plating reports its hits to the ship telemetry's contact log (tools/tweaks-mod README). */
