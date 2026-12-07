@@ -38,4 +38,3 @@ fill ~9 ~10 ~-1 ~9 ~10 ~1 packpack_tweaks:relic_glass
 fill ~10 ~5 ~-4 ~10 ~5 ~-4 packpack_tweaks:relic_glass
 fill ~10 ~5 ~4 ~10 ~5 ~4 packpack_tweaks:relic_glass
 fill ~10 ~6 ~-4 ~10 ~6 ~-4 packpack_tweaks:relic_glass
-schedule function packpack:build_start_27_entry 1t

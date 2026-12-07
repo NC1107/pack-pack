@@ -1,6 +1,6 @@
 # pack-pack tweaks
 
-A small NeoForge mod with fifteen mixins and fifteen event handler classes, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
+A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
 
 - `KelpFeatureMixin` makes generated kelp up to 75 blocks tall instead of 10.
 - `GrowingPlantHeadBlockMixin` keeps a growing kelp head from reaching the maximum age, so kelp keeps growing until it runs out of water.
@@ -39,7 +39,10 @@ A small NeoForge mod with fifteen mixins and fifteen event handler classes, ship
   Measured in a kelp forest: those specks were about 99% of the particles added (about 1350 a second, 2300 alive) and are now about 470 a second and 750 alive.
   Open water, every other particle and the player's particle setting are untouched.
 - `ParticleProbeMixin` only does anything with `-Dpackpack.particleProbe=true` on the client: every ten seconds it logs `PPPARTICLES`, the live particle count and how many of each class were added.
-- Relic items carry their guidance in tooltips (`DriveTooltip`), and the helm lists every part the launch still lacks in the action bar (`HelmGate`).
+- Relic items carry their guidance in tooltips (`DriveTooltip`), and the helm lists every part the launch still lacks in the action bar (`HelmGate`): the battery, the thruster, the propellers out of nine and any door open to the sea.
+  The helm will not launch while a door or trapdoor aboard stands open with sea water against it (`HullOpenings`), and names it ("the outer airlock door" from `outer_door` in `packpack:start`, otherwise its position): Deep Seas floods a compartment an open door joins to the sea, and the water crushed the cabin's fittings and hull in the 2026-12-05 playtest.
+- `PropellerMark` is a glowing outline of a propeller with no collision and no hit box, placed in each of the nine cells of the start sub's screw on the transom; a propeller placed against the transom replaces it.
+- `StartBuild` runs the world datapack's whole start build (`build_start_at_boot`) when the server starts, loading the chunks around 0, 0 first, so a singleplayer player, who joins as soon as the integrated server is up, never watches the sub go up around them. If it cannot, the datapack's tick build still runs and holds new players blind until it is done.
 - `DiverDepthMixin` lowers Deep Seas' depth limit for a diver in the full Copper Diving Suit from 280 m to 220 m, so the suit covers the 200 m floor but not the trenches (about 240 m), which later suits are for.
 - `ToxicAir` makes the air above the sea toxic: with their head out of the water under open sky, a survival player's breath runs down as underwater (about 15 seconds) and then they take a heart of damage a second ("breathed the air above the sea").
   Anywhere with a roof overhead is safe, like a sub's cabin at the surface.

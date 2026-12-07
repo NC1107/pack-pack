@@ -232,6 +232,7 @@ setblock ~-3 ~4 ~-3 minecraft:crafting_table
 setblock ~-21 ~1 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=lower]
 setblock ~7 ~4 ~-1 minecraft:dark_oak_sign[rotation=12,waterlogged=false]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"white",messages:['"GOVERNOR"','"Slows her near"','"terrain"','""']}}
 setblock ~9 ~4 ~3 minecraft:dark_oak_sign[rotation=8,waterlogged=false]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"white",messages:['"FOLLOW"','"Holds depth"','"over the floor"','""']}}
+setblock ~-11 ~8 ~0 minecraft:dark_oak_wall_sign[facing=west,waterlogged=true]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"light_blue",messages:['"SCREW"','"A propeller on"','"each glowing"','"mark below"']}}
 setblock ~-2 ~4 ~-3 minecraft:furnace[facing=south]
 setblock ~-8 ~3 ~-2 minecraft:iron_bars
 setblock ~-8 ~3 ~-1 minecraft:iron_bars
@@ -240,6 +241,15 @@ setblock ~-8 ~3 ~1 minecraft:iron_bars
 setblock ~-8 ~3 ~2 minecraft:iron_bars
 setblock ~7 ~4 ~3 minecraft:lectern[facing=north]
 setblock ~1 ~4 ~-3 minecraft:red_bed[facing=west,part=head]
+setblock ~-11 ~4 ~-1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~4 ~0 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~4 ~1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~5 ~-1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~5 ~0 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~5 ~1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~6 ~-1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~6 ~0 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~6 ~1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
 setblock ~-18 ~1 ~-1 packpack_tweaks:relic_battery[repaired=false,powered=false]
 setblock ~8 ~4 ~3 packpack_tweaks:relic_battery[repaired=false,powered=false]
 setblock ~-18 ~1 ~1 packpack_tweaks:relic_computer
@@ -279,4 +289,3 @@ setblock ~-21 ~2 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,po
 setblock ~2 ~4 ~-3 minecraft:red_bed[facing=west,part=foot]
 setblock ~0 ~5 ~5 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=upper]
 setblock ~0 ~5 ~9 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=upper]
-schedule function packpack:build_start_29_entry 1t

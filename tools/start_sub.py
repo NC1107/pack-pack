@@ -36,6 +36,10 @@ LIFE_SUPPORT = "create_submarine:creative_oxygenator"
 RELIC_DOOR = "packpack_tweaks:relic_door"
 SHAFT_SEAL = "packpack_tweaks:relic_shaft_seal"
 PROPELLER = "create_submarine:submarine_propeller"
+# Each cell of the screw starts with a glowing propeller mark on the transom, which a propeller placed there replaces,
+# and a sign above the marks says what they are for: nothing else showed where the nine went.
+PROPELLER_MARK = "packpack_tweaks:propeller_mark[facing=west,waterlogged=true]"
+SCREW_SIGN = ("SCREW", "A propeller on", "each glowing", "mark below")
 
 # The sable:mass of relic_hull and relic_glass (data/packpack_tweaks/physics_block_properties). Sable lifts 10.5 per
 # solid block against 11 times its mass. Measured in game on the launched sub (the tanks' neutral fill at three masses):
@@ -245,6 +249,18 @@ def screw_cells() -> list[Cell]:
     return [(XMIN - 1, y, z) for y in (CY - 1, CY, CY + 1) for z in (-1, 0, 1)]
 
 
+def screw_sign_cell() -> Cell:
+    """Above the marks, clear of the ring around the screw, on the transom's stern face."""
+    return XMIN - 1, CY + 3, 0
+
+
+def screw_marks() -> dict[Cell, str]:
+    lines = ",".join(f"'\"{line}\"'" for line in SCREW_SIGN)
+    sign = (f"minecraft:dark_oak_wall_sign[facing=west,waterlogged=true]"
+            f"{{is_waxed:1b,front_text:{{has_glowing_text:1b,color:\"light_blue\",messages:[{lines}]}}}}")
+    return {**dict.fromkeys(screw_cells(), PROPELLER_MARK), screw_sign_cell(): sign}
+
+
 # Create's LinkBehaviour saves a link's two frequency slots as item stacks named FrequencyFirst and FrequencyLast,
 # so a link placed with them in its NBT is already tuned when the sub is built.
 def _link(facing: str, receiver: bool, frequency: tuple[str, str]) -> str:
@@ -397,6 +413,7 @@ def blocks() -> dict[Cell, str]:
     placed.update(_drive_line())
     placed.update(_utility_and_midship())
     placed.update(_bridge_and_telegraph())
+    placed.update(screw_marks())
     for cell in DECK_LIGHTS + [SAIL_LIGHT]:
         placed[cell] = CEILING_LIGHT
     placed.update(escape_pod())
@@ -502,6 +519,7 @@ def storage() -> dict:
         "cradle": _rel(named_blocks()["cradle"]),
         "screw": _rel(named_blocks()["screw_centre"]),
         "pod": _rel(pod_feet()),
+        "outer_door": _rel(named_blocks()["airlock_outer"]),
     }
 
 

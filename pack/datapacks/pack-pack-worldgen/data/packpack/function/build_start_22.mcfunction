@@ -38,4 +38,3 @@ fill ~-4 ~3 ~-2 ~-4 ~3 ~-2 minecraft:sea_lantern
 fill ~-4 ~3 ~2 ~-4 ~3 ~2 minecraft:sea_lantern
 fill ~-3 ~3 ~0 ~-3 ~3 ~0 minecraft:sea_lantern
 fill ~1 ~3 ~0 ~1 ~3 ~0 minecraft:sea_lantern
-schedule function packpack:build_start_23_entry 1t
