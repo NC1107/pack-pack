@@ -61,15 +61,22 @@ def sediment() -> Image.Image:
 
 
 def rich_sediment() -> Image.Image:
-    """The sediment texture with flecks of the metals it washes for: iron grey, copper orange, zinc blue-white."""
+    """The sediment texture stained rust-brown and crowded with flecks of the metals it washes for: copper orange, iron
+    red and zinc blue-white. It has to stand out from both sand and gravel through the water's fog, so the flecks are
+    clusters, not single pixels."""
     img = sediment()
-    flecks = ((2, 2, (196, 198, 204)), (8, 3, (196, 120, 62)), (13, 6, (176, 200, 214)), (5, 7, (196, 120, 62)),
-              (11, 10, (196, 198, 204)), (1, 10, (176, 200, 214)), (8, 13, (196, 120, 62)), (14, 14, (196, 198, 204)),
-              (4, 15, (176, 200, 214)), (15, 1, (196, 120, 62)))
-    for x, y, colour in flecks:
+    for y in range(16):
+        for x in range(16):
+            r, g, b, a = img.getpixel((x, y))
+            img.putpixel((x, y), (min(255, r * 9 // 8 + 8), g * 7 // 8, b * 5 // 8, a))
+    copper, iron, zinc = (226, 128, 48), (170, 70, 44), (200, 226, 236)
+    clusters = ((1, 1, copper), (9, 2, zinc), (13, 5, iron), (4, 6, copper), (10, 9, copper), (1, 11, iron),
+                (6, 12, zinc), (13, 13, copper), (7, 4, iron), (14, 10, zinc))
+    for x, y, colour in clusters:
         img.putpixel((x, y), colour + (255,))
-        if (x + y) % 2 == 0:
-            img.putpixel((x + 1 if x < 15 else x - 1, y), tuple(c * 3 // 4 for c in colour) + (255,))
+        img.putpixel(((x + 1) % 16, y), tuple(c * 7 // 8 for c in colour) + (255,))
+        if (x + y) % 2:
+            img.putpixel((x, (y + 1) % 16), tuple(c * 3 // 4 for c in colour) + (255,))
     return img
 
 

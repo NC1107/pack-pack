@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "220742e8f27becc642f9b4f200454a9fe7fb31e26df719c72dc17b4b0a28a455"
+hash = "57e6bdf333991a33774126c5867ce2998dde62cc3b49e1c256e222a6cd3c77f0"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -2305,20 +2305,12 @@ file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_ye
 hash = "92ea4ff1994fd45ac0e0e57ba186fa9d12ffae06d961899d1366f80cc7e0e0c3"
 
 [[files]]
-file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/seabed_gravel.json"
-hash = "089e1138888d1000fd86aee08d180815af1aed1a5927fddaa994308ebba817e7"
-
-[[files]]
-file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/seabed_mixed.json"
-hash = "68f825ad0145e7b813485c018a2b397a8e5436ca8202908603b47503adeaebc6"
-
-[[files]]
-file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/seabed_sand.json"
-hash = "a9ad7dd46a2b0efb458c1d49014d1fb694fbd2cbbd2c626707cf722599076a6d"
+file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/seabed.json"
+hash = "3bea50ac37b419766c832c9c3fdbeea4029266891e97226b7d88593ba8057067"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/structure_sediment.json"
-hash = "361eb1037c60bfb725c9ee4049765380adc5ae299535be900b45b047083a06d6"
+hash = "475542689d8895b64b3cd351118d61607ddd10ce719c08cc29157662ea408c3d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/predicate/wreck_search.json"
@@ -2345,32 +2337,32 @@ file = "datapacks/pack-pack-worldgen/data/packpack/tags/worldgen/structure/sedim
 hash = "8b92a3d80d9602b7e162ef36013001273d2d5d1ef43b62fd08dba62273a983ce"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/open_sea_sediment.json"
+hash = "443b8277dbb0de6d722225a63a3545c9333ad52e8e17607b632e48405f530f8d"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/rich_sea_sediment_patch.json"
-hash = "4f080fabaa76b0e7b6ba3ba7da4cef2fe4601ede7c9978dab743e507d0987fb6"
+hash = "d4315804a51ef0ba6206c1bb1b912f7ed1cd927c6104b1e5c938913b87ec58d1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/seabed_clay_patch.json"
 hash = "8abc2abad9beba0fa80e95d4317e39d21b80304b7e248981ee5395fb708e0f5b"
 
 [[files]]
-file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/seabed_gravel.json"
-hash = "84d02e91da024c91920d2569d6e51c6cf1e64aef693d31a9bbc9cecda18e434b"
-
-[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/seabed_gravel_patch.json"
-hash = "26792dca89b320817a8d9171ba13d0d9b935e0252752f7b8e83512e756990247"
+hash = "ba511907eb8c33edf1f18e8a87274b9de3df0c52f3e7e7a0b3f5adab94835a2a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/structure_sediment.json"
-hash = "68e01211b79c5a324804829ac19529c2863a77c1521dde792be27ce713578dc9"
+hash = "a27073feae61c651425519fbdc54f494ed90a7575f687d35593f768fc580413b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/open_sea_sediment.json"
+hash = "3900c55c820d4a18e40d93f75f8fff39a5200de0281717940825e1117a425646"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/seabed_clay_patch.json"
 hash = "c1d99e9e3991f13c5bf1862446a49527c419ead73ed014607da4698759f3615c"
-
-[[files]]
-file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/seabed_gravel.json"
-hash = "f5ce1f554a769ad34d40fd2cfb164b11cf2534dedefcfb3a331ad6fec43f98da"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/seabed_gravel_patch.json"
@@ -2767,7 +2759,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "a175c068d70fc17a517545fb7da8d4360c5aa5f8ca46e6371269d27e27a58f81"
+hash = "49ddb4f9b7ba58757aa2acbcb0d2b7c7da7bb48c3713769118938c57a1ac8484"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

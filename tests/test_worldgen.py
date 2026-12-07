@@ -204,6 +204,11 @@ def test_structure_patches_are_a_feature_on_the_seabed_biomes_and_a_tag_of_wreck
     assert set(modifier["biomes"]) == {f"minecraft:{b}" for biomes in wg.SEABED_COVER.values() for b in biomes}
     patch = read("data/packpack/worldgen/configured_feature/rich_sea_sediment_patch.json")
     assert patch["type"] == "packpack_tweaks:sediment_patch"
+    assert modifier["features"] == ["packpack:structure_sediment", "packpack:open_sea_sediment"]
+    open_sea = read("data/packpack/worldgen/configured_feature/open_sea_sediment.json")
+    assert open_sea["type"] == "packpack_tweaks:open_sea_sediment"
+    placed = {p["type"]: p for p in read("data/packpack/worldgen/placed_feature/open_sea_sediment.json")["placement"]}
+    assert placed["minecraft:rarity_filter"]["chance"] == wg.OPEN_SEA_SEDIMENT_CHUNKS
 
 
 def test_the_worldgen_check_wants_rich_sediment_at_every_quest_wreck_and_none_in_a_dome():

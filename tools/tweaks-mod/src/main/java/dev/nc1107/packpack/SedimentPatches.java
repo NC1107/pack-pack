@@ -31,7 +31,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * <li>{@code packpack_tweaks:sediment_patch} puts one patch at its origin, which is what the salvage wrecks near
  * spawn (built by functions, not structures) place around themselves with {@code /place feature};</li>
  * <li>{@code packpack_tweaks:structure_sediment} puts patches around every structure of a tag that reaches the
- * chunk it runs in, so the wrecks and ruins of the open sea are worth a look.</li>
+ * chunk it runs in, so the wrecks and ruins of the open sea are worth a look;</li>
+ * <li>{@code packpack_tweaks:open_sea_sediment} puts one patch at its origin like the first, but never near the start
+ * or a dome, so a rare patch also turns up on the bare floor between them.</li>
  * </ul>
  * A patch only replaces sand and gravel under open water, so it never touches a hull, a ruin's own floor or a dome's
  * dry ground.
@@ -42,6 +44,7 @@ public final class SedimentPatches {
     public static final DeferredHolder<Feature<?>, Feature<PatchConfig>> PATCH = FEATURES.register("sediment_patch", PatchFeature::new);
     public static final DeferredHolder<Feature<?>, Feature<AroundStructuresConfig>> AROUND_STRUCTURES =
             FEATURES.register("structure_sediment", AroundStructuresFeature::new);
+    public static final DeferredHolder<Feature<?>, Feature<PatchConfig>> OPEN_SEA = FEATURES.register("open_sea_sediment", OpenSeaFeature::new);
 
     private static final int FLOOR_UP = 4;
     private static final int FLOOR_DOWN = 6;
@@ -75,6 +78,22 @@ public final class SedimentPatches {
         @Override
         public boolean place(FeaturePlaceContext<PatchConfig> context) {
             BlockPos at = context.origin();
+            return placePatch(context.level(), at.getX(), at.getY(), at.getZ(), context.config().radius(), context.random()) > 0;
+        }
+    }
+
+    private static final class OpenSeaFeature extends Feature<PatchConfig> {
+        OpenSeaFeature() {
+            super(PatchConfig.CODEC);
+        }
+
+        @Override
+        public boolean place(FeaturePlaceContext<PatchConfig> context) {
+            BlockPos at = context.origin();
+            ChunkPos chunk = new ChunkPos(at);
+            if (PatchLayout.nearStart(chunk) || DomeClearance.reaches(chunk)) {
+                return false;
+            }
             return placePatch(context.level(), at.getX(), at.getY(), at.getZ(), context.config().radius(), context.random()) > 0;
         }
     }

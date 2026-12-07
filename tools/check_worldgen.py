@@ -348,8 +348,8 @@ def foreign_biomes(region: Region, area: Area) -> list[str]:
 
 
 RICH_SEDIMENT = "packpack_tweaks:rich_sea_sediment"
-# Two patches of radius 1 hold about 29 blocks: a wreck with fewer than this has lost most of them.
-MIN_RICH_NEAR_WRECK = 12
+# Two patches of radius 2 hold about 55 blocks: a wreck with fewer than this has lost most of them.
+MIN_RICH_NEAR_WRECK = 30
 WRECK_PATCH_REACH = wrecks.PATCH_GAP + 6
 
 

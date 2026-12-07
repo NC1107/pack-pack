@@ -50,12 +50,12 @@ TEMPERATURE_BANDS = [
     ((0.2, 1.0), "warm_ocean", "warm_ocean"),  # vanilla has no deep warm ocean
 ]
 
-# Lost Worlds builds the sea floor outside domes as bare stone (it skips vanilla's surface
-# rules there), so ocean biomes get a sand or gravel cover laid over it as a feature.
+# The patched Lost Worlds builds the sea floor outside domes as sand, and every ocean gets patches of gravel (and a
+# little clay) laid on it as features. The groups only tell the end to end checks apart by water temperature.
 SEABED_COVER = {
     "sand": ["warm_ocean", "lukewarm_ocean", "deep_lukewarm_ocean"],
     "mixed": ["ocean", "deep_ocean"],
-    "gravel": ["cold_ocean", "deep_cold_ocean", "frozen_ocean", "deep_frozen_ocean"],
+    "cold": ["cold_ocean", "deep_cold_ocean", "frozen_ocean", "deep_frozen_ocean"],
 }
 DEEP_BELOW_CONTINENTALNESS = -0.3
 
@@ -850,36 +850,33 @@ def write_hapi_spawns() -> None:
                            {**modifier, "biomes": [f"minecraft:{b}" for b in biomes]})
 
 
+# The sea sediment recipe takes 2 gravel and 2 sand, andesite takes gravel, and a disk of half height h replaces the
+# h floor blocks under it, so a patch must be this deep to give a player more than a single block to dig.
+SEABED_GRAVEL_DEPTH = 4
+# Gravel disks (radius 2 to 5) per chunk on every ocean floor: overlapping disks join, and two a chunk cover about a
+# quarter of it, so the floor stays mostly sand with patches a player can find in every chunk or two.
+GRAVEL_PATCHES_PER_CHUNK = 2
+
+
 def write_seabed_cover() -> None:
-    # Disks of up to radius 8, ten per chunk, leave well under 1% of the floor uncovered.
     # They run after ores, so ore that was showing on the floor gets covered too.
-    sand = {"type": "minecraft:matching_blocks", "blocks": "minecraft:sand"}
     covered = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:sand", "minecraft:gravel"]}
     worldgen = DATAPACK / "data/packpack/worldgen"
     configured = {
-        "seabed_gravel": disk("minecraft:gravel", (5, 8), 3, sand),
-        "seabed_gravel_patch": disk("minecraft:gravel", (2, 5), 1, covered),
+        "seabed_gravel_patch": disk("minecraft:gravel", (2, 5), SEABED_GRAVEL_DEPTH, covered),
         "seabed_clay_patch": disk("minecraft:clay", (2, 3), 1, covered),
     }
     # (count per chunk, 1 in how many chunks)
-    placed = {
-        "seabed_gravel": (10, 1), "seabed_gravel_patch": (2, 1), "seabed_clay_patch": (1, 3),
-    }
+    placed = {"seabed_gravel_patch": (GRAVEL_PATCHES_PER_CHUNK, 1), "seabed_clay_patch": (1, 3)}
     for name, feature in configured.items():
         write_json(worldgen / "configured_feature" / f"{name}.json", feature)
         write_json(worldgen / "placed_feature" / f"{name}.json", on_seabed(f"packpack:{name}", *placed[name]))
-    features = {
-        "sand": ["seabed_gravel_patch", "seabed_clay_patch"],
-        "mixed": ["seabed_gravel_patch", "seabed_clay_patch"],
-        "gravel": ["seabed_gravel", "seabed_clay_patch"],
-    }
-    for cover, biomes in SEABED_COVER.items():
-        write_json(DATAPACK / f"data/packpack/neoforge/biome_modifier/seabed_{cover}.json", {
-            "type": "neoforge:add_features",
-            "biomes": [f"minecraft:{b}" for b in biomes],
-            "features": [f"packpack:{f}" for f in features[cover]],
-            "step": "underground_decoration",
-        })
+    write_json(DATAPACK / "data/packpack/neoforge/biome_modifier/seabed.json", {
+        "type": "neoforge:add_features",
+        "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
+        "features": [f"packpack:{name}" for name in configured],
+        "step": "underground_decoration",
+    })
 
 
 # Rich sea sediment turns up in small patches beside the wrecks and ruins of the open sea (the tweaks mod's
@@ -896,6 +893,9 @@ SEDIMENT_PATCH_STRUCTURES = [
 ]
 SEDIMENT_PATCHES_PER_STRUCTURE = (1, 3)
 SEDIMENT_PATCH_RADIUS = wrecks.PATCH_RADIUS
+# Patches on the open floor too, away from any structure (the tweaks mod keeps them off the start and the domes):
+# a diver crossing a few chunks of bare floor meets one, but they stay a find, not a supply.
+OPEN_SEA_SEDIMENT_CHUNKS = 6
 
 
 def write_sediment_patches() -> None:
@@ -909,12 +909,16 @@ def write_sediment_patches() -> None:
                    "radius": SEDIMENT_PATCH_RADIUS}})
     write_json(worldgen / "placed_feature/structure_sediment.json",
                {"feature": "packpack:structure_sediment", "placement": [{"type": "minecraft:biome"}]})
+    write_json(worldgen / "configured_feature/open_sea_sediment.json",
+               {"type": "packpack_tweaks:open_sea_sediment", "config": {"radius": SEDIMENT_PATCH_RADIUS}})
+    write_json(worldgen / "placed_feature/open_sea_sediment.json",
+               on_seabed("packpack:open_sea_sediment", 1, OPEN_SEA_SEDIMENT_CHUNKS))
     write_json(DATAPACK / "data/packpack/tags/worldgen/structure/sediment_patch_structures.json",
                {"values": [{"id": structure, "required": False} for structure in SEDIMENT_PATCH_STRUCTURES]})
     write_json(DATAPACK / "data/packpack/neoforge/biome_modifier/structure_sediment.json", {
         "type": "neoforge:add_features",
         "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
-        "features": "packpack:structure_sediment",
+        "features": ["packpack:structure_sediment", "packpack:open_sea_sediment"],
         "step": "underground_decoration",
     })
 

@@ -495,6 +495,11 @@ def apply_overlay(pack: Path, run_dir: Path) -> None:
     for folder in OVERLAY_FOLDERS:
         source = pack / folder
         if source.is_dir():
+            # A datapack merged over the base's copy keeps files the checkout deleted, and a stale biome modifier
+            # can add a feature twice (a feature order cycle that fails every chunk), so each datapack is replaced.
+            if folder == "datapacks":
+                for datapack in source.iterdir():
+                    shutil.rmtree(run_dir / folder / datapack.name, ignore_errors=True)
             shutil.copytree(source, run_dir / folder, dirs_exist_ok=True)
     jars = [jar for jar in (pack / "mods").glob("*.jar") if OVERLAY_JAR.match(jar.name)]
     if env := os.environ.get(TWEAKS_JAR_ENV):

@@ -11,6 +11,9 @@
     "minecraft:frozen_ocean",
     "minecraft:deep_frozen_ocean"
   ],
-  "features": "packpack:structure_sediment",
+  "features": [
+    "packpack:structure_sediment",
+    "packpack:open_sea_sediment"
+  ],
   "step": "underground_decoration"
 }

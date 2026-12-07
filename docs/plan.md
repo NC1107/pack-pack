@@ -108,7 +108,8 @@ Tick things off when they're handled, add new ones when they come up.
     The skiff's 2 propellers go to the dredge fan and the screw, so 8 are crafted: 32 sheets plus 5 ingots for the 9 blocks is 37 ingots, 9 of them salvaged, about 28 raw iron or about 140 washes.
     GregTech's by-hand route (an iron hammer from 6 ingots, then 2 ingots per plate) is about twice that iron and needs no press.
   - Zinc is 2 ingots for the relic power cell, 18 nuggets at 12%, about 150 to 200 washes, so one campaign of about 200 washes covers the zinc and the raw iron.
-  - Gravel: the sand floors now get gravel patches, about 2 per chunk, and in cold oceans (where the benchmark seed spawns) a gravel cover about 3 blocks deep lies over the sand, so sediment (2 sand and 2 gravel) can be dug without a long walk either way.
+  - Gravel: every ocean floor is sand with gravel patches, about 2 disks per chunk and 4 blocks deep, so sediment (2 sand and 2 gravel) can be dug without a long walk.
+    Around the benchmark spawn gravel tops 29% of the floor and sand 67%.
   - The relic thruster can spin the dredge fan on a lever before it goes into the sub.
   - The first dome's airlock depends on the seed (the benchmark seed's is at x 575, z 127): the tweaks mod works it out from Lost Cities when the server starts, and the Council Bearing compass and the helm readout point at it. No text gives its position.
     Follow mode clears the ridges on the way, in hold mode stay at 120 m or shallower.
@@ -447,13 +448,15 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [ ] One dome generated raised on a large artificial hill instead of down in a basin, with its entrance at about 207 m, inside the suit rating.
 - [ ] The dome door can be skipped by breaking through the tunnels. Needs a design answer.
 - [ ] The second dome (1664, 128) has no airlock door, and `check_worldgen` was relaxed to allow that. Restore the check with the fix.
-- [ ] The sea floor is about 90% gravel. It should be sand with gravel patches.
+- [x] The sea floor is about 90% gravel. It should be sand with gravel patches.
+  Measured 96.6% gravel around the benchmark spawn (the cold oceans had a full gravel cover); now 29% gravel and 67% sand, patches 4 blocks deep (`feat/sediment-patches`).
 - [ ] Larger sea life gets stuck in seaweed.
 - [ ] The harpoon only hooks small creatures. It should also hurt things like drowned.
 - [ ] A harpoon that hits nothing stays out in the distance. It should come back on its own.
 - [ ] Change the harpoon sound.
 - [ ] Say in game how to repair the harpoon (copper ingots on an anvil) and make another (3 copper ingots, 2 iron nuggets, 1 redstone).
-- [ ] No rich sediment patches could be found in play.
+- [x] No rich sediment patches could be found in play.
+  Only 14 patches showed in the 1024 chunks around the benchmark spawn, radius 1 and grey like gravel; now 160 (patches of radius 2, also one chunk in 6 on the open floor), with a rust-brown flecked texture and a quest line saying what they look like (`feat/sediment-patches`).
 - [ ] Say in game what baits the fish trap (kelp).
 - [ ] Launching the start sub is still unclear: with the battery, thruster and one propeller placed, it is not treated as a sub and nothing says why until the helm is used. All nine propellers and a helm right-click are needed.
 - [ ] Launching with the door open floods the cabin and crushes the lights, bed, furnace and hull. This was the cause of the two breakups on 2026-12-05: with the door closed first she launched fine. The helm should refuse to launch while a door is open and say which one, and nothing reports a leak today (`/submarine findhole` only works after launch).

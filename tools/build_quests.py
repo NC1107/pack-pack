@@ -261,8 +261,9 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 4, 2, "minecraft:barrel", (item("create:propeller"),), after=("suit",)),
         Quest("sediment", "Sea Sediment", (
             "There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone.",
-            "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.",
-            "Small patches of rich sea sediment lie on the floor around wrecks and ruins, these three wrecks included. "
+            "The floor near the sub is sand with patches of gravel a few blocks deep.",
+            "Small patches of rich sea sediment lie on the floor around wrecks and ruins, these three wrecks included, and now and then on the open floor. "
+            "It is rust-brown and flecked with orange and blue-white, so it stands out from the sand and gravel around it. "
             "Mine it by hand or with a shovel: it washes for about a quarter more metal than packed sediment, but it is a find, not a supply, and the dredge stays the way to get more.",
             "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of.",
         ), 2, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",), optional=True),

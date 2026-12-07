@@ -164,7 +164,7 @@ def finish_lines(wreck: Wreck) -> list[str]:
 # /place feature), so the first wreck a player explores shows them the block before they craft any sediment.
 # Two patches: one by the breach in the west end, where a player first looks at the wreck, and one on another side.
 PATCH_FEATURE = "packpack:rich_sea_sediment_patch"
-PATCH_RADIUS = 1
+PATCH_RADIUS = 2
 PATCH_GAP = 3
 
 

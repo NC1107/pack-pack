@@ -357,6 +357,19 @@ def test_an_overlay_puts_this_checkouts_pack_over_the_cached_install(base, tmp_p
     assert (base / "config" / "pack.toml").read_text() == "x=1"
 
 
+def test_an_overlay_drops_the_datapack_files_the_checkout_deleted(base, tmp_path):
+    stale = base / "datapacks" / "worldgen" / "data" / "stale.json"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("{}")
+    (base / "datapacks" / "other").mkdir()
+    s = instance(base, tmp_path, overlay=pack(tmp_path))
+    s.prepare()
+    assert (s.dir / "datapacks" / "worldgen" / "pack.mcmeta").exists()
+    assert not (s.dir / "datapacks" / "worldgen" / "data" / "stale.json").exists()
+    assert (s.dir / "datapacks" / "other").is_dir(), "a datapack the checkout does not carry is left alone"
+    assert stale.exists(), "the base is only read"
+
+
 def test_an_overlay_replaces_the_patched_worldgen_jars_the_checkout_carries(base, tmp_path):
     (base / "mods" / "lostcities-1.21-8.4.8-packpack.jar").write_bytes(b"old patch")
     (base / "mods" / "lostworlds-1.21-2.0.0-packpack.jar").write_bytes(b"lost worlds")
