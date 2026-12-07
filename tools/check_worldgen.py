@@ -74,6 +74,9 @@ PLAYER_EYE_HEIGHT = 1.62
 # over it.
 PLATFORM_FROM, PLATFORM_TO, PLATFORM_HALF, SUB_HEIGHT = 3, 15, 6, 8
 MIN_PLATFORM_SHARE = 0.9
+# Of those columns, the share with open water over them. Reefs grow on the bottom in the warm ocean, and coral blocks,
+# sea pickles and the odd ruin block stand on a few of them: the sub moors among them, they are not the terrain's shape.
+MIN_OPEN_SHARE = 0.8
 # The biggest step between neighbouring columns on the way down a basin, which a walker can climb without a ladder.
 MAX_BASIN_STEP = 2
 # Drowned cities and rubble stand on the slope too, so a few steps are theirs and not the terrain's.
@@ -384,7 +387,7 @@ def check_basin(region: Region, dome: dict) -> dict:
     door = airlock.lowest_door(doors)
     problems = []
     rating = wg.suit_depth_metres()
-    depth = platform = None
+    depth = platform = open_water = None
     if door is None:
         problems.append(f"found {len(doors)} airlock door blocks, not one door of two")
     else:
@@ -393,11 +396,13 @@ def check_basin(region: Region, dome: dict) -> dict:
         if not low <= depth <= high:
             problems.append(f"the airlock is {depth:.0f} m down at the eyes, it should be {DOOR_PAST_RATING_M[0]} to "
                             f"{DOOR_PAST_RATING_M[1]} m past the suit's {rating} m")
-        platform = airlock_platform(moorable, tops, (door[0] - x0, door[1], door[2] - z0), (cx - x0, cz - z0),
-                                    dome["radius"])
+        platform, open_water = airlock_platform(moorable, tops, (door[0] - x0, door[1], door[2] - z0), (cx - x0, cz - z0))
         if platform < MIN_PLATFORM_SHARE:
-            problems.append(f"only {platform:.0%} of the ground in front of the airlock is flat at the door's level "
-                            f"with open water over it, a sub cannot moor there")
+            problems.append(f"only {platform:.0%} of the ground in front of the airlock is flat at the door's level, "
+                            f"a sub cannot moor there")
+        if open_water < MIN_OPEN_SHARE:
+            problems.append(f"only {open_water:.0%} of the ground in front of the airlock has open water over it, "
+                            f"a sub cannot moor there")
     outside = distance > dome["radius"] + 2
     bottom = outside & (distance < wg.BASIN_FLOOR_RADIUS)
     bottom_depth = eye_depth_m(int(np.median(tops[bottom])) + 1)
@@ -420,7 +425,8 @@ def check_basin(region: Region, dome: dict) -> dict:
         problems.append(f"a walker within the suit's depth gets within {exposed:.0f} blocks of the "
                         f"{'airlock' if door else 'dome'}, it should be {MIN_EXPOSED_WALK}")
     return {"door": list(door) if door else None, "airlock_depth_m": None if depth is None else round(depth, 1),
-            "platform": None if platform is None else round(platform, 3), "bottom_depth_m": round(bottom_depth, 1),
+            "platform": None if platform is None else round(platform, 3),
+            "open_water": None if platform is None else round(open_water, 3), "bottom_depth_m": round(bottom_depth, 1),
             "rim_walkable": round(rim_share, 3), "steep_share": round(steep, 4), "max_step": steps,
             "exposed_walk": round(exposed, 1), "problems": problems}
 
@@ -450,19 +456,19 @@ def check_sealed(region: Region, dome: dict) -> dict:
             "first": [[int(c[0]) + x0, int(c[1]) + Y_MIN, int(c[2]) + z0] for c in breached[:5]]}
 
 
-def airlock_platform(blocks: np.ndarray, tops: np.ndarray, door: tuple[int, int, int], centre: tuple[float, float],
-                     radius: float) -> float:
+def airlock_platform(blocks: np.ndarray, tops: np.ndarray, door: tuple[int, int, int],
+                     centre: tuple[float, float]) -> tuple[float, float]:
     """The share of the columns in a square in front of the door (on the side away from the dome) whose ground is level
-    with the door's floor and whose water is open to the sea over a sub's height."""
+    with the door's floor, and the share whose water is also open to the sea over a sub's height."""
     x, y, z = door
     away = np.array([x - centre[0], z - centre[1]])
     away /= np.hypot(*away)
     cells = [(int(round(x + away[0] * d + side * -away[1])), int(round(z + away[1] * d + side * away[0])))
              for d in range(PLATFORM_FROM, PLATFORM_TO) for side in range(-PLATFORM_HALF, PLATFORM_HALF + 1)]
     column_y = y - Y_MIN
-    good = sum(1 for cx, cz in cells
-               if tops[cx, cz] == y - 2 and (blocks[cx, column_y:column_y + SUB_HEIGHT, cz] == 3).all())
-    return good / len(cells)
+    level = [(cx, cz) for cx, cz in cells if tops[cx, cz] == y - 2]
+    open_water = sum(1 for cx, cz in level if (blocks[cx, column_y:column_y + SUB_HEIGHT, cz] == 3).all())
+    return len(level) / len(cells), open_water / len(cells)
 
 
 FALLING_GROUND = {"sand", "red_sand", "gravel", "suspicious_sand", "suspicious_gravel"}
@@ -745,7 +751,7 @@ def main() -> int:
         print(f"[worldgen] dome {d['dome']}: {state}")
         if basin := d.get("basin"):
             print(f"[worldgen] basin of {d['dome']}: airlock {basin.get('airlock_depth_m')} m down, platform "
-                  f"{basin.get('platform')}, bottom {basin.get('bottom_depth_m')} m down, a walker stops "
+                  f"{basin.get('platform')} level and {basin.get('open_water')} open, bottom {basin.get('bottom_depth_m')} m down, a walker stops "
                   f"{basin.get('exposed_walk')} blocks from the door, rim walkable {basin.get('rim_walkable')}, "
                   f"biggest step {basin.get('max_step')}, breaches {d['sealed']['breaches']}")
     print(f"[worldgen] floating blocks between the domes: {floating}, loose ground over water: {loose}, "

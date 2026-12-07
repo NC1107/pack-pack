@@ -988,14 +988,6 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     })
     write_json(PROFILES_OUT / "waterworld.json", flooded)
 
-    # Around a dome the street level is the dome's: Lost Cities hangs the monorail stubs that leave the
-    # glass at a height measured from the street level, and the chunks past the sphere read the outside
-    # profile, so with another street level there the tube steps up where the glass ends.
-    around_domes = json.loads(json.dumps(flooded))
-    around_domes["lostcity"]["groundLevel"] = DOME_FLOOR_Y
-    around_domes["lostcity"]["description"] = "pack-pack: drowned cities around a dome, at the dome's street level"
-    write_json(PROFILES_OUT / "waterworld_around_domes.json", around_domes)
-
     # Domed cities: dry glass spheres on the sea floor, flooded cities in between.
     domes = json.loads(json.dumps(flooded))
     # City chance, size and level heights from Lost Cities' own domed profile (biosphere),
@@ -1036,7 +1028,7 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
         "worldStyle": dome_world_style,
     })
     domes["cityspheres"].update({
-        "outsideProfile": "waterworld_around_domes",
+        "outsideProfile": "waterworld",
         "citySphereChance": 1.0,
         "citySphereFactor": DOME_SPHERE_FACTOR,
         # Tubes join neighbouring domes, but Lost Cities only looks 63 chunks along a row for a

@@ -235,6 +235,39 @@ index a90e3d2..eaa6324 100644
      private static boolean isSide(int x, int z) {
          return x == 0 || x == 15 || z == 0 || z == 15;
      }
+diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Bridges.java b/src/main/java/mcjty/lostcities/worldgen/gen/Bridges.java
+index 697d69d..4f9b9ed 100644
+--- a/src/main/java/mcjty/lostcities/worldgen/gen/Bridges.java
++++ b/src/main/java/mcjty/lostcities/worldgen/gen/Bridges.java
+@@ -92,7 +92,10 @@ public class Bridges {
+                     Transform transform = orientation == Orientation.X ? Transform.ROTATE_NONE : Transform.MIRROR_90_X;
+                     Supports.generatePart(feature, info, supportPart, transform, bridgeLevel - 1);
+                 } else {
+-                    for (int y = info.waterLevel - 10; y <= info.groundLevel; y++) {
++                    // pack-pack: the domes' profile keeps its water level under the dome floor, near the bottom of
++                    // the world, and the support started below it: the chunk failed with "Index -1 out of bounds".
++                    int bottom = Math.max(info.waterLevel - 10, info.provider.getWorld().getMinBuildHeight() + 1);
++                    for (int y = bottom; y <= info.groundLevel; y++) {
+                         driver.current(7, y, 7).block(sup);
+                         driver.current(7, y, 8).block(sup);
+                         driver.current(8, y, 7).block(sup);
+diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java b/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java
+index 87e6b2b..966103f 100644
+--- a/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java
++++ b/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java
+@@ -13,8 +13,11 @@ import mcjty.lostcities.worldgen.lost.regassets.data.MonorailParts;
+ public class Monorails {
+ 
+     public static void generateMonorails(LostCityTerrainFeature feature, BuildingInfo info) {
+-        LostCityProfile profile = info.profile;
+         IDimensionInfo provider = info.provider;
++        // pack-pack: tubes run at the domes' street level from end to end. A chunk outside the spheres reads the
++        // outside profile, whose ground level is the drowned cities' on the plain, and the tube stepped up there
++        // where it left the glass.
++        LostCityProfile profile = provider.getProfile();
+         MonorailParts monoRailParts = provider.getWorldStyle().getPartSelector().monoRailParts();
+         Transform transform;
+         boolean horiz = info.hasHorizontalMonorail();
 diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 index 02cf8bc..e93a598 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java

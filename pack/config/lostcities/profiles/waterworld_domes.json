@@ -159,7 +159,7 @@
   "cityspheres": {
     "citySphereFactor": 0.62,
     "citySphereChance": 1.0,
-    "outsideProfile": "waterworld_around_domes",
+    "outsideProfile": "waterworld",
     "airlockDoor": "packpack_tweaks:dome_airlock",
     "outsideGroundLevel": -1,
     "gridOffsetZ": 8,

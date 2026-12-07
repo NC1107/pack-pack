@@ -30,6 +30,8 @@ What changes:
   The door sits 22 blocks (`CitySphere.AIRLOCK_TUBE_CLEARANCE`) to the side of the middle of the dome's chunk row or column, where the glass tube to the next dome on that side runs: at the middle, the tube was built after the airlock and took the door's place, so every dome but the first had none.
   `airlockLight` goes over the door on the outside and in the tube's ceiling over the cache, since with no daylight the tube was too dark to see the barrel.
   With `airlockLoot` a barrel in the tube wall gets that loot table, handed to the chunk as pending block entity data since the barrel's block entity doesn't exist yet while the chunk generates.
+- The glass tubes between domes run at the height the dimension's own profile (the domes') gives them all the way. Upstream reads the profile of each chunk, so outside the spheres, under the drowned cities' profile with the plain's ground level, the tube stepped up where it left the glass.
+- A bridge's support starts no lower than the world's bottom. It starts ten blocks under the profile's water level, and the domes' profile keeps that under the dome floor, near the bottom: the chunk failed with `Index -1 out of bounds for length 24`.
 - `ILostSphere.getAirlockDoor` gives the lower block of a dome's airlock door (null without an airlock), and the generator builds the door, the tube and the cache barrel from it, so the pack's tweaks mod finds the first dome's door per seed without a copy of the formula.
 - Under the outer sea the spawn the generator sets at 0,0 is not remembered for the first login. Upstream put the world spawn back to it, and the teleported player with it, when the first player of a world joined, undoing the pack's own spawn.
 

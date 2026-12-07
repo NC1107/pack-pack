@@ -402,7 +402,7 @@ The sea floor needs real elevation, like ridges, trenches and plateaus.
   The start stays on the plain (`START_FLOOR_Y`).
   Structures stay 380 blocks from a dome's centre (`DomeClearance`), since they place themselves at a fixed height.
   The boss band (`TRENCH_TOP_Y`, -56 to -36) takes in the basin's bottom and the lower slope: a boss is rare (0.002 a second, one at a time) and stays near where it was found.
-  `check_worldgen` fails if the airlock is not 5 to 12 m past the suit's rating at the eyes, if the ground in front of it is not a level, open platform, if the basin's bottom is inside the rating, if a walker held to the suit's depth gets within 60 blocks of the door, or if the basin's rim cannot be walked to or has cliffs.
+  `check_worldgen` fails if the airlock is not 5 to 12 m past the suit's rating at the eyes, if the ground in front of it is not level (90%) or not mostly open water (80%, reefs grow on a few columns in the warm ocean), if the basin's bottom is inside the rating, if a walker held to the suit's depth gets within 60 blocks of the door, or if the basin's rim cannot be walked to or has cliffs.
 - Every dome has its airlock door, and the airlock is the only way in (2026-12-07).
   The glass tube to the next dome on the airlock's side runs along the middle of the dome's chunk row, where the door was, and Lost Cities built it after the airlock, so it took the door's place: only the first dome, whose tube towards spawn is never built, had a door, and `check_worldgen` had been relaxed to let the others go without.
   The door now sits 22 blocks to the side of that line (`CitySphere.AIRLOCK_TUBE_CLEARANCE`), and every dome must have one again.
@@ -410,6 +410,8 @@ The sea floor needs real elevation, like ridges, trenches and plateaus.
   Under the street the shell was sand, which a shovel digs through, and the airlock's frame was relic hull, which any pickaxe breaks.
   All of those are dome glass now, which only a netherite-grade pickaxe breaks, the same rule the shell above the street already had: the dome style's sphere border, the airlock frame, and the tube parts (`packpack_monorails_both` and `_vertical`, the stock parts with their shell, rings and floor in dome glass, named in the dome world style).
   `check_worldgen` floods the sea through every block a player can break and fails if it reaches the air of a dome, its airlock or its tubes.
+  On the basin's bottom the tubes lie on the sand, and Hybrid Aquatic's mounds replaced their floor with dead coral; the tweaks mod's `WorldGenRegionMixin` keeps dome glass and the airlock door from being replaced while a chunk generates.
+  The tubes take their height from the domes' profile all the way (patched `Monorails`), so the drowned cities' profile outside the domes keeps the plain's ground level: giving it the domes' street level buried drowned cities, sent their bridge supports to the bottom of the world and cut cliffs round the basins' rims.
 - Done: the old note about this below is kept for the reasoning.
 - Real elevation means changing the Lost Worlds ground function, which a datapack cannot do.
   The reviewer recommends a patched copy of Lost Worlds with a multi-scale ground function that is flat under domes, and a taller vertical budget.

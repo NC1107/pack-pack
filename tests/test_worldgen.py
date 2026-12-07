@@ -225,7 +225,7 @@ def test_the_flooded_profile_stays_on_the_plain_and_the_domes_profile_on_the_bas
     assert flooded["lostcity"]["groundLevel"] == wg.START_FLOOR_Y
     assert domes["lostcity"]["groundLevel"] == wg.DOME_FLOOR_Y
     around = json.loads((profiles / f"{domes['cityspheres']['outsideProfile']}.json").read_text())
-    assert around["lostcity"]["groundLevel"] == wg.DOME_FLOOR_Y, "a monorail stub must keep its height past the glass"
+    assert around["lostcity"]["groundLevel"] == wg.START_FLOOR_Y, "drowned cities stand on the plain"
     assert domes["cityspheres"]["citySphereChance"] == 1.0, "a slot without a dome would be an empty basin"
     assert domes["cities"]["cityMinHeight"] < wg.DOME_FLOOR_Y < domes["cities"]["cityMaxHeight"]
 

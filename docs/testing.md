@@ -63,10 +63,10 @@ ROUTE BLOCKED floor y=-10 at (95,-6) keel -10.0 clearance -1.0
 ROUTE UNMAPPED at (30,0): the floor is known for x 20..189, z -30..29
 ```
 
-With the domes in basins (2026-12-05) the three routes of `routes.toml` read, in FOLLOW mode on the benchmark seed:
-`straight` has a least clearance of 3.0, limited 47 s, eta 165 s, and the floor under the hull peaks at y -1 near (261,59) before it falls to the moat at y -56;
-`east` is limited 26 s, eta 178 s, and peaks at y 18 near (272,0);
-`south` is limited 43 s, eta 208 s, and peaks at y 7 near (8,172).
+With the domes at the bottom of their basins (2026-12-07) the three routes of `routes.toml` read, in FOLLOW mode on the benchmark seed:
+`straight` has a least clearance of 3.0, limited 23 s, eta 150 s, and the floor under the hull peaks near (261,59) before it slopes down to the basin's bottom at y -44;
+`east` is limited 0 s, eta 158 s, and peaks at y 18 near (272,0);
+`south` is limited 16 s, eta 194 s, and peaks at y 7 near (8,172).
 None of them is braked.
 
 The run then follows the contract below.
