@@ -1,13 +1,13 @@
 name = "Hybrid Aquatic"
-filename = "hybrid_aquatic-neoforge-1.21.1-1.7.4.jar"
+filename = "hybrid_aquatic-neoforge-1.21.1-1.7.5.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/HH4FjUqN/versions/jdOU7Pzu/hybrid_aquatic-neoforge-1.21.1-1.7.4.jar"
+url = "https://cdn.modrinth.com/data/HH4FjUqN/versions/pcVzvhyp/hybrid_aquatic-neoforge-1.21.1-1.7.5.jar"
 hash-format = "sha512"
-hash = "c71f952db5416b019007c71175c151c443a1724acce20e1a0ed7be9e4c88a68061b5cf18d57625414941928e5a21ac1f141ca922cc45ff627ecad9039e5f2a2b"
+hash = "f4a1df076705d13fe94ef584633ec904d3ddf4df636a6fbb758bc70c47f9fa4ec70ede94f3eebe5639552c3126befb834c51fd700c757d5a74c63f5317e6cd76"
 
 [update]
 [update.modrinth]
 mod-id = "HH4FjUqN"
-version = "jdOU7Pzu"
+version = "pcVzvhyp"
