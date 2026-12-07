@@ -1,14 +1,14 @@
 {
   "schema": "packpack-ship/1",
-  "tick": 154,
-  "uuid": "8d76065e-b465-4a42-abaa-b006a5be8937",
+  "tick": 182,
+  "uuid": "f48597c1-ecd4-4855-a899-1b7685b82278",
   "name": null,
   "loaded": true,
   "forceloaded": false,
   "pos": [
-    0.9285,
-    -7.4522,
-    0.842
+    0.9995,
+    -7.4129,
+    0.5457
   ],
   "quat": [
     0.0,
@@ -22,27 +22,27 @@
   "roll": 0.0,
   "velocity": [
     0.0,
-    0.0147,
-    -0.0009
+    -0.0072,
+    0.0
   ],
   "velocity_local": [
     0.0,
-    0.0147,
-    -0.0009
+    -0.0072,
+    0.0
   ],
-  "hspeed": 0.001,
-  "vy": 0.015,
+  "hspeed": 0.0,
+  "vy": -0.007,
   "yaw_rate": 0.0,
   "angular_velocity": [
-    -0.0002,
+    0.0,
     0.0,
     0.0
   ],
-  "mass": 1007.275,
+  "mass": 992.805,
   "com_local": [
-    20481044.9285,
-    133.5478,
-    20481038.842
+    20481044.9995,
+    133.5871,
+    20481038.5457
   ],
   "plot_min": [
     20481033,
@@ -52,7 +52,7 @@
   "plot_max": [
     20481057,
     141,
-    20481047
+    20481044
   ],
   "aabb_min": [
     -11.0,
@@ -62,23 +62,23 @@
   "aabb_max": [
     14.0,
     1.0,
-    10.0
+    7.0
   ],
   "keel_min_y": -13.0,
   "clearance_below": 0.0,
   "floor_below": -14,
   "clearance_at": [
-    -4.0,
+    -6.0,
     -13.0,
-    -2.0
+    0.0
   ],
   "unloaded_below": false,
   "ahead_dir": [
     1.0,
     0.0
   ],
-  "floor_max_ahead": -14,
-  "floor_max_ahead_dist": 0.0,
+  "floor_max_ahead": -13,
+  "floor_max_ahead_dist": 38.0,
   "bumpers": [
     null,
     null,
@@ -101,18 +101,19 @@
       "Mode": "FOLLOW",
       "Target": 189.0,
       "Clearance": 5.0,
-      "HeadingHold": 89.99999979710009,
+      "HeadingHold": 90.0000003710515,
       "Writes": 1,
-      "DistanceUnderWay": 4.595975454010543e-05,
+      "DistanceUnderWay": 8.065958317916692e-06,
       "Governor": {
         "Reason": "ballast_blow",
-        "State": "BRAKE"
+        "State": "BRAKE",
+        "Limit": 0.0
       }
     }
   },
   "deep_seas": {
     "cabin_sealed": true,
-    "cabin_internal": 851,
+    "cabin_internal": 827,
     "hermetic": true,
     "hull_limit": 400,
     "weakest": {
@@ -126,7 +127,7 @@
   },
   "contacts": {
     "count": 0,
-    "callbacks": 247634,
+    "callbacks": 83394,
     "terrain_callbacks": 0,
     "last": []
   },
@@ -304,28 +305,9 @@
       },
       {
         "pos": [
-          20481040,
+          20481052,
           132,
-          20481034
-        ],
-        "nbt": {
-          "FrequencyFirst": {
-            "count": 1,
-            "id": "packpack_tweaks:relic_glass"
-          },
-          "FrequencyLast": {
-            "count": 1,
-            "id": "minecraft:light_blue_dye"
-          },
-          "Transmit": 0,
-          "Receive": 0
-        }
-      },
-      {
-        "pos": [
-          20481040,
-          132,
-          20481042
+          20481037
         ],
         "nbt": {
           "FrequencyFirst": {
@@ -342,9 +324,9 @@
       },
       {
         "pos": [
-          20481047,
+          20481054,
           132,
-          20481042
+          20481041
         ],
         "nbt": {
           "FrequencyFirst": {
@@ -356,101 +338,6 @@
             "id": "minecraft:green_dye"
           },
           "Transmit": 15,
-          "Receive": 0
-        }
-      },
-      {
-        "pos": [
-          20481049,
-          132,
-          20481034
-        ],
-        "nbt": {
-          "FrequencyFirst": {
-            "count": 1,
-            "id": "packpack_tweaks:relic_glass"
-          },
-          "FrequencyLast": {
-            "count": 1,
-            "id": "minecraft:yellow_dye"
-          },
-          "Transmit": 0,
-          "Receive": 0
-        }
-      },
-      {
-        "pos": [
-          20481050,
-          132,
-          20481042
-        ],
-        "nbt": {
-          "FrequencyFirst": {
-            "count": 1,
-            "id": "packpack_tweaks:relic_glass"
-          },
-          "FrequencyLast": {
-            "count": 1,
-            "id": "minecraft:black_dye"
-          },
-          "Transmit": 0,
-          "Receive": 0
-        }
-      },
-      {
-        "pos": [
-          20481052,
-          132,
-          20481034
-        ],
-        "nbt": {
-          "FrequencyFirst": {
-            "count": 1,
-            "id": "packpack_tweaks:relic_glass"
-          },
-          "FrequencyLast": {
-            "count": 1,
-            "id": "minecraft:red_dye"
-          },
-          "Transmit": 0,
-          "Receive": 0
-        }
-      },
-      {
-        "pos": [
-          20481055,
-          132,
-          20481035
-        ],
-        "nbt": {
-          "FrequencyFirst": {
-            "count": 1,
-            "id": "packpack_tweaks:relic_glass"
-          },
-          "FrequencyLast": {
-            "count": 1,
-            "id": "minecraft:lime_dye"
-          },
-          "Transmit": 0,
-          "Receive": 0
-        }
-      },
-      {
-        "pos": [
-          20481055,
-          132,
-          20481041
-        ],
-        "nbt": {
-          "FrequencyFirst": {
-            "count": 1,
-            "id": "packpack_tweaks:relic_glass"
-          },
-          "FrequencyLast": {
-            "count": 1,
-            "id": "minecraft:white_dye"
-          },
-          "Transmit": 0,
           "Receive": 0
         }
       }
@@ -510,7 +397,7 @@
           "Depth": 194,
           "TargetDepth": 189,
           "AutoTarget": -1,
-          "Fill": 48,
+          "Fill": 58,
           "Pumps": 1,
           "Status": 0,
           "SpeedMode": 2,
@@ -632,19 +519,9 @@
     "minecraft:lever": [
       {
         "pos": [
-          20481039,
+          20481053,
           132,
-          20481034
-        ],
-        "nbt": {
-          "Powered": 0
-        }
-      },
-      {
-        "pos": [
-          20481039,
-          132,
-          20481042
+          20481037
         ],
         "nbt": {
           "Powered": 1
@@ -652,62 +529,12 @@
       },
       {
         "pos": [
-          20481046,
+          20481054,
           132,
-          20481042
+          20481040
         ],
         "nbt": {
           "Powered": 1
-        }
-      },
-      {
-        "pos": [
-          20481048,
-          132,
-          20481034
-        ],
-        "nbt": {
-          "Powered": 0
-        }
-      },
-      {
-        "pos": [
-          20481049,
-          132,
-          20481042
-        ],
-        "nbt": {
-          "Powered": 0
-        }
-      },
-      {
-        "pos": [
-          20481051,
-          132,
-          20481034
-        ],
-        "nbt": {
-          "Powered": 0
-        }
-      },
-      {
-        "pos": [
-          20481054,
-          132,
-          20481035
-        ],
-        "nbt": {
-          "Powered": 0
-        }
-      },
-      {
-        "pos": [
-          20481054,
-          132,
-          20481041
-        ],
-        "nbt": {
-          "Powered": 0
         }
       }
     ],
@@ -722,12 +549,13 @@
           "Mode": "FOLLOW",
           "Target": 189.0,
           "Clearance": 5.0,
-          "HeadingHold": 89.99999979710009,
+          "HeadingHold": 90.0000003710515,
           "Writes": 1,
-          "DistanceUnderWay": 4.595975454010543e-05,
+          "DistanceUnderWay": 8.065958317916692e-06,
           "Governor": {
             "Reason": "ballast_blow",
-            "State": "BRAKE"
+            "State": "BRAKE",
+            "Limit": 0.0
           }
         }
       }
@@ -740,7 +568,8 @@
           20481038
         ],
         "nbt": {
-          "Speed": 0.0
+          "Speed": 0.0,
+          "Ratio": 1.0
         }
       },
       {
@@ -750,7 +579,8 @@
           20481038
         ],
         "nbt": {
-          "Speed": 0.0
+          "Speed": 0.0,
+          "Ratio": 0.125
         }
       }
     ],
