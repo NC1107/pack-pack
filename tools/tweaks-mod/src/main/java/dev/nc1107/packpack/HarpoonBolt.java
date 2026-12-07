@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -224,12 +225,15 @@ public final class HarpoonBolt extends Projectile {
         if (fish instanceof Mob mob) {
             mob.getNavigation().stop();
         }
-        fish.setDeltaMovement(HarpoonLine.stepToward(center, chest, HarpoonLine.REEL_SPEED));
+        // Moved rather than pushed: a mob without AI never applies its motion, and one with AI would steer against it.
+        fish.setDeltaMovement(Vec3.ZERO);
+        fish.move(MoverType.SELF, HarpoonLine.stepToward(center, chest, HarpoonLine.REEL_SPEED));
         fish.hurtMarked = true;
     }
 
     private void land(Entity fish, Player owner) {
         fish.invulnerableTime = 0;
+        HarpoonCatch.mark(fish);
         fish.hurt(level().damageSources().playerAttack(owner), Float.MAX_VALUE);
         playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 0.8f, 0.9f);
         discard();
