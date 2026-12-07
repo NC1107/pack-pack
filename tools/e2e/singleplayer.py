@@ -11,7 +11,9 @@ through with the defaults, and once the world is up the game is saved and left, 
    hotbar, standing where the start's origin is;
 2. the integrated server worked out the first dome's airlock, wrote it to `packpack:start`, and it is where the first
    dome's door can be;
-3. the world spawn is the start's origin and nothing moved it on the first join.
+3. the world spawn is the start's origin and nothing moved it on the first join;
+4. the start sub was built while the server started, before the join, so the player never sees it go up around them
+   (the frames of the first seconds in the world are kept as join-*.png).
 
 `--tweaks-jar` runs another tweaks mod build, which is the negative control: one from before `NewWorldGrace` must see
 the player killed.
@@ -38,6 +40,7 @@ from e2e.result import Run
 DEATH = "was flattened by the crushing weight of the abyss"
 JOINED = re.compile(rf"{client.USERNAME} {client.JOINED}")
 AIRLOCK_LOGGED = re.compile(r"The first dome's airlock is at (-?\d+), (-?\d+), (-?\d+)")
+BUILT_AT_BOOT = "The start sub was built before anyone joined"
 SAVED = "All dimensions are saved"
 # Buttons at GUI scale 2 on the 1280 by 720 display: where to click as fractions of the window, and a patch of the
 # button without text in it, in pixels, to tell it is on the screen.
@@ -45,6 +48,9 @@ BACK_TO_WORLD_LIST = (0.5, 0.579, (446, 404, 520, 432))
 CREATE_NEW_WORLD = (0.376, 0.954, (338, 676, 380, 700))
 SAVE_AND_QUIT = (0.5, 0.615)
 JOIN_WAIT_S = 600.0
+# Frames of the first seconds in the world, where a build still going up around the player would show.
+JOIN_FRAMES_S = 4.0
+JOIN_FRAME_EVERY_S = 0.25
 SETTLE_S = 25.0
 SCREEN_WAIT_S = 240.0
 SAVE_WAIT_S = 120.0
@@ -128,7 +134,24 @@ class Session:
         """Through the screens a person would see: the failed quick play, the world list and the Create New World page."""
         self.click_when_up("back-to-world-list", BACK_TO_WORLD_LIST)
         self.click_when_up("create-new-world", CREATE_NEW_WORLD)
-        return self.wait_for_log(JOINED, JOIN_WAIT_S) is not None
+        return self.watch_the_join()
+
+    def watch_the_join(self) -> bool:
+        """Wait for the join, framing the screen all along, and keep the frames of its first seconds."""
+        assert self.game
+        deadline = time.monotonic() + JOIN_WAIT_S
+        frames: list[Path] = []
+        joined_at: float | None = None
+        while time.monotonic() < deadline and (joined_at is None or time.monotonic() < joined_at + JOIN_FRAMES_S):
+            frame = self.tier.frames / f"join-{len(frames):04d}.png"
+            self.game.screenshot(frame)
+            frames.append(frame)
+            if joined_at is None and JOINED.search(self.game.log_text()):
+                joined_at = time.monotonic()
+                for early in frames[:-1]:
+                    early.unlink(missing_ok=True)
+            time.sleep(JOIN_FRAME_EVERY_S)
+        return joined_at is not None
 
     def save_and_quit(self) -> bool:
         assert self.game
@@ -175,6 +198,11 @@ def check_world(run: Run, log: str, saved: dict) -> None:
               and first[0] in xs and first[2] in zs, f"stored {first}, logged {logged[0] if logged else None}")
     run.check("the world spawn is the start's origin, as the build set it", saved["spawn"] == origin,
               f"spawn {saved['spawn']}, origin {origin}")
+    built, joined = log.find(BUILT_AT_BOOT), JOINED.search(log)
+    run.check("the start sub was whole before the player joined, so they never saw it go up",
+              built >= 0 and bool(joined) and built < joined.start(),
+              f"built at boot: {'line ' + str(log.count(chr(10), 0, built) + 1) if built >= 0 else 'never'}, "
+              f"joined: {'line ' + str(log.count(chr(10), 0, joined.start()) + 1) if joined else 'never'}")
 
 
 def execute(tier: Tier, options: SingleplayerOptions, overlay: Path) -> None:
