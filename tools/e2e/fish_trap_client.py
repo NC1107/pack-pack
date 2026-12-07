@@ -6,7 +6,8 @@ with real clicks and keys (xdotool on that display only):
 1. crafts the trap at a crafting table from its recipe (kelp in the corners, planks on the edges, an iron nugget in the
    middle), shift-clicks it out and hovers it for its tooltip;
 2. places it on the floor outside the start sub in the diving suit;
-3. opens it, refuses a stack of planks in a catch slot and puts kelp in the bait slot;
+3. opens it, hovers the empty bait slot for its hint, refuses a stack of planks in a catch slot and puts kelp in the
+   bait slot;
 4. waits until the trap holds a fish, opens it and shift-clicks the catch into the inventory.
 
 What is set up over RCON is listed in the run's notes (`set_up_over_rcon`): the suit, the stack of ingredients in the
@@ -257,6 +258,12 @@ class FishTrapRun:
 
     def bait(self) -> None:
         self.open_trap("fish-trap-gui-empty")
+        hint = chest_slot(0)
+        self.game.move_mouse(hint[0] + 1, hint[1])
+        time.sleep(0.8)
+        self.game.move_mouse(hint[0] + 2, hint[1])
+        time.sleep(0.8)
+        self.tier.snapshot("fish-trap-gui-bait-hint")
         kelp_slot = chest_pack(BAIT_PACK_SLOT)
         planks_slot = chest_hotbar(SPARE_SLOT)
         self.click_at(planks_slot)

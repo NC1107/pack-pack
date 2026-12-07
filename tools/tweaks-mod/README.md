@@ -44,7 +44,8 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   It only fishes while waterlogged with water over it: one attempt in 20 lands a fish (about one every 10 minutes), one in 6 with kelp or dried kelp in the bait slot (about one every 3 minutes, one bait used up per fish).
   Every other trap within 8 blocks splits the chance, so a cluster of any size catches as much as one trap and hundreds cannot be stacked (`TrapSet` keeps the positions of a level's traps).
   The catch is rolled from the loot table `packpack_tweaks:gameplay/fish_trap` (cod and salmon, and Hybrid Aquatic's herring, mackerel, sea bass, trout and carp).
-  The block opens a one row chest menu (`FishTrapMenu`, drawn by the vanilla chest screen): slot 0 takes only bait, slots 1 to 8 hold the catch, and hoppers and pipes put bait in and take the catch out.
+  The block opens a one row chest menu (`FishTrapMenu`, drawn by `FishTrapScreen`, the vanilla chest screen with a "Bait: kelp or dried kelp" hint over the empty bait slot): slot 0 takes only bait, slots 1 to 8 hold the catch, and hoppers and pipes put bait in and take the catch out.
+  The item's tooltip names the bait too.
   `/packpack probe fishtrap interval <ticks>` (test only) shortens the attempt interval for the end to end runs.
 - `SeaSediment` adds sea sediment, sand and gravel packed together, which falls like gravel. Its recipes are in `pack/kubejs/server_scripts/sediment.js`: it smelts into stone, and washing it under a fan gives iron, copper and zinc nuggets.
 - `DomeAirlock` adds dome glass and the council airlock.

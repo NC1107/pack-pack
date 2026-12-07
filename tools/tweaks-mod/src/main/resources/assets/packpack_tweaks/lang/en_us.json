@@ -62,5 +62,7 @@
   "hud.packpack_tweaks.ballast_blow": "Blowing ballast",
   "hud.packpack_tweaks.dome_bearing": "Dome %1$s deg, %2$s m",
   "block.packpack_tweaks.fish_trap": "Fish Trap",
-  "block.packpack_tweaks.fish_trap.tooltip": "Catches fish while under water. Bait it with kelp for a better haul."
+  "block.packpack_tweaks.fish_trap.tooltip": "Catches fish while under water",
+  "block.packpack_tweaks.fish_trap.tooltip.bait": "Bait: kelp or dried kelp in the first slot, for more fish",
+  "container.packpack_tweaks.fish_trap.bait": "Bait: kelp or dried kelp"
 }

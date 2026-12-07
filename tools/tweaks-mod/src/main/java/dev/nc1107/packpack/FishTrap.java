@@ -59,6 +59,7 @@ public final class FishTrap {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
             lines.add(Component.translatable("block.packpack_tweaks.fish_trap.tooltip").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("block.packpack_tweaks.fish_trap.tooltip.bait").withStyle(ChatFormatting.GRAY));
         }
     });
 

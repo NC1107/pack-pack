@@ -379,6 +379,7 @@ def test_the_fish_trap_quest_is_the_recipe_and_the_traps_own_numbers():
     assert numbers("fish_trap") == {4, minutes(constants["baited_one_in"]), minutes(constants["unbaited_one_in"]),
                                     constants["catch_slots"], constants["crowd_radius"]}
     assert QUESTS["fish_trap"].tasks == (bq.item("packpack_tweaks:fish_trap"),)
+    assert "Kelp or dried kelp in the first slot is bait" in text("fish_trap")
     assert constants["baited_one_in"] < constants["unbaited_one_in"]
 
 

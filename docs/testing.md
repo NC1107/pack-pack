@@ -455,7 +455,7 @@ python3 tools/e2e_run.py fish-trap --java /path/to/java21 [--copy-to DIR]
 ```
 
 The run joins in the diving suit, puts a crafting table on the floor outside the start sub and, with real clicks:
-crafts the trap from its recipe (kelp in the corners, planks on the edges, an iron nugget in the middle), shift-clicks it out of the result slot and hovers it for its tooltip, places it on the floor with a right-click, opens it, tries a stack of planks in a catch slot and in the bait slot (both refuse), puts kelp in the bait slot, waits until the trap holds a fish and shift-clicks the catch into the inventory.
+crafts the trap from its recipe (kelp in the corners, planks on the edges, an iron nugget in the middle), shift-clicks it out of the result slot and hovers it for its tooltip, places it on the floor with a right-click, opens it, hovers the empty bait slot for its "Bait: kelp or dried kelp" hint, tries a stack of planks in a catch slot and in the bait slot (both refuse), puts kelp in the bait slot, waits until the trap holds a fish and shift-clicks the catch into the inventory.
 Its frames are `fish-trap-*.png` in the run's `frames/`.
 The suit, the ingredients, the table and night vision (for readable frames) are put on over RCON, and `packpack probe fishtrap interval 40` shortens the attempts; `ch1.fish_trap` holds the rates.
 

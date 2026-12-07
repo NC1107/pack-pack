@@ -85,7 +85,7 @@
 		}
 		{
 			dependencies: ["40BC90ED63EB9E60"]
-			description: ["The suit's boots won't swim, so fish come to a trap. 4 kelp, 4 planks and an iron nugget make one: kelp in the corners, planks in the edges, the nugget in the middle." "Set it down in the water. It does nothing in air, in a cabin or in a dome." "Right-click it to open it. Kelp in the first slot is bait: with it the trap lands a fish about every 3 minutes and uses up one kelp each time, without it about every 10. The fish pile up in the other 8 slots, and a hopper can empty it." "Traps within 8 blocks of each other share the fish, so space them out."]
+			description: ["The suit's boots won't swim, so fish come to a trap. 4 kelp, 4 planks and an iron nugget make one: kelp in the corners, planks in the edges, the nugget in the middle." "Set it down in the water. It does nothing in air, in a cabin or in a dome." "Right-click it to open it. Kelp or dried kelp in the first slot is bait: with it the trap lands a fish about every 3 minutes and uses up one each time, without it about every 10. The fish pile up in the other 8 slots, and a hopper can empty it." "Traps within 8 blocks of each other share the fish, so space them out."]
 			icon: { count: 1, id: "packpack_tweaks:fish_trap" }
 			id: "08514F32B12A6A49"
 			optional: true

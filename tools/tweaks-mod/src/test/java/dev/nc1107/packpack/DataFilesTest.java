@@ -82,11 +82,14 @@ class DataFilesTest {
     }
 
     @Test
-    void kelpIsTheFishTrapsBaitAndTheTooltipSaysSo() throws IOException {
+    void kelpIsTheFishTrapsBaitAndTheTooltipAndTheBaitSlotSaySo() throws IOException {
         var bait = resource("/data/packpack_tweaks/tags/item/fish_trap_bait.json").getAsJsonArray("values");
-        assertTrue(bait.contains(new com.google.gson.JsonPrimitive("minecraft:kelp")));
+        assertEquals(java.util.Set.of("minecraft:kelp", "minecraft:dried_kelp"),
+                java.util.Set.copyOf(bait.asList().stream().map(com.google.gson.JsonElement::getAsString).toList()));
         JsonObject lang = resource("/assets/packpack_tweaks/lang/en_us.json");
-        assertEquals("Catches fish while under water. Bait it with kelp for a better haul.",
-                lang.get("block.packpack_tweaks.fish_trap.tooltip").getAsString());
+        for (String key : new String[]{"block.packpack_tweaks.fish_trap.tooltip.bait", "container.packpack_tweaks.fish_trap.bait"}) {
+            assertTrue(lang.get(key).getAsString().contains("kelp or dried kelp"), key);
+        }
+        assertTrue(lang.has("block.packpack_tweaks.fish_trap.tooltip"));
     }
 }
