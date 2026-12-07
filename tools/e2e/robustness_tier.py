@@ -210,6 +210,9 @@ class Robustness:
         self.run.check("place_new_player puts a new player at the x and z the build stored, not at 0 0",
                        abs(at[0] - expected[0]) < 0.6 and abs(at[2] - expected[1]) < 0.6,
                        f"at {at[0]:.1f} {at[1]:.1f} {at[2]:.1f}, the stored origin was {x} {z}")
+        carried = [item for item in KIT if self.holds(PLAYER, item)]
+        self.run.check("place_new_player hands the new player their own suit and backtank", len(carried) == len(KIT),
+                       f"carrying {carried}")
         tier.snapshot("stored-origin")
 
     # ---- 1. the blocks nobody can make again ------------------------------------------------------------------------

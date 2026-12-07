@@ -26,6 +26,10 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   - the predatory sharks (`packpack:drowned_hunters`, not whale or basking sharks) also target drowned;
   - bosses tagged `packpack:lair_bosses` (Karkinos, Shell Beast) remember where they first appeared, stay within 48 blocks of it and never despawn.
   The tags come from `tools/build_worldgen.py`, and In Control spawns the bosses rarely, only in trenches below y -36.
+- `StartSanctuary` keeps hostile mobs (the monster category, Hybrid Aquatic's predator sharks and lair bosses) from spawning by themselves (natural, chunk generation, patrols, reinforcements) within 48 blocks of the start's origin: a new player has no weapon.
+  Spawners, eggs and commands are not affected, nor is the rest of the sea.
+- The block tag `minecraft:impermeable` holds the relic plating and the dome glass, so vanilla spawns no dripping water under the ceiling of a room with sea above it.
+- `/packpack kit` (the datapack's `place_new_player` runs it) hands a new player their own suit and a full backtank, once.
 - `LostSub` runs when a player respawns: if they come back under the sea (the start sub is flooded or gone, or has launched and left) they are moved to the escape pod beside the sub with a diving suit and a full backtank.
   After a launch the message says the sub launched and left, and gives the distance and compass bearing from where the player came to to the sub's current position (`RespawnText`, `Compass`), or says it cannot tell.
   `LaunchedSub` is where that comes from: the launch writes the ship's id into the `launched` compound of `packpack:start`, and once a second a loaded ship's position is written there when it has moved a block, so an unloaded ship is found by where she was last seen.
@@ -118,6 +122,7 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   `probe fish cast <pos>` puts a real fishing hook in the water and `probe fish roll <samples>` rolls the fishing table for it as the game rolls a bite (Luck of the Sea III), as JSON: whether the hook is in open water and what came up. `world.fishing_crates` uses it to show Hybrid Aquatic's crates come up from a rod.
 - `KeptBlocks` and `KeepBlockEntityData` are for the other mods' parts of the start sub that no chapter 1 recipe can make again (the typewriter, the sonar, the ballast vent, the pump controller, the seat) and the command unit, which carries the depth she was set to.
   The block tag `packpack_tweaks:kept_blocks` names them; `KeptBlocks` lets a bare hand harvest them (NeoForge's `PlayerEvent.HarvestCheck`, which both the drop and the breaking speed ask), `tools/build_worldgen.py` writes a datapack loot table for each from the same tag (no explosion condition), and the loot function `packpack_tweaks:keep_block_entity_data` puts the block's own data in the dropped item, so a typewriter taken out still has her keys bound.
+  The tag `packpack_tweaks:hand_harvestable` lets a bare hand harvest a block without replacing its own mod's loot table (the hand pump's Create backtank, which drops itself with the air it held).
   `world.unique_blocks_drop` reads the live recipes and fails when a mod block the sub places can neither be crafted in chapter 1 nor is on the list.
   The relic thruster, helm, battery, computer and shaft seal have loot tables without conditions (the battery keeps its repaired state in the item) and need no tool, so they drop whatever breaks them.
 - `CrewReturn` keeps a player who logs in aboard a moving ship with it until their client has the ship.

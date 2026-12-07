@@ -97,8 +97,9 @@ AIR_PUMP_TANK = "create:copper_backtank"
 AIR_PUMP_CRANK = "create:hand_crank[facing=up]"
 
 # Deep Seas crushes players swimming past 120 m (dead at 180 m) unless they wear the full
-# Copper Diving Suit, good to 280 m. The sea floor here is 200 m down, so the wreck keeps
-# a suit and a full backtank to breathe from: suiting up is how anyone gets outside.
+# Copper Diving Suit, good to 220 m. The sea floor here is 200 m down, so every player is handed a suit and a
+# full backtank to breathe from the first time they are placed (the tweaks mod's LostSub kit, which a death in
+# the sea also hands out): suiting up is how anyone gets outside.
 STARTER_KIT = [
     "create:copper_diving_helmet",
     "create_submarine:diving_chestplate",
@@ -106,6 +107,9 @@ STARTER_KIT = [
     "create:copper_diving_boots",
     "create:copper_backtank[create:banktank_air=900]",
 ]
+
+# What the chest by the bunks keeps: one spare full backtank, for whoever's own tank runs low.
+CHEST_STORES = ["create:copper_backtank[create:banktank_air=900]"]
 
 # What the furnace and the barrel start with: kelp that burns, so the first meal and the first smelt
 # need nothing from outside.
@@ -431,10 +435,10 @@ def pod_feet() -> Cell:
 
 def container_contents() -> dict[Cell, list[tuple[int, str, int]]]:
     """Items to put into each container after the blocks are placed: (slot, item, count)."""
-    kit = [(slot, item, 1) for slot, item in enumerate(STARTER_KIT)]
+    spare = [(slot, item, 1) for slot, item in enumerate(CHEST_STORES)]
     stores = [(slot, item, count) for slot, (item, count) in enumerate(BARREL_STORES)]
     return {
-        named_blocks()["chest"]: kit,
+        named_blocks()["chest"]: spare,
         named_blocks()["barrel"]: stores,
         named_blocks()["furnace"]: [(1, *FURNACE_FUEL)],
     }
@@ -513,15 +517,18 @@ LOG_PAGES = [
     "The thruster tore loose and she would not hold her trim. Going down.",
     "Day 7, later. On the bottom, two hundred metres down. The hull held. "
     "The lights are gone and the motor with them. The airlock still works.",
-    "The diving suit and the backtank are in the chest by the bunks. Wear the suit outside and carry the tank: "
+    "Your diving suit and backtank are in your pack. Wear the suit outside and carry the tank: "
     "the helmet breathes from it. The water crushes anyone without the suit this deep. "
-    "The tank holds about fifteen minutes of air.",
+    "The tank holds about fifteen minutes of air, and the chest by the bunks has a spare.",
     "The hand pump holds a spare tank. Hold the crank and it fills, a couple of minutes for a full one. "
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. A kelp block lasts a long time.",
     "The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, "
     "and iron for them is in the sediment. The telegraph levers on the bridge walls drive her.",
+    "The onboard computer and the sonar only wake once she lifts off. Until then they say Not aboard a vessel "
+    "and No sonar on board, which is normal. Press the computer page buttons with a left click, right click does nothing there.",
     f"$({DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock. "
-    "Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
+    "Follow mode clears the ridges. In Hold mode stay at 120 m or shallower. "
+    "The pod behind the stern is where you wake if the sub is lost.",
 ]
 
 
@@ -532,5 +539,5 @@ def lectern() -> tuple[Cell, str]:
 
 
 def starter_chest() -> Cell:
-    """The chest the starter kit goes in."""
+    """The chest that keeps the spare backtank."""
     return named_blocks()["chest"]

@@ -452,10 +452,11 @@ def test_the_pod_is_four_blocks_of_open_water_or_more_behind_the_screw():
     assert min(cell[0] for cell in sub.escape_pod()) < stern
 
 
-def test_container_contents_cover_the_kit_the_fuel_and_the_food():
+def test_container_contents_cover_the_spare_tank_the_fuel_and_the_food():
     contents = sub.container_contents()
     names = sub.named_blocks()
-    assert contents[names["chest"]] == [(i, item, 1) for i, item in enumerate(sub.STARTER_KIT)]
+    assert contents[names["chest"]] == [(0, "create:copper_backtank[create:banktank_air=900]", 1)]
+    assert not any("diving" in item or "boots" in item for _, item, _ in contents[names["chest"]])
     assert contents[names["furnace"]] == [(1, "minecraft:dried_kelp_block", 1)]
     assert contents[names["barrel"]] == [(0, "minecraft:dried_kelp_block", 2), (1, "minecraft:dried_kelp", 16),
                                           (2, "minecraft:cooked_cod", 4)]
@@ -551,6 +552,13 @@ def test_start_log_sets_the_fallback_before_the_mod_and_the_macro(tmp_path, monk
     assert build.index("function packpack:start_log") > stored, "the line needs the origin the build stores"
 
 
+def test_the_log_says_the_suit_is_in_the_pack_and_explains_the_pod_in_one_line():
+    text = " ".join(sub.LOG_PAGES)
+    assert "Your diving suit and backtank are in your pack" in text and "in the chest by the bunks" not in text.split("spare")[0]
+    assert "Not aboard a vessel" in text and "No sonar on board" in text and "left click" in text
+    assert text.count("pod ") == 1 and "The pod behind the stern is where you wake if the sub is lost." in text
+
+
 def test_log_mentions_the_kelp_in_the_barrel():
     assert any("barrel" in page and "kelp" in page for page in sub.LOG_PAGES)
 
@@ -562,7 +570,7 @@ def test_build_function_places_the_sub_stores_the_contract_and_sets_the_spawn(tm
     assert "setworldspawn ~0 ~4 ~0" in lines
     assert any(line.startswith("data merge storage packpack:start {version:1,launch_box:[I;") for line in lines)
     assert not any("first_airlock" in line for line in lines), "the mod stores the airlock, from the seed's own dome"
-    assert sum(1 for line in lines if line.startswith("item replace block")) == len(sub.STARTER_KIT) + 1 + 3
+    assert sum(1 for line in lines if line.startswith("item replace block")) == len(sub.CHEST_STORES) + 1 + 3
     assert any(line.startswith("setblock") and "simulated:linked_typewriter[facing=west]{Keys:[" in line for line in lines)
     links = [i for i, line in enumerate(lines) if "create:redstone_link" in line]
     levers = [i for i, line in enumerate(lines) if "minecraft:lever" in line]
