@@ -85,6 +85,10 @@ class Session:
     def start(self) -> None:
         tier = self.tier
         base = client.build_base(tier.instance)
+        # The base is shared with the other client runs and may be from an older pack: bring its jars up to this one.
+        tier.run.notes["mods_fetched_into_the_base"] = client.complete_base(base)
+        tier.run.notes["pack_jars_copied_into_the_base"], tier.run.notes["stale_jars_removed_from_the_base"] = (
+            client.sync_pack_jars(base))
         version = client.read_version(client.MINECRAFT_DIR, "neoforge-21.1.267")
         assets = client.prepare_assets(client.prism_data_dir(), version)
         client.prepare_game_dir(self.game_dir, base)

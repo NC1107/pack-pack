@@ -487,6 +487,12 @@ def launch_door_open(ctx: Context) -> None:
         return
     ctx.check("the helm refuses to launch with the outer door open and names it",
               result.get("result") == "door_open" and "outer" in result.get("message", ""), str(result))
+    inner = start_sub.named_blocks()["airlock_inner"]
+    set_door(world, inner, True)
+    both = world.launch()
+    ctx.check("with both airlock doors open it names only the outer one, the one against the sea",
+              both.get("result") == "door_open" and "outer" in both.get("message", "") and " at " not in both.get("message", ""), str(both))
+    set_door(world, inner, False)
     set_door(world, outer, False)
     ctx.check("with the door shut the status reports it shut", door_check(world.helm_status()).get("ok") is True,
               str(world.helm_status()["checks"]))
