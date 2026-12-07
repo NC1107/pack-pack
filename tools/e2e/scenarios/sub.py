@@ -14,7 +14,7 @@ from e2e import diagnose, helmsim, helmsman, ramp
 from e2e.diagnose import computer
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context, rebase_contacts
-from e2e.ship import CHUNK_TICKS, ORIGIN, Flight, World, forward_lever, reverse_lever
+from e2e.ship import CHUNK_TICKS, ORIGIN, Flight, World, forward_lever, reverse_lever, world_pos, xyz
 
 HOVER_S = 15.0
 LAUNCH_PHASE_S = 15.0
@@ -453,9 +453,14 @@ def launch_failure(ctx: Context) -> None:
 
 SPAWN_SHIFT = (0, -3, 0)
 def set_door(world: World, lower: tuple[int, int, int], opened: bool) -> None:
-    """Open or shut both halves of a relic door the way a player's click does."""
-    for half, cell in (("lower", lower), ("upper", (lower[0], lower[1] + 1, lower[2]))):
-        world.place(cell, f"{start_sub.DOOR.replace('open=false', f'open={str(opened).lower()}')},half={half}]")
+    """Open or shut a relic door with redstone, from a block of the floor under it swapped for a redstone block: a door
+    set with /setblock takes its state from its other half, so neither half can be set open on its own."""
+    below = (lower[0], lower[1] - 1, lower[2])
+    world.place(below, "minecraft:redstone_block" if opened else start_sub.HULL)
+    for cell in (lower, (lower[0], lower[1] + 1, lower[2])):
+        test = world.server.rcon(f"execute if block {xyz(world_pos(cell))} {start_sub.RELIC_DOOR}[open={str(opened).lower()}]", resend=True)
+        if "passed" not in test:
+            raise Invalid(f"the door cell {cell} is not open={opened}: {test!r}")
 
 
 def door_check(status: dict) -> dict:
