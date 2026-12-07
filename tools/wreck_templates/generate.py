@@ -1,6 +1,6 @@
 """Make the wreck templates by crushing the intact subs of tools/wreck_designs.py.
 
-Run `python3 tools/wreck_templates/generate.py`; it is deterministic, so a run without changes rewrites the same bytes.
+Run `python3 tools/wreck_templates/generate.py`; it is deterministic, so a run without changes writes the same NBT (the gzip bytes depend on the zlib build).
 
 A hull that went past its rating snaps where it is weakest, so each sub is cut into two or three sections with a ragged
 break. Every section is then bent the way a hull lands when it hits the floor: its roof is pushed down and one flank

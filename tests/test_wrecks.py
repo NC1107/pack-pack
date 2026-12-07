@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+
 import pytest
 
 import build_worldgen as wg
@@ -116,7 +118,9 @@ def test_the_committed_templates_are_what_the_generator_makes(tmp_path, monkeypa
     monkeypatch.setattr(generate, "OUT", tmp_path)
     for name in generate.CRUSHES:
         generate.write(name, *generate.build(name))
-        assert (tmp_path / f"{name}.nbt").read_bytes() == (wrecks.TEMPLATES / f"{name}.nbt").read_bytes(), name
+        # The NBT inside, not the gzip bytes: zlib and zlib-ng compress the same data differently.
+        made = gzip.decompress((tmp_path / f"{name}.nbt").read_bytes())
+        assert made == gzip.decompress((wrecks.TEMPLATES / f"{name}.nbt").read_bytes()), name
 
 
 @pytest.mark.parametrize("wreck", wrecks.WRECKS, ids=lambda w: w.name)
