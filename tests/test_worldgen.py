@@ -80,7 +80,7 @@ def test_domes_are_only_entered_through_the_airlock():
     profile = json.loads((root / "pack/config/lostcities/profiles/waterworld_domes.json").read_text(encoding="utf-8"))
     spheres = profile["cityspheres"]
     assert spheres["airlockDoor"] == "packpack_tweaks:dome_airlock"
-    assert spheres["airlockFrame"] == "packpack_tweaks:relic_hull"
+    assert spheres["airlockFrame"] == "packpack_tweaks:dome_glass"
 
 
 def test_chapter1_advancements_the_tweaks_mod_awards_exist():
@@ -180,16 +180,15 @@ def java_constants(path: str) -> dict[str, float]:
 
 
 def test_the_sea_floor_basin_matches_the_domes_ground_and_the_grid():
-    """SeaFloor.java in the patched Lost Worlds builds the plateau, moat and slope the profile's ground level and the domes sit in."""
+    """SeaFloor.java in the patched Lost Worlds builds the bottom and slope the profile's ground level and the domes sit in."""
     floor = java_constants("tools/lostworlds/SeaFloor.java")
     assert floor["DOME_FLOOR"] == wg.DOME_FLOOR_Y
-    assert floor["MOAT_FLOOR"] == wg.MOAT_FLOOR_Y
-    for name in ("PLATEAU_RADIUS", "PLATEAU_EDGE_RADIUS", "MOAT_RADIUS", "BASIN_RIM_RADIUS"):
+    for name in ("BASIN_FLOOR_RADIUS", "BASIN_RIM_RADIUS"):
         assert floor[name] == getattr(wg, name), name
     assert floor["DOME_GRID"] == wg.DOME_GRID_CHUNKS * 16
     assert (floor["DOME_X"], floor["DOME_Z"]) == tuple(c * 16 for c in wg.DOME_GRID_OFFSET)
     assert floor["DOME_FREE_RADIUS"] == wg.CITY_FREE_RADIUS
-    assert floor["MIN"] <= wg.MOAT_FLOOR_Y, "the deepest trench is no shallower than the moat"
+    assert floor["MIN"] <= wg.DOME_FLOOR_Y, "the deepest trench is no shallower than a basin"
 
 
 def test_the_basin_clearance_for_structures_covers_its_rim():
@@ -197,16 +196,25 @@ def test_the_basin_clearance_for_structures_covers_its_rim():
     assert clearance > wg.BASIN_RIM_RADIUS
 
 
-def test_the_plateau_is_inside_the_suit_and_the_moat_past_it_and_the_rescue_stays_quiet_on_the_plateau():
+def test_the_airlock_and_the_basin_bottom_are_just_past_the_suit_and_the_start_inside_it():
     eye, rating = check_worldgen.PLAYER_EYE_HEIGHT, wg.suit_depth_metres()
-    plateau = check_worldgen.eye_depth_m(wg.DOME_FLOOR_Y)
-    rescue_margin = java_constants("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/RescueRules.java")["DEPTH_MARGIN"]
-    assert plateau <= rating - check_worldgen.DOOR_MARGIN_M
-    assert plateau < rating - rescue_margin, "the agent rescue's depth trigger must not fire on the plateau"
-    assert check_worldgen.eye_depth_m(wg.MOAT_FLOOR_Y) >= rating + check_worldgen.MOAT_MARGIN_M
+    low, high = (rating + margin for margin in check_worldgen.DOOR_PAST_RATING_M)
+    # The door's lower block is one over the street, which is the basin's floor.
+    assert low <= check_worldgen.eye_depth_m(wg.DOME_FLOOR_Y + 1) <= high
+    assert check_worldgen.eye_depth_m(wg.DOME_FLOOR_Y) > rating
     assert wg.SEA_LEVEL - (wg.START_FLOOR_Y + eye) < rating
     assert wg.DOME_FLOOR_Y - wg.BASIN_SEABED_Y == wg.DOME_RAISE
-    assert wg.PLATEAU_RADIUS < wg.PLATEAU_EDGE_RADIUS < wg.MOAT_RADIUS < wg.BASIN_RIM_RADIUS
+    assert wg.BASIN_FLOOR_RADIUS < wg.BASIN_RIM_RADIUS
+
+
+def test_dome_cellars_stay_above_the_bedrock():
+    from pathlib import Path
+    profiles = Path(__file__).resolve().parents[1] / "pack/config/lostcities/profiles"
+    domes = json.loads((profiles / "waterworld_domes.json").read_text())
+    noise = json.loads((Path(__file__).resolve().parents[1] / "pack/datapacks/pack-pack-worldgen/data/minecraft/worldgen"
+                        "/noise_settings/overworld.json").read_text())
+    bedrock_top = noise["noise"]["min_y"] + 5
+    assert wg.DOME_FLOOR_Y - 6 * domes["lostcity"]["buildingMaxCellars"] > bedrock_top
 
 
 def test_the_flooded_profile_stays_on_the_plain_and_the_domes_profile_on_the_basin():
@@ -233,3 +241,35 @@ def test_a_walker_held_to_the_suit_stops_short_of_the_basin_floor_unless_a_shelf
     assert reached[5, 5] and not reached[20, 20]
     tops[10:31, 20] = limit
     assert check_worldgen.reachable_on_foot(tops >= limit, seeds)[20, 20]
+
+
+def test_nothing_between_the_sea_and_a_domes_air_gives_to_a_chapter_1_tool():
+    """The dome shell above and below the street, the airlock's frame and the tubes between domes are all dome glass,
+    which only a netherite-grade pickaxe breaks, so the airlock is the only way in."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    lc = root / "pack/datapacks/pack-pack-worldgen/data/lostcities/lostcities"
+    glass = "packpack_tweaks:dome_glass"
+    for style in ("packpack_dome", "packpack_village"):
+        city = json.loads((lc / f"citystyles/citystyle_{style}.json").read_text())
+        chars = {e["char"]: e.get("block") for e in json.loads((lc / f"palettes/{style}.json").read_text())["palette"]}
+        assert chars[city["sphereblocks"]["glass"]] == glass and chars[city["sphereblocks"]["border"]] == glass, style
+    monorails = json.loads((lc / "worldstyles/packpack_domes.json").read_text())["parts"]["monorails"]
+    for key in ("both", "vertical"):
+        part = json.loads((lc / f"parts/{monorails[key]}.json").read_text())
+        chars = {e["char"]: e["block"] for e in part["palette"]["palette"]}
+        assert all(chars[c] == glass for c in "YyQ"), key
+    domes = json.loads((root / "pack/config/lostcities/profiles/waterworld_domes.json").read_text())
+    assert domes["cityspheres"]["airlockFrame"] == glass
+
+
+def test_the_sea_floods_through_what_breaks_and_stops_at_what_does_not():
+    import numpy as np
+    passable = np.ones((5, 5, 5), dtype=bool)
+    passable[2, :, :] = False
+    seeds = np.zeros_like(passable)
+    seeds[0, 0, 0] = True
+    reached = check_worldgen.flood(passable, seeds)
+    assert reached[1].all() and not reached[3:].any()
+    passable[2, 4, 4] = True
+    assert check_worldgen.flood(passable, seeds)[4, 0, 0]

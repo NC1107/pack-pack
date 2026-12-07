@@ -28,7 +28,7 @@ def test_a_grey_button_is_told_from_the_panorama_and_from_a_button_with_text_in_
 
 
 def saved(**changes):
-    door = [airlock.door_box()[0][5], -12, airlock.door_box()[1][5]]
+    door = [airlock.door_box()[0][5], -42, airlock.door_box()[1][0]]
     world = {"spawn": ORIGIN, "storage": {"x": 0, "y": -9, "z": 0, "first_airlock": door},
              "player": {"Health": 20.0, "Pos": [0.5, -9.0, 0.5], "Tags": ["packpack_started"],
                         "Inventory": [{"Slot": 8, "id": "ftbquests:book"}]}}

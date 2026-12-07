@@ -74,19 +74,15 @@ DOME_RAISE = 1
 # The start sub and the plain's drowned cities stand on the plain's sea floor.
 START_FLOOR_Y = SEABED_Y + DOME_RAISE
 
-# Every dome stands on a plateau in the middle of a basin (SeaFloor.java in the patched Lost Worlds, which has the same
-# numbers). The plateau is 208 m down at the feet, inside the diving suit's rating, so a player who moors a sub beside the
-# airlock can step out and key in. Around it is a moat 242 m down, past the rating, and the moat rises to the plain over a
-# long slope: a walker meets the suit's limit on that slope and the moat keeps them from the plateau, so the sub is the
-# only way to the door. Plateau and moat floors are the first water block over them.
-BASIN_SEABED_Y = -23
-MOAT_FLOOR_Y = -56
-# The plateau is flat out to this radius, wide enough for the dome (62 to 74 blocks plus the centre's jitter) and a sub
-# moored in front of its airlock, drops to the moat by PLATEAU_EDGE_RADIUS, the moat is flat out to MOAT_RADIUS and the
-# slope reaches the plain at BASIN_RIM_RADIUS.
-PLATEAU_RADIUS = 104
-PLATEAU_EDGE_RADIUS = 132
-MOAT_RADIUS = 176
+# Every dome stands on the flat bottom of a basin (SeaFloor.java in the patched Lost Worlds, which has the same numbers).
+# The bottom is past the diving suit's rating: the airlock door is 226 m down at the eyes, a few metres past it, so a
+# diver who steps out of a sub moored at the door takes Deep Seas' pressure for the moment it takes to key in, and a
+# walker coming down the long slope from the plain meets the suit's limit some 90 blocks short of the glass. The sub is
+# the way to the door. The bottom's floor is the first water block over it.
+BASIN_SEABED_Y = -44
+# The bottom is flat out to this radius, wide enough for the dome (62 to 74 blocks plus the centre's jitter) and a sub
+# moored in front of its airlock, and the slope reaches the plain at BASIN_RIM_RADIUS.
+BASIN_FLOOR_RADIUS = 104
 BASIN_RIM_RADIUS = 336
 
 SUIT_RATING_SOURCE = REPO / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/SuitRating.java"
@@ -98,7 +94,7 @@ def suit_depth_metres() -> int:
 
 
 # Terrain only exists inside domes (Lost Worlds makes its own seabed outside them). Inside
-# a dome it is a flat floor level with the plateau around it, so domes sit on the bottom like a
+# a dome it is a flat floor level with the basin's bottom around it, so domes sit on the bottom like a
 # city that survived the water rising.
 DOME_FLOOR_Y = BASIN_SEABED_Y + DOME_RAISE
 # A dome every 64 chunks (1024 blocks), with the patched Lost Cities' gridChunks: fewer domes, each
@@ -1017,14 +1013,17 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     # A dome's ground is flat, so every city level sits on it. Raised levels follow hills in
     # Lost Cities, and on flat ground they left lawns and plazas floating over open pits.
     domes["cities"].update({f"cityLevel{i}Height": DOME_FLOOR_Y for i in range(8)})
-    # The city's height window is read off the basin floor under the dome's centre.
-    domes["cities"].update({"cityMinHeight": DOME_FLOOR_Y - 20, "cityMaxHeight": DOME_FLOOR_Y + 12})
+    # The city's height window is read off the floor under a city's centre: the basin's bottom under a dome, and up to
+    # the plain's, as in the drowned cities' profile, for the city hubs that profile reads (the boot test counts them).
+    domes["cities"].update({"cityMinHeight": DOME_FLOOR_Y - 20, "cityMaxHeight": SEABED_Y + 12})
     # Lights in dome buildings keep their torches (and let dome villagers spawn); more
     # lots become buildings instead of lawn.
     domes["lostcity"].update({"generateLighting": True, "buildingChance": 0.6, "parkChance": 0.1})
     # The domes are the places that survived, so their buildings stand and their streets are clean.
     domes["lostcity"].update({"ruinChance": 0.05, "ruinMinlevelPercent": 0.8, "ruinMaxlevelPercent": 1.0,
                               "rubbleLayer": False})
+    # The basin's bottom is 21 blocks over the world's floor and bedrock takes the last five, so two cellars of six.
+    domes["lostcity"]["buildingMaxCellars"] = 2
     domes["lostcity"].update({
         # "space" is Lost Cities' floating-domes landscape. It is the only one that links
         # domes with monorails; Lost Worlds still builds the sea and floor around them.
@@ -1051,9 +1050,11 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
         "gridOffsetX": DOME_GRID_OFFSET[0],
         "gridOffsetZ": DOME_GRID_OFFSET[1],
         # Dome glass only gives to a netherite-grade pickaxe, so each dome gets the council
-        # airlock (tweaks mod DomeAirlock) in its glass on the side facing spawn.
+        # airlock (tweaks mod DomeAirlock) in its glass on the side facing spawn. Its tube is lined
+        # with the same glass: relic hull gives to any pickaxe, and the frame round the door was a
+        # way in beside it.
         "airlockDoor": "packpack_tweaks:dome_airlock",
-        "airlockFrame": "packpack_tweaks:relic_hull",
+        "airlockFrame": "packpack_tweaks:dome_glass",
         "airlockLight": "minecraft:sea_lantern",
         "airlockLoot": DOME_CACHE_TABLE,
     })

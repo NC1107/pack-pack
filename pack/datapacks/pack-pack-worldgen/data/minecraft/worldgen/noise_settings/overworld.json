@@ -29,8 +29,8 @@
     "erosion": "minecraft:overworld/erosion",
     "final_density": {
       "type": "minecraft:y_clamped_gradient",
-      "from_y": -30,
-      "to_y": -14,
+      "from_y": -51,
+      "to_y": -35,
       "from_value": 1.0,
       "to_value": -1.0
     },
@@ -48,8 +48,8 @@
     },
     "initial_density_without_jaggedness": {
       "type": "minecraft:y_clamped_gradient",
-      "from_y": -30,
-      "to_y": -14,
+      "from_y": -51,
+      "to_y": -35,
       "from_value": 1.0,
       "to_value": -1.0
     },

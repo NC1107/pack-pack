@@ -10,20 +10,17 @@ import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
  * disagree at their borders and structure placement can ask for it before a chunk exists.
  *
  * The floor is flat around every 512 block step offset by 128 (a superset of the dome grid) and around
- * the world origin, where players start. Every dome stands on a plateau in the middle of a basin: the plateau
- * (DOME_FLOOR, wider than the dome) is inside what the pack's diving suit survives, but it drops to a moat
- * (MOAT_FLOOR) that is past it, and the moat rises on all sides to the plain through a long smooth slope.
- * A walker meets the suit's limit on that slope and never gets across the moat, so the dome is reached by
- * diving a sub in.
+ * the world origin, where players start. Every dome stands on the flat bottom of a basin (DOME_FLOOR, wider than the
+ * dome), which is past what the pack's diving suit survives, and the bottom rises on all sides to the plain through a
+ * long smooth slope. A walker meets the suit's limit on that slope, a long way short of the glass, so the dome is
+ * reached by diving a sub in.
  */
 public final class SeaFloor {
     public static final int BASE = -13;
     public static final int MIN = -56;
     public static final int MAX = 72;
-    /** The y of the first water block over a dome's plateau, which is also the domes' ground level. */
-    public static final int DOME_FLOOR = -22;
-    /** The y of the first water block over the moat around the plateau, past the diving suit's rating. */
-    public static final int MOAT_FLOOR = -56;
+    /** The y of the first water block over a basin's bottom, which is also the domes' ground level. */
+    public static final int DOME_FLOOR = -43;
     public static final int SAND_DEPTH = 30;
 
     private static final double GRID = 512.0;
@@ -38,9 +35,7 @@ public final class SeaFloor {
     private static final double DOME_Z = 128.0;
     /** Lost Cities builds no dome within this many blocks of the origin (citySpawnDistance1), so no basin either. */
     private static final double DOME_FREE_RADIUS = 500.0;
-    private static final double PLATEAU_RADIUS = 104.0;
-    private static final double PLATEAU_EDGE_RADIUS = 132.0;
-    private static final double MOAT_RADIUS = 176.0;
+    private static final double BASIN_FLOOR_RADIUS = 104.0;
     private static final double BASIN_RIM_RADIUS = 336.0;
     /** Plain relief only comes back past the rim, so the slope into a basin is one smooth ramp. */
     private static final double BASIN_RELIEF_RADIUS = 432.0;
@@ -97,10 +92,9 @@ public final class SeaFloor {
         return Math.hypot(blockX - centreX, blockZ - centreZ);
     }
 
-    /** The floor of a dome's basin at this distance from the dome's centre: plateau, drop, moat, then the slope up to the plain. */
+    /** The floor of a dome's basin at this distance from the dome's centre: the flat bottom, then the slope up to the plain. */
     private static double basinHeight(double distance) {
-        double slope = BASE + (MOAT_FLOOR - BASE) * (1.0 - smooth(MOAT_RADIUS, BASIN_RIM_RADIUS, distance));
-        return DOME_FLOOR + (slope - DOME_FLOOR) * smooth(PLATEAU_RADIUS, PLATEAU_EDGE_RADIUS, distance);
+        return DOME_FLOOR + (BASE - DOME_FLOOR) * smooth(BASIN_FLOOR_RADIUS, BASIN_RIM_RADIUS, distance);
     }
 
     /** The y of the first water block above the sea floor at this column (the floor's top block is one below). */

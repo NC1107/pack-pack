@@ -31,7 +31,7 @@ DOME_AIRLOCK = "packpack_tweaks:dome_airlock"
 Cell = tuple[int, int, int]
 INT_ARRAY = re.compile(r"\[I;\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\s*\]")
 # The first dome is always on grid chunk (40, 8) (build_worldgen.DOME_GRID_OFFSET). Its centre is up to 8 blocks off
-# that chunk's middle and its radius is 62 to 74, so the door on its west side is inside this rectangle for any seed.
+# that chunk's middle and its radius is 61 to 74, so the door on its west side is inside this rectangle for any seed.
 SEARCH = (520, 80, 640, 200)
 # A door is two blocks tall.
 DOOR_HEIGHT = 2
@@ -67,18 +67,33 @@ def stored(server: ServerInstance) -> Cell:
     return cell
 
 
+# The patched Lost Cities sets every airlock door this many blocks to the side of the middle of the dome's chunk row
+# (CitySphere.AIRLOCK_TUBE_CLEARANCE), clear of the glass tube to the next dome that runs along it.
+AIRLOCK_TUBE_CLEARANCE = 22
+
+
+def door_cell(centre: tuple[int, int], radius: int) -> tuple[int, int]:
+    """The x and z of the door of a dome on the first dome's row east of the origin, as CitySphere.airlockDoorOf puts
+    it: on the west side, in the outermost glass one block over the street, beside the tube."""
+    chunk_z = build_worldgen.DOME_GRID_OFFSET[1] * 16
+    z = chunk_z + 8 - AIRLOCK_TUBE_CLEARANCE
+    offset = z - centre[1]
+    return centre[0] - math.floor(math.sqrt(radius * radius - 1 - offset * offset)), z
+
+
 def door_box() -> tuple[range, range]:
     """The x and z every first airlock lies in, whatever the seed.
 
     The first dome is the grid's anchor (build_worldgen.DOME_GRID_OFFSET). Lost Cities moves its centre up to 8 blocks
-    from the middle of that chunk and rolls its radius from the city radius times the sphere factor, and the door
-    is on the side facing the origin, one block in from the radius, at the centre's z."""
+    from the middle of that chunk and rolls its radius from the city radius times the sphere factor (a float, so the
+    smallest can round down by one), and the door is on the side facing the origin (west), beside the tube."""
     chunk_x, chunk_z = (c * 16 for c in build_worldgen.DOME_GRID_OFFSET)
-    low = int(build_worldgen.DOME_CITY_RADIUS[0] * build_worldgen.DOME_SPHERE_FACTOR)
+    low = int(build_worldgen.DOME_CITY_RADIUS[0] * build_worldgen.DOME_SPHERE_FACTOR) - 1
     high = int((build_worldgen.DOME_CITY_RADIUS[1] - 1) * build_worldgen.DOME_SPHERE_FACTOR)
-    xs = range(chunk_x - 8 - (high - 1), chunk_x + 7 - (low - 1) + 1)
-    zs = range(chunk_z - 8, chunk_z + 7 + 1)
-    return xs, zs
+    cells = [door_cell((cx, cz), radius) for cx in range(chunk_x - 8, chunk_x + 8)
+             for cz in range(chunk_z - 8, chunk_z + 8) for radius in range(low, high + 1)]
+    xs, zs = [x for x, _ in cells], [z for _, z in cells]
+    return range(min(xs), max(xs) + 1), range(min(zs), max(zs) + 1)
 
 
 def door_blocks(region_dir: Path, bounds: tuple[int, int, int, int]) -> list[Cell]:

@@ -244,7 +244,7 @@
 		}
 		{
 			dependencies: ["3A4298BCF71C2458"]
-			description: ["The nearest dome's airlock faces your sub, under a sea lantern." "The dome stands on a rise in a basin too deep for the suit, which holds 220 m: the floor all round it falls to 240 m, and a walker is stopped by the depth long before the glass. Take the sub down and moor beside the airlock, which is about 210 m down, where the suit holds." "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in." "Aboard the sub, follow mode clears the ridges and follows the floor down into the basin; in hold mode stay at 120 m or shallower over the ridges, then set the depth to dive."]
+			description: ["The nearest dome's airlock faces your sub, under a sea lantern." "The dome stands on the bottom of a basin about 230 m down, deeper than the suit holds (220 m), so a walker is stopped by the depth long before the glass. Take the sub down and moor right in front of the airlock: out of the sub the pressure starts to hurt at once, so have the keycard in hand and key in quickly." "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in." "Aboard the sub, follow mode clears the ridges and follows the floor down into the basin; in hold mode stay at 120 m or shallower over the ridges, then set the depth to dive."]
 			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
 			id: "1D67DAADD871F608"
 			rewards: [{

@@ -49,7 +49,7 @@
   },
   "lostcity": {
     "spawnCheckRadius": 200,
-    "groundLevel": -22,
+    "groundLevel": -43,
     "plannedPrimaryBridgeMaxLength": 12,
     "multiBuildingStreetConflict": "OVERRIDE_MINOR",
     "parkStreetThreshold": 3,
