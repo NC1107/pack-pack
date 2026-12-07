@@ -29,7 +29,8 @@ Sable buoyancy (sable_rapier buoyancy.rs): every solid block that is not Interio
   Calibrated on the launched cigar (start_sub.launched_blocks: hull, seated thruster and screw): the Deep Seas
   tanks' neutral fill at three hull masses puts it neutral at mass 0.957, and the model reads 0.0 within 1 percent
   there, 4.5 at 1.0 (measured 4.5) and 3.0 at 0.985 (measured 2.9). Without the thruster and the screw it reads
-  0.9 percent lighter, so judge the launched blocks.
+  0.9 percent lighter, so judge the launched blocks. Those blocks, with the side airlock the sail's hatches replaced,
+  are kept in tests/fixtures/cigar_measured_blocks.json.
 """
 
 from __future__ import annotations
@@ -54,13 +55,14 @@ RATED = {
     "packpack_tweaks:relic_hull": 400,
     "packpack_tweaks:relic_glass": 400,
     "packpack_tweaks:relic_door": 400,
+    "packpack_tweaks:relic_hatch": 400,
     "packpack_tweaks:relic_shaft_seal": 400,
     "packpack_tweaks:relic_thruster": 400,
     "create_submarine:submarine_propeller": 400,
     "create_submarine:ballast_vent": 400,
     "minecraft:dark_oak_door": 49,
-    # A ladder holds no water out, but Deep Seas rates every block in the shell, so without a row the boarding
-    # ladder under the airlock (or one a player hangs on their own sub) would cap the whole hull at the default.
+    # A ladder holds no water out, but Deep Seas rates every block in the shell, so without a row the ladders outside
+    # the sail (or one a player hangs on their own sub) would cap the whole hull at the default.
     "minecraft:ladder": 400,
 }
 
@@ -72,6 +74,7 @@ NO_COLLISION = {"minecraft:air", "minecraft:lever", "minecraft:light", "minecraf
 # relic_hull and relic_glass take the HULL_MASS the tweaks mod writes into its own physics data.
 LIGHT_MASS = {
     "packpack_tweaks:relic_door": 0.25,
+    "packpack_tweaks:relic_hatch": 0.25,
     "minecraft:ladder": 0.25,
     "minecraft:iron_bars": 0.5,
     "minecraft:chest": 0.5,
@@ -80,7 +83,7 @@ LIGHT_MASS = {
     "minecraft:oak_trapdoor": 0.5,
     "minecraft:crafting_table": 0.5,
 }
-LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25}
+LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25, "packpack_tweaks:relic_hatch": 0.25}
 GRAVITY, LIFT = 11.0, 10.5
 HULL_BLOCKS = ("packpack_tweaks:relic_hull", "packpack_tweaks:relic_glass")
 DOOR_SUFFIX = "_door"
@@ -178,7 +181,7 @@ def interior_state(full: set[Cell]) -> set[Cell]:
 # Blocks whose collision shape is known not to be a full cube. Anything else is treated as full, which is the
 # pessimistic reading for Interior-state (it makes more blocks Interior).
 PARTIAL = {
-    "minecraft:ladder", "minecraft:chest", "minecraft:lectern", "minecraft:red_bed", "minecraft:oak_trapdoor",
+    "minecraft:ladder", "minecraft:chest", "minecraft:lectern", "minecraft:red_bed", "minecraft:oak_trapdoor", "packpack_tweaks:relic_hatch",
     "minecraft:iron_bars", "create:redstone_link", "create:shaft", "create:cogwheel", "create:large_cogwheel", "create:hand_crank", "create:copper_backtank",
     "create:black_seat", "packpack_tweaks:relic_battery", "create_submarine:sonar",
 }

@@ -46,7 +46,7 @@ class HelmGateTest {
         for (String line : DriveTooltip.HELM_LINES) {
             assertTrue(lang.has(line), line);
         }
-        for (String key : List.of("door_open", "door.outer", "door.at")) {
+        for (String key : List.of("door_open", "door.top_hatch", "door.at")) {
             assertTrue(lang.has("message.packpack_tweaks.helm." + key), key);
         }
     }

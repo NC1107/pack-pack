@@ -412,7 +412,7 @@ class Session:
 
     def names(self) -> dict[str, tuple[float, float, float]]:
         blocks = start_sub.named_blocks()
-        pick = {"sub_helm": "helm", "printer": "computer", "airlock": "airlock_inner", "lectern": "lectern",
+        pick = {"sub_helm": "helm", "printer": "computer", "hatch": "top_hatch", "lectern": "lectern",
                 "chest": "chest", "bed": "bed", "battery": "battery", "computer": "computer"}
         return {name: tuple(float(v) for v in self.cell_world(blocks[key])) for name, key in pick.items()}
 

@@ -34,7 +34,7 @@ class View:
 GLASS_VIEWS = (
     View("glass_outside_north", (2.5, 6.0, -10.5), 0.0, 12.0),
     View("glass_outside_bow_quarter", (14.5, 9.0, -9.5), 53.0, 18.0),
-    View("glass_from_the_sail", (3.5, 10.0, 0.5), -90.0, 35.0),
+    View("glass_from_the_sail", (3.5, 11.0, 0.5), -90.0, 35.0),
 )
 MARK_VIEWS = (
     View("marks_astern_dark", (-16.5, 4.0, 0.5), -90.0, -8.0, night_vision=False),

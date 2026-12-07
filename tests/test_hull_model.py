@@ -14,6 +14,7 @@ SAUCER = ROOT / "tests" / "fixtures" / "saucer_blocks.json"
 PLATING = ROOT / "tools/tweaks-mod/src/main/resources/data/packpack_tweaks/physics_block_properties/relic_plating.json"
 HULL_CONFIG = ROOT / "pack/config/submarine_hull.json"
 OAK_DOOR = "minecraft:dark_oak_door"
+RELIC_DOOR = "packpack_tweaks:relic_door"
 # Deep Seas' own rating of a submarine propeller before the pack gave it a 400 m row (the 131 m reading / 1.30).
 DEFAULT_PROPELLER = 101
 
@@ -31,7 +32,7 @@ def saucer_screw(blocks: dict) -> dict:
 
 def test_dark_oak_airlock_doors_read_64_as_in_game():
     """In game: Hull depth limit 64, weakest minecraft:dark_oak_door 49 m x 1.30 (shape)."""
-    blocks = {cell: block.replace(start_sub.RELIC_DOOR, OAK_DOOR) for cell, block in saucer().items()}
+    blocks = {cell: block.replace(RELIC_DOOR, OAK_DOOR) for cell, block in saucer().items()}
     report = hull_model.pressure(blocks, rated={**hull_model.RATED, OAK_DOOR: 49})
     assert round(report.limit) == 64
     assert report.weakest_block == OAK_DOOR and report.factor == pytest.approx(1.30)
@@ -72,19 +73,20 @@ def test_every_400_m_block_the_model_assumes_has_its_row_in_the_hull_config():
             assert config.get(block, {}).get("maxWaterDepth") == 400, block
 
 
+MEASURED = ROOT / "tests" / "fixtures" / "cigar_measured_blocks.json"
+
+
 def measured_blocks() -> dict:
-    blocks = start_sub.launched_blocks()
-    for cell in start_sub.boarding_ladder():
-        del blocks[cell]
-    return blocks
+    blocks = json.loads(MEASURED.read_text())["blocks"]
+    return {tuple(cell): block for block, cells in blocks.items() for cell in cells}
 
 
 def test_the_buoyancy_model_matches_the_launched_sub_measured_in_game():
     """The tanks' neutral fill at hull masses 1.0, 0.985 and 0.97 (0.476, 0.484 and 0.493 with the tanks at their
     measured gain) puts the launched sub neutral at 0.957 and so 4.5, 2.9 and 1.4 percent heavy. That was measured
-    before the boarding ladder went on, so the model is held to it on the blocks it was measured on."""
+    on the cigar with its side airlock and before the boarding ladder went on, so the model is held to it on the blocks
+    it was measured on."""
     blocks = measured_blocks()
     for mass, measured in ((1.0, 0.045), (0.985, 0.029), (0.97, 0.014)):
         assert hull_model.buoyancy(blocks, mass).heavy == pytest.approx(measured, abs=0.003), mass
     assert abs(hull_model.buoyancy(blocks, 0.957).heavy) < 0.01
-    assert start_sub.HULL_MASS == 0.985

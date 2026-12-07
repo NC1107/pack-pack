@@ -40,7 +40,7 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   Open water, every other particle and the player's particle setting are untouched.
 - `ParticleProbeMixin` only does anything with `-Dpackpack.particleProbe=true` on the client: every ten seconds it logs `PPPARTICLES`, the live particle count and how many of each class were added.
 - Relic items carry their guidance in tooltips (`DriveTooltip`), and the helm lists every part the launch still lacks in the action bar (`HelmGate`): the battery, the thruster, the propellers out of nine and any door open to the sea.
-  The helm will not launch while a door or trapdoor aboard stands open with sea water against it (`HullOpenings`), and names it ("the outer airlock door" from `outer_door` in `packpack:start`, otherwise its position): Deep Seas floods a compartment an open door joins to the sea, and the water crushed the cabin's fittings and hull in the 2026-12-05 playtest.
+  The helm will not launch while a door or trapdoor aboard stands open with sea water against it (`HullOpenings`), and names it ("the top hatch" from `top_hatch` in `packpack:start`, otherwise its position): Deep Seas floods a compartment an open door or hatch joins to the sea, and the water crushed the cabin's fittings and hull in the 2026-12-05 playtest.
 - `PropellerMark` is a glowing outline of a propeller with no collision and no hit box, placed in each of the nine cells of the start sub's screw on the transom; a propeller placed against the transom replaces it.
 - `StartBuild` runs the world datapack's whole start build (`build_start_at_boot`) when the server starts, loading the chunks around 0, 0 first, so a singleplayer player, who joins as soon as the integrated server is up, never watches the sub go up around them. If it cannot, the datapack's tick build still runs and holds new players blind until it is done.
 - `DiverDepthMixin` lowers Deep Seas' depth limit for a diver in the full Copper Diving Suit from 280 m to 220 m, so the suit covers the 200 m floor but not the trenches (about 240 m), which later suits are for.
@@ -80,6 +80,8 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   With a screw stored, it needs all nine `create_submarine:submarine_propeller` in the 3x3 of cells across the ship's length around the stored centre (`screw_incomplete`, with the count as n/9).
   `LostSub` reads the pod offset from the same storage.
 - `RelicBlocks` also has the relic door, opened by hand and rated for 400 m in `pack/config/submarine_hull.json`: a wooden door is rated 49 m, cracks at the floor and leaves the cabin counted as open to the sea.
+- The relic hatch is the same as a trapdoor: the start sub's sail has two, the lower one over the ladder from the deck and the top one in the sail's roof, with the lock between them.
+  Sable weighs it as a trapdoor (`minecraft:trapdoors`).
 - `RelicSystems` adds the start sub's relic battery and relic computer, a relic power cell and the council keycard.
   The battery only gives power around noon (10:00 to 14:00 in game time) until it's repaired with a power cell, crafted from what the dredge brings up (`pack/kubejs/server_scripts/relic_power_cell.js`); then it works day and night.
   With a repaired battery within 8 blocks, the relic computer decrypts the council records and prints a keycard, which opens the first dome's airlock, and a Council Bearing: a compass that points at the first airlock (`first_airlock` in the storage) from anywhere in the overworld.

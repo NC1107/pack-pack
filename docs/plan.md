@@ -29,7 +29,7 @@ Tick things off when they're handled, add new ones when they come up.
   - All biomes are ocean variants picked by temperature, deep ones where vanilla has ocean basins.
   - Terrain is flattened to a floor at y=64, which only matters inside domes, so an empty dome is a dry floor and not a hill filling the glass.
   - Cities inside domes are dry, cities between them are drowned, nothing within 500 blocks of spawn, and lost cities' railway tunnels are off since they floated through open water as a grid.
-  - You start in a dark relic sub on the sea floor under spawn (`tools/start_sub.py`), built from relic hull plating and pressure glass from our mod, with an airlock, a diving suit and the expedition log.
+  - You start in a dark relic sub on the sea floor under spawn (`tools/start_sub.py`), built from relic hull plating and pressure glass from our mod, with a lock in the sail, a diving suit and the expedition log.
     A relic saucer replaced the first copper wreck on 2026-11-28, and the relic cigar replaced the saucer on 2026-12-01 (see that entry).
     It's built once when the server starts (a storage flag keeps it from ever overwriting changes) and spawn is set inside it.
     A spare backtank under a hand crank by the bunks is the air supply, about two minutes of cranking for a 15 minute tank.
@@ -71,7 +71,7 @@ Tick things off when they're handled, add new ones when they come up.
     It's a dark relic sub with glass all around (custom relic hull and glass blocks from our mod): a saucer at first, the cigar since 2026-12-01.
     It's static at first, and you launch it into a real sable ship once the hull check passes.
     Built 2026-11-29: the relic helm on the bridge launches it once the battery is repaired and the relic thruster from the council courier wreck is aboard.
-    At 200 m every hull block has to be rated for it or it cracks and the cabin stops counting as sealed, so the airlock has relic doors and submarine propellers are rated 400 m.
+    At 200 m every hull block has to be rated for it or it cracks and the cabin stops counting as sealed, so the sail's hatches are relic hatches and submarine propellers are rated 400 m.
     A launched sub only keeps its cabin dry with life support aboard (deep seas' diffuser needs nether quartz), so the sub carries deep seas' creative oxygenator as its relic life support, renamed and dropping nothing.
   - The relic battery bank only charges around noon (light reaching the floor) until you repair it.
   - Air starts with the hand crank, then an automated refill is the first unlock.
@@ -121,8 +121,8 @@ Tick things off when they're handled, add new ones when they come up.
 - **2026-12-01, the relic cigar replaces the saucer.**
   The saucer's flat rims rated badly for pressure, it had no room for a drive, and grounding it on the ridge east of spawn showed nothing could see the floor ahead.
   - The start sub is a 25 block cigar with a round section 11 wide: ribbed relic glass over the upper half, a glass chin and bow so the pilot sees the floor ahead, and a glass sail you climb into by ladder.
-    The hull is at most two blocks thick everywhere, so Sable gives every hull block lift, and at a plating mass of 0.985 the dead sub is about 3% heavy and stays on the floor.
-  - Stern to bow: the engine bay (two relic shaft seals through the transom, a directional gearshift, a gearbox, the empty thruster cradle and the ballast pump, geared up to four times the thruster's speed, with its vent and four half full tanks), the utility bay (life support, the air pump, crafting, furnace, stores, a hatch to the bilge), midship (the airlock to starboard, the bunk, the ladder into the sail) and the bridge (seat, typewriter, onboard computer and sonar, helm, relic computer, battery and the log).
+    The hull is at most two blocks thick everywhere, so Sable gives every hull block lift, and at a plating mass of 0.995 the dead sub is about 3% heavy and stays on the floor.
+  - Stern to bow: the engine bay (two relic shaft seals through the transom, a directional gearshift, a gearbox, the empty thruster cradle and the ballast pump, geared up to four times the thruster's speed, with its vent and four half full tanks), the utility bay (life support, the air pump, crafting, furnace, stores, a hatch to the bilge), midship (the bunk and the ladder up the sail through the lower hatch, the lock and the top hatch, with ladders outside down the starboard side and up the sail) and the bridge (seat, typewriter, onboard computer and sonar, helm, relic computer, battery and the log).
   - The player brings the relic thruster for the cradle and mounts nine submarine propellers on the transom as the screw.
     The helm launches her once the battery is repaired, the thruster is seated, the screw is whole and the cabin is dry.
   - Controls are upstream redstone links on fixed frequencies (`helm_constants.json`): the typewriter keys W, S, A, D, Space and Left Shift, and two levers beside the seat, FOLLOW and GOVERNOR, on from the start (the movement orders have no levers; tests press the typewriter's keys with `packpack helm key`).
@@ -450,7 +450,7 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [ ] Say in game what baits the fish trap (kelp).
 - [ ] Launching the start sub is still unclear: with the battery, thruster and one propeller placed, it is not treated as a sub and nothing says why until the helm is used. All nine propellers and a helm right-click are needed.
 - [ ] Launching with the door open floods the cabin and crushes the lights, bed, furnace and hull. This was the cause of the two breakups on 2026-12-05: with the door closed first she launched fine. The helm should refuse to launch while a door is open and say which one, and nothing reports a leak today (`/submarine findhole` only works after launch).
-- [ ] Redesign the airlock: the double-door bay takes too much room. Consider a single hatch dropping out of the bottom.
+- [x] Redesign the airlock: the double-door bay takes too much room. Replaced with a top hatch in the sail over a two-high lock, and ladders outside from the sea floor (feat/top-hatch).
 - [ ] Nothing makes it clear that nine propellers go on the stern, or where. Show the spots in the world or in the quest.
 - [ ] Nothing makes it clear that the relic helm is where you check whether the sub is ready.
 - [ ] A new player spawns before the start sub has finished building.

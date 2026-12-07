@@ -28,7 +28,7 @@
 		}
 		{
 			dependencies: ["35045DFCA6A842A6"]
-			description: ["The diving suit and the backtank are in the chest by the bunks." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep." "The boots are too heavy to swim in. To get back in, climb the ladder under the sub's outer door."]
+			description: ["The diving suit and the backtank are in the chest by the bunks." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep." "The way out is up the ladder into the sail and through the two hatches above it, the second one in the sail's roof." "The boots are too heavy to swim in. To get back in, climb the ladder down the sub's starboard side, then the one up the sail, and go down through the top hatch."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "2D402DF8A770B8BE"
 			rewards: [{
@@ -346,7 +346,7 @@
 		}
 		{
 			dependencies: ["3359E9C3F3F42114", "292561B7223B918E"]
-			description: ["The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, the battery, the thruster, the propellers out of nine, and any door left open to the sea." "Shut the outer airlock door before you launch. An open door lets the sea into the cabin the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut." "With the battery repaired, the thruster in its cradle, the screw complete and the door shut, right-click the helm again: it frees her from the bottom." "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry."]
+			description: ["The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, the battery, the thruster, the propellers out of nine, and any door or hatch left open to the sea." "Shut the top hatch on the sail before you launch. An open hatch lets the sea in the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut." "With the battery repaired, the thruster in its cradle, the screw complete and the top hatch shut, right-click the helm again: it frees her from the bottom." "Once she is under way the sea comes in through an open top hatch. Shut the lower hatch under you before you open the top one, and only the lock between them floods." "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "69C256244DE84789"
 			rewards: [{

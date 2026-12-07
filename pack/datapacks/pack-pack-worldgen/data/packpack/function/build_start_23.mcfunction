@@ -1,3 +1,9 @@
+fill ~11 ~1 ~-1 ~11 ~1 ~1 packpack_tweaks:relic_hull
+fill ~-19 ~4 ~0 ~-19 ~4 ~0 minecraft:sea_lantern
+fill ~-4 ~3 ~-2 ~-4 ~3 ~-2 minecraft:sea_lantern
+fill ~-4 ~3 ~2 ~-4 ~3 ~2 minecraft:sea_lantern
+fill ~-3 ~3 ~0 ~-3 ~3 ~0 minecraft:sea_lantern
+fill ~1 ~3 ~0 ~1 ~3 ~0 minecraft:sea_lantern
 fill ~4 ~12 ~1 ~4 ~12 ~1 minecraft:sea_lantern
 fill ~5 ~3 ~0 ~5 ~3 ~0 minecraft:sea_lantern
 fill ~9 ~3 ~0 ~9 ~3 ~0 minecraft:sea_lantern
@@ -32,9 +38,3 @@ fill ~-4 ~7 ~4 ~-4 ~7 ~5 packpack_tweaks:relic_glass
 fill ~-4 ~8 ~-4 ~-4 ~8 ~-4 packpack_tweaks:relic_glass
 fill ~-4 ~8 ~4 ~-4 ~8 ~4 packpack_tweaks:relic_glass
 fill ~-4 ~9 ~-3 ~-4 ~9 ~-2 packpack_tweaks:relic_glass
-fill ~-4 ~9 ~2 ~-4 ~9 ~3 packpack_tweaks:relic_glass
-fill ~-4 ~10 ~-2 ~-4 ~10 ~2 packpack_tweaks:relic_glass
-fill ~-3 ~5 ~-5 ~-3 ~5 ~-5 packpack_tweaks:relic_glass
-fill ~-3 ~5 ~5 ~-3 ~5 ~5 packpack_tweaks:relic_glass
-fill ~-3 ~6 ~-5 ~-3 ~6 ~-5 packpack_tweaks:relic_glass
-fill ~-3 ~6 ~5 ~-3 ~6 ~5 packpack_tweaks:relic_glass
