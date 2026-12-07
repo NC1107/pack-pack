@@ -4,8 +4,9 @@ A relic cigar from the civilisation that built the domes: 25 blocks long with a 
 hull, ribbed glass over the whole upper half and a glass sail you climb into. Positions are relative to
 the build origin: y=0 is the first layer above the sea floor and the bow points east (+x). The hull is
 at most two blocks thick everywhere, so no block is Interior-state to Sable (mass but no lift, see
-tools/hull_model.py). The side airlock is two doors with a small room between them, since a door keeps
-water out even while it is open.
+tools/hull_model.py). The way in and out is through the top of the sail, like a real sub's conning tower: the
+ladder in the sail climbs through a lower hatch into a small lock and on through a hatch in the sail's roof. A ladder
+down the starboard side climbs back up to it from the sea floor.
 
 Everything the player is meant to rebuild or find is a separate part of the contract the tweaks mod reads
 (see storage()): the engine bay waits for the relic thruster and the screw for nine propellers.
@@ -33,7 +34,7 @@ RELIC_HELM = "packpack_tweaks:relic_helm[facing=south]"
 # oxygenator, renamed (pack/kubejs/assets) and dropping nothing (worldgen datapack), so it can't be
 # carried off to other subs.
 LIFE_SUPPORT = "create_submarine:creative_oxygenator"
-RELIC_DOOR = "packpack_tweaks:relic_door"
+RELIC_HATCH = "packpack_tweaks:relic_hatch"
 SHAFT_SEAL = "packpack_tweaks:relic_shaft_seal"
 PROPELLER = "create_submarine:submarine_propeller"
 # Each cell of the screw starts with a glowing propeller mark on the transom, which a propeller placed there replaces,
@@ -42,11 +43,13 @@ PROPELLER_MARK = "packpack_tweaks:propeller_mark[facing=west,waterlogged=true]"
 SCREW_SIGN = ("SCREW", "A propeller on", "each glowing", "mark below")
 
 # The sable:mass of relic_hull and relic_glass (data/packpack_tweaks/physics_block_properties). Sable lifts 10.5 per
-# solid block against 11 times its mass. Measured in game on the launched sub (the tanks' neutral fill at three masses):
-# it floats at 0.957, so 0.985 leaves it 2.9 percent heavy, where a dead sub settles on the floor instead of rising into
-# the toxic air and the tanks still have room to lift it. Below about 0.96 a diving sub cannot start from rest, because
-# Deep Seas cuts the tank's downward force tenfold under 0.01 m/s.
-HULL_MASS = 0.985
+# solid block against 11 times its mass. Measured in game on the launched sub with its side airlock (the tanks' neutral
+# fill at three masses): it floated at 0.957 and 0.985 left it 2.9 percent heavy, where a dead sub settles on the floor
+# instead of rising into the toxic air and the tanks still have room to lift it. The sail's hatches took about seventy
+# heavy plates of that airlock away, and tools/hull_model.py, which matched those readings within 0.2 percent, puts the
+# sub without them neutral at 0.966 and 2.8 percent heavy at 0.995. Below neutral a diving sub cannot start from rest,
+# because Deep Seas cuts the tank's downward force tenfold under 0.01 m/s.
+HULL_MASS = 0.995
 
 XMIN, XMAX = -10, 14
 RADIUS = 5.5
@@ -100,7 +103,6 @@ POD_X = range(-21, -16)
 POD_Y = range(0, 5)
 POD_Z = range(-2, 3)
 POD_DOOR = "minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false"
-DOOR = f"{RELIC_DOOR}[facing=south,hinge=left,open=false,powered=false"
 
 # The only air supply there is at the start: a spare backtank standing under a hand crank.
 # A placed backtank takes rotation from above and fills from it.
@@ -167,12 +169,13 @@ def _hull_volume() -> tuple[set[Cell], set[Cell]]:
 
 @functools.cache
 def backing_cells() -> frozenset[Cell]:
-    """Hull behind the levers and the sail ladder: they pop off glass, which cannot support them."""
+    """Hull behind the levers and the ladders: they pop off glass, which cannot support them."""
     backing = set()
     for lever, _, facing in telegraph().values():
         dx, _, dz = FACING[facing]
         backing.add((lever[0] - dx, lever[1], lever[2] - dz))
     backing |= {(LADDER_X, y, SAIL["z0"]) for y in range(SAIL["y0"], SAIL["y1"])}
+    backing |= {(x, y, z - 1) for (x, y, z), block in outer_ladders().items() if block == OUTER_LADDER}
     return frozenset(backing)
 
 
@@ -215,37 +218,32 @@ FACING = {"north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-
 _D6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 
 
-def _airlock_wall_z() -> int:
+def tower() -> dict[Cell, str]:
+    """The lock in the top of the sail: a floor with the lower hatch in it, and the top hatch in the roof above."""
+    parts: dict[Cell, str] = {(x, LOCK_FLOOR_Y, z): HULL for x in range(SAIL["x0"] + 1, SAIL["x1"])
+                              for z in range(SAIL["z0"] + 1, SAIL["z1"])}
+    parts[LOWER_HATCH] = HATCH_SHUT
+    parts[TOP_HATCH] = HATCH_SHUT
+    return parts
+
+
+def _side_strut_z() -> int:
+    """The strut stands against the widest row of the hull under the sail ladder."""
     outer, _ = _hull_volume()
-    return max(z for x, y, z in outer if x == 0 and y == STAND_Y)
+    return max(z for x, _, z in outer if x == LADDER_X)
 
 
-def _door(cell: Cell, half: str) -> tuple[Cell, str]:
-    return cell, f"{DOOR},half={half}]"
-
-
-def airlock() -> dict[Cell, str]:
-    """A room on the starboard side with a door into the cabin and one out to sea."""
-    wall_z = _airlock_wall_z()
-    out_z = wall_z + 4
-    room: dict[Cell, str] = {}
-    for x in range(-1, 2):
-        for y in range(DECK_Y, DECK_Y + 5):
-            for z in range(wall_z, out_z + 1):
-                edge = x != 0 or y in (DECK_Y, DECK_Y + 4) or z in (wall_z, out_z)
-                room[(x, y, z)] = HULL if edge else "minecraft:air"
-    for z in (wall_z, out_z):
-        for half, y in (("lower", STAND_Y), ("upper", STAND_Y + 1)):
-            cell, block = _door((0, y, z), half)
-            room[cell] = block
-    return room
-
-
-def boarding_ladder() -> dict[Cell, str]:
-    """The outer sill is higher than suit boots can jump, so a ladder on a strut of hull climbs to it from the floor."""
-    out_z = _airlock_wall_z() + 4
-    parts: dict[Cell, str] = {(0, y, out_z): HULL for y in range(0, DECK_Y)}
-    parts.update({(0, y, out_z + 1): "minecraft:ladder[facing=south]" for y in range(0, STAND_Y)})
+def outer_ladders() -> dict[Cell, str]:
+    """Suit boots cannot swim up and jump about a block, so a ladder on a strut of hull climbs the starboard side from the
+    floor to a step beside the sail, at the height of the lock floor, and a second one climbs the sail to its roof."""
+    outer, _ = _hull_volume()
+    strut_z = _side_strut_z()
+    step_z = SAIL["z1"] + 1
+    parts: dict[Cell, str] = {(LADDER_X, y, strut_z): HULL for y in range(0, LOCK_FLOOR_Y + 1)
+                              if (LADDER_X, y, strut_z) not in outer}
+    parts.update({(LADDER_X, y, strut_z + 1): OUTER_LADDER for y in range(0, LOCK_FLOOR_Y + 1)})
+    parts.update({(LADDER_X, LOCK_FLOOR_Y, z): HULL for z in range(step_z, strut_z)})
+    parts.update({(LADDER_X, y, step_z): OUTER_LADDER for y in range(LOCK_FLOOR_Y + 1, SAIL["y1"] + 1)})
     return parts
 
 
@@ -353,7 +351,18 @@ LIGHT_BLOCKS = (CEILING_LIGHT, CABIN_LAMP)
 # is the only way back up.
 HATCH = (-2, DECK_Y, 1)
 LADDER_X = 3
+LADDER_Z = SAIL["z0"] + 1
 BACKTANK = (-3, STAND_Y, 3)
+# The sail is the conning tower. Its ladder climbs from the deck through the lower hatch into a lock, the sail's top two
+# layers, and on through the top hatch in its roof. Deep Seas floods the compartment an open hatch joins to the sea, so
+# on a launched sub at depth the top hatch opened over a shut lower one lets the sea into the lock and not the cabin.
+# Both are relic hatches rated for the deep like the hull, shut and flush with the floor above them, facing the way the
+# ladder does, so either one opened over the ladder climbs like a rung.
+LOCK_FLOOR_Y = SAIL["y0"] + 1
+LOWER_HATCH = (LADDER_X, LOCK_FLOOR_Y, LADDER_Z)
+TOP_HATCH = (LADDER_X, SAIL["y1"], LADDER_Z)
+HATCH_SHUT = f"{RELIC_HATCH}[facing=south,half=top,open=false,powered=false,waterlogged=false]"
+OUTER_LADDER = "minecraft:ladder[facing=south]"
 
 
 def _bridge_and_telegraph() -> dict[Cell, str]:
@@ -402,13 +411,14 @@ def _utility_and_midship() -> dict[Cell, str]:
         HATCH: "minecraft:oak_trapdoor[facing=north,half=top,open=false,powered=false]",
     }
     for y in range(STAND_Y, SAIL["y0"] + 1):
-        parts[(LADDER_X, y, -2)] = HULL
+        parts[(LADDER_X, y, LADDER_Z - 1)] = HULL
     hx, hy, hz = HATCH
     for y in range(1, hy):
         parts[(hx, y, hz)] = "minecraft:ladder[facing=north]"
         parts[(hx, y, hz + 1)] = HULL
     for y in range(STAND_Y, SAIL["y1"]):
-        parts[(LADDER_X, y, -1)] = "minecraft:ladder[facing=south]"
+        if y != LOCK_FLOOR_Y:
+            parts[(LADDER_X, y, LADDER_Z)] = "minecraft:ladder[facing=south]"
     return parts
 
 
@@ -418,10 +428,10 @@ def blocks() -> dict[Cell, str]:
     placed: dict[Cell, str] = dict.fromkeys(air, "minecraft:air")
     for cell in shell:
         placed[cell] = WINDOW if _is_glass(cell) else HULL
-    placed.update(airlock())
-    placed.update(boarding_ladder())
+    placed.update(outer_ladders())
     placed.update(_drive_line())
     placed.update(_utility_and_midship())
+    placed.update(tower())
     placed.update(_bridge_and_telegraph())
     placed.update(screw_marks())
     for cell in DECK_LIGHTS + [SAIL_LIGHT]:
@@ -490,8 +500,8 @@ def named_blocks() -> dict[str, Cell]:
         "oxygenator": (-1, STAND_Y, 3), "backtank": BACKTANK, "crank": (BACKTANK[0], BACKTANK[1] + 1, BACKTANK[2]),
         "furnace": (-2, STAND_Y, -3), "barrel": (-1, STAND_Y, -3), "chest": (0, STAND_Y, -3),
         "crafting_table": (-3, STAND_Y, -3), "bed": (1, STAND_Y, -3), "hatch": HATCH,
-        "airlock_inner": (0, STAND_Y, _airlock_wall_z()), "airlock_outer": (0, STAND_Y, _airlock_wall_z() + 4),
-        "ladder": (LADDER_X, STAND_Y, -1),
+        "ladder": (LADDER_X, STAND_Y, LADDER_Z), "lower_hatch": LOWER_HATCH, "top_hatch": TOP_HATCH,
+        "side_ladder": (LADDER_X, 0, _side_strut_z() + 1), "tower_ladder": (LADDER_X, LOCK_FLOOR_Y + 1, SAIL["z1"] + 1),
         "pod_terminal": (pod_feet()[0] + 1, pod_feet()[1], pod_feet()[2] + 1),
         "pod_battery": (pod_feet()[0] + 1, pod_feet()[1], pod_feet()[2] - 1),
     }
@@ -531,7 +541,7 @@ def storage() -> dict:
         "cradle": _rel(named_blocks()["cradle"]),
         "screw": _rel(named_blocks()["screw_centre"]),
         "pod": _rel(pod_feet()),
-        "outer_door": _rel(named_blocks()["airlock_outer"]),
+        "top_hatch": _rel(TOP_HATCH),
     }
 
 
@@ -551,7 +561,7 @@ LOG_PAGES = [
     "Day 7. Out of fuel, drifting. Then a bang from the stern and water in the engine bay. "
     "The thruster tore loose and she would not hold her trim. Going down.",
     "Day 7, later. On the bottom, two hundred metres down. The hull held. "
-    "The lights are gone and the motor with them. The airlock still works. "
+    "The lights are gone and the motor with them. The hatch on top of the sail still works. "
     "The pod behind the stern is where you wake if the sub is lost.",
     "Your diving suit and backtank are in your pack. Wear the suit outside and carry the tank: "
     "the helmet breathes from it. The water crushes anyone without the suit this deep. "

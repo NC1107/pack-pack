@@ -238,7 +238,8 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("suit", "Suit Up", (
             "Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank.",
             "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep.",
-            "The boots are too heavy to swim in. To get back in, climb the ladder under the sub's outer door.",
+            "The way out is up the ladder into the sail and through the two hatches above it, the second one in the sail's roof.",
+            "The boots are too heavy to swim in. To get back in, climb the ladder down the sub's starboard side, then the one up the sail, and go down through the top hatch.",
         ), 2, 0, "create:copper_diving_helmet", (item("create:copper_diving_helmet"),), after=("wake",)),
         Quest("air", "Air", (
             "The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
@@ -376,9 +377,10 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 10, 2, "create_submarine:submarine_propeller", (checkmark(f"I have mounted all {SCREW_PROPELLERS} propellers on the transom"),), after=("iron",)),
         Quest("launch", "Under Way", (
             "The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, "
-            "the battery, the thruster, the propellers out of nine, and any door left open to the sea.",
-            "Shut the outer airlock door before you launch. An open door lets the sea into the cabin the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut.",
-            "With the battery repaired, the thruster in its cradle, the screw complete and the door shut, right-click the helm again: it frees her from the bottom.",
+            "the battery, the thruster, the propellers out of nine, and any door or hatch left open to the sea.",
+            "Shut the top hatch on the sail before you launch. An open hatch lets the sea in the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut.",
+            "With the battery repaired, the thruster in its cradle, the screw complete and the top hatch shut, right-click the helm again: it frees her from the bottom.",
+            "Once she is under way the sea comes in through an open top hatch. Shut the lower hatch under you before you open the top one, and only the lock between them floods.",
             "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (

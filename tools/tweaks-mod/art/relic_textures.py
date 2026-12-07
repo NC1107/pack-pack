@@ -313,6 +313,26 @@ def door(top: bool) -> Image.Image:
     return img
 
 
+def hatch() -> Image.Image:
+    """Hull plating in the door's heavy frame with a handwheel in the middle: the sail's hatches."""
+    img = hull()
+    frame = (14, 16, 20, 255)
+    wheel = (120, 120, 128, 255)
+    for i in range(16):
+        for edge in ((0, i), (15, i), (i, 0), (i, 15)):
+            img.putpixel(edge, frame)
+    for y in range(16):
+        for x in range(16):
+            if 3.5 < ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5 < 4.6:
+                img.putpixel((x, y), wheel)
+    for i in range(4, 12):
+        img.putpixel((i, 7), wheel)
+        img.putpixel((7, i), wheel)
+    for x, y in ((7, 7), (8, 8)):
+        img.putpixel((x, y), (40, 140, 150, 255))
+    return img
+
+
 def door_item() -> Image.Image:
     img = Image.new("RGBA", (16, 16))
     top, bottom = door(True), door(False)
@@ -367,6 +387,7 @@ if __name__ == "__main__":
     door(True).save(OUT / "relic_door_top.png")
     door(False).save(OUT / "relic_door_bottom.png")
     door_item().save(OUT.parent / "item" / "relic_door.png")
+    hatch().save(OUT / "relic_hatch.png")
     items = OUT.parent / "item"
     items.mkdir(exist_ok=True)
     power_cell().save(items / "relic_power_cell.png")

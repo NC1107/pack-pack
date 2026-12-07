@@ -19,7 +19,7 @@ There's a map and minimap (ftb chunks, it also does land claims for multiplayer)
 
 Pretty much the whole overworld is ocean, 200 blocks of water over a sea floor with ridges, trenches and hills.
 You start in your own sub lying dead on the sea floor, a 25 block relic cigar with a dark hull, ribbed pressure glass over the whole upper half, a glass bow and a glass sail you climb into, so you can see out in every direction.
-An airlock on the starboard side keeps the water out, and an engine bay at the stern waits for a thruster and a screw.
+You go in and out through two hatches in the sail, like a real sub's conning tower, and an engine bay at the stern waits for a thruster and a screw.
 There's nothing else close by on purpose.
 It's your own sub, the log on the bridge lectern tells how you ended up down there.
 You respawn in it when you die.

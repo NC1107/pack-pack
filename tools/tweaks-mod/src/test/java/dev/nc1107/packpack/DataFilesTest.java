@@ -49,11 +49,11 @@ class DataFilesTest {
     @Test
     void createDrillsLeaveTheStartSubAndTheDomesAlone() throws IOException {
         var values = resource("/data/create/tags/block/non_breakable.json").getAsJsonArray("values");
-        for (String id : new String[]{"dome_glass", "dome_airlock", "relic_hull", "relic_glass", "relic_door",
+        for (String id : new String[]{"dome_glass", "dome_airlock", "relic_hull", "relic_glass", "relic_door", "relic_hatch",
                 "relic_shaft_seal", "relic_helm", "relic_battery", "relic_computer"}) {
             assertTrue(values.contains(new com.google.gson.JsonPrimitive("packpack_tweaks:" + id)), id);
         }
-        assertEquals(9, values.size());
+        assertEquals(10, values.size());
     }
 
     @Test

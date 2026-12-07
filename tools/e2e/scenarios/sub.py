@@ -452,58 +452,107 @@ def launch_failure(ctx: Context) -> None:
 
 
 SPAWN_SHIFT = (0, -3, 0)
-def set_door(world: World, lower: tuple[int, int, int], opened: bool) -> None:
-    """Open or shut a relic door with redstone, from a block of the floor under it swapped for a redstone block: a door
-    set with /setblock takes its state from its other half, so neither half can be set open on its own."""
-    below = (lower[0], lower[1] - 1, lower[2])
-    world.place(below, "minecraft:redstone_block" if opened else start_sub.HULL)
-    for cell in (lower, (lower[0], lower[1] + 1, lower[2])):
-        test = world.server.rcon(f"execute if block {xyz(world_pos(cell))} {start_sub.RELIC_DOOR}[open={str(opened).lower()}]", resend=True)
-        if "passed" not in test:
-            raise Invalid(f"the door cell {cell} is not open={opened}: {test!r}")
+HATCH_OPEN = start_sub.HATCH_SHUT.replace("open=false", "open=true")
+FLOOD_TICKS = 100
+
+
+def set_hatch(world: World, name: str, opened: bool, plot=None) -> None:
+    """Open or shut one of the sail's hatches, in the world before the launch or in the ship's plot after it."""
+    cell = start_sub.named_blocks()[name]
+    at = plot.cell(cell) if plot else world_pos(cell)
+    block = HATCH_OPEN if opened else start_sub.HATCH_SHUT
+    world.server.rcon(f"setblock {xyz(at)} {block}", resend=True)
+    test = world.server.rcon(f"execute if block {xyz(at)} {start_sub.RELIC_HATCH}[open={str(opened).lower()}]", resend=True)
+    if "passed" not in test:
+        raise Invalid(f"the {name} at {at} is not open={opened}: {test!r}")
 
 
 def door_check(status: dict) -> dict:
     return next((c for c in status.get("checks", []) if c["name"] == "doors_shut"), {})
 
 
-@scenario("sub.launch_door_open", "with the outer airlock door open the helm refuses to launch and names the door; shut, she launches sealed")
-def launch_door_open(ctx: Context) -> None:
-    """A launch with the outer airlock door open let the sea into the airlock and the cabin behind it, and Deep Seas crushed
-    the lights, the bed, the furnace and the hull (the two breakups of the 2026-12-05 playtest). Every other check passes
-    here, so the open door is the only thing that can stop the launch."""
+def lock_cells() -> list[tuple[int, int, int]]:
+    s = start_sub.SAIL
+    return [(x, y, z) for x in range(s["x0"] + 1, s["x1"]) for y in range(start_sub.LOCK_FLOOR_Y + 1, s["y1"])
+            for z in range(s["z0"] + 1, s["z1"])]
+
+
+def cabin_cells() -> list[tuple[int, int, int]]:
+    """The deck and the air over it at the foot of the sail ladder, where the lock's water would land first."""
+    x, y, z = start_sub.named_blocks()["ladder"]
+    return [(x + dx, y + dy, z + dz) for dx in range(-2, 3) for dy in range(2) for dz in range(0, 3)]
+
+
+def wet(world: World, plot, cells: list[tuple[int, int, int]]) -> int:
+    """How many of the cells hold water, as a block or waterlogged."""
+    count = 0
+    for cell in cells:
+        at = xyz(plot.cell(cell))
+        for test in (f"execute if block {at} minecraft:water", f"execute if block {at} #minecraft:climbable[waterlogged=true]"):
+            if "passed" in world.server.rcon(test, resend=True):
+                count += 1
+                break
+    return count
+
+
+@scenario("sub.launch_hatch_open", "with the top hatch open the helm refuses to launch and names it; shut, she launches sealed, "
+          "and opened at depth over a shut lower hatch it floods the lock and not the cabin")
+def launch_hatch_open(ctx: Context) -> None:
+    """A launch with the side airlock's outer door open let the sea into the airlock and the cabin behind it, and Deep Seas
+    crushed the lights, the bed, the furnace and the hull (the two breakups of the 2026-12-05 playtest). The top hatch
+    replaced that door: every other check passes here, so the open hatch is the only thing that can stop the launch.
+    Under way the lock between the hatches is what keeps the sea out of the cabin when someone steps out."""
     world = ctx.boot()
     world.prepare_launch()
-    outer = start_sub.named_blocks()["airlock_outer"]
-    set_door(world, outer, True)
+    set_hatch(world, "top_hatch", True)
     world.clock.advance(40)
     status = world.helm_status()
     others = [c for c in status["checks"] if not c["ok"] and c["name"] != "doors_shut"]
     if others:
-        raise Invalid(f"checks other than the doors fail, so the door is not what is tested: {others}")
-    ctx.check("the helm's status reports the open outer door", door_check(status).get("ok") is False, str(status["checks"]))
+        raise Invalid(f"checks other than the doors fail, so the hatch is not what is tested: {others}")
+    ctx.check("the helm's status reports the open top hatch", door_check(status).get("ok") is False, str(status["checks"]))
     result = world.launch()
-    ctx.note(open_door_launch=result)
+    ctx.note(open_hatch_launch=result)
     if result.get("launched"):
         world.flight = Flight.begin(world, ctx.run.run_id, ctx.samples_path)
         world.flight.run(HOVER_S)
-        ctx.check("the helm refuses to launch with the outer door open", False,
+        ctx.check("the helm refuses to launch with the top hatch open", False,
                   f"she launched; Deep Seas after {HOVER_S:g} s: {world.flight.last.get('hull')}")
         return
-    ctx.check("the helm refuses to launch with the outer door open and names it",
-              result.get("result") == "door_open" and "outer" in result.get("message", ""), str(result))
-    inner = start_sub.named_blocks()["airlock_inner"]
-    set_door(world, inner, True)
+    ctx.check("the helm refuses to launch with the top hatch open and names it",
+              result.get("result") == "door_open" and "the top hatch" in result.get("message", ""), str(result))
+    set_hatch(world, "lower_hatch", True)
     both = world.launch()
-    ctx.check("with both airlock doors open it names only the outer one, the one against the sea",
-              both.get("result") == "door_open" and "outer" in both.get("message", "") and " at " not in both.get("message", ""), str(both))
-    set_door(world, inner, False)
-    set_door(world, outer, False)
-    ctx.check("with the door shut the status reports it shut", door_check(world.helm_status()).get("ok") is True,
-              str(world.helm_status()["checks"]))
+    ctx.check("with both hatches open it names only the top one, the one against the sea",
+              both.get("result") == "door_open" and "the top hatch" in both.get("message", "") and " at " not in both.get("message", ""),
+              str(both))
+    set_hatch(world, "top_hatch", False)
+    ctx.check("with the top hatch shut the status reports nothing open, though the lower one stands open",
+              door_check(world.helm_status()).get("ok") is True, str(world.helm_status()["checks"]))
+    set_hatch(world, "lower_hatch", False)
     flight = ctx.start_flight(world)
     flight.run(HOVER_S)
     hull_gate(ctx, flight.samples)
+    lock, cabin = lock_cells(), cabin_cells()
+    ctx.check("the launched lock and cabin are dry", wet(world, flight.plot, lock + cabin) == 0, "")
+    set_hatch(world, "top_hatch", True, flight.plot)
+    flight.run(FLOOD_TICKS / 20)
+    flooded = wet(world, flight.plot, lock)
+    ctx.note(lock_water_open=flooded, lock_cells=len(lock))
+    ctx.check("the top hatch opened at depth floods the lock", flooded > 0, f"{flooded} of {len(lock)} lock cells wet")
+    ctx.check("and not the cabin under the shut lower hatch", wet(world, flight.plot, cabin) == 0, "")
+    hull_gate(ctx, flight.samples[-3:], within_ticks=FLOOD_TICKS, label="top hatch open at depth")
+    set_hatch(world, "top_hatch", False, flight.plot)
+    flight.run(FLOOD_TICKS / 20)
+    held = wet(world, flight.plot, lock)
+    ctx.note(lock_water_shut=held)
+    hull_gate(ctx, flight.samples[-3:], within_ticks=FLOOD_TICKS, label="top hatch shut again")
+    set_hatch(world, "lower_hatch", True, flight.plot)
+    flight.run(FLOOD_TICKS / 20)
+    spilled = wet(world, flight.plot, cabin)
+    ctx.note(cabin_water_after_lower_opened=spilled, lock_water_after_lower_opened=wet(world, flight.plot, lock))
+    hull_gate(ctx, flight.samples[-3:], within_ticks=FLOOD_TICKS, label="lower hatch opened onto the lock's water")
+    set_hatch(world, "lower_hatch", False, flight.plot)
 
 
 # The cells above the deck where a walking player's eye can be: standing on a step, or at the top of a jump.
