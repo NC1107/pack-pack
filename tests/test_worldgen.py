@@ -1,4 +1,3 @@
-import json
 import re
 
 import build_worldgen as wg
@@ -123,9 +122,9 @@ def test_wrecks_are_started_one_after_another_never_in_the_same_tick():
         lines = wrecks.start_lines(index)
         held = wrecks.held_chunks(w)
         length, _, width = wrecks.size(w)
-        for x, z in ((w.x - 1, w.z - 1), (w.x + length, w.z + width)):
+        for x, z in ((w.x, w.z), (w.x + length - 1, w.z + width - 1)):
             assert (x >> 4, z >> 4) in held
-        build = next(line for line in lines if "_settle" in line)
+        build = next(line for line in lines if f"if function packpack:wreck_{w.name} " in line)
         for cx, cz in held:
             assert f"execute unless data storage packpack:wrecks {w.name} run packpack preload {cx * 16} {cz * 16}" in lines
             assert f"if loaded {cx * 16} 0 {cz * 16} " in build
@@ -133,9 +132,7 @@ def test_wrecks_are_started_one_after_another_never_in_the_same_tick():
         assert not any("forceload" in line for line in lines), "forceload waits for the chunk on the server thread"
         flag = f"data modify storage packpack:wrecks {w.name} set value 1b"
         assert flag in wrecks.done_lines(w)
-        (finish,) = wrecks.finish_lines(w)
-        assert finish.endswith(f"run function packpack:wreck_{w.name}_done")
-        assert "minecraft:barrel" in finish and "minecraft:sea_lantern" in finish and finish.count("if block") >= 4
+        assert build.endswith(f"run function packpack:wreck_{w.name}_done")
         polls = [line for line in lines if f"schedule function packpack:wreck_{w.name}_start" in line]
         assert polls == [f"execute unless data storage packpack:wrecks {w.name} run schedule function"
                          f" packpack:wreck_{w.name}_start {wrecks.POLL_TICKS}t"]
@@ -148,35 +145,73 @@ def test_wrecks_are_started_one_after_another_never_in_the_same_tick():
     assert wrecks.START_GAP_TICKS >= 1
 
 
-def test_wreck_settling_stops_at_a_floor_or_at_the_search_limit(tmp_path, monkeypatch):
+def test_a_wreck_is_laid_by_the_placer_with_its_corner_over_the_wreck_spot(tmp_path, monkeypatch):
     import wrecks
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_wrecks(tmp_path)
     for w in wrecks.WRECKS:
-        lines = (tmp_path / f"wreck_{w.name}_settle.mcfunction").read_text().splitlines()
-        descend = [line for line in lines if "_settle" in line]
-        assert len(descend) == 1 and f"if predicate {wrecks.SEARCH_PREDICATE}" in descend[0]
-        builds = [line for line in lines if line.endswith(f"run function packpack:wreck_{w.name}")]
-        assert len(builds) == 2
-    predicate = json.loads((tmp_path / "data/packpack/predicate/wreck_search.json").read_text())
-    assert predicate["predicate"]["position"]["y"]["min"] == wrecks.SEARCH_UNTIL_Y
-    assert wrecks.SEARCH_UNTIL_Y < -14 < wrecks.SEARCH_FROM_Y
+        lines = (tmp_path / f"wreck_{w.name}.mcfunction").read_text().splitlines()
+        assert lines == [f"return run packpack wreck packpack:wreck_{w.name} {w.x} {w.z}"]
+        assert not any(line.startswith("fill") for line in lines), "the build clears nothing around the wreck"
 
 
-def test_the_worldgen_check_fails_a_wreck_that_is_missing_or_cut_short():
+FLOOR_Y = -15
+
+
+def laid(slope: int = 0) -> dict:
+    """The wrecks as the placer lays them on a stone floor at FLOOR_Y at x 0 that rises one block every `slope` columns
+    along x (flat when 0), without smoothing: a column stands on its own floor."""
     import types
 
     import wrecks
     world = {}
     for w in wrecks.WRECKS:
         for (x, y, z), state in wrecks.blocks(w).items():
-            world[(w.x + x, y - 20, w.z + z)] = types.SimpleNamespace(name=state.split("[", 1)[0])
-    blocks = types.SimpleNamespace(state=lambda x, y, z: world.get((x, y, z)))
-    assert check_worldgen.wreck_failures(blocks) == []
+            floor = FLOOR_Y + ((w.x + x) // slope if slope else 0)
+            world[(w.x + x, floor + 1 + y - wrecks.REST, w.z + z)] = types.SimpleNamespace(name=state.split("[", 1)[0])
+    return world
+
+
+def world_of(world: dict, slope: int = 0):
+    import types
+
+    def state(x, y, z):
+        if (x, y, z) in world:
+            return world[(x, y, z)]
+        floor = FLOOR_Y + (x // slope if slope else 0)
+        return types.SimpleNamespace(name="minecraft:stone" if y <= floor else "minecraft:water")
+    return types.SimpleNamespace(state=state)
+
+
+def test_the_worldgen_check_passes_wrecks_laid_on_the_floor_as_it_is():
+    assert check_worldgen.wreck_failures(world_of(laid())) == []
+    assert check_worldgen.wreck_failures(world_of(laid(3), 3)) == []
+
+
+def test_the_worldgen_check_fails_a_wreck_that_is_cut_short_floats_or_buries_its_barrel():
+    import types
+
+    import wrecks
     skiff = wrecks.WRECKS[0]
-    cell, name = wrecks.proof_cells(skiff)[1]
-    del world[(skiff.x + cell[0], cell[1] - 20, skiff.z + cell[2])]
-    (failure,) = check_worldgen.wreck_failures(blocks)
-    assert skiff.title in failure and "lacks 1 of" in failure
+    world = laid()
+    hull = next((skiff.x + x, FLOOR_Y + 1 + y - wrecks.REST, skiff.z + z) for (x, y, z), state in
+                sorted(wrecks.blocks(skiff).items()) if y == wrecks.REST - 1)
+    del world[hull]
+    (failure,) = check_worldgen.wreck_failures(world_of(world))
+    assert skiff.title in failure and " lacks " in failure
+
+    world = laid()
+    column = [cell for cell in world if (cell[0], cell[2]) == (hull[0], hull[2])]
+    for cell in sorted(column, key=lambda c: -c[1]):
+        world[(cell[0], cell[1] + 3, cell[2])] = world.pop(cell)
+    (failure,) = check_worldgen.wreck_failures(world_of(world))
+    assert skiff.title in failure and "over water" in failure
+
+    world = laid()
+    bx, by, bz = wrecks.barrel_cell(skiff)
+    world[(skiff.x + bx, FLOOR_Y + 1 + by - wrecks.REST + 1, skiff.z + bz)] = types.SimpleNamespace(name="minecraft:gravel")
+    (failure,) = check_worldgen.wreck_failures(world_of(world))
+    assert skiff.title in failure and "buried" in failure
+
     world.clear()
-    assert len(check_worldgen.wreck_failures(blocks)) == len(wrecks.WRECKS)
+    assert len(check_worldgen.wreck_failures(world_of(world))) == len(wrecks.WRECKS) * 2

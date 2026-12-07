@@ -1,48 +1,68 @@
-"""Remake the wreck templates from a world where the intact subs of tools/wreck_designs.py were crushed for real.
+"""Make the wreck templates by crushing the intact subs of tools/wreck_designs.py.
 
-Input: the region directory of a client-tier world in which each sub was held about 200 m deep until Deep Seas split it,
-then snapped and copied into the world block by block (docs/testing.md, "Crushed wrecks"), one wreck per SOURCES box.
-Run `python3 tools/wreck_templates/generate.py <region dir>`. The crush leaves the pieces; this script sinks and tilts
-them, opens gaps, scatters debris, and adds what the crush destroys (the barrel in a floor nook, the sea lantern, a
-reachable relic thruster), then writes the structure templates next to it.
+Run `python3 tools/wreck_templates/generate.py`; it is deterministic, so a run without changes rewrites the same bytes.
+
+A hull that went past its rating snaps where it is weakest, so each sub is cut into two or three sections with a ragged
+break. Every section is then bent the way a hull lands when it hits the floor: its roof is pushed down and one flank
+pushed in, it rolls onto a side, dips its broken end into the floor, and swings out of line with the next section. Plates
+are torn out along the frames, so the cabin shows through, and the plates, ribs and shards that came off it lie in a
+trail on the side the hull came from. The barrel lies in the gap between two sections, beside a lantern on the hull.
+
+A template is laid on the floor column by column (WreckPlacer in the tweaks mod), so its y is a height above the floor:
+cells at y REST stand on the floor, lower ones are pressed into it.
 """
 
+from __future__ import annotations
+
 import gzip
+import math
 import random
 import struct
 import sys
 from collections import Counter, deque
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from e2e import census
+import wreck_designs as designs  # noqa: E402
 
 OUT = Path(__file__).resolve().parent
-
-KEEP = {"minecraft:waxed_weathered_cut_copper", "minecraft:waxed_oxidized_cut_copper", "minecraft:waxed_exposed_cut_copper",
-        "minecraft:waxed_cut_copper", "minecraft:deepslate_tiles", "minecraft:polished_deepslate", "minecraft:glass",
-        "minecraft:iron_bars", "minecraft:iron_block", "minecraft:sea_lantern", "packpack_tweaks:relic_thruster", "packpack_tweaks:relic_hull"}
-SOURCES = {
-    "supply_skiff": ((96, -15, 38, 126, 4, 76), 11),
-    "survey_sub": ((140, -15, 52, 172, 4, 76), 12),
-    "council_courier": ((180, -15, 50, 216, 4, 78), 13),
-}
-FRAGMENTS = ("minecraft:waxed_weathered_cut_copper", "minecraft:waxed_oxidized_cut_copper", "minecraft:deepslate_tiles",
-             "minecraft:iron_bars", "minecraft:glass", "minecraft:waxed_exposed_cut_copper")
-MARGIN = 12
 NEIGHBOURS = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+REST = 2
+THRUSTER = "packpack_tweaks:relic_thruster[facing=east]"
+BARREL = "minecraft:barrel[facing=up]"
+LANTERN = "minecraft:sea_lantern"
+PLATES = ("minecraft:waxed_weathered_cut_copper", "minecraft:waxed_oxidized_cut_copper", "minecraft:waxed_exposed_cut_copper")
+RIB = "minecraft:deepslate_tiles"
+# What a crush leaves of a sub: its plating. The machinery, the life support and the cargo are gone with the cabin.
+KEEP = {*PLATES, designs.BRIGHT, designs.DARK, designs.DARK_LINING, "minecraft:glass", designs.IRON_BARS, THRUSTER}
+# Cells a point of a rotated cell is sampled at: a rotation of a thin shell leaves holes when only centres are moved.
+SAMPLES = (-0.25, 0.25)
 
 
-def world_cells(world, box):
-    x1, y1, z1, x2, y2, z2 = box
-    out = {}
-    for x in range(x1, x2 + 1):
-        for y in range(y1, y2 + 1):
-            for z in range(z1, z2 + 1):
-                st = world.state(x, y, z)
-                if st is not None and st.name in KEEP:
-                    out[(x, y, z)] = st
-    return out
+@dataclass(frozen=True)
+class Crush:
+    """How one sub broke: where it snapped, and how each section landed, bow first."""
+    seed: int
+    cuts: tuple[float, ...]
+    rolls: tuple[float, ...]
+    pitches: tuple[float, ...]
+    yaws: tuple[float, ...]
+    drift: tuple[tuple[int, int], ...]
+    roof_dent: float
+    flank_dent: float
+    trail: int
+
+
+CRUSHES = {
+    "supply_skiff": Crush(seed=11, cuts=(0.55,), rolls=(-14.0, 38.0), pitches=(9.0, -7.0), yaws=(-8.0, 24.0),
+                          drift=((0, 0), (4, 3)), roof_dent=1.6, flank_dent=1.2, trail=16),
+    "survey_sub": Crush(seed=12, cuts=(0.3, 0.66), rolls=(22.0, -6.0, 55.0), pitches=(12.0, 0.0, -10.0),
+                        yaws=(18.0, 0.0, -21.0), drift=((-3, -2), (0, 0), (4, 3)), roof_dent=2.2, flank_dent=1.4, trail=20),
+    "council_courier": Crush(seed=13, cuts=(0.34, 0.7), rolls=(-30.0, 12.0, -48.0), pitches=(10.0, -4.0, -6.0),
+                             yaws=(-14.0, 6.0, 26.0), drift=((-3, 2), (0, 0), (4, -4)), roof_dent=2.0, flank_dent=1.6,
+                             trail=22),
+}
 
 
 def components(cells):
@@ -64,152 +84,215 @@ def components(cells):
     return sorted(out, key=len, reverse=True)
 
 
-def state_text(st):
-    props = ",".join(f"{k}={v}" for k, v in st.props)
-    return f"{st.name}[{props}]" if props else st.name
+def plating(design: designs.Design) -> dict[tuple[int, int, int], str]:
+    """The outer skin, the glass, the mast and the thruster. The inner layer of the double hull goes: with it, a broken
+    end shows a solid lump instead of the ring of a hull."""
+    def outer(cell):
+        return any((cell[0] + dx, cell[1] + dy, cell[2] + dz) not in design.cells for dx, dy, dz in NEIGHBOURS)
+    return {cell: state for cell, state in design.cells.items()
+            if state in KEEP and (outer(cell) or state in (THRUSTER, "minecraft:glass", designs.IRON_BARS))}
 
 
-HULL_PLATES = ("minecraft:deepslate_tiles", "minecraft:deepslate_tiles", "minecraft:polished_deepslate",
-               "minecraft:waxed_weathered_cut_copper", "minecraft:waxed_oxidized_cut_copper")
-THRUSTER = "packpack_tweaks:relic_thruster[facing=east]"
-GAP = 7
-SECTION_CAVE_RADIUS = 3
-DEBRIS_REACH = 10
+def snap(cells, length: int, cuts: tuple[float, ...], rng: random.Random) -> list[dict]:
+    """The hull cut across at each fraction of its length, the cut wandering a block either way from plate to plate."""
+    wobble = {(y, z): rng.choice((-1, 0, 0, 1)) for (_, y, z) in cells}
+    edges = [round(length * cut) for cut in cuts]
+    sections = [{} for _ in range(len(edges) + 1)]
+    for cell, state in cells.items():
+        x, y, z = cell
+        sections[sum(x >= edge + wobble[(y, z)] for edge in edges)][cell] = state
+    return sections
 
 
-def hull_without_free_metal(raw, rng):
-    """The crush leaves iron blocks and a relic stern that would be ingots and hull for nothing: iron blocks become
-    plating, and only the relic plates around the thruster stay."""
-    thruster = [c for c, s in raw.items() if s.startswith("packpack_tweaks:relic_thruster")]
-    out = {}
-    for c, s in raw.items():
-        if s.startswith("minecraft:iron_block"):
-            s = rng.choice(HULL_PLATES)
-        elif s.startswith("packpack_tweaks:relic_hull") and not any(
-                max(abs(c[i] - t[i]) for i in range(3)) <= 1 for t in thruster):
-            s = rng.choice(HULL_PLATES[:3])
-        elif s.startswith("packpack_tweaks:relic_thruster"):
-            s = THRUSTER
-        out[c] = s
+def dent(cell, centre, height: int, width: int, along: tuple[float, float], roof: float, flank: float):
+    """The roof pressed down and the starboard flank pressed in, deepest at the middle of the section."""
+    x, y, z = cell
+    cy, cz = centre
+    middle, half = along
+    weight = max(0.0, 1.0 - abs(x - middle) / half)
+    up = max(0.0, (y - cy) / (height / 2))
+    side = max(0.0, (z - cz) / (width / 2))
+    return x, y - roof * weight * up, z - flank * weight * side
+
+
+def rotate(point, centre, roll: float, pitch: float, yaw: float):
+    """Roll about the hull's axis, then pitch the bow down, then yaw, all about the section's centre."""
+    x, y, z = (point[i] - centre[i] for i in range(3))
+    r, p, w = (math.radians(a) for a in (roll, pitch, yaw))
+    y, z = y * math.cos(r) - z * math.sin(r), y * math.sin(r) + z * math.cos(r)
+    x, y = x * math.cos(p) + y * math.sin(p), -x * math.sin(p) + y * math.cos(p)
+    x, z = x * math.cos(w) - z * math.sin(w), x * math.sin(w) + z * math.cos(w)
+    return x + centre[0], y + centre[1], z + centre[2]
+
+
+def land(section: dict, design: designs.Design, crush: Crush, index: int) -> dict:
+    xs = [c[0] for c in section]
+    centre = ((min(xs) + max(xs)) / 2, (design.height - 1) / 2, (design.width - 1) / 2)
+    along = (centre[0], max(2.0, (max(xs) - min(xs)) / 2 + 1))
+    out: dict = {}
+    for cell, state in sorted(section.items()):
+        bent = dent(cell, centre[1:], design.height, design.width, along, crush.roof_dent, crush.flank_dent)
+        offsets = (0.0,) if state == THRUSTER else SAMPLES
+        for ox in offsets:
+            for oy in offsets:
+                for oz in offsets:
+                    p = rotate((bent[0] + ox, bent[1] + oy, bent[2] + oz), centre, crush.rolls[index],
+                               crush.pitches[index], crush.yaws[index])
+                    target = tuple(round(v) for v in p)
+                    if out.get(target) != THRUSTER:
+                        out[target] = state
     return out
 
 
-def sections_of(cells, rng):
-    """The largest piece broken into two or three sections along its length, a slab of its plating torn out at each
-    break (jagged, so the cut shows the inside), and the sections pushed apart."""
-    comps = components(cells)
-    main, rest = comps[0], comps[1:]
-    count = 3 if len(main) >= 200 else 2 if len(main) >= 45 else 1
-    xs = sorted(c[0] for c in main)
-    cuts = [xs[len(xs) * (i + 1) // count] for i in range(count - 1)]
-    parts = [[] for _ in range(count)]
-    for c in main:
-        index = sum(c[0] >= cut + rng.choice((-1, 0, 1)) * (c[1] + c[2]) % 2 for cut in cuts)
-        parts[index].append(c)
-    return parts, rest
+def tear(section: dict, rng: random.Random, frames: int) -> dict:
+    """Plates torn out along a few frames (rings across the hull) and a breach in the upper side, so the cabin shows."""
+    xs = sorted({c[0] for c in section})
+    rings = rng.sample(xs[1:-1], min(frames, max(0, len(xs) - 2))) if len(xs) > 2 else []
+    top = max(c[1] for c in section)
+    upper = [c for c in section if c[1] >= top - 2]
+    breach = rng.choice(upper)
+    out = {}
+    for cell, state in section.items():
+        torn = cell[0] in rings and rng.random() < 0.55
+        holed = sum((cell[i] - breach[i]) ** 2 for i in range(3)) <= 2.3 ** 2
+        if state == THRUSTER or not (torn or holed):
+            out[cell] = state
+    return out
 
 
-def lean(part, slope):
-    z0 = min(c[2] for c in part)
-    return {(c[0], c[1] + (c[2] - z0) // slope, c[2]): state for c, state in part.items()}
+def place_sections(landed: list[dict], crush: Crush, gap: int) -> dict:
+    """Sections laid end to end, bow first, with the gap they broke apart by and the sideways drift each took."""
+    cells: dict = {}
+    x_end = None
+    for index, section in enumerate(landed):
+        low_x = min(c[0] for c in section)
+        shift_x = 0 if x_end is None else x_end + gap - low_x
+        drift_x, drift_z = crush.drift[index]
+        low_y = min(c[1] for c in section)
+        sink = 0 if crush.pitches[index] > 0 else 1
+        for (x, y, z), state in section.items():
+            cells[(x + shift_x + drift_x, y - low_y + sink, z + drift_z)] = state
+        x_end = max(c[0] for c in cells)
+    return cells
 
 
-def cave_top(part):
-    top = max(c[1] for c in part)
-    cx = sum(c[0] for c in part) / len(part)
-    cz = sum(c[2] for c in part) / len(part)
-    return {c: state for c, state in part.items()
-            if not (c[1] >= top - 1 and (c[0] - cx) ** 2 + (c[2] - cz) ** 2 <= SECTION_CAVE_RADIUS ** 2)
-            or state == THRUSTER}
+def thruster_reachable(cells: dict) -> None:
+    """The relic thruster is salvage: the plates behind and above it are torn off, and it stands clear of the floor."""
+    spots = [c for c, s in cells.items() if s == THRUSTER]
+    for x, y, z in spots:
+        for dx in (1, 2):
+            for dy in (0, 1):
+                cells.pop((x + dx, y + dy, z), None)
+        for dy in (1, 2):
+            cells.pop((x, y + dy, z), None)
+        if y < REST + 1:
+            del cells[(x, y, z)]
+            cells[(x, REST + 1, z)] = THRUSTER
+            for below in range(0, REST + 1):
+                cells.setdefault((x, below, z), RIB)
 
 
-def build(world, name, box, seed):
-    rng = random.Random(seed)
-    raw = hull_without_free_metal({c: state_text(st) for c, st in world_cells(world, box).items()
-                                   if st.name != "minecraft:sea_lantern"}, rng)
-    xs, _, zs = zip(*raw, strict=True)
-    low = min(c[1] for c in raw)
-    cells = {(x - min(xs) + MARGIN, y - low + 1, z - min(zs) + MARGIN): s for (x, y, z), s in raw.items()}
-    sections, rest = sections_of(cells, rng)
-    parts = [{c: cells[c] for c in part} for part in (*sections, *rest)]
-    print(name, "sections", [len(p) for p in parts])
-    moved = {}
-    for i, part in enumerate(parts):
-        if len(part) >= 20 and i == 1:
-            part = lean(part, 3)
-        if len(part) >= 20 and i == 0 and len(sections) > 2:
-            part = cave_top(part)
-        floor = min(c[1] for c in part)
-        offset = (min(i, len(sections) - 1) * GAP, (i % 2) - floor)
-        for c in part:
-            moved[(c[0] + offset[0], c[1] + offset[1], c[2])] = part[c]
-    cells = {c: s for c, s in moved.items() if c[1] >= 0}
-    thruster = [c for c, s in cells.items() if s == THRUSTER]
-    solids = [c for c in cells if c not in thruster]
-    for c in rng.sample(solids, len(solids) // 12):
-        if c[1] > 1:
-            del cells[c]
-    cx = sum(c[0] for c in cells) / len(cells)
-    cz = sum(c[2] for c in cells) / len(cells)
-    xs, zs = [c[0] for c in cells], [c[2] for c in cells]
+def barrel_and_lantern(cells: dict, sections: int) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+    """The barrel spilled into the open column nearest the middle of the broken hull's first gap, on the floor with
+    nothing over it, and a lantern on the highest plate next to it."""
+    columns = {(c[0], c[2]) for c in cells}
+    xs = sorted({c[0] for c in cells})
+    hull_z = sorted(c[2] for c in cells)
+    mid_z = hull_z[len(hull_z) // 2]
+    gaps = [x for x in xs if x + 1 not in xs]
+    gap_x = gaps[0] + 1 if sections > 1 and gaps else xs[len(xs) // 2]
     best = None
-    for x in range(min(xs) - 1, max(xs) + 2):
-        for z in range(min(zs) - 1, max(zs) + 2):
-            if (x, 1, z) in cells or (x, 2, z) in cells:
+    for x in range(min(xs), max(xs) + 1):
+        for z in range(min(hull_z) - 1, max(hull_z) + 2):
+            if (x, z) in columns:
                 continue
-            sides = sum((x + dx, 1, z + dz) in cells for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            key = (sides, -((x - cx) ** 2 + (z - cz) ** 2))
-            if sides >= 1 and (best is None or key > best[0]):
-                best = (key, (x, 1, z))
-    assert best, name
+            touching = sum((x + dx, z + dz) in columns for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if not touching:
+                continue
+            key = (-abs(x - gap_x) - abs(z - mid_z) / 2, touching)
+            if best is None or key > best[0]:
+                best = (key, (x, REST, z))
+    assert best
     barrel = best[1]
-    cells[barrel] = "minecraft:barrel[facing=up]"
-    near = [c for c in cells if c != barrel and abs(c[0] - barrel[0]) <= 6 and abs(c[2] - barrel[2]) <= 6]
-    top = max(near, key=lambda c: c[1])
-    cells[(top[0], top[1] + 1, top[2])] = "minecraft:sea_lantern"
-    for t in thruster:
-        if all((t[0] + d[0], t[1] + d[1], t[2] + d[2]) in cells for d in NEIGHBOURS):
-            for d in NEIGHBOURS:
-                cells.pop((t[0] + d[0], t[1] + d[1], t[2] + d[2]), None)
-    scatter_debris(cells, rng)
-    size = (max(c[0] for c in cells) + 1, max(c[1] for c in cells) + 1, max(c[2] for c in cells) + 1)
-    return cells, size, barrel
+    near = [c for c in cells if abs(c[0] - barrel[0]) <= 1 and abs(c[2] - barrel[2]) <= 1]
+    top = max(near, key=lambda c: (c[1], -abs(c[0] - barrel[0]) - abs(c[2] - barrel[2])))
+    lantern = (top[0], top[1] + 1, top[2])
+    return barrel, lantern
 
 
-def scatter_debris(cells, rng):
-    """Loose plates on the floor out to DEBRIS_REACH blocks from the wreck: a few two or three block clusters, then singles."""
+def debris_trail(cells: dict, crush: Crush, rng: random.Random) -> None:
+    """What came off the hull as it went down, behind its stern along the way it drifted: torn sheets, a rib standing out
+    of the floor, shards of glass and bars, thinning out with distance. A few pieces lie spilled off the sides too."""
     taken = {(c[0], c[2]) for c in cells}
-    xs, zs = [c[0] for c in cells], [c[2] for c in cells]
-    spans = (range(0, max(xs) + MARGIN), range(0, max(zs) + MARGIN))
+    stern_x = max(c[0] for c in cells)
+    stern_z = round(sum(c[2] for c in cells if c[0] >= stern_x - 3) / max(1, sum(1 for c in cells if c[0] >= stern_x - 3)))
+    bend = rng.choice((-1, 1)) * 0.18
 
     def free(x, z):
-        close = min(max(abs(x - tx), abs(z - tz)) for tx, tz in taken)
-        return (x, z) not in taken and 2 <= close <= DEBRIS_REACH and x >= 0 and z >= 0
+        return all((x + dx, z + dz) not in taken for dx in (-1, 0, 1) for dz in (-1, 0, 1))
 
-    def put(x, z, plate):
+    def put(x, y, z, state):
+        cells[(x, y, z)] = state
         taken.add((x, z))
-        cells[(x, 1, z)] = plate
 
-    for shape in range(5):
-        plate = rng.choice(FRAGMENTS[:3])
-        for _ in range(60):
-            x, z = rng.choice(spans[0]), rng.choice(spans[1])
-            step = rng.choice(((1, 0), (0, 1)))
-            run = [(x + step[0] * i, z + step[1] * i) for i in range(rng.choice((2, 3)))]
-            if all(free(*cell) for cell in run):
-                for cell in run:
-                    put(*cell, plate)
-                if shape % 2:
-                    cells[(run[0][0], 2, run[0][1])] = plate
+    def piece(x, z, kind):
+        plate = rng.choice(PLATES)
+        if kind == "sheet":
+            run = [(x, z), (x + 1, z), (x, z + 1)] if rng.random() < 0.5 else [(x, z), (x + 1, z), (x + 1, z + 1)]
+            if all(free(*c) for c in run):
+                for cx, cz in run:
+                    put(cx, REST, cz, plate)
+                put(run[-1][0], REST + 1, run[-1][1], plate)
+        elif kind == "rib":
+            if free(x, z) and free(x + 1, z):
+                put(x, REST - 1, z, RIB)
+                put(x, REST, z, RIB)
+                put(x, REST + 1, z, RIB)
+                put(x + 1, REST + 2, z, RIB)
+        elif free(x, z):
+            put(x, REST, z, rng.choice((plate, plate, "minecraft:glass", designs.IRON_BARS, designs.DARK)))
+
+    step = 0
+    distance = 2.0
+    while distance < crush.trail:
+        x = stern_x + round(distance)
+        z = stern_z + round(bend * distance * distance / 4) + rng.choice((-2, -1, 0, 1, 2))
+        kind = ("sheet", "rib", "shard")[0 if distance < crush.trail / 3 else 1 if step % 3 == 1 else 2]
+        piece(x, z, kind)
+        distance += 1.2 + distance / 6 + rng.random()
+        step += 1
+    xs = [c[0] for c in cells]
+    zs = [c[2] for c in cells]
+    for _ in range(5):
+        for _ in range(40):
+            x = rng.randint(min(xs), max(xs))
+            z = rng.choice((min(zs) - rng.randint(2, 4), max(zs) + rng.randint(2, 4)))
+            if free(x, z):
+                piece(x, z, rng.choice(("sheet", "shard", "shard")))
                 break
-    placed = 0
-    for _ in range(400):
-        if placed >= 14:
-            break
-        x, z = rng.choice(spans[0]), rng.choice(spans[1])
-        if free(x, z):
-            put(x, z, rng.choice(FRAGMENTS))
-            placed += 1
+
+
+def build(name: str):
+    rng = random.Random(CRUSHES[name].seed)
+    crush = CRUSHES[name]
+    design = designs.DESIGNS[name]()
+    sections = snap(plating(design), design.length, crush.cuts, rng)
+    landed = [tear(land(section, design, crush, index), rng, frames=2) for index, section in enumerate(sections)]
+    cells = place_sections(landed, crush, gap=4)
+    thruster_reachable(cells)
+    barrel, lantern = barrel_and_lantern(cells, len(sections))
+    cells[barrel] = BARREL
+    cells[lantern] = LANTERN
+    debris_trail(cells, crush, rng)
+    for x, y, z in list(cells):
+        if x == barrel[0] and z == barrel[2] and y != barrel[1]:
+            del cells[(x, y, z)]
+    low = (min(c[0] for c in cells), 0, min(c[2] for c in cells))
+    margin = 1
+    cells = {(x - low[0] + margin, y, z - low[2] + margin): s for (x, y, z), s in cells.items()}
+    barrel = (barrel[0] - low[0] + margin, barrel[1], barrel[2] - low[2] + margin)
+    size = tuple(max(c[i] for c in cells) + 1 + (margin if i != 1 else 0) for i in range(3))
+    return cells, size, barrel
 
 
 def write(name, cells, size, barrel):
@@ -269,8 +352,8 @@ def write(name, cells, size, barrel):
 
 
 if __name__ == "__main__":
-    world = census.WorldBlocks(Path(sys.argv[1]))
-    for name, (box, seed) in SOURCES.items():
-        cells, size, barrel = build(world, name, box, seed)
-        write(name, cells, size, barrel)
-        print(name, size, len(cells), Counter(s.split("[")[0] for s in cells.values()).most_common(), "barrel", barrel)
+    for wreck_name in CRUSHES:
+        wreck_cells, wreck_size, wreck_barrel = build(wreck_name)
+        write(wreck_name, wreck_cells, wreck_size, wreck_barrel)
+        counts = Counter(s.split("[")[0].split(":")[1] for s in wreck_cells.values()).most_common()
+        print(wreck_name, wreck_size, len(wreck_cells), counts, "barrel", wreck_barrel)

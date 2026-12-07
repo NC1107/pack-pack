@@ -34,10 +34,10 @@ import salvage
 import wrecks
 import worldgen_scan
 from downloads import cached_download
-from e2e import census
+from e2e import census, terrain
 from region import Region, section_ids
 
-WRECK_SEARCH = range(-64, 64)
+WRECK_SEARCH = range(-64, 120)
 WRECK_BARRELS = ("minecraft:barrel", "lootr:lootr_barrel")
 CHUNKY_URL = "https://cdn.modrinth.com/data/fALzjamp/versions/LuFhm4eU/Chunky-NeoForge-1.4.23.jar"
 CHUNKY_SHA256 = "d72f235cf1f56f2c374f52c00bdda5034524b28142305a84cfc123a3f92ad274"
@@ -492,26 +492,27 @@ def hybrid_aquatic_report(sources: salvage.DataSources, scan: worldgen_scan.Scan
 
 
 def wreck_failures(blocks) -> list[str]:
-    """Every quest wreck stands with its whole hull, its barrel and its lantern. A wreck that was never placed passes
-    every other check, and the pack's own built flag is what is under test."""
+    """Every quest wreck lies whole on the sea floor as it is: each column of its template at one height, the columns
+    that reach the floor standing on ground, and the barrel with open water over it. A wreck that was never placed
+    passes every other check, and the pack's own built flag is what is under test."""
+    def name(x, y, z):
+        state = blocks.state(x, y, z)
+        return None if state is None else state.name
+
     failures = []
     for wreck in wrecks.WRECKS:
-        build = {cell: state.split("[", 1)[0] for cell, state in wrecks.blocks(wreck).items()}
-        build = {cell: name for cell, name in build.items() if name not in ("minecraft:water", "minecraft:air")}
-        x, y, z = wrecks.barrel_cell(wreck)
-        column = (wreck.x + x, wreck.z + z)
-        top = next((wy for wy in WRECK_SEARCH if (state := blocks.state(column[0], wy, column[1])) is not None
-                    and state.name in WRECK_BARRELS), None)
-        if top is None:
-            failures.append(f"the {wreck.title} has no loot barrel at x {column[0]}, z {column[1]}")
-            continue
-        missing = 0
-        for (cx, cy, cz), name in build.items():
-            state = blocks.state(wreck.x + cx, top - y + cy, wreck.z + cz)
-            allowed = WRECK_BARRELS if name == wrecks.BARREL_BLOCK else (name,)
-            missing += state is None or state.name not in allowed
-        if missing:
-            failures.append(f"the {wreck.title} lacks {missing} of its {len(build)} hull, barrel and lantern blocks")
+        found = wrecks.find(wreck, name, terrain.is_soft, WRECK_BARRELS, WRECK_SEARCH)
+        if found.barrel is None:
+            x, _, z = wrecks.barrel_cell(wreck)
+            failures.append(f"the {wreck.title} has no loot barrel at x {wreck.x + x}, z {wreck.z + z}")
+        elif found.barrel_buried:
+            failures.append(f"the {wreck.title}'s barrel at {found.barrel} is buried")
+        if found.missing:
+            failures.append(f"the {wreck.title} lacks {len(found.missing)} of its {len(wrecks.blocks(wreck))} blocks, "
+                            f"the first at {found.missing[0]}")
+        if found.floating:
+            failures.append(f"{len(found.floating)} columns of the {wreck.title} stand over water, the first at "
+                            f"{found.floating[0]}")
     return failures
 
 

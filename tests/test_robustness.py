@@ -9,7 +9,6 @@ import build_worldgen as wg
 import pytest
 import salvage
 import start_sub
-import wrecks
 from e2e import robustness_tier
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -221,21 +220,19 @@ def test_the_arrival_command_and_its_message_exist_in_the_mod():
 
 # ---- wrecks ----------------------------------------------------------------------------------------------------------
 
-def test_a_wreck_settles_through_everything_without_a_collision_shape():
-    from e2e import terrain
-    sinks = set(wrecks.sinks())
-    assert set(terrain.soft_blocks()) <= sinks
-    assert {"minecraft:water", "minecraft:kelp", "minecraft:seagrass", "minecraft:tall_seagrass", "minecraft:sea_pickle"} <= sinks
-    assert any(block.startswith("hybrid_aquatic:") and "coral" in block for block in sinks)
-    assert not {"minecraft:sand", "minecraft:gravel", "minecraft:stone", "packpack_tweaks:relic_hull"} & sinks
+def test_a_wreck_rests_on_what_a_hull_collides_with_but_settles_over_sea_pickles():
+    """The placer's floor is the terrain probe's: anything with a collision shape. Plants and corals have none, so a
+    wreck is never left standing on them; a sea pickle has one but is too small to hold a hull up."""
+    source = (JAVA / "WreckPlacer.java").read_text()
+    floor = source[source.index("static int floorTop("):]
+    assert "getCollisionShape(" in floor and "Blocks.SEA_PICKLE" in floor
 
 
-def test_the_sinks_tag_is_written_with_optional_entries(tmp_path, monkeypatch):
+def test_the_wrecks_need_no_settling_functions_or_sinks_tag(tmp_path, monkeypatch):
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_wrecks(tmp_path)
-    tag = json.loads((tmp_path / "data/packpack/tags/block/wreck_sinks.json").read_text())
-    assert all(entry["required"] is False for entry in tag["values"])
-    assert {entry["id"] for entry in tag["values"]} == set(wrecks.sinks())
+    assert not list(tmp_path.rglob("*_settle.mcfunction"))
+    assert not (tmp_path / "data/packpack/tags/block/wreck_sinks.json").exists()
 
 
 # ---- the quest text --------------------------------------------------------------------------------------------------

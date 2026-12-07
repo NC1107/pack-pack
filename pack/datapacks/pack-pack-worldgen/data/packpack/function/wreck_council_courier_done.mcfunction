@@ -11,3 +11,6 @@ packpack release -96 96
 packpack release -80 64
 packpack release -80 80
 packpack release -80 96
+packpack release -64 64
+packpack release -64 80
+packpack release -64 96

@@ -84,10 +84,39 @@ def test_a_wreck_holds_no_life_support_that_would_register_it_as_a_live_sub(wrec
 
 
 @pytest.mark.parametrize("wreck", wrecks.WRECKS, ids=lambda w: w.name)
-def test_a_wreck_is_small_enough_for_the_clearing_the_build_makes(wreck):
+def test_a_wreck_fits_its_template_and_a_few_chunks(wreck):
     length, height, width = wrecks.size(wreck)
-    assert length * height * width <= 32768
     assert all(0 <= c[0] < length and 0 <= c[1] < height and 0 <= c[2] < width for c in wrecks.blocks(wreck))
+    assert len(wrecks.held_chunks(wreck)) <= 16
+
+
+@pytest.mark.parametrize("wreck", wrecks.WRECKS, ids=lambda w: w.name)
+def test_the_barrel_stands_on_the_floor_alone_in_its_column_beside_the_hull(wreck):
+    """The placer lays the barrel's column on its own floor, so nothing over it can bury it or hide it."""
+    x, y, z = wrecks.barrel_cell(wreck)
+    assert y == wrecks.REST
+    assert [c for c in wrecks.blocks(wreck) if (c[0], c[2]) == (x, z)] == [(x, y, z)]
+    columns = {(c[0], c[2]) for c in wrecks.blocks(wreck)}
+    assert any((x + dx, z + dz) in columns for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    lantern = wrecks.template(wreck).find("minecraft:sea_lantern")
+    assert any(max(abs(c[0] - x), abs(c[2] - z)) <= 1 for c in lantern)
+
+
+@pytest.mark.parametrize("wreck", wrecks.WRECKS, ids=lambda w: w.name)
+def test_a_wreck_stands_out_of_the_floor_as_a_hull(wreck):
+    """A crushed sub, not a scatter of slabs: its biggest section rises at least four blocks above the floor, and the
+    debris trail holds a dozen or more loose pieces."""
+    cells = set(wrecks.blocks(wreck))
+    biggest = generate.components(cells)[0]
+    assert max(c[1] for c in biggest) - wrecks.REST >= 4
+    assert len([c for c in generate.components(cells) if len(c) < 8]) >= 10
+
+
+def test_the_committed_templates_are_what_the_generator_makes(tmp_path, monkeypatch):
+    monkeypatch.setattr(generate, "OUT", tmp_path)
+    for name in generate.CRUSHES:
+        generate.write(name, *generate.build(name))
+        assert (tmp_path / f"{name}.nbt").read_bytes() == (wrecks.TEMPLATES / f"{name}.nbt").read_bytes(), name
 
 
 @pytest.mark.parametrize("wreck", wrecks.WRECKS, ids=lambda w: w.name)

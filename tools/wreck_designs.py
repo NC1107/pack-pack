@@ -1,8 +1,7 @@
 """The intact subs the three chapter 1 wrecks were before the sea crushed them.
 
-A wreck's template (tools/wreck_templates/) is one of these built in a real world, assembled into a Sable ship, sunk
-past its hull ratings so Deep Seas cracked, flooded and imploded it, and saved with a structure block once it lay on
-the floor (see "Crushed wrecks" in docs/testing.md). Nothing here is placed by the pack itself.
+A wreck's template is one of these broken, bent and torn by tools/wreck_templates/generate.py (see "Crushed wrecks" in
+docs/testing.md). Nothing here is placed by the pack itself.
 """
 
 from __future__ import annotations
@@ -92,64 +91,65 @@ def double_hull(d: Design, solid: set[Cell], outer, liner) -> set[Cell]:
 
 def supply_skiff() -> Design:
     """A flat bottomed copper work boat with a double hull: a low cabin forward, the hold amidships, a single screw aft."""
-    d = Design("supply_skiff", 11, 6, 6)
+    d = Design("supply_skiff", 16, 7, 7)
     rng = random.Random(11)
-    cabin = double_hull(d, solid_hull(11, 6, 6, bow=3, stern=2, roundness=3.0, flat_bottom=True),
+    cabin = double_hull(d, solid_hull(16, 7, 7, bow=4, stern=3, roundness=3.0, flat_bottom=True),
                         outer=lambda c: BRIGHT if c[0] % 4 == 3 else rng.choice(COPPER), liner=lambda c: COPPER[1])
-    d.barrel, d.light = (5, 2, 2), (2, 3, 3)
+    d.barrel, d.light = (7, 2, 3), (3, 3, 3)
     assert d.barrel in cabin and d.light in cabin
     d.put(d.barrel, "minecraft:barrel[facing=up]")
     d.put(d.light, LANTERN)
-    d.put((3, 2, 3), LIFE_SUPPORT)
-    d.put((2, 4, 2), "minecraft:glass")
-    d.put((8, 2, 2), "create:andesite_casing")
-    d.put((9, 2, 2), "create:shaft[axis=x]")
-    d.put((10, 2, 2), PROPELLER)
-    d.put((7, 2, 3), "create_submarine:ballast_tank")
+    d.put((4, 2, 3), LIFE_SUPPORT)
+    for cell in ((2, 5, 3), (3, 5, 3), (2, 5, 2)):
+        d.put(cell, "minecraft:glass")
+    d.put((12, 3, 3), "create:andesite_casing")
+    d.put((13, 3, 3), "create:shaft[axis=x]")
+    d.put((15, 3, 3), PROPELLER)
+    d.put((10, 2, 3), "create_submarine:ballast_tank")
     return d
 
 
 def survey_sub() -> Design:
     """An iron hulled survey boat with a double hull: a glass bubble forward for the instruments, a mast, two screws."""
-    d = Design("survey_sub", 15, 7, 7)
-    cabin = double_hull(d, solid_hull(15, 7, 7, bow=4, stern=3, roundness=2.2, flat_bottom=False),
+    d = Design("survey_sub", 22, 9, 9)
+    cabin = double_hull(d, solid_hull(22, 9, 9, bow=6, stern=4, roundness=2.2, flat_bottom=False),
                         outer=lambda c: DARK if c[0] % 5 == 4 else COPPER[1], liner=lambda c: COPPER[2])
-    d.barrel, d.light = (7, 2, 3), (2, 4, 3)
+    d.barrel, d.light = (10, 3, 4), (4, 5, 4)
     assert d.barrel in cabin and d.light in cabin
-    for cell in ((0, 3, 3), (1, 3, 3), (1, 4, 3), (1, 3, 2), (1, 3, 4)):
+    for cell in ((0, 4, 4), (1, 4, 4), (1, 5, 4), (1, 4, 3), (1, 4, 5), (2, 5, 4), (2, 4, 3), (2, 4, 5)):
         d.put(cell, "minecraft:glass")
     d.put(d.barrel, "minecraft:barrel[facing=up]")
     d.put(d.light, LANTERN)
-    d.put((4, 2, 3), LIFE_SUPPORT)
-    for y in (7, 8, 9):
-        d.put((7, y, 3), IRON_BARS)
-    d.put((7, 10, 3), LANTERN)
-    d.put((10, 2, 3), "create:mechanical_press")
-    d.put((11, 2, 3), "create:andesite_casing")
-    d.put((12, 3, 3), "create:shaft[axis=x]")
-    d.put((14, 3, 3), PROPELLER)
-    d.put((14, 3, 2), PROPELLER)
+    d.put((6, 3, 4), LIFE_SUPPORT)
+    for y in (9, 10, 11):
+        d.put((10, y, 4), IRON_BARS)
+    d.put((10, 12, 4), LANTERN)
+    d.put((14, 3, 4), "create:mechanical_press")
+    d.put((16, 3, 4), "create:andesite_casing")
+    d.put((18, 4, 4), "create:shaft[axis=x]")
+    d.put((21, 4, 4), PROPELLER)
+    d.put((21, 4, 3), PROPELLER)
     return d
 
 
 def council_courier() -> Design:
     """A long, narrow courier: a double copper hull and a dark stern whose last plate is the relic thruster."""
-    d = Design("council_courier", 19, 6, 6)
+    d = Design("council_courier", 26, 7, 7)
     rng = random.Random(33)
-    stern = 14
-    cabin = double_hull(d, solid_hull(19, 6, 6, bow=6, stern=4, roundness=2.4, flat_bottom=False),
+    stern = 20
+    cabin = double_hull(d, solid_hull(26, 7, 7, bow=8, stern=5, roundness=2.4, flat_bottom=False),
                         outer=lambda c: DARK if c[0] >= stern else rng.choice(COPPER),
                         liner=lambda c: DARK_LINING if c[0] >= stern else COPPER[1])
-    d.barrel, d.light = (6, 2, 3), (3, 3, 2)
+    d.barrel, d.light = (9, 3, 3), (5, 3, 2)
     assert d.barrel in cabin and d.light in cabin
     d.put(d.barrel, "minecraft:barrel[facing=up]")
     d.put(d.light, LANTERN)
-    for cell in ((1, 2, 2), (1, 3, 2), (1, 3, 3)):
+    for cell in ((1, 3, 3), (2, 3, 2), (2, 3, 4), (2, 4, 3)):
         d.put(cell, "minecraft:glass")
-    d.put((4, 2, 3), LIFE_SUPPORT)
-    d.put((9, 2, 3), "create:andesite_casing")
-    d.put((10, 2, 3), "create:shaft[axis=x]")
-    thruster = max((c for c in d.cells if d.cells[c] == DARK and c[1] in (2, 3) and c[2] in (2, 3)), key=lambda c: c[0])
+    d.put((6, 3, 3), LIFE_SUPPORT)
+    d.put((13, 3, 3), "create:andesite_casing")
+    d.put((14, 3, 3), "create:shaft[axis=x]")
+    thruster = max((c for c in d.cells if d.cells[c] == DARK and c[1] == 3 and c[2] == 3), key=lambda c: c[0])
     d.put(thruster, "packpack_tweaks:relic_thruster[facing=east]")
     return d
 

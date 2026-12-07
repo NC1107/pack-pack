@@ -21,6 +21,7 @@ from region import Region
 BUILT_TIMEOUT_S = 180.0
 BARRELS = ("minecraft:barrel", "lootr:lootr_barrel")
 SEARCH = range(-40, 60)
+SEARCH_HIGH = range(90, 130)
 # Nine by nine chunks around spawn, which Chunky is asked for with a margin (it takes partial chunks).
 SPAWN_BOX = (-64, -64, 80, 80)
 SPAWN_PREGEN = (-64, -64, 79, 79)
@@ -42,94 +43,88 @@ def wait_wreck_built(world, wreck: wrecks.Wreck, timeout: float = BUILT_TIMEOUT_
         time.sleep(1.0)
 
 
-def barrel_xz(wreck: wrecks.Wreck) -> tuple[int, int]:
-    cell = wrecks.barrel_cell(wreck)
-    return wreck.x + cell[0], wreck.z + cell[2]
-
-
-def barrel_y(blocks: census_mod.WorldBlocks, wreck: wrecks.Wreck) -> int | None:
-    x, z = barrel_xz(wreck)
-    for y in SEARCH:
+def reader(blocks: census_mod.WorldBlocks):
+    def name(x: int, y: int, z: int) -> str | None:
         state = blocks.state(x, y, z)
-        if state is not None and state.name in BARRELS:
-            return y
-    return None
+        return None if state is None else state.name
+    return name
 
 
-@scenario("world.wrecks_on_floor", "each salvage wreck is built, holds its loot barrel and lies on the sea floor")
+def footprint_chunks(wreck: wrecks.Wreck, x: int, z: int) -> set[tuple[int, int]]:
+    length, _, width = wrecks.size(wreck)
+    return {chunk_of(cx, cz) for cx in range(x, x + length, 16) for cz in range(z, z + width, 16)} | {
+        chunk_of(x + length - 1, z + width - 1), chunk_of(x + length - 1, z), chunk_of(x, z + width - 1)}
+
+
+@scenario("world.wrecks_on_floor", "each salvage wreck is built, every column of it stands whole on the sea floor as it "
+          "is, and its loot barrel has open water over it")
 def wrecks_on_floor(ctx: Context) -> None:
     world = ctx.boot()
     chunks: set[tuple[int, int]] = set()
     for wreck in wrecks.WRECKS:
         wait_wreck_built(world, wreck)
-        length, _, width = wrecks.size(wreck)
-        corners = ((wreck.x, wreck.z), (wreck.x + length, wreck.z + width))
-        chunks |= {(c[0], c[1]) for c in (chunk_of(*corner) for corner in corners)}
+        chunks |= footprint_chunks(wreck, wreck.x, wreck.z)
     # A frozen game never finishes unloading the chunks the datapack let go of, and `save-all` leaves those out of
     # the region files; holding them loaded makes the flush write them.
     world.corridor.change(chunks - world.corridor.held, set())
     world.corridor.wait_loaded(chunks, world.clock)
     blocks = census_mod.read_settled(lambda: world.server.rcon("save-all flush", resend=True), world.server.region_dir,
-                                     lambda read: all(barrel_y(read, wreck) is not None for wreck in wrecks.WRECKS))
+                                     lambda read: all(wrecks.find(w, reader(read), is_soft, BARRELS, SEARCH).barrel
+                                                      for w in wrecks.WRECKS))
     for wreck in wrecks.WRECKS:
         name = wreck.title
-        y = barrel_y(blocks, wreck)
-        ctx.check(f"{name}: the loot barrel stands at ({barrel_xz(wreck)[0]}, ?, {barrel_xz(wreck)[1]})",
-                  y is not None, f"found at y {y}")
-        if y is None:
-            continue
-        # The build function places every cell one below the water block it settled on, which is the barrel's own y.
-        origin = (wreck.x, y - wrecks.barrel_cell(wreck)[1], wreck.z)
-        found = census_mod.take(blocks, wrecks.blocks(wreck), origin, margin=0)
-        ctx.check(f"{name}: every cell is the block the build names", not found.wrong and not found.unloaded, found.summary())
-        length, _, width = wrecks.size(wreck)
-        columns = [(wreck.x + dx, wreck.z + dz) for dx in range(length) for dz in range(width)]
-        floating = [(x, z) for x, z in columns if (below := blocks.state(x, origin[1] - 1, z)) is None or is_soft(below.name)]
-        ctx.check(f"{name}: the hull rests on the sea floor under all {len(columns)} columns", not floating,
-                  f"{len(floating)} columns over water, first {floating[:1]}")
+        found = wrecks.find(wreck, reader(blocks), is_soft, BARRELS, SEARCH)
+        ctx.check(f"{name}: the loot barrel stands on the floor with open water over it",
+                  found.barrel is not None and not found.barrel_buried, f"at {found.barrel}, buried {found.barrel_buried}")
+        ctx.check(f"{name}: every column of the template stands whole", not found.missing,
+                  f"{len(found.missing)} of {len(wrecks.blocks(wreck))} cells missing, first {found.missing[:1]}")
+        ctx.check(f"{name}: no column that reaches the floor stands over water", not found.floating,
+                  f"{len(found.floating)} columns over water, first {found.floating[:1]}")
 
 
-@scenario("world.wreck_settles_through_plants", "a wreck built over a mod plant and a coral at its sample column still lies on the floor")
+@scenario("world.wreck_settles_through_plants", "a wreck laid over plants and corals stands on the ground under them, "
+          "and fills the gaps under its hull only")
 def wreck_settles_through_plants(ctx: Context) -> None:
-    """The settling walk samples one column. A Hybrid Aquatic plant or a coral standing on it used to stop the walk, and the
-    wreck was built on top of the plant, floating above the floor. The supply skiff is taken apart, its floor put back,
-    a coral and Hybrid Aquatic's delesseria stood on the sample column, and the build run again: its barrel must be where
-    it was, and there must be no second one."""
+    """The placer reads the floor of every column. A Hybrid Aquatic plant or a coral that stopped that reading left the
+    hull standing on the plant, above the floor. The supply skiff is laid again, high in open water, on a stone floor
+    with a step in it and a coral under two delesseria on its barrel column and on a hull column: every column must
+    stand whole on the stone, the barrel on the stone of its own column, and nothing but the hull's gaps filled."""
     world = ctx.boot()
     wreck = wrecks.WRECKS[0]
-    wait_wreck_built(world, wreck)
-    column = chunk_of(wreck.x, wreck.z)
-    flush = lambda: world.server.rcon("save-all flush", resend=True)  # noqa: E731
-
-    def barrels() -> list[int]:
-        world.corridor.change({column} - world.corridor.held, set())
-        world.corridor.wait_loaded({column}, world.clock)
-        read = census_mod.read_settled(flush, world.server.region_dir, lambda r: r.state(wreck.x, 0, wreck.z) is not None)
-        x, z = barrel_xz(wreck)
-        return [y for y in SEARCH if (state := read.state(x, y, z)) is not None and state.name in BARRELS]
-
-    before = barrels()
-    ctx.check("the skiff's barrel stands in one place before it is taken apart", len(before) == 1, f"at {before}")
-    if len(before) != 1:
-        return
-    floor = before[0] - wrecks.barrel_cell(wreck)[1]
-    length, height, width = wrecks.size(wreck)
+    length, _, width = wrecks.size(wreck)
+    x0, z0, floor = 200, 200, 100
+    chunks = footprint_chunks(wreck, x0, z0)
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
     rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
-    x0, x1, z0, z1 = wreck.x - 1, wreck.x + length, wreck.z - 1, wreck.z + width
-    rcon(f"fill {x0} {floor} {z0} {x1} {floor + height} {z1} minecraft:water")
-    rcon(f"fill {x0} {floor} {z0} {x1} {floor} {z1} minecraft:sand")
-    rcon(f"setblock {wreck.x} {floor + 1} {wreck.z} minecraft:brain_coral")
-    rcon(f"setblock {wreck.x} {floor + 2} {wreck.z} hybrid_aquatic:delesseria")
-    rcon(f"setblock {wreck.x} {floor + 3} {wreck.z} hybrid_aquatic:delesseria")
-    ctx.check("the sample column is a coral under a Hybrid Aquatic plant", "passed" in rcon(
-        f"execute if block {wreck.x} {floor + 1} {wreck.z} #{wrecks.SINKS_TAG}") and "passed" in rcon(
-        f"execute if block {wreck.x} {floor + 2} {wreck.z} #{wrecks.SINKS_TAG}"), "")
-    rcon(f"data remove storage packpack:wrecks {wreck.name}")
-    rcon(f"execute positioned {wreck.x} {wrecks.SEARCH_FROM_Y} {wreck.z} run function packpack:wreck_{wreck.name}_settle")
-    world.corridor.held.discard(column)
-    after = barrels()
-    ctx.check("the rebuilt skiff has the barrel where it was, and only one", after == before,
-              f"was at {before}, now at {after}")
+    rcon(f"fill {x0 - 1} {floor} {z0 - 1} {x0 + length} {floor + 20} {z0 + width} minecraft:water")
+    rcon(f"fill {x0 - 1} {floor} {z0 - 1} {x0 + length} {floor} {z0 + width} minecraft:stone")
+    step = x0 + length // 2
+    rcon(f"fill {step} {floor + 1} {z0 - 1} {x0 + length} {floor + 1} {z0 + width} minecraft:stone")
+    bx, _, bz = wrecks.barrel_cell(wreck)
+    hull = min(c for c, state in wrecks.blocks(wreck).items() if c[1] < wrecks.REST and c[0] != bx)
+    for px, pz in ((x0 + bx, z0 + bz), (x0 + hull[0], z0 + hull[2])):
+        top = floor + (px >= step)
+        rcon(f"setblock {px} {top + 1} {pz} minecraft:brain_coral")
+        rcon(f"setblock {px} {top + 2} {pz} hybrid_aquatic:delesseria")
+        rcon(f"setblock {px} {top + 3} {pz} hybrid_aquatic:delesseria")
+    reply = rcon(f"packpack wreck {wrecks.template_id(wreck)} {x0} {z0}")
+    ctx.check("the placer lays the skiff", "Laid" in reply, reply.strip())
+    moved = wrecks.Wreck(wreck.name, wreck.title, x0, z0, wreck.loot)
+    blocks = census_mod.read_settled(lambda: rcon("save-all flush"), world.server.region_dir,
+                                     lambda read: wrecks.find(moved, reader(read), is_soft, BARRELS, SEARCH_HIGH).barrel)
+    found = wrecks.find(moved, reader(blocks), is_soft, BARRELS, SEARCH_HIGH)
+    barrel_floor = floor + (x0 + bx >= step)
+    ctx.check("the barrel stands on the stone under the plants", found.barrel == (x0 + bx, barrel_floor + 1, z0 + bz),
+              f"at {found.barrel}, the stone is at {barrel_floor}")
+    ctx.check("every column of the skiff stands whole", not found.missing, f"first missing {found.missing[:1]}")
+    ctx.check("no column of the skiff stands on water or on a plant", not found.floating, f"{found.floating[:3]}")
+    columns = {(x0 + x, z0 + z) for x, _, z in wrecks.blocks(wreck)}
+    outside = [(x, y, z) for x in range(x0 - 1, x0 + length + 1) for z in range(z0 - 1, z0 + width + 1)
+               if (x, z) not in columns for y in range(floor + 2 + (x >= step), floor + 12)
+               if (state := blocks.state(x, y, z)) is not None and not is_soft(state.name)]
+    ctx.check("nothing beside the wreck was filled or built on", not outside, f"{len(outside)} blocks, first {outside[:1]}")
+    rcon(f"fill {x0 - 1} {floor} {z0 - 1} {x0 + length} {floor + 20} {z0 + width} minecraft:water")
 
 
 @scenario("world.soft_blocks", "the live server's blocks without collision are the list the oracle was committed with")
@@ -261,31 +256,6 @@ def broken_block_data(world, block: str) -> str:
     rcon("kill @e[type=item]")
     rcon(f"loot spawn {x} {y + 4} {z} mine {x} {y} {z} minecraft:iron_pickaxe")
     return rcon("data get entity @e[type=item,limit=1] Item")
-
-
-@scenario("world.wreck_sinks", "a wreck settles through everything without a collision shape, and stops on everything else")
-def wreck_sinks(ctx: Context) -> None:
-    """The settling walk of a wreck is the block tag packpack:wreck_sinks. A mod plant or a coral that was not in it at
-    the sample column left the hull standing on top of it, above the floor. Every block of the committed soft list is
-    placed in the world and asked whether the tag holds it, with sand, gravel and the wreck's own hull as the control."""
-    world = ctx.boot()
-    x, y, z = 30, 250, 30
-    world.corridor.change({chunk_of(x, z)} - world.corridor.held, set())
-    world.corridor.wait_loaded({chunk_of(x, z)}, world.clock)
-
-    def in_tag(block: str) -> bool:
-        world.server.rcon(f"setblock {x} {y} {z} {block}", resend=True)
-        return "passed" in world.server.rcon(f"execute if block {x} {y} {z} #{wrecks.SINKS_TAG}", resend=True)
-
-    wanted = wrecks.sinks()
-    missing = [block for block in wanted if not in_tag(block)]
-    ctx.check(f"the tag holds all {len(wanted)} blocks of the soft list and the sea pickle", not missing, f"missing {missing[:5]}")
-    plants = ("minecraft:water", "minecraft:kelp", "minecraft:seagrass", "minecraft:sea_pickle", "hybrid_aquatic:delesseria",
-              "minecraft:brain_coral_fan")
-    ctx.check("the tag holds water, kelp, seagrass and Hybrid Aquatic's plants and corals", all(in_tag(b) for b in plants), "")
-    hard = [b for b in ("minecraft:sand", "minecraft:gravel", "minecraft:stone", "packpack_tweaks:relic_hull", wrecks.HULL_SAMPLE) if in_tag(b)]
-    ctx.check("the tag does not hold sand, gravel, stone or a hull", not hard, f"holds {hard}")
-    world.server.rcon(f"setblock {x} {y} {z} minecraft:air", resend=True)
 
 
 CRATE_WOODS = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo")
