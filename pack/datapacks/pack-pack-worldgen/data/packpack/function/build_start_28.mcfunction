@@ -43,7 +43,8 @@ fill ~-5 ~5 ~-4 ~-5 ~5 ~4 minecraft:air
 fill ~-5 ~6 ~-4 ~-5 ~6 ~4 minecraft:air
 fill ~-5 ~7 ~-3 ~-5 ~7 ~3 minecraft:air
 fill ~-5 ~8 ~-3 ~-5 ~8 ~3 minecraft:air
-fill ~-5 ~9 ~-1 ~-5 ~9 ~1 minecraft:air
+fill ~-5 ~9 ~-1 ~-5 ~9 ~-1 minecraft:air
+fill ~-5 ~9 ~1 ~-5 ~9 ~1 minecraft:air
 fill ~-4 ~1 ~-1 ~-4 ~1 ~1 minecraft:air
 fill ~-4 ~2 ~-3 ~-4 ~2 ~3 minecraft:air
 fill ~-4 ~4 ~-3 ~-4 ~4 ~3 minecraft:air
@@ -94,7 +95,8 @@ fill ~0 ~6 ~-4 ~0 ~6 ~4 minecraft:air
 fill ~0 ~6 ~6 ~0 ~6 ~8 minecraft:air
 fill ~0 ~7 ~-4 ~0 ~7 ~4 minecraft:air
 fill ~0 ~8 ~-3 ~0 ~8 ~3 minecraft:air
-fill ~0 ~9 ~-2 ~0 ~9 ~2 minecraft:air
+fill ~0 ~9 ~-2 ~0 ~9 ~-1 minecraft:air
+fill ~0 ~9 ~1 ~0 ~9 ~2 minecraft:air
 fill ~1 ~1 ~-2 ~1 ~1 ~2 minecraft:air
 fill ~1 ~2 ~-3 ~1 ~2 ~3 minecraft:air
 fill ~1 ~4 ~-4 ~1 ~4 ~-4 minecraft:air
@@ -176,7 +178,8 @@ fill ~8 ~5 ~-4 ~8 ~5 ~4 minecraft:air
 fill ~8 ~6 ~-4 ~8 ~6 ~4 minecraft:air
 fill ~8 ~7 ~-3 ~8 ~7 ~3 minecraft:air
 fill ~8 ~8 ~-3 ~8 ~8 ~3 minecraft:air
-fill ~8 ~9 ~-1 ~8 ~9 ~1 minecraft:air
+fill ~8 ~9 ~-1 ~8 ~9 ~-1 minecraft:air
+fill ~8 ~9 ~1 ~8 ~9 ~1 minecraft:air
 fill ~9 ~1 ~-1 ~9 ~1 ~1 minecraft:air
 fill ~9 ~2 ~-2 ~9 ~2 ~2 minecraft:air
 fill ~9 ~4 ~-4 ~9 ~4 ~-3 minecraft:air
@@ -201,7 +204,8 @@ fill ~11 ~4 ~-2 ~11 ~4 ~2 minecraft:air
 fill ~11 ~5 ~-3 ~11 ~5 ~3 minecraft:air
 fill ~11 ~6 ~-3 ~11 ~6 ~3 minecraft:air
 fill ~11 ~7 ~-2 ~11 ~7 ~2 minecraft:air
-fill ~11 ~8 ~-1 ~11 ~8 ~1 minecraft:air
+fill ~11 ~8 ~-1 ~11 ~8 ~-1 minecraft:air
+fill ~11 ~8 ~1 ~11 ~8 ~1 minecraft:air
 fill ~12 ~4 ~-1 ~12 ~4 ~1 minecraft:air
 fill ~12 ~5 ~-1 ~12 ~5 ~1 minecraft:air
 fill ~12 ~6 ~-1 ~12 ~6 ~1 minecraft:air
@@ -235,6 +239,10 @@ setblock ~-8 ~3 ~-1 minecraft:iron_bars
 setblock ~-8 ~3 ~0 minecraft:iron_bars
 setblock ~-8 ~3 ~1 minecraft:iron_bars
 setblock ~-8 ~3 ~2 minecraft:iron_bars
+setblock ~-5 ~9 ~0 minecraft:lantern[hanging=true,waterlogged=false]
+setblock ~0 ~9 ~0 minecraft:lantern[hanging=true,waterlogged=false]
+setblock ~8 ~9 ~0 minecraft:lantern[hanging=true,waterlogged=false]
+setblock ~11 ~8 ~0 minecraft:lantern[hanging=true,waterlogged=false]
 setblock ~7 ~4 ~3 minecraft:lectern[facing=north]
 setblock ~1 ~4 ~-3 minecraft:red_bed[facing=west,part=head]
 setblock ~-18 ~1 ~-1 packpack_tweaks:relic_battery[repaired=false,powered=false]

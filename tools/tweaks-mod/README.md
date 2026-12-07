@@ -1,6 +1,6 @@
 # pack-pack tweaks
 
-A small NeoForge mod with thirteen mixins and fifteen event handler classes, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
+A small NeoForge mod with fifteen mixins and 27 event handler classes, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
 
 - `KelpFeatureMixin` makes generated kelp up to 75 blocks tall instead of 10.
 - `GrowingPlantHeadBlockMixin` keeps a growing kelp head from reaching the maximum age, so kelp keeps growing until it runs out of water.
@@ -36,6 +36,11 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   Someone whose own bed is under water is moved the same way but gets no suit, or a wet bed would hand one out on every death.
   It asks Lost Cities where the domes are through its API.
 - `DiverDepthMixin` lowers Deep Seas' depth limit for a diver in the full Copper Diving Suit from 280 m to 220 m, so the suit covers the 200 m floor but not the trenches (about 240 m), which later suits are for.
+- `UnderSeaFog` and `UnderSeaSkyMixin` (client only) give a camera in air under the sea the view a swimmer has: Clear Water's underwater fog in the biome's water fog colour at full water vision, and no sky.
+  The rule is `UnderSeaView`: not in a fluid, in the overworld, and at least 4 blocks under the water at the top of the camera's column.
+  Without it the start sub's cabin and the domes used the air fog and drew the sky behind everything seen through the glass, dark at night with the stars in it, so at midnight the lit cabin looked darker than the sea outside (the sea at 200 m looks the same at noon and at midnight).
+  Fog does not hide the stars, the sun or the moon, which is why the sky is not drawn at all there.
+  Relic glass also hides the face of the water against it (`shouldHideAdjacentFluidFace`): drawn at the sea's own light level, it laid a dark film over every window of the wreck.
 - `ToxicAir` makes the air above the sea toxic: with their head out of the water under open sky, a survival player's breath runs down as underwater (about 15 seconds) and then they take a heart of damage a second ("breathed the air above the sea").
   Anywhere with a roof overhead is safe, like a sub's cabin at the surface.
   It's why sailing over the top is no shortcut to the domes.
