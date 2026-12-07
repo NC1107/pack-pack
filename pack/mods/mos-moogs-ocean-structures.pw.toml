@@ -1,13 +1,13 @@
 name = "MOS - Moog's Ocean Structures"
-filename = "MoogsOceanStructures-universal-1.21-1.1.1.jar"
+filename = "MoogsOceanStructures-universal-1.21-1.2.0.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/ZKBkklMv/versions/QfMITqh9/MoogsOceanStructures-universal-1.21-1.1.1.jar"
+url = "https://cdn.modrinth.com/data/ZKBkklMv/versions/flpGEdRQ/MoogsOceanStructures-universal-1.21-1.2.0.jar"
 hash-format = "sha512"
-hash = "62c209637f8fad6588caf39ce2357672b3fffdd0d12afdbf75e2ab77654073f773d386e8271666774d08134e6ae617d65581df7fa1695c298c91eb8831bda961"
+hash = "89c6b8a022a178167706015c1fe56e86aa685ba48ef0e9b979fabc96c2e7817772810edd792d1ad71e2d1252177d9072f1ee7dc69431a0b444c924cde8597c0b"
 
 [update]
 [update.modrinth]
 mod-id = "ZKBkklMv"
-version = "QfMITqh9"
+version = "flpGEdRQ"
