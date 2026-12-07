@@ -29,6 +29,8 @@ The floor is 200 m down and the water crushes you past 120 m, so put on the copp
 Every player gets their own suit and a full backtank the first time they join, and the chest by the bunks keeps one spare tank.
 The suit is good to 220 m, so the floor but not the deeper trenches, and the air above the water is toxic, you run out of breath up there in about 15 seconds.
 A tank is about 15 minutes of air, and the hand pump across from the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
+The tank only takes in air where its intake is dry, so the pump works in the cabin, in a dome and on a launched sub, and a tank cranked on the open sea floor fills nothing.
+A bubble of air in the open sea only stands inside walls rated for the depth: a wooden door, a box of stone or a burrow in the sand gives way and floods, and only relic plating (or whatever Deep Seas rates past 200 m) holds.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
 Create and create deep seas are in, so submarines with pressure and oxygen are a thing.

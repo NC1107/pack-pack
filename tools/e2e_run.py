@@ -15,6 +15,7 @@
     python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
     python3 tools/e2e_run.py hatch-climb --java /path/to/java21
     python3 tools/e2e_run.py boarding-climb --java /path/to/java21
+    python3 tools/e2e_run.py air-cheeses --java /path/to/java21
     python3 tools/e2e_run.py relic-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
@@ -230,6 +231,11 @@ def boarding_climb_command(args: argparse.Namespace) -> str:
     return boarding_climb.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
 
 
+def air_cheeses_command(args: argparse.Namespace) -> str:
+    from e2e import air_cheeses
+    return air_cheeses.run_probe(air_cheeses.CheeseOptions(java=args.java, memory=args.memory, keep=args.keep, cheese_works=args.cheese_works))
+
+
 def relic_views_command(args: argparse.Namespace) -> str:
     from e2e import relic_views
     return relic_views.run_views(relic_views.ViewOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
@@ -396,6 +402,12 @@ def build_parser() -> argparse.ArgumentParser:
     boarding.add_argument("--memory", default="3G", help="server heap")
     boarding.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     boarding.set_defaults(handler=boarding_climb_command)
+    cheeses = commands.add_parser("air-cheeses", help="a suited client on the sea floor tries to breathe or refill in the open sea: a door, a box, a burrow, a cranked tank")
+    cheeses.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    cheeses.add_argument("--memory", default="3G", help="server heap")
+    cheeses.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    cheeses.add_argument("--cheese-works", action="store_true", help="for the build before the fix: the checks say the cheeses were reproduced")
+    cheeses.set_defaults(handler=air_cheeses_command)
     views = commands.add_parser("relic-views", help="a spectator client frames the relic glass and the propeller marks, before and after the launch")
     views.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     views.add_argument("--memory", default="3G", help="server heap")

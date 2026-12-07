@@ -66,6 +66,10 @@ BACKTANK_SLOT = "inventory.0"
 BACKTANK_INVENTORY_SLOT = 9
 FULL_AIR = 300
 OUTSIDE_BREATH_S = 30.0
+# Far enough in to be under the glass, close enough to the rim that the ground under the hut runs on to the sea floor.
+HUT_INWARD = 8
+# The pressure rule looks once a second.
+HUT_WATCH_S = 5.0
 DOOR = "packpack_tweaks:dome_airlock"
 KEYCARD = "packpack_tweaks:council_keycard"
 BOOK = "ftbquests:book"
@@ -596,6 +600,22 @@ class Milestones:
         self.run.check("walking on into the dome, the player is still dry and unhurt",
                        not self.player_state()["feet_wet"] and self.health() >= 20.0, str(self.player_state()))
 
+    def a_stone_hut_in_the_dome_holds(self) -> None:
+        """Walls must be rated only against the sea: a hut of plain stone inside the dome, near its rim where the ground
+        runs on under the glass to the sea floor, is the dome's air, not a pocket the pressure takes."""
+        ax, ay, az = self.airlock
+        x, z = ax - self.out[0] * HUT_INWARD, az - self.out[1] * HUT_INWARD
+        self.rcon(f"gamemode survival {PLAYER}")
+        self.rcon(f"fill {x - 1} {ay - 1} {z - 1} {x + 1} {ay + 2} {z + 1} minecraft:stone hollow")
+        self.rcon(f"fill {x} {ay} {z} {x} {ay + 1} {z} minecraft:air")
+        self.stand(x + 0.5, ay, z + 0.5, settle=HUT_WATCH_S)
+        self.tier.snapshot("dome-stone-hut")
+        state = self.player_state()
+        roof = self.block_is((x, ay + 2, z), "minecraft:stone")
+        self.run.check("a hut of plain stone inside the dome keeps its air and its walls",
+                       not state["head_wet"] and roof and state["health"] >= 20.0, f"{state} roof stays {roof}")
+        self.rcon(f"fill {x - 1} {ay - 1} {z - 1} {x + 1} {ay + 2} {z + 1} minecraft:air")
+
     # ---- the quest book ---------------------------------------------------------------------------------------------
 
     def quests(self) -> set[str]:
@@ -712,6 +732,7 @@ def execute(tier: Tier) -> None:
     m.tooltip_frame()
     m.stage_airlock()
     m.quest_check("dome", "when the player enters the dome")
+    m.a_stone_hut_in_the_dome_holds()
     if not report.ok or tier.options.skip_voyage:
         tier.recorder = None
     else:

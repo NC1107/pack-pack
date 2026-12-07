@@ -21,6 +21,11 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
 - `MobCategoryMixin` raises the small fish caps per player to 40 for vanilla's `water_ambient` and 60 for Hybrid Aquatic's own fish category (10 by default, which left the sea all cod and salmon), and the water creature cap (squid, sharks, rays) from 5 to 10.
 - `BacktankFillMixin` makes a placed Create backtank fill faster from slow rotation: a full tank takes a bit over 2 minutes on a hand crank instead of 10 and a half.
   The hand pump in the start sub is the only air at first. Fast shafts fill as quickly as before.
+  `BacktankIntake` stops a tank whose block or the block above it is in water from taking in air at all, and tells the players near it "Intake under water: no air" on the action bar.
+  A turning tank in a dry pocket is judged by `PressurePockets` once a second like a breathing player, so a tank sealed in a box of stone with a motor or wheel to turn it floods with the box.
+- `PressurePockets` and `PressureRule` close the ways to breathe in the open sea: once a second per player whose eyes are out of the water at depth, and per turning backtank, they flood-fill the connected dry cells (at most 256, outside Sable subs, the start sub and its pod, and the domes' spheres), break every wall block or air-holding block of the pocket that touches the sea and is rated by Deep Seas for less than the water above it (natural sand and gravel just break, the rest drops), and flood the pocket when such weak material reaches the sea within 8 blocks, which is how a door, a box and a burrow in the floor all end.
+  The sea is water at least four cells deep in a column, so a farm's channel or a pond inside a rated base is not.
+  The players nearby see what gave way on the action bar.
 - `SeaLife` runs when a mob enters the world:
   - mobs tagged `packpack:enlarged` (the big sharks, orca, sunfish, manta) get scale 1.5;
   - the predatory sharks (`packpack:drowned_hunters`, not whale or basking sharks) also target drowned;
