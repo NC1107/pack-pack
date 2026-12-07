@@ -25,14 +25,17 @@ It's your own sub, the log on the bridge lectern tells how you ended up down the
 You respawn in it when you die.
 If it's ever flooded or gone you wake up in the escape pod next to it with a fresh diving suit, and once you've made it to a dome, in one of the nearest domes instead.
 After you've launched, the sub is no longer there, so the message says so and gives the distance and bearing to where she is now.
-The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit from the chest (and keep the backtank in your inventory) before you go out.
+The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit you start with (and keep the backtank in your inventory) before you go out.
+Every player gets their own suit and a full backtank the first time they join, and the chest by the bunks keeps one spare tank.
 The suit is good to 220 m, so the floor but not the deeper trenches, and the air above the water is toxic, you run out of breath up there in about 15 seconds.
 A tank is about 15 minutes of air, and the hand pump across from the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
+The tank only takes in air where its intake is dry, so the pump works in the cabin, in a dome and on a launched sub, and a tank cranked on the open sea floor fills nothing.
+A bubble of air in the open sea only stands inside walls rated for the depth: a wooden door, a box of stone or a burrow in the sand gives way and floods, and only relic plating (or whatever Deep Seas rates past 200 m) holds.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
 Create and create deep seas are in, so submarines with pressure and oxygen are a thing.
 GregTech Modern is in too as the tech backbone, the 8.0 beta for 1.21.1, but nothing is gated around it yet either.
-To try one out, `/function packpack:test_sub` (cheats on) builds a small working sub at the surface above you: levers at the stern start and reverse the propeller, and the relic computer screen sets how deep it goes (good to about 68 m).
+To try a different one out, `/function packpack:test_sub` (cheats on) builds a small working sub at the surface above you, not the start sub: its levers at the stern start and reverse the propeller (the start sub is driven with its typewriter, and only after the relic helm has launched her), and the relic computer screen sets how deep it goes (good to about 68 m).
 Under the floor it's sand down to bedrock, so there's no mining your way around anything, and gregtech's ore veins are off.
 There are no trees either, wood starts as kelp: smelt it in the sub's furnace, pack the dried kelp into a block, and a block crafts into four oak planks.
 The furnace starts with a dried kelp block for fuel, and the barrel by the bunks holds two more, sixteen dried kelp and four cooked cod.
@@ -55,7 +58,7 @@ It also takes about 10 andesite alloy, more than the wrecks hold, so the stone b
 The sub has relic shaft seals where the drive meets the hull, so nothing has to be cut through it.
 With the battery repaired, the thruster in its cradle and the screw mounted, the relic helm on the bridge frees her from the bottom, and her relic life support keeps the cabin dry once she's under way.
 You drive from the typewriter in front of the pilot's seat: right-click it with an empty hand, then W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives, and Esc lets go.
-Eight telegraph levers on the cabin walls do the same hands-free: AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR.
+Two levers beside the seat, FOLLOW and GOVERNOR, each with a sign, are the only other controls.
 FOLLOW, on from the start, keeps the keel about five blocks over the floor ahead, and GOVERNOR, also on, slows her down for rising ground and walls and stops her short of them; you can switch it off at your own risk.
 The depth itself is Deep Seas' onboard computer, pump and ballast tanks in the bilge, and its screen also sets a depth by hand.
 The helm turns her with a council gyro and holds her heading when you let go, and with FOLLOW off she holds the depth she had, which RISE and DIVE nudge.

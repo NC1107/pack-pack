@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "3d55b8631da8085dada4dab1fe7f451af0b6212343640ff14064502d208ddfd1"
+hash = "56f506ddfc69defda66f0730947393e32ce37cb0224dfbff84a635520627a407"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -1246,7 +1246,7 @@ hash = "f9f2af3f7e8498456aafdc3d49bee74478133e1a96ef520161e2c4644f17a39d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/helmsman.json"
-hash = "f1096c5df9f3b4158445522833b9845bd4cb9e61a78c0144553eaa5d476d3394"
+hash = "55248f952ae010897dca6b48dcbcf940c20229bcd6174aa159a788a79dc1dd5f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/keycard.json"
@@ -1270,179 +1270,179 @@ hash = "af77434b8af1ee45ef5e9824e9a35321098eb4a0ff1fc3ad0f4ff5b6443b301d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start.mcfunction"
-hash = "4a9e4aaa9a7a3f52183f6fc55dcfa30782424ce5537997c5ef5e0e80b8fe79f7"
+hash = "bbef5bdd8c936279f31105eadc36ccba56d88404305713f2682c5da6bf79685f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_0.mcfunction"
-hash = "343621f4636fc081d34fe879183d5fb9ff7a951ac795458177862d3b72b678cb"
+hash = "a537352997c2480c73c6dc9ac7bce71b0ade40eb06a67356df8bd7cf4a2640c8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_1.mcfunction"
-hash = "f0bd8741053be0252601a17f372b62a64174f78475f6f8679dace0b441be11e6"
+hash = "8e5730e2f86fcf87ed071f7f4c02df18d7e944a8184020c889c132cb664ddf3d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_10.mcfunction"
-hash = "bbc58be0586c5e4eddf556bc9536388b9d99897c0c45e8894081872ccc009215"
+hash = "9461e055bdcaf8f96a9cdf858e192e93dc6f1a92d081fe382bf502c5563a586e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_10_entry.mcfunction"
-hash = "7dca66ba879a4d71994d28741b92f55b8b6bb4964d5fd049329b4c3d1ac4c37e"
+hash = "a8838443c064cd96d46ece242ed0fd114e4c71f97be226d005c85c4125bd39a7"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_11.mcfunction"
-hash = "d78b45a392e80b916af05f1559bd57fe6db5d800e9967be42ca7579fb27bb16c"
+hash = "188de470b204b889b8a8a46a29b79e720fec847192d8a033447e72310f6716ea"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_11_entry.mcfunction"
-hash = "80316382bff6663eec564c5bae4635048213643a58f3cbb24afa73e700c8f936"
+hash = "49893a75a51f4c9c594c3205bcb94c3eb114cae17e0c67c687482c5e58f4ea61"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_12.mcfunction"
-hash = "f2584b6db079cf61eff6a66c259162a72b511bc4cf235f161a4f2619a9c68ce9"
+hash = "323a657cbf5932349ca8a84e59c5f6c9f465535465f29bc093ad7ecf420c679d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_12_entry.mcfunction"
-hash = "5251ccb24188841f6b7e3404af9ac8f4296079367a0a03edf304aab16b446ce6"
+hash = "a26d26bc591084eecbe910083edd303fc757960ee7ea9b4e4e0440514dbecfbd"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_13.mcfunction"
-hash = "dbdafa627fb15641ec4749c118575dd8ec4c857d4e19ba97c726f1a87551294b"
+hash = "144a8b3e6807b3ce8fac0b75ee509bf2cb023d797d56edefb363c9fc8cd1a04f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_13_entry.mcfunction"
-hash = "e6d807f122cb3954387511e619fd7d250b54bbfbe0b854850e133e777002e80a"
+hash = "c7f8d682fbb8bceb3bf99ac6eef4ac155d318f45240e1c3da4fe146ed4f4a2f1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_14.mcfunction"
-hash = "8ab91f319ca692b032ffcf1e588df32917e8bf743b45c40e54a1648b43dfac4f"
+hash = "61a509d27b8d737c0a398842e9879e8cef5c13c4258d76eb39d2800ab8be208a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_14_entry.mcfunction"
-hash = "89a6d1386296f1a2ed0baaf6e1ed7d9caef03c2f61760a90f8ce13b591488e63"
+hash = "245bb6ac88785b0b10179650a1b0ee11a98dd27ad67d9627f445642c2309cf0d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_15.mcfunction"
-hash = "dfd5514a89e0d9c22b10529d4379f9e00d31b1f5f93170715ea3c6846b1c92d2"
+hash = "f1f31dbb36d48a3d6fa282647fac168cacdb300239676577ec90b1cb6f9a53f4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_15_entry.mcfunction"
-hash = "170ad59732c181900354be113a9fa247b0cb5ca54bcfbaa6a6fbfcb3c09fddf5"
+hash = "39a483940b3ecb0ecc175b5b6aed8846ebf7a4b3439bf478ac64c667dafd4c80"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_16.mcfunction"
-hash = "845ff02c1136143b6f8671378c20456928070b627af68598fc161fe5e3b38f6e"
+hash = "65fd50595c765678e3747d4cf3558e4ec898428175ed92532517ef90917a98dc"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_16_entry.mcfunction"
-hash = "1178dcc45c8c8548d158dc30d6eef0b45a4013e7a29054e73522c8e0a6ae859e"
+hash = "e32da07533b06e722d61278c5f98204504e2ef17422422ec8c4969a59d1b3e0e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_17.mcfunction"
-hash = "0de8d162fa75ee5581478143479a45402442430561bf3f02d242b08364bf79c7"
+hash = "1530ad464047620abc2f9c8b4c4bb4b98485cfab20c66cbb5a009d99a2802b50"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_17_entry.mcfunction"
-hash = "81ac5e60d9082d119e30c01b78e3b50987cac855735d062048c14e3661da8cda"
+hash = "a8ca736e24e24f0c6fed42a1b5704774464a1d16210b01f8685c22c62228a9f0"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_18.mcfunction"
-hash = "0ddc5829eda51e1af87b41b1a4c4c0ef43c42154d921271fe2c45f2acd29361c"
+hash = "c2cdfcf3d772a54f099ae986b684352d7ae408dce39c86657bc75ddaa4f0c2fc"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_18_entry.mcfunction"
-hash = "486b4b98c20b3cb8cb5d76f5c874f7d6d759c8477e8a2cfbccbc7cb8f75b7053"
+hash = "ac8becf72f97dfd0866608123e284f48e018b5ac23592f82398fe9b8950eee98"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_19.mcfunction"
-hash = "06036efbf4f3d999d1b43f6a5b1e4779ffcb9ea29254b748601601739b869920"
+hash = "afe6c355241ba9a9432d29680f92f3437ce60c8e7e5cd57f14b0472a7139a49c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_19_entry.mcfunction"
-hash = "d85f0295c2f0a157bd95ba4b73952af2dcd2c5a16be3bdddc26ebc9de562a72b"
+hash = "ae2a95f90299f2981d50c6ddf8ed750c4bb215904e2d8f3ee761ccbb75e4aa5a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_1_entry.mcfunction"
-hash = "acec83de22cc35ca62bd978c1d8d607129a496ed9a05dfbbf13cd4f7a2c43b56"
+hash = "f3c6d025f70f6f9395f6eb02e5decb16f136e7cc63b7ef078131474cea8d1d3e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_2.mcfunction"
-hash = "c89a79af6528e4f788519f500d33be8a107cb3657d57c6b59149bf81637af81b"
+hash = "ce393759fe3168afeef3c48255566a9b5e1f8c93e51342cd80483fd19e78b7f0"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_20.mcfunction"
-hash = "5c9aac5749fa4e8189bf3804dbb093d7a0973d1e61ffe91c3748e71903fa3797"
+hash = "a6f003c3c8a2ddbaa952912e96c06dfe52fb29c7320809c64e1f78f1ddd2ccfd"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_20_entry.mcfunction"
-hash = "6dc496e81e8dc91ee91ca74b90bf33b36cabf0a2655ccedf758b7f07e0de2177"
+hash = "3143ee05cc294e021c62d4ba8ed097d662c63769f742c33624a49610142332fd"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_21.mcfunction"
-hash = "603683a7ddbf6040efc8a034b2f64302c0c012f9c5c7aefe5dc3f10ebd4ded87"
+hash = "5fc89e00b36a3d580425db983523187fdd75bfe258ad846f60b1afd759e33456"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_21_entry.mcfunction"
-hash = "775a0ef20949ad10e55605cc70a90b28c86c21550c1c3090b151b538aaa1ec87"
+hash = "fed3714ac4ab6c97085e1443c69727815ba45e53c8c26891ca5edb2aaf5c5362"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_22.mcfunction"
-hash = "9d282daee8d2414c96620ba4d5d70c783bd3b3196e9006c9fdf4b8a2b11ffe7a"
+hash = "02c2d717227d70b15b23d9c4ac81342f61e7aa8eee3540650b55273ccb7d36ed"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_22_entry.mcfunction"
-hash = "7a629b3caec39637def6b29da5409f8fbff645c86fd5eba4ed332ef78f944f84"
+hash = "f608b4d6b55b9efbcbd7ea431e205e948e5378d3f09c4db0678039b1bea4230e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_23.mcfunction"
-hash = "51ed0dc694f8f62553fb2ad1b1a1efd546a5cded77ac1c9c068a5ec2c4bd6749"
+hash = "98d8d05d75b9dc1fb835675e0376caf9ffb1e6738a903e3ba2976d6c96696232"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_23_entry.mcfunction"
-hash = "d70624d167750864e2410f6ac0ff7691cb018faa19432d430fe165f35b7021e1"
+hash = "9d5d23f5a166a7cf8dd2d3a624f84f7000698f00b2429215ce5e4d4e0e8fd41e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_24.mcfunction"
-hash = "62b215582f767b49a4516e1da0f2a0994f7b12e6c5e7bfc7dfaddea681a46983"
+hash = "010f15ce2294073d6816b4b6573c06e91a9bb174c674e08107c57563037053bf"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_24_entry.mcfunction"
-hash = "deca407c9619b29c87ab0e3364db8f0d6a9cbb762c87cdbb25ad145f78835b44"
+hash = "003aa8ebe08f3db2a495463f738c8e4bbff896c7d802e302e6b280815b224af7"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_25.mcfunction"
-hash = "4175d69b21ad08f321f05da69c79c3d66f3d349e1ef0837546b9f17a48c16a64"
+hash = "bdf050215b022463d9a0f0770d57ab41825c36dc9c9205e38019627024d50012"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_25_entry.mcfunction"
-hash = "c210112b0397cc0cf63b380e36b14c11c4a70d014e7500ac42b8f20e816e218d"
+hash = "1802008e21bac6abc4d9e15b1f7c6f3512b971a639a1075825a4ff642e0ef19d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_26.mcfunction"
-hash = "511bf438f70d80c218bf547a9420ea01c2168705379398379622d323985f89c5"
+hash = "5eaab13ec594631d50772d3d9ac5fbe9111fbc22a0d658a48cf48fc4bdfbb1a7"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_26_entry.mcfunction"
-hash = "59bb3ab6bb227d39047f714474cbcb72983c1d64c637a7df85c19c7c690b6aed"
+hash = "5056bda8110a7e886c660035188723edcb6b5ff044273eb0bf25bfa3869977be"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_27.mcfunction"
-hash = "3bed4dbde9d7602033e40aea51c03a65e9e11f666e84343e580690582de4c5ee"
+hash = "363efd433603e0a01a6a59ac0eae5f7b3586536f4b1e9f7fcaad9cfb77adb5a5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_27_entry.mcfunction"
-hash = "2627750b8415b9731e2901ac5c36010ba7c199715309cce58f6572f3efaf35e5"
+hash = "b054073c69aa7446829af997bdfe86309103f847821f4fd93b35be453f130f81"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_28.mcfunction"
-hash = "8b53b5e167fbeae07af46f93507dd47e9d0f8e222edd65ee442ef62f86e87ef8"
+hash = "f9e5d4cb3b3349326b60bc070f9cdf1467b32d75d09413a121791d479ac53eec"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_28_entry.mcfunction"
-hash = "292867917d152f0f3883a5818cf24d8428e6ad4f5913a8bcc54ff7412c7ae2be"
+hash = "545b8e05cb37c370c9bd1ca13f2c43d1c9fae4e7272a9cd0531bb144fe46893d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_29.mcfunction"
-hash = "c013f03f57740984620a8406251ac4d79b4fcb52fa607a70c3bbc08a52d3ac6b"
+hash = "68ca7bde89ca4755a6860964d51d1075caeb1f8514c7a34931de12217dc9b12c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_29_entry.mcfunction"
@@ -1450,71 +1450,79 @@ hash = "a2ee88885a6809262711856b7371ce27b7e604a5d96e8630ec5dbe5aacac1a58"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_2_entry.mcfunction"
-hash = "59471c5633ab281e5cf58e1de40a770d8dfa619b5384e6b196cf52020bbd465f"
+hash = "a2e5720a92bb525dabbda07a1f67664ad93721ba31b0f232f66ab87861b033a1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_3.mcfunction"
-hash = "2c6c0a80d4507781f209d86ecf68def36f3a792174e63f48b7a43ff3368dc4e3"
+hash = "c247d1b50e1e85e65a372734cbf4541c5fa0bdd6889830264e65fbcc5243138d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_3_entry.mcfunction"
-hash = "2ff7ab40065a898b189626bbce7e7925ef20acbe83ce5ce7c448e88c576a833c"
+hash = "811b661750d1d5ca9c530639c1a8181ff1f15e9489a73d32de492957db073432"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_4.mcfunction"
-hash = "4869264378a015313622d5efeb304cd9689fcc9fd9a45fd70e2be80267dd02ce"
+hash = "cfe48084ab6b56bb6620c9a0629dcd76c506c648cff2fb3e832d82058a9c7d6b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_4_entry.mcfunction"
-hash = "40236e7254c64c1229c2e192a63b5ac96caad14c7fbed29fca4663e80ac0de8d"
+hash = "d79a4dc0acf742ce53e0058cf5db7956bce66cb8e45ed3902f2b11b07f8e0367"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_5.mcfunction"
-hash = "7cbd4d158479b28e64fb98da4d7cfc6b2078818aa1995b3e3b274ca5d279400b"
+hash = "1fbb38fdec1b89f01e515693e78df5e9c377faf5ea3ac4e4a3c814fa63aa7cf3"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_5_entry.mcfunction"
-hash = "b51d83768d229d2275c75da6fd826ff450fea70b9658909f180f142eabc6c511"
+hash = "bd40a650025ec958a36dd4658473a4c34b244d2213a99140e97e375a8c7e3a56"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_6.mcfunction"
-hash = "6e952d2956d8784d7cc504f147d4bda22c60c665c8efce414175d39e0b397979"
+hash = "8c04520e2e104cbaca9c0d031d3a9fb20e96e4f85bdfe36c6e4e4d142f447867"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_6_entry.mcfunction"
-hash = "63977cf448cefb984a467ba5075aec653cb1c5259ac921316c40ff1e199fae8f"
+hash = "5d00e75f3d4e1f57960c30cf3a5b7f149044d857e64be07b75a5feeafd020bcb"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_7.mcfunction"
-hash = "5b1c1f04ec11076049228b3f2e350cfe490bfd7a0cf80cdf3b7c7d99c3279650"
+hash = "a22057a5a7103eb4bf2f4fb7e8cf3e8104004de8ce5eccde3818a47638fc4949"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_7_entry.mcfunction"
-hash = "3112f63023701943e49adac8cda7c2f426737b23e12f2a7f7ee7d08aef308ac9"
+hash = "b4cda4848cafecc6749b327083c3ce391422eb926ffb3534a35bb5ca0db8f6e3"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_8.mcfunction"
-hash = "fc3624489daa62fcd610fbcc29b3583d43947eadb53b42388f3371d702f5aab3"
+hash = "39ed3e8a5d4246d34799c19381a02f167e77c8dc3d85dab880f80854cb47c0aa"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_8_entry.mcfunction"
-hash = "4f9b2c7ca459b7fbaf9b87c473273217909daf2f8031628a5c8e10bfba3efbf2"
+hash = "3dc2a6af583c81c3427d035762d4cfc9816c1f4a9655fea09ff98d6b9f775ad1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_9.mcfunction"
-hash = "43da64e92beb706bc17285922cf0a8156adc2dbac8aaf6916df13dc67d5054be"
+hash = "fbbc8b81798a176523dc73a167079fd571d69a722c7fa4bc4e539306d3b660e9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_9_entry.mcfunction"
-hash = "5913ce1be6cc298a06a033a449d5aeb92609f854f9c61eb0b6b0c6aedeb338b2"
+hash = "e54d3a6a54e39c52b08b388e3dee05cd8300b4b8f3fa83169a9729e4ce4b678d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_at_boot.mcfunction"
+hash = "78e8591c7e1fe000dba28fd3a86acca9174ffe6c36f4f56fc7de9877453c04e5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_now.mcfunction"
+hash = "052a21759a61eef27a76718e1bd77407204ca396581fbd57efcf60a065ce4577"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_log.mcfunction"
-hash = "7c01de9deaab2f9a7d5b3f57cef7d1f1033d2c3e1ce8845c0784fc723179b8a9"
+hash = "13ab8208c4a7c733cb8a51b524f9a4ff4fbe4d4fc345f5b525aca699293b1db4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
-hash = "0f5bc6e2287012967afa1be743b5aff3991f31d05868e2f97c98959950ab9f2f"
+hash = "5dab682f782db77eb24b00d3ff65862ac8230353cafd9ebd55ec13e1a0ff2d10"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/refresh_start.mcfunction"
@@ -1538,7 +1546,7 @@ hash = "74271e192af488fec4995cade6ab442a8309cea4f007577493d8cdbdf9a362d6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/start_tick.mcfunction"
-hash = "900e0d2ece2f87c0c244deae4dfc88802e3d6ec0ee29f669f7f5b6e5184989d2"
+hash = "9bb4c9d7d7b63e89239b2b14dc0af1699e6457dfce0f49cb4aa86673acefa3b4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/test_sub.mcfunction"
@@ -2450,7 +2458,7 @@ hash = "29f2e8953af463f8b2dac584dd34f3ef795271da0375ec07c992d4ec5a1b25bd"
 
 [[files]]
 file = "kubejs/assets/create_submarine/lang/en_us.json"
-hash = "d3e26b7701e2e890c3ed7c2275303df9bf03c45dd3dd999e819c5bda60d86351"
+hash = "fc33f3a4a19aa0e4395467d02f8a62f278ea37e6aaec4248b095f7475bba670c"
 
 [[files]]
 file = "kubejs/config/web_server.json"
@@ -2751,7 +2759,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "314fef5539147b0799f4068e1d7229309df124e86c62462bf5f9c43c4244d811"
+hash = "164035ece600c2be6c57459fe333cba4653074a8a883560421622211deb1acaf"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

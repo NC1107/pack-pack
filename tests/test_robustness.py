@@ -205,7 +205,9 @@ def test_a_new_player_is_placed_at_the_stored_origin_in_x_and_z(tmp_path, monkey
 def test_a_player_who_joins_after_the_launch_goes_to_the_pod_with_the_kit(tmp_path, monkeypatch):
     functions = start_functions(tmp_path, monkeypatch)
     placed = (functions / "place_new_player.mcfunction").read_text().splitlines()
-    assert placed[0] == "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch"
+    launched = "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch"
+    assert placed.index("effect clear @s minecraft:blindness") < placed.index(launched), "a player held blind sees again either way"
+    assert all(not line.startswith(("$tp", "item ", "tag ")) for line in placed[:placed.index(launched)])
     arrival = (functions / "arrive_after_launch.mcfunction").read_text().splitlines()
     assert "packpack arrive" in arrival and "tag @s add packpack_started" in arrival
     assert f"item replace entity @s hotbar.{wg.QUEST_BOOK_SLOT} with ftbquests:book" in arrival
