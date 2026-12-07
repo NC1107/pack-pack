@@ -27,6 +27,16 @@ def test_every_hybrid_aquatic_schooling_fish_the_mixin_scales_is_in_the_tag():
     assert names == set(wg.HAPI_SCHOOLING_FISH)
 
 
-def test_boids_flocks_every_hybrid_aquatic_schooling_fish():
+def boids_included_entities() -> list[str]:
     config = (ROOT / "pack/config/boids.json5").read_text()
-    assert set(wg.HAPI_SCHOOLING_FISH) <= set(re.findall(r'"(\w+)"', config))
+    block = re.search(r"includedEntities: \[(.*?)\]", config, re.S)
+    assert block, "boids.json5 has no includedEntities list"
+    # Boids parses each entry with ResourceLocation.tryParse, so a bare name would mean minecraft:<name> and match
+    # nothing; a lenient JSON reader can turn a trailing comma into a null entry.
+    assert not re.search(r",\s*$", block[1]), "a trailing comma in includedEntities can read as a null entry"
+    return re.findall(r'"([^"]+)"', block[1])
+
+
+def test_boids_flocks_every_hybrid_aquatic_schooling_fish_by_its_full_id():
+    included = boids_included_entities()
+    assert set(included) == {f"hybrid_aquatic:{name}" for name in wg.HAPI_SCHOOLING_FISH}

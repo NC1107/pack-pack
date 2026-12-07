@@ -2,7 +2,7 @@ hash-format = "sha256"
 
 [[files]]
 file = "config/boids.json5"
-hash = "fc6c6ad1176b26b8605fd8877e8b20bf06687c754cc7c1fbff806fb9000f3210"
+hash = "354e3363539aa35dc8e1324842895840259ea9e9f631a2b6d0a73fe7d9b2bded"
 
 [[files]]
 file = "config/clearwater.jsonc"
@@ -2755,7 +2755,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "df966e14c5f66ba8a76ce5fe645ce007b326aa15d3ea7345c16a1bc576e58205"
+hash = "39e4153005dc808d2094dcf1c29007ff954dae91a9c5286407d60510d0f5e2e2"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
