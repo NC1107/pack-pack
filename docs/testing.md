@@ -453,21 +453,25 @@ The player is op level 2, and the world is the same seed as the other tiers'.
 python3 tools/e2e_run.py fish-census --java /path/to/java21 [--label NAME] [--samples N]
 ```
 
-A real client joins a dedicated server with mob spawning on, in creative, and stands at the start sub and in open water 70 blocks over the start's floor.
-A barrier block under the player's feet holds them at each height (a creative player sinks through open water), and a check fails if a station is not in water at all.
+A real client joins a dedicated server with mob spawning on, in creative, and stands in the water 16 blocks east of the start sub and 70 blocks over the start's floor.
+A barrier block under the player's feet holds them at each height (a creative player sinks through open water), and a check fails if a station is not in water at all (a fluid check, so kelp and waterlogged plants count).
 The first version of the open water station was 260 blocks east at 60 over the floor, which is out of the sea: the player stood on the ground at y 23 and counted 0 fish on every build.
+The first start station was 8 blocks east of the origin, which once the sub has settled is inside its hull, behind relic glass.
 At each place it waits 45 s, then every 30 s counts fish in 64 blocks over RCON: all fish, those with a fish of their own kind within 5 blocks, the biggest clump, their height over the origin, and `tick query` mspt.
 It saves a screenshot facing a school and one with F3 up (the fps line) per place, and writes `census.json`.
 Compare a run on a checkout before a spawning change with one after.
 
-What the schooling change measured at the start station (3 samples, 30 s apart, after 45 s):
+What the schooling change measured (3 samples, 30 s apart, after 45 s, both runs on the same machine):
 
-| build | fish in 64 blocks | with a fish of their kind within 5 | biggest clump | mspt |
-|---|---|---|---|---|
-| main | 116, 117, 123 | 77, 77, 76 | 12, 12, 12 | 8.4, 7.5, 7.6 |
-| schools (factor 4, boids on Hybrid Aquatic's schooling fish) | 136, 141, 110 | 104, 119, 75 | 43, 69, 26 | 8.8, 8.6, 8.1 |
+| build | station | fish in 64 blocks | with a fish of their kind within 5 | biggest clump | mspt | fps |
+|---|---|---|---|---|---|---|
+| main | start | 106, 82, 107 | 76, 47, 64 | 10, 10, 13 | 8.2, 8.4, 8.4 | 60 |
+| schools (factor 4, boids on Hybrid Aquatic's schooling fish) | start | 80, 149, 156 | 63, 128, 131 | 27, 19, 40 | 9.4, 7.5, 7.4 | 60 |
+| main | 70 over the floor | 69, 73, 66 | 46, 54, 43 | 11, 23, 14 | 23.6, 12.4, 8.0 | 53 |
+| schools | 70 over the floor | 26, 19, 33 | 17, 11, 25 | 17, 6, 10 | 7.3, 7.1, 7.4 | 59 |
 
-The fish caps bound the total, so it barely moves; the schools are three to six times bigger and the server pays nothing for it.
+Over the floor the schools are two to three times bigger and the server pays nothing for it (main's 23.6 mspt sample is another run sharing the machine).
+High in the column there are fewer fish than on main, probably because the fish caps count every fish in the chunks around the player whatever its height, and the bigger schools near the floor use them up.
 
 ### The kelp trap
 

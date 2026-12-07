@@ -30,7 +30,11 @@ SAMPLE_EVERY_S = 30.0
 SETTLE_S = 45.0
 MID_COLUMN_ABOVE_FLOOR = 70
 MID_COLUMN_OFFSET = (8, 0)
+# The start sub settles on the floor after boot, and a station closer than this can end up inside its hull.
+START_OFFSET = (16, 3)
 OBJECTIVE = "packpack_census"
+# A fluid check rather than a block check: kelp, seagrass and the mods' waterlogged plants all stand in water too.
+IN_WATER = '{condition:"minecraft:location_check",predicate:{fluid:{fluids:"minecraft:water"}}}'
 
 
 @dataclass
@@ -110,7 +114,8 @@ def place(tier: Tier, x: float, y: float, z: float) -> bool:
     tier.rcon(f"forceload add {int(x) - 48} {int(z) - 48} {int(x) + 48} {int(z) + 48}", resend=True)
     feet = (math.floor(x), math.floor(y), math.floor(z))
     time.sleep(2.0)
-    in_water = "passed" in tier.rcon(f"execute if block {feet[0]} {feet[1]} {feet[2]} minecraft:water", resend=True)
+    in_water = "passed" in tier.rcon(
+        f"execute positioned {feet[0]} {feet[1]} {feet[2]} if predicate {IN_WATER}", resend=True)
     # A creative player sinks through open water; a barrier underfoot holds them at the height being measured.
     if in_water:
         tier.rcon(f"setblock {feet[0]} {feet[1] - 1} {feet[2]} minecraft:barrier", resend=False)
@@ -173,7 +178,7 @@ def execute(tier: Tier, options: CensusOptions) -> None:
     ox, oy, oz = tier.world.helm_status()["origin"]
     assert tier.server
     kind_list = kinds(tier.server.dir / "mods")
-    stations = {"start": (ox + 8.0, oy + 3.0, oz + 0.0),
+    stations = {"start": (ox + START_OFFSET[0], oy + START_OFFSET[1], oz + 0.0),
                 "mid_column": (ox + MID_COLUMN_OFFSET[0], oy + MID_COLUMN_ABOVE_FLOOR, oz + MID_COLUMN_OFFSET[1])}
     results = [station(tier, label, at, options, kind_list, oy) for label, at in stations.items()]
     (tier.run.artifacts / "census.json").write_text(json.dumps({"label": options.label, "stations": results}, indent=2))
