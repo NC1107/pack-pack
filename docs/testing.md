@@ -453,10 +453,50 @@ The player is op level 2, and the world is the same seed as the other tiers'.
 python3 tools/e2e_run.py fish-census --java /path/to/java21 [--label NAME] [--samples N]
 ```
 
-A real client joins a dedicated server with mob spawning on, in creative, and stands at the start sub and in open water 60 blocks over the floor.
+A real client joins a dedicated server with mob spawning on, in creative, and stands at the start sub and in open water 70 blocks over the start's floor.
+A barrier block under the player's feet holds them at each height (a creative player sinks through open water), and a check fails if a station is not in water at all.
+The first version of the open water station was 260 blocks east at 60 over the floor, which is out of the sea: the player stood on the ground at y 23 and counted 0 fish on every build.
 At each place it waits 45 s, then every 30 s counts fish in 64 blocks over RCON: all fish, those with a fish of their own kind within 5 blocks, the biggest clump, their height over the origin, and `tick query` mspt.
 It saves a screenshot facing a school and one with F3 up (the fps line) per place, and writes `census.json`.
 Compare a run on a checkout before a spawning change with one after.
+
+What the schooling change measured at the start station (3 samples, 30 s apart, after 45 s):
+
+| build | fish in 64 blocks | with a fish of their kind within 5 | biggest clump | mspt |
+|---|---|---|---|---|
+| main | 116, 117, 123 | 77, 77, 76 | 12, 12, 12 | 8.4, 7.5, 7.6 |
+| schools (factor 4, boids on Hybrid Aquatic's schooling fish) | 136, 141, 110 | 104, 119, 75 | 43, 69, 26 | 8.8, 8.6, 8.1 |
+
+The fish caps bound the total, so it barely moves; the schools are three to six times bigger and the server pays nothing for it.
+
+### The kelp trap
+
+```
+python3 tools/e2e_run.py kelp-trap --java /path/to/java21 [--seconds 45]
+```
+
+A playtest saw larger sea life stuck in seaweed.
+This lays patches on the floor around the start of a dedicated server (no client: the mobs are summoned persistent, which keeps their AI awake without a player near), summons six big animals in each (whale shark, great white, orca, dolphin, basking shark, manta ray) and reads their positions every second.
+A mob that never gets 4 blocks from where it was summoned is trapped, and every patch must have none:
+vanilla kelp, Hybrid Aquatic's bull kelp and delesseria (all filled solid 24 high), seagrass, glass sponges and sea pickles every two blocks, waterlogged posts 12 high every four blocks with the mobs starting between them, and plain water as the control.
+
+Each mob starts 2 blocks over the floor under its own spot, since a mob summoned into a bank of sand never moves and reads as trapped.
+On the fixed build every patch passed with 0 of 6 trapped (the nearest any mob stayed was 10 blocks).
+
+What the hunt for the cause found:
+
+- No seaweed traps anything. Kelp, seagrass and all of Hybrid Aquatic's seaweeds have no collision box, and the swimmers' path finder (`SwimNodeEvaluator`) counts them as water.
+  Big mobs left solid blocks of kelp, bull kelp and delesseria, natural kelp at the start, a seagrass meadow and a floating sargassum mat (air breathers under it) as freely as plain water, on main and on the fixed build.
+  Natural spawning at the start for 3 minutes brought no big Hybrid Aquatic animals at all, only squid (which idle without a player within 32 blocks, as in vanilla), octopuses and isopods.
+- What can trap them is a waterlogged block with a collision box: glass sponges, sea pickles, waterlogged fences and bars.
+  The path finder only asks whether a block holds water, so a path can run straight through such blocks, and the mob presses against them.
+  Without the fix, sharks and orcas started among glass sponges set every two blocks were trapped 3, 1, 0 and 0 of 6 in four runs, and among 12 high waterlogged posts every two blocks 4 of 6 (under 2 blocks in 45 s, against 20 to 45 in plain water).
+  With `SwimNodeEvaluatorMixin` (a node the mob would collide with is blocked, as stone is) glass sponges and sea pickles trapped 0 of 6 in every run (5 runs).
+  Posts every two blocks still hold a big mob that starts among them, because there is no gap it fits through, so the fixed build finds no path and the mob waits.
+- The check does not tell the two builds apart reliably: in one full run of each, before mobs started over their own floor, both builds trapped the same two mobs (summoned into sand among the sea pickles) and nothing else, since the trap among glass sponges is intermittent.
+  It guards the seaweeds and the clutter against a regression that traps mobs every time; the cause above is what the bytecode and the runs that did trap point to, and the playtest's own trap was not reproduced.
+- `StuckSwimmer` is the backstop: a big swimmer that has moved under a block in four seconds while its navigation still wants to go somewhere is pushed up and to one side and plans a new path.
+  Alone (without the mixin) it freed every mob among glass sponges in its one run, but it cannot get a mob out of a cage it has no path out of.
 
 ### The standing crew
 
