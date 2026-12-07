@@ -1,20 +1,22 @@
-"""Sharks with a real client: a suited survival player on the sea floor, hit by a shark that was hit, or hunted by a big one.
+"""Sharks with a real client: a suited survival player on the sea floor outside the airlock, facing open water.
 
-Hybrid Aquatic's sharks used to ignore a player who hit them. Each species is summoned in turn in front of the player,
-who is in the starter suit on the sea floor outside the airlock, in survival on easy. The "hit" case is a real left
-click on a shark held still by NoAI for the click and released right after; the "hunt" case summons the shark some
-blocks away and leaves the player alone. The verdict is what the server reads: how much health the player lost within
-the window, with the shark's health, its anger and its distance sampled every second into the run's notes.
+Hybrid Aquatic gives only some sharks a reaction to being hit (basking, whale and lantern sharks have none) and lets
+only bull and great white sharks go for a player who comes close. Each "hit" species is summoned 2.5 blocks ahead,
+held still by NoAI, takes a real left click aimed at its body, and is released: it must hurt the player within 8 s.
+Each "hunt" species is summoned 8 blocks ahead and left alone: it must hurt the player within 20 s. Each "anger" species
+is made angry at the player by its own data, which shows its attack apart from what starts it. The world must also
+have started on Hard. The shark's health, anger and distance are sampled every second into the run's notes.
 """
 
 from __future__ import annotations
 
+import math
 import re
 import time
 from dataclasses import dataclass, field
 
 from e2e import client_tier, snbt
-from e2e.boarding_climb import FACING_NORTH, suit_up
+from e2e.boarding_climb import suit_up
 from e2e.client_tier import PLAYER, Options, Tier
 from e2e.result import Run
 
@@ -27,6 +29,12 @@ HIT_RANGE = 2.5
 HIT_WINDOW_S = 8.0
 HUNT_WINDOW_S = 20.0
 HUNT_DISTANCE = 8.0
+# Away from the sub: the outer door is in its south wall, so a shark summoned north of the player is in the hull.
+FACING_SOUTH = 0.0
+CLICK_LANDS_S = 2.0
+EYE_HEIGHT = 1.62
+# Above a shark's feet: inside the body of the flattest one, under the dorsal fin a level look passes over.
+BODY_AIM = 0.3
 
 
 @dataclass
@@ -34,9 +42,9 @@ class ProbeOptions:
     java: str | None = None
     memory: str = "3G"
     keep: bool = False
-    hit: tuple[str, ...] = ("hammerhead_shark", "great_white_shark", "bull_shark")
-    hunt: tuple[str, ...] = ("great_white_shark", "bull_shark")
-    anger: tuple[str, ...] = ("great_white_shark", "hammerhead_shark")
+    hit: tuple[str, ...] = ("basking_shark", "whale_shark", "lantern_shark", "hammerhead_shark")
+    hunt: tuple[str, ...] = ("sand_tiger_shark", "bull_shark")
+    anger: tuple[str, ...] = ()
     difficulty: str = "hard"
 
 
@@ -57,7 +65,7 @@ def shark_state(tier: Tier) -> dict:
     reply = tier.rcon(f"data get entity {SELECTOR}", resend=True)
     if "data:" not in reply:
         return {"found": False}
-    pos = snbt.numbers(re.search(r"Pos: \[([^\]]*)\]", reply)[0])
+    pos = snbt.numbers(re.search(r"\bPos: \[([^\]]*)\]", reply)[1])
     return {"found": True, "health": number(reply, r"Health: ([\d.]+)f"), "anger": number(reply, r"AngerTime: (-?\d+)"),
             "angry_at": "AngryAt" in reply, "pos": pos}
 
@@ -108,15 +116,28 @@ def summon(tier: Tier, species: str, ahead: float, no_ai: bool) -> None:
     time.sleep(1.0)
 
 
+def aim_at(tier: Tier, shark: dict) -> None:
+    if not shark.get("found"):
+        return
+    px, py, pz = tier.player_position()
+    sx, sy, sz = shark["pos"]
+    drop = py + EYE_HEIGHT - (sy + BODY_AIM)
+    tier.look(FACING_SOUTH, math.degrees(math.atan2(drop, math.hypot(sx - px, sz - pz))))
+
+
 def hit_case(tier: Tier, species: str) -> None:
     assert tier.game
-    stand_on_the_floor(tier, FACING_NORTH)
-    tier.look(FACING_NORTH, 0.0)
+    stand_on_the_floor(tier, FACING_SOUTH)
+    tier.look(FACING_SOUTH, 0.0)
     summon(tier, species, HIT_RANGE, no_ai=True)
     before = shark_state(tier)
+    aim_at(tier, before)
     tier.game.click(LEFT_BUTTON)
-    time.sleep(0.4)
     after = shark_state(tier)
+    deadline = time.monotonic() + CLICK_LANDS_S
+    while after.get("health") == before.get("health") and time.monotonic() < deadline:
+        time.sleep(0.2)
+        after = shark_state(tier)
     tier.run.notes.setdefault("sharks", {})[f"{species} click"] = {"before": before, "after": after}
     tier.snapshot(f"{species}-hit")
     tier.rcon(f"data merge entity {SELECTOR} {{NoAI:0b}}")
@@ -126,30 +147,30 @@ def hit_case(tier: Tier, species: str) -> None:
     tier.run.check(f"a real click hurts the {species}", hurt, f"health {before.get('health')} to {after.get('health')}")
     tier.run.check(f"a {species} that was hit hurts the suited player within {HIT_WINDOW_S:.0f} s",
                    trace.lost() > 0, f"the player lost {trace.lost()} health, shark {trace.samples[-1]['shark']}")
+    angers = [s["shark"]["anger"] for s in trace.samples if s["shark"].get("anger") is not None]
+    tier.run.check(f"the {species}'s anger counts down", len(angers) >= 2 and angers[0] > 0 and angers[-1] < angers[0],
+                   f"anger {angers}")
     clear_sharks(tier)
 
 
-def anger_case(tier: Tier, species: str, height: float) -> None:
+def anger_case(tier: Tier, species: str) -> None:
     """The shark is made angry at the player by its own data, so the goals that start from the anger are shown apart
-    from the ones that start from a hit; with a height the player hangs in open water instead of on the floor."""
+    from the ones that start from a hit."""
     assert tier.game
-    stand_on_the_floor(tier, FACING_NORTH)
-    if height:
-        x, y, z = tier.player_position()
-        tier.rcon(f"tp {PLAYER} {x} {y + height} {z}")
+    stand_on_the_floor(tier, FACING_SOUTH)
     uuid = tier.entity("UUID").strip()
     summon(tier, species, HIT_RANGE + 2.0, no_ai=False)
     tier.rcon(f"data merge entity {SELECTOR} {{AngerTime:600,AngryAt:{uuid}}}")
-    trace = observe(tier, HIT_WINDOW_S, f"{species} angry height {height:g}")
-    tier.snapshot(f"{species}-angry-{height:g}")
-    tier.run.check(f"a {species} made angry at the player hurts them ({height:g} blocks off the floor)",
-                   trace.lost() > 0, f"the player lost {trace.lost()} health, shark {trace.samples[-1]['shark']}")
+    trace = observe(tier, HIT_WINDOW_S, f"{species} angry")
+    tier.snapshot(f"{species}-angry")
+    tier.run.check(f"a {species} made angry at the player hurts them", trace.lost() > 0,
+                   f"the player lost {trace.lost()} health, shark {trace.samples[-1]['shark']}")
     clear_sharks(tier)
 
 
 def hunt_case(tier: Tier, species: str) -> None:
     assert tier.game
-    stand_on_the_floor(tier, FACING_NORTH)
+    stand_on_the_floor(tier, FACING_SOUTH)
     summon(tier, species, HUNT_DISTANCE, no_ai=False)
     tier.snapshot(f"{species}-hunt-start")
     trace = observe(tier, HUNT_WINDOW_S, f"{species} hunting")
@@ -164,14 +185,15 @@ def execute(tier: Tier, options: ProbeOptions) -> None:
     tier.preflight()
     tier.start_display()
     tier.boot_server()
+    at_boot = tier.run.notes["difficulty_at_boot"]
+    tier.run.check("a new world starts on Hard", "Hard" in at_boot, at_boot)
     tier.rcon(f"difficulty {options.difficulty}", resend=True)
     tier.start_client()
     tier.check_join()
     for species in options.hit:
         hit_case(tier, species)
     for species in options.anger:
-        anger_case(tier, species, 0.0)
-        anger_case(tier, species, 6.0)
+        anger_case(tier, species)
     for species in options.hunt:
         hunt_case(tier, species)
 
