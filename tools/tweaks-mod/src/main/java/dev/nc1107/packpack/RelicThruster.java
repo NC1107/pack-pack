@@ -42,7 +42,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public final class RelicThruster {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, PackPackTweaks.MOD_ID);
 
@@ -60,7 +59,7 @@ public final class RelicThruster {
                     .strength(5.0f, 1200.0f)
                     .sound(SoundType.NETHERITE_BLOCK)));
 
-    public static final DeferredItem<BlockItem> ITEM = ITEMS.register("relic_thruster",
+    public static final DeferredItem<BlockItem> ITEM = PackPackItems.ITEMS.register("relic_thruster",
             () -> new ThrusterItem(BLOCK.get(), new Item.Properties().stacksTo(1)));
 
     /** The thruster's item carries the guidance for it: where it goes and when it turns. */
@@ -86,7 +85,6 @@ public final class RelicThruster {
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
     }
 

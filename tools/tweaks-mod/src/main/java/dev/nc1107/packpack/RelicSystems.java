@@ -47,7 +47,6 @@ import java.util.Optional;
  */
 public final class RelicSystems {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
 
     /** Around noon, 10:00 to 14:00 in game time: the only light that reaches the floor. */
     private static final long NOON_START = 4000;
@@ -62,12 +61,12 @@ public final class RelicSystems {
 
     public static final DeferredBlock<RelicBattery> BATTERY = BLOCKS.register("relic_battery", () -> new RelicBattery(RELIC));
     public static final DeferredBlock<RelicComputer> COMPUTER = BLOCKS.register("relic_computer", () -> new RelicComputer(RELIC));
-    public static final DeferredItem<Item> POWER_CELL = ITEMS.registerSimpleItem("relic_power_cell", new Item.Properties().stacksTo(16));
-    public static final DeferredItem<Item> KEYCARD = ITEMS.register("council_keycard", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> POWER_CELL = PackPackItems.ITEMS.registerSimpleItem("relic_power_cell", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> KEYCARD = PackPackItems.ITEMS.register("council_keycard", () -> new Item(new Item.Properties().stacksTo(1)));
 
     static {
-        ITEMS.registerSimpleBlockItem(BATTERY);
-        ITEMS.registerSimpleBlockItem(COMPUTER);
+        PackPackItems.ITEMS.registerSimpleBlockItem(BATTERY);
+        PackPackItems.ITEMS.registerSimpleBlockItem(COMPUTER);
     }
 
     private RelicSystems() {
@@ -75,7 +74,6 @@ public final class RelicSystems {
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        ITEMS.register(modBus);
     }
 
     static boolean isNoon(Level level) {

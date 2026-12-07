@@ -62,7 +62,6 @@ import java.util.UUID;
  */
 public final class RelicHelm {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, PackPackTweaks.MOD_ID);
 
@@ -91,7 +90,7 @@ public final class RelicHelm {
                     .strength(50.0f, 1200.0f)
                     .sound(SoundType.NETHERITE_BLOCK)));
 
-    public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties());
+    public static final DeferredItem<BlockItem> ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties());
 
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HelmBlockEntity>> BLOCK_ENTITY =
@@ -102,7 +101,6 @@ public final class RelicHelm {
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
     }
 
