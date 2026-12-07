@@ -114,6 +114,13 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
 - `ColliderBakeryMixin` gives every block state's Sable collider the contact log's callback, so a hull block that is not relic plating (a propeller, a Create part, glass from another mod) is heard touching the world too.
   It does so only on a server started with `-Dpackpack.contactsAll=true`, which the e2e harness sets: the terrain shares its colliders with the ships, so every contact point of a hull resting on the floor calls into Java twice, which measured about 1.4 ms of a server tick (7.7 against 9.1 ms mean over three runs each), and nothing while no contact is made.
   It replaces the callback lookup in Sable's `RapierVoxelColliderBakery.buildPhysicsDataForBlock`, and what a block brought itself (a bell's ring, a fragile block's break) still runs after the log.
+- `RamDamage` cracks a ship's own hull where it hits something hard, and leaves what it hit (dome glass, the floor) as it was.
+  It reads the hits the contact log hears, so on a player's server that is a hit on relic plating, glass or a relic door, which is the start sub's whole skin.
+  `RamRule` holds the numbers: below a closing speed of 2.5 m/s nothing cracks (landing under ballast, docking, scraping a ridge), and every 0.75 m/s above it cracks one more outer hull block around the impact point, up to 5.
+  The hits of one ram, which Sable reports over a few physics steps and bounces, count once a second.
+  The cracks are Deep Seas' own (`SubmarinePressureSystem.impact`, what a loose girder does): two levels a hit up to its last, with the water jets and the overlay, and a Create wrench mends a level a click.
+  A block hit again at its last crack gives way as a pressure crack does at the next level: it breaks, Deep Seas remembers it for its repair, and the sea comes in.
+  The players aboard get an action bar message, and the server log a `Ram:` line with the speed and what broke.
 - `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
 - `SensingCommands` adds `/packpack terrain soft`, which writes every registered block whose states all have an empty collision shape to `logs/packpack/soft_blocks.json` in the server directory (a sorted JSON array, one id a line) and replies with the file's path, count and sha256, and `/packpack contacts reset`, which opens a new window for `contacts.first`.
   `tools/e2e/soft_blocks.json` is that list as committed, and `python3 tools/e2e_run.py soft-blocks --update` rewrites it from a live server.

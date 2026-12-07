@@ -79,5 +79,7 @@
   "hud.packpack_tweaks.governed.wall": "Wall %1$s: holding",
   "hud.packpack_tweaks.governed.unloaded": "Seabed %1$s uncharted: holding",
   "hud.packpack_tweaks.ballast_blow": "Blowing ballast",
-  "hud.packpack_tweaks.dome_bearing": "Dome %1$s deg, %2$s m"
+  "hud.packpack_tweaks.dome_bearing": "Dome %1$s deg, %2$s m",
+  "message.packpack_tweaks.ram.cracked": "The impact cracked the hull. Mend the cracks with a wrench",
+  "message.packpack_tweaks.ram.gave_way": "The impact tore a cracked hull plate open. The sea is coming in"
 }

@@ -110,6 +110,71 @@ final class DeepSeas {
         return out;
     }
 
+    /** How far a ship's block has cracked as Deep Seas counts it: 0 for sound, up to {@link RamRule#LAST_CRACK}. */
+    static int crackLevel(UUID ship, BlockPos cell) {
+        try {
+            Object byShip = ((java.util.Map<?, ?>) invoke(PRESSURE_SYSTEM, "cracks", new Class<?>[0])).get(ship);
+            Object level = byShip instanceof java.util.Map<?, ?> cells ? cells.get(cell) : null;
+            return level instanceof Integer i ? i : 0;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Cracks a ship's block the way Deep Seas cracks one a loose girder hits: two levels at most up to its last
+     * crack, with the water jets, the sound and the client's crack overlay, and a wrench mends it a level a click.
+     * Returns false when Deep Seas is not there or refuses.
+     */
+    static boolean impact(ServerLevel level, UUID ship, BlockPos cell) {
+        try {
+            invoke(PRESSURE_SYSTEM, "impact", new Class<?>[]{UUID.class, BlockPos.class, ServerLevel.class}, ship, cell, level);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOGGER.warn("Deep Seas could not crack {} of ship {}", cell, ship, e);
+            return false;
+        }
+    }
+
+    /**
+     * A block on the outside of the hull, which is where Deep Seas puts its pressure cracks: one with a face to a cell
+     * that is not part of the ship. Without Deep Seas' answer any solid block counts.
+     */
+    static boolean outerHull(ServerLevel level, UUID ship, BlockPos cell) {
+        BlockState state = level.getBlockState(cell);
+        if (state.isAir() || state.getFluidState().isSource()) {
+            return false;
+        }
+        try {
+            Method within = Class.forName(COMPARTMENT_TRACKER).getMethod("isWithinShip", SHIP_AND_POS);
+            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                if (!Boolean.TRUE.equals(within.invoke(null, ship, cell.relative(side)))) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return true;
+        }
+    }
+
+    /**
+     * A block cracked as far as it goes gives way, as Deep Seas' pressure cracks do at the next level: the block
+     * breaks, Deep Seas remembers it for its repair, and the sea comes in through the hole.
+     */
+    static boolean giveWay(ServerLevel level, UUID ship, BlockPos cell) {
+        BlockState state = level.getBlockState(cell);
+        if (state.isAir()) {
+            return false;
+        }
+        try {
+            invoke(PRESSURE_SYSTEM, "recordBroken", new Class<?>[]{UUID.class, BlockPos.class, BlockState.class}, ship, cell, state);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOGGER.debug("Deep Seas did not take the broken block {} of ship {}", cell, ship, e);
+        }
+        return level.destroyBlock(cell, true);
+    }
+
     /** Whether Deep Seas has a compartment scan of the ship yet, which is when its sealed cabin starts to keep a player dry. */
     static boolean hasCompartments(UUID ship) {
         try {
