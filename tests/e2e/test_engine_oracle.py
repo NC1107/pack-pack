@@ -112,7 +112,7 @@ def test_annotate_adds_an_oracle_block():
 
 
 def test_the_oracle_agrees_with_the_mod_on_a_real_launch():
-    """`/packpack ship json` right after a headless launch of the cigar (integration smoke, 2026-12-01): the floor
+    """`/packpack ship json` right after a headless launch of the cigar (sub.launch_hover, 2026-12-07): the floor
     under spawn is flat at y -14. The two sides share no code, so agreeing here checks the frames and the floor rule."""
     import json
     from pathlib import Path
