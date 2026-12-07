@@ -8,7 +8,8 @@ both ways with held keys and right-clicks:
 1. out: from the deck, climb the sail ladder looking up, right-click each shut hatch the climb stalls under, and come
    out on the roof; then shut the top hatch from outside;
 2. in: from the sea floor at the foot of the side ladder, climb it, step across to the sail ladder, climb onto the
-   roof, open the top hatch, walk onto it and let go, and slide down the ladder to the deck.
+   roof, open the top hatch, step into the hole with short taps (it is narrower than the cell, as the open panel
+   stands across one edge), and slide down the ladder to the deck.
 
 The verdicts are the server's: where the player stands and what state each hatch is in. The step down to the sea
 floor between the two is a teleport, as the walk off the hull is not what is tested.
@@ -35,6 +36,12 @@ STALL_S = 0.8
 CLIMB_TIMEOUT_S = 40.0
 SLIDE_S = 6.0
 HATCH_TRIES = 3
+# Where the player's centre fits through the open top hatch, as offsets from the hatch cell's north edge.
+HOLE_Z = (0.5, 0.68)
+APPROACH_Z = 0.8
+NUDGE_TRIES = 40
+NUDGE_S = 0.05
+NUDGE_SETTLE_S = 0.4
 VIEW_FEET = (9.5, 16.0, 7.5)
 VIEW_TARGET = (3.5, 12.0, 0.0)
 
@@ -146,9 +153,29 @@ def climb_in(tier: Tier) -> tuple[float, float, float]:
     opened = click_until(tier, "top_hatch", True)
     tier.run.check("the top hatch opens from outside with a right-click", opened, "")
     tier.look(FACING_NORTH, 30.0)
-    hold_until(tier, ("w",), lambda here: here[2] < hz + 0.5 or here[1] < roof - 0.3)
+    hold_until(tier, ("w",), lambda here: here[2] < hz + HOLE_Z[1] + APPROACH_Z or here[1] < roof - 0.3)
+    step_into_the_hole(tier, hz, roof)
     time.sleep(SLIDE_S)
     return rel(tier, tier.player_position())
+
+
+def step_into_the_hole(tier: Tier, hz: int, roof: int) -> None:
+    """Tap forward or back until the player drops through the open hatch. The open panel stands across the north
+    edge of the hole, so a 0.6-wide player fits only with their centre in a strip about 0.2 wide: a held key walks
+    over it between two polls."""
+    assert tier.game
+    for _ in range(NUDGE_TRIES):
+        here = rel(tier, tier.player_position())
+        if here[1] < roof - 0.3:
+            return
+        if hz + HOLE_Z[0] <= here[2] <= hz + HOLE_Z[1]:
+            time.sleep(NUDGE_SETTLE_S)
+            continue
+        key = "w" if here[2] > hz + HOLE_Z[1] else "s"
+        tier.game.key_down(key)
+        time.sleep(NUDGE_S)
+        tier.game.key_up(key)
+        time.sleep(NUDGE_SETTLE_S)
 
 
 def frame_the_top(tier: Tier) -> None:
