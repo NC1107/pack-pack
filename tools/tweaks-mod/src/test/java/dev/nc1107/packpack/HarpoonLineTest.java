@@ -28,6 +28,20 @@ class HarpoonLineTest {
     }
 
     @Test
+    void aSmallFishIsHookedAndAnythingBiggerIsStruckAndLetGo() {
+        assertEquals(Phase.HOOKED, HarpoonLine.onHit(true));
+        assertEquals(Phase.RETRACTING, HarpoonLine.onHit(false));
+        assertTrue(HarpoonLine.STRIKE_DAMAGE > 0);
+    }
+
+    @Test
+    void aBoltInABlockWindsItselfBackWithinASecond() {
+        assertFalse(HarpoonLine.stuckTimedOut(HarpoonLine.STUCK_TICKS - 1));
+        assertTrue(HarpoonLine.stuckTimedOut(HarpoonLine.STUCK_TICKS));
+        assertTrue(HarpoonLine.STUCK_TICKS <= 20);
+    }
+
+    @Test
     void theBoltFliesTheWholeRangeInAFewTicksWhateverTheWater() {
         int ticks = (int) Math.ceil(HarpoonLine.RANGE / HarpoonLine.FLIGHT_SPEED);
         assertTrue(ticks <= 8, "ticks " + ticks);

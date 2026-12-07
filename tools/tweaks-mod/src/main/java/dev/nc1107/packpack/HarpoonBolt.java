@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -31,6 +32,7 @@ public final class HarpoonBolt extends Projectile {
 
     private double travelled;
     private int reelTicks;
+    private int stuckTicks;
 
     public HarpoonBolt(EntityType<? extends HarpoonBolt> type, Level level) {
         super(type, level);
@@ -131,8 +133,7 @@ public final class HarpoonBolt extends Projectile {
             case HOOKED -> holdFast();
             case REELING -> reel(owner);
             case RETRACTING -> windIn(owner);
-            case STUCK -> {
-            }
+            case STUCK -> waitInBlock();
         }
         boolean tethered = phase() != HarpoonLine.Phase.FLYING && phase() != HarpoonLine.Phase.RETRACTING;
         if (!level().isClientSide && tethered && HarpoonLine.snapped(distanceTo(owner))) {
@@ -140,18 +141,18 @@ public final class HarpoonBolt extends Projectile {
         }
     }
 
-    private boolean canHook(Entity entity) {
-        return canHitEntity(entity) && Harpoon.huntable(entity);
+    private boolean canStrike(Entity entity) {
+        return canHitEntity(entity) && entity != getOwner() && entity instanceof LivingEntity && entity.isAlive();
     }
 
     private void fly() {
         Vec3 step = getDeltaMovement();
-        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHook);
+        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canStrike);
         if (hit.getType() == HitResult.Type.MISS) {
             setPos(position().add(step));
             travelled += step.length();
             if (!level().isClientSide && HarpoonLine.outOfRange(travelled)) {
-                stick();
+                setPhase(HarpoonLine.Phase.RETRACTING);
             }
             return;
         }
@@ -161,11 +162,27 @@ public final class HarpoonBolt extends Projectile {
             return;
         }
         if (hit instanceof EntityHitResult entityHit) {
-            entityData.set(DATA_HOOKED, entityHit.getEntity().getId());
-            setPhase(HarpoonLine.Phase.HOOKED);
-            playSound(SoundEvents.TRIDENT_HIT, 0.8f, 1.5f);
+            meet(entityHit.getEntity());
         } else {
             stick();
+        }
+    }
+
+    private void meet(Entity target) {
+        HarpoonLine.Phase next = HarpoonLine.onHit(Harpoon.huntable(target));
+        if (next == HarpoonLine.Phase.HOOKED) {
+            entityData.set(DATA_HOOKED, target.getId());
+            playSound(SoundEvents.TRIDENT_HIT, 0.8f, 1.5f);
+        } else {
+            target.hurt(level().damageSources().trident(this, getOwner()), HarpoonLine.STRIKE_DAMAGE);
+            playSound(SoundEvents.TRIDENT_HIT, 1.0f, 0.9f);
+        }
+        setPhase(next);
+    }
+
+    private void waitInBlock() {
+        if (!level().isClientSide && HarpoonLine.stuckTimedOut(++stuckTicks)) {
+            setPhase(HarpoonLine.Phase.RETRACTING);
         }
     }
 

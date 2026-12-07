@@ -355,6 +355,16 @@ def test_the_kelp_quest_quotes_the_harpoon_recipe_the_script_holds():
     assert "redstone" in text("kelp")
 
 
+def test_the_harpoon_tooltip_quotes_the_recipe_and_the_anvil_repair():
+    lang = json.loads((ROOT / "tools/tweaks-mod/src/main/resources/assets/packpack_tweaks/lang/en_us.json").read_text())
+    craft = lang["item.packpack_tweaks.harpoon_gun.tooltip.craft"]
+    assert f"{bq.HARPOON_COPPER} copper ingots" in craft
+    assert f"{bq.HARPOON_NUGGETS} iron nuggets" in craft
+    assert "1 redstone" in craft
+    assert "anvil" in lang["item.packpack_tweaks.harpoon_gun.tooltip.repair"]
+    assert "anvil" in text("kelp")
+
+
 def test_the_kelp_quest_names_the_barrel_fuel_the_start_sub_holds():
     assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD, 9, 4,
                               bq.HARPOON_COPPER, bq.HARPOON_NUGGETS}

@@ -253,7 +253,8 @@ def build_chapter() -> tuple[Quest, ...]:
             "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks.",
             "A placed dried kelp block also stands in for a stripped log when you make Create casings.",
             "The sea is full of fish, and the suit cannot swim after them: the chest holds a harpoon gun. Use it to fire a line at a fish, use it again to reel the catch in, "
-            f"and cook it in the furnace. Copper ingots repair the gun, and {HARPOON_COPPER} copper ingots, {HARPOON_NUGGETS} iron nuggets and a redstone make another.",
+            "and cook it in the furnace. A drowned or a shark is too big to reel in, but the bolt still hurts it, and a shot that finds nothing winds itself back.",
+            f"Copper ingots repair the gun on an anvil, and {HARPOON_COPPER} copper ingots, {HARPOON_NUGGETS} iron nuggets and a redstone make another.",
         ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", 4),), after=("suit",)),
         Quest("salvage", "Salvage", (
             "Three subs went down near yours, each with a sea lantern still burning: "

@@ -22,10 +22,14 @@ final class HarpoonLine {
     /** Close enough to the diver's chest for the fish to count as landed. */
     static final double LANDED = 1.6;
     static final int REEL_TICKS = 80;
+    /** How long a bolt that hit a block stays in it before the line winds it back without being asked. */
+    static final int STUCK_TICKS = 20;
     static final int RECOIL_TICKS = 10;
     static final int SHOTS_PER_GUN = 128;
     /** The most health of anything the harpoon will hook: cod and salmon have 3, a dolphin 10, the big sharks far more. */
     static final double MAX_QUARRY_HEALTH = 10.0;
+    /** What the bolt does to anything too big to hook, a drowned or a shark: a trident's hit. */
+    static final float STRIKE_DAMAGE = 8.0f;
 
     private HarpoonLine() {
     }
@@ -37,6 +41,15 @@ final class HarpoonLine {
     /** A hooked fish is reeled in; anything else out on the line is wound back. */
     static Phase onUse(Phase phase) {
         return phase == Phase.HOOKED ? Phase.REELING : Phase.RETRACTING;
+    }
+
+    /** What the bolt does on meeting a living thing: hook it if it can be reeled in, else strike it and come back. */
+    static Phase onHit(boolean huntable) {
+        return huntable ? Phase.HOOKED : Phase.RETRACTING;
+    }
+
+    static boolean stuckTimedOut(int stuckTicks) {
+        return stuckTicks >= STUCK_TICKS;
     }
 
     static boolean outOfRange(double travelled) {

@@ -31,12 +31,18 @@ public final class HarpoonGun extends Item {
             } else {
                 gun.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
                 level.addFreshEntity(HarpoonBolt.fire(player));
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.CROSSBOW_SHOOT,
-                        SoundSource.PLAYERS, 0.8f, 1.4f);
+                launchSound(level, player);
             }
             player.getCooldowns().addCooldown(this, HarpoonLine.RECOIL_TICKS);
         }
         return InteractionResultHolder.sidedSuccess(gun, level.isClientSide);
+    }
+
+    /** A spear driven out by a charge of gas: the trident's throw, low, over a burst of bubbles. */
+    private static void launchSound(Level level, Player player) {
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.0f, 0.75f);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE,
+                SoundSource.PLAYERS, 0.8f, 1.5f);
     }
 
     @Override
@@ -47,6 +53,8 @@ public final class HarpoonGun extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.packpack_tweaks.harpoon_gun.tooltip.use").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.packpack_tweaks.harpoon_gun.tooltip.strike").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.packpack_tweaks.harpoon_gun.tooltip.repair").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.packpack_tweaks.harpoon_gun.tooltip.craft").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

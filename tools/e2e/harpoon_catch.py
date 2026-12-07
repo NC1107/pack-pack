@@ -3,8 +3,9 @@
 The player stands on the floor beside the start sub in the starter suit with the gun in the first hotbar slot, and a
 fish with no AI floats a few blocks ahead at the height of the muzzle. A real right-click fires the bolt, which must
 hook the fish (read from the bolt's `Phase` over RCON); a second right-click reels it in, and the fish must be dead and
-its drop in the player's inventory. A third shot into empty water must miss, and a right-click after it must wind the
-bolt in. Frames of the line and of the catch go to the run's `frames` directory.
+its drop in the player's inventory. A drowned in the same place is too big to hook: the shot must hurt it and the bolt
+come back by itself. A shot into the floor and one up into open water must miss, and both bolts must wind themselves in
+without another click. Frames of the line and of the catch go to the run's `frames` directory.
 """
 
 from __future__ import annotations
@@ -30,7 +31,9 @@ QUARRY = (
     ("minecraft:cod", "minecraft:cod", 12.0),
     ("hybrid_aquatic:carp", "hybrid_aquatic:carp", 12.0),
 )
+BIG_QUARRY = "minecraft:drowned"
 FLIGHT_S = 1.5
+SELF_RETURN_S = 4.0
 REEL_FRAME_S = 0.35
 PICKUP_S = 8.0
 RECOIL_S = 0.8
@@ -111,23 +114,47 @@ def catch(tier: Tier, entity: str, drop: str, ahead: float, floor: tuple[float, 
     time.sleep(RECOIL_S)
 
 
-def miss(tier: Tier) -> None:
+def health(tier: Tier) -> float | None:
+    match = re.search(r"([\d.]+)f$", tier.rcon(f"data get entity @e[tag={TARGET_TAG},limit=1] Health", resend=True).strip())
+    return float(match[1]) if match else None
+
+
+def strike(tier: Tier, floor: tuple[float, float, float], ahead: float) -> None:
+    x, y, z = floor
     tier.rcon(f"kill @e[tag={TARGET_TAG}]")
-    tier.rcon(f"tp {PLAYER} ~ ~ ~ 180 -20")
+    tier.rcon(f"summon {BIG_QUARRY} {x} {y + MUZZLE_HEIGHT - 1.0} {z + ahead} "
+              f"{{NoAI:1b,PersistenceRequired:1b,Silent:1b,Tags:[\"{TARGET_TAG}\"]}}")
+    time.sleep(1.0)
+    before = health(tier)
+    shoot(tier)
+    phase = wait_for_phase(tier, {"RETRACTING", "HOOKED"}, FLIGHT_S)
+    tier.snapshot("drowned-struck")
+    after = health(tier)
+    tier.run.check("a drowned is too big to hook, so the bolt strikes it and lets go", phase == "RETRACTING", f"phase {phase}")
+    tier.run.check("the strike hurts the drowned", before is not None and after is not None and after < before,
+                   f"health {before} -> {after}")
+    gone = wait_for_phase(tier, {None}, SELF_RETURN_S)
+    tier.run.check("the bolt comes back from the drowned without another click", gone is None, f"phase {bolt_phase(tier)}")
+    tier.rcon(f"kill @e[tag={TARGET_TAG}]")
+    time.sleep(RECOIL_S)
+
+
+def miss(tier: Tier, name: str, pitch: float, seen: set[str]) -> None:
+    tier.rcon(f"tp {PLAYER} ~ ~ ~ {FACING_SOUTH} {pitch}")
     time.sleep(1.0)
     shoot(tier)
-    phase = wait_for_phase(tier, {"STUCK"}, FLIGHT_S)
-    tier.snapshot("miss-stuck")
-    tier.run.check("a bolt that finds nothing stops where it landed", phase == "STUCK", f"phase {phase}")
+    phase = wait_for_phase(tier, seen, FLIGHT_S)
+    tier.snapshot(f"miss-{name}")
+    tier.run.check(f"a bolt shot into {name} finds nothing and is seen {'/'.join(sorted(seen))}", phase in seen, f"phase {phase}")
+    gone = wait_for_phase(tier, {None}, SELF_RETURN_S)
+    tier.run.check(f"the bolt shot into {name} winds itself back in without another click", gone is None,
+                   f"phase {bolt_phase(tier)}")
     time.sleep(RECOIL_S)
-    shoot(tier)
-    gone = wait_for_phase(tier, {None}, 4.0)
-    tier.run.check("using the gun again winds the missed bolt back in", gone is None, f"phase {bolt_phase(tier)}")
 
 
 def wear(tier: Tier) -> None:
     damage = re.search(r'"minecraft:damage": (\d+)', tier.rcon(f"data get entity {PLAYER} Inventory[{{Slot:0b}}].components", resend=True))
-    shots = 2 * len(QUARRY) + 1
+    shots = len(QUARRY) + 1 + 2
     tier.run.check("every shot wears the gun by one", damage is not None and int(damage[1]) == shots,
                    f"damage {damage and damage[1]}, shots {shots}")
 
@@ -144,9 +171,11 @@ def execute(tier: Tier) -> None:
     equip(tier)
     for entity, drop, ahead in QUARRY:
         catch(tier, entity, drop, ahead, floor)
+    strike(tier, floor, 6.0)
     tier.rcon(f"tp {PLAYER} {floor[0]} {floor[1]} {floor[2]} {FACING_SOUTH} 0")
     time.sleep(1.0)
-    miss(tier)
+    miss(tier, "the floor", 60.0, {"STUCK"})
+    miss(tier, "open water", -45.0, {"FLYING", "RETRACTING"})
     wear(tier)
 
 
