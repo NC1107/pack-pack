@@ -37,8 +37,8 @@ fill ~-6 ~9 ~0 ~-6 ~9 ~0 minecraft:air
 fill ~-5 ~1 ~-1 ~-5 ~1 ~0 minecraft:air
 fill ~-5 ~2 ~-3 ~-5 ~2 ~0 minecraft:air
 fill ~-5 ~2 ~2 ~-5 ~2 ~3 minecraft:air
-fill ~-5 ~4 ~-3 ~-5 ~4 ~-1 minecraft:air
-fill ~-5 ~4 ~1 ~-5 ~4 ~3 minecraft:air
+fill ~-5 ~4 ~-4 ~-5 ~4 ~-1 minecraft:air
+fill ~-5 ~4 ~1 ~-5 ~4 ~4 minecraft:air
 fill ~-5 ~5 ~-4 ~-5 ~5 ~4 minecraft:air
 fill ~-5 ~6 ~-4 ~-5 ~6 ~4 minecraft:air
 fill ~-5 ~7 ~-3 ~-5 ~7 ~3 minecraft:air
@@ -46,7 +46,7 @@ fill ~-5 ~8 ~-3 ~-5 ~8 ~3 minecraft:air
 fill ~-5 ~9 ~-1 ~-5 ~9 ~1 minecraft:air
 fill ~-4 ~1 ~-1 ~-4 ~1 ~1 minecraft:air
 fill ~-4 ~2 ~-3 ~-4 ~2 ~3 minecraft:air
-fill ~-4 ~4 ~-3 ~-4 ~4 ~3 minecraft:air
+fill ~-4 ~4 ~-4 ~-4 ~4 ~4 minecraft:air
 fill ~-4 ~5 ~-4 ~-4 ~5 ~4 minecraft:air
 fill ~-4 ~6 ~-4 ~-4 ~6 ~4 minecraft:air
 fill ~-4 ~7 ~-3 ~-4 ~7 ~3 minecraft:air
@@ -107,7 +107,7 @@ fill ~1 ~9 ~-2 ~1 ~9 ~2 minecraft:air
 fill ~2 ~1 ~-2 ~2 ~1 ~2 minecraft:air
 fill ~2 ~2 ~-3 ~2 ~2 ~3 minecraft:air
 fill ~2 ~4 ~-4 ~2 ~4 ~-4 minecraft:air
-fill ~2 ~4 ~-2 ~2 ~4 ~3 minecraft:air
+fill ~2 ~4 ~-2 ~2 ~4 ~4 minecraft:air
 fill ~2 ~5 ~-4 ~2 ~5 ~4 minecraft:air
 fill ~2 ~6 ~-4 ~2 ~6 ~4 minecraft:air
 fill ~2 ~7 ~-4 ~2 ~7 ~4 minecraft:air
@@ -119,7 +119,7 @@ fill ~2 ~12 ~-1 ~2 ~12 ~1 minecraft:air
 fill ~3 ~1 ~-2 ~3 ~1 ~2 minecraft:air
 fill ~3 ~2 ~-3 ~3 ~2 ~3 minecraft:air
 fill ~3 ~4 ~-4 ~3 ~4 ~-3 minecraft:air
-fill ~3 ~4 ~0 ~3 ~4 ~3 minecraft:air
+fill ~3 ~4 ~0 ~3 ~4 ~4 minecraft:air
 fill ~3 ~5 ~-4 ~3 ~5 ~-3 minecraft:air
 fill ~3 ~5 ~0 ~3 ~5 ~4 minecraft:air
 fill ~3 ~6 ~-4 ~3 ~6 ~-3 minecraft:air
@@ -134,7 +134,7 @@ fill ~3 ~11 ~0 ~3 ~11 ~1 minecraft:air
 fill ~3 ~12 ~0 ~3 ~12 ~1 minecraft:air
 fill ~4 ~1 ~-2 ~4 ~1 ~2 minecraft:air
 fill ~4 ~2 ~-3 ~4 ~2 ~3 minecraft:air
-fill ~4 ~4 ~-3 ~4 ~4 ~4 minecraft:air
+fill ~4 ~4 ~-4 ~4 ~4 ~4 minecraft:air
 fill ~4 ~5 ~-4 ~4 ~5 ~4 minecraft:air
 fill ~4 ~6 ~-4 ~4 ~6 ~4 minecraft:air
 fill ~4 ~7 ~-4 ~4 ~7 ~4 minecraft:air
@@ -145,7 +145,7 @@ fill ~4 ~11 ~-1 ~4 ~11 ~1 minecraft:air
 fill ~4 ~12 ~-1 ~4 ~12 ~0 minecraft:air
 fill ~5 ~1 ~-2 ~5 ~1 ~2 minecraft:air
 fill ~5 ~2 ~-3 ~5 ~2 ~3 minecraft:air
-fill ~5 ~4 ~-3 ~5 ~4 ~3 minecraft:air
+fill ~5 ~4 ~-4 ~5 ~4 ~4 minecraft:air
 fill ~5 ~5 ~-4 ~5 ~5 ~4 minecraft:air
 fill ~5 ~6 ~-4 ~5 ~6 ~4 minecraft:air
 fill ~5 ~7 ~-4 ~5 ~7 ~4 minecraft:air
@@ -153,7 +153,7 @@ fill ~5 ~8 ~-3 ~5 ~8 ~3 minecraft:air
 fill ~5 ~9 ~-2 ~5 ~9 ~2 minecraft:air
 fill ~6 ~1 ~-2 ~6 ~1 ~2 minecraft:air
 fill ~6 ~2 ~-3 ~6 ~2 ~3 minecraft:air
-fill ~6 ~4 ~-4 ~6 ~4 ~3 minecraft:air
+fill ~6 ~4 ~-4 ~6 ~4 ~4 minecraft:air
 fill ~6 ~5 ~-4 ~6 ~5 ~4 minecraft:air
 fill ~6 ~6 ~-4 ~6 ~6 ~4 minecraft:air
 fill ~6 ~7 ~-4 ~6 ~7 ~4 minecraft:air
@@ -161,7 +161,8 @@ fill ~6 ~8 ~-3 ~6 ~8 ~3 minecraft:air
 fill ~6 ~9 ~-2 ~6 ~9 ~2 minecraft:air
 fill ~7 ~1 ~-2 ~7 ~1 ~2 minecraft:air
 fill ~7 ~2 ~-3 ~7 ~2 ~3 minecraft:air
-fill ~7 ~4 ~-3 ~7 ~4 ~2 minecraft:air
+fill ~7 ~4 ~-4 ~7 ~4 ~-2 minecraft:air
+fill ~7 ~4 ~0 ~7 ~4 ~2 minecraft:air
 fill ~7 ~4 ~4 ~7 ~4 ~4 minecraft:air
 fill ~7 ~5 ~-4 ~7 ~5 ~4 minecraft:air
 fill ~7 ~6 ~-4 ~7 ~6 ~4 minecraft:air
@@ -170,7 +171,8 @@ fill ~7 ~8 ~-3 ~7 ~8 ~3 minecraft:air
 fill ~7 ~9 ~-2 ~7 ~9 ~2 minecraft:air
 fill ~8 ~1 ~-1 ~8 ~1 ~1 minecraft:air
 fill ~8 ~2 ~-3 ~8 ~2 ~3 minecraft:air
-fill ~8 ~4 ~-3 ~8 ~4 ~1 minecraft:air
+fill ~8 ~4 ~-4 ~8 ~4 ~-2 minecraft:air
+fill ~8 ~4 ~0 ~8 ~4 ~1 minecraft:air
 fill ~8 ~4 ~4 ~8 ~4 ~4 minecraft:air
 fill ~8 ~5 ~-4 ~8 ~5 ~4 minecraft:air
 fill ~8 ~6 ~-4 ~8 ~6 ~4 minecraft:air
@@ -180,16 +182,15 @@ fill ~8 ~9 ~-1 ~8 ~9 ~1 minecraft:air
 fill ~9 ~1 ~-1 ~9 ~1 ~1 minecraft:air
 fill ~9 ~2 ~-2 ~9 ~2 ~2 minecraft:air
 fill ~9 ~4 ~-4 ~9 ~4 ~-3 minecraft:air
-fill ~9 ~4 ~-1 ~9 ~4 ~-1 minecraft:air
-fill ~9 ~4 ~1 ~9 ~4 ~4 minecraft:air
+fill ~9 ~4 ~1 ~9 ~4 ~2 minecraft:air
+fill ~9 ~4 ~4 ~9 ~4 ~4 minecraft:air
 fill ~9 ~5 ~-4 ~9 ~5 ~4 minecraft:air
 fill ~9 ~6 ~-4 ~9 ~6 ~4 minecraft:air
 fill ~9 ~7 ~-3 ~9 ~7 ~3 minecraft:air
 fill ~9 ~8 ~-2 ~9 ~8 ~2 minecraft:air
 fill ~9 ~9 ~-1 ~9 ~9 ~1 minecraft:air
 fill ~10 ~2 ~-2 ~10 ~2 ~2 minecraft:air
-fill ~10 ~4 ~-2 ~10 ~4 ~-2 minecraft:air
-fill ~10 ~4 ~2 ~10 ~4 ~2 minecraft:air
+fill ~10 ~4 ~-3 ~10 ~4 ~-2 minecraft:air
 fill ~10 ~5 ~-3 ~10 ~5 ~-2 minecraft:air
 fill ~10 ~5 ~0 ~10 ~5 ~0 minecraft:air
 fill ~10 ~5 ~2 ~10 ~5 ~3 minecraft:air
@@ -197,7 +198,7 @@ fill ~10 ~6 ~-3 ~10 ~6 ~3 minecraft:air
 fill ~10 ~7 ~-3 ~10 ~7 ~3 minecraft:air
 fill ~10 ~8 ~-2 ~10 ~8 ~2 minecraft:air
 fill ~11 ~2 ~-1 ~11 ~2 ~1 minecraft:air
-fill ~11 ~4 ~-2 ~11 ~4 ~2 minecraft:air
+fill ~11 ~4 ~-3 ~11 ~4 ~3 minecraft:air
 fill ~11 ~5 ~-3 ~11 ~5 ~3 minecraft:air
 fill ~11 ~6 ~-3 ~11 ~6 ~3 minecraft:air
 fill ~11 ~7 ~-2 ~11 ~7 ~2 minecraft:air
@@ -229,6 +230,9 @@ setblock ~-1 ~4 ~-3 minecraft:barrel[facing=up]
 setblock ~0 ~4 ~-3 minecraft:chest[facing=south]
 setblock ~-3 ~4 ~-3 minecraft:crafting_table
 setblock ~-21 ~1 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=lower]
+setblock ~7 ~4 ~-1 minecraft:dark_oak_sign[rotation=12,waterlogged=false]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"white",messages:['"GOVERNOR"','"Slows her near"','"terrain"','""']}}
+setblock ~9 ~4 ~3 minecraft:dark_oak_sign[rotation=8,waterlogged=false]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"white",messages:['"FOLLOW"','"Holds depth"','"over the floor"','""']}}
+setblock ~-11 ~8 ~0 minecraft:dark_oak_wall_sign[facing=west,waterlogged=true]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"light_blue",messages:['"SCREW"','"A propeller on"','"each glowing"','"mark below"']}}
 setblock ~-2 ~4 ~-3 minecraft:furnace[facing=south]
 setblock ~-8 ~3 ~-2 minecraft:iron_bars
 setblock ~-8 ~3 ~-1 minecraft:iron_bars
@@ -237,6 +241,15 @@ setblock ~-8 ~3 ~1 minecraft:iron_bars
 setblock ~-8 ~3 ~2 minecraft:iron_bars
 setblock ~7 ~4 ~3 minecraft:lectern[facing=north]
 setblock ~1 ~4 ~-3 minecraft:red_bed[facing=west,part=head]
+setblock ~-11 ~4 ~-1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~4 ~0 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~4 ~1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~5 ~-1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~5 ~0 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~5 ~1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~6 ~-1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~6 ~0 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
+setblock ~-11 ~6 ~1 packpack_tweaks:propeller_mark[facing=west,waterlogged=true]
 setblock ~-18 ~1 ~-1 packpack_tweaks:relic_battery[repaired=false,powered=false]
 setblock ~8 ~4 ~3 packpack_tweaks:relic_battery[repaired=false,powered=false]
 setblock ~-18 ~1 ~1 packpack_tweaks:relic_computer
@@ -263,29 +276,16 @@ setblock ~3 ~9 ~-1 minecraft:ladder[facing=south]
 setblock ~3 ~10 ~-1 minecraft:ladder[facing=south]
 setblock ~3 ~11 ~-1 minecraft:ladder[facing=south]
 setblock ~3 ~12 ~-1 minecraft:ladder[facing=south]
-setblock ~5 ~4 ~4 minecraft:lever[face=wall,facing=north,powered=false]
-setblock ~10 ~4 ~3 minecraft:lever[face=wall,facing=north,powered=false]
-setblock ~-5 ~4 ~4 minecraft:lever[face=wall,facing=north,powered=true]
-setblock ~2 ~4 ~4 minecraft:lever[face=wall,facing=north,powered=true]
-setblock ~-5 ~4 ~-4 minecraft:lever[face=wall,facing=south,powered=false]
-setblock ~4 ~4 ~-4 minecraft:lever[face=wall,facing=south,powered=false]
-setblock ~7 ~4 ~-4 minecraft:lever[face=wall,facing=south,powered=false]
-setblock ~10 ~4 ~-3 minecraft:lever[face=wall,facing=south,powered=false]
+setblock ~10 ~4 ~2 minecraft:lever[face=wall,facing=south,powered=true]
+setblock ~9 ~4 ~-1 minecraft:lever[face=wall,facing=west,powered=true]
 setblock ~-2 ~3 ~1 minecraft:oak_trapdoor[facing=north,half=top,open=false,powered=false]
-setblock ~6 ~4 ~4 create:redstone_link[facing=north,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:black_dye",count:1}}
-setblock ~3 ~4 ~4 create:redstone_link[facing=north,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:green_dye",count:1}}
-setblock ~-4 ~4 ~4 create:redstone_link[facing=north,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:orange_dye",count:1}}
-setblock ~11 ~4 ~3 create:redstone_link[facing=north,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:white_dye",count:1}}
 setblock ~-7 ~4 ~-1 create:redstone_link[facing=north,powered=false,receiver=true]{FrequencyFirst:{id:"packpack_tweaks:relic_power_cell",count:1},FrequencyLast:{id:"packpack_tweaks:relic_glass",count:1}}
 setblock ~-7 ~6 ~-1 create:redstone_link[facing=north,powered=false,receiver=true]{FrequencyFirst:{id:"packpack_tweaks:relic_power_cell",count:1},FrequencyLast:{id:"packpack_tweaks:relic_glass",count:1}}
-setblock ~-4 ~4 ~-4 create:redstone_link[facing=south,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:light_blue_dye",count:1}}
-setblock ~11 ~4 ~-3 create:redstone_link[facing=south,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:lime_dye",count:1}}
-setblock ~8 ~4 ~-4 create:redstone_link[facing=south,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:red_dye",count:1}}
-setblock ~5 ~4 ~-4 create:redstone_link[facing=south,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:yellow_dye",count:1}}
 setblock ~-7 ~4 ~1 create:redstone_link[facing=south,powered=false,receiver=true]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:lime_dye",count:1}}
 setblock ~-7 ~6 ~1 create:redstone_link[facing=south,powered=false,receiver=true]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:red_dye",count:1}}
+setblock ~10 ~4 ~3 create:redstone_link[facing=up,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:green_dye",count:1}}
+setblock ~8 ~4 ~-1 create:redstone_link[facing=up,powered=false,receiver=false]{FrequencyFirst:{id:"packpack_tweaks:relic_glass",count:1},FrequencyLast:{id:"minecraft:orange_dye",count:1}}
 setblock ~-21 ~2 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=upper]
 setblock ~2 ~4 ~-3 minecraft:red_bed[facing=west,part=foot]
 setblock ~0 ~5 ~5 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=upper]
 setblock ~0 ~5 ~9 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,powered=false,half=upper]
-schedule function packpack:build_start_29_entry 1t

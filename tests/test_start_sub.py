@@ -84,7 +84,7 @@ def support_cells(cell, block):
     """Where a block hangs or stands: behind a wall fitting, any neighbour for parts set into the structure, otherwise below."""
     name = block_id(block)
     x, y, z = cell
-    if name in ("minecraft:lever", "create:redstone_link", "minecraft:ladder"):
+    if name in ("minecraft:lever", "create:redstone_link", "minecraft:ladder", "minecraft:dark_oak_wall_sign", "packpack_tweaks:propeller_mark"):
         dx, _, dz = FACING[state(block, "facing")]
         return [(x - dx, y, z - dz)]
     if name in EMBEDDED:
@@ -192,7 +192,9 @@ def test_storage_is_relative_to_the_spawn():
     assert stored["cradle"] == [names["cradle"][i] - sub.SPAWN_REL[i] for i in range(3)]
     assert stored["screw"] == [names["screw_centre"][i] - sub.SPAWN_REL[i] for i in range(3)]
     assert stored["pod"] == [sub.pod_feet()[i] - sub.SPAWN_REL[i] for i in range(3)]
-    assert set(stored) == {"version", "launch_box", "cabin", "cradle", "screw", "pod"}, "the first airlock depends on the seed and is the mod's"
+    assert stored["outer_door"] == [names["airlock_outer"][i] - sub.SPAWN_REL[i] for i in range(3)]
+    assert set(stored) == {"version", "launch_box", "cabin", "cradle", "screw", "pod", "outer_door"}, \
+        "the first airlock depends on the seed and is the mod's"
 
 
 def test_cabin_box_holds_only_cabin_air_and_hull():
@@ -217,8 +219,11 @@ def test_screw_is_an_isolated_3x3_with_a_clear_ring_on_the_transom():
             if (x, y, z) not in screw:
                 assert (x, y, z) not in placed, f"the ring around the screw is not clear at {(x, y, z)}"
     for cell in screw:
-        assert cell not in placed
+        assert placed[cell] == sub.PROPELLER_MARK, "each propeller's place starts as a mark a propeller replaces"
         assert placed[(x + 1, cell[1], cell[2])] != AIR, "the screw sits against the transom"
+    sign = sub.screw_sign_cell()
+    assert sign[0] == x and sign[1] > sub.CY + 2 and block_id(placed[sign]) == "minecraft:dark_oak_wall_sign"
+    assert placed[(x + 1, sign[1], sign[2])] == sub.HULL, "the sign hangs on the transom above the marks"
     assert block_id(placed[(x + 1, sub.CY, 0)]) == sub.SHAFT_SEAL
 
 
@@ -259,17 +264,25 @@ def frequency(block: str) -> tuple[str, str]:
     return tuple(re.search(rf'{key}:{{id:"([a-z_:]+)",count:1}}', block).group(1) for key in ("FrequencyFirst", "FrequencyLast"))
 
 
-def test_telegraph_has_eight_levers_each_with_one_transmitter_on_its_frequency():
+def test_the_two_levers_by_the_seat_each_have_one_transmitter_on_its_frequency_and_a_sign():
     placed = sub.blocks()
     panel = sub.telegraph()
-    assert set(panel) == {"AHEAD", "ASTERN", "PORT", "STBD", "RISE", "DIVE", "FOLLOW", "GOVERNOR"}
+    assert set(panel) == {"FOLLOW", "GOVERNOR"}
+    assert not [name for name in sub.TYPEWRITER_KEYS if name in panel], "the movement orders are the typewriter's keys"
     levers = {lever for lever, _, _ in panel.values()}
-    assert len(levers) == 8
+    assert len(levers) == 2
+    seat = sub.named_blocks()["seat"]
     for name, (lever, transmitter, facing) in panel.items():
-        assert transmitter == (lever[0] + 1, lever[1], lever[2])
+        assert abs(lever[0] - seat[0]) + abs(lever[2] - seat[2]) <= 3, f"{name} is by the seat"
+        assert transmitter in around(lever)
+        sign = sub.TELEGRAPH[name][3]
+        assert placed[sign] != AIR and transmitter in around(sign)
+        assert placed[sign].startswith("minecraft:dark_oak_sign") and "has_glowing_text:1b" in placed[sign]
+        assert name in placed[sign]
         assert placed[lever].startswith("minecraft:lever[face=wall")
-        assert state(placed[lever], "powered") == str(name in ("FOLLOW", "GOVERNOR")).lower()
-        assert state(placed[lever], "facing") == facing == state(placed[transmitter], "facing")
+        assert state(placed[lever], "powered") == "true"
+        assert state(placed[lever], "facing") == facing
+        assert state(placed[transmitter], "facing") == "up"
         assert state(placed[transmitter], "receiver") == "false"
         assert frequency(placed[transmitter]) == tuple(sub.FREQUENCIES[name])
         touching = [n for n in around(transmitter) if n in levers]
@@ -277,8 +290,8 @@ def test_telegraph_has_eight_levers_each_with_one_transmitter_on_its_frequency()
         assert not [n for n in around(transmitter) if block_id(placed.get(n, AIR)) in (sub.RELIC_BATTERY, sub.RELIC_COMPUTER)], \
             f"{name} transmitter would read the relic battery"
         dx, _, dz = FACING[facing]
-        for cell in (lever, transmitter):
-            assert placed[(cell[0] - dx, cell[1], cell[2] - dz)] == sub.HULL, f"{name} hangs on nothing at {cell}"
+        assert placed[(lever[0] - dx, lever[1], lever[2] - dz)] == sub.HULL, f"{name} hangs on nothing"
+        assert placed[(transmitter[0], transmitter[1] - 1, transmitter[2])] == sub.HULL, f"{name} link stands on nothing"
 
 
 def test_typewriter_keys_are_preloaded_with_the_helm_frequencies():
@@ -452,10 +465,11 @@ def test_the_pod_is_four_blocks_of_open_water_or_more_behind_the_screw():
     assert min(cell[0] for cell in sub.escape_pod()) < stern
 
 
-def test_container_contents_cover_the_kit_the_fuel_and_the_food():
+def test_container_contents_cover_the_spare_tank_the_fuel_and_the_food():
     contents = sub.container_contents()
     names = sub.named_blocks()
-    assert contents[names["chest"]] == [(i, item, 1) for i, item in enumerate(sub.STARTER_KIT)]
+    assert contents[names["chest"]] == [(0, "create:copper_backtank[create:banktank_air=900]", 1)]
+    assert not any("diving" in item or "boots" in item for _, item, _ in contents[names["chest"]])
     assert contents[names["furnace"]] == [(1, "minecraft:dried_kelp_block", 1)]
     assert contents[names["barrel"]] == [(0, "minecraft:dried_kelp_block", 2), (1, "minecraft:dried_kelp", 16),
                                           (2, "minecraft:cooked_cod", 4)]
@@ -466,8 +480,8 @@ def test_census_counts_every_part_the_start_promises():
     assert census["create_submarine:ballast_tank"] == 4
     assert census[sub.LARGE_COG.split("[")[0]] == 2 and census[sub.SMALL_COG.split("[")[0]] == 1
     assert census[sub.SHAFT_SEAL] == 2
-    assert census["minecraft:lever"] == 8
-    assert census["create:redstone_link"] == 8 + 4
+    assert census["minecraft:lever"] == 2
+    assert census["create:redstone_link"] == 2 + 4
     assert census[sub.RELIC_DOOR] == 4
     assert census[sub.RELIC_COMPUTER] == 1 and census[sub.RELIC_BATTERY] == 1
     assert census["packpack_tweaks:relic_helm"] == 1 and census["create_submarine:command_sub"] == 1
@@ -551,6 +565,13 @@ def test_start_log_sets_the_fallback_before_the_mod_and_the_macro(tmp_path, monk
     assert build.index("function packpack:start_log") > stored, "the line needs the origin the build stores"
 
 
+def test_the_log_says_the_suit_is_in_the_pack_and_explains_the_pod_in_one_line():
+    text = " ".join(sub.LOG_PAGES)
+    assert "Your diving suit and backtank are in your pack" in text and "in the chest by the bunks" not in text.split("spare")[0]
+    assert "Not aboard a vessel" in text and "No sonar on board" in text and "left click" in text
+    assert text.count("pod ") == 1 and "The pod behind the stern is where you wake if the sub is lost." in text
+
+
 def test_log_mentions_the_kelp_in_the_barrel():
     assert any("barrel" in page and "kelp" in page for page in sub.LOG_PAGES)
 
@@ -562,7 +583,7 @@ def test_build_function_places_the_sub_stores_the_contract_and_sets_the_spawn(tm
     assert "setworldspawn ~0 ~4 ~0" in lines
     assert any(line.startswith("data merge storage packpack:start {version:1,launch_box:[I;") for line in lines)
     assert not any("first_airlock" in line for line in lines), "the mod stores the airlock, from the seed's own dome"
-    assert sum(1 for line in lines if line.startswith("item replace block")) == len(sub.STARTER_KIT) + 1 + 3
+    assert sum(1 for line in lines if line.startswith("item replace block")) == len(sub.CHEST_STORES) + 1 + 3
     assert any(line.startswith("setblock") and "simulated:linked_typewriter[facing=west]{Keys:[" in line for line in lines)
     links = [i for i, line in enumerate(lines) if "create:redstone_link" in line]
     levers = [i for i, line in enumerate(lines) if "minecraft:lever" in line]
@@ -644,22 +665,42 @@ def test_the_build_runs_in_slices_a_tick_apart_and_places_exactly_the_sub(tmp_pa
     for index, path in enumerate(slices):
         lines = path.read_text().splitlines()
         placed = [line for line in lines if re.match(r"setblock |fill .* minecraft:air$", line)]
-        assert len(lines) <= wg.BUILD_SLICE_LINES + 4 or len(placed) == len(lines) - 1, \
+        assert len(lines) <= wg.BUILD_SLICE_LINES + 4 or len(placed) == len(lines), \
             "a slice is a bounded amount of fills for one tick, except the air and what is placed in it"
         last = index == len(slices) - 1
         assert (lines[-1] == "forceload remove -17 -17 17 17") is last
-        assert (lines[-1] == f"schedule function packpack:build_start_{index + 1}_entry 1t") is not last
+        assert not any(line.startswith("schedule ") for line in lines), "a slice only builds; the chain is in the entries"
         assert ("data modify storage packpack:start built set value 1b" in lines) is last
         if index:
-            entry = (functions / f"build_start_{index}_entry.mcfunction").read_text()
-            assert entry == f"execute positioned 0 {wg.DOME_FLOOR_Y} 0 run function packpack:build_start_{index}\n"
-    assert (functions / "build_start.mcfunction").read_text() == "function packpack:build_start_0\n"
+            entry = (functions / f"build_start_{index}_entry.mcfunction").read_text().splitlines()
+            assert entry[0] == f"execute positioned 0 {wg.DOME_FLOOR_Y} 0 run function packpack:build_start_{index}"
+            assert entry[1:] == ([] if last else [f"schedule function packpack:build_start_{index + 1}_entry 1t"])
+    assert (functions / "build_start.mcfunction").read_text().splitlines() == [
+        "function packpack:build_start_0", "schedule function packpack:build_start_1_entry 1t"]
+    assert (functions / "build_start_now.mcfunction").read_text().splitlines() == [
+        f"function packpack:build_start_{index}" for index in range(len(slices))], "at boot every slice runs at once, in order"
     start_tick = (functions / "start_tick.mcfunction").read_text().splitlines()
     assert "unless data storage packpack:start building" in start_tick[1], "the build must not be entered a second time"
     world = replay(built_lines(functions))
     expected = sub.blocks()
     assert {cell: block for cell, block in world.items() if cell in expected} == expected
     assert {block for cell, block in world.items() if cell not in expected} == {"minecraft:water"}
+
+
+def test_the_mod_builds_the_start_at_boot_and_the_tick_build_holds_newcomers_blind(tmp_path, monkeypatch):
+    """A singleplayer player joins as soon as the server is up: the mod runs every slice while it starts, under the same
+    guard as the tick build, and a player who still beats a build to it waits blind until the datapack places them."""
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_start_functions()
+    functions = tmp_path / "data/packpack/function"
+    start_tick = (functions / "start_tick.mcfunction").read_text().splitlines()
+    at_boot = (functions / "build_start_at_boot.mcfunction").read_text().splitlines()
+    assert at_boot == [start_tick[1].replace("function packpack:build_start", "function packpack:build_start_now")]
+    assert 'ResourceLocation.fromNamespaceAndPath("packpack", "build_start_at_boot")' in (JAVA / "StartBuild.java").read_text()
+    blind = [i for i, line in enumerate(start_tick) if "effect give @a[tag=!packpack_started] minecraft:blindness" in line]
+    placed = [i for i, line in enumerate(start_tick) if "function packpack:place_new_player" in line]
+    assert len(blind) == 1 and start_tick[blind[0]].startswith("execute unless data storage packpack:start built ")
+    assert blind[0] < placed[0], "the player placed in the same tick has their blindness cleared after it was given"
 
 
 def test_the_air_and_the_blocks_in_it_go_in_one_tick_after_the_hull(tmp_path, monkeypatch):

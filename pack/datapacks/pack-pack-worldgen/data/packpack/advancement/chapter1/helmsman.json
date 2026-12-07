@@ -4,7 +4,7 @@
       "id": "packpack_tweaks:relic_helm"
     },
     "title": "Helmsman",
-    "description": "Take her 256 blocks under way with the typewriter and the telegraph",
+    "description": "Take her 256 blocks under way with the typewriter",
     "announce_to_chat": true,
     "show_toast": true
   },

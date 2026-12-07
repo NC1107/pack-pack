@@ -38,4 +38,3 @@ fill ~7 ~4 ~-5 ~7 ~4 ~-5 packpack_tweaks:relic_hull
 fill ~7 ~4 ~5 ~7 ~4 ~5 packpack_tweaks:relic_hull
 fill ~8 ~0 ~-1 ~8 ~0 ~1 packpack_tweaks:relic_hull
 fill ~8 ~1 ~-3 ~8 ~1 ~-2 packpack_tweaks:relic_hull
-schedule function packpack:build_start_22_entry 1t
