@@ -97,8 +97,9 @@ def wreck_settles_through_plants(ctx: Context) -> None:
     world.corridor.change(chunks - world.corridor.held, set())
     world.corridor.wait_loaded(chunks, world.clock)
     rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
-    rcon(f"fill {x0 - 1} {floor} {z0 - 1} {x0 + length} {floor + 20} {z0 + width} minecraft:water")
-    rcon(f"fill {x0 - 1} {floor} {z0 - 1} {x0 + length} {floor} {z0 + width} minecraft:stone")
+    # Thick enough for the cells a template presses into the floor, which would hang under a one block floor.
+    rcon(f"fill {x0 - 1} {floor - 3} {z0 - 1} {x0 + length} {floor + 20} {z0 + width} minecraft:water")
+    rcon(f"fill {x0 - 1} {floor - 3} {z0 - 1} {x0 + length} {floor} {z0 + width} minecraft:stone")
     step = x0 + length // 2
     rcon(f"fill {step} {floor + 1} {z0 - 1} {x0 + length} {floor + 1} {z0 + width} minecraft:stone")
     bx, _, bz = wrecks.barrel_cell(wreck)
@@ -124,7 +125,7 @@ def wreck_settles_through_plants(ctx: Context) -> None:
                if (x, z) not in columns for y in range(floor + 2 + (x >= step), floor + 12)
                if (state := blocks.state(x, y, z)) is not None and not is_soft(state.name)]
     ctx.check("nothing beside the wreck was filled or built on", not outside, f"{len(outside)} blocks, first {outside[:1]}")
-    rcon(f"fill {x0 - 1} {floor} {z0 - 1} {x0 + length} {floor + 20} {z0 + width} minecraft:water")
+    rcon(f"fill {x0 - 1} {floor - 3} {z0 - 1} {x0 + length} {floor + 20} {z0 + width} minecraft:water")
 
 
 @scenario("world.soft_blocks", "the live server's blocks without collision are the list the oracle was committed with")
