@@ -38,7 +38,7 @@ BLOCK_AIR = re.compile(r"\bair(?:level)?\b\"?:\s*(\d+)", re.IGNORECASE)
 
 
 @dataclass
-class Options2(ProbeOptions):
+class CheeseOptions(ProbeOptions):
     cheese_works: bool = False
 
 
@@ -332,7 +332,7 @@ def execute(tier: Tier, cheese_works: bool) -> None:
     session.rated_box()
 
 
-def run_probe(options: Options2) -> str:
+def run_probe(options: CheeseOptions) -> str:
     run = Run.start("air-cheeses")
     tier = Tier(run, Options(java=options.java, memory=options.memory, keep=options.keep, skip_voyage=True))
 

@@ -16,6 +16,8 @@
     python3 tools/e2e_run.py hatch-climb --java /path/to/java21
     python3 tools/e2e_run.py boarding-climb --java /path/to/java21
     python3 tools/e2e_run.py air-cheeses --java /path/to/java21
+    python3 tools/e2e_run.py relic-views --java /path/to/java21 [--copy-to DIR]
+    python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
     python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
@@ -231,7 +233,18 @@ def boarding_climb_command(args: argparse.Namespace) -> str:
 
 def air_cheeses_command(args: argparse.Namespace) -> str:
     from e2e import air_cheeses
-    return air_cheeses.run_probe(air_cheeses.Options2(java=args.java, memory=args.memory, keep=args.keep, cheese_works=args.cheese_works))
+    return air_cheeses.run_probe(air_cheeses.CheeseOptions(java=args.java, memory=args.memory, keep=args.keep, cheese_works=args.cheese_works))
+
+
+def relic_views_command(args: argparse.Namespace) -> str:
+    from e2e import relic_views
+    return relic_views.run_views(relic_views.ViewOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
+
+
+def first_playtest_command(args: argparse.Namespace) -> str:
+    from e2e import first_playtest
+    return first_playtest.run_probe(first_playtest.ProbeOptions(
+        java=args.java, memory=args.memory, keep=args.keep, phases=tuple(args.phases.split(","))))
 
 
 def first_airlock_command(args: argparse.Namespace) -> str:
@@ -395,6 +408,18 @@ def build_parser() -> argparse.ArgumentParser:
     cheeses.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     cheeses.add_argument("--cheese-works", action="store_true", help="for the build before the fix: the checks say the cheeses were reproduced")
     cheeses.set_defaults(handler=air_cheeses_command)
+    views = commands.add_parser("relic-views", help="a spectator client frames the relic glass and the propeller marks, before and after the launch")
+    views.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    views.add_argument("--memory", default="3G", help="server heap")
+    views.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    views.add_argument("--copy-to", type=Path, help="copy the frames to this directory")
+    views.set_defaults(handler=relic_views_command)
+    playtest = commands.add_parser("first-playtest", help="a real client meets the start-of-game problems of the first playtest")
+    playtest.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    playtest.add_argument("--memory", default="3G", help="server heap")
+    playtest.add_argument("--phases", default="kit,pump,ceiling,door", help="which of kit, pump, ceiling and door to run")
+    playtest.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    playtest.set_defaults(handler=first_playtest_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
     crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
     crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")

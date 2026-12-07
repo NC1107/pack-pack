@@ -119,7 +119,7 @@ Tick things off when they're handled, add new ones when they come up.
   - The relic thruster can spin the dredge fan on a lever before it goes into the sub.
   - The first dome's airlock depends on the seed (the benchmark seed's is at x 575, z 127): the tweaks mod works it out from Lost Cities when the server starts, and the Council Bearing compass and the helm readout point at it. No text gives its position.
     Follow mode clears the ridges on the way, in hold mode stay at 120 m or shallower.
-  - Controls: the typewriter (W, A, S, D, Space, Left Shift) and the telegraph levers, including GOVERNOR, which is on by default and which the player may switch off at their own risk.
+  - Controls: the typewriter (W, A, S, D, Space, Left Shift) and two levers beside the seat, FOLLOW and GOVERNOR. GOVERNOR, which is on by default and which the player may switch off at their own risk.
   - The quest book gained Wake Up, Fuel in the Barrel (the furnace and barrel hold the first fuel and food), Iron from the Deep, The Screw, Helmsman and Voyage.
     The sediment and andesite quests are an optional stone branch, and the alloy depends only on the salvage.
     The advice to bring the shaft through the hull as an encased shaft is gone, since the sub has relic shaft seals.
@@ -132,7 +132,7 @@ Tick things off when they're handled, add new ones when they come up.
   - Stern to bow: the engine bay (two relic shaft seals through the transom, a directional gearshift, a gearbox, the empty thruster cradle and the ballast pump, geared up to four times the thruster's speed, with its vent and four half full tanks), the utility bay (life support, the air pump, crafting, furnace, stores, a hatch to the bilge), midship (the airlock to starboard, the bunk, the ladder into the sail) and the bridge (seat, typewriter, onboard computer and sonar, helm, relic computer, battery and the log).
   - The player brings the relic thruster for the cradle and mounts nine submarine propellers on the transom as the screw.
     The helm launches her once the battery is repaired, the thruster is seated, the screw is whole and the cabin is dry.
-  - Controls are upstream redstone links on fixed frequencies (`helm_constants.json`): the typewriter keys W, S, A, D, Space and Left Shift, and eight telegraph levers on the cabin walls, AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR, with FOLLOW and GOVERNOR on from the start.
+  - Controls are upstream redstone links on fixed frequencies (`helm_constants.json`): the typewriter keys W, S, A, D, Space and Left Shift, and two levers beside the seat, FOLLOW and GOVERNOR, on from the start (the movement orders have no levers; tests press the typewriter's keys with `packpack helm key`).
     AHEAD and ASTERN drive the gearshift through receivers; the helm listens for the rest.
   - The helm is a Sable actor (built 2026-12-01, measured in game):
     - The council gyro applies yaw torque with a drag feed-forward: 12.2 degrees a second either way, the turn stops within 5 s of letting go, and heading hold keeps her within 0.1 degrees under way.

@@ -16,7 +16,7 @@ and then, with real clicks and keys (xdotool on that display only):
 
 What is set up over RCON because a player would get it by play the tier cannot automate in reasonable time is listed
 in the run's notes (`set_up_over_rcon`) and in the result's printed summary: the relic power cell (made from dredge
-washes), the diving suit (taken from the starter chest), the teleports between the sub, the airlock and the death
+washes), the diving suit (the kit the first join hands over, equipped by command), the teleports between the sub, the airlock and the death
 spot, the quest dependencies a player would complete on the way, and the step out of the sub's hatch.
 """
 
@@ -336,7 +336,7 @@ class Milestones:
             self.rcon(f"item replace entity {PLAYER} {slot} with {item}")
         self.rcon(f"item replace entity {PLAYER} {BACKTANK_SLOT} with {start_sub.STARTER_KIT[-1]}")
         self.suit_on = time.monotonic()
-        self.did("the diving suit is put on from the starter kit (the chest's items, equipped by command), and the kit's "
+        self.did("the diving suit is put on from the starter kit (the first join's, equipped by command), and the kit's "
                  "backtank goes in the inventory, where the diving chestplate lets the helmet breathe from it")
 
     def backtank_air(self) -> float | None:

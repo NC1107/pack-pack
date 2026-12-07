@@ -299,7 +299,7 @@ A frozen game loads chunks only as it ticks, so waiting nudges the clock by two 
 ### Plot space
 
 A launch moves the build into the ship's plot without rotating it, so a named block's plot position is its build cell plus one offset.
-`tools/e2e/plot.py` reads the offset from the telemetry's helm position, checks it against the onboard computer's, and sets the telegraph levers with `setblock`, the same neighbour updates a player's click causes.
+`tools/e2e/plot.py` reads the offset from the telemetry's helm position, checks it against the onboard computer's, and sets the FOLLOW and GOVERNOR levers with `setblock`, the same neighbour updates a player's click causes, and presses the typewriter's keys with `packpack helm key` for the movement orders.
 It also writes `data get` and `data merge` commands for named blocks, which is how the harness reads a receiver and writes `TargetDepth` for HOLD.
 
 ### The sampler

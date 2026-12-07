@@ -18,12 +18,16 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 public final class KeptBlocks {
     public static final TagKey<Block> TAG = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(PackPackTweaks.MOD_ID, "kept_blocks"));
 
+    /** Blocks that give themselves to a bare hand with the loot table their own mod wrote: the hand pump's backtank keeps its air that way. */
+    public static final TagKey<Block> HAND_HARVESTABLE =
+            TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(PackPackTweaks.MOD_ID, "hand_harvestable"));
+
     private KeptBlocks() {
     }
 
     @SubscribeEvent
     public static void harvest(PlayerEvent.HarvestCheck event) {
-        if (event.getTargetBlock().is(TAG)) {
+        if (event.getTargetBlock().is(TAG) || event.getTargetBlock().is(HAND_HARVESTABLE)) {
             event.setCanHarvest(true);
         }
     }
