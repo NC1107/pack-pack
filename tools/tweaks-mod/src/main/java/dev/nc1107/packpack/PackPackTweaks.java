@@ -10,6 +10,7 @@ public class PackPackTweaks {
 
     public PackPackTweaks(IEventBus modBus) {
         JitGuard.register(modBus);
+        PackPackTab.register(modBus);
         RelicBlocks.register(modBus);
         SeaSediment.register(modBus);
         RelicSystems.register(modBus);
