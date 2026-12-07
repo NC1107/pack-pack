@@ -122,7 +122,7 @@ def test_the_quoted_numbers_are_all_found_in_the_text():
 def test_the_stock_is_what_the_world_hands_over():
     start = sources.start_stock()
     assert start["minecraft:dried_kelp_block"] == 3 and start["minecraft:dried_kelp"] == 16
-    assert start["create:copper_backtank"] == 1 and "create:copper_diving_helmet" in start
+    assert start["create:copper_backtank"] == 2 and start["create:copper_diving_helmet"] == 1
     wreck = sources.wreck_stock()
     assert wreck["packpack_tweaks:relic_thruster"] == 1 and wreck["create:propeller"] == 2
     assert sources.dome_stock()["packpack_tweaks:relic_hull"] >= 8

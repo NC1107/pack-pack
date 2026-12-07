@@ -28,7 +28,7 @@
 		}
 		{
 			dependencies: ["35045DFCA6A842A6"]
-			description: ["The diving suit and the backtank are in the chest by the bunks." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep." "The boots are too heavy to swim in. To get back in, climb the ladder under the sub's outer door."]
+			description: ["Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep." "The boots are too heavy to swim in. To get back in, climb the ladder under the sub's outer door."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "2D402DF8A770B8BE"
 			rewards: [{

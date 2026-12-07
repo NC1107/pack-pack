@@ -1,8 +1,4 @@
-item replace block ~0 ~4 ~-3 container.0 with create:copper_diving_helmet 1
-item replace block ~0 ~4 ~-3 container.1 with create_submarine:diving_chestplate 1
-item replace block ~0 ~4 ~-3 container.2 with create_submarine:diving_leggings 1
-item replace block ~0 ~4 ~-3 container.3 with create:copper_diving_boots 1
-item replace block ~0 ~4 ~-3 container.4 with create:copper_backtank[create:banktank_air=900] 1
+item replace block ~0 ~4 ~-3 container.0 with create:copper_backtank[create:banktank_air=900] 1
 item replace block ~-1 ~4 ~-3 container.0 with minecraft:dried_kelp_block 2
 item replace block ~-1 ~4 ~-3 container.1 with minecraft:dried_kelp 16
 item replace block ~-1 ~4 ~-3 container.2 with minecraft:cooked_cod 4

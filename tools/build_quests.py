@@ -223,7 +223,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "Read the expedition log on the lectern on the bridge: it tells how you got here and how to find the nearest dome.",
         ), 0, 0, "minecraft:written_book", (checkmark(),), shape="hexagon"),
         Quest("suit", "Suit Up", (
-            "The diving suit and the backtank are in the chest by the bunks.",
+            "Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank.",
             "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep.",
             "The boots are too heavy to swim in. To get back in, climb the ladder under the sub's outer door.",
         ), 2, 0, "create:copper_diving_helmet", (item("create:copper_diving_helmet"),), after=("wake",)),
