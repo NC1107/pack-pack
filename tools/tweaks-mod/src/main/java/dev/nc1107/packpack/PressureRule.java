@@ -35,6 +35,12 @@ final class PressureRule {
 
         boolean water(BlockPos pos);
 
+        /**
+         * Water that is the open sea: a column of it, not a farm's channel or a pond in a sealed room, so a base's own
+         * water never counts as the sea pressing on its walls.
+         */
+        boolean sea(BlockPos pos);
+
         /** Metres of water the block is rated for. */
         int rating(BlockPos pos);
 
@@ -104,7 +110,7 @@ final class PressureRule {
         candidates.addAll(walls);
         List<BlockPos> breaks = new ArrayList<>();
         for (BlockPos block : candidates) {
-            if (weak(world, seaLevel, block) && touchesWater(world, block)) {
+            if (weak(world, seaLevel, block) && touchesSea(world, block)) {
                 breaks.add(block);
             }
         }
@@ -133,7 +139,7 @@ final class PressureRule {
         for (int layer = 0; layer < SEA_REACH && !frontier.isEmpty(); layer++) {
             ArrayDeque<BlockPos> next = new ArrayDeque<>();
             for (BlockPos block : frontier) {
-                if (touchesWater(world, block)) {
+                if (touchesSea(world, block)) {
                     return true;
                 }
                 for (Direction side : Direction.values()) {
@@ -149,9 +155,22 @@ final class PressureRule {
         return false;
     }
 
-    private static boolean touchesWater(Cells world, BlockPos pos) {
+    static boolean inSeaColumn(Cells world, BlockPos pos, int depth) {
+        return world.water(pos) && (waterRun(world, pos, Direction.UP, depth) || waterRun(world, pos, Direction.DOWN, depth));
+    }
+
+    private static boolean waterRun(Cells world, BlockPos pos, Direction way, int length) {
+        for (int step = 1; step <= length; step++) {
+            if (!world.water(pos.relative(way, step))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean touchesSea(Cells world, BlockPos pos) {
         for (Direction side : Direction.values()) {
-            if (world.water(pos.relative(side))) {
+            if (world.sea(pos.relative(side))) {
                 return true;
             }
         }

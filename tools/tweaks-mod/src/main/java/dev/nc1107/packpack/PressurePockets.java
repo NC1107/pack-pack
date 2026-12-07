@@ -19,17 +19,19 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * Applies {@link PressureRule} to the players who breathe air in the open sea: once a second, and only for a player
- * whose eyes are out of the water, so a swimmer costs one fluid lookup. Subs that Sable carries, the start sub before
- * it launches (and the pod beside it) are other hulls' business, and so is any pocket that touches a dome's glass or
- * airlock, tower and tube included, whatever they are built from. A room past the rule's cap is judged by the walls
- * nearest the player.
+ * Applies {@link PressureRule} where air is used in the open sea: once a second for a player whose eyes are out of
+ * the water, so a swimmer costs one fluid lookup, and once a second for a placed backtank that is turning, so a tank
+ * hidden in a box with something to turn it is judged without anyone inside. Subs that Sable carries, the start sub
+ * before it launches (and the pod beside it) and the domes are other hulls' business, and so is any pocket that
+ * touches a dome's glass or airlock, tower and tube included, whatever they are built from. A room past the rule's
+ * cap is judged by the walls nearest the player.
  */
 public final class PressurePockets {
 
     private static final int EVERY_TICKS = 20;
     /** The start sub's pod stays a place to wake up in; its door is wood. */
     private static final int POD_RADIUS = 5;
+    private static final int TELL_RADIUS = 8;
 
     private PressurePockets() {
     }
@@ -38,24 +40,39 @@ public final class PressurePockets {
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % EVERY_TICKS != 0
                 || player.isSpectator() || player.isCreative() || player.isEyeInFluid(FluidTags.WATER)
-                || !(player.level() instanceof ServerLevel level)) {
+                || !(player.level() instanceof ServerLevel level) || Sable.HELPER.getTrackingSubLevel(player) != null) {
             return;
         }
-        Integer sea = OuterSea.level(level);
-        if (sea == null || player.getEyeY() >= sea || Sable.HELPER.getTrackingSubLevel(player) != null) {
-            return;
-        }
-        BlockPos eye = BlockPos.containing(player.getEyePosition());
-        if (isStartSub(level, eye)) {
-            return;
-        }
-        PressureRule.Verdict verdict = PressureRule.check(new LevelCells(level), eye, sea, PressureRule.POCKET_CAP);
-        if (verdict.flood()) {
-            giveWay(level, player, verdict);
-        }
+        judge(level, BlockPos.containing(player.getEyePosition()));
     }
 
-    static void giveWay(ServerLevel level, ServerPlayer player, PressureRule.Verdict verdict) {
+    /**
+     * A turning backtank takes in air from the cell it stands in: once a second that cell is judged like a player's
+     * eye, and when the pocket gives way the tank goes with it.
+     *
+     * @return whether the pocket gave way
+     */
+    static boolean intakeGivesWay(ServerLevel level, BlockPos tank) {
+        return level.getGameTime() % EVERY_TICKS == 0 && judge(level, tank);
+    }
+
+    private static boolean judge(ServerLevel level, BlockPos at) {
+        Integer sea = OuterSea.level(level);
+        if (sea == null || at.getY() >= sea || othersHull(level, at)) {
+            return false;
+        }
+        PressureRule.Verdict verdict = PressureRule.check(new LevelCells(level), at, sea, PressureRule.POCKET_CAP);
+        if (verdict.flood()) {
+            giveWay(level, at, verdict);
+        }
+        return verdict.flood();
+    }
+
+    private static boolean othersHull(ServerLevel level, BlockPos pos) {
+        return Sable.HELPER.getContaining(level, pos) != null || isStartSub(level, pos) || DomeClearance.inside(level, pos);
+    }
+
+    static void giveWay(ServerLevel level, BlockPos at, PressureRule.Verdict verdict) {
         Component first = null;
         for (BlockPos pos : verdict.breaks()) {
             BlockState state = level.getBlockState(pos);
@@ -70,10 +87,10 @@ public final class PressurePockets {
             }
             level.setBlock(cell, Blocks.WATER.defaultBlockState(), 3);
         }
-        if (first == null) {
-            first = Blocks.SAND.getName();
+        Component what = first == null ? Blocks.SAND.getName() : first;
+        for (ServerPlayer player : level.getPlayers(p -> p.blockPosition().closerThan(at, TELL_RADIUS))) {
+            player.displayClientMessage(Component.translatable("message.packpack_tweaks.pressure.gives_way", what), true);
         }
-        player.displayClientMessage(Component.translatable("message.packpack_tweaks.pressure.gives_way", first), true);
     }
 
     private static boolean isNatural(BlockState state) {
@@ -93,6 +110,9 @@ public final class PressurePockets {
 
     /** The world as the rule reads it. */
     static final class LevelCells implements PressureRule.Cells {
+        /** Water this many cells deep above or below a cell is the sea; a farm's channel or a pond in a room is shallower. */
+        private static final int SEA_COLUMN = 3;
+
         private final ServerLevel level;
 
         LevelCells(ServerLevel level) {
@@ -113,6 +133,11 @@ public final class PressurePockets {
         @Override
         public boolean water(BlockPos pos) {
             return level.getFluidState(pos).is(FluidTags.WATER);
+        }
+
+        @Override
+        public boolean sea(BlockPos pos) {
+            return PressureRule.inSeaColumn(this, pos, SEA_COLUMN);
         }
 
         @Override

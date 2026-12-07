@@ -35,7 +35,7 @@ class PressureRuleTest {
         @Override
         public boolean dry(BlockPos pos) {
             return switch (at(pos)) {
-                case "air", "door", "relic_door", "dome" -> true;
+                case "air", "door", "relic_door", "dome", "farmland" -> true;
                 default -> false;
             };
         }
@@ -48,6 +48,11 @@ class PressureRuleTest {
         @Override
         public boolean water(BlockPos pos) {
             return at(pos).equals("water");
+        }
+
+        @Override
+        public boolean sea(BlockPos pos) {
+            return PressureRule.inSeaColumn(this, pos, 3);
         }
 
         @Override
@@ -219,6 +224,47 @@ class PressureRuleTest {
         PressureRule.Verdict verdict = atEye(sea, 0, 21, 0);
         assertTrue(verdict.breaks().isEmpty());
         assertFalse(verdict.flood());
+    }
+
+    @Test
+    void aFarmsWaterInARatedRoomIsNotTheSea() {
+        Sea sea = new Sea();
+        for (int x = -2; x <= 2; x++) {
+            for (int y = 19; y <= 23; y++) {
+                for (int z = -2; z <= 2; z++) {
+                    boolean shell = Math.abs(x) == 2 || Math.abs(z) == 2 || y == 19 || y == 23;
+                    sea.set(x, y, z, shell ? "relic" : "air");
+                }
+            }
+        }
+        sea.set(1, 20, 1, "water");
+        sea.set(1, 20, 0, "farmland");
+        sea.set(0, 20, 1, "farmland");
+        PressureRule.Verdict verdict = atEye(sea, 0, 21, 0);
+        assertTrue(verdict.enclosed());
+        assertTrue(verdict.breaks().isEmpty(), "the farmland beside its own water stays");
+        assertFalse(verdict.flood());
+    }
+
+    @Test
+    void farmlandBesideTheOpenSeaGivesWay() {
+        Sea sea = new Sea();
+        sea.box(0, 20, 0, "relic");
+        sea.set(1, 20, 0, "farmland");
+        PressureRule.Verdict verdict = atEye(sea, 0, 21, 0);
+        assertEquals(List.of(new BlockPos(1, 20, 0)), verdict.breaks());
+        assertTrue(verdict.flood());
+    }
+
+    @Test
+    void aBackTankSealedInAStoneBoxIsJudgedFromItsOwnCell() {
+        Sea sea = new Sea();
+        sea.box(0, 20, 0, "stone");
+        sea.set(0, 20, 0, "door");
+        PressureRule.Verdict verdict = atEye(sea, 0, 20, 0);
+        assertTrue(verdict.enclosed());
+        assertTrue(verdict.flood());
+        assertTrue(verdict.pocket().contains(new BlockPos(0, 20, 0)), "the tank's own cell floods with the box");
     }
 
     @Test

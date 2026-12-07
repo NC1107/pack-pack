@@ -499,14 +499,15 @@ Each is judged as the player feels it: the player's eyes out of the water for mo
 - A wooden door: a real click places it on the floor, it is opened and stood in (the open is by command, the click on it is the same).
 - A box of stone and a burrow two blocks tall five blocks under the floor, both set up by command: they are the end states of the sand and torch trick and of digging in, which would need a long scripted dig to reach.
 - A backtank and a hand crank placed with real clicks on the floor, then the use button held on the crank for 12 s.
-- The legit cases that must keep working: the start sub's own pump in its dry cabin, and a wooden door in the cabin.
+- A backtank sealed in a box of stone on the floor with a creative motor on top, set up by command with nobody inside: the motor stands in for a wheel or anything else a player hides in a box.
+- The legit cases that must keep working: the start sub's own pump in its dry cabin, a wooden door in the cabin, and the same motor box and a box to stand in built of relic plating, which hold and fill.
 
 `--cheese-works` is for the jar before the fix: the same run, but each check says the cheese was reproduced, so it passes on the old build only if the exploits are real.
 Without it each check says the cheese is closed.
-The frames (`door-standing-in-it`, `door-after-watch`, `box-*`, `burrow-*`, `crank-*`, `door-in-the-cabin`) are in the run's `frames/`.
-The dome's airlock and the launched sub are covered by the milestones run and the client tier, which both run with the same jar.
+The frames (`door-standing-in-it`, `door-after-watch`, `box-*`, `burrow-*`, `crank-*`, `door-in-the-cabin`, `motor-in-a-stone-box`, `rated-box`) are in the run's `frames/`.
+The dome's airlock and the launched sub are covered by the milestones run and the client tier, which both run with the same jar, and the milestones run also stands the player in a hut of plain stone just inside the dome's glass, which must keep its air.
 
-The rules are unit tested without a server in `PressureRuleTest` (the flood fill, the cap, a rated box, a weak block in a rated box, a door, a burrow within and beyond the 8 block reach, a room inside an air filled dome).
+The rules are unit tested without a server in `PressureRuleTest` (the flood fill, the cap, a rated box, a weak block in a rated box, a door, a burrow within and beyond the 8 block reach, a room inside an air filled dome, a farm's water in a rated room, a tank's own cell in a stone box).
 
 ### The milestones run, with a real client
 
@@ -528,11 +529,12 @@ What it checks, in order:
    The leaving with the quest book in hand is done sneaking too.
    Each entry must end with the player inside the tube, dry and unhurt, with no water in the tube; each leaving works with no card in hand, and the last one with no keycard on the player at all.
    Entering on foot awards DOME and does not award VOYAGE.
+   Then a hut of plain stone, built by command 8 blocks in from the door where the ground under it runs on under the glass to the sea floor, keeps its air and its walls with the player in it: the pressure rule leaves the dome's air alone.
 4. The launch, then the client tier's voyage to the airlock; the player is aboard when the ship arrives, steps out beside the door and cycles through: that awards VOYAGE, and the stamp the ship left on the player is used up.
 5. The quest book: `keycard`, `dome`, `launch`, `helmsman` and `voyage` are read as completed from the team's FTB Quests data file after `save-all`.
    A last frame opens the book with a real right-click and drags it along to those quests.
 
-Frames (in the run's `frames/`, and in `--copy-to`): `airlock-shut-no-card`, `computer-printed`, `computer-cooling`, `keycard-tooltip`, `airlock-card-carried`, `airlock-cycled-0` and `-1`, `dome-interior`, `arrival`, `quest-book`.
+Frames (in the run's `frames/`, and in `--copy-to`): `airlock-shut-no-card`, `computer-printed`, `computer-cooling`, `keycard-tooltip`, `airlock-card-carried`, `airlock-cycled-0` and `-1`, `dome-interior`, `dome-stone-hut`, `arrival`, `quest-book`.
 
 What is set up over RCON because a player gets it by hours of play: the chunks around the airlock are kept loaded, the quests `cell` and `screw` are completed (the keycard waits behind `cell` and the launch behind `screw` and `cell`), the diving suit is equipped (with water breathing: the chest slot holds the diving chestplate, so the backtank is not worn), the relic power cell is handed over, the player is teleported between the cabin, the airlock and the respawn spot, the keycard is taken from them to test a lost one, and the step out of the sub's hatch is a teleport.
 The run prints the list at its end and keeps it in `result.json` under `notes.set_up_over_rcon`.

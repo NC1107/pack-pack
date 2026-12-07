@@ -10,8 +10,10 @@ import net.minecraft.world.level.Level;
 
 /**
  * A placed Create backtank breathes in through the top of its block, where the crank sits. Under water there is no
- * air to take in, so cranking one on the open sea floor fills nothing: only a dry cabin, a dome or a launched sub
- * refills a tank. The players beside a turning tank are told why.
+ * air to take in, so cranking one on the open sea floor fills nothing, and a dry pocket in the open sea is only air
+ * while its walls are rated for the depth ({@link PressurePockets}): a tank sealed in a box of stone or wood at depth
+ * floods with the box. Only a dry cabin, a dome, a launched sub or rated plating refills a tank. The players beside a
+ * turning tank are told why.
  */
 public final class BacktankIntake {
 
@@ -22,8 +24,11 @@ public final class BacktankIntake {
     }
 
     public static boolean blocked(Level level, BlockPos tank) {
-        if (level == null || !underWater(level, tank)) {
+        if (level == null) {
             return false;
+        }
+        if (!underWater(level, tank)) {
+            return level instanceof ServerLevel server && PressurePockets.intakeGivesWay(server, tank);
         }
         if (level instanceof ServerLevel server && server.getGameTime() % TELL_EVERY_TICKS == 0) {
             tell(server, tank);

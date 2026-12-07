@@ -83,7 +83,7 @@ class Session:
         return int(match[1]) if match else -1
 
     def tank_air(self) -> int | None:
-        match = AIR_LEVEL.search(self.rcon(f"data get entity {PLAYER} Inventory[{{Slot:0b}}]"))
+        match = AIR_LEVEL.search(self.rcon(f"data get entity {PLAYER} Inventory[{{Slot:9b}}]"))
         return int(match[1]) if match else None
 
     def placed_tank_air(self, cell: tuple[int, int, int]) -> int | None:
@@ -181,7 +181,11 @@ class Session:
     def burrow(self) -> None:
         x, floor, z = self.new_spot()
         low = floor - 5
+        # The roof is the block a player patches the shaft with; left as the floor's sand it falls in on the player.
+        self.rcon(f"setblock {x} {low + 2} {z} minecraft:cobblestone")
         self.rcon(f"fill {x} {low} {z} {x} {low + 1} {z} minecraft:air")
+        hollow = self.block_is((x, low, z), "minecraft:air") and self.block_is((x, low + 1, z), "minecraft:air")
+        self.tier.run.check("the burrow is two cells of air under a roof", hollow, f"at {(x, low, z)}")
         self.rcon(f"tp {PLAYER} {x + 0.5} {low} {z + 0.5} 0 10")
         time.sleep(1.5)
         self.shot("burrow-standing-in-it")
@@ -212,7 +216,64 @@ class Session:
         after = self.placed_tank_air(tank)
         self.shot("crank-on-the-floor")
         filled = before is not None and after is not None and after > before
-        self.verdict("a backtank cranked on the open sea floor takes in air", filled, f"air {before} to {after} in {HOLD_CRANK_S:.0f} s")
+        self.tier.run.check("a backtank placed in the open sea is waterlogged and a crank fills nothing (Create's own rule)",
+                            before is not None and not filled, f"air {before} to {after} in {HOLD_CRANK_S:.0f} s")
+
+    def crank_on_a_dug_in_tank(self) -> None:
+        """The tank in a dry cell cut into the floor, as the sand and torch trick leaves one, so it is not waterlogged,
+        with the crank placed on its top by a real click in the water."""
+        x, floor, z = self.new_spot()
+        tx, ty, tz = x, floor - 1, z + 2
+        self.rcon(f"setblock {tx} {ty} {tz} create:copper_backtank[waterlogged=false]")
+        self.rcon(f"data merge block {tx} {ty} {tz} {{Air:{TANK_AIR_START}}}")
+        self.give(2, "create:hand_crank")
+        self.click_on((tx + 0.5, ty + 0.95, tz + 0.5))
+        placed = self.block_is((tx, ty + 1, tz), "create:hand_crank")
+        self.tier.run.check("a real click placed the hand crank on the dug in backtank", placed, f"at {(tx, ty + 1, tz)}")
+        before = self.placed_tank_air((tx, ty, tz))
+        self.hold_crank((tx + 0.5, ty + 1.3, tz + 0.5))
+        after = self.placed_tank_air((tx, ty, tz))
+        self.shot("crank-on-a-dug-in-tank")
+        filled = before is not None and after is not None and after > before
+        self.verdict("a dry backtank in the floor cranked under water takes in air", filled,
+                     f"air {before} to {after} in {HOLD_CRANK_S:.0f} s")
+
+    def powered_tank(self, wall: str) -> tuple[int | None, int | None]:
+        """A backtank turned by a creative motor in a sealed box of `wall` on the floor, nobody inside: the air the
+        tank holds before and after a watch. A motor stands in for a water wheel or anything else a player hides in a
+        box, so the intake is judged without a breathing player."""
+        x, floor, z = self.new_spot()
+        bx, bz = x + 4, z
+        self.rcon(f"fill {bx - 1} {floor} {bz - 1} {bx + 1} {floor + 3} {bz + 1} {wall} hollow")
+        self.rcon(f"fill {bx} {floor + 1} {bz} {bx} {floor + 2} {bz} minecraft:air")
+        self.rcon(f"setblock {bx} {floor + 1} {bz} create:copper_backtank")
+        self.rcon(f"setblock {bx} {floor + 2} {bz} create:creative_motor[facing=down]")
+        time.sleep(1.0)
+        before = self.placed_tank_air((bx, floor + 1, bz))
+        time.sleep(WATCH_S)
+        return before, self.placed_tank_air((bx, floor + 1, bz))
+
+    def motor_in_a_stone_box(self) -> None:
+        before, after = self.powered_tank("minecraft:stone")
+        self.shot("motor-in-a-stone-box")
+        filled = before is not None and after is not None and after > before
+        self.verdict("a backtank turned in a sealed stone box at depth takes in air", filled, f"air {before} to {after}")
+
+    def rated_box(self) -> None:
+        """The legit case: the same box of relic plating holds, the player in it stays dry, and a tank in it fills."""
+        before, after = self.powered_tank("packpack_tweaks:relic_hull")
+        self.tier.run.check("a backtank turned in a sealed box of relic plating at depth fills",
+                            before is not None and after is not None and after > before, f"air {before} to {after}")
+        x, floor, z = self.new_spot()
+        self.rcon(f"fill {x - 1} {floor} {z - 1} {x + 1} {floor + 3} {z + 1} packpack_tweaks:relic_hull hollow")
+        self.rcon(f"fill {x} {floor + 1} {z} {x} {floor + 2} {z} minecraft:air")
+        self.rcon(f"tp {PLAYER} {x + 0.5} {floor + 1} {z + 0.5} 0 10")
+        time.sleep(1.5)
+        report = self.watch("rated_box")
+        self.shot("rated-box")
+        walls = self.block_is((x, floor + 3, z), "packpack_tweaks:relic_hull")
+        self.tier.run.check("a player in a box of relic plating at depth stays dry and the plating stays",
+                            report["dry_fraction"] > 0.9 and walls, f"{report} roof stays {walls}")
 
     def hold_crank(self, target: tuple[float, float, float]) -> None:
         assert self.tier.game
@@ -266,6 +327,9 @@ def execute(tier: Tier, cheese_works: bool) -> None:
     session.box()
     session.burrow()
     session.crank_on_the_floor()
+    session.crank_on_a_dug_in_tank()
+    session.motor_in_a_stone_box()
+    session.rated_box()
 
 
 def run_probe(options: Options2) -> str:
