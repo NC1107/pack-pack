@@ -3,6 +3,6 @@
   "package": "dev.nc1107.packpack.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["KelpFeatureMixin", "GrowingPlantHeadBlockMixin", "WaterAnimalMixin", "SwimNodeEvaluatorMixin", "HapiSpawnRulesMixin", "HapiSchoolingSpawnMixin", "HapiSpawnClusterMixin", "SchoolSizeMixin", "HapiSurfaceSpawnRulesMixin", "ItemEntityMixin", "MobCategoryMixin", "BacktankFillMixin", "DiverDepthMixin", "ColliderBakeryMixin", "StructureMixin", "GlobalTodoMixin", "ChunkMapShutdownMixin"],
-  "client": ["DiverThoughtMixin"],
+  "client": ["DiverThoughtMixin", "ParticleProbeMixin", "SeaweedParticleMixin"],
   "injectors": { "defaultRequire": 1 }
 }

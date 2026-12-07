@@ -49,6 +49,7 @@ class StartTest {
         assertNotEquals(Start.LEGACY.pod(), start.pod());
         assertTrue(start.cabin().isPresent() && start.cradle().isPresent() && start.screw().isPresent());
         Start.IntBox box = start.launchBox();
+        assertTrue(start.outerDoor().isPresent() && box.contains(start.outerDoor().get()), "the outer door is aboard");
         assertTrue(box.contains(start.cradle().get()));
         assertTrue(Start.screwCells(start.screw().get()).stream().allMatch(box::contains));
         assertTrue(box.contains(start.cabin().get().min()) && box.contains(start.cabin().get().max()));
@@ -125,6 +126,7 @@ class StartTest {
         assertTrue(start.cabin().isEmpty());
         assertTrue(start.cradle().isEmpty());
         assertTrue(start.screw().isEmpty());
+        assertTrue(start.outerDoor().isEmpty());
         assertEquals(Start.LEGACY.pod(), start.pod());
     }
 

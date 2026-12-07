@@ -100,7 +100,21 @@ public final class LostSub {
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("packpack").requires(source -> source.hasPermission(2))
-                .then(Commands.literal("arrive").executes(context -> arrive(context.getSource().getPlayerOrException()))));
+                .then(Commands.literal("arrive").executes(context -> arrive(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("kit").executes(context -> {
+                    giveKit(context.getSource().getPlayerOrException());
+                    return 1;
+                })));
+    }
+
+    /**
+     * Their own suit and a full backtank for each new player, from the world datapack's place_new_player, which runs once
+     * per player (the {@link NewWorldGrace#PLACED_TAG} it sets is what keeps the kit from being handed out twice).
+     */
+    static void giveKit(ServerPlayer player) {
+        for (String id : KIT) {
+            player.getInventory().placeItemBackInInventory(kitItem(id));
+        }
     }
 
     /**
@@ -290,12 +304,6 @@ public final class LostSub {
 
     private static boolean isDry(ServerLevel level, BlockPos feet) {
         return level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir();
-    }
-
-    private static void giveKit(ServerPlayer player) {
-        for (String id : KIT) {
-            player.getInventory().placeItemBackInInventory(kitItem(id));
-        }
     }
 
     private static ItemStack kitItem(String id) {

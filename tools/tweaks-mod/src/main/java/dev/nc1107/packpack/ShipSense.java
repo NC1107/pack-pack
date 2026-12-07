@@ -382,7 +382,9 @@ public final class ShipSense {
                     if (state.isAir()) {
                         continue;
                     }
-                    if (lowest && state.blocksMotion()) {
+                    // Not blocksMotion(): vanilla forces it off for ladders, yet Sable collides a ladder hanging
+                    // under the hull with the floor like any block with a collision box.
+                    if (lowest && !state.getCollisionShape(level, pos).isEmpty()) {
                         bottom.add(new int[]{x, y, z});
                         lowest = false;
                     }
