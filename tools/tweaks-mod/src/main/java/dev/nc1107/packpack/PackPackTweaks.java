@@ -19,6 +19,7 @@ public class PackPackTweaks {
         RelicThruster.register(modBus);
         RelicHelm.register(modBus);
         NeoForge.EVENT_BUS.register(SeaLife.class);
+        NeoForge.EVENT_BUS.register(StuckSwimmer.class);
         NeoForge.EVENT_BUS.register(LostSub.class);
         NeoForge.EVENT_BUS.register(ToxicAir.class);
         NeoForge.EVENT_BUS.register(DomeClearance.class);
