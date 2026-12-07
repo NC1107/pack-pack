@@ -459,6 +459,15 @@ def test_the_lock_joins_the_sea_or_the_cabin_but_never_both(opened):
         assert {(lx, sub.LOCK_FLOOR_Y + dy, lz) for dy in (1, 2)} <= lock, "the lock stands two high over the lower hatch"
 
 
+def test_the_lock_opened_to_the_sea_holds_only_blocks_rated_for_the_depth():
+    """Opened at depth the lock is open sea and every block in it faces the water: a sea lantern there cracked at once."""
+    placed = dict(sub.sub_blocks())
+    placed[sub.named_blocks()["top_hatch"]] = AIR
+    report = hull_model.pressure(placed)
+    assert not report.unrated, f"blocks in the open lock without a hull rating: {report.unrated}"
+    assert report.limit >= 260
+
+
 def test_ladders_outside_climb_from_the_floor_to_the_top_hatch():
     """Suit boots sink and jump about a block: the side ladder reaches the floor, its strut's top and the step are one
     level, the sail ladder starts on the step, and its top is level with the roof around the top hatch."""

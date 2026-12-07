@@ -453,7 +453,7 @@ def launch_failure(ctx: Context) -> None:
 
 SPAWN_SHIFT = (0, -3, 0)
 HATCH_OPEN = start_sub.HATCH_SHUT.replace("open=false", "open=true")
-FLOOD_TICKS = 100
+FLOOD_TICKS = 200
 
 
 def set_hatch(world: World, name: str, opened: bool, plot=None) -> None:
@@ -472,15 +472,30 @@ def door_check(status: dict) -> dict:
 
 
 def lock_cells() -> list[tuple[int, int, int]]:
+    """The air of the lock, which is what Deep Seas' seal is about (the sealed probe skips the ladder)."""
     s = start_sub.SAIL
+    blocks = start_sub.blocks()
     return [(x, y, z) for x in range(s["x0"] + 1, s["x1"]) for y in range(start_sub.LOCK_FLOOR_Y + 1, s["y1"])
-            for z in range(s["z0"] + 1, s["z1"])]
+            for z in range(s["z0"] + 1, s["z1"]) if blocks[(x, y, z)] == "minecraft:air"]
 
 
 def cabin_cells() -> list[tuple[int, int, int]]:
-    """The deck and the air over it at the foot of the sail ladder, where the lock's water would land first."""
+    """The air over the deck at the foot of the sail ladder, where the lock's water would land first."""
     x, y, z = start_sub.named_blocks()["ladder"]
-    return [(x + dx, y + dy, z + dz) for dx in range(-2, 3) for dy in range(2) for dz in range(0, 3)]
+    blocks = start_sub.blocks()
+    return [(x + dx, y + dy, z + dz) for dx in range(-2, 3) for dy in range(2) for dz in range(0, 3)
+            if blocks[(x + dx, y + dy, z + dz)] == "minecraft:air"]
+
+
+def unsealed(world: World, plot, cells: list[tuple[int, int, int]]) -> int:
+    """How many of the air cells Deep Seas counts as open to the sea, from `packpack probe sealed` over their box."""
+    low = tuple(min(c[i] for c in cells) for i in range(3))
+    high = tuple(max(c[i] for c in cells) for i in range(3))
+    reply = world.server.rcon(f"packpack probe sealed {xyz(plot.cell(low))} {xyz(plot.cell(high))}", resend=True)
+    if not re.search(r"\d+ air cells, \d+ not sealed", reply):
+        raise Invalid(f"the sealed probe did not answer: {reply[:120]}")
+    wanted = {plot.cell(c) for c in cells}
+    return sum(1 for m in UNSEALED_CELL.finditer(reply) if (int(m[1]), int(m[2]), int(m[3])) in wanted)
 
 
 def wet(world: World, plot, cells: list[tuple[int, int, int]]) -> int:
@@ -530,28 +545,33 @@ def launch_hatch_open(ctx: Context) -> None:
     ctx.check("with the top hatch shut the status reports nothing open, though the lower one stands open",
               door_check(world.helm_status()).get("ok") is True, str(world.helm_status()["checks"]))
     set_hatch(world, "lower_hatch", False)
-    flight = ctx.start_flight(world)
+    launched = world.launch()
+    ctx.check("with both hatches shut she launches", bool(launched.get("launched")), str(launched))
+    if not launched.get("launched"):
+        return
+    flight = world.flight = Flight.begin(world, ctx.run.run_id, ctx.samples_path)
     flight.run(HOVER_S)
     hull_gate(ctx, flight.samples)
+    ctx.check("she lifts off the floor with the thruster aboard", "packpack_tweaks:relic_thruster" in flight.last.get("blocks", {})
+              and (flight.last.get("clearance_below") or 0.0) > 1.0, f"clearance {flight.last.get('clearance_below')}")
     lock, cabin = lock_cells(), cabin_cells()
-    ctx.check("the launched lock and cabin are dry", wet(world, flight.plot, lock + cabin) == 0, "")
+    ctx.check("the launched lock is sealed: the crew can stand in it dry", unsealed(world, flight.plot, lock) == 0, "")
     set_hatch(world, "top_hatch", True, flight.plot)
     flight.run(FLOOD_TICKS / 20)
-    flooded = wet(world, flight.plot, lock)
-    ctx.note(lock_water_open=flooded, lock_cells=len(lock))
-    ctx.check("the top hatch opened at depth floods the lock", flooded > 0, f"{flooded} of {len(lock)} lock cells wet")
-    ctx.check("and not the cabin under the shut lower hatch", wet(world, flight.plot, cabin) == 0, "")
+    ctx.check("the top hatch opened at depth opens the lock to the sea", unsealed(world, flight.plot, lock) == len(lock),
+              f"{unsealed(world, flight.plot, lock)} of {len(lock)} lock cells open to the sea")
+    ctx.check("and not the cabin under the shut lower hatch", unsealed(world, flight.plot, cabin) == 0 and wet(world, flight.plot, cabin) == 0, "")
+    ctx.note(lock_water_blocks_open=wet(world, flight.plot, lock))
     hull_gate(ctx, flight.samples[-3:], within_ticks=FLOOD_TICKS, label="top hatch open at depth")
     set_hatch(world, "top_hatch", False, flight.plot)
     flight.run(FLOOD_TICKS / 20)
-    held = wet(world, flight.plot, lock)
-    ctx.note(lock_water_shut=held)
+    ctx.check("shut again, the lock is sealed again", unsealed(world, flight.plot, lock) == 0, "")
+    ctx.note(lock_water_blocks_shut=wet(world, flight.plot, lock))
     hull_gate(ctx, flight.samples[-3:], within_ticks=FLOOD_TICKS, label="top hatch shut again")
     set_hatch(world, "lower_hatch", True, flight.plot)
     flight.run(FLOOD_TICKS / 20)
-    spilled = wet(world, flight.plot, cabin)
-    ctx.note(cabin_water_after_lower_opened=spilled, lock_water_after_lower_opened=wet(world, flight.plot, lock))
-    hull_gate(ctx, flight.samples[-3:], within_ticks=FLOOD_TICKS, label="lower hatch opened onto the lock's water")
+    ctx.note(cabin_water_blocks_after_lower_opened=wet(world, flight.plot, cabin))
+    hull_gate(ctx, flight.samples[-3:], within_ticks=FLOOD_TICKS, label="lower hatch opened onto the lock")
     set_hatch(world, "lower_hatch", False, flight.plot)
 
 

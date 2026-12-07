@@ -214,8 +214,8 @@ _D6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 
 
 def tower() -> dict[Cell, str]:
-    """The lock in the top of the sail: a floor with the lower hatch in it, and the top hatch in the roof above."""
-    parts: dict[Cell, str] = {(x, LOCK_FLOOR_Y, z): HULL for x in range(SAIL["x0"] + 1, SAIL["x1"])
+    """The lock in the top of the sail: a glass floor with the lower hatch in it, and the top hatch in the roof above."""
+    parts: dict[Cell, str] = {(x, LOCK_FLOOR_Y, z): WINDOW for x in range(SAIL["x0"] + 1, SAIL["x1"])
                               for z in range(SAIL["z0"] + 1, SAIL["z1"])}
     parts[LOWER_HATCH] = HATCH_SHUT
     parts[TOP_HATCH] = HATCH_SHUT
@@ -336,7 +336,9 @@ TANK = f'create_submarine:ballast_tank{{Tank:{{Fluid:{{id:"minecraft:water",amou
 # three-thick slab of Interior-state blocks (mass but no lift, see hull_model.interior_state).
 ENGINE_GRATE = "minecraft:iron_bars"
 DECK_LIGHTS = [(-3, DECK_Y, 0), (1, DECK_Y, 0), (5, DECK_Y, 0), (9, DECK_Y, 0), (-4, DECK_Y, 2), (-4, DECK_Y, -2)]
-SAIL_LIGHT = (4, 12, 1)
+# Under the lock's glass floor and not in the lock: opened at depth the lock is open sea, and a sea lantern there, rated at
+# Deep Seas' default, cracked at once (sub.launch_hatch_open). Through the glass it still lights the lock.
+SAIL_LIGHT = (4, SAIL["y0"], 1)
 # The hatch drops into the engine bay, whose floor is three blocks under the deck: a ladder under it, on hull behind,
 # is the only way back up.
 HATCH = (-2, DECK_Y, 1)
