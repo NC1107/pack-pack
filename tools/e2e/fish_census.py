@@ -28,8 +28,8 @@ VANILLA_FISH = ["cod", "salmon", "tropical_fish", "pufferfish"]
 SAMPLES = 6
 SAMPLE_EVERY_S = 30.0
 SETTLE_S = 45.0
-MID_COLUMN_ABOVE_FLOOR = 60
-MID_COLUMN_OFFSET = (260, 0)
+MID_COLUMN_ABOVE_FLOOR = 70
+MID_COLUMN_OFFSET = (8, 0)
 OBJECTIVE = "packpack_census"
 
 
@@ -105,10 +105,18 @@ def sample(tier: Tier, kind_list: list[str], floor_y: float) -> dict:
             "top": dict(sorted(per_kind.items(), key=lambda kv: -kv[1])[:8])}
 
 
-def place(tier: Tier, x: float, y: float, z: float) -> None:
+def place(tier: Tier, x: float, y: float, z: float) -> bool:
+    """Put the player at a station and keep them there; whether the station is in the water at all."""
     tier.rcon(f"forceload add {int(x) - 48} {int(z) - 48} {int(x) + 48} {int(z) + 48}", resend=True)
+    feet = (math.floor(x), math.floor(y), math.floor(z))
+    time.sleep(2.0)
+    in_water = "passed" in tier.rcon(f"execute if block {feet[0]} {feet[1]} {feet[2]} minecraft:water", resend=True)
+    # A creative player sinks through open water; a barrier underfoot holds them at the height being measured.
+    if in_water:
+        tier.rcon(f"setblock {feet[0]} {feet[1] - 1} {feet[2]} minecraft:barrier", resend=False)
     tier.rcon(f"tp {PLAYER} {x} {y} {z}", resend=True)
     time.sleep(8.0)
+    return in_water
 
 
 def face_a_school(tier: Tier, kind_list: list[str]) -> bool:
@@ -132,7 +140,8 @@ def read_fps(tier: Tier, name: str) -> Path:
 
 def station(tier: Tier, label: str, at: tuple[float, float, float], options: CensusOptions, kind_list: list[str], floor_y: float) -> dict:
     assert tier.game
-    place(tier, *at)
+    in_water = place(tier, *at)
+    tier.run.check(f"the {label} station is in the water", in_water, f"{at}")
     time.sleep(SETTLE_S)
     rows = []
     for index in range(options.samples):
