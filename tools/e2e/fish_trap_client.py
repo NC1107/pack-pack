@@ -68,6 +68,17 @@ def table_result() -> tuple[int, int]:
     return centre(TABLE_IMAGE, 124, 35)
 
 
+def stacks(reply: str) -> dict[int, tuple[str, int]]:
+    """Slot -> (item, count) from a `data get` of an item list. A stack's fields come in any order (1.21 writes
+    `count` before `Slot`), and a stack with components nests braces, so only plain stacks, the ones this run counts, are read."""
+    held = {}
+    for entry in re.findall(r"\{[^{}]*\}", reply):
+        slot, count, item = (re.search(pattern, entry) for pattern in (r"Slot: (-?\d+)b", r"count: (\d+)", r'id: "([^"]+)"'))
+        if slot and count and item:
+            held[int(slot[1])] = (item[1], int(count[1]))
+    return held
+
+
 def chest_slot(index: int) -> tuple[int, int]:
     return centre(CHEST_IMAGE, 8 + 18 * index, 18)
 
@@ -136,12 +147,7 @@ class FishTrapRun:
         time.sleep(0.4)
 
     def trap_items(self) -> dict[int, tuple[str, int]]:
-        reply = self.rcon(f"data get block {self.trap[0]} {self.trap[1]} {self.trap[2]} Items", resend=True)
-        slots = {}
-        for entry in re.findall(r"\{[^{}]*\}", reply):
-            slot, count, item = (re.search(pattern, entry) for pattern in (r"Slot: (\d+)b", r"count: (\d+)", r'id: "([^"]+)"'))
-            slots[int(slot[1])] = (item[1], int(count[1]))
-        return slots
+        return stacks(self.rcon(f"data get block {self.trap[0]} {self.trap[1]} {self.trap[2]} Items", resend=True))
 
     def caught(self) -> dict[int, tuple[str, int]]:
         return {slot: held for slot, held in self.trap_items().items() if slot > 0}
@@ -223,13 +229,8 @@ class FishTrapRun:
                        and self.count_of("minecraft:kelp") == 16, f"kelp {self.count_of('minecraft:kelp')}")
 
     def count_of(self, item: str) -> int:
-        total = 0
-        reply = self.rcon(f"data get entity {PLAYER} Inventory", resend=True)
-        for entry in re.split(r"(?=\{Slot: )", reply):
-            found, count = re.search(r'id: "([^"]+)"', entry), re.search(r"count: (\d+)", entry)
-            if found and count and found[1] == item:
-                total += int(count[1])
-        return total
+        held = stacks(self.rcon(f"data get entity {PLAYER} Inventory", resend=True))
+        return sum(count for found, count in held.values() if found == item)
 
     def place(self) -> None:
         x, y, z = self.stand
