@@ -38,7 +38,6 @@ import com.mojang.serialization.MapCodec;
  */
 public final class DomeAirlock {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
 
     private static final float BLAST_RESISTANCE = 3_600_000.0f;
     /** How far past the door a player comes out on the dome side: through the glass, into the tube. */
@@ -64,15 +63,14 @@ public final class DomeAirlock {
                     .sound(SoundType.NETHERITE_BLOCK)
                     .noLootTable()));
 
-    public static final DeferredItem<BlockItem> GLASS_ITEM = ITEMS.registerSimpleBlockItem(GLASS, new Item.Properties());
-    public static final DeferredItem<BlockItem> DOOR_ITEM = ITEMS.registerSimpleBlockItem(DOOR, new Item.Properties());
+    public static final DeferredItem<BlockItem> GLASS_ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(GLASS, new Item.Properties());
+    public static final DeferredItem<BlockItem> DOOR_ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(DOOR, new Item.Properties());
 
     private DomeAirlock() {
     }
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        ITEMS.register(modBus);
     }
 
     public static final class DomeGlass extends TransparentBlock {
