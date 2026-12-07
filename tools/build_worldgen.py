@@ -473,6 +473,8 @@ def write_start_functions() -> list[str]:
         "data modify storage packpack:world difficulty_settled set value 1b",
     ]) + "\n")
     (functions / "start_tick.mcfunction").write_text("\n".join([
+        # Before the build, so a start built within the world's first tick cannot pass for an old world's.
+        "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
         "execute unless data storage packpack:start built run forceload add -17 -17 17 17",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
         "execute unless data storage packpack:start built unless data storage packpack:start building"
@@ -480,7 +482,6 @@ def write_start_functions() -> list[str]:
         " run function packpack:build_start",
         "execute if data storage packpack:start built as @a[tag=!packpack_started]"
         " run function packpack:place_new_player with storage packpack:start",
-        "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
     ]) + "\n")
     # The quest book goes in the last hotbar slot: in the selected one it would open the book instead of
     # letting the first right-click on the typewriter take control.

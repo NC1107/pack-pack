@@ -655,7 +655,8 @@ def test_the_build_runs_in_slices_a_tick_apart_and_places_exactly_the_sub(tmp_pa
             assert entry == f"execute positioned 0 {wg.DOME_FLOOR_Y} 0 run function packpack:build_start_{index}\n"
     assert (functions / "build_start.mcfunction").read_text() == "function packpack:build_start_0\n"
     start_tick = (functions / "start_tick.mcfunction").read_text().splitlines()
-    assert "unless data storage packpack:start building" in start_tick[1], "the build must not be entered a second time"
+    build_line = next(line for line in start_tick if line.endswith("run function packpack:build_start"))
+    assert "unless data storage packpack:start building" in build_line, "the build must not be entered a second time"
     world = replay(built_lines(functions))
     expected = sub.blocks()
     assert {cell: block for cell, block in world.items() if cell in expected} == expected

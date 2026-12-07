@@ -19,11 +19,11 @@ def test_a_world_without_a_start_gets_hard_once(tmp_path, monkeypatch):
     assert settle[1] == "data modify storage packpack:world difficulty_settled set value 1b"
 
 
-def test_the_tick_function_settles_the_difficulty_until_it_has_been_settled(tmp_path, monkeypatch):
+def test_the_difficulty_is_settled_before_the_start_can_be_built(tmp_path, monkeypatch):
     functions = functions_of(tmp_path, monkeypatch)
-    tick = (functions / "start_tick.mcfunction").read_text()
-    assert ("execute unless data storage packpack:world difficulty_settled"
-            " run function packpack:settle_difficulty") in tick
+    tick = (functions / "start_tick.mcfunction").read_text().splitlines()
+    assert tick[0] == ("execute unless data storage packpack:world difficulty_settled"
+                       " run function packpack:settle_difficulty")
 
 
 def test_the_hunters_are_sharks_and_the_neutral_ones_are_left_out(tmp_path, monkeypatch):
