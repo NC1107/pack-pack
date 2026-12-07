@@ -4,6 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,6 +21,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -90,7 +93,21 @@ public final class RelicHelm {
                     .strength(50.0f, 1200.0f)
                     .sound(SoundType.NETHERITE_BLOCK)));
 
-    public static final DeferredItem<BlockItem> ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties());
+    public static final DeferredItem<BlockItem> ITEM = PackPackItems.ITEMS.register("relic_helm", () -> new HelmItem(BLOCK.get(), new Item.Properties()));
+
+    /** The helm's item says it is where the launch is checked, since nothing else in the cabin does. */
+    static final class HelmItem extends BlockItem {
+        HelmItem(Block block, Properties properties) {
+            super(block, properties);
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            for (String key : DriveTooltip.HELM_LINES) {
+                lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+            }
+        }
+    }
 
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HelmBlockEntity>> BLOCK_ENTITY =
@@ -209,6 +226,7 @@ public final class RelicHelm {
                 new Result("no_power"), battery == null ? "no battery in reach" : battery.toString()));
         checks.add(thrusterCheck(level, start, origin, from, to));
         start.screw().ifPresent(centre -> checks.add(screwCheck(level, origin.offset(centre))));
+        checks.add(doorCheck(level, start.outerDoor().map(origin::offset), from, to));
         checks.add(new Check("cabin_dry", !cabinFlooded(level, start, origin), new Result("flooded"), ""));
         return checks;
     }
@@ -269,6 +287,29 @@ public final class RelicHelm {
         int blades = bladesAt(level, centre);
         return new Check("screw", blades == Start.SCREW_BLADES, new Result("screw_incomplete", blades + "/" + Start.SCREW_BLADES),
                 blades + "/" + Start.SCREW_BLADES + " propellers at " + centre.toShortString());
+    }
+
+    /**
+     * Deep Seas floods a compartment that an open door joins to the sea, and the water's weight then crushes what is in it:
+     * a launch with the outer airlock door open broke the sub up twice in the 2026-12-05 playtest. Before the launch the sea
+     * cannot come through a door (water does not flow into one), so nothing shows the leak until she is a ship.
+     */
+    private static Check doorCheck(Level level, Optional<BlockPos> outerDoor, BlockPos from, BlockPos to) {
+        List<BlockPos> open = HullOpenings.openToSea(level, from, to);
+        MutableComponent names = Component.empty();
+        List<String> where = new ArrayList<>();
+        for (int i = 0; i < open.size(); i++) {
+            BlockPos door = open.get(i);
+            if (i > 0) {
+                names.append(", ");
+            }
+            names.append(outerDoor.filter(door::equals).isPresent()
+                    ? Component.translatable("message.packpack_tweaks.helm.door.outer")
+                    : Component.translatable("message.packpack_tweaks.helm.door.at", door.getX(), door.getY(), door.getZ()));
+            where.add(door.toShortString());
+        }
+        return new Check("doors_shut", open.isEmpty(), new Result("door_open", names),
+                open.isEmpty() ? "no door open to the sea" : "open to the sea: " + String.join("; ", where));
     }
 
     private static int bladesAt(ServerLevel level, BlockPos centre) {

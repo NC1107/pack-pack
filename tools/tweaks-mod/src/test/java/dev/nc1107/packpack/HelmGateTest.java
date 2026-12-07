@@ -35,13 +35,19 @@ class HelmGateTest {
     @Test
     void everyPhraseAndTooltipLineIsInTheLangFile() throws IOException {
         JsonObject lang = lang();
-        for (String key : List.of("no_power", "no_thruster", "thruster_not_seated", "screw_incomplete", "flooded")) {
+        for (String key : List.of("no_power", "no_thruster", "thruster_not_seated", "screw_incomplete", "door_open", "flooded")) {
             String phrase = HelmGate.gaps(List.of(new RelicHelm.Result(key, "1/9"))).get(0).key();
             assertTrue(lang.has(phrase), phrase);
         }
         assertTrue(lang.has("message.packpack_tweaks.helm.missing"));
         for (String line : DriveTooltip.THRUSTER_LINES) {
             assertTrue(lang.has(line), line);
+        }
+        for (String line : DriveTooltip.HELM_LINES) {
+            assertTrue(lang.has(line), line);
+        }
+        for (String key : List.of("door_open", "door.outer", "door.at")) {
+            assertTrue(lang.has("message.packpack_tweaks.helm." + key), key);
         }
     }
 

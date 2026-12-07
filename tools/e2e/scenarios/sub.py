@@ -452,6 +452,49 @@ def launch_failure(ctx: Context) -> None:
 
 
 SPAWN_SHIFT = (0, -3, 0)
+def set_door(world: World, lower: tuple[int, int, int], opened: bool) -> None:
+    """Open or shut both halves of a relic door the way a player's click does."""
+    for half, cell in (("lower", lower), ("upper", (lower[0], lower[1] + 1, lower[2]))):
+        world.place(cell, f"{start_sub.DOOR.replace('open=false', f'open={str(opened).lower()}')},half={half}]")
+
+
+def door_check(status: dict) -> dict:
+    return next((c for c in status.get("checks", []) if c["name"] == "doors_shut"), {})
+
+
+@scenario("sub.launch_door_open", "with the outer airlock door open the helm refuses to launch and names the door; shut, she launches sealed")
+def launch_door_open(ctx: Context) -> None:
+    """A launch with the outer airlock door open let the sea into the airlock and the cabin behind it, and Deep Seas crushed
+    the lights, the bed, the furnace and the hull (the two breakups of the 2026-12-05 playtest). Every other check passes
+    here, so the open door is the only thing that can stop the launch."""
+    world = ctx.boot()
+    world.prepare_launch()
+    outer = start_sub.named_blocks()["airlock_outer"]
+    set_door(world, outer, True)
+    world.clock.advance(40)
+    status = world.helm_status()
+    others = [c for c in status["checks"] if not c["ok"] and c["name"] != "doors_shut"]
+    if others:
+        raise Invalid(f"checks other than the doors fail, so the door is not what is tested: {others}")
+    ctx.check("the helm's status reports the open outer door", door_check(status).get("ok") is False, str(status["checks"]))
+    result = world.launch()
+    ctx.note(open_door_launch=result)
+    if result.get("launched"):
+        world.flight = Flight.begin(world, ctx.run.run_id, ctx.samples_path)
+        world.flight.run(HOVER_S)
+        ctx.check("the helm refuses to launch with the outer door open", False,
+                  f"she launched; Deep Seas after {HOVER_S:g} s: {world.flight.last.get('hull')}")
+        return
+    ctx.check("the helm refuses to launch with the outer door open and names it",
+              result.get("result") == "door_open" and "outer" in result.get("message", ""), str(result))
+    set_door(world, outer, False)
+    ctx.check("with the door shut the status reports it shut", door_check(world.helm_status()).get("ok") is True,
+              str(world.helm_status()["checks"]))
+    flight = ctx.start_flight(world)
+    flight.run(HOVER_S)
+    hull_gate(ctx, flight.samples)
+
+
 # The cells above the deck where a walking player's eye can be: standing on a step, or at the top of a jump.
 EYE_CELLS = 3
 LAUNCH_RECORD_DRIVE_S = 30.0

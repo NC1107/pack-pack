@@ -331,15 +331,20 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("screw", "The Screw", (
             f"{SCREW_PROPELLERS} submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about {cruise} blocks a second.",
             "A submarine propeller is a propeller on top, an industrial iron block and a shaft below, in a column.",
-            "Mount the screw on the transom from outside. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it. "
-            "Stand astern, face the transom and place the propellers on its stern face so they point away from the sub, with the outer shaft seal in the middle of the square.",
+            "Mount the screw on the transom from outside, at the stern end of the sub, the west end. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it. "
+            "Nine glowing propeller marks on the transom show the 3 by 3: the outer shaft seal is the middle one, with one propeller above, below and to each side of it and the four corners filled in.",
+            "Stand astern, face the transom and place a propeller on each mark, on the stern face so it points away from the sub. A sign above the marks says the same.",
             PAGEBREAK,
             "A propeller does nothing on its own and you cannot drive it directly. The thruster turns the shaft, the shaft the seals and the blades. "
+            "Right-click the relic helm on the bridge to see how many of the nine are on: it lists every part she still lacks. "
             "With all nine on, the thruster seated and the battery repaired, the relic helm launches her, and then the typewriter drives her.",
             "Tick the box when all of them are on the transom: each one leaves your pack as you mount it, so the book cannot count them.",
         ), 10, 2, "create_submarine:submarine_propeller", (checkmark(f"I have mounted all {SCREW_PROPELLERS} propellers on the transom"),), after=("iron",)),
         Quest("launch", "Under Way", (
-            "With the battery repaired, the thruster in its cradle and the screw complete, right-click the relic helm on the bridge: it frees her from the bottom.",
+            "The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, "
+            "the battery, the thruster, the propellers out of nine, and any door left open to the sea.",
+            "Shut the outer airlock door before you launch. An open door lets the sea into the cabin the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut.",
+            "With the battery repaired, the thruster in its cradle, the screw complete and the door shut, right-click the helm again: it frees her from the bottom.",
             "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (

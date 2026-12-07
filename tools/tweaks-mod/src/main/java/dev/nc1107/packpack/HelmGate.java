@@ -15,6 +15,7 @@ final class HelmGate {
             "no_thruster", "message.packpack_tweaks.helm.gap.thruster",
             "thruster_not_seated", "message.packpack_tweaks.helm.gap.seated",
             "screw_incomplete", "message.packpack_tweaks.helm.gap.screw",
+            "door_open", "message.packpack_tweaks.helm.gap.door",
             "flooded", "message.packpack_tweaks.helm.gap.flooded");
 
     /** One missing part: the lang key of its phrase and the arguments of that phrase. */
