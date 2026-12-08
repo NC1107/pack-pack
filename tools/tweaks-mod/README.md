@@ -25,6 +25,9 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
 - `FishingHookMixin` and `TideFishingHookMixin` make a fishing hook cast deep under water sink and rest on the floor (`DeepHook`: water in the two blocks over it), instead of bobbing up until its line parts about 32 blocks from the angler. They cover the vanilla hook, which Aquaculture's bobber is, and Tide's, which its rods and the vanilla rod cast; a hook at the surface still bobs, and the bite and the catch stay the hook's own.
 - `HapiSchoolingSpawnMixin` and `WaterAnimalMixin` let fish in that tag spawn in any water within 24 blocks above or below the nearest player, not only near the floor, so schools swim past in open water.
   `pack/config/boids.json5` makes Boids Reforged flock Hybrid Aquatic's schooling fish as well as vanilla's (by full id: Boids reads each entry as a resource location, so a bare name would mean `minecraft:<name>`).
+- `BoidsSteeringMixin` caps the pull Boids Reforged adds to a schooling fish's velocity each tick at `SchoolingFish.MAX_STEERING` (0.04), and `BoidsLookMixin` turns the fish towards its velocity by at most `SchoolingFish.MAX_TURN_DEGREES` (12) a tick instead of pointing it straight along it.
+  Boids' cohesion pull is 0.4 times the distance to the fish ahead, several times a fish's top speed of 0.3, so every tick's pull replaced the heading and a school snapped and flipped back and forth.
+  `python3 tools/e2e_run.py school-turns` checks it (docs/testing.md, "School turns").
 - `SwimNodeEvaluatorMixin` blocks a swimmer's path node when the mob would touch a block with a collision box there.
   Vanilla only asks whether the blocks hold water, so paths ran through glass sponges, sea pickles and waterlogged fences and big mobs pressed against them for good.
   Kelp and seagrass have no collision box and are still open water.
@@ -70,6 +73,8 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   Without it the start sub's cabin and the domes used the air fog and drew the sky behind everything seen through the glass, dark at night with the stars in it, so at midnight the lit cabin looked darker than the sea outside (the sea at 200 m looks the same at noon and at midnight).
   Fog does not hide the stars, the sun or the moon, which is why the sky is not drawn at all there.
   Relic glass also hides the face of the water against it (`shouldHideAdjacentFluidFace`): drawn at the sea's own light level, it laid a dark film over every window of the wreck.
+- `RelicGlassModel` (client only) draws relic glass's frame only along the edges of a pane, where the next block is not relic glass: the block's model is the frameless pane, and each edge strip of `block/relic_glass_frame` is left out where the glass goes on.
+  Framed on every block, the glass over the cabin was a dense dark cage, with the frames of the walls behind seen through it.
 - `ToxicAir` makes the air above the sea toxic: with their head out of the water under open sky, a survival player's breath runs down as underwater (about 15 seconds) and then they take a heart of damage a second ("breathed the air above the sea").
   Anywhere with a roof overhead is safe, like a sub's cabin at the surface.
   It's why sailing over the top is no shortcut to the domes.

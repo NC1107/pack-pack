@@ -374,6 +374,11 @@ def kelp_trap_command(args: argparse.Namespace) -> str:
     return kelp_trap.run_kelp_trap(kelp_trap.TrapOptions(java=args.java, memory=args.memory, keep=args.keep, seconds=args.seconds))
 
 
+def school_turns_command(args: argparse.Namespace) -> str:
+    from e2e import school_turns
+    return school_turns.run_school_turns(school_turns.TurnOptions(java=args.java, memory=args.memory, keep=args.keep, ticks=args.ticks))
+
+
 def singleplayer_check_command(args: argparse.Namespace) -> str:
     from e2e import singleplayer
     return singleplayer.run_singleplayer_check(singleplayer.SingleplayerOptions(
@@ -629,6 +634,12 @@ def build_parser() -> argparse.ArgumentParser:
     trap.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     trap.add_argument("--seconds", type=int, default=45, help="how long the mobs in each patch are followed")
     trap.set_defaults(handler=kelp_trap_command)
+    turns = commands.add_parser("school-turns", help="summoned schools must turn smoothly, not snap their heading about each tick (dedicated server, no client)")
+    turns.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    turns.add_argument("--memory", default="3G", help="server heap")
+    turns.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    turns.add_argument("--ticks", type=int, default=600, help="how many ticks each school is followed")
+    turns.set_defaults(handler=school_turns_command)
     singleplayer = commands.add_parser("singleplayer-check", help="a real client makes a new singleplayer world and the player must live in it")
     singleplayer.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     singleplayer.add_argument("--keep", action="store_true", help="keep the client's game directory and world after a pass")
