@@ -5,6 +5,113 @@
 	group: "4069C6FAF07EC39E"
 	icon: { count: 1, id: "packpack_tweaks:harpoon_gun" }
 	id: "31BB1C4B35DDE483"
+	images: [
+		{
+			height: 1.4d
+			hover: ["Sharks" "Sharks of every depth, from the lantern shark to the whale shark."]
+			image: "hybrid_aquatic:textures/item/shark_tooth.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			height: 0.7d
+			hover: ["Sharks"]
+			image: "hybrid_aquatic:textures/item/shark_tooth.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 0.0d
+			y: -4.1d
+		}
+		{
+			height: 1.4d
+			hover: ["Sea Mammals" "Whales and sea cows. They breathe air, so they come up to the surface now and then."]
+			image: "minecraft:textures/item/leather.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 7.5d
+			y: -3.9d
+		}
+		{
+			height: 0.7d
+			hover: ["Sea Mammals"]
+			image: "minecraft:textures/item/leather.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 7.5d
+			y: -7.1d
+		}
+		{
+			height: 1.4d
+			hover: ["Giant Squid" "Squid of the deep, the size of the sub."]
+			image: "hybrid_aquatic:textures/item/raw_tentacle.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 7.8d
+			y: 2.6d
+		}
+		{
+			height: 0.7d
+			hover: ["Giant Squid"]
+			image: "hybrid_aquatic:textures/item/raw_tentacle.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 7.8d
+			y: 1.7d
+		}
+		{
+			height: 1.4d
+			hover: ["Big Fish" "Fish too big and too strong for the harpoon line."]
+			image: "hybrid_aquatic:textures/item/raw_fish_steak.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 14.0d
+			y: -1.8d
+		}
+		{
+			height: 0.7d
+			hover: ["Big Fish"]
+			image: "hybrid_aquatic:textures/item/raw_fish_steak.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 14.0d
+			y: -4.9d
+		}
+		{
+			height: 1.4d
+			hover: ["Lair Bosses" "Each keeps to a lair deep in a trench. Bring friends."]
+			image: "hybrid_aquatic:textures/item/karkinos_claw.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 18.2d
+			y: 3.2d
+		}
+		{
+			height: 0.7d
+			hover: ["Lair Bosses"]
+			image: "hybrid_aquatic:textures/item/karkinos_claw.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 18.2d
+			y: 2.2d
+		}
+	]
 	order_index: 2
 	quest_links: [ ]
 	quests: [
@@ -29,19 +136,6 @@
 			title: "Trophy Wall"
 			x: -5.1d
 			y: -5.6d
-		}
-		{
-			description: ["Sharks of every depth, from the lantern shark to the whale shark."]
-			icon: { count: 1, id: "hybrid_aquatic:shark_tooth" }
-			id: "031703648955A330"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "Sharks"
-			x: 0.0d
-			y: 0.0d
 		}
 		{
 			description: ["The basking shark is the second largest fish alive. It swims with its huge mouth open to strain plankton from the water." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
@@ -304,19 +398,6 @@
 			y: -1.8d
 		}
 		{
-			description: ["Whales and sea cows. They breathe air, so they come up to the surface now and then."]
-			icon: { count: 1, id: "minecraft:leather" }
-			id: "4CB2D373C180F16D"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "Sea Mammals"
-			x: 7.5d
-			y: -3.9d
-		}
-		{
 			description: ["Dugongs graze on seagrass meadows. They are related to elephants, not to whales or seals." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:dugong_spawn_egg" }
 			id: "134EE29C7330D5D6"
@@ -377,19 +458,6 @@
 			y: -6.1d
 		}
 		{
-			description: ["Squid of the deep, the size of the sub."]
-			icon: { count: 1, id: "hybrid_aquatic:raw_tentacle" }
-			id: "6931E48E7D607731"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "Giant Squid"
-			x: 7.8d
-			y: 2.6d
-		}
-		{
 			description: ["The colossal squid has the largest eyes of any known animal, each about the size of a football." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:colossal_squid_spawn_egg" }
 			id: "1D8990E28106233C"
@@ -428,19 +496,6 @@
 			}]
 			x: 6.4d
 			y: 3.9d
-		}
-		{
-			description: ["Fish too big and too strong for the harpoon line."]
-			icon: { count: 1, id: "hybrid_aquatic:raw_fish_steak" }
-			id: "503935BB780A31C1"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "Big Fish"
-			x: 14.0d
-			y: -1.8d
 		}
 		{
 			description: ["Barracudas hunt by sight with sudden bursts of speed. They are drawn to anything shiny." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
@@ -501,19 +556,6 @@
 			}]
 			x: 14.3d
 			y: -4.0d
-		}
-		{
-			description: ["Each keeps to a lair deep in a trench. Bring friends."]
-			icon: { count: 1, id: "hybrid_aquatic:karkinos_claw" }
-			id: "1CE34973E22DBD9C"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "Lair Bosses"
-			x: 18.2d
-			y: 3.2d
 		}
 		{
 			description: ["A crab the size of a sub, named for the crab of the old Greek story. The Council marked its lair and left it alone." "It keeps to its lair deep in a trench. Bring friends."]

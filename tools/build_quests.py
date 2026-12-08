@@ -45,7 +45,6 @@ class Quest:
     extra: dict = field(default_factory=dict)
     coins: int = 0
     hide_lines: bool = False
-    size: float = 0
 
 
 def item(item_id: str, count: int = 1) -> tuple:
@@ -472,8 +471,6 @@ def quest_snbt(chapter: str, quest: Quest) -> str:
     lines.append("\t\t\trewards: [" + ", ".join(rewards) + "]")
     if quest.shape:
         lines.append(f'\t\t\tshape: "{quest.shape}"')
-    if quest.size:
-        lines.append(f"\t\t\tsize: {quest.size:.1f}d")
     lines.append("\t\t\ttasks: [" + ", ".join(task_snbt(chapter, quest, i, t) for i, t in enumerate(quest.tasks)) + "]")
     if quest.title:
         lines.append(f"\t\t\ttitle: {snbt_string(quest.title)}")
@@ -507,6 +504,18 @@ def check_graph(quests: tuple[Quest, ...]) -> None:
 
 
 @dataclass(frozen=True)
+class Image:
+    """A picture on a chapter's map, under the quests: an item's texture, or a line of text when `text` is set."""
+    x: float
+    y: float
+    width: float
+    height: float
+    texture: str
+    hover: tuple[str, ...]
+    text: bool = False
+
+
+@dataclass(frozen=True)
 class Chapter:
     name: str
     title: str
@@ -514,6 +523,20 @@ class Chapter:
     quests: tuple[Quest, ...]
     group: str
     subtitle: tuple[str, ...] = ()
+    images: tuple[Image, ...] = ()
+
+
+def item_texture(item_id: str) -> str:
+    namespace, path = item_id.split(":", 1)
+    return f"{namespace}:textures/item/{path}.png"
+
+
+def image_snbt(image: Image) -> str:
+    # A text label keeps a texture, so FTB Quests has an image to put the text on, but draws it fully transparent.
+    text = "\n\t\t\talpha: 0\n\t\t\ttext_on_image: true\n\t\t\ttext_shadow: true" if image.text else ""
+    return (f"\t\t{{\n\t\t\theight: {image.height:.1f}d\n\t\t\thover: [{' '.join(snbt_string(h) for h in image.hover)}]"
+            f"\n\t\t\timage: {snbt_string(image.texture)}\n\t\t\trotation: 0.0d{text}\n\t\t\twidth: {image.width:.1f}d"
+            f"\n\t\t\tx: {image.x:.1f}d\n\t\t\ty: {image.y:.1f}d\n\t\t}}")
 
 
 # The book's folders. Chapter 1 is the story; the field guide's tabs are side work that never blocks it.
@@ -529,9 +552,10 @@ def chapter_snbt(chapter: Chapter, order: int) -> str:
     check_graph(chapter.quests)
     body = "\n".join(quest_snbt(chapter.name, q) for q in chapter.quests)
     subtitle = ("\tsubtitle: [" + " ".join(snbt_string(s) for s in chapter.subtitle) + "]\n") if chapter.subtitle else ""
+    images = ("\timages: [\n" + "\n".join(image_snbt(i) for i in chapter.images) + "\n\t]\n") if chapter.images else ""
     return (f'{{\n\tdefault_hide_dependency_lines: false\n\tdefault_quest_shape: ""\n\tfilename: "{chapter.name}"\n'
             f'\tgroup: "{group_id(chapter.group)}"\n\ticon: {{ count: 1, id: "{chapter.icon}" }}\n'
-            f'\tid: "{object_id(chapter.name)}"\n\torder_index: {order}\n'
+            f'\tid: "{object_id(chapter.name)}"\n{images}\torder_index: {order}\n'
             f'\tquest_links: [ ]\n\tquests: [\n{body}\n\t]\n{subtitle}\ttitle: {snbt_string(chapter.title)}\n}}\n')
 
 
@@ -556,6 +580,8 @@ DISH_COINS = 1
 TAB_BONUS = {"fish": 20, "trophies": 20, "recipes": 10}
 # How far left of the first cluster's ring the tab's own quests (the bonus, the food book) sit, and how far apart.
 MARGIN = 1.5
+# A cluster's title is written in a strip this big over its top member.
+LABEL_WIDTH, LABEL_HEIGHT = 6.0, 0.7
 WHERE_IT_BITES = {
     guide.OPEN: "Bites on a line anywhere in open water.",
     guide.DEEP: "Bites on a line sunk deep, near the sea floor or down in a trench.",
@@ -566,7 +592,7 @@ GROUP_SHAPES = {guide.OPEN: "circle", guide.DEEP: "diamond", guide.RARE: "hexago
 
 @dataclass(frozen=True)
 class Cluster:
-    """A header quest for a tab's cluster: its key, its title, its icon and what it says about its members."""
+    """A cluster of a tab: its key, its title, the item whose texture marks it and what it says about its members."""
     key: str
     title: str
     icon: str
@@ -576,7 +602,7 @@ class Cluster:
 FISH_CLUSTERS = {
     guide.OPEN: Cluster("open", "Open Water", "minecraft:fishing_rod", WHERE_IT_BITES[guide.OPEN]),
     guide.DEEP: Cluster("deep", "Deep Floor", "minecraft:nautilus_shell", WHERE_IT_BITES[guide.DEEP]),
-    guide.RARE: Cluster("rare", "The Right Moment", "minecraft:clock", WHERE_IT_BITES[guide.RARE]),
+    guide.RARE: Cluster("rare", "The Right Moment", "minecraft:clock_00", WHERE_IT_BITES[guide.RARE]),
     guide.HARPOONED: Cluster("harpoon", "Never Takes a Hook", "packpack_tweaks:harpoon_gun",
                              "These never bite on a line: the harpoon gun reels them in."),
 }
@@ -632,16 +658,27 @@ def how_to_land(fish: guide.Fish) -> str:
     return " ".join(parts)
 
 
-def chart(groups: list[tuple[Cluster, list[Quest]]]) -> list[Quest]:
-    """Lay a tab out as clusters (tools/quest_layout.py): each header in the middle of its members. A member keeps its
-    key and everything else, only its place changes."""
+@dataclass(frozen=True)
+class Tab:
+    quests: tuple[Quest, ...]
+    images: tuple[Image, ...]
+
+
+def chart(groups: list[tuple[Cluster, list[Quest]]]) -> tuple[list[Quest], list[Image]]:
+    """Lay a tab out as clusters (tools/quest_layout.py). A member keeps its key and everything else, only its place
+    changes. The header is two images and not a quest, so it is never ticked off: the cluster's icon in the middle with
+    its text on hover, and its title written over the cluster."""
     placed = quest_layout.archipelago([[q.key for q in members] for _, members in groups])
-    quests = []
+    quests, images = [], []
     for (cluster, members), spot in zip(groups, placed, strict=True):
-        quests.append(Quest(f"group/{cluster.key}", cluster.title, (cluster.text,), *spot.centre, cluster.icon, (),
-                            optional=True, xp=0, shape="none", size=quest_layout.HEADER_SIZE))
-        quests += [replace(q, x=x, y=y) for q, (x, y) in zip(members, spot.members, strict=True)]
-    return quests
+        x, y = spot.centre
+        size = quest_layout.HEADER_SIZE
+        texture = item_texture(cluster.icon)
+        images.append(Image(x, y, size, size, texture, (cluster.title, cluster.text)))
+        label_y = min(my for _, my in spot.members) - 0.5 - LABEL_HEIGHT / 2 - 0.1
+        images.append(Image(x, label_y, LABEL_WIDTH, LABEL_HEIGHT, texture, (cluster.title,), text=True))
+        quests += [replace(q, x=mx, y=my) for q, (mx, my) in zip(members, spot.members, strict=True)]
+    return quests, images
 
 
 def left_of(quests: list[Quest], row: int) -> tuple[float, float]:
@@ -650,13 +687,12 @@ def left_of(quests: list[Quest], row: int) -> tuple[float, float]:
 
 
 def tab_bonus(tab: str, title: str, quests: list[Quest], what: str, spot: tuple[float, float]) -> Quest:
-    keys = tuple(q.key for q in quests if q.tasks)
     return Quest("complete", title, (f"Every {what} in this tab, done. The Council pays a bonus for a full record.",),
-                 *spot, COIN, (checkmark("Hand in the record"),), after=keys, optional=True, xp=0,
-                 shape="gear", coins=TAB_BONUS[tab], hide_lines=True)
+                 *spot, COIN, (checkmark("Hand in the record"),), after=tuple(q.key for q in quests), optional=True,
+                 xp=0, shape="gear", coins=TAB_BONUS[tab], hide_lines=True)
 
 
-def fish_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
+def fish_chapter(guide_data: FieldGuide) -> Tab:
     facts = guide.facts()["fish"]
     groups = []
     for group in guide.GROUPS:
@@ -665,11 +701,11 @@ def fish_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
                    for fish in guide_data.fish if fish.group == group]
         if members:
             groups.append((FISH_CLUSTERS[group], members))
-    quests = chart(groups)
-    return (tab_bonus("fish", "Catalogue Complete", quests, "fish", left_of(quests, 0)), *quests)
+    quests, images = chart(groups)
+    return Tab((tab_bonus("fish", "Catalogue Complete", quests, "fish", left_of(quests, 0)), *quests), tuple(images))
 
 
-def trophy_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
+def trophy_chapter(guide_data: FieldGuide) -> Tab:
     facts = guide.facts()["creatures"]
     bosses = {f"hybrid_aquatic:{b}" for b in build_worldgen.LAIR_BOSSES}
     unknown = {t.category for t in guide_data.trophies} - set(TROPHY_CLUSTERS)
@@ -687,8 +723,8 @@ def trophy_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
                                  coins=BOSS_COINS if boss else TROPHY_COINS))
         if members:
             groups.append((cluster, members))
-    quests = chart(groups)
-    return (tab_bonus("trophies", "Trophy Wall", quests, "trophy", left_of(quests, 0)), *quests)
+    quests, images = chart(groups)
+    return Tab((tab_bonus("trophies", "Trophy Wall", quests, "trophy", left_of(quests, 0)), *quests), tuple(images))
 
 
 def heart_text(food_count: int) -> str:
@@ -697,7 +733,7 @@ def heart_text(food_count: int) -> str:
             f"{', '.join(map(str, marks[:-1]))} and {marks[-1]} different foods you gain an extra heart each.")
 
 
-def recipe_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
+def recipe_chapter(guide_data: FieldGuide) -> Tab:
     groups = []
     for kind, cluster in DISH_CLUSTERS.items():
         members = [Quest(f"dish/{dish}", "", ("Make one, then eat it: a food you have not had lately counts towards "
@@ -706,7 +742,7 @@ def recipe_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
                    for dish in guide_data.dishes if (dish in guide_data.sea_dishes) == (kind == SEA)]
         if members:
             groups.append((cluster, members))
-    quests = chart(groups)
+    quests, images = chart(groups)
     bonus_spot = left_of(quests, 0)
     book = Quest("food_book", "Spice of Life", (
         "New foods give hearts. " + heart_text(guide_data.food_count),
@@ -714,19 +750,23 @@ def recipe_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
     ), *left_of(quests, 1), guide.FOOD_BOOK, (item(guide.FOOD_BOOK),), optional=True, xp=0, shape="hexagon",
         coins=DISH_COINS)
     quests = [book, *quests]
-    return (tab_bonus("recipes", "Full Galley", quests, "dish", bonus_spot), *quests)
+    return Tab((tab_bonus("recipes", "Full Galley", quests, "dish", bonus_spot), *quests), tuple(images))
+
+
+def field_guide_chapter(name: str, title: str, icon: str, tab: Tab, subtitle: str) -> Chapter:
+    return Chapter(name, title, icon, tab.quests, COMPLETIONIST, (subtitle,), tab.images)
 
 
 def chapters() -> tuple[Chapter, ...]:
     data = field_guide()
     return (
         Chapter("chapter_1", "Chapter 1: Lost Below", "packpack_tweaks:relic_computer", CHAPTER1, STORYLINE),
-        Chapter("field_guide_fish", "Fish Catalogue", "minecraft:cod", fish_chapter(data), COMPLETIONIST,
-                ("Land one of every fish in this sea.",)),
-        Chapter("field_guide_trophies", "Harpoon Trophies", "packpack_tweaks:harpoon_gun", trophy_chapter(data),
-                COMPLETIONIST, ("The creatures too big to reel in.",)),
-        Chapter("field_guide_recipes", "Recipes", guide.FOOD_BOOK, recipe_chapter(data), COMPLETIONIST,
-                ("New foods give hearts.",)),
+        field_guide_chapter("field_guide_fish", "Fish Catalogue", "minecraft:cod", fish_chapter(data),
+                            "Land one of every fish in this sea."),
+        field_guide_chapter("field_guide_trophies", "Harpoon Trophies", "packpack_tweaks:harpoon_gun",
+                            trophy_chapter(data), "The creatures too big to reel in."),
+        field_guide_chapter("field_guide_recipes", "Recipes", guide.FOOD_BOOK, recipe_chapter(data),
+                            "New foods give hearts."),
     )
 
 

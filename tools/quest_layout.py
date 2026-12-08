@@ -1,8 +1,8 @@
 """Where the field guide's quests sit on a tab: clusters like islands on a chart, not rows of a table.
 
-Each cluster is a header quest with its members spread round it on a sunflower spiral (each one a golden angle on from
-the last, the radius growing with the square root of the count), so a cluster of any size comes out round and evenly
-packed. A small nudge per quest, taken from a hash of its key, keeps the spiral from looking drawn with a compass.
+Each cluster has a header (an icon and a title, drawn as chapter images) with its members spread round it on a
+sunflower spiral (each one a golden angle on from the last, the radius growing with the square root of the count), so a
+cluster of any size comes out round and evenly packed. A small nudge per quest, taken from a hash of its key, keeps the spiral from looking drawn with a compass.
 Clusters then go down the tab left to right, each one tucked in as close to the last as it fits, alternating above and
 below so the tab reads like a scattered archipelago. Everything is a function of the keys and the counts: the same
 book lays out the same way every time.
@@ -26,7 +26,7 @@ CLUSTER_GAP = 1.2
 STAGGER = (0.0, -0.55, 0.5, -0.35, 0.6)
 # How much each candidate position moves along when a cluster still overlaps one already placed.
 STEP = 0.25
-HEADER_SIZE = 1.6
+HEADER_SIZE = 1.4
 
 
 @dataclass(frozen=True)

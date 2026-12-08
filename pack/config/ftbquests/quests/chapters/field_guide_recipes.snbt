@@ -5,6 +5,50 @@
 	group: "4069C6FAF07EC39E"
 	icon: { count: 1, id: "solonion:food_book" }
 	id: "192949E958942E7A"
+	images: [
+		{
+			height: 1.4d
+			hover: ["From the Sea" "Dishes made from what the sea and the wrecks give."]
+			image: "minecraft:textures/item/kelp.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			height: 0.7d
+			hover: ["From the Sea"]
+			image: "minecraft:textures/item/kelp.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 0.0d
+			y: -3.6d
+		}
+		{
+			height: 1.4d
+			hover: ["From the Dome Garden" "Every dome's airlock cache holds the Council's seed bank. Till the dome's grass floor with a hoe and plant it: wheat, carrots, potatoes, beetroot, pumpkins, melons, sugar cane, cabbage, tomatoes, onions and rice. These dishes need its harvest."]
+			image: "minecraft:textures/item/wheat.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 9.5d
+			y: -5.3d
+		}
+		{
+			height: 0.7d
+			hover: ["From the Dome Garden"]
+			image: "minecraft:textures/item/wheat.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 9.5d
+			y: -11.2d
+		}
+	]
 	order_index: 3
 	quest_links: [ ]
 	quests: [
@@ -49,19 +93,6 @@
 			title: "Spice of Life"
 			x: -4.6d
 			y: -8.3d
-		}
-		{
-			description: ["Dishes made from what the sea and the wrecks give."]
-			icon: { count: 1, id: "minecraft:kelp" }
-			id: "6422659BA1601F80"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "From the Sea"
-			x: 0.0d
-			y: 0.0d
 		}
 		{
 			description: ["Make one, then eat it: a food you have not had lately counts towards the next heart."]
@@ -224,19 +255,6 @@
 			}]
 			x: 3.0d
 			y: 1.0d
-		}
-		{
-			description: ["Every dome's airlock cache holds the Council's seed bank. Till the dome's grass floor with a hoe and plant it: wheat, carrots, potatoes, beetroot, pumpkins, melons, sugar cane, cabbage, tomatoes, onions and rice. These dishes need its harvest."]
-			icon: { count: 1, id: "minecraft:wheat" }
-			id: "1ECCBFAE7634AA8F"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "From the Dome Garden"
-			x: 9.5d
-			y: -5.3d
 		}
 		{
 			description: ["Make one, then eat it: a food you have not had lately counts towards the next heart."]

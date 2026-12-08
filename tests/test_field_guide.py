@@ -193,7 +193,7 @@ def test_the_field_guide_never_blocks_the_story():
 def test_every_field_guide_quest_but_the_bonus_is_open_from_the_start():
     for name in ("field_guide_fish", "field_guide_trophies", "field_guide_recipes"):
         bonus, *rest = chapter(name).quests
-        assert bonus.key == "complete" and set(bonus.after) == {q.key for q in rest if q.tasks} and bonus.hide_lines
+        assert bonus.key == "complete" and set(bonus.after) == {q.key for q in rest} and bonus.hide_lines
         assert not any(q.after for q in rest)
 
 
@@ -215,25 +215,46 @@ def test_each_trophy_shows_the_creature_and_not_a_coin(book):
     assert len(set(icons.values())) == len(icons)
 
 
+def box(x: float, y: float, width: float, height: float) -> tuple[float, float, float, float]:
+    return x - width / 2, y - height / 2, x + width / 2, y + height / 2
+
+
+def apart(a: tuple[float, ...], b: tuple[float, ...], gap: float) -> bool:
+    return a[2] + gap <= b[0] or b[2] + gap <= a[0] or a[3] + gap <= b[1] or b[3] + gap <= a[1]
+
+
 def test_the_tabs_are_clusters_with_a_header_each_and_nothing_overlaps():
     for name in ("field_guide_fish", "field_guide_trophies", "field_guide_recipes"):
-        quests = chapter(name).quests
-        headers = [q for q in quests if q.key.startswith("group/")]
-        assert len(headers) >= 2 and all(q.title and not q.tasks and q.optional for q in headers)
-        for a, b in itertools.combinations(quests, 2):
-            reach = ((a.size or 1) + (b.size or 1)) / 2
-            assert math.dist((a.x, a.y), (b.x, b.y)) >= reach + 0.2, (name, a.key, b.key)
-        rows = Counter(round(q.y, 1) for q in quests if q.tasks)
+        tab = chapter(name)
+        icons = [i for i in tab.images if not i.text]
+        labels = [i for i in tab.images if i.text]
+        assert len(icons) >= 2 and len(labels) == len(icons)
+        assert [i.hover[0] for i in icons] == [i.hover[0] for i in labels]
+        assert not any(q.key.startswith("group/") or not q.tasks for q in tab.quests), "a header must never be ticked off"
+        for a, b in itertools.combinations(tab.quests, 2):
+            assert math.dist((a.x, a.y), (b.x, b.y)) >= 1.2, (name, a.key, b.key)
+        for quest in tab.quests:
+            for image in tab.images:
+                assert apart(box(quest.x, quest.y, 1, 1), box(image.x, image.y, image.width, image.height), 0.05), (
+                    name, quest.key, image.hover[0])
+        for a, b in itertools.combinations(labels, 2):
+            assert apart(box(a.x, a.y, a.width, a.height), box(b.x, b.y, b.width, b.height), 0.1), (name, a.hover, b.hover)
+        rows = Counter(round(q.y, 1) for q in tab.quests)
         assert max(rows.values()) <= 4, f"{name} is laid out in rows again"
 
 
 def test_fish_sit_in_their_group_cluster():
-    quests = chapter("field_guide_fish").quests
-    headers = {q.key: q for q in quests if q.key.startswith("group/")}
+    icons = [i for i in chapter("field_guide_fish").images if not i.text]
     by_item = {f.item: f.group for f in bq.field_guide().fish}
     for quest in entries("field_guide_fish", "fish/"):
-        nearest = min(headers.values(), key=lambda h: math.dist((h.x, h.y), (quest.x, quest.y)))
-        assert nearest.key == f"group/{bq.FISH_CLUSTERS[by_item[quest.tasks[0][1]]].key}", quest.key
+        nearest = min(icons, key=lambda i: math.dist((i.x, i.y), (quest.x, quest.y)))
+        assert nearest.hover[0] == bq.FISH_CLUSTERS[by_item[quest.tasks[0][1]]].title, quest.key
+
+
+def test_the_written_chapter_carries_the_cluster_images():
+    written = (bq.QUESTS / "chapters" / "field_guide_trophies.snbt").read_text()
+    assert 'image: "hybrid_aquatic:textures/item/shark_tooth.png"' in written
+    assert "text_on_image: true" in written and 'hover: ["Sharks"]' in written
 
 
 def test_the_layout_is_the_same_every_build():
@@ -265,8 +286,7 @@ def test_rewards_are_pp_coins_with_a_bonus_per_tab():
     for name, tab in (("field_guide_fish", "fish"), ("field_guide_trophies", "trophies"), ("field_guide_recipes", "recipes")):
         bonus, *rest = chapter(name).quests
         assert bonus.coins == bq.TAB_BONUS[tab]
-        assert all(q.coins > 0 and q.xp == 0 for q in rest if q.tasks)
-        assert not any(q.coins for q in rest if not q.tasks)
+        assert all(q.coins > 0 and q.xp == 0 for q in rest)
     written = (bq.QUESTS / "chapters" / "field_guide_fish.snbt").read_text()
     assert f'item: {{ count: {bq.FISH_COINS}, id: "{bq.COIN}" }}' in written
 

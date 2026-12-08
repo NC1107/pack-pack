@@ -5,6 +5,92 @@
 	group: "4069C6FAF07EC39E"
 	icon: { count: 1, id: "minecraft:cod" }
 	id: "10081D8AA2101E81"
+	images: [
+		{
+			height: 1.4d
+			hover: ["Open Water" "Bites on a line anywhere in open water."]
+			image: "minecraft:textures/item/fishing_rod.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			height: 0.7d
+			hover: ["Open Water"]
+			image: "minecraft:textures/item/fishing_rod.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 0.0d
+			y: -7.6d
+		}
+		{
+			height: 1.4d
+			hover: ["Deep Floor" "Bites on a line sunk deep, near the sea floor or down in a trench."]
+			image: "minecraft:textures/item/nautilus_shell.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 12.2d
+			y: -7.1d
+		}
+		{
+			height: 0.7d
+			hover: ["Deep Floor"]
+			image: "minecraft:textures/item/nautilus_shell.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 12.2d
+			y: -12.1d
+		}
+		{
+			height: 1.4d
+			hover: ["The Right Moment" "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			image: "minecraft:textures/item/clock_00.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 12.2d
+			y: 4.6d
+		}
+		{
+			height: 0.7d
+			hover: ["The Right Moment"]
+			image: "minecraft:textures/item/clock_00.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 12.2d
+			y: 1.1d
+		}
+		{
+			height: 1.4d
+			hover: ["Never Takes a Hook" "These never bite on a line: the harpoon gun reels them in."]
+			image: "packpack_tweaks:textures/item/harpoon_gun.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 20.8d
+			y: -2.4d
+		}
+		{
+			height: 0.7d
+			hover: ["Never Takes a Hook"]
+			image: "packpack_tweaks:textures/item/harpoon_gun.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 20.8d
+			y: -5.6d
+		}
+	]
 	order_index: 1
 	quest_links: [ ]
 	quests: [
@@ -29,19 +115,6 @@
 			title: "Catalogue Complete"
 			x: -8.1d
 			y: -10.7d
-		}
-		{
-			description: ["Bites on a line anywhere in open water."]
-			icon: { count: 1, id: "minecraft:fishing_rod" }
-			id: "78D452DBC1281368"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "Open Water"
-			x: 0.0d
-			y: 0.0d
 		}
 		{
 			description: ["The Atlantic halibut is the largest flatfish in the world. Both of its eyes end up on one side of its head as it grows." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
@@ -994,19 +1067,6 @@
 			y: -6.7d
 		}
 		{
-			description: ["Bites on a line sunk deep, near the sea floor or down in a trench."]
-			icon: { count: 1, id: "minecraft:nautilus_shell" }
-			id: "59B3CBFCB3949FFA"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "Deep Floor"
-			x: 12.2d
-			y: -7.1d
-		}
-		{
 			description: ["The barreleye has a see-through head. Its tube-shaped eyes look up through it to spot prey above." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:barreleye" }
 			id: "750E3175D367D086"
@@ -1444,19 +1504,6 @@
 			y: -4.3d
 		}
 		{
-			description: ["Bites on a line only when the moon, the hour, the weather or the place is right."]
-			icon: { count: 1, id: "minecraft:clock" }
-			id: "52A9D323AF2BE89D"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "The Right Moment"
-			x: 12.2d
-			y: 4.6d
-		}
-		{
 			description: ["A spiny fish that only bites near the old ocean monuments. The Council never learned what it guards." "Bites on a line only when the moon, the hour, the weather or the place is right. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:aquathorn" }
 			id: "6CC8927E5CA82D93"
@@ -1645,19 +1692,6 @@
 			}]
 			x: 9.2d
 			y: 6.0d
-		}
-		{
-			description: ["These never bite on a line: the harpoon gun reels them in."]
-			icon: { count: 1, id: "packpack_tweaks:harpoon_gun" }
-			id: "5447250195072C60"
-			optional: true
-			rewards: []
-			shape: "none"
-			size: 1.6d
-			tasks: []
-			title: "Never Takes a Hook"
-			x: 20.8d
-			y: -2.4d
 		}
 		{
 			description: ["A deep sea anglerfish dangles a glowing lure from its head. The light comes from bacteria living inside it." "It never takes a hook: harpoon one."]

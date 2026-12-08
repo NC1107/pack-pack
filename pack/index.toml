@@ -30,15 +30,15 @@ hash = "0d168d5ce0a224e629f788bf5658fadf18b28edf79956a1dfa2ba87ca91de421"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
-hash = "c2707b32e644167b7ac2b4c40e038f2f027afb3374a5a36d8b898e3569dd4991"
+hash = "f12e5b1cdebd7722144b1b82c053fda3671b317ddfe8af151d76a2def5f3c827"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_recipes.snbt"
-hash = "4f28b018190edc861eb9bb51e8adaccec25f5bbce2b79ee4e90275d63b44f733"
+hash = "3ec0de7fd55a2ec3c4009c03eaa246c5301db609d41aad2caa1ef04c874b7144"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_trophies.snbt"
-hash = "6ffaa4b7df919b75462b85f3135a3b6874485365d6b28d5b0350067ef4b13c7f"
+hash = "dce6ae44a1a293966684c0314aee136568153770e6897b8358f33b1ed7b5ec73"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
