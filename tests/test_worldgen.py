@@ -234,15 +234,15 @@ def test_nothing_between_the_sea_and_a_domes_air_gives_to_a_chapter_1_tool():
     lc = root / "pack/datapacks/pack-pack-worldgen/data/lostcities/lostcities"
     glass = "packpack_tweaks:dome_glass"
     for style in ("packpack_dome", "packpack_village"):
-        city = json.loads((lc / f"citystyles/citystyle_{style}.json").read_text())
-        chars = {e["char"]: e.get("block") for e in json.loads((lc / f"palettes/{style}.json").read_text())["palette"]}
+        city = json.loads((lc / f"citystyles/citystyle_{style}.json").read_text(encoding="utf-8"))
+        chars = {e["char"]: e.get("block") for e in json.loads((lc / f"palettes/{style}.json").read_text(encoding="utf-8"))["palette"]}
         assert chars[city["sphereblocks"]["glass"]] == glass and chars[city["sphereblocks"]["border"]] == glass, style
-    monorails = json.loads((lc / "worldstyles/packpack_domes.json").read_text())["parts"]["monorails"]
+    monorails = json.loads((lc / "worldstyles/packpack_domes.json").read_text(encoding="utf-8"))["parts"]["monorails"]
     for key in ("both", "vertical"):
-        part = json.loads((lc / f"parts/{monorails[key]}.json").read_text())
+        part = json.loads((lc / f"parts/{monorails[key]}.json").read_text(encoding="utf-8"))
         chars = {e["char"]: e["block"] for e in part["palette"]["palette"]}
         assert all(chars[c] == glass for c in "YyQ"), key
-    domes = json.loads((root / "pack/config/lostcities/profiles/waterworld_domes.json").read_text())
+    domes = json.loads((root / "pack/config/lostcities/profiles/waterworld_domes.json").read_text(encoding="utf-8"))
     assert domes["cityspheres"]["airlockFrame"] == glass
 
 
