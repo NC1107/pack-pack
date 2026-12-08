@@ -63,7 +63,7 @@ def checkmark(title: str = "") -> tuple:
     return ("checkmark", title)
 
 
-# Every number in the quest text comes from one of these, so a changed wreck, wash chance or dome
+# Every number in the quest text comes from one of these, so a changed wreck, sift chance or dome
 # position changes the text on the next build (tests/test_chapter1.py checks it independently).
 TWEAKS_RESOURCES = ROOT / "tools/tweaks-mod/src/main/resources/packpack"
 SCRIPTS = ROOT / "pack/kubejs/server_scripts"
@@ -79,25 +79,26 @@ INDUSTRIAL_BLOCKS_PER_INGOT = 2
 HAMMER_INGOTS = 6
 INGOTS_PER_PLATE_BY_HAND = 2
 NUGGETS_PER_INGOT = 9
-FAN_PROPELLERS = 1
 SCREW_PROPELLERS = 9
 ALLOY_PER_PROPELLER = 1
 SHAFTS_PER_CRAFT, ALLOY_PER_SHAFT_CRAFT = 8, 2
-# The fan takes one of the survey sub's shafts, so the screw is short one more.
-FAN_SHAFTS = 1
 # A playtest agent made the alloy the quest asked for and came up short: these take alloy before the screw does.
 # A casing is an alloy on a kelp block, and the depot the press works on is a casing and an alloy.
-ALLOY_BEFORE_THE_SCREW = {"the dredge's casing and crank": 2, "the power cell": 1, "the press's depot": 2}
+ALLOY_BEFORE_THE_SCREW = {"the sifter's casing and crank": 2, "the power cell": 1, "the press's depot": 2}
 STONECUTTER_INGOTS = 1
 ANDESITE_PER_ALLOY = 2
 NUGGETS_PER_ALLOY = 2
 CELL_ZINC_INGOTS = 2
-# How far past the expected number of washes bad luck still gets the nuggets.
-WASH_SLACK = 1.3
-WASH_ROUND = 50
-# Create's defaults, which the pack keeps: a fan washes a dropped stack in one go, taking fanProcessingTime ticks
-# for every 16 items in it. The e2e scenario ch1.dredge_washes_underwater holds the quest text to it.
-FAN_PROCESSING_TICKS, FAN_BATCH, STACK = 150, 16, 64
+# How far past the expected number of sifts bad luck still gets the nuggets.
+SIFT_SLACK = 1.3
+SIFT_ROUND = 50
+STACK = 64
+# Create Sifting's sifter adds a step of 1 at standstill up to 60 at 512 RPM to its timer every tick, and sifts one
+# item when the timer reaches the recipe's processingTime. Finishing and starting the next item take 2 more ticks
+# (measured: 61 of a stack in 616 ticks at 32 RPM). The e2e scenario ch1.sifter_sifts_in_the_sub holds the text to it.
+SIFTER_TOP_STEP, SIFTER_TOP_RPM, SIFTER_ITEM_TICKS = 60, 512, 2
+CRANK_RPM = 32
+THRUSTER_RPM = 48
 HELMSMAN_BLOCKS = HELM["chapter1"]["helmsman_blocks"]
 KEYCARD_COOLDOWN_TICKS = HELM["chapter1"]["keycard_cooldown_ticks"]
 TICKS_PER_MINUTE = 20 * 60
@@ -129,36 +130,52 @@ WRECK_NAMES = {
 }
 
 
-def splash_results(recipe: str = "dredge_sediment") -> dict[str, tuple[int, Fraction]]:
-    """What a wash of one sea sediment gives, read from the recipe script: item -> (count, chance). The chance
-    is kept as the exact fraction the script writes, so the wash counts below round only once."""
-    recipes = (SCRIPTS / "sediment.js").read_text().split("event.custom(")
-    text = next(chunk for chunk in recipes if f".id('packpack:{recipe}')" in chunk)
-    results = re.findall(r"\{ id: '([^']+)'(?:, count: (\d+))?, chance: ([\d.]+) \}", text)
+def sift_recipe(recipe: str) -> tuple[str, str, str]:
+    """(input, mesh, results text) of one sifting recipe in the recipe script."""
+    script = (SCRIPTS / "sediment.js").read_text()
+    found = re.search(rf"sift\('packpack:{recipe}', '([^']+)', '([^']+)', \[(.*?)\]\)", script, re.S)
+    if not found:
+        raise KeyError(f"no sifting recipe packpack:{recipe} in sediment.js")
+    return found[1], found[2], found[3]
+
+
+def sift_results(recipe: str = "sift_sediment") -> dict[str, tuple[int, Fraction]]:
+    """What a sift of one sea sediment gives, read from the recipe script: item -> (count, chance). The chance
+    is kept as the exact fraction the script writes, so the sift counts below round only once."""
+    results = re.findall(r"\{ id: '([^']+)'(?:, count: (\d+))?, chance: ([\d.]+) \}", sift_recipe(recipe)[2])
     return {item_id: (int(count or 1), Fraction(chance)) for item_id, count, chance in results}
 
 
-def percent(item_id: str) -> int:
-    return round(splash_results()[item_id][1] * 100)
+def sift_ticks() -> int:
+    return int(re.search(r"const SIFT_TICKS = (\d+)", (SCRIPTS / "sediment.js").read_text())[1])
 
 
-def wash_odds(name: str, item_id: str) -> str:
-    """A playtest washed a stack and read twice the copper it expected: the recipe gives copper two at a time."""
-    count, _ = splash_results()[item_id]
-    return f"{name} ({percent(item_id)}%{f', {count} at a time' if count > 1 else ''})"
+def percent(item_id: str, recipe: str = "sift_sediment") -> int:
+    return round(sift_results(recipe)[item_id][1] * 100)
 
 
-def washes_for(item_id: str, needed: int) -> int:
-    count, chance = splash_results()[item_id]
+def sift_odds(name: str, item_id: str, recipe: str = "sift_sediment") -> str:
+    """A playtest read twice the copper it expected from a stack: the recipe gives copper two at a time."""
+    count, _ = sift_results(recipe)[item_id]
+    return f"{name} ({percent(item_id, recipe)}%{f', {count} at a time' if count > 1 else ''})"
+
+
+def sifts_for(item_id: str, needed: int) -> int:
+    count, chance = sift_results()[item_id]
     return math.ceil(Fraction(needed) / (count * chance))
 
 
-def washes_upper(expected: int) -> int:
-    return math.ceil(expected * WASH_SLACK / WASH_ROUND) * WASH_ROUND
+def sifts_upper(expected: int) -> int:
+    return math.ceil(expected * SIFT_SLACK / SIFT_ROUND) * SIFT_ROUND
 
 
-def stack_wash_seconds(count: int = STACK) -> int:
-    return round(FAN_PROCESSING_TICKS * math.ceil(count / FAN_BATCH) / 20)
+def sifter_ticks_per_item(rpm: int) -> int:
+    step = int(1 + (SIFTER_TOP_STEP - 1) * min(rpm / SIFTER_TOP_RPM, 1))
+    return math.ceil(sift_ticks() / step) + SIFTER_ITEM_TICKS
+
+
+def stack_sift_seconds(rpm: int = CRANK_RPM, count: int = STACK) -> int:
+    return round(sifter_ticks_per_item(rpm) * count / 20)
 
 
 def stacks(count: int) -> int:
@@ -177,7 +194,7 @@ def salvaged(item_id: str) -> int:
 def alloy_budget(crafted_propellers: int) -> dict[str, int]:
     """The andesite alloy the screw takes besides its iron: one per crafted propeller, and the shafts the
     survey sub does not hold, crafted 8 from 2 alloy."""
-    shafts_short = max(0, SCREW_PROPELLERS - (loot("survey_sub")["create:shaft"] - FAN_SHAFTS))
+    shafts_short = max(0, SCREW_PROPELLERS - loot("survey_sub")["create:shaft"])
     shaft_alloy = math.ceil(shafts_short / SHAFTS_PER_CRAFT) * ALLOY_PER_SHAFT_CRAFT
     alloy = crafted_propellers * ALLOY_PER_PROPELLER + shaft_alloy
     before = sum(ALLOY_BEFORE_THE_SCREW.values())
@@ -192,8 +209,8 @@ def alloy_before_text(total: int) -> str:
 
 
 def iron_budget() -> dict[str, int]:
-    """Where the screw's iron comes from. The skiff's propellers: one goes in the dredge's fan, the rest in the screw."""
-    spare = loot("supply_skiff")["create:propeller"] - FAN_PROPELLERS
+    """Where the screw's iron comes from. The skiff's propellers all go in the screw."""
+    spare = loot("supply_skiff")["create:propeller"]
     crafted = SCREW_PROPELLERS - spare
     sheets = crafted * SHEETS_PER_PROPELLER
     block_ingots = math.ceil(SCREW_PROPELLERS / INDUSTRIAL_BLOCKS_PER_INGOT)
@@ -202,7 +219,7 @@ def iron_budget() -> dict[str, int]:
     raw = ingots - in_barrel
     by_hand = HAMMER_INGOTS + INGOTS_PER_PLATE_BY_HAND * sheets + block_ingots + STONECUTTER_INGOTS
     return {"crafted": crafted, "sheets": sheets, "block_ingots": block_ingots, "ingots": ingots, "salvaged": in_barrel,
-            "raw": raw, "washes": washes_for("minecraft:raw_iron", raw), "by_hand": by_hand,
+            "raw": raw, "sifts": sifts_for("minecraft:raw_iron", raw), "by_hand": by_hand,
             "by_hand_raw": by_hand - in_barrel, **alloy_budget(crafted)}
 
 
@@ -233,7 +250,7 @@ def trap_minutes_per_fish(one_in: int) -> int:
 def build_chapter() -> tuple[Quest, ...]:
     iron = iron_budget()
     zinc_nuggets = CELL_ZINC_INGOTS * NUGGETS_PER_INGOT
-    zinc_washes = washes_for("create:zinc_nugget", zinc_nuggets)
+    zinc_sifts = sifts_for("create:zinc_nugget", zinc_nuggets)
     skiff_propellers = loot("supply_skiff")["create:propeller"]
     cruise = round(HELM["plant"]["cruise_mps"])
     clearance = HELM["depth"]["clearance_default"]
@@ -287,7 +304,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "The floor near the sub is sand with patches of gravel a few blocks deep.",
             "Small patches of rich sea sediment lie on the floor around wrecks and ruins, these three wrecks included, and now and then on the open floor. "
             "It is rust-brown and flecked with orange and blue-white, so it stands out from the sand and gravel around it. "
-            "Mine it by hand or with a shovel: it washes for about a quarter more metal than packed sediment, but it is a find, not a supply, and the dredge stays the way to get more.",
+            "Mine it by hand or with a shovel: it sifts for about a quarter more metal than packed sediment, but it is a find, not a supply, and the sifter stays the way to get more.",
             "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of.",
         ), 2, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",), optional=True),
         Quest("andesite", "Andesite", (
@@ -298,31 +315,39 @@ def build_chapter() -> tuple[Quest, ...]:
             "The salvage barrels already hold alloy and nuggets, and the stone branch below makes the andesite for more.",
             "For a casing, place a dried kelp block and use the alloy on it. To pick a casing up, break it with an axe: by hand it barely cracks.",
         ), 4, 4, "create:andesite_alloy", (item("create:andesite_alloy", 4),), after=("salvage",)),
-        Quest("dredge", "The Dredge", (
-            "An encased fan's stream through water washes what it passes over, and it works fine at the bottom of the sea.",
-            "The fan is a shaft, an andesite casing and a propeller, and the hand crank turns it. "
-            "The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says.",
-            "A placed fan faces back at you, or up if you look down steeply to place it: stand three blocks back and place it on the floor, "
-            "and the pen goes between you and it. The crank only turns it from its back, and its planks come from dried kelp blocks.",
-            "A cranked fan's stream is short and moves things along, so pen it: a block either side of the two spaces in front, and one at the end, "
-            "on a floor level with the fan's.",
+        # The key is still the fan dredge's, so worlds that finished that quest keep their progress.
+        Quest("dredge", "The Sifter", (
+            "A sifter shakes sea sediment through a mesh and keeps the metal that stays on top. It works dry, "
+            "so it stands inside the sub, where you can work it without the suit.",
+            "The sifter is an andesite casing over a cogwheel, with a stick either side of the cog, a plank either side of the casing and a stone under it. "
+            "The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says, and the survey sub's barrel holds cogwheels. "
+            "The mesh is 8 sticks around a string, and 3 kelp twist into a string.",
+            "It is turned from below. A good spot is the floor against the wall just west of the crafting table. "
+            "Set a block there, put the sifter on top and take the block away, then place the hand crank in the gap: it turns to face up into the sifter. "
+            "Use the mesh on the sifter to fit it.",
             PAGEBREAK,
-            f"Stand on the end block, look down at the pen floor in front of you, not at your feet, and drop a whole stack: it washes in one go, about {stack_wash_seconds()} seconds for {STACK}, "
-            "while you hold use on the crank, and what it gives stays in the pen. "
-            "Wait for the white bubbles to stop: walking in or picking it up early gives the stack back unwashed.",
-            f"Each wash gives {wash_odds('iron nuggets', 'minecraft:iron_nugget')}, {wash_odds('raw iron', 'minecraft:raw_iron')}, "
-            f"{wash_odds('copper nuggets', 'create:copper_nugget')}, {wash_odds('zinc nuggets', 'create:zinc_nugget')}, "
-            f"{wash_odds('clay', 'minecraft:clay_ball')} and {wash_odds('flint', 'minecraft:flint')}.",
+            f"Drop a stack of sediment on top of the sifter, or use it on the sifter, and hold use on the crank: "
+            f"it sifts one at a time, about {stack_sift_seconds()} seconds for {STACK}, and keeps what it sifts inside. "
+            "Use it with an empty hand to take everything out, so wait until the stack is gone. "
+            "Shift and use it with an empty hand to take the mesh back.",
+            f"Each sift with the string mesh gives {sift_odds('iron nuggets', 'minecraft:iron_nugget')}, {sift_odds('raw iron', 'minecraft:raw_iron')}, "
+            f"{sift_odds('copper nuggets', 'create:copper_nugget')}, {sift_odds('zinc nuggets', 'create:zinc_nugget')}, "
+            f"{sift_odds('clay', 'minecraft:clay_ball')} and {sift_odds('flint', 'minecraft:flint')}.",
             "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. "
             "Raw iron is what smelts into an ingot in the furnace.",
-            "Before the relic thruster goes into the sub it can turn the fan instead of the crank: a shaft from its front to the fan's back, and a lever on the thruster to start it.",
-        ), 6, 4, "create:encased_fan", (item("create:encased_fan"),), after=("alloy",), xp=50),
+            PAGEBREAK,
+            f"Before the relic thruster goes into its cradle it can turn the sifter instead of the crank: place it in the gap under the sifter and put a lever on it. "
+            f"It turns faster, about {stack_sift_seconds(THRUSTER_RPM)} seconds a stack, and later any motor's shaft into the sifter's underside does the same.",
+            f"Better meshes come with brass. A brass mesh raises raw iron to {percent('minecraft:raw_iron', 'sift_sediment_brass')}% "
+            f"and zinc to {percent('create:zinc_nugget', 'sift_sediment_brass')}% and finds some gold, "
+            f"and an advanced brass mesh, which only fits the brass sifter, raises them again and finds redstone too.",
+        ), 6, 4, "createsifter:sifter", (item("createsifter:sifter"),), after=("alloy",), xp=50),
         Quest("zinc", "Zinc", (
-            f"Zinc only turns up in about {percent('create:zinc_nugget')} washes in 100, and {NUGGETS_PER_INGOT} nuggets make an ingot. "
-            f"The battery needs {CELL_ZINC_INGOTS} ingots, so expect about {zinc_washes}-{washes_upper(zinc_washes)} washes.",
-            f"A wash is one sediment, so that is {stacks(zinc_washes)} or {stacks(washes_upper(zinc_washes))} stacks under the fan. "
+            f"Zinc only turns up in about {percent('create:zinc_nugget')} sifts in 100, and {NUGGETS_PER_INGOT} nuggets make an ingot. "
+            f"The battery needs {CELL_ZINC_INGOTS} ingots, so expect about {zinc_sifts}-{sifts_upper(zinc_sifts)} sifts.",
+            f"A sift is one sediment, so that is {stacks(zinc_sifts)} or {stacks(sifts_upper(zinc_sifts))} stacks through the sifter. "
             "Each sediment is a sand and a gravel, and the digging is the real work: a shovel helps.",
-            "Raw iron comes up in the same washes, so one long campaign pays for the screw's iron too.",
+            "Raw iron comes up in the same sifts, so one long campaign pays for the screw's iron too.",
         ), 8, 4, "create:zinc_ingot", (item("create:zinc_ingot", CELL_ZINC_INGOTS),), after=("dredge",)),
         Quest("cell", "Relic Power Cell", (
             "The sub's relic battery is flat: it is the block beside the relic computer on the bridge, behind the lectern. Around noon a little light reaches the floor and it wakes, but the charge won't hold.",
@@ -348,25 +373,25 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 16, 4, "packpack_tweaks:relic_hull", (item("packpack_tweaks:relic_hull", 8),), after=("dome",)),
         Quest("thruster", "The Courier's Drive", (
             "The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home.",
-            "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan.",
+            "It turns a shaft while it gets a redstone signal. Until it goes into its cradle, a lever on it lets it turn the sifter.",
             "It is the sub's drive, and it does nothing on its own or on the outside of the hull. Take the hatch in the deck near the stern down into the engine bay. "
             "The cradle is the pedestal on the bow side of the gearbox, in line with the drive shaft. Place the thruster there and it seats itself against the gearbox.",
             "Seated, it runs while the repaired relic battery is within 16 blocks, or on a redstone signal. You do not steer it: the relic helm and the typewriter do.",
         ), 6, 2, "packpack_tweaks:relic_thruster", (item("packpack_tweaks:relic_thruster"),), after=("salvage",)),
         Quest("iron", "Iron from the Deep", (
-            f"The screw takes {SCREW_PROPELLERS} submarine propellers, each built round a propeller. The skiff's {skiff_propellers} propellers go in the dredge's fan "
-            f"and the screw, so craft {iron['crafted']} more: {SHEETS_PER_PROPELLER} iron sheets and 1 andesite alloy each, {iron['sheets']} sheets.",
+            f"The screw takes {SCREW_PROPELLERS} submarine propellers, each built round a propeller. The skiff's {skiff_propellers} propellers go in "
+            f"the screw, so craft {iron['crafted']} more: {SHEETS_PER_PROPELLER} iron sheets and 1 andesite alloy each, {iron['sheets']} sheets.",
             f"Each submarine propeller also takes an industrial iron block, which a stonecutter cuts from an ingot ({INDUSTRIAL_BLOCKS_PER_INGOT} per ingot), "
             f"and a shaft: {iron['block_ingots']} more ingots. A stonecutter is 3 stone over an ingot, and the stone is smelted sea sediment.",
             f"In all that is {iron['ingots']} ingots, {iron['salvaged']} of them in the survey sub's barrel, "
-            f"so smelt about {iron['raw']} raw iron from the dredge, which is about {iron['washes']} washes.",
+            f"so smelt about {iron['raw']} raw iron from the sifter, which is about {iron['sifts']} sifts.",
             "The survey sub's mechanical press turns an ingot into a sheet on a depot (a casing and an alloy) under it, with one empty block between them. "
             "Put the ingot on the depot and hold use on a hand crank on one of the press's two sides that show a shaft end.",
             PAGEBREAK,
             f"With no press, GregTech's way works by hand: an iron hammer ({HAMMER_INGOTS} ingots and a stick), then {INGOTS_PER_PLATE_BY_HAND} ingots hammered into 1 plate. "
             f"That is {iron['by_hand']} ingots, about twice the iron.",
             f"The screw needs andesite alloy too: {iron['alloy']} in all, one per crafted propeller and the rest for the {iron['shafts_short']} shafts "
-            f"the survey sub does not hold once the fan has one. {alloy_before_text(iron['alloy_before'])} "
+            f"the survey sub does not hold. {alloy_before_text(iron['alloy_before'])} "
             f"The wrecks hold {iron['alloy_salvaged']}, so make at least {iron['alloy_to_make']} more from "
             f"{iron['andesite']} andesite and {iron['alloy_nuggets']} iron nuggets. That andesite comes from the stone branch: sea sediment, then andesite.",
             "Tick the first box once you have the press, and the second once you have every sheet or plate the propellers need. "

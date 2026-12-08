@@ -1,6 +1,6 @@
 """What chapter 1 must not find lying around: metals, metal gear, diamonds and GregTech's tiers.
 
-Chapter 1 is built so the first iron comes from the wrecks near spawn and the dredge. Ruins, shipwrecks and
+Chapter 1 is built so the first iron comes from the wrecks near spawn and the sifter. Ruins, shipwrecks and
 buried treasure that hand out ingots or gear would be an easy way around it, so build_worldgen.py rewrites
 their loot tables and check_worldgen.py fails when one of these items can still come out of a table the world
 uses, or when ore is generated at all.
