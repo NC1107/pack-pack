@@ -366,7 +366,9 @@ def regenerate(steps: list[Step], ctx: Context) -> dict[str, list[str]]:
         ctx.server = server
         for step in steps:
             started = time.monotonic()
-            originals = {p: p.read_bytes() for p in current if p.suffix == ".nbt"} if not ctx.check else {}
+            # A template whose gzip bytes differ only by the zlib build keeps its committed bytes, so neither git nor
+            # the packwiz index sees a change.
+            originals = {p: p.read_bytes() for p in current if p.suffix == ".nbt"}
             step.run(ctx)
             if originals:
                 keep_equivalent_nbt(current, originals)
