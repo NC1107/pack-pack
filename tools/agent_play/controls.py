@@ -145,7 +145,7 @@ class Controls:
         self.check("info.capabilities has every dangerous group off", not wrong, f"{wrong} in {json.dumps(capabilities)[:200]}")
 
     def named_targets(self) -> None:
-        for name in ("sub_helm", "printer", "hatch"):
+        for name in ("sub_helm", "printer", "door"):
             reply = self.session.goto(x=name)
             self.check(f"goto({name!r}) fails in fair mode", reply.get("ok") is False and reply.get("code") == "named_target_refused",
                        json.dumps(reply)[:160])

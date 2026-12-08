@@ -1,18 +1,15 @@
-"""The way out and back in through the sail, with a real client in the starter suit.
+"""The way out and back in through the side door, with a real client in the starter suit.
 
-The sub's only way in is the sail, like a real sub's conning tower: the ladder from the deck climbs through the lower
-hatch into the lock and through the top hatch in the sail's roof. Suit boots sink and jump about a block, so a ladder
-down the starboard side and one up the sail bring a diver back from the sea floor. This drives a real client through
-both ways with held keys and right-clicks:
+The sub's only way in is one relic pressure door in the starboard side, opening straight into the cabin at deck level.
+Suit boots sink and jump about a block, so a ladder under the door brings a diver back up from the sea floor. This
+drives a real client both ways with held keys and right-clicks:
 
-1. out: from the deck, climb the sail ladder looking up, right-click each shut hatch the climb stalls under, and come
-   out on the roof; then shut the top hatch from outside;
-2. in: from the sea floor at the foot of the side ladder, climb it, step across to the sail ladder, climb onto the
-   roof, open the top hatch, step into the hole with short taps (it is narrower than the cell, as the open panel
-   stands across one edge), and slide down the ladder to the deck.
+1. out: from the deck in front of the door, right-click it open, walk out, and come down the ladder to the sea floor;
+2. in: from the sea floor at the foot of the ladder, climb it, right-click the door open when the climb stalls against
+   it, walk into the cabin, turn round and shut it.
 
-The verdicts are the server's: where the player stands and what state each hatch is in. The step down to the sea
-floor between the two is a teleport, as the walk off the hull is not what is tested.
+Frames of the door from the sea and from the cabin come first, and one after each step. The verdicts are the server's:
+where the player stands, whether they are in the water, and the door's state.
 """
 
 from __future__ import annotations
@@ -22,28 +19,22 @@ from collections.abc import Callable
 
 import start_sub
 from e2e import client_tier
-from e2e.client_tier import PLAYER, Options, Tier
+from e2e.client_tier import EYE_HEIGHT, PLAYER, Options, Tier, yaw_pitch
 from e2e.hatch_climb import ProbeOptions
-from e2e.client_tier import EYE_HEIGHT, yaw_pitch
 from e2e.result import Run
 
+FACING_SOUTH = 0.0
 FACING_NORTH = 180.0
-LOOK_UP = -89.0
 SUIT_SLOTS = ("armor.head", "armor.chest", "armor.legs", "armor.feet")
 USE_BUTTON = 3
 POLL_S = 0.1
 STALL_S = 0.8
-CLIMB_TIMEOUT_S = 40.0
-SLIDE_S = 6.0
-HATCH_TRIES = 3
-# Where the player's centre fits through the open top hatch, as offsets from the hatch cell's north edge.
-HOLE_Z = (0.5, 0.68)
-APPROACH_Z = 0.8
-NUDGE_TRIES = 40
-NUDGE_S = 0.05
-NUDGE_SETTLE_S = 0.4
-VIEW_FEET = (9.5, 16.0, 7.5)
-VIEW_TARGET = (3.5, 12.0, 0.0)
+MOVE_TIMEOUT_S = 30.0
+DOOR_TRIES = 3
+SETTLE_S = 4.0
+# Spectator frames, relative to the build: from the sea off the door, and from the cabin looking at it.
+OUTSIDE_FEET = (2.5, 3.0, 11.5)
+INSIDE_FEET = (2.5, 4.0, 1.5)
 
 
 def suit_up(tier: Tier) -> None:
@@ -58,46 +49,53 @@ def rel(tier: Tier, position: tuple[float, float, float]) -> tuple[float, float,
     return position[0] - origin[0], position[1] - origin[1], position[2] - origin[2]
 
 
-def hatch_open(tier: Tier, name: str) -> bool:
-    x, y, z = tier.cell_world(start_sub.named_blocks()[name])
-    return "passed" in tier.rcon(f"execute if block {x} {y} {z} {start_sub.RELIC_HATCH}[open=true]", resend=True)
+def door_open(tier: Tier) -> bool:
+    x, y, z = tier.cell_world(start_sub.door_cells()[0])
+    return "passed" in tier.rcon(f"execute if block {x} {y} {z} {start_sub.RELIC_DOOR}[open=true]", resend=True)
 
 
-def click_until(tier: Tier, name: str, opened: bool) -> bool:
-    """Right-click what the crosshair is on until the server says the hatch is in the state wanted."""
+def in_water(tier: Tier) -> bool:
+    x, y, z = tier.player_position()
+    return "passed" in tier.rcon(f"execute if block {x:.2f} {y + EYE_HEIGHT:.2f} {z:.2f} minecraft:water", resend=True)
+
+
+def click_until(tier: Tier, opened: bool) -> bool:
+    """Right-click the door until the server says it is in the state wanted."""
     assert tier.game
-    for _ in range(HATCH_TRIES):
-        if hatch_open(tier, name) == opened:
+    for _ in range(DOOR_TRIES):
+        if door_open(tier) == opened:
             return True
         tier.game.click(USE_BUTTON)
         time.sleep(0.5)
-    return hatch_open(tier, name) == opened
+    return door_open(tier) == opened
 
 
-def aim_at(tier: Tier, target_rel: tuple[float, float, float]) -> None:
-    tier.look_at(tuple(v + o for v, o in zip(target_rel, tier.cell_world((0, 0, 0)), strict=True)))
+def aim_at_door(tier: Tier) -> None:
+    x, y, z = start_sub.door_cells()[0]
+    origin = tier.cell_world((0, 0, 0))
+    tier.look_at((origin[0] + x + 0.5, origin[1] + y + 1.0, origin[2] + z + 0.5))
 
 
 def hold_until(tier: Tier, keys: tuple[str, ...], done: Callable[[tuple[float, float, float]], bool],
                on_stall: Callable[[tuple[float, float, float]], bool] | None = None) -> tuple[float, float, float]:
     """Hold keys until `done` holds for the player's position (relative to the build), calling `on_stall` when the
-    player has not risen for a while; it returns False to give up."""
+    player has stopped moving for a while; it returns False to give up."""
     assert tier.game
     for key in keys:
         tier.game.key_down(key)
     try:
-        deadline = time.monotonic() + CLIMB_TIMEOUT_S
-        best, since = -1e9, time.monotonic()
+        deadline = time.monotonic() + MOVE_TIMEOUT_S
+        last, since = rel(tier, tier.player_position()), time.monotonic()
         while time.monotonic() < deadline:
             here = rel(tier, tier.player_position())
             if done(here):
                 return here
-            if here[1] > best + 0.05:
-                best, since = here[1], time.monotonic()
+            if max(abs(here[i] - last[i]) for i in range(3)) > 0.05:
+                last, since = here, time.monotonic()
             elif on_stall and time.monotonic() - since > STALL_S:
                 if not on_stall(here):
                     return here
-                best, since = here[1], time.monotonic()
+                since = time.monotonic()
             time.sleep(POLL_S)
         return rel(tier, tier.player_position())
     finally:
@@ -105,85 +103,69 @@ def hold_until(tier: Tier, keys: tuple[str, ...], done: Callable[[tuple[float, f
             tier.game.key_up(key)
 
 
-def climb_out(tier: Tier) -> tuple[float, float, float]:
-    """From the deck at the foot of the sail ladder up and out, opening the hatches from below as they stop the climb."""
-    lx, ly, lz = start_sub.named_blocks()["ladder"]
-    x, y, z = tier.cell_world((lx, ly, lz + 1))
-    tier.rcon(f"tp {PLAYER} {x + 0.5} {y} {z + 0.5} {FACING_NORTH} 0")
-    time.sleep(2.0)
+def frame(tier: Tier, name: str, feet: tuple[float, float, float]) -> None:
+    """A spectator's frame of the door from `feet`, relative to the build."""
+    x, y, z = start_sub.door_cells()[0]
+    target = (x + 0.5, y + 1.0, z + 0.5)
+    yaw, pitch = yaw_pitch((feet[0], feet[1] + EYE_HEIGHT, feet[2]), target)
+    wx, wy, wz = (v + o for v, o in zip(feet, tier.cell_world((0, 0, 0)), strict=True))
+    tier.rcon(f"tp {PLAYER} {wx:.2f} {wy:.2f} {wz:.2f} {yaw:.1f} {pitch:.1f}")
+    time.sleep(3.0)
+    tier.snapshot(name)
+
+
+def frame_the_door(tier: Tier) -> None:
+    tier.rcon(f"gamemode spectator {PLAYER}")
+    tier.rcon(f"effect give {PLAYER} minecraft:night_vision infinite 0 true")
+    frame(tier, "door-from-the-sea", OUTSIDE_FEET)
+    frame(tier, "door-from-the-cabin", INSIDE_FEET)
+    tier.rcon(f"effect clear {PLAYER} minecraft:night_vision")
+
+
+def step_out(tier: Tier) -> tuple[float, float, float]:
+    """From the deck in front of the shut door: open it, walk out over the sill and come down the ladder."""
     assert tier.game
-    tier.game.focus()
-    tier.look(FACING_NORTH, LOOK_UP)
-    roof = start_sub.SAIL["y1"] + 1
-
-    def open_the_one_above(here: tuple[float, float, float]) -> bool:
-        name = "lower_hatch" if here[1] < start_sub.LOCK_FLOOR_Y else "top_hatch"
-        opened = click_until(tier, name, True)
-        tier.run.check(f"the {name.replace('_', ' ')} opens from below with a right-click", opened, f"stalled at {here}")
-        return opened
-
-    return hold_until(tier, ("w",), lambda here: here[1] >= roof - 0.05, open_the_one_above)
-
-
-def shut_from_outside(tier: Tier) -> bool:
-    hx, hy, hz = start_sub.named_blocks()["top_hatch"]
-    aim_at(tier, (hx + 0.5, hy + 0.95, hz + 0.1))
-    return click_until(tier, "top_hatch", False)
-
-
-def climb_in(tier: Tier) -> tuple[float, float, float]:
-    """From the sea floor up the side ladder and the sail ladder onto the roof, through the top hatch and down."""
-    assert tier.game
-    sx, sy, sz = start_sub.named_blocks()["side_ladder"]
-    x, y, z = tier.cell_world((sx, sy, sz + 1))
-    tier.rcon(f"tp {PLAYER} {x + 0.5} {y} {z + 0.5} {FACING_NORTH} 0")
+    x, y, z = start_sub.door_cells()[0]
+    wx, wy, wz = tier.cell_world((x, y, z - 1))
+    tier.rcon(f"tp {PLAYER} {wx + 0.5} {wy} {wz + 0.5} {FACING_SOUTH} 0")
     time.sleep(2.0)
     tier.game.focus()
-    tier.look(FACING_NORTH, 0.0)
-    hx, hy, hz = start_sub.named_blocks()["top_hatch"]
-    roof = hy + 1
-    on_roof = hold_until(tier, ("w", "space"), lambda here: here[1] >= roof - 0.05)
-    tier.run.check("a suited player on the sea floor climbs the side ladder and the sail ladder onto the roof",
-                   on_roof[1] >= roof - 0.05, f"ended at {on_roof} (relative to the build), the roof is at y {roof}")
-    tier.snapshot("on-the-roof")
-    aim_at(tier, (hx + 0.5, roof - 0.01, hz + 0.5))
-    opened = click_until(tier, "top_hatch", True)
-    tier.run.check("the top hatch opens from outside with a right-click", opened, "")
-    tier.look(FACING_NORTH, 30.0)
-    hold_until(tier, ("w",), lambda here: here[2] < hz + HOLE_Z[1] + APPROACH_Z or here[1] < roof - 0.3)
-    step_into_the_hole(tier, hz, roof)
-    time.sleep(SLIDE_S)
+    aim_at_door(tier)
+    opened = click_until(tier, True)
+    tier.run.check("the side door opens from the cabin with a right-click", opened, "")
+    tier.snapshot("door-open-from-the-cabin")
+    tier.look(FACING_SOUTH, 20.0)
+    hold_until(tier, ("w",), lambda here: here[2] > z + 1.2)
+    time.sleep(SETTLE_S)
     return rel(tier, tier.player_position())
 
 
-def step_into_the_hole(tier: Tier, hz: int, roof: int) -> None:
-    """Tap forward or back until the player drops through the open hatch. The open panel stands across the north
-    edge of the hole, so a 0.6-wide player fits only with their centre in a strip about 0.2 wide: a held key walks
-    over it between two polls."""
+def step_in(tier: Tier) -> tuple[float, float, float]:
+    """From the sea floor at the foot of the ladder: climb, open the door the climb stalls against, walk in, shut it."""
     assert tier.game
-    for _ in range(NUDGE_TRIES):
-        here = rel(tier, tier.player_position())
-        if here[1] < roof - 0.3:
-            return
-        if hz + HOLE_Z[0] <= here[2] <= hz + HOLE_Z[1]:
-            time.sleep(NUDGE_SETTLE_S)
-            continue
-        key = "w" if here[2] > hz + HOLE_Z[1] else "s"
-        tier.game.key_down(key)
-        time.sleep(NUDGE_S)
-        tier.game.key_up(key)
-        time.sleep(NUDGE_SETTLE_S)
+    x, y, z = start_sub.door_cells()[0]
+    lx, ly, lz = start_sub.named_blocks()["door_ladder"]
+    wx, wy, wz = tier.cell_world((lx, ly, lz + 1))
+    tier.rcon(f"tp {PLAYER} {wx + 0.5} {wy} {wz + 0.5} {FACING_NORTH} 0")
+    time.sleep(2.0)
+    tier.game.focus()
+    tier.look(FACING_NORTH, 0.0)
 
+    def open_the_door(here: tuple[float, float, float]) -> bool:
+        aim_at_door(tier)
+        opened = click_until(tier, True)
+        tier.run.check("the side door opens from the ladder with a right-click", opened, f"stalled at {here}")
+        tier.look(FACING_NORTH, 0.0)
+        return opened
 
-def frame_the_top(tier: Tier) -> None:
-    """A spectator's frame of the sail from off the starboard bow: the hatch, the lock and the ladders."""
-    tier.rcon(f"gamemode spectator {PLAYER}")
-    tier.rcon(f"effect give {PLAYER} minecraft:night_vision infinite 0 true")
-    x, y, z = (v + o for v, o in zip(VIEW_FEET, tier.cell_world((0, 0, 0)), strict=True))
-    yaw, pitch = yaw_pitch((VIEW_FEET[0], VIEW_FEET[1] + EYE_HEIGHT, VIEW_FEET[2]), VIEW_TARGET)
-    tier.rcon(f"tp {PLAYER} {x:.2f} {y:.2f} {z:.2f} {yaw:.1f} {pitch:.1f}")
-    time.sleep(3.0)
-    tier.snapshot("the-sail-top")
+    inside = hold_until(tier, ("w", "space"), lambda here: here[2] < z - 0.2 and here[1] >= y - 0.05, open_the_door)
+    tier.run.check("a suited player on the sea floor climbs the ladder and walks in through the door onto the deck",
+                   inside[2] < z - 0.2 and abs(inside[1] - y) < 0.05, f"ended at {inside} (relative to the build), the deck is at y {y}")
+    hold_until(tier, ("w",), lambda here: here[2] < z - 1.5)
+    aim_at_door(tier)
+    tier.run.check("the side door shuts from the cabin with a right-click", click_until(tier, False), "")
+    time.sleep(SETTLE_S)
+    return rel(tier, tier.player_position())
 
 
 def execute(tier: Tier) -> None:
@@ -194,22 +176,19 @@ def execute(tier: Tier) -> None:
     tier.pregenerate_route(spec)
     tier.start_client()
     tier.check_join()
+    frame_the_door(tier)
     tier.rcon(f"gamemode survival {PLAYER}")
     suit_up(tier)
-    frame_the_top(tier)
-    tier.rcon(f"gamemode survival {PLAYER}")
-    out = climb_out(tier)
-    roof = start_sub.SAIL["y1"] + 1
-    tier.run.check("from the deck the sail ladder climbs through both hatches and out onto the roof",
-                   out[1] >= roof - 0.05, f"ended at {out} (relative to the build), the roof is at y {roof}")
-    tier.snapshot("out-on-the-roof")
-    tier.run.check("the top hatch shuts from outside with a right-click", shut_from_outside(tier), "")
-    back = climb_in(tier)
-    deck = start_sub.STAND_Y
-    lx, _, lz = start_sub.named_blocks()["ladder"]
-    tier.run.check("down through the top hatch the ladder lets the player back onto the deck",
-                   abs(back[1] - deck) < 0.05 and abs(back[0] - (lx + 0.5)) < 1.0 and abs(back[2] - (lz + 0.5)) < 1.5,
-                   f"ended at {back} (relative to the build), the deck is at y {deck}")
+    lower = start_sub.door_cells()[0]
+    out = step_out(tier)
+    tier.run.check("out through the door and down the ladder the player stands outside the hull, in the sea",
+                   out[2] > lower[2] + 0.5 and out[1] < lower[1] - 1 and in_water(tier),
+                   f"ended at {out} (relative to the build), the door at {lower}")
+    tier.snapshot("outside-on-the-floor")
+    back = step_in(tier)
+    tier.run.check("back on the deck with the door shut the player is dry",
+                   back[2] < lower[2] - 1 and abs(back[1] - lower[1]) < 0.05 and not in_water(tier) and not door_open(tier),
+                   f"ended at {back} (relative to the build)")
     tier.snapshot("back-on-the-deck")
     health = tier.entity("Health")
     tier.run.check("the player lived through it", float(health.rstrip("f") or 0) > 0, f"health {health}")
