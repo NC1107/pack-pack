@@ -100,7 +100,7 @@ def sediment() -> Image.Image:
 
 
 def rich_sediment() -> Image.Image:
-    """The sediment texture stained rust-brown and crowded with flecks of the metals it washes for: copper orange, iron
+    """The sediment texture stained rust-brown and crowded with flecks of the metals it sifts for: copper orange, iron
     red and zinc blue-white. It has to stand out from both sand and gravel through the water's fog, so the flecks are
     clusters, not single pixels."""
     img = sediment()

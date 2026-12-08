@@ -19,11 +19,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Sand and gravel packed together from the sea floor. There is no stone down here, so sediment is
- * where it starts: it smelts into stone, and washing it under a fan (pack/kubejs) gives the first
+ * where it starts: it smelts into stone, and sifting it (pack/kubejs) gives the first
  * iron, copper and zinc before GregTech. It falls like the gravel it's made of.
  * <p>
  * Rich sea sediment is the same block found in patches near wrecks and ruins ({@link SedimentPatches}), and it
- * washes for more metal. It can't be crafted: the dredge stays the renewable source.
+ * sifts for more metal. It can't be crafted: the sifter stays the renewable source.
  */
 public final class SeaSediment {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);

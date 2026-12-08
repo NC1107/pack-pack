@@ -15,8 +15,8 @@ and then, with real clicks and keys (xdotool on that display only):
    through: that awards VOYAGE, and the quest book ticks the matching quests.
 
 What is set up over RCON because a player would get it by play the tier cannot automate in reasonable time is listed
-in the run's notes (`set_up_over_rcon`) and in the result's printed summary: the relic power cell (made from dredge
-washes), the diving suit (the kit the first join hands over, equipped by command), the teleports between the sub, the airlock and the death
+in the run's notes (`set_up_over_rcon`) and in the result's printed summary: the relic power cell (made from sifted
+sediment), the diving suit (the kit the first join hands over, equipped by command), the teleports between the sub, the airlock and the death
 spot, the quest dependencies a player would complete on the way, and the step out of the sub's hatch.
 """
 
@@ -433,7 +433,7 @@ class Milestones:
         self.run.notes["cells"] = {"battery": battery, "computer": computer}
         self.rcon(f"gamemode survival {PLAYER}")
         stand = (battery[0] + 1.5, battery[1], battery[2] + 0.5)
-        self.did("the relic power cell is handed over by command (a player crafts it from dredge zinc, copper and alloy)")
+        self.did("the relic power cell is handed over by command (a player crafts it from sifted zinc, copper and alloy)")
         self.did("the player is put beside the battery by command (a few steps in the cabin)")
         self.stand_before(*stand, (battery[0] + 0.5, battery[1] + 0.5, battery[2] + 0.5))
         self.rcon(f"item replace entity {PLAYER} weapon.mainhand with packpack_tweaks:relic_power_cell")

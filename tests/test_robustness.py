@@ -296,7 +296,7 @@ def quest_text(key: str) -> str:
     return " ".join(quest.description)
 
 
-def test_the_dredge_text_does_not_say_all_nuggets_feed_only_the_alloy():
+def test_the_sifter_text_does_not_say_all_nuggets_feed_only_the_alloy():
     text = quest_text("dredge")
     assert "Iron nuggets only feed andesite alloy" in text
     assert not re.search(r"(?<![Ii]ron )[Nn]uggets only feed", text)

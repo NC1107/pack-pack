@@ -1,5 +1,6 @@
-"""Chapter 1's quest book against the things it describes: wrecks, wash chances, domes and the helm."""
+"""Chapter 1's quest book against the things it describes: wrecks, sift chances, domes and the helm."""
 
+import itertools
 import json
 import math
 import re
@@ -39,23 +40,27 @@ def wreck(name: str) -> wrecks.Wreck:
     return next(w for w in wrecks.WRECKS if w.name == name)
 
 
-def sediment_chances(recipe: str = "dredge_sediment") -> dict[str, tuple[int, float]]:
-    """item -> (count, chance) of a wash recipe, read line by line from the script."""
-    results = {}
-    current = {}
+def sifting_recipes() -> dict[str, tuple[str, str, dict[str, tuple[int, float]]]]:
+    """recipe -> (input, mesh, item -> (count, chance)) of every sifting recipe, read line by line from the script."""
+    recipes: dict[str, tuple[str, str, dict[str, tuple[int, float]]]] = {}
+    current: dict[str, tuple[int, float]] = {}
     for line in (SCRIPTS / "sediment.js").read_text().splitlines():
+        named = re.search(r"^\s*sift\('packpack:([^']+)', '([^']+)', '([^']+)'", line)
+        if named:
+            current = {}
+            recipes[named.group(1)] = (named.group(2), named.group(3), current)
         found = re.search(r"id: '([^']+)'(?:, count: (\d+))?, chance: ([\d.]+)", line)
         if found:
             current[found.group(1)] = (int(found.group(2) or 1), float(found.group(3)))
-        named = re.search(r"\.id\('packpack:([^']+)'\)", line)
-        if named and current:
-            results[named.group(1)] = current
-            current = {}
-    return results[recipe]
+    return recipes
+
+
+def sediment_chances(recipe: str = "sift_sediment") -> dict[str, tuple[int, float]]:
+    return sifting_recipes()[recipe][2]
 
 
 def at_least(trials: int, chance: float, needed: int) -> float:
-    """Probability of `needed` or more successes in `trials` washes."""
+    """Probability of `needed` or more successes in `trials` sifts."""
     return sum(math.comb(trials, k) * chance**k * (1 - chance) ** (trials - k) for k in range(needed, trials + 1))
 
 
@@ -136,49 +141,82 @@ def test_the_helmsman_distance_matches_its_advancement():
     assert 256 in numbers("helmsman")
 
 
-def test_the_dredge_washes_what_the_quests_say():
+def test_the_sifter_sifts_what_the_quests_say():
     chances = sediment_chances()
     assert chances["minecraft:raw_iron"] == (1, 0.2)
     assert chances["minecraft:iron_nugget"] == (1, 0.5)
     assert "create:crushed_raw_iron" not in chances
     assert {percent(item) for item in chances} <= numbers("dredge")
-    several = {count for count, _ in bq.splash_results().values() if count > 1}
+    several = {count for count, _ in bq.sift_results().values() if count > 1}
     assert several == {2} and "copper nuggets (40%, 2 at a time)" in text("dredge")
-    assert numbers("dredge") == {percent(item) for item in chances} | {bq.stack_wash_seconds(), bq.STACK} | several
+    brass = sediment_chances("sift_sediment_brass")
+    better = {round(brass[item][1] * 100) for item in ("minecraft:raw_iron", "create:zinc_nugget")}
+    # 8 sticks and 3 kelp: the mesh and its string.
+    assert numbers("dredge") == ({percent(item) for item in chances} | several | better
+                                 | {bq.stack_sift_seconds(), bq.stack_sift_seconds(bq.THRUSTER_RPM), bq.STACK, 8, 3})
 
 
-def test_rich_sediment_washes_for_more_than_packed_but_never_makes_a_new_ingot_path():
-    packed, rich = sediment_chances(), sediment_chances("dredge_rich_sediment")
-    assert rich.keys() == packed.keys()
-    for item in ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget"):
-        assert packed[item][0] == rich[item][0]
-        assert 1.2 <= rich[item][1] / packed[item][1] <= 1.6, item
-    for item in ("minecraft:clay_ball", "minecraft:flint"):
-        assert rich[item] == packed[item]
-    assert "create:crushed_raw_iron" not in rich and "minecraft:iron_ingot" not in rich
-    assert bq.splash_results("dredge_rich_sediment")["create:zinc_nugget"][1] > bq.splash_results()["create:zinc_nugget"][1]
+def test_the_string_mesh_sifts_at_the_odds_the_fan_washed_at():
+    """Chapter 1's grind stays what it was when sediment was washed under a fan (0.5, 0.2, 2 x 0.4, 0.12, 0.25, 0.1)."""
+    assert sediment_chances() == {"minecraft:iron_nugget": (1, 0.5), "minecraft:raw_iron": (1, 0.2), "create:copper_nugget": (2, 0.4),
+                                  "create:zinc_nugget": (1, 0.12), "minecraft:clay_ball": (1, 0.25), "minecraft:flint": (1, 0.1)}
+    assert sifting_recipes()["sift_sediment"][:2] == ("packpack_tweaks:sea_sediment", "createsifter:string_mesh")
+
+
+def test_rich_sediment_sifts_for_more_than_packed_but_never_makes_a_new_ingot_path():
+    for tier in ("", "_brass", "_advanced_brass"):
+        packed, rich = sediment_chances(f"sift_sediment{tier}"), sediment_chances(f"sift_rich_sediment{tier}")
+        assert rich.keys() == packed.keys()
+        for item in ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget"):
+            assert packed[item][0] == rich[item][0]
+            assert 1.15 <= rich[item][1] / packed[item][1] <= 1.6, (tier, item)
+        for item in ("minecraft:clay_ball", "minecraft:flint"):
+            assert rich[item] == packed[item]
+        assert "create:crushed_raw_iron" not in rich and "minecraft:iron_ingot" not in rich
+    assert bq.sift_results("sift_rich_sediment")["create:zinc_nugget"][1] > bq.sift_results()["create:zinc_nugget"][1]
+
+
+def test_each_mesh_tier_sifts_more_of_every_metal_than_the_one_before():
+    tiers = [sediment_chances(f"sift_sediment{tier}") for tier in ("", "_brass", "_advanced_brass")]
+    for lower, higher in itertools.pairwise(tiers):
+        assert lower.keys() <= higher.keys()
+        for item in ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget"):
+            assert higher[item][0] * higher[item][1] > lower[item][0] * lower[item][1], item
+    assert "minecraft:gold_nugget" in tiers[1] and "minecraft:redstone" in tiers[2]
+    meshes = {mesh for _, mesh, _ in sifting_recipes().values()}
+    assert meshes == {"createsifter:string_mesh", "createsifter:brass_mesh", "createsifter:advanced_brass_mesh"}
+
+
+def test_the_sifting_mods_own_recipes_and_idle_meshes_are_removed():
+    """Its defaults sift plain gravel for zinc and iron, which would make the open floor a mine and skip the sediment."""
+    script = (SCRIPTS / "sediment.js").read_text()
+    assert "event.remove({ id: /^createsifter:sifting\\// })" in script
+    for mesh in ("andesite_mesh", "sturdy_mesh", "advanced_sturdy_mesh"):
+        assert f"event.remove({{ id: 'createsifter:crafting/{mesh}' }})" in script
+    assert "create:splashing" not in script
 
 
 def test_the_sediment_quest_tells_of_the_rich_patches_near_wrecks():
     quest = text("sediment")
     assert "rich sea sediment" in quest.lower() and "wrecks and ruins" in quest and "shovel" in quest
-    assert "dredge stays" in quest
+    assert "sifter stays" in quest
 
 
-def test_the_dredge_says_a_stack_washes_in_one_go():
-    # Agents read "about 140 washes" as 140 separate jobs and gave up; the fan takes a whole stack at once.
-    # 150 ticks per 16 items is Create's default fanProcessingTime, which the pack does not change.
-    assert bq.stack_wash_seconds() == 30
-    assert "about 30 seconds for 64" in text("dredge")
-    configs = [path for path in (ROOT / "pack").rglob("*.toml") if "fanProcessingTime" in path.read_text(errors="ignore")]
-    assert configs == []
+def test_the_sifter_quest_quotes_a_stack_and_the_place_in_the_sub():
+    # Agents read "about 140 washes" as 140 separate jobs and gave up, so the text gives the time for a whole stack.
+    assert bq.sifter_ticks_per_item(bq.CRANK_RPM) == 10
+    assert bq.stack_sift_seconds() == 32
+    assert "about 32 seconds for 64" in text("dredge")
+    assert "inside the sub" in text("dredge") and "west of the crafting table" in text("dredge")
+    assert "place the hand crank in the gap" in text("dredge")
+    assert QUESTS["dredge"].tasks == (bq.item("createsifter:sifter"),)
 
 
-def test_zinc_washes_are_enough_for_the_battery_and_the_screw():
+def test_zinc_sifts_are_enough_for_the_battery_and_the_screw():
     nuggets = cell_zinc() * 9
     expected = math.ceil(nuggets / sediment_chances()["create:zinc_nugget"][1])
     assert numbers("zinc") == {percent("create:zinc_nugget"), 100, 9, cell_zinc(), expected, 200, 3, 4}
-    assert "150-200 washes" in text("zinc")
+    assert "150-200 sifts" in text("zinc")
     assert "3 or 4 stacks" in text("zinc")
     assert at_least(200, 0.12, nuggets) >= 0.9
     raw_needed = iron_budget()["raw"]
@@ -187,22 +225,22 @@ def test_zinc_washes_are_enough_for_the_battery_and_the_screw():
 
 def iron_budget() -> dict[str, int]:
     """The screw's iron worked out from the recipe dump: propeller 4 plates, industrial block 1 ingot per 2."""
-    spare = dict(wreck("supply_skiff").loot)["create:propeller"] - 1
+    spare = dict(wreck("supply_skiff").loot)["create:propeller"]
     crafted = 9 - spare
     sheets = crafted * 4
     block_ingots = -(-9 // 2)
     ingots = sheets + block_ingots + 1  # the stonecutter
     salvaged = dict(wreck("survey_sub").loot)["minecraft:iron_ingot"]
     raw = ingots - salvaged
-    # 1 raw iron in 5 washes: the expected count is exact integer arithmetic.
+    # 1 raw iron in 5 sifts: the expected count is exact integer arithmetic.
     return {"crafted": crafted, "sheets": sheets, "block_ingots": block_ingots, "ingots": ingots, "salvaged": salvaged,
-            "raw": raw, "washes": -(-raw * 5 // 1), "by_hand": 6 + 2 * sheets + block_ingots + 1}
+            "raw": raw, "sifts": -(-raw * 5 // 1), "by_hand": 6 + 2 * sheets + block_ingots + 1}
 
 
 def alloy_budget(crafted: int) -> dict[str, int]:
-    """One alloy per crafted propeller, and 2 alloy for every 8 of the shafts the survey sub lacks once the fan has
-    one. Before that the dredge's casing and crank take 2, the power cell 1, and the press's depot and its casing 2."""
-    shafts_short = 9 - (dict(wreck("survey_sub").loot)["create:shaft"] - 1)
+    """One alloy per crafted propeller, and 2 alloy for every 8 of the shafts the survey sub lacks. Before that the
+    sifter's casing and crank take 2, the power cell 1, and the press's depot and its casing 2."""
+    shafts_short = 9 - dict(wreck("survey_sub").loot)["create:shaft"]
     alloy = crafted + 2 * -(-shafts_short // 8)
     before = 2 + 1 + 2
     held = sum(dict(w.loot).get("create:andesite_alloy", 0) for w in wrecks.WRECKS)
@@ -213,14 +251,14 @@ def alloy_budget(crafted: int) -> dict[str, int]:
 
 def test_the_iron_budget_in_the_text_is_the_arithmetic():
     iron = iron_budget()
-    assert iron == {"crafted": 8, "sheets": 32, "block_ingots": 5, "ingots": 38, "salvaged": 9, "raw": 29, "washes": 145,
-                    "by_hand": 76}
+    assert iron == {"crafted": 7, "sheets": 28, "block_ingots": 5, "ingots": 34, "salvaged": 9, "raw": 25, "sifts": 125,
+                    "by_hand": 68}
     alloy = alloy_budget(iron["crafted"])
-    assert alloy == {"shafts_short": 6, "alloy": 10, "alloy_before": 5, "alloy_salvaged": 4, "alloy_to_make": 11, "andesite": 22,
-                     "alloy_nuggets": 22}
+    assert alloy == {"shafts_short": 5, "alloy": 9, "alloy_before": 5, "alloy_salvaged": 4, "alloy_to_make": 10, "andesite": 20,
+                     "alloy_nuggets": 20}
     assert bq.iron_budget() == {**iron, **alloy, "by_hand_raw": iron["by_hand"] - iron["salvaged"]}
     # 3 is the stonecutter's stone, and 5 both the industrial-block ingots and the alloy taken before the screw.
-    assert numbers("iron") == {9, 2, 8, 4, 1, 3, 32, 5, 38, 29, 145, 6, 76, 10, 11, 22}
+    assert numbers("iron") == {9, 2, 7, 4, 1, 3, 28, 5, 34, 25, 125, 6, 68, 10, 20}
     assert 1.8 <= iron["by_hand"] / iron["ingots"] <= 2.2
     assert "twice the iron" in text("iron")
     assert "andesite" in text("iron") and "stone branch" in text("iron")
@@ -265,11 +303,11 @@ def test_the_dome_text_says_to_hold_the_keycard():
     assert "Hold the keycard in your hand" in text("dome")
 
 
-def test_wash_counts_round_once_on_exact_fractions():
-    assert bq.washes_for("minecraft:raw_iron", 28) == 140
-    assert bq.washes_for("create:zinc_nugget", 18) == 150
-    assert bq.washes_for("minecraft:raw_iron", 29) == 145
-    assert bq.washes_for("create:zinc_nugget", 19) == 159
+def test_sift_counts_round_once_on_exact_fractions():
+    assert bq.sifts_for("minecraft:raw_iron", 28) == 140
+    assert bq.sifts_for("create:zinc_nugget", 18) == 150
+    assert bq.sifts_for("minecraft:raw_iron", 29) == 145
+    assert bq.sifts_for("create:zinc_nugget", 19) == 159
 
 
 def test_the_wrecks_hold_what_the_iron_budget_counts_on():
@@ -364,8 +402,8 @@ def test_the_screw_text_has_no_hull_cutting_advice():
     assert "seals" in text("screw")
 
 
-def test_the_thruster_can_turn_the_dredge_fan_first():
-    assert "dredge fan" in text("thruster")
+def test_the_thruster_can_turn_the_sifter_first():
+    assert "turn the sifter" in text("thruster")
     assert "thruster" in text("dredge")
 
 

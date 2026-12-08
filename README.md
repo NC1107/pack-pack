@@ -52,18 +52,19 @@ Their barrels hold the parts you can't make yet: two propellers, iron, copper an
 The courier's stern still holds a relic thruster: mine it out, quickest with a pickaxe.
 Stone starts as sea sediment, two sand and two gravel, which smelts into stone, and stone with gravel and a clay ball makes andesite for create.
 The floor is sand with patches of gravel a few blocks deep.
-Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc: raw iron to smelt into ingots, iron nuggets for andesite alloy, and about one wash in eight gives a zinc nugget.
+Sifting sediment is the first iron, copper and zinc: a sifter (Create Sifting) with a kelp-twine string mesh, set up inside the sub and turned by the hand crank, gives raw iron to smelt into ingots, iron nuggets for andesite alloy, and about one sift in eight gives a zinc nugget.
+Brass meshes sift more of every metal later on.
 Rich sea sediment, rust-brown and flecked with metal, lies in small patches on the floor around wrecks and ruins, the three quest wrecks included, and now and then on the open floor.
-It washes for about a quarter more metal: a find worth a detour, while the dredge stays the renewable source.
-The relic thruster can turn that fan on a lever until it goes into the sub.
+It sifts for about a quarter more metal: a find worth a detour, while the sifter stays the renewable source.
+The relic thruster can turn the sifter on a lever until it goes into its cradle.
 The sub's relic battery is flat and only gives power around noon, when a little light reaches the floor, until you repair it with a power cell made from copper, zinc and andesite alloy.
 Once the battery is repaired, the relic computer on the bridge decrypts the council records and prints a keycard for the dome to the east; the noon charge alone does not hold long enough.
 Dome glass only gives to a netherite-grade pickaxe, and the whole shell is made of it, under the street too, and so are the airlock's tube and the glass tubes between the domes, so the way in is the council airlock, set into every dome on the side facing spawn under a sea lantern.
 The keycard cycles you through it without letting the sea in, and leaving needs no card.
 Every airlock tube has a barrel of relic hull plating, glass and a relic door, the only way to get more of what the sub is made of, and the chests in the cities hold salvage (metal, create parts, food) instead of vanilla loot.
 The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal, and once it sits in the engine bay's cradle it seats itself on the drive, a gearbox and a gearshift that turns a 3 by 3 screw of nine submarine propellers on the transom, at about four blocks a second.
-The screw costs about 37 iron ingots, 9 of them in the survey sub's barrel, so roughly 140 washes of raw iron; the mechanical press from the wreck turns the ingots into the sheets for the propellers, and GregTech's iron hammer plates are the by-hand alternative at about twice the iron.
-It also takes about 10 andesite alloy, more than the wrecks hold, so the stone branch (sediment, then andesite) is worth doing.
+The screw costs about 34 iron ingots, 9 of them in the survey sub's barrel, so roughly 125 sifts of raw iron; the mechanical press from the wreck turns the ingots into the sheets for the propellers, and GregTech's iron hammer plates are the by-hand alternative at about twice the iron.
+It also takes about 9 andesite alloy, more than the wrecks hold, so the stone branch (sediment, then andesite) is worth doing.
 The sub has relic shaft seals where the drive meets the hull, so nothing has to be cut through it.
 With the battery repaired, the thruster in its cradle and the screw mounted, the relic helm on the bridge frees her from the bottom, and her relic life support keeps the cabin dry once she's under way.
 You drive from the typewriter in front of the pilot's seat: right-click it with an empty hand, then W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives, and Esc lets go.
