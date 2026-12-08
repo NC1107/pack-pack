@@ -553,6 +553,21 @@ On 0.31.0 every fish lives near the floor, so 70 blocks up nearly all of them ar
 With the schools spawning in the water around the player there are about 110 to 125 fish in range at every height, most of them in schools of 20 to 40, for the same number of loaded entities as 0.31.0 has on the floor.
 The mspt varies between 6 and 14 on both builds with other runs sharing the machine, and does not follow the fish.
 
+### School turns
+
+```
+python3 tools/e2e_run.py school-turns --java /path/to/java21 [--ticks 600]
+```
+
+A playtest saw schooling fish snap their heading about and flip back and forth.
+On a dedicated server (no client), a school of 20 cod and one of 20 Hybrid Aquatic herring are summoned persistent in open water and then just over the floor, and the tweaks mod's test-only `packpack probe fishturns <ticks>` follows every fish's yaw and pitch each tick.
+For each school, 99% of one-tick turns must be under 30 degrees of yaw and 20 of pitch, and a swing of 20 degrees or more one way followed by one straight back must come less than twice per 1000 fish ticks.
+
+Boids Reforged adds its separation, alignment and cohesion pulls to a fish's velocity each tick and then points the fish along it.
+The cohesion pull alone is 0.4 times the distance to the fish ahead in its view cone, several times the top speed of 0.3 blocks a tick, so the pull replaced the heading every tick and a fish faced wherever the fish in front of it were that tick.
+Without the fix the one-tick yaw turns reached 170 to 180 degrees, the 99th percentile was 18 to 47 degrees, and there were 49 to 333 flips back per 12,000 fish ticks.
+With the pull capped and the fish turning at most 12 degrees a tick, no turn passed 12 degrees and there were no flips back; the cod schools kept together tighter than before (1.4 blocks from their middle on average, against 2 to 21).
+
 ### The kelp trap
 
 ```
