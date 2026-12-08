@@ -231,6 +231,5 @@ def patch_offsets(wreck: Wreck) -> list[tuple[int, int]]:
 
 
 def patch_lines(wreck: Wreck) -> list[str]:
-    """The wreck is laid on the floor as it is, so each patch starts from the ocean floor at its own column."""
-    return [f"execute positioned {wreck.x + x} 0 {wreck.z + z} positioned over ocean_floor "
-            f"run place feature {PATCH_FEATURE} ~ ~-1 ~" for x, z in patch_offsets(wreck)]
+    """The wreck is laid on the floor as it is, so each patch only names its column: the feature finds the floor there."""
+    return [f"place feature {PATCH_FEATURE} {wreck.x + x} 0 {wreck.z + z}" for x, z in patch_offsets(wreck)]

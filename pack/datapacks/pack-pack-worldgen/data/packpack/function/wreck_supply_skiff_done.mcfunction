@@ -1,5 +1,5 @@
-execute positioned 59 0 47 positioned over ocean_floor run place feature packpack:rich_sea_sediment_patch ~ ~-1 ~
-execute positioned 104 0 21 positioned over ocean_floor run place feature packpack:rich_sea_sediment_patch ~ ~-1 ~
+place feature packpack:rich_sea_sediment_patch 59 0 47
+place feature packpack:rich_sea_sediment_patch 104 0 21
 data modify storage packpack:wrecks supply_skiff set value 1b
 packpack release 64 16
 packpack release 64 32

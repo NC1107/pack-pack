@@ -3,6 +3,7 @@ package dev.nc1107.packpack;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.RegistryCodecs;
@@ -28,8 +29,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * Small patches of rich sea sediment on the sea floor. Two features share the same patch:
  * <ul>
- * <li>{@code packpack_tweaks:sediment_patch} puts one patch at its origin, which is what the salvage wrecks near
- * spawn (built by functions, not structures) place around themselves with {@code /place feature};</li>
+ * <li>{@code packpack_tweaks:sediment_patch} puts one patch on the floor under its origin's column, which is what the
+ * salvage wrecks near spawn (built by functions, not structures) place around themselves with {@code /place feature};</li>
  * <li>{@code packpack_tweaks:structure_sediment} puts patches around every structure of a tag that reaches the
  * chunk it runs in, so the wrecks and ruins of the open sea are worth a look;</li>
  * <li>{@code packpack_tweaks:open_sea_sediment} puts one patch at its origin like the first, but never near the start
@@ -75,10 +76,27 @@ public final class SedimentPatches {
             super(PatchConfig.CODEC);
         }
 
+        /**
+         * The wrecks' functions run long after generation, where the ocean floor heightmap read the sea's surface in a
+         * live run, so the floor is found from the top of the column down as the wreck placer finds it.
+         */
         @Override
         public boolean place(FeaturePlaceContext<PatchConfig> context) {
+            WorldGenLevel level = context.level();
             BlockPos at = context.origin();
-            return placePatch(context.level(), at.getX(), at.getY(), at.getZ(), context.config().radius(), context.random()) > 0;
+            int floor = sturdyTop(level, at.getX(), at.getZ());
+            return placePatch(level, at.getX(), floor, at.getZ(), context.config().radius(), context.random()) > 0;
+        }
+
+        private static int sturdyTop(WorldGenLevel level, int x, int z) {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z); y >= level.getMinBuildHeight(); y--) {
+                pos.set(x, y, z);
+                if (level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP)) {
+                    return y;
+                }
+            }
+            return level.getMinBuildHeight();
         }
     }
 
