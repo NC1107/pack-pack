@@ -56,6 +56,11 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
 - `PropellerMark` is a glowing outline of a propeller with no collision and no hit box, placed in each of the nine cells of the start sub's screw on the transom; a propeller placed against the transom replaces it.
 - `StartBuild` runs the world datapack's whole start build (`build_start_at_boot`) when the server starts, loading the chunks around 0, 0 first, so a singleplayer player, who joins as soon as the integrated server is up, never watches the sub go up around them. If it cannot, the datapack's tick build still runs and holds new players blind until it is done.
 - `DiverDepthMixin` lowers Deep Seas' depth limit for a diver in the full Copper Diving Suit from 280 m to 220 m, so the suit covers the 200 m floor but not the trenches (about 240 m), which later suits are for.
+- `UnderSeaFog` and `UnderSeaSkyMixin` (client only) give a camera in air under the sea the view a swimmer has: Clear Water's underwater fog in the biome's water fog colour at full water vision, and no sky.
+  The rule is `UnderSeaView`: not in a fluid, in the overworld, and at least 4 blocks under the water at the top of the camera's column.
+  Without it the start sub's cabin and the domes used the air fog and drew the sky behind everything seen through the glass, dark at night with the stars in it, so at midnight the lit cabin looked darker than the sea outside (the sea at 200 m looks the same at noon and at midnight).
+  Fog does not hide the stars, the sun or the moon, which is why the sky is not drawn at all there.
+  Relic glass also hides the face of the water against it (`shouldHideAdjacentFluidFace`): drawn at the sea's own light level, it laid a dark film over every window of the wreck.
 - `ToxicAir` makes the air above the sea toxic: with their head out of the water under open sky, a survival player's breath runs down as underwater (about 15 seconds) and then they take a heart of damage a second ("breathed the air above the sea").
   Anywhere with a roof overhead is safe, like a sub's cabin at the surface.
   It's why sailing over the top is no shortcut to the domes.

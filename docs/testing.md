@@ -591,6 +591,32 @@ What it found:
   A retry of the client crash passed.
   The crashing hs_err shows a keycard in the hand, and the keycard was then an `Item` subclass of its own; that class overrode nothing the arm pose reads, and is gone (the keycard is a plain item), but the crash is a null base plus 0x11c in C2 code, as in the server one, so it is the jit guard's to cover on the client JVM.
 
+### The cabin at night, with a real client
+
+```
+python3 tools/e2e_run.py cabin-light --java /path/to/java21 [--keep]
+```
+
+A playtest found the start sub's cabin darker than the sea outside it at night.
+`tools/e2e/cabin_light.py` joins a real client on the client tier's invisible display, clears every effect (no night vision), and at noon and at midnight, first in the wreck on the floor and then in the launched sub:
+
+1. reads the light the server computes at eight cells at eye height in the cabin and at open water around the hull (vanilla's `location_check` predicate, bisected over its minimum, which is block light and sky light darkened for the time of day; in the launched sub the cabin's cells are read in Sable's plot);
+2. takes three frames: in the cabin facing the glass, in the water beside the hull facing it, and out in the open sea 18 blocks south facing away, after 31 s in the water (vanilla's water vision is full after 600 ticks), with the kelp and seagrass in the 8 blocks ahead of it cleared so a stalk in front of the camera cannot stand in for the sea.
+
+The checks, at midnight: the darkest cabin cell is at least as bright as the brightest open water, and the mean luminance of the cabin frame (without the hotbar, the chat and the minimap) is at least that of the open sea frame.
+Everything is in `result.json` under `notes.wreck` and `notes.launched`, with the frames in `frames/`.
+
+What it found:
+
+- The light levels were never the problem: 10 to 12 at eye height in the cabin, 2 to 6 in the water beside the wreck (the deck lights through the glass) and 0 in open water, at noon and at midnight alike (no daylight reaches 200 m).
+- The frames were: 20.6 in the wreck's cabin and 27.1 in the launched sub's, against 44.2 and 43.1 in the open sea.
+  A swimmer sees Clear Water's underwater fog, the biome's water fog colour brightened by water vision, which is the same at noon and at midnight.
+  A player in the cabin is in air, so the client used the air fog and drew the sky behind everything seen through the glass: dark blue at night with the stars in it.
+  In the wreck the sea against the glass also drew a water face at its own light level, a dark film over every window.
+- The tweaks mod now gives a camera in air under the sea the swimmer's view (`UnderSeaView`, `UnderSeaFog`, `UnderSeaSkyMixin`), relic glass hides the water face against it, and four lanterns hang from the ribs and the glass overhead (`start_sub.CABIN_LAMPS`), which take the plating from block light 8 to 10 (median) where the deck lights left it.
+  With all three the cabin frames read 41.2 in the wreck and 47.2 in the launched sub, and the windows show the sea as a swimmer sees it.
+  `tests/test_start_sub.py::test_the_cabin_plating_is_lit_at_night` holds the lamps offline (it fails without them), `UnderSeaViewTest` the rule and the colour, and `tests/test_under_sea_view.py` holds the cabin's fog to Clear Water's.
+
 ### What it needs
 
 - `kwin_wayland`, `Xwayland`, `dbus-run-session`, `xdotool`, `xprop`, `ffmpeg` and `ffprobe`, `ss` and (to read the renderer) `glxinfo`, and a GPU with OpenGL 3.2 core.

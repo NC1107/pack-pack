@@ -1,6 +1,7 @@
 import json
 import math
 import re
+import statistics
 from collections import deque
 from pathlib import Path
 
@@ -89,6 +90,8 @@ def support_cells(cell, block):
         return [(x - dx, y, z - dz)]
     if name in EMBEDDED:
         return around(cell)
+    if "hanging=true" in block:
+        return [(x, y + 1, z)]
     return [(x, y - 1, z)]
 
 
@@ -141,7 +144,7 @@ def test_air_pump_crank_drives_the_tank():
 def lit_cells(placed):
     see_through = {c for c, b in placed.items()
                    if b == AIR or block_id(b) in hull_model.PARTIAL or block_id(b).endswith("_door")}
-    light = {cell: 15 for cell, block in placed.items() if block == sub.CEILING_LIGHT}
+    light = {cell: 15 for cell, block in placed.items() if block in sub.LIGHT_BLOCKS}
     todo = deque(light)
     while todo:
         cell = todo.popleft()
@@ -169,8 +172,33 @@ def test_no_exterior_cell_is_a_light():
     placed = sub.sub_blocks()
     outside = hull_model.flood_outside(hull_model.solid_cells(placed))
     for cell, block in placed.items():
-        if block == sub.CEILING_LIGHT:
+        if block in sub.LIGHT_BLOCKS:
             assert not any(n in outside for n in around(cell)), f"light at {cell} faces the sea"
+
+
+def test_the_cabin_lamps_hang_from_the_plating():
+    placed = sub.sub_blocks()
+    for x, y, z in sub.CABIN_LAMPS:
+        assert placed[(x, y, z)] == sub.CABIN_LAMP
+        assert placed[(x, y + 1, z)] in (sub.HULL, sub.WINDOW), f"the lamp at {(x, y, z)} hangs from nothing"
+        assert placed[(x, y - 1, z)] == AIR, f"the lamp at {(x, y, z)} sits on something"
+
+
+def test_the_cabin_plating_is_lit_at_night():
+    """Nothing but the sub's own lights reaches the floor at 200 m, and the sea seen from the water is as bright at
+    midnight as at noon: the cabin's walls and ceiling (the air beside the plating) must be lit like a room, not left
+    at the 5 to 8 the deck lights alone gave them, and nobody standing on the deck may be in the dark."""
+    placed = sub.sub_blocks()
+    light = lit_cells(placed)
+    (x0, _, z0), (x1, _, z1) = sub.CABIN_BOX
+    outside = hull_model.flood_outside(hull_model.solid_cells(placed))
+    cabin = [(x, y, z) for x in range(x0, x1 + 1) for y in range(sub.STAND_Y, sub.SAIL["y1"])
+             for z in range(z0 - 2, z1 + 3) if placed.get((x, y, z)) == AIR and (x, y, z) not in outside]
+    plating = [cell for cell in cabin if any(placed.get(n) in (sub.HULL, sub.WINDOW) for n in around(cell))]
+    eyes = [cell for cell in cabin if cell[1] == sub.STAND_Y + 1]
+    assert plating and eyes
+    assert statistics.median(light.get(cell, 0) for cell in plating) >= 10
+    assert min(light.get(cell, 0) for cell in eyes) >= 7
 
 
 def test_cells_are_inside_the_stored_launch_box_and_the_pod_is_not():
@@ -444,11 +472,12 @@ def test_pressure_model_scales_by_patch_width_the_way_the_game_does():
 def test_buoyancy_leaves_the_launched_sub_two_to_four_percent_heavy():
     """What the launch assembles (hull, seated thruster, screw) was measured in game: neutral at hull mass 0.957, so
     4.5 percent heavy at 1.0, 2.9 at 0.985 and 1.4 at 0.97. The model reads 4.5, 3.0 and 1.6 on the same blocks.
-    The boarding ladder came later; its strut is thin, exposed hull, so the model reads the sub 0.4 percent lighter."""
+    The boarding ladder came later; its strut is thin, exposed hull, so the model reads the sub 0.4 percent lighter.
+    The four cabin lamps came after that: Sable weighs a lantern at 0.25 and lifts it like any block, 0.3 percent."""
     placed = sub.launched_blocks()
     heavy = hull_model.buoyancy(placed, sub.HULL_MASS).heavy
     assert 0.02 <= heavy <= 0.04, f"{heavy:.1%} with hull mass {sub.HULL_MASS}"
-    assert hull_model.buoyancy(placed, 1.0).heavy == pytest.approx(0.0404, abs=0.002)
+    assert hull_model.buoyancy(placed, 1.0).heavy == pytest.approx(0.0374, abs=0.002)
     assert hull_model.buoyancy(placed, 0.957).heavy == pytest.approx(0.0, abs=0.01)
 
 

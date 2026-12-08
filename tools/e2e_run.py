@@ -20,6 +20,7 @@
     python3 tools/e2e_run.py relic-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
     python3 tools/e2e_run.py rich-sediment-look --java /path/to/java21
+    python3 tools/e2e_run.py cabin-light --java /path/to/java21
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
     python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
@@ -259,6 +260,11 @@ def rich_sediment_look_command(args: argparse.Namespace) -> str:
     return rich_sediment_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
 
 
+def cabin_light_command(args: argparse.Namespace) -> str:
+    from e2e import cabin_light, hatch_climb
+    return cabin_light.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
 def first_airlock_command(args: argparse.Namespace) -> str:
     from e2e import airlock
     return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
@@ -442,6 +448,11 @@ def build_parser() -> argparse.ArgumentParser:
     rich.add_argument("--memory", default="3G", help="server heap")
     rich.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     rich.set_defaults(handler=rich_sediment_look_command)
+    light = commands.add_parser("cabin-light", help="a real client at midnight: the cabin is no darker than the sea outside")
+    light.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    light.add_argument("--memory", default="3G", help="server heap")
+    light.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    light.set_defaults(handler=cabin_light_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
     crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
     crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")

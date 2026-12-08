@@ -79,6 +79,7 @@ LIGHT_MASS = {
     "minecraft:lectern": 0.5,
     "minecraft:oak_trapdoor": 0.5,
     "minecraft:crafting_table": 0.5,
+    "minecraft:lantern": 0.25,
 }
 LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25}
 GRAVITY, LIFT = 11.0, 10.5
@@ -180,7 +181,7 @@ def interior_state(full: set[Cell]) -> set[Cell]:
 PARTIAL = {
     "minecraft:ladder", "minecraft:chest", "minecraft:lectern", "minecraft:red_bed", "minecraft:oak_trapdoor",
     "minecraft:iron_bars", "create:redstone_link", "create:shaft", "create:cogwheel", "create:large_cogwheel", "create:hand_crank", "create:copper_backtank",
-    "create:black_seat", "packpack_tweaks:relic_battery", "create_submarine:sonar",
+    "create:black_seat", "packpack_tweaks:relic_battery", "create_submarine:sonar", "minecraft:lantern",
 }
 
 

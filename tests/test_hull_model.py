@@ -74,7 +74,7 @@ def test_every_400_m_block_the_model_assumes_has_its_row_in_the_hull_config():
 
 def measured_blocks() -> dict:
     blocks = start_sub.launched_blocks()
-    for cell in start_sub.boarding_ladder():
+    for cell in [*start_sub.boarding_ladder(), *start_sub.CABIN_LAMPS]:
         del blocks[cell]
     return blocks
 
@@ -82,7 +82,7 @@ def measured_blocks() -> dict:
 def test_the_buoyancy_model_matches_the_launched_sub_measured_in_game():
     """The tanks' neutral fill at hull masses 1.0, 0.985 and 0.97 (0.476, 0.484 and 0.493 with the tanks at their
     measured gain) puts the launched sub neutral at 0.957 and so 4.5, 2.9 and 1.4 percent heavy. That was measured
-    before the boarding ladder went on, so the model is held to it on the blocks it was measured on."""
+    before the boarding ladder and the cabin lamps went on, so the model is held to it on the blocks it was measured on."""
     blocks = measured_blocks()
     for mass, measured in ((1.0, 0.045), (0.985, 0.029), (0.97, 0.014)):
         assert hull_model.buoyancy(blocks, mass).heavy == pytest.approx(measured, abs=0.003), mass

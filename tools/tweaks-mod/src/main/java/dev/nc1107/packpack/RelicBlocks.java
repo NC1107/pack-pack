@@ -19,6 +19,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
@@ -27,7 +28,9 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -133,6 +136,16 @@ public final class RelicBlocks {
     private static final class GlassBlock extends TransparentBlock implements BlockWithSubLevelCollisionCallback {
         GlassBlock(Properties properties) {
             super(properties);
+        }
+
+        /**
+         * The sea against the glass drew a water face at the sea's own light level, a dark film over the whole window
+         * seen from the cabin. Without it the cabin sees through to the underwater fog (UnderSeaFog), as a swimmer
+         * does; from the water side there is no face to miss.
+         */
+        @Override
+        public boolean shouldHideAdjacentFluidFace(BlockState state, Direction selfFace, FluidState adjacentFluid) {
+            return adjacentFluid.is(FluidTags.WATER) || super.shouldHideAdjacentFluidFace(state, selfFace, adjacentFluid);
         }
 
         @Override

@@ -343,6 +343,11 @@ TANK = f'create_submarine:ballast_tank{{Tank:{{Fluid:{{id:"minecraft:water",amou
 ENGINE_GRATE = "minecraft:iron_bars"
 DECK_LIGHTS = [(-3, DECK_Y, 0), (1, DECK_Y, 0), (5, DECK_Y, 0), (9, DECK_Y, 0), (-4, DECK_Y, 2), (-4, DECK_Y, -2)]
 SAIL_LIGHT = (4, 12, 1)
+# Lamps hanging from the ribs and the glass overhead: the deck lights alone left the walls and the ceiling at block
+# light 5 to 8, darker than the sea looks from the water at night. They light the plating from above (median 10).
+CABIN_LAMP = "minecraft:lantern[hanging=true,waterlogged=false]"
+CABIN_LAMPS = [(-5, 9, 0), (0, 9, 0), (8, 9, 0), (11, 8, 0)]
+LIGHT_BLOCKS = (CEILING_LIGHT, CABIN_LAMP)
 # The hatch drops into the engine bay, whose floor is three blocks under the deck: a ladder under it, on hull behind,
 # is the only way back up.
 HATCH = (-2, DECK_Y, 1)
@@ -420,6 +425,8 @@ def blocks() -> dict[Cell, str]:
     placed.update(screw_marks())
     for cell in DECK_LIGHTS + [SAIL_LIGHT]:
         placed[cell] = CEILING_LIGHT
+    for cell in CABIN_LAMPS:
+        placed[cell] = CABIN_LAMP
     placed.update(escape_pod())
     return placed
 
