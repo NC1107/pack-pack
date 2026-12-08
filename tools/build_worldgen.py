@@ -615,14 +615,12 @@ def write_wrecks(functions: Path) -> None:
     """The salvage wrecks near spawn (tools/wrecks.py), each built once, one after the other."""
     for index, wreck in enumerate(wrecks.WRECKS):
         (functions / f"wreck_{wreck.name}.mcfunction").write_text(
-            "\n".join(wrecks.build_function(wreck) + wrecks.finish_lines(wreck)) + "\n")
+            "\n".join(wrecks.build_function(wreck)) + "\n")
         write_json(DATAPACK / f"data/packpack/loot_table/chests/wreck_{wreck.name}.json", wrecks.loot_table(wreck))
-        (functions / f"wreck_{wreck.name}_settle.mcfunction").write_text("\n".join(wrecks.settle_lines(wreck)) + "\n")
+        (DATAPACK / "data/packpack/structure").mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(wrecks.TEMPLATES / f"{wreck.name}.nbt", DATAPACK / f"data/packpack/structure/wreck_{wreck.name}.nbt")
+        (functions / f"wreck_{wreck.name}_done.mcfunction").write_text("\n".join(wrecks.done_lines(wreck)) + "\n")
         (functions / f"wreck_{wreck.name}_start.mcfunction").write_text("\n".join(wrecks.start_lines(index)) + "\n")
-    # Not required: a block a mod update removed must not make the game drop the whole tag.
-    write_json(DATAPACK / "data/packpack/tags/block/wreck_sinks.json",
-               {"values": [{"id": block, "required": False} for block in wrecks.sinks()]})
-    write_json(DATAPACK / "data/packpack/predicate/wreck_search.json", wrecks.search_predicate())
     (functions / "wreck_queue.mcfunction").write_text("\n".join(wrecks.queue_lines()) + "\n")
     (functions / "wreck_tick.mcfunction").write_text("\n".join(wrecks.tick_lines()) + "\n")
 
