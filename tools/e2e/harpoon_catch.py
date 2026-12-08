@@ -30,6 +30,7 @@ MUZZLE_HEIGHT = 1.3
 QUARRY = (
     ("minecraft:cod", "minecraft:cod", 12.0),
     ("hybrid_aquatic:carp", "hybrid_aquatic:carp", 12.0),
+    ("tide:ocean_perch", "tide:ocean_perch", 12.0),
 )
 # Too big to hook and not on the hook tag. A drowned is the case players meet, but the pack's InControl rules deny
 # every hostile inside the start's sphere, where this run stands; the bolt treats any unhookable creature the same.

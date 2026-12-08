@@ -56,6 +56,7 @@ MOD_FAMILY = re.compile(r"^[A-Za-z_]+(?:-[A-Za-z_]+)*")
 OVERLAY_FOLDERS = ("config", "kubejs", "datapacks")
 # A tweaks jar built somewhere else (a probe build, an older commit) to run instead of the checkout's.
 TWEAKS_JAR_ENV = "PACKPACK_E2E_TWEAKS_JAR"
+VOICE_CHAT_CONFIG = Path("config/voicechat/voicechat-server.properties")
 WARMUP_COMMANDS = 3
 RESEND_ATTEMPTS = 3
 
@@ -150,6 +151,15 @@ def clear_stale_lease(lease: Path) -> None:
     if moved is not None and moved != owner and pid_alive(moved):
         take_lease(aside, lease)
     aside.unlink(missing_ok=True)
+
+
+def set_voice_chat_port(server_dir: Path, port: int) -> None:
+    """Simple Voice Chat binds one fixed UDP port, so a second server on the same machine could not have it and its
+    JVM shut down; each server gets its own leased port."""
+    config = server_dir / VOICE_CHAT_CONFIG
+    if config.exists():
+        lines = [f"port={port}" if line.startswith("port=") else line for line in config.read_text().splitlines()]
+        config.write_text("\n".join(lines) + "\n")
 
 
 def pick_port(low: int, high: int) -> int:
@@ -255,7 +265,7 @@ class ServerInstance:
         self.dir = (run_root or RUN_ROOT) / self.run_id
         self.proc: subprocess.Popen | None = None
         self.rcon_client: Rcon | None = None
-        self.port = self.rcon_port = self.query_port = 0
+        self.port = self.rcon_port = self.query_port = self.voice_port = 0
         self._leases: list[int] = []
         self.password = secrets.token_urlsafe(16)
         self._console = None
@@ -320,9 +330,10 @@ class ServerInstance:
         (self.dir / "user_jvm_args.txt").write_text(jvm_args(self.memory, self.extra_jvm))
 
     def _lease_ports(self) -> None:
-        for _ in range(3):
+        for _ in range(4):
             self._leases.append(lease_port(self.lease_dir))
-        self.port, self.rcon_port, self.query_port = self._leases
+        self.port, self.rcon_port, self.query_port, self.voice_port = self._leases
+        set_voice_chat_port(self.dir, self.voice_port)
         overrides = {"server-port": str(self.port), "query.port": str(self.query_port),
                      "rcon.port": str(self.rcon_port), "rcon.password": self.password, **self.extra_properties}
         if self.seed:
@@ -486,7 +497,7 @@ class ServerInstance:
     def _release_ports(self) -> None:
         while self._leases:
             release_port(self._leases.pop(), self.lease_dir)
-        self.port = self.rcon_port = self.query_port = 0
+        self.port = self.rcon_port = self.query_port = self.voice_port = 0
 
 
 def apply_overlay(pack: Path, run_dir: Path) -> None:

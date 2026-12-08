@@ -26,16 +26,16 @@ final class HarpoonLine {
     static final int STUCK_TICKS = 20;
     static final int RECOIL_TICKS = 10;
     static final int SHOTS_PER_GUN = 128;
-    /** The most health of anything the harpoon will hook: cod and salmon have 3, a dolphin 10, the big sharks far more. */
-    static final double MAX_QUARRY_HEALTH = 10.0;
+    /** The most health of anything the harpoon will hook: cod and salmon have 3, Tide's swordfish 12, the big sharks far more. */
+    static final double MAX_QUARRY_HEALTH = 12.0;
     /** What the bolt does to anything too big to hook, a drowned or a shark: a trident's hit. */
     static final float STRIKE_DAMAGE = 8.0f;
 
     private HarpoonLine() {
     }
 
-    static boolean huntable(boolean listed, boolean enlarged, double maxHealth) {
-        return listed && !enlarged && maxHealth <= MAX_QUARRY_HEALTH;
+    static boolean huntable(boolean fish, boolean enlarged, double maxHealth) {
+        return fish && !enlarged && maxHealth <= MAX_QUARRY_HEALTH;
     }
 
     /** A hooked fish is reeled in; anything else out on the line is wound back. */

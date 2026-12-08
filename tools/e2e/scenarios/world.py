@@ -17,7 +17,7 @@ from e2e import pregen, recipelist, seabed, softlist, terrain
 from e2e.forceload import chunk_of
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context
-from e2e.ship import ORIGIN
+from e2e.ship import ORIGIN, world_pos
 from e2e.telemetry import parse_json
 from e2e.terrain import is_soft, start_sub_mask
 from region import Region
@@ -400,3 +400,113 @@ def rich_sediment_at_wrecks(ctx: Context) -> None:
         ctx.check(f"{wreck.title}: every patch block has open water or another patch block over it",
                   all((above := blocks.state(x, yy + 1, z)) is None or above.name in ("minecraft:water", RICH_SEDIMENT) or is_soft(above.name)
                       for x, yy, z in rich), "a patch is buried or covered")
+
+
+# A rod of each kind the pack has: the vanilla rod (Tide takes it over), Tide's own, and Aquaculture's.
+FISHING_RODS = ("minecraft:fishing_rod", "tide:stone_fishing_rod", "aquaculture:iron_fishing_rod")
+HOOK_WATCH_TICKS = 600
+HOOK_STEP_TICKS = 10
+# A hook resting on the floor sits in the water block over it; a bite pulls it about, but never far up.
+HOOK_RISE_LIMIT = 3.0
+BITE_WAIT_TICKS = 2400
+ANGLER = "packpack probe angler"
+HARPOON_QUARRY = ("tide:ocean_perch", "aquaculture:pink_salmon")
+
+
+def angler_on_the_floor(world) -> tuple[float, float, float]:
+    """The angler stands on the sea floor beside the start sub's side ladder, facing south into open water."""
+    x, _, z = start_sub.named_blocks()["side_ladder"]
+    fx, fy, fz = world_pos((x, 0, z + 2))
+    floor = next(y for y in range(fy + 4, fy - 12, -1)
+                 if "Test passed" not in world.server.rcon(f"execute if block {fx} {y} {fz} minecraft:water", resend=True))
+    world.server.rcon(f"{ANGLER} stand {fx + 0.5} {floor + 1} {fz + 0.5} 0 20")
+    return fx + 0.5, floor + 1.0, fz + 0.5
+
+
+def watch_hook(world) -> list[dict]:
+    track = []
+    for _ in range(HOOK_WATCH_TICKS // HOOK_STEP_TICKS):
+        world.clock.advance(HOOK_STEP_TICKS)
+        hook = parse_json(world.server.rcon(f"{ANGLER} hook", resend=True))
+        track.append(hook)
+        if not hook["present"]:
+            break
+    return track
+
+
+def wait_for_catch(world) -> dict:
+    world.server.rcon(f"{ANGLER} reel")
+    for _ in range(BITE_WAIT_TICKS // 20):
+        world.clock.advance(20)
+        caught = parse_json(world.server.rcon(f"{ANGLER} report", resend=True))["catch"]
+        if caught:
+            return caught
+    return {}
+
+
+@scenario("world.deep_fishing", "a rod cast on the sea floor beside the start sub: the hook stays down by the floor, gets a bite and "
+          "brings up a fish, for the vanilla rod, Tide's rod and Aquaculture's")
+def deep_fishing(ctx: Context) -> None:
+    """Every fishing hook floats up to the surface, and its line parts about 32 blocks from the angler, so a hook cast on
+    the floor rose out of reach and was gone before anything bit. The angler is a fake player (`packpack probe
+    angler`), and each cast is the rod's own use; the bite is the hook's own, and the catch its own retrieve."""
+    world = ctx.boot()
+    world.clock.freeze()
+    _, feet, _ = angler_on_the_floor(world)
+    caught = {}
+    for rod in FISHING_RODS:
+        world.server.rcon(f"{ANGLER} use {rod}")
+        track = watch_hook(world)
+        out = [hook for hook in track if hook["present"]]
+        highest = max((hook["y"] for hook in out), default=None)
+        ctx.note(**{f"hook_{rod.split(':')[0]}": {"type": out[0]["type"] if out else None, "highest": highest,
+                                                  "last": track[-1], "seconds_out": len(out) * HOOK_STEP_TICKS / 20}})
+        ctx.check(f"{rod}: the hook is still out on the line after {HOOK_WATCH_TICKS // 20} s", bool(out) and len(out) == len(track),
+                  f"out for {len(out) * HOOK_STEP_TICKS / 20} s, last seen at y {out[-1]['y'] if out else None}")
+        ctx.check(f"{rod}: the hook stays within {HOOK_RISE_LIMIT} blocks of the floor the angler stands on",
+                  highest is not None and highest - feet <= HOOK_RISE_LIMIT, f"highest y {highest}, angler's feet at y {feet}")
+        catch = wait_for_catch(world) if out and len(out) == len(track) else {}
+        caught[rod] = catch
+        ctx.check(f"{rod}: a bite on the floor brings something up", bool(catch.get("items")), str(catch))
+    ctx.note(catches=caught)
+
+
+@scenario("world.harpoon_every_fish", "the harpoon gun hooks every Tide and Aquaculture fish that can spawn, reels one of each in for its "
+          "own item, and still only strikes a dolphin")
+def harpoon_every_fish(ctx: Context) -> None:
+    """The harpoon hooked only the fish on its tag, so Tide's and Aquaculture's fish were struck like sharks. The census
+    makes one of every water animal the world's biomes can spawn and asks the harpoon about it; then a fake angler on
+    the floor (`packpack probe angler harpoon`) shoots a fish of each mod and reels it in, and shoots a dolphin."""
+    world = ctx.boot()
+    world.clock.freeze()
+    rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
+    census = parse_json(rcon(f"{ANGLER} census"))["types"]
+    modded = [row for row in census if row["type"].split(":")[0] in ("tide", "aquaculture") and "health" in row]
+    refused = [row for row in modded if not row["hooked"]]
+    ctx.note(harpoon_census=census)
+    ctx.check("the census finds Tide's and Aquaculture's fish among the world's spawns",
+              {row["type"].split(":")[0] for row in modded} == {"tide", "aquaculture"}, str([row["type"] for row in modded]))
+    ctx.check("the harpoon hooks every Tide and Aquaculture fish that can spawn", not refused, str(refused))
+    ctx.check("the harpoon does not hook a dolphin", not any(row["hooked"] for row in census if row["type"] == "minecraft:dolphin"))
+    x, feet, z = angler_on_the_floor(world)
+    rcon(f"{ANGLER} stand {x} {feet} {z} 0 0")
+    for index, fish in enumerate((*HARPOON_QUARRY, "minecraft:dolphin")):
+        tag = f"harpoon_quarry_{index}"
+        rcon(f'summon {fish} {x} {feet + 1.3} {z + 8} {{NoAI:1b,PersistenceRequired:1b,Tags:["{tag}"]}}')
+        rcon(f"{ANGLER} harpoon @e[tag={tag},limit=1]")
+        for _ in range(12):
+            world.clock.advance(HOOK_STEP_TICKS)
+            if parse_json(rcon(f"{ANGLER} report"))["bolt"] == "none":
+                break
+        alive = "Test passed" in rcon(f"execute if entity @e[tag={tag}]")
+        report = parse_json(rcon(f"{ANGLER} report"))
+        inventory, phases = report["inventory"], report["phases"]
+        if fish == "minecraft:dolphin":
+            ctx.check("a dolphin is struck, not hooked: it is still alive and the bolt came back",
+                      alive and "HOOKED" not in phases and report["bolt"] == "none", str(report))
+            rcon(f"kill @e[tag={tag}]")
+        else:
+            ctx.check(f"{fish} is hooked and reeled in to the angler", "REELING" in phases and not alive, str(phases))
+            ctx.check(f"{fish} lands as its own item in the angler's inventory", any(i.startswith(f"{fish} ") for i in inventory),
+                      str(inventory))
+    ctx.note(harpoon_inventory=parse_json(rcon(f"{ANGLER} report"))["inventory"])

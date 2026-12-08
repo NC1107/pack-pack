@@ -7,6 +7,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.animal.Dolphin;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -28,7 +30,7 @@ public final class Harpoon {
                     .sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
                     .build("harpoon_bolt"));
 
-    /** Hybrid Aquatic's animals do not extend WaterAnimal, so what can be hooked is a list, written by tools/harpoonable.py. */
+    /** Hybrid Aquatic's animals do not extend WaterAnimal, so they are on a list, written by tools/harpoonable.py. */
     public static final TagKey<EntityType<?>> HARPOONABLE =
             TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(PackPackTweaks.MOD_ID, "harpoonable"));
 
@@ -41,6 +43,14 @@ public final class Harpoon {
 
     static boolean huntable(Entity entity) {
         return entity instanceof LivingEntity living && entity.isAlive()
-                && HarpoonLine.huntable(entity.getType().is(HARPOONABLE), entity.getType().is(SeaLife.ENLARGED), living.getMaxHealth());
+                && HarpoonLine.huntable(fish(entity), entity.getType().is(SeaLife.ENLARGED), living.getMaxHealth());
+    }
+
+    /**
+     * Any water animal (vanilla's, Tide's and Aquaculture's fish all are) but the dolphin, which breathes air and is no
+     * catch, and anything on the list.
+     */
+    private static boolean fish(Entity entity) {
+        return entity.getType().is(HARPOONABLE) || entity instanceof WaterAnimal && !(entity instanceof Dolphin);
     }
 }

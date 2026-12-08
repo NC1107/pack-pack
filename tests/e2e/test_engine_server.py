@@ -96,6 +96,20 @@ def test_two_instances_never_share_ports_or_directories(base, tmp_path):
     assert not {a.port, a.rcon_port, a.query_port} & {b.port, b.rcon_port, b.query_port}
 
 
+def test_each_instance_gets_its_own_voice_chat_port(base, tmp_path):
+    voice = base / "config" / "voicechat" / "voicechat-server.properties"
+    voice.parent.mkdir()
+    voice.write_text("# Simple Voice Chat\nport=24454\nbind_address=\n")
+    a, b = instance(base, tmp_path), instance(base, tmp_path)
+    a.prepare()
+    b.prepare()
+    ports = [dict(line.split("=", 1) for line in (s.dir / srv.VOICE_CHAT_CONFIG).read_text().splitlines()
+                  if "=" in line)["port"] for s in (a, b)]
+    assert ports == [str(a.voice_port), str(b.voice_port)] and a.voice_port != b.voice_port
+    assert a.voice_port not in {a.port, a.rcon_port, a.query_port}
+    assert voice.read_text().count("port=24454") == 1
+
+
 def test_a_lease_of_a_dead_process_is_taken_over(tmp_path, monkeypatch):
     leases = tmp_path / "leases"
     leases.mkdir()

@@ -53,7 +53,7 @@ class HarpoonLineTest {
         assertTrue(HarpoonLine.huntable(true, false, HarpoonLine.MAX_QUARRY_HEALTH));
         assertFalse(HarpoonLine.huntable(true, false, 30.0), "a shark");
         assertFalse(HarpoonLine.huntable(true, true, 3.0), "an enlarged animal");
-        assertFalse(HarpoonLine.huntable(false, false, 3.0), "a mob that is not on the list");
+        assertFalse(HarpoonLine.huntable(false, false, 3.0), "a mob that is not a fish");
     }
 
     @Test
