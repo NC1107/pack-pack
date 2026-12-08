@@ -94,7 +94,7 @@ class Repair:
 
     def lever(self, name: str, on: bool) -> None:
         assert self.tier.plot
-        self.rcon(self.tier.plot.lever_command(name, on))
+        self.rcon(self.tier.plot.order_command(name, on))
 
     def is_block(self, cell: Cell, block: str) -> bool:
         return "passed" in self.rcon(f"execute if block {cell[0]} {cell[1]} {cell[2]} {block}")
