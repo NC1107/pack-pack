@@ -1,13 +1,13 @@
 {
-  "feature": "packpack:seabed_gravel",
+  "feature": "packpack:open_sea_sediment",
   "placement": [
     {
       "type": "minecraft:count",
-      "count": 10
+      "count": 1
     },
     {
       "type": "minecraft:rarity_filter",
-      "chance": 1
+      "chance": 6
     },
     {
       "type": "minecraft:in_square"

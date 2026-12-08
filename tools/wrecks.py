@@ -12,6 +12,7 @@ saved as a structure template. The worldgen datapack lays that template on the s
 from __future__ import annotations
 
 import functools
+import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -201,5 +202,34 @@ def find(wreck: Wreck, state_name: Callable[[int, int, int], str | None], soft: 
 
 
 def done_lines(wreck: Wreck) -> list[str]:
-    return [f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b",
+    return [*patch_lines(wreck), f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b",
             *(f"packpack release {cx * 16} {cz * 16}" for cx, cz in held_chunks(wreck))]
+
+
+# Rich sea sediment lies in small patches around each wreck (the tweaks mod's `sediment_patch` feature, placed with
+# /place feature), so the first wreck a player explores shows them the block before they craft any sediment.
+# Two patches: one off the west end, where a player coming from the start first looks at the wreck, and one on
+# another side.
+PATCH_FEATURE = "packpack:rich_sea_sediment_patch"
+PATCH_RADIUS = 2
+PATCH_GAP = 3
+
+
+def patch_offsets(wreck: Wreck) -> list[tuple[int, int]]:
+    """Where each patch is centred, relative to the template's minimum corner: clear of the hull, one west and one on
+    another side."""
+    length, _, width = size(wreck)
+    rng = random.Random(f"{wreck.name} sediment")
+    west = (-PATCH_GAP - rng.randint(0, 2), rng.randint(0, width - 1))
+    others = [
+        (length - 1 + PATCH_GAP + rng.randint(0, 2), rng.randint(0, width - 1)),
+        (rng.randint(1, length - 2), -PATCH_GAP - rng.randint(0, 2)),
+        (rng.randint(1, length - 2), width - 1 + PATCH_GAP + rng.randint(0, 2)),
+    ]
+    return [west, rng.choice(others)]
+
+
+def patch_lines(wreck: Wreck) -> list[str]:
+    """The wreck is laid on the floor as it is, so each patch starts from the ocean floor at its own column."""
+    return [f"execute positioned {wreck.x + x} 0 {wreck.z + z} positioned over ocean_floor "
+            f"run place feature {PATCH_FEATURE} ~ ~-1 ~" for x, z in patch_offsets(wreck)]

@@ -169,3 +169,58 @@ def recipe_closure(ctx: Context) -> None:
     ctx.check("kelp grows near spawn", kelp >= MIN_KELP, f"{kelp} blocks in {chunks} chunks")
     ctx.note(recipes=len(live), chapter1_recipes=len(chapter.relevant()),
              floor={block: counts[block] for block in (*MIN_DIGGABLE, "minecraft:clay")}, kelp=kelp)
+
+
+# Rich sea sediment against packed over the same sample: two pens side by side wash equal piles at once, and the
+# totals are read from the item entities with a scoreboard. The sample is large enough that the gap between the two
+# recipes' expected raw iron (0.25 against 0.20) is several standard deviations of
+# the count, so a recipe that stopped washing for more would fail.
+RICH_SEDIMENT = "packpack_tweaks:rich_sea_sediment"
+SAMPLE_STACKS = 15
+WASHED = ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget")
+# Zinc is rare enough (0.15 against 0.12 over 960 washes, a gap of about one standard deviation) that a single sample
+# can put the packed pile ahead, so it only counts in the total.
+WASHED_OFTEN = WASHED[:3]
+PEN_GAP = 8
+
+
+def washed_total(world, x: int, y: int, z: int, item_id: str) -> int:
+    """The item count of every item entity of one kind in the pen at (x, y, z)."""
+    rcon = world.server.rcon
+    pen = f'@e[type=item,x={x - 1},y={y - 1},z={z - 2},dx=14,dy=6,dz=4,nbt={{Item:{{id:"{item_id}"}}}}]'
+    rcon("scoreboard objectives add washed dummy", resend=True)
+    rcon("scoreboard players set #sum washed 0", resend=True)
+    rcon(f"execute as {pen} store result score @s washed run data get entity @s Item.count", resend=True)
+    rcon(f"execute as {pen} run scoreboard players operation #sum washed += @s washed", resend=True)
+    match = re.search(r"has (-?\d+)", rcon("scoreboard players get #sum washed", resend=True))
+    return int(match[1]) if match else 0
+
+
+@scenario("ch1.rich_sediment_washes_more", "washing the same pile of rich and packed sediment gives more metal from the rich")
+def rich_sediment_washes_more(ctx: Context) -> None:
+    world = ctx.boot()
+    x, z = DREDGE_SITE
+    rcon = world.server.rcon
+    rcon("save-all flush", resend=True)
+    field = floor_heightfield(world.server.region_dir, (x - 2, z - 2, x + 5, z + PEN_GAP + 2), start_sub_mask(), cache_dir=None)
+    if (field.tops == NO_DATA).any():
+        raise RuntimeError("the floor at the dredge site is not generated or not saved")
+    y = int(field.tops.max()) + 1
+    pens = {SEDIMENT: (x, z), RICH_SEDIMENT: (x, z + PEN_GAP)}
+    for px, pz in pens.values():
+        build_dredge(world, px, y, pz)
+    world.clock.advance(20)
+    for item, (px, pz) in pens.items():
+        for _ in range(SAMPLE_STACKS):
+            rcon(f'summon minecraft:item {px + 1}.5 {y}.1 {pz}.5 {{Item:{{id:"{item}",count:{bq.STACK}}},PickupDelay:32767}}', resend=True)
+    world.clock.advance(bq.FAN_PROCESSING_TICKS * (bq.STACK // bq.FAN_BATCH) + 80)
+    sample = SAMPLE_STACKS * bq.STACK
+    totals = {item: {washed: washed_total(world, px, y, pz, washed) for washed in WASHED} for item, (px, pz) in pens.items()}
+    packed, rich = totals[SEDIMENT], totals[RICH_SEDIMENT]
+    ctx.check(f"all {sample} of each were washed (none left unwashed in the pens)",
+              all(items_near(world, px, y, pz, item) == 0 for item, (px, pz) in pens.items()), str(totals))
+    for washed in WASHED_OFTEN:
+        ctx.check(f"{washed}: the rich pile gave more than the packed one ({rich[washed]} against {packed[washed]})",
+                  rich[washed] > packed[washed], str(totals))
+    ratio = sum(rich.values()) / max(sum(packed.values()), 1)
+    ctx.check(f"in all, the rich sample gave 10% to 60% more metal pieces than the packed ({ratio:.2f} times)", 1.1 <= ratio <= 1.6, str(totals))

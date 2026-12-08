@@ -9,6 +9,8 @@
   "death.attack.toxic_air": "%1$s breathed the air above the sea",
   "death.attack.toxic_air.player": "%1$s breathed the air above the sea while escaping %2$s",
   "block.packpack_tweaks.sea_sediment": "Sea Sediment",
+  "block.packpack_tweaks.rich_sea_sediment": "Rich Sea Sediment",
+  "block.packpack_tweaks.rich_sea_sediment.tooltip": "Washes for more metal than packed sediment",
   "block.packpack_tweaks.relic_battery": "Relic Battery",
   "block.packpack_tweaks.relic_computer": "Relic Computer",
   "item.packpack_tweaks.relic_power_cell": "Relic Power Cell",

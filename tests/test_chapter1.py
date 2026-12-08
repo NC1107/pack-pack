@@ -39,14 +39,19 @@ def wreck(name: str) -> wrecks.Wreck:
     return next(w for w in wrecks.WRECKS if w.name == name)
 
 
-def sediment_chances() -> dict[str, tuple[int, float]]:
-    """item -> (count, chance) of the wash recipe, read line by line from the script."""
+def sediment_chances(recipe: str = "dredge_sediment") -> dict[str, tuple[int, float]]:
+    """item -> (count, chance) of a wash recipe, read line by line from the script."""
     results = {}
+    current = {}
     for line in (SCRIPTS / "sediment.js").read_text().splitlines():
         found = re.search(r"id: '([^']+)'(?:, count: (\d+))?, chance: ([\d.]+)", line)
         if found:
-            results[found.group(1)] = (int(found.group(2) or 1), float(found.group(3)))
-    return results
+            current[found.group(1)] = (int(found.group(2) or 1), float(found.group(3)))
+        named = re.search(r"\.id\('packpack:([^']+)'\)", line)
+        if named and current:
+            results[named.group(1)] = current
+            current = {}
+    return results[recipe]
 
 
 def at_least(trials: int, chance: float, needed: int) -> float:
@@ -139,6 +144,24 @@ def test_the_dredge_washes_what_the_quests_say():
     several = {count for count, _ in bq.splash_results().values() if count > 1}
     assert several == {2} and "copper nuggets (40%, 2 at a time)" in text("dredge")
     assert numbers("dredge") == {percent(item) for item in chances} | {bq.stack_wash_seconds(), bq.STACK} | several
+
+
+def test_rich_sediment_washes_for_more_than_packed_but_never_makes_a_new_ingot_path():
+    packed, rich = sediment_chances(), sediment_chances("dredge_rich_sediment")
+    assert rich.keys() == packed.keys()
+    for item in ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget"):
+        assert packed[item][0] == rich[item][0]
+        assert 1.2 <= rich[item][1] / packed[item][1] <= 1.6, item
+    for item in ("minecraft:clay_ball", "minecraft:flint"):
+        assert rich[item] == packed[item]
+    assert "create:crushed_raw_iron" not in rich and "minecraft:iron_ingot" not in rich
+    assert bq.splash_results("dredge_rich_sediment")["create:zinc_nugget"][1] > bq.splash_results()["create:zinc_nugget"][1]
+
+
+def test_the_sediment_quest_tells_of_the_rich_patches_near_wrecks():
+    quest = text("sediment")
+    assert "rich sea sediment" in quest.lower() and "wrecks and ruins" in quest and "shovel" in quest
+    assert "dredge stays" in quest
 
 
 def test_the_dredge_says_a_stack_washes_in_one_go():
@@ -385,16 +408,32 @@ def test_quest_text_follows_the_house_style():
             assert line == line.strip() and "  " not in line, q.key
 
 
-def test_seabed_gravel_patches_cover_the_sand_floors_but_not_dry_ground(tmp_path, monkeypatch):
+def test_every_ocean_floor_is_sand_with_gravel_patches(tmp_path, monkeypatch):
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_seabed_cover()
-    sand = json.loads((tmp_path / "data/packpack/neoforge/biome_modifier/seabed_sand.json").read_text())
-    assert "packpack:seabed_gravel_patch" in sand["features"]
-    assert set(sand["biomes"]) == {f"minecraft:{b}" for b in wg.SEABED_COVER["sand"]}
-    placed = json.loads((tmp_path / "data/packpack/worldgen/placed_feature/seabed_gravel_patch.json").read_text())
+
+    def read(path):
+        return json.loads((tmp_path / path).read_text())
+
+    modifier = read("data/packpack/neoforge/biome_modifier/seabed.json")
+    assert set(modifier["biomes"]) == {f"minecraft:{b}" for biomes in wg.SEABED_COVER.values() for b in biomes}
+    assert "packpack:seabed_gravel_patch" in modifier["features"]
+    placed = read("data/packpack/worldgen/placed_feature/seabed_gravel_patch.json")
     kinds = {p["type"]: p for p in placed["placement"]}
-    assert kinds["minecraft:count"]["count"] == 2
     assert kinds["minecraft:block_predicate_filter"]["predicate"]["fluids"] == "minecraft:water"
+    # A disk is radius 2 to 5, about 45 columns: past 2 a chunk they join into a gravel floor with sand holes.
+    assert kinds["minecraft:count"]["count"] == 2
+    assert not (tmp_path / "data/packpack/worldgen/configured_feature/seabed_gravel.json").exists()
+
+
+def test_seabed_gravel_is_deep_enough_to_dig_in_the_built_datapack(tmp_path, monkeypatch):
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_seabed_cover()
+    name = "seabed_gravel_patch"
+    built = json.loads((tmp_path / f"data/packpack/worldgen/configured_feature/{name}.json").read_text())
+    committed = json.loads((wg.REPO / f"pack/datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/{name}.json").read_text())
+    assert built["config"]["half_height"] >= 3, f"{name} leaves sand under the first gravel blocks"
+    assert committed == built, f"{name} in the datapack is stale, run tools/build_worldgen.py"
 
 
 def test_the_cell_quest_says_where_the_battery_is():

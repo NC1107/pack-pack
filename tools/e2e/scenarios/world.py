@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import time
 
+import numpy as np
+
 import build_worldgen
 import start_sub
 import wrecks
@@ -27,14 +29,17 @@ SEARCH_HIGH = range(90, 130)
 # Nine by nine chunks around spawn, which Chunky is asked for with a margin (it takes partial chunks).
 SPAWN_BOX = (-64, -64, 80, 80)
 SPAWN_PREGEN = (-64, -64, 79, 79)
-# build_worldgen places two gravel disks per chunk on a sand floor. Disks that overlap join into one patch, and one that
-# lands on a floor that is not sand or gravel does not take, so the patches counted are fewer than two a chunk, and
-# never more than the disks placed plus the few a stray block splits.
+# build_worldgen places two gravel disks per chunk on every ocean floor. Disks that overlap join into one patch, and one
+# that lands on a floor that is not sand or gravel does not take, so the patches counted are fewer than two a chunk,
+# and never more than the disks placed plus the few a stray block splits.
 PATCHES_PER_CHUNK = (1.0, 3.0)
-# A sand floor is only where the biome's cover is sand or mixed; the cold oceans get gravel everywhere instead. Spawn
-# is on whatever the seed gives, so the scenario names a seed whose spawn is on sand (the default seed's is a cold ocean).
-SEABED_SEED = "sand-c"
-MIN_SANDY_CHUNKS = 20
+# The floor is sand with gravel patches: gravel tops about a quarter of the columns, and never most of them (it once
+# topped 96 percent, when the cold oceans got a gravel cover).
+GRAVEL_SHARE = (0.15, 0.4)
+# A patch is dug for sea sediment (2 gravel and 2 sand) and andesite, so most of its columns must hold a useful amount.
+MIN_PATCH_DEPTH = 3
+MIN_DEEP_COLUMNS = 0.5
+MIN_OCEAN_CHUNKS = 20
 
 
 def wait_wreck_built(world, wreck: wrecks.Wreck, timeout: float = BUILT_TIMEOUT_S) -> None:
@@ -174,37 +179,46 @@ def soft_blocks(ctx: Context) -> None:
               else f"{len(live)} ids")
 
 
-@scenario("world.seabed_gravel", "on a fresh pregen around spawn the sand floors carry about two gravel patches a chunk, "
-          "on top and not buried")
+@scenario("world.seabed_gravel", "on a fresh pregen around spawn the floor is mostly sand, with about two gravel patches "
+          "a chunk, on top, not buried and a few blocks deep")
 def seabed_gravel(ctx: Context) -> None:
-    seed = ctx.options.seed or SEABED_SEED
+    seed = ctx.options.seed
     region_dir, failed = pregen.pregenerate(SPAWN_PREGEN, ctx.options.java, seed, scenario="seabed-gravel")
     ctx.check("the spawn chunks generated without chunk errors", not failed, pregen.describe(failed))
     ship = start_sub_mask()
     field = terrain.floor_heightfield(region_dir, SPAWN_BOX, ship)
     tops = seabed.top_blocks(field, SPAWN_BOX)
     column_cover = seabed.covers(Region(region_dir), field, SPAWN_BOX)
-    sandy = ("sand", "mixed")
-    chunks = seabed.chunks_with_cover(column_cover, sandy)
-    by_cover = {c: sum(1 for v in column_cover.values() if v == c) for c in ("sand", "mixed", "gravel", None)}
-    ctx.note(seed=seed, sandy_chunks=chunks, columns_by_cover={str(k): v for k, v in by_cover.items()})
-    if chunks < MIN_SANDY_CHUNKS:
-        raise Invalid(f"only {chunks} of {seabed.chunk_count(SPAWN_BOX)} chunks around spawn have a sand or mixed floor "
-                      f"(columns by cover {by_cover}) on seed {seed}: there are no sand floors to count patches on")
-    found = seabed.patches({cell: name for cell, name in tops.items() if column_cover.get(cell) in sandy})
+    oceans = tuple(build_worldgen.SEABED_COVER)
+    chunks = seabed.chunks_with_cover(column_cover, oceans)
+    by_cover = {str(c): sum(1 for v in column_cover.values() if v == c) for c in (*oceans, None)}
+    ctx.note(seed=seed, ocean_chunks=chunks, columns_by_cover=by_cover)
+    if chunks < MIN_OCEAN_CHUNKS:
+        raise Invalid(f"only {chunks} of {seabed.chunk_count(SPAWN_BOX)} chunks around spawn have an ocean floor "
+                      f"(columns by cover {by_cover}) on seed {seed}: there are no sea floors to count patches on")
+    ocean_tops = {cell: name for cell, name in tops.items() if column_cover.get(cell) in oceans}
+    gravel, sand = seabed.share(ocean_tops, seabed.GRAVEL), seabed.share(ocean_tops, seabed.SAND)
+    low, high = GRAVEL_SHARE
+    ctx.check(f"gravel tops {low:.0%} to {high:.0%} of the sea floor and sand more of it", low <= gravel <= high and sand > gravel,
+              f"gravel {gravel:.1%}, sand {sand:.1%} of {len(ocean_tops)} columns")
+    found = seabed.patches(ocean_tops)
     per_chunk = len(found) / chunks
     sizes = sorted(p.size for p in found)
     ctx.note(gravel_patches=len(found), per_chunk=round(per_chunk, 2), patch_sizes=sizes)
     low, high = PATCHES_PER_CHUNK
-    ctx.check(f"the sand floors carry {low:g} to {high:g} gravel patches a chunk", low <= per_chunk <= high,
-              f"{len(found)} patches in {chunks} sand chunks, {per_chunk:.2f} a chunk")
+    ctx.check(f"the sea floors carry {low:g} to {high:g} gravel patches a chunk", low <= per_chunk <= high,
+              f"{len(found)} patches in {chunks} ocean chunks, {per_chunk:.2f} a chunk")
     blocks = census_mod.WorldBlocks(region_dir)
-
 
     def open_above(x: int, y: int, z: int) -> bool:
         state = blocks.state(x, y, z)
         return (x, y, z) in ship or (state is not None and is_soft(state.name))
 
+    column_depths = seabed.depths(field, found, lambda x, y, z: getattr(blocks.state(x, y, z), "name", None))
+    deep = sum(d >= MIN_PATCH_DEPTH for d in column_depths) / max(len(column_depths), 1)
+    ctx.note(gravel_column_depths={d: column_depths.count(d) for d in sorted(set(column_depths))})
+    ctx.check(f"at least {MIN_DEEP_COLUMNS:.0%} of the gravel columns are {MIN_PATCH_DEPTH} or more blocks deep", deep >= MIN_DEEP_COLUMNS,
+              f"{deep:.0%} of {len(column_depths)} columns, median depth {int(np.median(column_depths)) if column_depths else 0}")
     under = seabed.buried(field, found, open_above)
     ctx.check("every gravel patch is the top of its columns, with open water above it", not under,
               f"{len(under)} of {sum(sizes)} gravel columns covered, first {under[:1]}")
@@ -344,3 +358,42 @@ def fishing_crates(ctx: Context) -> None:
               bool(crates_up) and set(crates_up) <= {f"hybrid_aquatic:{wood}_crate" for wood in crates}, f"crates {crates_up}")
     ctx.check(f"{FISH_ROLLS} bites bring up no iron, gold, diamond or raw metal themselves", not set(items) & set(EARLY_TIER_ITEMS),
               str(sorted(set(items) & set(EARLY_TIER_ITEMS))))
+
+
+RICH_SEDIMENT = "packpack_tweaks:rich_sea_sediment"
+# Two patches of radius 1 are about 29 blocks; the floor and the hull take some, so a wreck is held to a lower bar.
+MIN_RICH_AROUND_WRECK = 12
+
+
+@scenario("world.rich_sediment_at_wrecks", "each quest wreck has patches of rich sea sediment in the floor around it, and none under its hull")
+def rich_sediment_at_wrecks(ctx: Context) -> None:
+    world = ctx.boot()
+    reach = wrecks.PATCH_GAP + 4
+    chunks: set[tuple[int, int]] = set()
+    for wreck in wrecks.WRECKS:
+        wait_wreck_built(world, wreck)
+        length, _, width = wrecks.size(wreck)
+        corners = ((wreck.x - reach, wreck.z - reach), (wreck.x + length + reach, wreck.z + width + reach))
+        low, high = (chunk_of(*corner) for corner in corners)
+        chunks |= {(cx, cz) for cx in range(low[0], high[0] + 1) for cz in range(low[1], high[1] + 1)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    blocks = census_mod.read_settled(lambda: world.server.rcon("save-all flush", resend=True), world.server.region_dir,
+                                     lambda read: all(wrecks.find(w, reader(read), is_soft, BARRELS, SEARCH).barrel
+                                                      for w in wrecks.WRECKS))
+    for wreck in wrecks.WRECKS:
+        length, _, width = wrecks.size(wreck)
+        barrel = wrecks.find(wreck, reader(blocks), is_soft, BARRELS, SEARCH).barrel
+        # The barrel's column stands on its own floor, so the floor there is the barrel's height less its rest.
+        y = barrel[1] - (wrecks.barrel_cell(wreck)[1] - wrecks.REST)
+        around = [(x, yy, z) for x in range(wreck.x - reach, wreck.x + length + reach)
+                  for z in range(wreck.z - reach, wreck.z + width + reach) for yy in range(y - 4, y + 2)]
+        rich = [cell for cell in around if (state := blocks.state(*cell)) is not None and state.name == RICH_SEDIMENT]
+        ctx.check(f"{wreck.title}: at least {MIN_RICH_AROUND_WRECK} blocks of rich sea sediment lie around it",
+                  len(rich) >= MIN_RICH_AROUND_WRECK, f"{len(rich)} blocks")
+        hull = {(wreck.x + x, wreck.z + z) for x, _, z in wrecks.blocks(wreck)}
+        under_hull = [cell for cell in rich if (cell[0], cell[2]) in hull]
+        ctx.check(f"{wreck.title}: none lies under the hull", not under_hull, f"{under_hull[:2]}")
+        ctx.check(f"{wreck.title}: every patch block has open water or another patch block over it",
+                  all((above := blocks.state(x, yy + 1, z)) is None or above.name in ("minecraft:water", RICH_SEDIMENT) or is_soft(above.name)
+                      for x, yy, z in rich), "a patch is buried or covered")
