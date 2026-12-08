@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.33.0](https://github.com/NC1107/pack-pack/compare/v0.32.0...v0.33.0) (2026-12-08)
+
+
+### Features
+
+* completionist field guide, council scrip and spice of life ([#184](https://github.com/NC1107/pack-pack/issues/184)) ([4206ead](https://github.com/NC1107/pack-pack/commit/4206ead4777ecc85d124d1485f7aa3c55205b4fc))
+* cooking, fishing, backpacks, decor, voice chat and backups ([#180](https://github.com/NC1107/pack-pack/issues/180)) ([e44ed2d](https://github.com/NC1107/pack-pack/commit/e44ed2deede7a45b2f0bed01a58275f718d16429))
+* deep fishing hooks sink, and the harpoon hooks every fish ([#182](https://github.com/NC1107/pack-pack/issues/182)) ([0326eee](https://github.com/NC1107/pack-pack/commit/0326eeeee5ea94d4f87c74bb3c2838a09da24dc1))
+
+
+### Bug Fixes
+
+* **e2e:** the fish census counts around the player at four heights ([#186](https://github.com/NC1107/pack-pack/issues/186)) ([022e52d](https://github.com/NC1107/pack-pack/commit/022e52d574b38adb28fc2b564bac503fe10ac4c4))
+* keep Chunky out of a clone's synced mods unless asked for ([b8eebb1](https://github.com/NC1107/pack-pack/commit/b8eebb1f6fb0fce062b1f7a8d1647c94c4d2e011))
+* keep the player's own breathing bubbles out of the first-person view ([#187](https://github.com/NC1107/pack-pack/issues/187)) ([f54c648](https://github.com/NC1107/pack-pack/commit/f54c6480c5414aba497ca02801b8361b50594a38))
+* regen --check keeps templates whose gzip bytes differ only by zlib build ([87cdbf6](https://github.com/NC1107/pack-pack/commit/87cdbf6e9f4bc22db134a8db8f30c776311eb733))
+* voice chat listens on UDP 27007 and points clients at the pack server's hostname ([#183](https://github.com/NC1107/pack-pack/issues/183)) ([8fb923b](https://github.com/NC1107/pack-pack/commit/8fb923b83b897859a561a25f02f2b3c1cbbb3c3c))
+
 ## [0.32.0](https://github.com/NC1107/pack-pack/compare/v0.31.0...v0.32.0) (2026-12-08)
 
 
