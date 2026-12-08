@@ -245,9 +245,10 @@ Tick things off when they're handled, add new ones when they come up.
   Kelp twists into string, rotten flesh cures into leather, and a campfire takes dried kelp blocks for logs, so backpacks, rods and the cooking pot can be made in the sea.
   Tide's ocean fish bite at every depth, Aquaculture's copies of the sea's fish come up as the sea's own fish, and their fished crates and boxes are salvaged like the ruins.
   Land generation is off: wild crops and flax, road signs, cave urns and Supplementaries' galleon.
-- [ ] **Voice chat port on the server.**
-  Simple Voice Chat listens on UDP 24454, and the pelican server (id 32) needs that port allocated before voice works there.
-  If the allocated port or the address players use differs, set `port` and `voice_host` in `config/voicechat/voicechat-server.properties`.
+- [x] **Voice chat port on the server.**
+  Simple Voice Chat listens on UDP 27007, which is allocated to the pelican server (id 32) and forwarded on the router.
+  24454 was already taken by another server on the box.
+  Clients are told to connect to `pack-pack.mc.npc-server.top:27007`, since the game itself is reached through the gate proxy, which only carries Minecraft traffic.
 - [ ] **Recipe viewer.**
   Jei is what most packs ship (60% vs emi's 30% in that sample), but emi's recipe tree is really nice for long processing chains.
   Worth revisiting once the backbone is picked, emi can also show jei plugin recipes.
