@@ -301,10 +301,10 @@ def test_the_step_budget_ends_the_run_and_later_changes_are_refused(make):
     assert late["ok"] is True and session.ledger.summary()["findings"] == 1
 
 
-def test_the_dredger_gets_the_steps_to_dig_a_stack_and_wash_it(tmp_path):
+def test_the_sifter_gets_the_steps_to_dig_a_stack_and_sift_it(tmp_path):
     from agent_play.session import ROLE_BUDGET, Session
-    assert Session(root=tmp_path, role="dredger").budget.steps == ROLE_BUDGET["dredger"]["steps"] > Session(root=tmp_path).budget.steps
-    assert Session(root=tmp_path, role="dredger", budget={"steps": 50}).budget.steps == 50
+    assert Session(root=tmp_path, role="sifter").budget.steps == ROLE_BUDGET["sifter"]["steps"] > Session(root=tmp_path).budget.steps
+    assert Session(root=tmp_path, role="sifter", budget={"steps": 50}).budget.steps == 50
 
 
 def test_too_many_rescues_end_the_run_as_distress(make):
@@ -643,31 +643,31 @@ def test_the_visitor_starts_suited_with_the_keycard_facing_the_first_airlock(mak
     assert f"tp {PLAYER} 657.0 -12.0 4.5 -90.0 0" in server.commands
 
 
-def test_the_dredger_starts_suited_with_every_wrecks_salvage(make):
+def test_the_sifter_starts_suited_with_every_wrecks_salvage(make):
     import wrecks
-    dredger = make()
-    dredger.role = "dredger"
-    server = dredger.tier.server
+    sifter = make()
+    sifter.role = "sifter"
+    server = sifter.tier.server
     server.rcon = lambda command, resend=None: (server.commands.append(command), "")[1]
-    assert dredger.stage_role() == ["salvaged"]
-    assert dredger.ledger.summary()["setup"] == ["salvaged"] and dredger.ledger.summary()["cheats"] == []
+    assert sifter.stage_role() == ["salvaged"]
+    assert sifter.ledger.summary()["setup"] == ["salvaged"] and sifter.ledger.summary()["cheats"] == []
     assert f"item replace entity {PLAYER} armor.head with create:copper_diving_helmet" in server.commands
     assert f"give {PLAYER} create:propeller 2" in server.commands and f"give {PLAYER} create:mechanical_press 1" in server.commands
     gives = [c for c in server.commands if c.startswith("give ")]
     assert len(gives) == sum(len(w.loot) for w in wrecks.WRECKS)
 
 
-def test_the_fitter_starts_with_the_salvage_and_what_the_dredge_campaign_washed_out(make):
+def test_the_fitter_starts_with_the_salvage_and_what_the_sifting_campaign_brought_up(make):
     import build_quests as bq
     import wrecks
     fitter = make()
     fitter.role = "fitter"
     server = fitter.tier.server
     server.rcon = lambda command, resend=None: (server.commands.append(command), "")[1]
-    assert fitter.stage_role() == ["dredged"]
-    assert fitter.ledger.summary()["setup"] == ["dredged"] and fitter.ledger.summary()["cheats"] == []
+    assert fitter.stage_role() == ["sifted"]
+    assert fitter.ledger.summary()["setup"] == ["sifted"] and fitter.ledger.summary()["cheats"] == []
     gives = [c for c in server.commands if c.startswith("give ")]
-    assert len(gives) == sum(len(w.loot) for w in wrecks.WRECKS) + len(staging.dredge_haul())
+    assert len(gives) == sum(len(w.loot) for w in wrecks.WRECKS) + len(staging.sift_haul())
     # Enough for the cell's ingots and the screw's iron and alloy, exactly as the quests count them.
     nuggets = bq.CELL_ZINC_INGOTS * bq.NUGGETS_PER_INGOT
     assert f"give {PLAYER} create:zinc_nugget {nuggets}" in gives and f"give {PLAYER} create:copper_nugget {nuggets}" in gives
@@ -676,7 +676,7 @@ def test_the_fitter_starts_with_the_salvage_and_what_the_dredge_campaign_washed_
 
 def test_the_fitter_gets_the_steps_for_the_whole_refit(tmp_path):
     from agent_play.session import ROLE_BUDGET, Session
-    assert Session(root=tmp_path, role="fitter").budget.steps == ROLE_BUDGET["fitter"]["steps"] > ROLE_BUDGET["dredger"]["steps"]
+    assert Session(root=tmp_path, role="fitter").budget.steps == ROLE_BUDGET["fitter"]["steps"] > ROLE_BUDGET["sifter"]["steps"]
 
 
 def test_a_world_without_a_first_airlock_fails_the_visitor_setup_plainly(make, monkeypatch):

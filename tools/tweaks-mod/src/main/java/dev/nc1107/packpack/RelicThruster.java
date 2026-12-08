@@ -36,8 +36,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * The relic thruster from the wreck near spawn: the drive that gets the start sub moving again. It
  * turns a shaft (a Create rotation source) while it gets a redstone signal or while a repaired,
  * powered relic battery is within reach, so in the sub the battery runs it day and night and a
- * lever still runs it for the dredge. It drives the submarine propellers the player crafts from
- * dredge iron; a 3x3 of them at 48 RPM cruises at about 4 blocks a second. It is a full block, so
+ * lever still runs it for the sifter. It drives the submarine propellers the player crafts from
+ * sifted iron; a 3x3 of them at 48 RPM cruises at about 4 blocks a second. It is a full block, so
  * the shaft it drives shows the turning and its ring lights up while it runs.
  */
 public final class RelicThruster {
