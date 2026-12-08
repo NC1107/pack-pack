@@ -61,6 +61,6 @@
   "hud.packpack_tweaks.governed.unloaded": "Seabed %1$s uncharted: holding",
   "hud.packpack_tweaks.ballast_blow": "Blowing ballast",
   "hud.packpack_tweaks.dome_bearing": "Dome %1$s deg, %2$s m",
-  "message.packpack_tweaks.ram.cracked": "The impact cracked the hull. Mend the cracks with a wrench",
-  "message.packpack_tweaks.ram.gave_way": "The impact tore a cracked hull plate open. The sea is coming in"
+  "message.packpack_tweaks.ram.cracked": "The impact cracked the hull. Mend the cracks with your kit's wrench",
+  "message.packpack_tweaks.ram.gave_way": "A hull plate tore open. Patch the hole with relic plating from the wrecks"
 }

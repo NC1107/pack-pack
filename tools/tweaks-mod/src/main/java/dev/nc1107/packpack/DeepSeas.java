@@ -1,5 +1,6 @@
 package dev.nc1107.packpack;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
@@ -18,7 +19,9 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.locks.LockSupport;
 
@@ -102,6 +105,7 @@ final class DeepSeas {
                 out.add("weakest", w);
             }
             out.addProperty("cracks", (Integer) invoke(PRESSURE_SYSTEM, "getCrackCount", SHIP, ship));
+            out.add("crack_cells", crackCells(ship));
             out.addProperty("breached", (Boolean) invoke(PRESSURE_SYSTEM, "isBreached", SHIP, ship));
             out.addProperty("doomed", (Boolean) invoke(PRESSURE_SYSTEM, "isDoomed", SHIP, ship));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -113,12 +117,37 @@ final class DeepSeas {
     /** How far a ship's block has cracked as Deep Seas counts it: 0 for sound, up to {@link RamRule#LAST_CRACK}. */
     static int crackLevel(UUID ship, BlockPos cell) {
         try {
-            Object byShip = ((java.util.Map<?, ?>) invoke(PRESSURE_SYSTEM, "cracks", new Class<?>[0])).get(ship);
-            Object level = byShip instanceof java.util.Map<?, ?> cells ? cells.get(cell) : null;
-            return level instanceof Integer i ? i : 0;
+            return crackLevels(ship).getOrDefault(cell, 0);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return 0;
         }
+    }
+
+    private static Map<BlockPos, Integer> crackLevels(UUID ship) throws ReflectiveOperationException {
+        Object byShip = ((Map<?, ?>) invoke(PRESSURE_SYSTEM, "cracks", new Class<?>[0])).get(ship);
+        Map<BlockPos, Integer> levels = new TreeMap<>();
+        if (byShip instanceof Map<?, ?> cells) {
+            cells.forEach((cell, level) -> {
+                if (cell instanceof BlockPos pos && level instanceof Integer i) {
+                    levels.put(pos.immutable(), i);
+                }
+            });
+        }
+        return levels;
+    }
+
+    /** Every cracked block of a ship as [x, y, z, level] in plot space, for the tests that mend them. */
+    private static JsonArray crackCells(UUID ship) throws ReflectiveOperationException {
+        JsonArray cells = new JsonArray();
+        crackLevels(ship).forEach((pos, level) -> {
+            JsonArray cell = new JsonArray();
+            cell.add(pos.getX());
+            cell.add(pos.getY());
+            cell.add(pos.getZ());
+            cell.add(level);
+            cells.add(cell);
+        });
+        return cells;
     }
 
     /**

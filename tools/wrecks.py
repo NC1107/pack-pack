@@ -41,10 +41,11 @@ WRECKS = (
     Wreck("supply_skiff", "Supply Skiff", 64, 24, 1, (
         ("create:propeller", 2), ("minecraft:iron_nugget", 18), ("minecraft:copper_ingot", 6),
         ("minecraft:redstone", 12), ("create:andesite_alloy", 4),
+        ("packpack_tweaks:relic_hull", 6),
     )),
     Wreck("survey_sub", "Survey Sub", 40, -110, 2, (
         ("minecraft:iron_ingot", 9), ("create:mechanical_press", 1), ("create:shaft", 4), ("create:cogwheel", 2),
-        ("minecraft:clay_ball", 8), ("minecraft:redstone", 8),
+        ("minecraft:clay_ball", 8), ("minecraft:redstone", 8), ("packpack_tweaks:relic_hull", 6),
     )),
     Wreck("council_courier", "Council Courier", -120, 70, 3, (
         ("create:andesite_encased_shaft", 2), ("minecraft:copper_ingot", 4), ("minecraft:iron_nugget", 9),

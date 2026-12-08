@@ -111,6 +111,7 @@ WRECK_NAMES = {
     "create:cogwheel": ("cogwheel", "cogwheels"),
     "minecraft:clay_ball": ("clay ball", "clay balls"),
     "create:andesite_encased_shaft": ("encased shaft", "encased shafts"),
+    "packpack_tweaks:relic_hull": ("relic hull plating", "relic hull plating"),
 }
 
 
@@ -349,6 +350,8 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("launch", "Under Way", (
             "With the battery repaired, the thruster in its cradle and the screw complete, right-click the relic helm on the bridge: it frees her from the bottom.",
             "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry.",
+            "A hard hit cracks her plating where she struck. Right-click a crack with the wrench from your kit, once for each crack level. "
+            "A cracked plate hit again tears open and lets the sea in: place relic hull plating in the hole, and the skiff's and the survey sub's barrels keep spares.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (
             "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",
