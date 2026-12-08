@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.nc1107.packpack.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["KelpFeatureMixin", "GrowingPlantHeadBlockMixin", "WaterAnimalMixin", "HapiSpawnRulesMixin", "HapiSurfaceSpawnRulesMixin", "ItemEntityMixin", "MobCategoryMixin", "BacktankFillMixin", "DiverDepthMixin", "ColliderBakeryMixin", "StructureMixin", "GlobalTodoMixin", "ChunkMapShutdownMixin", "WorldGenRegionMixin", "SwimNodeEvaluatorMixin", "HapiSchoolingSpawnMixin", "HapiSpawnClusterMixin", "SchoolSizeMixin"],
+  "mixins": ["KelpFeatureMixin", "GrowingPlantHeadBlockMixin", "WaterAnimalMixin", "HapiSpawnRulesMixin", "HapiSurfaceSpawnRulesMixin", "ItemEntityMixin", "MobCategoryMixin", "BacktankFillMixin", "DiverDepthMixin", "ColliderBakeryMixin", "StructureMixin", "GlobalTodoMixin", "ChunkMapShutdownMixin", "WorldGenRegionMixin", "SwimNodeEvaluatorMixin", "HapiSchoolingSpawnMixin", "HapiSpawnClusterMixin", "SchoolSizeMixin", "CrackedRatingMixin"],
   "client": ["DiverThoughtMixin", "ParticleProbeMixin", "SeaweedParticleMixin", "UnderSeaSkyMixin"],
   "injectors": { "defaultRequire": 1 }
 }

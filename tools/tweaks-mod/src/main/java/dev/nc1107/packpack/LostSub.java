@@ -70,7 +70,8 @@ public final class LostSub {
 
     private static final String[] KIT = {
             "create:copper_diving_helmet", "create_submarine:diving_chestplate",
-            "create_submarine:diving_leggings", "create:copper_diving_boots", "packpack_tweaks:harpoon_gun", "create:copper_backtank",
+            "create_submarine:diving_leggings", "create:copper_diving_boots", "packpack_tweaks:harpoon_gun", "create:wrench",
+            "create:copper_backtank",
     };
     private static final ResourceLocation BACKTANK_AIR = ResourceLocation.parse("create:banktank_air");
     private static final int FULL_BACKTANK = 900;

@@ -117,6 +117,7 @@ WRECK_NAMES = {
     "create:cogwheel": ("cogwheel", "cogwheels"),
     "minecraft:clay_ball": ("clay ball", "clay balls"),
     "create:andesite_encased_shaft": ("encased shaft", "encased shafts"),
+    "packpack_tweaks:relic_hull": ("relic hull plating", "relic hull plating"),
 }
 
 
@@ -382,6 +383,10 @@ def build_chapter() -> tuple[Quest, ...]:
             "With the battery repaired, the thruster in its cradle, the screw complete and the top hatch shut, right-click the helm again: it frees her from the bottom.",
             "Once she is under way the sea comes in through an open top hatch. Shut the lower hatch under you before you open the top one, and only the lock between them floods.",
             "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down.",
+            PAGEBREAK,
+            "A hard hit cracks her plating where she struck, and every crack makes her give out shallower until it is mended. "
+            "Right-click a crack with the wrench from your kit, once for each crack level. "
+            "If a plate is ever lost, place relic hull plating in the hole: the skiff's and the survey sub's barrels keep spares.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (
             "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",

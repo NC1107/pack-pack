@@ -67,7 +67,7 @@ class DataFilesTest {
                 "message.packpack_tweaks.computer.reprint", "message.packpack_tweaks.computer.cooldown",
                 "message.packpack_tweaks.airlock.locked", "message.packpack_tweaks.airlock.hold",
                 "item.packpack_tweaks.council_bearing", "block.packpack_tweaks.relic_shaft_seal",
-                "message.packpack_tweaks.ram.cracked", "message.packpack_tweaks.ram.gave_way"}) {
+                "message.packpack_tweaks.ram.cracked"}) {
             assertTrue(lang.has(key), key);
         }
     }

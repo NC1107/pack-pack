@@ -12,7 +12,7 @@ import java.util.function.Predicate;
  * settles onto the floor under ballast at well under 2 m/s, so a hit has to be most of the way to full drive before
  * it cracks anything: docking, landing and scraping a ridge cost nothing.
  */
-final class RamRule {
+public final class RamRule {
     /** Closing speeds below this crack nothing. */
     static final double SAFE_MPS = 2.5;
     /** Every step of closing speed above {@link #SAFE_MPS} cracks one more block around the impact point. */
@@ -23,6 +23,12 @@ final class RamRule {
     /** Deep Seas' highest crack before a block gives way: its pressure cracks implode the block at the next level. */
     static final int LAST_CRACK = 3;
     private static final int SPREAD = 2;
+    /**
+     * The share of a block's depth rating each crack level takes. Relic plating (400 m) at its last crack holds 220 m:
+     * still the 200 m floor of the start, not the trenches, so a cracked sub is safe where she was hit and must be
+     * mended before she goes deeper.
+     */
+    static final double RATING_LOST_PER_CRACK = 0.15;
 
     private RamRule() {
     }
@@ -67,8 +73,17 @@ final class RamRule {
         return count <= 0 ? List.of() : cells;
     }
 
-    /** Whether a block already at this crack level gives way when it is hit again instead of cracking further. */
-    static boolean givesWay(int crackLevel) {
+    /**
+     * Whether a block is cracked as far as a ram takes it. A ram never breaks a plate (a hole at the start sub's depth
+     * floods her and Deep Seas implodes her within seconds), so a block at its last crack takes no more from a ram.
+     */
+    static boolean crackedThrough(int crackLevel) {
         return crackLevel >= LAST_CRACK;
+    }
+
+    /** The depth in metres a block rated for {@code ratedDepth} still holds at this crack level. */
+    public static int crackedRating(int ratedDepth, int crackLevel) {
+        int level = Math.clamp(crackLevel, 0, LAST_CRACK);
+        return Math.max(1, (int) Math.round(ratedDepth * (1 - RATING_LOST_PER_CRACK * level)));
     }
 }

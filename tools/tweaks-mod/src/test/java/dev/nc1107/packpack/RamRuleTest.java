@@ -61,9 +61,26 @@ class RamRuleTest {
     }
 
     @Test
-    void aBlockCrackedAsFarAsItGoesGivesWay() {
-        assertFalse(RamRule.givesWay(0));
-        assertFalse(RamRule.givesWay(RamRule.LAST_CRACK - 1));
-        assertTrue(RamRule.givesWay(RamRule.LAST_CRACK));
+    void aRamStopsAtTheLastCrack() {
+        assertFalse(RamRule.crackedThrough(0));
+        assertFalse(RamRule.crackedThrough(RamRule.LAST_CRACK - 1));
+        assertTrue(RamRule.crackedThrough(RamRule.LAST_CRACK));
+    }
+
+    @Test
+    void everyCrackLowersTheDepthABlockHolds() {
+        assertEquals(400, RamRule.crackedRating(400, 0));
+        assertEquals(340, RamRule.crackedRating(400, 1));
+        assertEquals(280, RamRule.crackedRating(400, 2));
+        assertEquals(220, RamRule.crackedRating(400, RamRule.LAST_CRACK));
+        assertEquals(220, RamRule.crackedRating(400, RamRule.LAST_CRACK + 1));
+        assertEquals(1, RamRule.crackedRating(1, RamRule.LAST_CRACK));
+    }
+
+    @Test
+    void relicPlatingAtItsLastCrackStillHoldsTheStartFloorButNotTheTrenches() {
+        int lastCrack = RamRule.crackedRating(400, RamRule.LAST_CRACK);
+        assertTrue(lastCrack > 200);
+        assertTrue(lastCrack < 240);
     }
 }

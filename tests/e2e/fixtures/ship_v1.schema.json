@@ -125,6 +125,8 @@
           }
         },
         "cracks": {"type": "integer", "minimum": 0},
+        "crack_cells": {"type": "array", "description": "Every cracked block as [x, y, z, level] in plot space.",
+                        "items": {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4}},
         "breached": {"type": "boolean"},
         "doomed": {"type": "boolean"}
       }

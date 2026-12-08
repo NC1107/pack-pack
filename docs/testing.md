@@ -703,6 +703,20 @@ What it found:
   With all three the cabin frames read 41.2 in the wreck and 47.2 in the launched sub, and the windows show the sea as a swimmer sees it.
   `tests/test_start_sub.py::test_the_cabin_plating_is_lit_at_night` holds the lamps offline (it fails without them), `UnderSeaViewTest` the rule and the colour, and `tests/test_under_sea_view.py` holds the cabin's fog to Clear Water's.
 
+### Hull repair, with a real client
+
+`python3 tools/e2e_run.py hull-repair --java /path/to/java21` (`tools/e2e/hull_repair.py`) launches the start sub, rams her bow first into a dome glass wall until a ram reaches plates already at their last crack, and then mends her with real right-clicks from outside the hull.
+After the rams every relic block round the hits has to still be there, the cabin sealed and her hull limit (`deep_seas.hull_limit`) lowered by the cracks.
+The wrench comes from the kit handed out on joining, and the cracks from the telemetry's `deep_seas.crack_cells`.
+The verdict is Deep Seas counting no cracks left and her hull limit back where it was before the ram.
+What the runs found (2026-12-07):
+- The kit's wrench mends the ram's cracks on relic glass and plating a level a click.
+- Kelp the sub came to rest against takes the wrench's click, so a crack behind a kelp stem never mends; the run clears the kelp and seagrass round the bow first, as a diver would cut it.
+- Six cracks across the bow at their last level took her hull limit from 400 to 286 m, and mending them brought it back to 400 m.
+- When a ram could still tear a plate, the torn plate at the start sub's depth (about 190 m) flooded the cabin, and with `implosionDepth = 120` Deep Seas imploded her into debris 7 to 12 s later in every run, long before anyone could patch the hole.
+  Nick's call was crack only, never tear: a ram now stops at the last crack, and the cracks lower her depth rating instead (`CrackedRatingMixin`).
+- Deep Seas' own pressure lines ("The pressure is getting crushing...") take the action bar, so the ram messages are hardly seen.
+
 ### What it needs
 
 - `kwin_wayland`, `Xwayland`, `dbus-run-session`, `xdotool`, `xprop`, `ffmpeg` and `ffprobe`, `ss` and (to read the renderer) `glxinfo`, and a GPU with OpenGL 3.2 core.

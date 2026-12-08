@@ -23,6 +23,7 @@
     python3 tools/e2e_run.py cabin-light --java /path/to/java21
     python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...]
     python3 tools/e2e_run.py harpoon-catch --java /path/to/java21
+    python3 tools/e2e_run.py hull-repair --java /path/to/java21
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py fish-trap --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
@@ -290,6 +291,11 @@ def harpoon_catch_command(args: argparse.Namespace) -> str:
     return harpoon_catch.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
 
 
+def hull_repair_command(args: argparse.Namespace) -> str:
+    from e2e import hatch_climb, hull_repair
+    return hull_repair.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
 def first_airlock_command(args: argparse.Namespace) -> str:
     from e2e import airlock
     return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
@@ -514,6 +520,12 @@ def build_parser() -> argparse.ArgumentParser:
     harpoon.add_argument("--memory", default="3G", help="server heap")
     harpoon.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     harpoon.set_defaults(handler=harpoon_catch_command)
+    repair = commands.add_parser("hull-repair", help="a real client rams the sub until a plate tears, mends the cracks with the "
+                                                     "kit's wrench and patches the hole with wreck plating: sealed again")
+    repair.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    repair.add_argument("--memory", default="3G", help="server heap")
+    repair.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    repair.set_defaults(handler=hull_repair_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
     crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
     crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")

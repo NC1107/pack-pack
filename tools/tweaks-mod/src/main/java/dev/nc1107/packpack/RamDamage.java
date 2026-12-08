@@ -72,20 +72,18 @@ public final class RamDamage {
         List<BlockPos> cells = RamRule.impactCells(hit.cell(), RamRule.cellsCracked(hit.speed()),
                 pos -> DeepSeas.outerHull(level, hit.ship(), pos));
         int cracked = 0;
-        int gaveWay = 0;
+        int atLast = 0;
         for (BlockPos cell : cells) {
-            if (RamRule.givesWay(DeepSeas.crackLevel(hit.ship(), cell))) {
-                gaveWay += DeepSeas.giveWay(level, hit.ship(), cell) ? 1 : 0;
+            if (RamRule.crackedThrough(DeepSeas.crackLevel(hit.ship(), cell))) {
+                atLast++;
             } else {
                 cracked += DeepSeas.impact(level, hit.ship(), cell) ? 1 : 0;
             }
         }
-        LOGGER.info("Ram: ship {} hit at {} m/s at {}: {} hull block(s) cracked, {} gave way", hit.ship(),
-                String.format(Locale.ROOT, "%.2f", hit.speed()), hit.cell().toShortString(), cracked, gaveWay);
-        if (cracked + gaveWay > 0) {
-            tellCrew(level, hit.ship(), gaveWay > 0
-                    ? Component.translatable("message.packpack_tweaks.ram.gave_way")
-                    : Component.translatable("message.packpack_tweaks.ram.cracked"));
+        LOGGER.info("Ram: ship {} hit at {} m/s at {}: {} hull block(s) cracked, {} already at the last crack", hit.ship(),
+                String.format(Locale.ROOT, "%.2f", hit.speed()), hit.cell().toShortString(), cracked, atLast);
+        if (cracked + atLast > 0) {
+            tellCrew(level, hit.ship(), Component.translatable("message.packpack_tweaks.ram.cracked"));
         }
     }
 
