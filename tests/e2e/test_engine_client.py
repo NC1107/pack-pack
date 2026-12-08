@@ -245,6 +245,14 @@ def test_a_prism_instance_without_mods_is_refused(tmp_path):
         client.prism_instance_dir("empty", tmp_path)
 
 
+def test_a_built_base_outlives_the_instance_it_was_copied_from(tmp_path):
+    base = tmp_path / "client-base"
+    (base / "mods").mkdir(parents=True)
+    assert client.base_source("deleted-instance", base) == base
+    with pytest.raises(client.ClientError, match="never read"):
+        client.base_source("pack-pack-stable-test", base)
+
+
 # ---- the isolation ------------------------------------------------------------------------------------------------
 
 SS = """\
