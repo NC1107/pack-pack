@@ -359,7 +359,8 @@ def spawn_check_command(args: argparse.Namespace) -> str:
 def fish_census_command(args: argparse.Namespace) -> str:
     from e2e import fish_census
     return fish_census.run_census(fish_census.CensusOptions(
-        java=args.java, memory=args.memory, keep=args.keep, label=args.label, samples=args.samples))
+        java=args.java, memory=args.memory, keep=args.keep, label=args.label, samples=args.samples,
+        only=tuple(args.station or ())))
 
 
 def kelp_trap_command(args: argparse.Namespace) -> str:
@@ -607,7 +608,8 @@ def build_parser() -> argparse.ArgumentParser:
     census.add_argument("--memory", default="3G", help="server heap")
     census.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     census.add_argument("--label", default="run", help="a name for this measurement in census.json")
-    census.add_argument("--samples", type=int, default=6, help="samples per station, 30 s apart")
+    census.add_argument("--samples", type=int, default=4, help="samples per station, 20 s apart")
+    census.add_argument("--station", action="append", help="only this station (floor, plus_35, plus_70, plus_120); repeatable")
     census.set_defaults(handler=fish_census_command)
     trap = commands.add_parser("kelp-trap", help="big sea life summoned in seaweed and floor clutter must swim out of it (dedicated server, no client)")
     trap.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
