@@ -1,3 +1,12 @@
 {
-	chapter_groups: [ ]
+	chapter_groups: [
+		{
+			id: "55D19DC3D4C85005"
+			title: "Storyline"
+		}
+		{
+			id: "4069C6FAF07EC39E"
+			title: "Completionist"
+		}
+	]
 }

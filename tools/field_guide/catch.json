@@ -1,0 +1,4986 @@
+{
+ "aquaculture_fish": [
+  {
+   "conditions": [
+    {
+     "condition": "minecraft:any_of",
+     "terms": [
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_ocean"
+        ]
+       }
+      },
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_beach"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "item": "minecraft:cod"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "minecraft:any_of",
+     "terms": [
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_ocean"
+        ]
+       }
+      },
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_beach"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "item": "aquaculture:blackfish"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "minecraft:any_of",
+     "terms": [
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_ocean"
+        ]
+       }
+      },
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_beach"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "item": "aquaculture:pacific_halibut"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_hot"
+      ],
+      "include": [
+       "c:is_ocean",
+       "c:is_beach"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:atlantic_halibut"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_hot"
+      ],
+      "include": [
+       "c:is_ocean",
+       "c:is_beach"
+      ]
+     }
+    }
+   ],
+   "item": "hybrid_aquatic:herring"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "minecraft:any_of",
+     "terms": [
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_beach"
+        ]
+       }
+      },
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_aquatic"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "item": "minecraft:salmon"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "minecraft:any_of",
+     "terms": [
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_ocean"
+        ]
+       }
+      },
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_beach"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "item": "aquaculture:pollock"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "minecraft:any_of",
+     "terms": [
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_ocean"
+        ]
+       }
+      },
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": true,
+        "include": [
+         "c:is_cold",
+         "c:is_beach"
+        ]
+       }
+      },
+      {
+       "condition": "aquaculture:biome_tag_check",
+       "predicate": {
+        "and": false,
+        "exclude": [
+         "c:is_hot"
+        ],
+        "include": [
+         "c:is_river"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "item": "aquaculture:rainbow_trout"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_cold"
+      ],
+      "include": [
+       "c:is_dry"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:bayad"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_cold"
+      ],
+      "include": [
+       "c:is_dry"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:boulti"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_cold"
+      ],
+      "include": [
+       "c:is_dry"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:capitaine"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_cold"
+      ],
+      "include": [
+       "c:is_dry"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:synodontis"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_ocean",
+       "c:is_beach",
+       "c:is_hot",
+       "c:is_desert",
+       "c:is_snowy",
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:smallmouth_bass"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_ocean",
+       "c:is_beach",
+       "c:is_desert",
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:bluegill"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_ocean",
+       "c:is_beach",
+       "c:is_hot",
+       "c:is_desert",
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:brown_trout"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_ocean",
+       "c:is_beach",
+       "c:is_desert",
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:carp"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_ocean",
+       "c:is_beach",
+       "c:is_desert",
+       "c:is_snowy",
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:catfish"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_ocean",
+       "c:is_beach",
+       "c:is_desert",
+       "c:is_snowy",
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:gar"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_ocean",
+       "c:is_beach",
+       "c:is_desert",
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:minnow"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_ocean",
+       "c:is_beach",
+       "c:is_hot",
+       "c:is_desert",
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:muskellunge"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "exclude": [
+       "c:is_ocean",
+       "c:is_beach",
+       "c:is_hot",
+       "c:is_desert",
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:perch"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:arapaima"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:arrau_turtle"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:piranha"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_jungle"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:tambaqui"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_mushroom"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:brown_shrooma"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_mushroom"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:red_shrooma"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_ocean",
+       "c:is_beach"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:jellyfish"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_ocean",
+       "c:is_beach"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:red_grouper"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_ocean",
+       "c:is_beach"
+      ]
+     }
+    }
+   ],
+   "item": "hybrid_aquatic:tuna"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_swamp"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:leech"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "c:is_swamp"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:box_turtle"
+  },
+  {
+   "conditions": [
+    {
+     "condition": "aquaculture:biome_tag_check",
+     "predicate": {
+      "include": [
+       "twilightforest:in_twilight_forest"
+      ]
+     }
+    }
+   ],
+   "item": "aquaculture:starshell_turtle"
+  }
+ ],
+ "entity_drops": {
+  "aquaculture:atlantic_halibut": [
+   "aquaculture:atlantic_halibut",
+   "minecraft:bone_meal"
+  ],
+  "aquaculture:blackfish": [
+   "aquaculture:blackfish",
+   "minecraft:bone_meal"
+  ],
+  "aquaculture:jellyfish": [
+   "aquaculture:jellyfish"
+  ],
+  "aquaculture:pacific_halibut": [
+   "aquaculture:pacific_halibut",
+   "minecraft:bone_meal"
+  ],
+  "aquaculture:pollock": [
+   "aquaculture:pollock",
+   "minecraft:bone_meal"
+  ],
+  "aquaculture:rainbow_trout": [
+   "aquaculture:rainbow_trout",
+   "minecraft:bone_meal"
+  ],
+  "aquaculture:red_grouper": [
+   "aquaculture:red_grouper",
+   "minecraft:bone_meal"
+  ],
+  "hybrid_aquatic:african_butterflyfish": [
+   "hybrid_aquatic:african_butterflyfish"
+  ],
+  "hybrid_aquatic:anglerfish": [
+   "hybrid_aquatic:anglerfish"
+  ],
+  "hybrid_aquatic:arrow_squid": [
+   "hybrid_aquatic:raw_tentacle",
+   "minecraft:ink_sac"
+  ],
+  "hybrid_aquatic:barrel_jellyfish": [
+   "minecraft:slime_ball"
+  ],
+  "hybrid_aquatic:barreleye": [
+   "hybrid_aquatic:barreleye",
+   "hybrid_aquatic:glowslime"
+  ],
+  "hybrid_aquatic:basking_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:betta": [
+   "hybrid_aquatic:betta"
+  ],
+  "hybrid_aquatic:blobfish": [
+   "hybrid_aquatic:blobfish"
+  ],
+  "hybrid_aquatic:blowfish": [
+   "hybrid_aquatic:blowfish"
+  ],
+  "hybrid_aquatic:blue_jellyfish": [
+   "minecraft:slime_ball"
+  ],
+  "hybrid_aquatic:boxfish": [
+   "hybrid_aquatic:boxfish"
+  ],
+  "hybrid_aquatic:bull_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:carp": [
+   "hybrid_aquatic:carp"
+  ],
+  "hybrid_aquatic:cepheidae_jellyfish": [
+   "minecraft:slime_ball"
+  ],
+  "hybrid_aquatic:cichlid": [
+   "hybrid_aquatic:cichlid"
+  ],
+  "hybrid_aquatic:clownfish": [
+   "hybrid_aquatic:clownfish"
+  ],
+  "hybrid_aquatic:coconut_crab": [
+   "hybrid_aquatic:coconut_crab_claw"
+  ],
+  "hybrid_aquatic:coelacanth": [
+   "hybrid_aquatic:coelacanth"
+  ],
+  "hybrid_aquatic:colossal_squid": [
+   "hybrid_aquatic:raw_tentacle",
+   "minecraft:ink_sac"
+  ],
+  "hybrid_aquatic:crayfish": [
+   "hybrid_aquatic:raw_crayfish"
+  ],
+  "hybrid_aquatic:crown_jellyfish": [
+   "hybrid_aquatic:glowslime"
+  ],
+  "hybrid_aquatic:cuttlefish": [
+   "hybrid_aquatic:cuttlebone",
+   "hybrid_aquatic:raw_tentacle",
+   "minecraft:ink_sac"
+  ],
+  "hybrid_aquatic:damselfish": [
+   "hybrid_aquatic:damselfish"
+  ],
+  "hybrid_aquatic:danio": [
+   "hybrid_aquatic:danio"
+  ],
+  "hybrid_aquatic:decorator_crab": [
+   "hybrid_aquatic:raw_crab"
+  ],
+  "hybrid_aquatic:discus": [
+   "hybrid_aquatic:discus"
+  ],
+  "hybrid_aquatic:dragonfish": [
+   "hybrid_aquatic:dragonfish"
+  ],
+  "hybrid_aquatic:dugong": [
+   "hybrid_aquatic:sirenian_beef",
+   "minecraft:leather"
+  ],
+  "hybrid_aquatic:dungeness_crab": [
+   "hybrid_aquatic:dungeness_crab_claw"
+  ],
+  "hybrid_aquatic:fangtooth": [
+   "hybrid_aquatic:raw_fish_meat"
+  ],
+  "hybrid_aquatic:fiddler_crab": [
+   "hybrid_aquatic:fiddler_crab_claw"
+  ],
+  "hybrid_aquatic:firefly_squid": [
+   "hybrid_aquatic:raw_tentacle",
+   "minecraft:glow_ink_sac"
+  ],
+  "hybrid_aquatic:flashlight_fish": [
+   "hybrid_aquatic:flashlight_fish"
+  ],
+  "hybrid_aquatic:flower_crab": [
+   "hybrid_aquatic:flower_crab_claw"
+  ],
+  "hybrid_aquatic:flying_fish": [
+   "hybrid_aquatic:flying_fish"
+  ],
+  "hybrid_aquatic:frilled_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:ghost_crab": [
+   "hybrid_aquatic:ghost_crab_claw"
+  ],
+  "hybrid_aquatic:giant_squid": [
+   "hybrid_aquatic:raw_tentacle",
+   "minecraft:ink_sac"
+  ],
+  "hybrid_aquatic:goblin_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:golden_dorado": [
+   "hybrid_aquatic:golden_dorado"
+  ],
+  "hybrid_aquatic:goldfish": [
+   "hybrid_aquatic:goldfish"
+  ],
+  "hybrid_aquatic:gourami": [
+   "hybrid_aquatic:gourami"
+  ],
+  "hybrid_aquatic:great_white_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:hagfish": [
+   "hybrid_aquatic:hagfish"
+  ],
+  "hybrid_aquatic:hammerhead_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:hatchetfish": [
+   "hybrid_aquatic:raw_fish_meat"
+  ],
+  "hybrid_aquatic:herring": [
+   "hybrid_aquatic:herring"
+  ],
+  "hybrid_aquatic:horseshoe_crab": [
+   "hybrid_aquatic:raw_crab"
+  ],
+  "hybrid_aquatic:hound_shark": [
+   "hybrid_aquatic:raw_fish_meat"
+  ],
+  "hybrid_aquatic:john_dory": [
+   "hybrid_aquatic:john_dory"
+  ],
+  "hybrid_aquatic:karkinos": [
+   "hybrid_aquatic:karkinos_claw",
+   "hybrid_aquatic:raw_crab"
+  ],
+  "hybrid_aquatic:lantern_shark": [
+   "hybrid_aquatic:raw_fish_meat"
+  ],
+  "hybrid_aquatic:lightfoot_crab": [
+   "hybrid_aquatic:lightfoot_crab_claw"
+  ],
+  "hybrid_aquatic:lionfish": [
+   "hybrid_aquatic:lionfish"
+  ],
+  "hybrid_aquatic:lions_mane_jellyfish": [
+   "minecraft:slime_ball"
+  ],
+  "hybrid_aquatic:lobster": [
+   "hybrid_aquatic:lobster_claw",
+   "hybrid_aquatic:raw_lobster_tail"
+  ],
+  "hybrid_aquatic:mackerel": [
+   "hybrid_aquatic:mackerel"
+  ],
+  "hybrid_aquatic:mahi": [
+   "hybrid_aquatic:mahi"
+  ],
+  "hybrid_aquatic:manatee": [
+   "hybrid_aquatic:sirenian_beef",
+   "minecraft:leather"
+  ],
+  "hybrid_aquatic:mauve_stinger": [
+   "minecraft:slime_ball"
+  ],
+  "hybrid_aquatic:moon_jellyfish": [
+   "minecraft:slime_ball"
+  ],
+  "hybrid_aquatic:moray_eel": [
+   "hybrid_aquatic:moray_eel"
+  ],
+  "hybrid_aquatic:nautilus": [
+   "hybrid_aquatic:raw_tentacle",
+   "minecraft:nautilus_shell"
+  ],
+  "hybrid_aquatic:needlefish": [
+   "hybrid_aquatic:needlefish"
+  ],
+  "hybrid_aquatic:nomura_jellyfish": [
+   "minecraft:slime_ball"
+  ],
+  "hybrid_aquatic:oarfish": [
+   "hybrid_aquatic:oarfish"
+  ],
+  "hybrid_aquatic:ocean_sunfish": [
+   "hybrid_aquatic:ocean_sunfish"
+  ],
+  "hybrid_aquatic:octopus": [
+   "hybrid_aquatic:raw_tentacle"
+  ],
+  "hybrid_aquatic:opah": [
+   "hybrid_aquatic:opah"
+  ],
+  "hybrid_aquatic:parrotfish": [
+   "hybrid_aquatic:parrotfish"
+  ],
+  "hybrid_aquatic:pearlfish": [
+   "hybrid_aquatic:pearlfish"
+  ],
+  "hybrid_aquatic:piranha": [
+   "hybrid_aquatic:piranha"
+  ],
+  "hybrid_aquatic:pleco": [
+   "hybrid_aquatic:pleco"
+  ],
+  "hybrid_aquatic:ratfish": [
+   "hybrid_aquatic:ratfish"
+  ],
+  "hybrid_aquatic:rockfish": [
+   "hybrid_aquatic:rockfish"
+  ],
+  "hybrid_aquatic:sand_tiger_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:scalyfoot_snail": [
+   "minecraft:iron_nugget"
+  ],
+  "hybrid_aquatic:sea_bass": [
+   "hybrid_aquatic:sea_bass"
+  ],
+  "hybrid_aquatic:sea_cucumber": [
+   "minecraft:slime_ball"
+  ],
+  "hybrid_aquatic:sea_nettle": [
+   "minecraft:slime_ball"
+  ],
+  "hybrid_aquatic:sea_slug": [
+   "minecraft:slime_ball"
+  ],
+  "hybrid_aquatic:sea_urchin": [
+   "hybrid_aquatic:sea_urchin_spine",
+   "hybrid_aquatic:uni"
+  ],
+  "hybrid_aquatic:seahorse": [
+   "hybrid_aquatic:seahorse"
+  ],
+  "hybrid_aquatic:shell_beast": [
+   "hybrid_aquatic:comically_large_nautilus_shell",
+   "hybrid_aquatic:raw_tentacle"
+  ],
+  "hybrid_aquatic:shiner": [
+   "hybrid_aquatic:raw_fish_meat"
+  ],
+  "hybrid_aquatic:shrimp": [
+   "hybrid_aquatic:raw_shrimp"
+  ],
+  "hybrid_aquatic:sixgill_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:sleeper_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:snailfish": [
+   "hybrid_aquatic:snailfish"
+  ],
+  "hybrid_aquatic:spider_crab": [
+   "hybrid_aquatic:spider_crab_claw"
+  ],
+  "hybrid_aquatic:squirrelfish": [
+   "hybrid_aquatic:squirrelfish"
+  ],
+  "hybrid_aquatic:starfish": [
+   "hybrid_aquatic:starfish"
+  ],
+  "hybrid_aquatic:stingray": [
+   "hybrid_aquatic:stingray"
+  ],
+  "hybrid_aquatic:stonefish": [
+   "hybrid_aquatic:stonefish"
+  ],
+  "hybrid_aquatic:sunfish": [
+   "hybrid_aquatic:sunfish"
+  ],
+  "hybrid_aquatic:surgeonfish": [
+   "hybrid_aquatic:surgeonfish"
+  ],
+  "hybrid_aquatic:tetra": [
+   "hybrid_aquatic:tetra"
+  ],
+  "hybrid_aquatic:thresher_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:tiger_barb": [
+   "hybrid_aquatic:tiger_barb"
+  ],
+  "hybrid_aquatic:trevally": [
+   "hybrid_aquatic:trevally"
+  ],
+  "hybrid_aquatic:triggerfish": [
+   "hybrid_aquatic:triggerfish"
+  ],
+  "hybrid_aquatic:trout": [
+   "hybrid_aquatic:trout"
+  ],
+  "hybrid_aquatic:tuna": [
+   "hybrid_aquatic:tuna"
+  ],
+  "hybrid_aquatic:vampire_crab": [
+   "hybrid_aquatic:vampire_crab_claw"
+  ],
+  "hybrid_aquatic:vampire_squid": [
+   "hybrid_aquatic:raw_tentacle"
+  ],
+  "hybrid_aquatic:viperfish": [
+   "hybrid_aquatic:raw_fish_meat"
+  ],
+  "hybrid_aquatic:whale_shark": [
+   "hybrid_aquatic:raw_fish_steak"
+  ],
+  "hybrid_aquatic:wrasse": [
+   "hybrid_aquatic:sheepshead_wrasse"
+  ],
+  "hybrid_aquatic:yeti_crab": [
+   "hybrid_aquatic:yeti_crab_claw"
+  ],
+  "minecraft:bat": [],
+  "minecraft:cod": [
+   "minecraft:bone_meal",
+   "minecraft:cod"
+  ],
+  "minecraft:creeper": [
+   "minecraft:gunpowder"
+  ],
+  "minecraft:dolphin": [
+   "minecraft:cod"
+  ],
+  "minecraft:drowned": [
+   "minecraft:copper_ingot",
+   "minecraft:rotten_flesh"
+  ],
+  "minecraft:enderman": [
+   "minecraft:ender_pearl"
+  ],
+  "minecraft:glow_squid": [
+   "minecraft:glow_ink_sac"
+  ],
+  "minecraft:polar_bear": [
+   "minecraft:cod",
+   "minecraft:salmon"
+  ],
+  "minecraft:pufferfish": [
+   "minecraft:bone_meal",
+   "minecraft:pufferfish"
+  ],
+  "minecraft:salmon": [
+   "minecraft:bone_meal",
+   "minecraft:salmon"
+  ],
+  "minecraft:skeleton": [
+   "minecraft:arrow",
+   "minecraft:bone"
+  ],
+  "minecraft:slime": [
+   "minecraft:slime_ball"
+  ],
+  "minecraft:spider": [
+   "minecraft:spider_eye",
+   "minecraft:string"
+  ],
+  "minecraft:squid": [
+   "minecraft:ink_sac"
+  ],
+  "minecraft:tropical_fish": [
+   "minecraft:bone_meal",
+   "minecraft:tropical_fish"
+  ],
+  "minecraft:witch": [
+   "minecraft:glass_bottle",
+   "minecraft:glowstone_dust",
+   "minecraft:gunpowder",
+   "minecraft:redstone",
+   "minecraft:spider_eye",
+   "minecraft:stick",
+   "minecraft:sugar"
+  ],
+  "minecraft:zombie": [
+   "minecraft:carrot",
+   "minecraft:iron_ingot",
+   "minecraft:potato",
+   "minecraft:rotten_flesh"
+  ],
+  "minecraft:zombie_villager": [
+   "minecraft:carrot",
+   "minecraft:iron_ingot",
+   "minecraft:potato",
+   "minecraft:rotten_flesh"
+  ],
+  "tide:abyss_angler": [
+   "tide:abyss_angler"
+  ],
+  "tide:alpha_fish": [
+   "tide:alpha_fish"
+  ],
+  "tide:amber_rockfish": [
+   "tide:amber_rockfish"
+  ],
+  "tide:anchovy": [
+   "tide:anchovy"
+  ],
+  "tide:angelfish": [
+   "tide:angelfish"
+  ],
+  "tide:anglerfish": [
+   "tide:anglerfish"
+  ],
+  "tide:aquathorn": [
+   "tide:aquathorn"
+  ],
+  "tide:arapaima": [
+   "tide:arapaima"
+  ],
+  "tide:ash_perch": [
+   "tide:ash_perch"
+  ],
+  "tide:bedrock_bug": [
+   "tide:bedrock_bug"
+  ],
+  "tide:bedrock_tetra": [
+   "tide:bedrock_tetra"
+  ],
+  "tide:black_crappie": [
+   "tide:black_crappie"
+  ],
+  "tide:blazing_swordfish": [
+   "tide:blazing_swordfish"
+  ],
+  "tide:blossom_bass": [
+   "tide:blossom_bass"
+  ],
+  "tide:blue_neonfish": [
+   "tide:blue_neonfish"
+  ],
+  "tide:bluegill": [
+   "tide:bluegill"
+  ],
+  "tide:brook_trout": [
+   "tide:brook_trout"
+  ],
+  "tide:bull_shark": [
+   "tide:bull_shark"
+  ],
+  "tide:carp": [
+   "tide:carp"
+  ],
+  "tide:catfish": [
+   "tide:catfish"
+  ],
+  "tide:cave_crawler": [
+   "tide:cave_crawler"
+  ],
+  "tide:cave_eel": [
+   "tide:cave_eel"
+  ],
+  "tide:chasm_eel": [
+   "tide:chasm_eel"
+  ],
+  "tide:chorus_cod": [
+   "tide:chorus_cod"
+  ],
+  "tide:coelacanth": [
+   "tide:coelacanth"
+  ],
+  "tide:crimson_fangjaw": [
+   "tide:crimson_fangjaw"
+  ],
+  "tide:crystal_shrimp": [
+   "tide:crystal_shrimp"
+  ],
+  "tide:crystalline_carp": [
+   "tide:crystalline_carp"
+  ],
+  "tide:darkness_eater": [
+   "tide:darkness_eater"
+  ],
+  "tide:deep_blue": [
+   "tide:deep_blue"
+  ],
+  "tide:deep_grouper": [
+   "tide:deep_grouper"
+  ],
+  "tide:devils_hole_pupfish": [
+   "tide:devils_hole_pupfish"
+  ],
+  "tide:dragon_fish": [
+   "tide:dragon_fish"
+  ],
+  "tide:dripstone_darter": [
+   "tide:dripstone_darter"
+  ],
+  "tide:dutchman_sock": [
+   "tide:dutchman_sock"
+  ],
+  "tide:echo_snapper": [
+   "tide:echo_snapper"
+  ],
+  "tide:elytrout": [
+   "tide:elytrout"
+  ],
+  "tide:ember_koi": [
+   "tide:ember_koi"
+  ],
+  "tide:ender_glider": [
+   "tide:ender_glider"
+  ],
+  "tide:enderfin": [
+   "tide:enderfin"
+  ],
+  "tide:endergazer": [
+   "tide:endergazer"
+  ],
+  "tide:flounder": [
+   "tide:flounder"
+  ],
+  "tide:frostbite_flounder": [
+   "tide:frostbite_flounder"
+  ],
+  "tide:gilded_minnow": [
+   "tide:gilded_minnow"
+  ],
+  "tide:glowfish": [
+   "tide:glowfish"
+  ],
+  "tide:great_white_shark": [
+   "tide:great_white_shark"
+  ],
+  "tide:guppy": [
+   "tide:guppy"
+  ],
+  "tide:incandescent_larva": [
+   "tide:incandescent_larva"
+  ],
+  "tide:inferno_guppy": [
+   "tide:inferno_guppy"
+  ],
+  "tide:iron_tetra": [
+   "tide:iron_tetra"
+  ],
+  "tide:judgment_fish": [
+   "tide:judgment_fish"
+  ],
+  "tide:lapis_lanternfish": [
+   "tide:lapis_lanternfish"
+  ],
+  "tide:largemouth_bass": [
+   "tide:largemouth_bass"
+  ],
+  "tide:luminescent_jellyfish": [
+   "tide:luminescent_jellyfish"
+  ],
+  "tide:mackerel": [
+   "tide:mackerel"
+  ],
+  "tide:magma_mackerel": [
+   "tide:magma_mackerel"
+  ],
+  "tide:mahi_mahi": [
+   "tide:mahi_mahi"
+  ],
+  "tide:manta_ray": [
+   "tide:manta_ray"
+  ],
+  "tide:mantyvern": [
+   "tide:mantyvern"
+  ],
+  "tide:marstilus": [
+   "tide:marstilus"
+  ],
+  "tide:midas_fish": [
+   "tide:midas_fish"
+  ],
+  "tide:mirage_catfish": [
+   "tide:mirage_catfish"
+  ],
+  "tide:mooneye": [
+   "tide:mooneye"
+  ],
+  "tide:nephrosilu": [
+   "tide:nephrosilu"
+  ],
+  "tide:neptune_koi": [
+   "tide:neptune_koi"
+  ],
+  "tide:obsidian_pike": [
+   "tide:obsidian_pike"
+  ],
+  "tide:ocean_perch": [
+   "tide:ocean_perch"
+  ],
+  "tide:pale_clubfish": [
+   "tide:pale_clubfish"
+  ],
+  "tide:pentapus": [
+   "tide:pentapus"
+  ],
+  "tide:pike": [
+   "tide:pike"
+  ],
+  "tide:pluto_snail": [
+   "tide:pluto_snail"
+  ],
+  "tide:rainbow_trout": [
+   "tide:rainbow_trout"
+  ],
+  "tide:red_40": [
+   "tide:red_40"
+  ],
+  "tide:red_snapper": [
+   "tide:red_snapper"
+  ],
+  "tide:sailfish": [
+   "tide:sailfish"
+  ],
+  "tide:sand_tiger_shark": [
+   "tide:sand_tiger_shark"
+  ],
+  "tide:saturn_cuttlefish": [
+   "tide:saturn_cuttlefish"
+  ],
+  "tide:shadow_shark": [
+   "tide:shadow_shark"
+  ],
+  "tide:shadow_snapper": [
+   "tide:shadow_snapper"
+  ],
+  "tide:shooting_starfish": [
+   "tide:shooting_starfish"
+  ],
+  "tide:sleepy_carp": [
+   "tide:sleepy_carp"
+  ],
+  "tide:slimy_salmon": [
+   "tide:slimy_salmon"
+  ],
+  "tide:smallmouth_bass": [
+   "tide:smallmouth_bass"
+  ],
+  "tide:snatcher_squid": [
+   "tide:snatcher_squid"
+  ],
+  "tide:snook": [
+   "tide:snook"
+  ],
+  "tide:soulscale": [
+   "tide:soulscale"
+  ],
+  "tide:spore_stalker": [
+   "tide:spore_stalker"
+  ],
+  "tide:sturgeon": [
+   "tide:sturgeon"
+  ],
+  "tide:sun_emblem": [
+   "tide:sun_emblem"
+  ],
+  "tide:swordfish": [
+   "tide:swordfish"
+  ],
+  "tide:tuna": [
+   "tide:tuna"
+  ],
+  "tide:uranias_pisces": [
+   "tide:uranias_pisces"
+  ],
+  "tide:vengeance": [
+   "tide:vengeance"
+  ],
+  "tide:violet_carp": [
+   "tide:violet_carp"
+  ],
+  "tide:voidseeker": [
+   "tide:voidseeker"
+  ],
+  "tide:volcano_tuna": [
+   "tide:volcano_tuna"
+  ],
+  "tide:walleye": [
+   "tide:walleye"
+  ],
+  "tide:warped_guppy": [
+   "tide:warped_guppy"
+  ],
+  "tide:white_crappie": [
+   "tide:white_crappie"
+  ],
+  "tide:windbass": [
+   "tide:windbass"
+  ],
+  "tide:witherfin": [
+   "tide:witherfin"
+  ],
+  "tide:yellow_perch": [
+   "tide:yellow_perch"
+  ]
+ },
+ "fish_trap": [
+  "hybrid_aquatic:carp",
+  "hybrid_aquatic:herring",
+  "hybrid_aquatic:mackerel",
+  "hybrid_aquatic:sea_bass",
+  "hybrid_aquatic:trout",
+  "minecraft:cod",
+  "minecraft:salmon"
+ ],
+ "tide_fish": [
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "biomes": [
+      "#tide:has_swamp_fish"
+     ],
+     "type": "tide:found_in"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/betta.json",
+   "fish": "hybrid_aquatic:betta",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "biomes": [
+      "#tide:has_jungle_fish",
+      "#tide:has_swamp_fish"
+     ],
+     "type": "tide:found_in"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/cichlid.json",
+   "fish": "hybrid_aquatic:cichlid",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "biomes": [
+      "#tide:has_jungle_fish",
+      "#tide:has_swamp_fish"
+     ],
+     "type": "tide:found_in"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/danio.json",
+   "fish": "hybrid_aquatic:danio",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "biomes": [
+      "#tide:has_jungle_fish",
+      "#tide:has_swamp_fish"
+     ],
+     "type": "tide:found_in"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/discus.json",
+   "fish": "hybrid_aquatic:discus",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "type": "tide:freshwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/golden_dorado.json",
+   "fish": "hybrid_aquatic:golden_dorado",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "biomes": [
+      "#tide:has_cherry_grove_fish"
+     ],
+     "type": "tide:found_in"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/goldfish.json",
+   "fish": "hybrid_aquatic:goldfish",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "biomes": [
+      "#tide:has_jungle_fish",
+      "#tide:has_swamp_fish"
+     ],
+     "type": "tide:found_in"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/gourami.json",
+   "fish": "hybrid_aquatic:gourami",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "type": "tide:freshwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/piranha.json",
+   "fish": "hybrid_aquatic:piranha",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "biomes": [
+      "#tide:has_jungle_fish",
+      "#tide:has_swamp_fish"
+     ],
+     "type": "tide:found_in"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/pleco.json",
+   "fish": "hybrid_aquatic:pleco",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "type": "tide:freshwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/sunfish.json",
+   "fish": "hybrid_aquatic:sunfish",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "biomes": [
+      "#tide:has_jungle_fish",
+      "#tide:has_swamp_fish"
+     ],
+     "type": "tide:found_in"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/tetra.json",
+   "fish": "hybrid_aquatic:tetra",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "biomes": [
+      "#tide:has_jungle_fish",
+      "#tide:has_swamp_fish"
+     ],
+     "type": "tide:found_in"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/freshwater/tiger_barb.json",
+   "fish": "hybrid_aquatic:tiger_barb",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [],
+   "file": "data/hybrid_aquatic/fishing/fish/misc/anglerfish.json",
+   "fish": "hybrid_aquatic:anglerfish",
+   "medium": "misc",
+   "parent": "tide:anglerfish"
+  },
+  {
+   "conditions": [],
+   "file": "data/hybrid_aquatic/fishing/fish/misc/carp.json",
+   "fish": "hybrid_aquatic:carp",
+   "medium": "misc",
+   "parent": "tide:carp"
+  },
+  {
+   "conditions": [],
+   "file": "data/hybrid_aquatic/fishing/fish/misc/coelacanth.json",
+   "fish": "hybrid_aquatic:coelacanth",
+   "medium": "misc",
+   "parent": "tide:coelacanth"
+  },
+  {
+   "conditions": [],
+   "file": "data/hybrid_aquatic/fishing/fish/misc/mackerel.json",
+   "fish": "hybrid_aquatic:mackerel",
+   "medium": "misc",
+   "parent": "tide:mackerel"
+  },
+  {
+   "conditions": [],
+   "file": "data/hybrid_aquatic/fishing/fish/misc/mahi.json",
+   "fish": "hybrid_aquatic:mahi",
+   "medium": "misc",
+   "parent": "tide:mahi_mahi"
+  },
+  {
+   "conditions": [],
+   "file": "data/hybrid_aquatic/fishing/fish/misc/tuna.json",
+   "fish": "hybrid_aquatic:tuna",
+   "medium": "misc",
+   "parent": "tide:tuna"
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/blowfish.json",
+   "fish": "hybrid_aquatic:blowfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/boxfish.json",
+   "fish": "hybrid_aquatic:boxfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/clownfish.json",
+   "fish": "hybrid_aquatic:clownfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/damselfish.json",
+   "fish": "hybrid_aquatic:damselfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/flashlight_fish.json",
+   "fish": "hybrid_aquatic:flashlight_fish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/flying_fish.json",
+   "fish": "hybrid_aquatic:flying_fish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/herring.json",
+   "fish": "hybrid_aquatic:herring",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/lionfish.json",
+   "fish": "hybrid_aquatic:lionfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/moray_eel.json",
+   "fish": "hybrid_aquatic:moray_eel",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/needlefish.json",
+   "fish": "hybrid_aquatic:needlefish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/ocean_sunfish.json",
+   "fish": "hybrid_aquatic:ocean_sunfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/opah.json",
+   "fish": "hybrid_aquatic:opah",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/parrotfish.json",
+   "fish": "hybrid_aquatic:parrotfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/pearlfish.json",
+   "fish": "hybrid_aquatic:pearlfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/rockfish.json",
+   "fish": "hybrid_aquatic:rockfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/sea_bass.json",
+   "fish": "hybrid_aquatic:sea_bass",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/seahorse.json",
+   "fish": "hybrid_aquatic:seahorse",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/sheepshead_wrasse.json",
+   "fish": "hybrid_aquatic:sheepshead_wrasse",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/squirrelfish.json",
+   "fish": "hybrid_aquatic:squirrelfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/stingray.json",
+   "fish": "hybrid_aquatic:stingray",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/stonefish.json",
+   "fish": "hybrid_aquatic:stonefish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/surgeonfish.json",
+   "fish": "hybrid_aquatic:surgeonfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/trevally.json",
+   "fish": "hybrid_aquatic:trevally",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/saltwater/triggerfish.json",
+   "fish": "hybrid_aquatic:triggerfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:below",
+     "y": 15
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/underground/barreleye.json",
+   "fish": "hybrid_aquatic:barreleye",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:below",
+     "y": 15
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/underground/blobfish.json",
+   "fish": "hybrid_aquatic:blobfish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:below",
+     "y": 15
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/underground/dragonfish.json",
+   "fish": "hybrid_aquatic:dragonfish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:below",
+     "y": 40
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/underground/john_dory.json",
+   "fish": "hybrid_aquatic:john_dory",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:below",
+     "y": 10
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/underground/oarfish.json",
+   "fish": "hybrid_aquatic:oarfish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:below",
+     "y": 40
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/underground/ratfish.json",
+   "fish": "hybrid_aquatic:ratfish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:below",
+     "y": 40
+    }
+   ],
+   "file": "data/hybrid_aquatic/fishing/fish/underground/snailfish.json",
+   "fish": "hybrid_aquatic:snailfish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "summer",
+      "fall",
+      "winter"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    },
+    {
+     "type": "tide:freshwater"
+    }
+   ],
+   "file": "data/minecraft/fishing/fish/freshwater/salmon.json",
+   "fish": "minecraft:salmon",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/minecraft/fishing/fish/saltwater/cod.json",
+   "fish": "minecraft:cod",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/minecraft/fishing/fish/saltwater/pufferfish.json",
+   "fish": "minecraft:pufferfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:saltwater"
+    }
+   ],
+   "file": "data/minecraft/fishing/fish/saltwater/tropical_fish.json",
+   "fish": "minecraft:tropical_fish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "biomes": [
+      "#tide:has_jungle_fish",
+      "#tide:has_swamp_fish"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/arapaima.json",
+   "fish": "tide:arapaima",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/black_crappie.json",
+   "fish": "tide:black_crappie",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "biomes": [
+      "#tide:has_cherry_grove_fish"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "seasons": [
+      "spring",
+      "summer"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/blossom_bass.json",
+   "fish": "tide:blossom_bass",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "spring",
+      "summer",
+      "fall"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/bluegill.json",
+   "fish": "tide:bluegill",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "spring",
+      "summer",
+      "winter"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/brook_trout.json",
+   "fish": "tide:brook_trout",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "ranges": [
+      {
+       "max": 2000,
+       "min": 0
+      },
+      {
+       "max": 24000,
+       "min": 11000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "biomes": [
+      "#minecraft:is_river"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/bull_shark.json",
+   "fish": "tide:bull_shark",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "spring",
+      "summer",
+      "fall"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "ranges": [
+      {
+       "max": 12000,
+       "min": 0
+      },
+      {
+       "max": 24000,
+       "min": 18000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/carp.json",
+   "fish": "tide:carp",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "spring",
+      "summer",
+      "fall"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "ranges": [
+      {
+       "max": 24000,
+       "min": 12000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/catfish.json",
+   "fish": "tide:catfish",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "biomes": [
+      "#tide:has_frozen_fish"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/frostbite_flounder.json",
+   "fish": "tide:frostbite_flounder",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/guppy.json",
+   "fish": "tide:guppy",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "spring",
+      "summer",
+      "fall"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/largemouth_bass.json",
+   "fish": "tide:largemouth_bass",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "ranges": [
+      {
+       "max": 24000,
+       "min": 12000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "biomes": [
+      "#tide:has_desert_fish"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/mirage_catfish.json",
+   "fish": "tide:mirage_catfish",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "ranges": [
+      {
+       "max": 1000,
+       "min": 0
+      },
+      {
+       "max": 24000,
+       "min": 12000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/mooneye.json",
+   "fish": "tide:mooneye",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "spring",
+      "fall",
+      "winter"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/pike.json",
+   "fish": "tide:pike",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "spring",
+      "summer",
+      "winter"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/rainbow_trout.json",
+   "fish": "tide:rainbow_trout",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "ranges": [
+      {
+       "max": 3000,
+       "min": 0
+      },
+      {
+       "max": 24000,
+       "min": 9000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "biomes": [
+      "#tide:has_desert_fish"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/sand_tiger_shark.json",
+   "fish": "tide:sand_tiger_shark",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "biomes": [
+      "#tide:has_swamp_fish"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/slimy_salmon.json",
+   "fish": "tide:slimy_salmon",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "spring",
+      "summer",
+      "fall"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/smallmouth_bass.json",
+   "fish": "tide:smallmouth_bass",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "fall",
+      "winter"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/sturgeon.json",
+   "fish": "tide:sturgeon",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "spring",
+      "fall",
+      "winter"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "ranges": [
+      {
+       "max": 4000,
+       "min": 0
+      },
+      {
+       "max": 24000,
+       "min": 9000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/walleye.json",
+   "fish": "tide:walleye",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/white_crappie.json",
+   "fish": "tide:white_crappie",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "ranges": [
+      {
+       "max": 15000,
+       "min": 0
+      },
+      {
+       "max": 24000,
+       "min": 21000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "type": "tide:freshwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    },
+    {
+     "type": "tide:above",
+     "y": 40
+    }
+   ],
+   "file": "data/tide/fishing/fish/freshwater/yellow_perch.json",
+   "fish": "tide:yellow_perch",
+   "medium": "freshwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/ash_perch.json",
+   "fish": "tide:ash_perch",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_nether"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/blazing_swordfish.json",
+   "fish": "tide:blazing_swordfish",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_nether"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/crimson_fangjaw.json",
+   "fish": "tide:crimson_fangjaw",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/ember_koi.json",
+   "fish": "tide:ember_koi",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/inferno_guppy.json",
+   "fish": "tide:inferno_guppy",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/magma_mackerel.json",
+   "fish": "tide:magma_mackerel",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/obsidian_pike.json",
+   "fish": "tide:obsidian_pike",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_nether"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/soulscale.json",
+   "fish": "tide:soulscale",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/volcano_tuna.json",
+   "fish": "tide:volcano_tuna",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_nether"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/warped_guppy.json",
+   "fish": "tide:warped_guppy",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_nether"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "lava",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/lava/witherfin.json",
+   "fish": "tide:witherfin",
+   "medium": "lava",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/anchovy.json",
+   "fish": "tide:anchovy",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/angelfish.json",
+   "fish": "tide:angelfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "structures": [
+      "minecraft:monument",
+      "betteroceanmonuments:ocean_monument"
+     ],
+     "type": "tide:found_in_structures"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/aquathorn.json",
+   "fish": "tide:aquathorn",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "ranges": [
+      {
+       "max": 23000,
+       "min": 13000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "type": "tide:weather",
+     "types": [
+      "rain",
+      "storm"
+     ]
+    },
+    {
+     "biomes": [
+      "#minecraft:is_deep_ocean"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/coelacanth.json",
+   "fish": "tide:coelacanth",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "seasons": [
+      "summer",
+      "fall",
+      "winter"
+     ],
+     "type": "tide:seasons"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/flounder.json",
+   "fish": "tide:flounder",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "ranges": [
+      {
+       "max": 24000,
+       "min": 22000
+      },
+      {
+       "max": 3000,
+       "min": 0
+      },
+      {
+       "max": 17000,
+       "min": 11000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/great_white_shark.json",
+   "fish": "tide:great_white_shark",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/mackerel.json",
+   "fish": "tide:mackerel",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/mahi_mahi.json",
+   "fish": "tide:mahi_mahi",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/manta_ray.json",
+   "fish": "tide:manta_ray",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "any_of": [
+      1,
+      7
+     ],
+     "type": "tide:moon_phase"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/marstilus.json",
+   "fish": "tide:marstilus",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "any_of": [
+      4
+     ],
+     "type": "tide:moon_phase"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/neptune_koi.json",
+   "fish": "tide:neptune_koi",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/ocean_perch.json",
+   "fish": "tide:ocean_perch",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "any_of": [
+      3,
+      5
+     ],
+     "type": "tide:moon_phase"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/pluto_snail.json",
+   "fish": "tide:pluto_snail",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/red_snapper.json",
+   "fish": "tide:red_snapper",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/sailfish.json",
+   "fish": "tide:sailfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "any_of": [
+      6
+     ],
+     "type": "tide:moon_phase"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/saturn_cuttlefish.json",
+   "fish": "tide:saturn_cuttlefish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "any_of": [
+      0
+     ],
+     "type": "tide:moon_phase"
+    },
+    {
+     "ranges": [
+      {
+       "max": 23000,
+       "min": 13000
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "biomes": [
+      "#minecraft:is_deep_ocean"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/shooting_starfish.json",
+   "fish": "tide:shooting_starfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "biomes": [
+      "#tide:has_coastal_fish"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/snook.json",
+   "fish": "tide:snook",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "biomes": [
+      "#tide:has_mushroom_fish"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/spore_stalker.json",
+   "fish": "tide:spore_stalker",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "ranges": [
+      {
+       "max": 24000,
+       "min": 23000
+      },
+      {
+       "max": 12000,
+       "min": 0
+      }
+     ],
+     "type": "tide:time_of_day"
+    },
+    {
+     "any_of": [
+      0
+     ],
+     "type": "tide:moon_phase"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/sun_emblem.json",
+   "fish": "tide:sun_emblem",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/swordfish.json",
+   "fish": "tide:swordfish",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/tuna.json",
+   "fish": "tide:tuna",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "any_of": [
+      2
+     ],
+     "type": "tide:moon_phase"
+    },
+    {
+     "type": "tide:saltwater"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/saltwater/uranias_pisces.json",
+   "fish": "tide:uranias_pisces",
+   "medium": "saltwater",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": -20
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/abyss_angler.json",
+   "fish": "tide:abyss_angler",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "max_y": 40,
+     "min_y": -20,
+     "type": "tide:depth_range"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/anglerfish.json",
+   "fish": "tide:anglerfish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": -20
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/bedrock_tetra.json",
+   "fish": "tide:bedrock_tetra",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "max_y": 40,
+     "min_y": -30,
+     "type": "tide:depth_range"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/cave_crawler.json",
+   "fish": "tide:cave_crawler",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "max_y": 40,
+     "min_y": -45,
+     "type": "tide:depth_range"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/cave_eel.json",
+   "fish": "tide:cave_eel",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": -20
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/chasm_eel.json",
+   "fish": "tide:chasm_eel",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": 35
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/crystal_shrimp.json",
+   "fish": "tide:crystal_shrimp",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": 10
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/crystalline_carp.json",
+   "fish": "tide:crystalline_carp",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": 30
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/deep_grouper.json",
+   "fish": "tide:deep_grouper",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "max_y": 30,
+     "min_y": 20,
+     "type": "tide:depth_range"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/devils_hole_pupfish.json",
+   "fish": "tide:devils_hole_pupfish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "biomes": [
+      "#tide:has_dripstone_fish"
+     ],
+     "type": "tide:found_in"
+    },
+    {
+     "type": "tide:below",
+     "y": 40
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/dripstone_darter.json",
+   "fish": "tide:dripstone_darter",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "a": {
+      "biomes": [
+       "#tide:has_deep_dark_fish"
+      ],
+      "type": "tide:found_in"
+     },
+     "b": {
+      "structures": [
+       "minecraft:ancient_city"
+      ],
+      "type": "tide:found_in_structures"
+     },
+     "type": "tide:either"
+    },
+    {
+     "type": "tide:below",
+     "y": 30
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/echo_snapper.json",
+   "fish": "tide:echo_snapper",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": 30
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/gilded_minnow.json",
+   "fish": "tide:gilded_minnow",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "max_y": 40,
+     "min_y": -50,
+     "type": "tide:depth_range"
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/glowfish.json",
+   "fish": "tide:glowfish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": 50
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/iron_tetra.json",
+   "fish": "tide:iron_tetra",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": 20
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/lapis_lanternfish.json",
+   "fish": "tide:lapis_lanternfish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": 5
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/luminescent_jellyfish.json",
+   "fish": "tide:luminescent_jellyfish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "min": 5,
+     "type": "tide:luck"
+    },
+    {
+     "type": "tide:below",
+     "y": 41
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/midas_fish.json",
+   "fish": "tide:midas_fish",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "type": "tide:below",
+     "y": 10
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/shadow_snapper.json",
+   "fish": "tide:shadow_snapper",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "structures": [
+      "minecraft:trial_chambers"
+     ],
+     "type": "tide:found_in_structures"
+    },
+    {
+     "type": "tide:below",
+     "y": 30
+    },
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "water",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/underground/windbass.json",
+   "fish": "tide:windbass",
+   "medium": "underground",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/alpha_fish.json",
+   "fish": "tide:alpha_fish",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/amber_rockfish.json",
+   "fish": "tide:amber_rockfish",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/bedrock_bug.json",
+   "fish": "tide:bedrock_bug",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/blue_neonfish.json",
+   "fish": "tide:blue_neonfish",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/chorus_cod.json",
+   "fish": "tide:chorus_cod",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/darkness_eater.json",
+   "fish": "tide:darkness_eater",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/deep_blue.json",
+   "fish": "tide:deep_blue",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/dragon_fish.json",
+   "fish": "tide:dragon_fish",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/dutchman_sock.json",
+   "fish": "tide:dutchman_sock",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/elytrout.json",
+   "fish": "tide:elytrout",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/ender_glider.json",
+   "fish": "tide:ender_glider",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/enderfin.json",
+   "fish": "tide:enderfin",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/endergazer.json",
+   "fish": "tide:endergazer",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/incandescent_larva.json",
+   "fish": "tide:incandescent_larva",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/judgment_fish.json",
+   "fish": "tide:judgment_fish",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/mantyvern.json",
+   "fish": "tide:mantyvern",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/nephrosilu.json",
+   "fish": "tide:nephrosilu",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/pale_clubfish.json",
+   "fish": "tide:pale_clubfish",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/pentapus.json",
+   "fish": "tide:pentapus",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/red_40.json",
+   "fish": "tide:red_40",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/shadow_shark.json",
+   "fish": "tide:shadow_shark",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/sleepy_carp.json",
+   "fish": "tide:sleepy_carp",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/snatcher_squid.json",
+   "fish": "tide:snatcher_squid",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:overworld"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/vengeance.json",
+   "fish": "tide:vengeance",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/violet_carp.json",
+   "fish": "tide:violet_carp",
+   "medium": "void",
+   "parent": null
+  },
+  {
+   "conditions": [
+    {
+     "dimensions": [
+      "minecraft:the_end"
+     ],
+     "type": "tide:dimension"
+    },
+    {
+     "fluid": "void",
+     "type": "tide:fluid"
+    }
+   ],
+   "file": "data/tide/fishing/fish/void/voidseeker.json",
+   "fish": "tide:voidseeker",
+   "medium": "void",
+   "parent": null
+  }
+ ]
+}

@@ -44,5 +44,5 @@ def committed(path: Path = analysis.SNAPSHOT) -> list[dict]:
 
 
 def compare(live: list[dict], path: Path = analysis.SNAPSHOT) -> tuple[list[str], list[str], list[str]]:
-    """The recipes chapter 1 depends on in the live dump, against the snapshot: ids added, removed and changed."""
-    return rc.difference(analysis.Analysis(live).relevant(), committed(path))
+    """The recipes the quest book depends on in the live dump, against the snapshot: ids added, removed and changed."""
+    return rc.difference(analysis.book_relevant(live), committed(path))

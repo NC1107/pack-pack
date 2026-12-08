@@ -7,7 +7,7 @@ final class TabOrder {
     static final List<String> ITEMS = List.of(
             "relic_hull", "relic_glass", "relic_door", "relic_hatch", "relic_shaft_seal",
             "propeller_mark", "relic_thruster", "relic_helm",
-            "relic_battery", "relic_computer", "relic_power_cell", "council_keycard", "diving_lamp", "harpoon_gun", "fish_trap",
+            "relic_battery", "relic_computer", "relic_power_cell", "council_keycard", "council_scrip", "diving_lamp", "harpoon_gun", "fish_trap",
             "dome_glass", "dome_airlock", "sea_sediment", "rich_sea_sediment");
 
     private TabOrder() {

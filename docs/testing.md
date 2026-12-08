@@ -124,9 +124,22 @@ The closure checks the same numbers against the recipes the game really holds, s
   Each is compared with what the quest book, the README and `docs/plan.md` quote, and fails when it differs by more than 10 percent, naming the recipe chain.
   A quote that moved out of its sentence fails too.
 - `python3 tools/chapter1/analysis.py [recipes.json]` prints every finding of a dump, by default the snapshot.
-- The snapshot is `tests/fixtures/chapter1_recipes.json`: only the recipes chapter 1 can run and depends on (the producers of every item the quests ask for, of what those are made from, and so on), so the pytest closure tests run without a server.
+- The snapshot is `tests/fixtures/chapter1_recipes.json`: only the recipes the quest book can run and depends on (the producers of every item chapter 1 asks for, and of every food and the food book the field guide counts, of what those are made from, and so on), so the pytest closure tests run without a server.
   `python3 tools/e2e_run.py recipes` boots a server and fails, naming recipes, when the live ones differ from it, and `--update` rewrites it.
   The `ch1.recipe_closure` scenario makes the same comparison in a suite and runs the findings on the live data.
+
+## Field guide
+
+The Completionist folder of the quest book (fish catalogue, harpoon trophies, recipes) and the Spice of Life config are written by `tools/build_quests.py` from `tools/field_guide/`, never by hand.
+
+- `/packpack fieldguide dump` (op level 2) writes `logs/packpack/field_guide.json`: the overworld's biomes with their tags and spawn lists, the structures that can generate, every spawned creature and every Hybrid Aquatic and Tide one with its category, health and whether the harpoon reels it in, every food and the fish and food item tags.
+- `tools/field_guide/world.json` is that dump, and `catch.json` is what the jars and the world datapack say about fishing: Tide's fish and their bite conditions, Aquaculture's fish table, the fish trap's table and every entity's drops (`catch.py`).
+  `python3 tools/e2e_run.py field-guide` boots a server, fails when either differs from the committed copy (`--update` rewrites both), and checks that FTB Quests loads every chapter group, chapter and quest of the book with no warning.
+  Run it before `recipes --update`, since the snapshot follows the field guide's foods.
+- `guide.py` judges the data against the world: a Tide fish bites when all its conditions hold in one of the nine ocean biomes between the floor and the surface (time, moon and weather come round; luck, fresh water and land structures do not), a fish that only merges into another in Tide's journal never bites, and a harpooned fish is the drop of a spawned creature the gun reels in.
+  The kitchen is chapter 1's stock and digs plus every fish and water creature drop, with Farmer's Delight's pot and board, the campfire and the smoker as machines.
+- `facts.json` holds the line each fish and trophy quest opens with: a fact for a real species, a line of flavour for an invented one.
+  `tests/test_field_guide.py` fails when a listed fish or trophy has none.
 
 ## Isolated servers
 

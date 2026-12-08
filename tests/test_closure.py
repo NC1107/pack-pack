@@ -37,8 +37,10 @@ def test_every_finding_on_the_committed_snapshot_holds(chapter):
 
 def test_the_snapshot_is_closed_under_what_chapter_1_depends_on(chapter):
     """Refreshing it (`e2e_run.py recipes --update`) keeps every recipe a chain needs, and drops nothing it lists."""
-    assert [e["id"] for e in chapter.relevant()] == [e["id"] for e in SNAPSHOT]
-    assert chapter.relevant() == SNAPSHOT
+    assert [e["id"] for e in analysis.book_relevant(SNAPSHOT)] == [e["id"] for e in SNAPSHOT]
+    assert analysis.book_relevant(SNAPSHOT) == SNAPSHOT
+    chapter_ids = {e["id"] for e in chapter.relevant()}
+    assert chapter_ids <= {e["id"] for e in SNAPSHOT}
 
 
 def test_the_snapshot_holds_the_chains_the_text_describes(chapter):
