@@ -45,6 +45,14 @@ KNOWN_UPSTREAM_ERRORS = {
     # upper-case file name as a resource path, logs it and skips the file. Not reported upstream yet.
     "Invalid path in pack: gtceu:textures/font/LICENSE.txt":
         "https://github.com/GregTechCEu/GregTech-Modern/issues",
+    # Create: Connected ships loot tables for its Dye Depot fan catalysts without the mod_loaded
+    # condition, so without Dye Depot each one names a block that was never registered and is skipped.
+    "Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:create_connected:blocks/dye_depot_":
+        "https://github.com/hlysine/create_connected/issues/297",
+    # Create Deco 2.1.3's placard recipe writes its dye as a result stack, not an ingredient, so the
+    # recipe is skipped. Fixed upstream after 2.1.3.
+    "Parsing error loading recipe createdeco:placard":
+        "https://github.com/talrey/CreateDeco/issues/282",
 }
 
 

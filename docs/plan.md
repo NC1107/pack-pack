@@ -240,6 +240,14 @@ Tick things off when they're handled, add new ones when they come up.
   Lost cities sometimes saves a spawner where the block ended up as air, vanilla throws it away and logs an error the first time that chunk loads.
   It's [LostCities#786](https://github.com/McJtyMods/LostCities/issues/786), still open, so the boot tests list that one error in `tools/gamelog.py` and skip it.
   Take it out of that list once it's fixed upstream.
+- [x] **Cooking, fishing, backpacks, decor, voice chat and backups (2026-12-08).**
+  Farmer's Delight, Ocean's Delight, Tide, Aquaculture 2, Sophisticated Backpacks, Supplementaries, Create Deco, Create: Connected, Simple Voice Chat and Simple Backups.
+  Kelp twists into string, rotten flesh cures into leather, and a campfire takes dried kelp blocks for logs, so backpacks, rods and the cooking pot can be made in the sea.
+  Tide's ocean fish bite at every depth, Aquaculture's copies of the sea's fish come up as the sea's own fish, and their fished crates and boxes are salvaged like the ruins.
+  Land generation is off: wild crops and flax, road signs, cave urns and Supplementaries' galleon.
+- [ ] **Voice chat port on the server.**
+  Simple Voice Chat listens on UDP 24454, and the pelican server (id 32) needs that port allocated before voice works there.
+  If the allocated port or the address players use differs, set `port` and `voice_host` in `config/voicechat/voicechat-server.properties`.
 - [ ] **Recipe viewer.**
   Jei is what most packs ship (60% vs emi's 30% in that sample), but emi's recipe tree is really nice for long processing chains.
   Worth revisiting once the backbone is picked, emi can also show jei plugin recipes.
