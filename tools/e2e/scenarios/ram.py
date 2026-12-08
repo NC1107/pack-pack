@@ -1,0 +1,132 @@
+"""Ramming: a hard collision cracks the hull at the impact point, the dome glass it hits and the floor stay intact, and
+a slow landing on the floor does nothing."""
+
+from __future__ import annotations
+
+import re
+
+from e2e.scenarios import scenario
+from e2e.scenarios.context import Context, rebase_contacts
+from e2e.scenarios.sub import launch_phase
+from e2e.ship import Flight, forward_lever, reverse_lever
+
+GLASS = "packpack_tweaks:dome_glass"
+WALL_X = (60, 62)
+WALL_HALF_WIDTH = 24
+WALL_Y = (-40, 24)
+DRIVE_S = 90
+SETTLE_S = 3
+LAND_S = 60
+RESTED_S = 10
+LAND_BELOW_FLOOR = 4
+RAM_LOG = "Ram: ship"
+GAVE_WAY = re.compile(r"(\d+) gave way")
+BACK_S = 12
+AGAIN = 2
+
+
+def hardest(window: list[dict]) -> float:
+    """The fastest closing speed among the contacts the window's samples list."""
+    speeds = [abs(c["impact_velocity"]) for s in rebase_contacts(window) for c in s["contacts"].get("last", [])]
+    first = [abs(s["contacts"]["first"]["impact_velocity"]) for s in rebase_contacts(window) if s["contacts"].get("first")]
+    return max(speeds + first, default=0.0)
+
+
+def cracks(sample: dict) -> int:
+    return int((sample.get("deep_seas") or {}).get("cracks") or 0)
+
+
+def glass_missing(world) -> int:
+    """How many cells of the wall are no longer glass: refilling only the water reports how many it filled."""
+    reply = world.server.rcon(f"fill {WALL_X[0]} {WALL_Y[0]} {-WALL_HALF_WIDTH} {WALL_X[1]} {WALL_Y[1]} {WALL_HALF_WIDTH} "
+                              f"{GLASS} replace minecraft:water", resend=True)
+    digits = [int(word) for word in reply.replace(",", " ").split() if word.isdigit()]
+    return digits[0] if "filled" in reply.lower() and "no blocks" not in reply.lower() and digits else 0
+
+
+def rams_logged(world, mark: int) -> list[str]:
+    return [line for line in world.server.log_since(mark).splitlines() if RAM_LOG in line]
+
+
+def ram(flight: Flight) -> list[dict]:
+    """Drive bow first until the hull touches something, push a moment, let go: the samples from just before."""
+    mark = len(flight.samples)
+    flight.open_contact_window()
+    flight.set_lever(forward_lever(), True)
+    started = flight.samples[mark - 1]["contacts"]["count"]
+    flight.run(DRIVE_S, until=lambda s: s["contacts"]["count"] > started)
+    flight.run(SETTLE_S)
+    flight.set_lever(forward_lever(), False)
+    flight.run(SETTLE_S)
+    return flight.samples[mark - 1:]
+
+
+def back_off(flight: Flight) -> None:
+    flight.set_lever(reverse_lever(), True)
+    flight.run(BACK_S)
+    flight.set_lever(reverse_lever(), False)
+    flight.run(SETTLE_S)
+
+
+def gave_way(line: str) -> int:
+    found = GAVE_WAY.search(line)
+    return int(found.group(1)) if found else 0
+
+
+@scenario("sub.ram_damage", "bow first into a dome glass wall at full drive with the governor off, three times: the hull "
+          "cracks at the bow, a plate cracked as far as it goes gives way, the glass stays", requires=("helm_set",), moving=True)
+def ram_damage(ctx: Context) -> None:
+    world = ctx.boot()
+    world.server.rcon(f"fill {WALL_X[0]} {WALL_Y[0]} {-WALL_HALF_WIDTH} {WALL_X[1]} {WALL_Y[1]} {WALL_HALF_WIDTH} {GLASS}",
+                      resend=True)
+    flight = ctx.start_flight(world)
+    launch_phase(ctx, flight)
+    flight.set_lever("GOVERNOR", False)
+    flight.set_lever("FOLLOW", False)
+    flight.run(2)
+    before = cracks(flight.last)
+    log_mark = world.server.mark()
+    window = ram(flight)
+    speed = hardest(window)
+    ctx.note(hardest_impact_mps=round(speed, 3), cracks_before=before, cracks_after=cracks(flight.last))
+    ctx.check("the bow hit the wall", rebase_contacts(window)[-1]["contacts"]["count"] > 0, f"hardest {speed:.2f} m/s")
+    ctx.check("the ram cracked the hull", cracks(flight.last) > before, f"Deep Seas cracks {before} -> {cracks(flight.last)}")
+    logged = rams_logged(world, log_mark)
+    ctx.check("the mod logged one ram, and nothing gave way yet", len(logged) == 1 and not gave_way(logged[0]),
+              "; ".join(logged) or "no ram logged")
+    for _ in range(AGAIN):
+        back_off(flight)
+        ram(flight)
+    logged = rams_logged(world, log_mark)
+    ctx.note(rams=logged)
+    ctx.check(f"rammed {AGAIN} more times, a plate cracked as far as it goes gave way", sum(map(gave_way, logged)) > 0,
+              "; ".join(logged))
+    missing = glass_missing(world)
+    ctx.check("the dome glass wall is intact", missing == 0, f"{missing} cell(s) of the wall are not glass")
+
+
+@scenario("sub.soft_landing", "HOLD below the floor so the ballast sets her down: resting on the floor cracks nothing",
+          requires=("helm_set",), moving=True)
+def soft_landing(ctx: Context) -> None:
+    world = ctx.boot()
+    flight: Flight = ctx.start_flight(world)
+    launch_phase(ctx, flight)
+    flight.set_lever("FOLLOW", False)
+    flight.run(2)
+    floor = flight.last["keel_min_y"] - (flight.last.get("clearance_below") or 0.0)
+    before = cracks(flight.last)
+    mark = len(flight.samples)
+    log_mark = world.server.mark()
+    flight.open_contact_window()
+    flight.hold_keel(floor - LAND_BELOW_FLOOR)
+    started = flight.samples[mark - 1]["contacts"]["count"]
+    flight.run(LAND_S, until=lambda s: s["contacts"]["count"] > started)
+    flight.run(RESTED_S)
+    window = flight.samples[mark - 1:]
+    speed = hardest(window)
+    ctx.note(hardest_impact_mps=round(speed, 3), floor=floor, keel=flight.last["keel_min_y"])
+    ctx.check("she came down onto the floor", rebase_contacts(window)[-1]["contacts"]["count"] > 0,
+              f"keel {flight.last['keel_min_y']:.2f}, floor {floor:.2f}, hardest {speed:.2f} m/s")
+    ctx.check("the landing cracked nothing", cracks(flight.last) == before, f"Deep Seas cracks {before} -> {cracks(flight.last)}")
+    logged = rams_logged(world, log_mark)
+    ctx.check("the mod logged no ram", not logged, "; ".join(logged))

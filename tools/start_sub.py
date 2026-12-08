@@ -36,6 +36,10 @@ LIFE_SUPPORT = "create_submarine:creative_oxygenator"
 RELIC_DOOR = "packpack_tweaks:relic_door"
 SHAFT_SEAL = "packpack_tweaks:relic_shaft_seal"
 PROPELLER = "create_submarine:submarine_propeller"
+# Each cell of the screw starts with a glowing propeller mark on the transom, which a propeller placed there replaces,
+# and a sign above the marks says what they are for: nothing else showed where the nine went.
+PROPELLER_MARK = "packpack_tweaks:propeller_mark[facing=west,waterlogged=true]"
+SCREW_SIGN = ("SCREW", "A propeller on", "each glowing", "mark below")
 
 # The sable:mass of relic_hull and relic_glass (data/packpack_tweaks/physics_block_properties). Sable lifts 10.5 per
 # solid block against 11 times its mass. Measured in game on the launched sub (the tanks' neutral fill at three masses):
@@ -73,13 +77,20 @@ BANK_FORWARD_SIDE = "right"
 
 # GLFW key codes the typewriter is preloaded with: W, S, A, D, space and left shift.
 TYPEWRITER_KEYS = {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
-# Telegraph levers on the cabin walls at floor level, where the shell is hull and the glass above stays clear.
-# Each lever has its transmitter on its east side. Heading east, starboard is +z; the levers at x 10 are within reach of the seat.
+# The sub is driven with the linked typewriter. Two levers stand by the seat, on the hull of the typewriter's alcove:
+# FOLLOW (keel over the floor) and GOVERNOR (slows her near terrain). Each has its transmitter on the floor next to it and
+# a sign by that, and none of the transmitters touches the relic computer or battery, whose signals they would read.
+# Per lever: the lever's cell and facing, the transmitter's cell, the sign's cell and its rotation (12 faces east, 8 north).
 TELEGRAPH = {
-    "AHEAD": (-1, 10), "ASTERN": (-1, 7), "PORT": (-1, 4), "STBD": (-1, -5),
-    "RISE": (1, 10), "DIVE": (1, 5), "FOLLOW": (1, 2), "GOVERNOR": (1, -5),
+    "FOLLOW": ((10, STAND_Y, 2), "south", (10, STAND_Y, 3), (9, STAND_Y, 3), 8),
+    "GOVERNOR": ((9, STAND_Y, -1), "west", (8, STAND_Y, -1), (7, STAND_Y, -1), 12),
 }
 LEVERS_ON = ("FOLLOW", "GOVERNOR")
+# What each lever does, as the lines of the sign beside it (a sign line holds about fifteen characters).
+LEVER_SIGNS = {
+    "FOLLOW": ("FOLLOW", "Holds depth", "over the floor"),
+    "GOVERNOR": ("GOVERNOR", "Slows her near", "terrain"),
+}
 
 # An escape pod beside the sub: where you wake up if the sub is flooded or gone before you've reached a
 # dome (tweaks mod LostSub, which reads the pod from storage()), so breaking your own sub isn't a free trip to the domes.
@@ -97,8 +108,9 @@ AIR_PUMP_TANK = "create:copper_backtank"
 AIR_PUMP_CRANK = "create:hand_crank[facing=up]"
 
 # Deep Seas crushes players swimming past 120 m (dead at 180 m) unless they wear the full
-# Copper Diving Suit, good to 280 m. The sea floor here is 200 m down, so the wreck keeps
-# a suit and a full backtank to breathe from: suiting up is how anyone gets outside.
+# Copper Diving Suit, good to 220 m. The sea floor here is 200 m down, so every player is handed a suit and a
+# full backtank to breathe from the first time they are placed (the tweaks mod's LostSub kit, which a death in
+# the sea also hands out): suiting up is how anyone gets outside.
 STARTER_KIT = [
     "create:copper_diving_helmet",
     "create_submarine:diving_chestplate",
@@ -106,6 +118,9 @@ STARTER_KIT = [
     "create:copper_diving_boots",
     "create:copper_backtank[create:banktank_air=900]",
 ]
+
+# What the chest by the bunks keeps: one spare full backtank, for whoever's own tank runs low.
+CHEST_STORES = ["create:copper_backtank[create:banktank_air=900]"]
 
 # What the furnace and the barrel start with: kelp that burns, so the first meal and the first smelt
 # need nothing from outside.
@@ -151,12 +166,11 @@ def _hull_volume() -> tuple[set[Cell], set[Cell]]:
 
 @functools.cache
 def backing_cells() -> frozenset[Cell]:
-    """Hull behind the levers, links and the sail ladder: they pop off glass, which cannot support them."""
-    panel = telegraph()
+    """Hull behind the levers and the sail ladder: they pop off glass, which cannot support them."""
     backing = set()
-    for lever, transmitter, facing in panel.values():
+    for lever, _, facing in telegraph().values():
         dx, _, dz = FACING[facing]
-        backing |= {(c[0] - dx, c[1], c[2] - dz) for c in (lever, transmitter)}
+        backing.add((lever[0] - dx, lever[1], lever[2] - dz))
     backing |= {(LADDER_X, y, SAIL["z0"]) for y in range(SAIL["y0"], SAIL["y1"])}
     return frozenset(backing)
 
@@ -239,6 +253,18 @@ def screw_cells() -> list[Cell]:
     return [(XMIN - 1, y, z) for y in (CY - 1, CY, CY + 1) for z in (-1, 0, 1)]
 
 
+def screw_sign_cell() -> Cell:
+    """Above the marks, clear of the ring around the screw, on the transom's stern face."""
+    return XMIN - 1, CY + 3, 0
+
+
+def screw_marks() -> dict[Cell, str]:
+    lines = ",".join(f"'\"{line}\"'" for line in SCREW_SIGN)
+    sign = (f"minecraft:dark_oak_wall_sign[facing=west,waterlogged=true]"
+            f"{{is_waxed:1b,front_text:{{has_glowing_text:1b,color:\"light_blue\",messages:[{lines}]}}}}")
+    return {**dict.fromkeys(screw_cells(), PROPELLER_MARK), screw_sign_cell(): sign}
+
+
 # Create's LinkBehaviour saves a link's two frequency slots as item stacks named FrequencyFirst and FrequencyLast,
 # so a link placed with them in its NBT is already tuned when the sub is built.
 def _link(facing: str, receiver: bool, frequency: tuple[str, str]) -> str:
@@ -259,15 +285,8 @@ def _typewriter_keys() -> str:
 
 @functools.cache
 def telegraph() -> dict[str, tuple[Cell, Cell, str]]:
-    """Lever cell, transmitter cell (east of it) and facing for each telegraph key, on the cabin walls."""
-    _, air = hull_cells()
-    panel = {}
-    for name, (side, x) in TELEGRAPH.items():
-        z = 0
-        while (x, STAND_Y, z + side) in air:
-            z += side
-        panel[name] = ((x, STAND_Y, z), (x + 1, STAND_Y, z), "south" if side < 0 else "north")
-    return panel
+    """Lever cell, transmitter cell and the lever's facing for each lever by the seat."""
+    return {name: (lever, transmitter, facing) for name, (lever, facing, transmitter, _, _) in TELEGRAPH.items()}
 
 
 def _drive_line() -> dict[Cell, str]:
@@ -332,6 +351,7 @@ BACKTANK = (-3, STAND_Y, 3)
 
 
 def _bridge_and_telegraph() -> dict[Cell, str]:
+    _, air = hull_cells()
     parts: dict[Cell, str] = {
         (9, STAND_Y, 0): "create:black_seat",
         (10, STAND_Y, 0): f"simulated:linked_typewriter[facing=west]{{{_typewriter_keys()}}}",
@@ -349,8 +369,17 @@ def _bridge_and_telegraph() -> dict[Cell, str]:
     for name, (lever, transmitter, facing) in telegraph().items():
         powered = str(name in LEVERS_ON).lower()
         parts[lever] = f"minecraft:lever[face=wall,facing={facing},powered={powered}]"
-        parts[transmitter] = _link(facing, False, FREQUENCIES[name])
+        parts[transmitter] = _link("up", False, FREQUENCIES[name])
+        parts[TELEGRAPH[name][3]] = _lever_sign(name, TELEGRAPH[name][4])
     return parts
+
+
+def _lever_sign(name: str, rotation: int) -> str:
+    """A waxed dark oak sign with glowing text, standing on the floor and turned toward the seat."""
+    lines = [*LEVER_SIGNS[name], "", "", ""][:4]
+    messages = ",".join(f"'\"{line}\"'" for line in lines)
+    return (f"minecraft:dark_oak_sign[rotation={rotation},waterlogged=false]"
+            f"{{is_waxed:1b,front_text:{{has_glowing_text:1b,color:\"white\",messages:[{messages}]}}}}")
 
 
 def _utility_and_midship() -> dict[Cell, str]:
@@ -388,6 +417,7 @@ def blocks() -> dict[Cell, str]:
     placed.update(_drive_line())
     placed.update(_utility_and_midship())
     placed.update(_bridge_and_telegraph())
+    placed.update(screw_marks())
     for cell in DECK_LIGHTS + [SAIL_LIGHT]:
         placed[cell] = CEILING_LIGHT
     placed.update(escape_pod())
@@ -431,10 +461,10 @@ def pod_feet() -> Cell:
 
 def container_contents() -> dict[Cell, list[tuple[int, str, int]]]:
     """Items to put into each container after the blocks are placed: (slot, item, count)."""
-    kit = [(slot, item, 1) for slot, item in enumerate(STARTER_KIT)]
+    spare = [(slot, item, 1) for slot, item in enumerate(CHEST_STORES)]
     stores = [(slot, item, count) for slot, (item, count) in enumerate(BARREL_STORES)]
     return {
-        named_blocks()["chest"]: kit,
+        named_blocks()["chest"]: spare,
         named_blocks()["barrel"]: stores,
         named_blocks()["furnace"]: [(1, *FURNACE_FUEL)],
     }
@@ -493,6 +523,7 @@ def storage() -> dict:
         "cradle": _rel(named_blocks()["cradle"]),
         "screw": _rel(named_blocks()["screw_centre"]),
         "pod": _rel(pod_feet()),
+        "outer_door": _rel(named_blocks()["airlock_outer"]),
     }
 
 
@@ -512,16 +543,24 @@ LOG_PAGES = [
     "Day 7. Out of fuel, drifting. Then a bang from the stern and water in the engine bay. "
     "The thruster tore loose and she would not hold her trim. Going down.",
     "Day 7, later. On the bottom, two hundred metres down. The hull held. "
-    "The lights are gone and the motor with them. The airlock still works.",
-    "The diving suit and the backtank are in the chest by the bunks. Wear the suit outside and carry the tank: "
+    "The lights are gone and the motor with them. The airlock still works. "
+    "The pod behind the stern is where you wake if the sub is lost.",
+    "Your diving suit and backtank are in your pack. Wear the suit outside and carry the tank: "
     "the helmet breathes from it. The water crushes anyone without the suit this deep. "
-    "The tank holds about fifteen minutes of air.",
+    "The tank holds about fifteen minutes of air, and the chest by the bunks has a spare.",
     "The hand pump holds a spare tank. Hold the crank and it fills, a couple of minutes for a full one. "
-    "The barrel by the furnace has dried kelp. It burns, so the furnace works. A kelp block lasts a long time.",
-    "The engine bay is empty, the thruster is gone. The screw on the stern needs nine propellers, "
-    "and iron for them is in the sediment. The telegraph levers on the bridge walls drive her.",
+    "The barrel by the furnace has dried kelp. It burns, so the furnace works. "
+    "In the forest, break kelp at its base and the whole column comes down.",
+    "The engine bay is empty, the thruster gone. The screw on the stern needs nine propellers, "
+    "and iron for them is in the sediment. With the thruster seated, the screw whole and the battery "
+    "repaired, the helm frees her, and the typewriter drives her.",
+    "Drive with the typewriter by the seat: hold W, S, A, D, space or shift. It does nothing until the helm "
+    "launches her. The levers beside the seat, FOLLOW and GOVERNOR, start on. The dye on the link by each "
+    "is its channel, so leave the links be.",
+    "The onboard computer and the sonar only wake once she lifts off. Until then they say Not aboard a vessel "
+    "and No sonar on board, which is normal. Press the computer page buttons with a left click, right click does nothing there.",
     f"$({DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock. "
-    "Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
+    "The dome lies too deep to walk to, so the sub takes you down. Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
 ]
 
 
@@ -532,5 +571,5 @@ def lectern() -> tuple[Cell, str]:
 
 
 def starter_chest() -> Cell:
-    """The chest the starter kit goes in."""
+    """The chest that keeps the spare backtank."""
     return named_blocks()["chest"]

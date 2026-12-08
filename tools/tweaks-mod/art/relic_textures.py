@@ -3,12 +3,13 @@
 
     python3 tools/tweaks-mod/art/relic_textures.py
 
-Dark gunmetal plates with a faint teal seam for the hull, dark teal glass with a thin frame for
+Dark gunmetal plates with a faint teal seam for the hull, clear glass with a thin frame for
 the windows: the start sub is darker than anything the player can build early on.
 """
+import math
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/packpack_tweaks/textures/block"
 
@@ -33,15 +34,40 @@ def hull() -> Image.Image:
 
 
 def glass() -> Image.Image:
-    img = Image.new("RGBA", (16, 16))
+    """Cutout, every pixel solid or clear: a launched sub is drawn by Sable without sorting its see-through faces, so a
+    translucent pane in front hid the panes behind it."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     for y in range(16):
         for x in range(16):
             if x in (0, 15) or y in (0, 15):
                 img.putpixel((x, y), (26, 30, 38, 255))  # frame, same metal as the hull
-            else:
-                img.putpixel((x, y), (30, 90, 100, 110))  # dark teal, see-through
-    for i in range(3, 7):  # a soft glint
-        img.putpixel((i, i - 1), (150, 210, 220, 140))
+    for i in range(3, 7):  # a glint
+        img.putpixel((i, i - 1), (150, 210, 220, 255))
+    return img
+
+
+def propeller_mark() -> Image.Image:
+    """A propeller in a dashed ring, glowing cyan on clear: where one of the screw's propellers goes."""
+    size = 256
+    centre = size / 2
+    big = Image.new("L", (size, size), 0)
+    draw = ImageDraw.Draw(big)
+    for i in range(12):
+        draw.arc([8, 8, size - 8, size - 8], i * 30 + 4, i * 30 + 22, fill=255, width=18)
+    for blade in (90, 210, 330):
+        tip = [(centre + centre * 0.72 * math.cos(math.radians(blade - 34 + t * 68 / 180)),
+                centre + centre * 0.72 * math.sin(math.radians(blade - 34 + t * 68 / 180))) for t in range(0, 181, 10)]
+        root = [(centre + 14 * math.cos(math.radians(blade) + side), centre + 14 * math.sin(math.radians(blade) + side))
+                for side in (1.5, -1.5)]
+        draw.polygon([root[0], *tip, root[1]], fill=140)
+    draw.ellipse([centre - 22, centre - 22, centre + 22, centre + 22], fill=255)
+    small = big.resize((16, 16), Image.BOX)
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            v = small.getpixel((x, y))
+            if v >= 100:
+                img.putpixel((x, y), (140, 245, 255, 255) if v >= 170 else (40, 150, 200, 255))
     return img
 
 
@@ -281,6 +307,7 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     hull().save(OUT / "relic_hull.png")
     glass().save(OUT / "relic_glass.png")
+    propeller_mark().save(OUT / "propeller_mark.png")
     sediment().save(OUT / "sea_sediment.png")
     battery(False).save(OUT / "relic_battery.png")
     battery(True).save(OUT / "relic_battery_on.png")

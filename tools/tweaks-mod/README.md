@@ -1,6 +1,6 @@
 # pack-pack tweaks
 
-A small NeoForge mod with thirteen mixins and fifteen event handler classes, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
+A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/packpack-tweaks-1.0.0.jar`.
 
 - `KelpFeatureMixin` makes generated kelp up to 75 blocks tall instead of 10.
 - `GrowingPlantHeadBlockMixin` keeps a growing kelp head from reaching the maximum age, so kelp keeps growing until it runs out of water.
@@ -11,21 +11,33 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   Their rules also want to see the sky from below the water, which the tall kelp blocks, so that check passes under the Lost Worlds sea.
 - `HapiSurfaceSpawnRulesMixin` gives its air breathers (orcas, dolphins, manatees, dugongs) the real surface instead, so they spawn where they can breathe.
 - `WaterAnimalMixin` also lets vanilla dolphins spawn just under the real surface and squid anywhere in the water.
-- `StructureMixin` refuses a structure start within 64 blocks of a dome (`DomeClearance`), under the Lost Worlds sea only.
+- `StructureMixin` refuses a structure start within 380 blocks of a dome's centre (`DomeClearance`), its basin and a margin, under the Lost Worlds sea only.
   Ruins, wrecks and temples from the structure mods started inside domes and came out of the glass with their chests in the streets.
-  `DomeClearance` asks the Lost Cities API about the start chunk's centre and a ring of eight points 64 blocks around it, so a start close enough for its pieces to reach the glass is refused, and the structure simply is not there.
+  Structures also place themselves at one fixed height, which on a basin's slope buries them or leaves them hanging.
+  `DomeClearance` asks the Lost Cities API for the spheres of the cells around the start chunk and refuses a start whose centre is within the clearance of an enabled sphere's centre, and the structure simply is not there.
   Until the overworld has loaded, or without Lost Cities, nothing is refused.
 - `GlobalTodoMixin` swaps the plain HashMaps in Lost Cities' `GlobalTodo` for concurrent ones.
   Every worldgen thread queues work there, and two of them in `compute` at once threw a ConcurrentModificationException that left the chunk out of the world (`Error generating chunk -12,86: null`, seen in a pregeneration that reached back to the spawn).
+- `WorldGenRegionMixin` keeps blocks tagged `packpack_tweaks:feature_proof` (dome glass and the airlock door) from being replaced while a chunk generates.
+  Features run after Lost Cities has built the domes and tubes, and some replace whatever stands on the floor: Hybrid Aquatic's mounds turned the floor of a tube on a basin's bottom into dead coral, a way into the domes past the airlock.
 - `ItemEntityMixin` makes items sink slowly (about a block a second) instead of floating up, so drops end up on the floor below.
 - `MobCategoryMixin` raises the small fish caps per player to 40 for vanilla's `water_ambient` and 60 for Hybrid Aquatic's own fish category (10 by default, which left the sea all cod and salmon), and the water creature cap (squid, sharks, rays) from 5 to 10.
 - `BacktankFillMixin` makes a placed Create backtank fill faster from slow rotation: a full tank takes a bit over 2 minutes on a hand crank instead of 10 and a half.
   The hand pump in the start sub is the only air at first. Fast shafts fill as quickly as before.
+  `BacktankIntake` stops a tank whose block or the block above it is in water from taking in air at all, and tells the players near it "Intake under water: no air" on the action bar.
+  A turning tank in a dry pocket is judged by `PressurePockets` once a second like a breathing player, so a tank sealed in a box of stone with a motor or wheel to turn it floods with the box.
+- `PressurePockets` and `PressureRule` close the ways to breathe in the open sea: once a second per player whose eyes are out of the water at depth, and per turning backtank, they flood-fill the connected dry cells (at most 256, outside Sable subs, the start sub and its pod, and the domes' spheres), break every wall block or air-holding block of the pocket that touches the sea and is rated by Deep Seas for less than the water above it (natural sand and gravel just break, the rest drops), and flood the pocket when such weak material reaches the sea within 8 blocks, which is how a door, a box and a burrow in the floor all end.
+  The sea is water at least four cells deep in a column, so a farm's channel or a pond inside a rated base is not.
+  The players nearby see what gave way on the action bar.
 - `SeaLife` runs when a mob enters the world:
   - mobs tagged `packpack:enlarged` (the big sharks, orca, sunfish, manta) get scale 1.5;
   - the predatory sharks (`packpack:drowned_hunters`, not whale or basking sharks) also target drowned;
   - bosses tagged `packpack:lair_bosses` (Karkinos, Shell Beast) remember where they first appeared, stay within 48 blocks of it and never despawn.
   The tags come from `tools/build_worldgen.py`, and In Control spawns the bosses rarely, only in trenches below y -36.
+- `StartSanctuary` keeps hostile mobs (the monster category, Hybrid Aquatic's predator sharks and lair bosses) from spawning by themselves (natural, chunk generation, patrols, reinforcements) within 48 blocks of the start's origin: a new player has no weapon.
+  Spawners, eggs and commands are not affected, nor is the rest of the sea.
+- The block tag `minecraft:impermeable` holds the relic plating and the dome glass, so vanilla spawns no dripping water under the ceiling of a room with sea above it.
+- `/packpack kit` (the datapack's `place_new_player` runs it) hands a new player their own suit and a full backtank, once.
 - `LostSub` runs when a player respawns: if they come back under the sea (the start sub is flooded or gone, or has launched and left) they are moved to the escape pod beside the sub with a diving suit and a full backtank.
   After a launch the message says the sub launched and left, and gives the distance and compass bearing from where the player came to to the sub's current position (`RespawnText`, `Compass`), or says it cannot tell.
   `LaunchedSub` is where that comes from: the launch writes the ship's id into the `launched` compound of `packpack:start`, and once a second a loaded ship's position is written there when it has moved a block, so an unloaded ship is found by where she was last seen.
@@ -35,6 +47,14 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   The pod first means wrecking your own sub isn't a free trip to the domes.
   Someone whose own bed is under water is moved the same way but gets no suit, or a wet bed would hand one out on every death.
   It asks Lost Cities where the domes are through its API.
+- `SeaweedParticleMixin` keeps 30% of vanilla's underwater specks (`SuspendedParticle`, `minecraft:underwater`) that spawn next to kelp or seagrass (`SeaweedParticles`).
+  Measured in a kelp forest: those specks were about 99% of the particles added (about 1350 a second, 2300 alive) and are now about 470 a second and 750 alive.
+  Open water, every other particle and the player's particle setting are untouched.
+- `ParticleProbeMixin` only does anything with `-Dpackpack.particleProbe=true` on the client: every ten seconds it logs `PPPARTICLES`, the live particle count and how many of each class were added.
+- Relic items carry their guidance in tooltips (`DriveTooltip`), and the helm lists every part the launch still lacks in the action bar (`HelmGate`): the battery, the thruster, the propellers out of nine and any door open to the sea.
+  The helm will not launch while a door or trapdoor aboard stands open with sea water against it (`HullOpenings`), and names it ("the outer airlock door" from `outer_door` in `packpack:start`, otherwise its position): Deep Seas floods a compartment an open door joins to the sea, and the water crushed the cabin's fittings and hull in the 2026-12-05 playtest.
+- `PropellerMark` is a glowing outline of a propeller with no collision and no hit box, placed in each of the nine cells of the start sub's screw on the transom; a propeller placed against the transom replaces it.
+- `StartBuild` runs the world datapack's whole start build (`build_start_at_boot`) when the server starts, loading the chunks around 0, 0 first, so a singleplayer player, who joins as soon as the integrated server is up, never watches the sub go up around them. If it cannot, the datapack's tick build still runs and holds new players blind until it is done.
 - `DiverDepthMixin` lowers Deep Seas' depth limit for a diver in the full Copper Diving Suit from 280 m to 220 m, so the suit covers the 200 m floor but not the trenches (about 240 m), which later suits are for.
 - `ToxicAir` makes the air above the sea toxic: with their head out of the water under open sky, a survival player's breath runs down as underwater (about 15 seconds) and then they take a heart of damage a second ("breathed the air above the sea").
   Anywhere with a roof overhead is safe, like a sub's cabin at the surface.
@@ -97,6 +117,13 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
 - `ColliderBakeryMixin` gives every block state's Sable collider the contact log's callback, so a hull block that is not relic plating (a propeller, a Create part, glass from another mod) is heard touching the world too.
   It does so only on a server started with `-Dpackpack.contactsAll=true`, which the e2e harness sets: the terrain shares its colliders with the ships, so every contact point of a hull resting on the floor calls into Java twice, which measured about 1.4 ms of a server tick (7.7 against 9.1 ms mean over three runs each), and nothing while no contact is made.
   It replaces the callback lookup in Sable's `RapierVoxelColliderBakery.buildPhysicsDataForBlock`, and what a block brought itself (a bell's ring, a fragile block's break) still runs after the log.
+- `RamDamage` cracks a ship's own hull where it hits something hard, and leaves what it hit (dome glass, the floor) as it was.
+  It reads the hits the contact log hears, so on a player's server that is a hit on relic plating, glass or a relic door, which is the start sub's whole skin.
+  `RamRule` holds the numbers: below a closing speed of 2.5 m/s nothing cracks (landing under ballast, docking, scraping a ridge), and every 0.75 m/s above it cracks one more outer hull block around the impact point, up to 5.
+  The hits of one ram, which Sable reports over a few physics steps and bounces, count once a second.
+  The cracks are Deep Seas' own (`SubmarinePressureSystem.impact`, what a loose girder does): two levels a hit up to its last, with the water jets and the overlay, and a Create wrench mends a level a click.
+  A block hit again at its last crack gives way as a pressure crack does at the next level: it breaks, Deep Seas remembers it for its repair, and the sea comes in.
+  The players aboard get an action bar message, and the server log a `Ram:` line with the speed and what broke.
 - `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
 - `SensingCommands` adds `/packpack terrain soft`, which writes every registered block whose states all have an empty collision shape to `logs/packpack/soft_blocks.json` in the server directory (a sorted JSON array, one id a line) and replies with the file's path, count and sha256, and `/packpack contacts reset`, which opens a new window for `contacts.first`.
   `tools/e2e/soft_blocks.json` is that list as committed, and `python3 tools/e2e_run.py soft-blocks --update` rewrites it from a live server.
@@ -118,6 +145,7 @@ A small NeoForge mod with thirteen mixins and fifteen event handler classes, shi
   `probe fish cast <pos>` puts a real fishing hook in the water and `probe fish roll <samples>` rolls the fishing table for it as the game rolls a bite (Luck of the Sea III), as JSON: whether the hook is in open water and what came up. `world.fishing_crates` uses it to show Hybrid Aquatic's crates come up from a rod.
 - `KeptBlocks` and `KeepBlockEntityData` are for the other mods' parts of the start sub that no chapter 1 recipe can make again (the typewriter, the sonar, the ballast vent, the pump controller, the seat) and the command unit, which carries the depth she was set to.
   The block tag `packpack_tweaks:kept_blocks` names them; `KeptBlocks` lets a bare hand harvest them (NeoForge's `PlayerEvent.HarvestCheck`, which both the drop and the breaking speed ask), `tools/build_worldgen.py` writes a datapack loot table for each from the same tag (no explosion condition), and the loot function `packpack_tweaks:keep_block_entity_data` puts the block's own data in the dropped item, so a typewriter taken out still has her keys bound.
+  The tag `packpack_tweaks:hand_harvestable` lets a bare hand harvest a block without replacing its own mod's loot table (the hand pump's Create backtank, which drops itself with the air it held).
   `world.unique_blocks_drop` reads the live recipes and fails when a mod block the sub places can neither be crafted in chapter 1 nor is on the list.
   The relic thruster, helm, battery, computer and shaft seal have loot tables without conditions (the battery keeps its repaired state in the item) and need no tool, so they drop whatever breaks them.
 - `CrewReturn` keeps a player who logs in aboard a moving ship with it until their client has the ship.
@@ -218,7 +246,7 @@ All of it needs the ship's chunks and the corridor ahead of it loaded, and with 
 | `velocity`, `velocity_local`, `hspeed`, `vy`, `yaw_rate`, `angular_velocity` | Blocks per second in the world and ship frames, the horizontal speed, the vertical speed, the turn rate in degrees per second (positive to starboard), and the world angular velocity in radians per second. |
 | `mass`, `com_local` | Sable's mass of the ship, and its centre of mass in plot coordinates. |
 | `plot_min`, `plot_max`, `aabb_min`, `aabb_max` | Plot bounds (inclusive blocks) and the world box around them, worked out from the pose so it is current even in the tick the ship was made or while ticking is frozen. |
-| `keel_min_y` | The lowest world y of the hull, from the lowest solid block of every plot column. |
+| `keel_min_y` | The lowest world y of the hull, from the lowest block with a collision shape in every plot column (a ladder counts, though `blocksMotion()` says it does not, because Sable collides it with the floor). |
 | `clearance_below`, `floor_below`, `clearance_at`, `unloaded_below` | The smallest gap between the hull's lowest corners and the floor below them, the y of the floor block that gives it, where, and whether a column below was not loaded and so left out. Negative or zero when she rests on the floor. Null when no floor was found. |
 | `ahead_dir`, `floor_max_ahead`, `floor_max_ahead_dist` | The horizontal direction (the velocity, or the bow below 0.3 blocks per second), the y of the highest floor block in a 5 column band across the beam over the governor's look-ahead (what the sub covers in `lookahead_s` at cruise, whatever speed it holds, from `helm_constants.json`), and how far along it is, measured from the middle of the leading end like the governor's samples. |
 | `bumpers`, `bumper_min`, `unloaded_ahead` | Distances to the first solid block along that direction from the end of the hull that leads along the direction (the bow, or the stern while backing) at keel height on the port side, centre and starboard side and from the sail (null for a clear ray), as far as the governor's rays reach, the nearest of them, and whether the look-ahead reached a chunk that is not loaded. `ShipSense.Window` is the one place the governor and the telemetry take the look-ahead distances and the ray reach from. |

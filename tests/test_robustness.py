@@ -9,7 +9,6 @@ import build_worldgen as wg
 import pytest
 import salvage
 import start_sub
-import wrecks
 from e2e import robustness_tier
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -206,7 +205,9 @@ def test_a_new_player_is_placed_at_the_stored_origin_in_x_and_z(tmp_path, monkey
 def test_a_player_who_joins_after_the_launch_goes_to_the_pod_with_the_kit(tmp_path, monkeypatch):
     functions = start_functions(tmp_path, monkeypatch)
     placed = (functions / "place_new_player.mcfunction").read_text().splitlines()
-    assert placed[0] == "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch"
+    launched = "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch"
+    assert placed.index("effect clear @s minecraft:blindness") < placed.index(launched), "a player held blind sees again either way"
+    assert all(not line.startswith(("$tp", "item ", "tag ")) for line in placed[:placed.index(launched)])
     arrival = (functions / "arrive_after_launch.mcfunction").read_text().splitlines()
     assert "packpack arrive" in arrival and "tag @s add packpack_started" in arrival
     assert f"item replace entity @s hotbar.{wg.QUEST_BOOK_SLOT} with ftbquests:book" in arrival
@@ -221,21 +222,19 @@ def test_the_arrival_command_and_its_message_exist_in_the_mod():
 
 # ---- wrecks ----------------------------------------------------------------------------------------------------------
 
-def test_a_wreck_settles_through_everything_without_a_collision_shape():
-    from e2e import terrain
-    sinks = set(wrecks.sinks())
-    assert set(terrain.soft_blocks()) <= sinks
-    assert {"minecraft:water", "minecraft:kelp", "minecraft:seagrass", "minecraft:tall_seagrass", "minecraft:sea_pickle"} <= sinks
-    assert any(block.startswith("hybrid_aquatic:") and "coral" in block for block in sinks)
-    assert not {"minecraft:sand", "minecraft:gravel", "minecraft:stone", "packpack_tweaks:relic_hull"} & sinks
+def test_a_wreck_rests_only_on_blocks_with_a_full_top():
+    """The placer's floor is a block with a sturdy top. Plants and corals fans have no collision; a sea pickle or a
+    sponge has a little but breaks off under a hull, which left wreck columns over water in a warm ocean reef."""
+    source = (JAVA / "WreckPlacer.java").read_text()
+    floor = source[source.index("static int floorTop("):]
+    assert "isFaceSturdy(" in floor and "Direction.UP" in floor
 
 
-def test_the_sinks_tag_is_written_with_optional_entries(tmp_path, monkeypatch):
+def test_the_wrecks_need_no_settling_functions_or_sinks_tag(tmp_path, monkeypatch):
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_wrecks(tmp_path)
-    tag = json.loads((tmp_path / "data/packpack/tags/block/wreck_sinks.json").read_text())
-    assert all(entry["required"] is False for entry in tag["values"])
-    assert {entry["id"] for entry in tag["values"]} == set(wrecks.sinks())
+    assert not list(tmp_path.rglob("*_settle.mcfunction"))
+    assert not (tmp_path / "data/packpack/tags/block/wreck_sinks.json").exists()
 
 
 # ---- the quest text --------------------------------------------------------------------------------------------------
@@ -286,9 +285,9 @@ def test_the_rescue_phase_walks_a_run_of_free_cabin_cells_and_stands_the_agent_a
             assert placed.get((x, start_sub.STAND_Y + height, 0)) == "minecraft:air", (x, height)
     top = max(y for (_, y, _), block in placed.items() if block != "minecraft:air")
     assert robustness_tier.RESCUE_ABOVE_ORIGIN > top
-    assert wg.SEA_LEVEL - robustness_tier.SAFE_DEPTH > wg.DOME_FLOOR_Y + top
+    assert wg.SEA_LEVEL - robustness_tier.SAFE_DEPTH > wg.START_FLOOR_Y + top
     unsuited_limit = 120
-    assert wg.SEA_LEVEL - (wg.DOME_FLOOR_Y + robustness_tier.RESCUE_ABOVE_ORIGIN) > unsuited_limit
+    assert wg.SEA_LEVEL - (wg.START_FLOOR_Y + robustness_tier.RESCUE_ABOVE_ORIGIN) > unsuited_limit
 
 
 def test_the_rescue_phase_lease_outlasts_the_stuck_window_and_the_walk_outlasts_the_window_of_movement():

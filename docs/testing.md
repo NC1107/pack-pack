@@ -63,7 +63,13 @@ ROUTE BLOCKED floor y=-10 at (95,-6) keel -10.0 clearance -1.0
 ROUTE UNMAPPED at (30,0): the floor is known for x 20..189, z -30..29
 ```
 
-and then the run contract below.
+With the domes at the bottom of their basins (2026-12-07) the three routes of `routes.toml` read, in FOLLOW mode on the benchmark seed:
+`straight` has a least clearance of 3.0, limited 23 s, eta 150 s, and the floor under the hull peaks near (261,59) before it slopes down to the basin's bottom at y -44;
+`east` is limited 0 s, eta 158 s, and peaks at y 18 near (272,0);
+`south` is limited 16 s, eta 194 s, and peaks at y 7 near (8,172).
+None of them is braked.
+
+The run then follows the contract below.
 A blocked route also prints what it hit and what to try.
 A route the heightfield does not cover under the whole hull fails its `floor mapped under the whole route` check, whatever `--expect` says, because nothing about it was checked.
 `trace.csv` in the artifacts directory has the simulated flight one row a second.
@@ -253,10 +259,9 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
-| `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
+| `world.wrecks_on_floor` | each salvage wreck is built, every column of its template stands whole on the sea floor as it is (none over water), and its barrel has open water over it | no |
 | `world.unique_blocks_drop` | the game's own answer (`/packpack probe drops`, test only) for every mod block the start sub and the wrecks place: the thruster, helm, battery, computer and shaft seal drop themselves to an empty hand and in every one of 300 simulated blasts; the others are reported in the run's notes (`drop_audit`) | no |
-| `world.wreck_sinks` | every block of the soft list and the sea pickle is in the tag the wrecks settle through, sand, gravel, stone and a hull are not | no |
-| `world.wreck_settles_through_plants` | the supply skiff is taken apart, its floor put back, a coral and two Hybrid Aquatic delesseria stood on its sample column and the build run again: its barrel is where it was and there is only one (before the fix it was rebuilt 3 blocks up, on the plants) | no |
+| `world.wreck_settles_through_plants` | the supply skiff is laid again high in open water on a stepped stone floor, with a coral under two Hybrid Aquatic delesseria on its barrel column and on a hull column: every column stands whole on the stone, the barrel on its own column's stone, and nothing beside the wreck is filled or built on | no |
 | `world.fishing_crates` | each of Hybrid Aquatic's ten crates is opened 40 times with an axe (the loot command): no iron, gold, diamond or raw metal, and the crates do give their treasure, so a leak would show | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
 | `ch1.recipe_closure` | the recipes chapter 1 depends on are `tests/fixtures/chapter1_recipes.json` (ids added, removed or changed are named), every closure finding of the chapter holds on the live recipes, and the floor within 3 chunks of the start sub holds sand and gravel within 8 blocks of the top and kelp | no |
@@ -299,7 +304,7 @@ A frozen game loads chunks only as it ticks, so waiting nudges the clock by two 
 ### Plot space
 
 A launch moves the build into the ship's plot without rotating it, so a named block's plot position is its build cell plus one offset.
-`tools/e2e/plot.py` reads the offset from the telemetry's helm position, checks it against the onboard computer's, and sets the telegraph levers with `setblock`, the same neighbour updates a player's click causes.
+`tools/e2e/plot.py` reads the offset from the telemetry's helm position, checks it against the onboard computer's, and sets the FOLLOW and GOVERNOR levers with `setblock`, the same neighbour updates a player's click causes, and presses the typewriter's keys with `packpack helm key` for the movement orders.
 It also writes `data get` and `data merge` commands for named blocks, which is how the harness reads a receiver and writes `TargetDepth` for HOLD.
 
 ### The sampler
@@ -487,6 +492,28 @@ What it found:
   A ship with nobody near it unloads within seconds of the last player leaving (about 3 s after the kick the ship's telemetry says "no loaded ship"), so a sub never drives off crewless on a latched lever while its crew is offline; it stops where it was and loads again, still under way, when they return.
 - The brown frames in a third person recording while the player walks the cabin are the camera inside the hull's plating, so after stepping off the seat the voyage returns to the first person view.
 
+### The air cheeses, with a real client
+
+```
+python3 tools/e2e_run.py air-cheeses --java /path/to/java21 [--cheese-works]
+```
+
+A suited survival player stands on the open floor 200 m down (`tools/e2e/air_cheeses.py`) and tries the ways to breathe or refill there that are not the pack's design.
+Each is judged as the player feels it: the player's eyes out of the water for most of 7 s, the carried tank not draining, the blocks still there, and for the cranked tank the air the server reads in the placed block entity.
+
+- A wooden door: a real click places it on the floor, it is opened and stood in (the open is by command, the click on it is the same).
+- A box of stone and a burrow two blocks tall five blocks under the floor, both set up by command: they are the end states of the sand and torch trick and of digging in, which would need a long scripted dig to reach.
+- A backtank and a hand crank placed with real clicks on the floor, then the use button held on the crank for 12 s.
+- A backtank sealed in a box of stone on the floor with a creative motor on top, set up by command with nobody inside: the motor stands in for a wheel or anything else a player hides in a box.
+- The legit cases that must keep working: the start sub's own pump in its dry cabin, a wooden door in the cabin, and the same motor box and a box to stand in built of relic plating, which hold and fill.
+
+`--cheese-works` is for the jar before the fix: the same run, but each check says the cheese was reproduced, so it passes on the old build only if the exploits are real.
+Without it each check says the cheese is closed.
+The frames (`door-standing-in-it`, `door-after-watch`, `box-*`, `burrow-*`, `crank-*`, `door-in-the-cabin`, `motor-in-a-stone-box`, `rated-box`) are in the run's `frames/`.
+The dome's airlock and the launched sub are covered by the milestones run and the client tier, which both run with the same jar, and the milestones run also stands the player in a hut of plain stone just inside the dome's glass, which must keep its air.
+
+The rules are unit tested without a server in `PressureRuleTest` (the flood fill, the cap, a rated box, a weak block in a rated box, a door, a burrow within and beyond the 8 block reach, a room inside an air filled dome, a farm's water in a rated room, a tank's own cell in a stone box).
+
 ### The milestones run, with a real client
 
 ```
@@ -499,6 +526,8 @@ The airlock's position is read from `packpack:start` `first_airlock` over RCON, 
 
 What it checks, in order:
 
+0. The dome stands on the bottom of a basin past the suit's rating: the player at the airlock is hurt by Deep Seas' pressure within a few seconds, and teleported 150 blocks out up the slope is not (`the_suit_gives_out_at_the_airlock_and_holds_up_the_slope`, frames `airlock-pressure` and `slope-holds`).
+   Everywhere else at the airlock the player wears Resistance V, set up over RCON, because the harness waits there for chunks and frames far longer than a player keying in would.
 1. At the airlock with no keycard, the door stays shut and says so (a frame of the action bar, measured by how far its text reaches right of the middle, since the chat is white too and sits at the left).
    The measured width must be that of this very line in Minecraft's default font (its advances at the GUI scale, at most 8 px of ink short), so the "locked" line cannot pass for the "hold it in your hand" line, which is 134 px wider.
 2. In the sub: a real right-click with a power cell repairs the battery, and one on the relic computer prints one keycard and the Council Bearing (tuned to the stored airlock, in the overworld).
@@ -507,11 +536,12 @@ What it checks, in order:
    The leaving with the quest book in hand is done sneaking too.
    Each entry must end with the player inside the tube, dry and unhurt, with no water in the tube; each leaving works with no card in hand, and the last one with no keycard on the player at all.
    Entering on foot awards DOME and does not award VOYAGE.
+   Then a hut of plain stone, built by command 8 blocks in from the door where the ground under it runs on under the glass to the sea floor, keeps its air and its walls with the player in it: the pressure rule leaves the dome's air alone.
 4. The launch, then the client tier's voyage to the airlock; the player is aboard when the ship arrives, steps out beside the door and cycles through: that awards VOYAGE, and the stamp the ship left on the player is used up.
 5. The quest book: `keycard`, `dome`, `launch`, `helmsman` and `voyage` are read as completed from the team's FTB Quests data file after `save-all`.
    A last frame opens the book with a real right-click and drags it along to those quests.
 
-Frames (in the run's `frames/`, and in `--copy-to`): `airlock-shut-no-card`, `computer-printed`, `computer-cooling`, `keycard-tooltip`, `airlock-card-carried`, `airlock-cycled-0` and `-1`, `dome-interior`, `arrival`, `quest-book`.
+Frames (in the run's `frames/`, and in `--copy-to`): `airlock-pressure`, `slope-holds`, `basin-rim`, `basin-slope`, `basin-bottom`, `basin-door`, `airlock-shut-no-card`, `computer-printed`, `computer-cooling`, `keycard-tooltip`, `airlock-card-carried`, `airlock-cycled-0` and `-1`, `dome-interior`, `dome-stone-hut`, `arrival`, `quest-book`.
 
 What is set up over RCON because a player gets it by hours of play: the chunks around the airlock are kept loaded, the quests `cell` and `screw` are completed (the keycard waits behind `cell` and the launch behind `screw` and `cell`), the diving suit is equipped (with water breathing: the chest slot holds the diving chestplate, so the backtank is not worn), the relic power cell is handed over, the player is teleported between the cabin, the airlock and the respawn spot, the keycard is taken from them to test a lost one, and the step out of the sub's hatch is a teleport.
 The run prints the list at its end and keeps it in `result.json` under `notes.set_up_over_rcon`.
@@ -739,7 +769,7 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
 
 `--phases` runs only some of them: `newcomer`, `rescue` and `agent_look` alone launch over RCON first.
 
-The server scenarios that stand behind it need no client: `sub.launch_failure`, `world.unique_blocks_drop`, `world.wreck_sinks`, `world.wreck_settles_through_plants` and `world.fishing_crates`.
+The server scenarios that stand behind it need no client: `sub.launch_failure`, `world.unique_blocks_drop`, `world.wreck_settles_through_plants` and `world.fishing_crates`.
 
 - `sub.launch_failure` makes the launch fail four ways (the assembly does nothing; it runs for real and the command is read as failed, no new ship is found, or the helm is still in its place), each with an armor stand and an item frame in the cabin.
   After each the helm is not launched, no ship is left, every block holds what it held (contents, frequencies, keys, state), what stood in the cabin is where it stood, and after the game has run on the drive line turns as fast as before.
@@ -864,3 +894,16 @@ The pure rules, the log format, the harness parser and the static proof that the
 - `checks.yml`, `worldgen`: after its dome checks it runs `route-check` for `south` and `straight` in FOLLOW mode with `--pregen`, each on an isolated server with its own Chunky corridor, so a route the helm cannot get over fails the job.
 - `e2e.yml`: the server-tier suite, `tools/e2e_run.py suite`, every night and on a pull request that carries the `e2e` label (again on each push to it).
   It boots the base install first, runs the negative control first, and uploads each scenario's `result.json`, samples, terrain picture and server console.
+
+## Crushed wrecks
+
+The three salvage wrecks are structure templates in `tools/wreck_templates/`, made by `python3 tools/wreck_templates/generate.py` from the intact subs in `tools/wreck_designs.py`.
+The generator is deterministic and `tests/test_wrecks.py` fails when a committed template differs from what it makes.
+It keeps each sub's outer plating, snaps it into two or three sections with a ragged break, presses the roof and a flank in, rolls, pitches and swings each section, tears plates out along a few frames and a breach in the top, and lays a debris trail of sheets, ribs and shards behind the stern.
+The barrel goes alone in a column at the foot of the first break, beside a lantern on the hull, and the courier's relic thruster is left with open water behind and above it.
+Crushing a sub live with Deep Seas was tried first and rejected: it is random, takes seconds to minutes, leaves live Sable pieces, and its pieces read as flat slabs on the floor.
+A template's y is a height above the floor: cells at y 2 stand on it, lower ones are pressed into it.
+`/packpack wreck <template> <x> <z>` (`WreckPlacer` and `WreckLayout` in the tweaks mod) lays it column by column on the floor as it is: each piece of the wreck follows its floor smoothed over five columns, gaps under the hull are filled with the floor's own block, and nothing beside the wreck is cleared or filled.
+The floor is the highest block with a full top face, so plants, coral fans, sea pickles and sponges never hold a wreck up.
+Where a hull is pressed into a porous floor such as a coral reef, the hollows under it are filled down to that floor.
+Run `python3 tools/build_worldgen.py` to copy the templates into the datapack.

@@ -64,14 +64,14 @@ Nick's own game, display and Prism instances are never touched: every child runs
 python3 tools/agent_play/driver.py --runs 3
 ```
 
-- It plays the cabin opening with the Session's tool functions only: wake, read the log on the lectern, suit up from the chest, repair the battery, print the keycard and the compass, launch.
+- It plays the cabin opening with the Session's tool functions only: wake, read the log on the lectern, put on the suit the first join handed over, repair the battery, print the keycard and the compass, launch.
 - The harness reads the game over RCON to judge each step and never changes it.
 - It is the gate for the agent tier: the driver must finish with no rescues in three of three runs.
 - Each run is a fresh session.
   The command prints each run's `result.json` path and writes a summary to `run/agent_play/phase1/driver-<time>.json`.
-- A chest quick-moves armour into the inventory, so the driver puts the suit on by shift-clicking each piece in the inventory screen.
+- The suit is in the inventory from the first join, so the driver puts it on by shift-clicking each piece in the inventory screen.
 - It proves the tool mechanics with harness setup items (the power cell, the launch prerequisites), not fair-mode discovery.
-  The driver knows where the lectern, the chest and the helm are, so it never has to find them, and it calls `Session` methods in process, so it does not exercise the MCP layer either.
+  The driver knows where the lectern and the helm are, so it never has to find them, and it calls `Session` methods in process, so it does not exercise the MCP layer either.
   A run that passes says the hands work, not that a player could work out what to do.
 - `setup('power_cell')` puts the cell in only when the inventory has none, so repeating a repair step cannot leave two.
 

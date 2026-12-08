@@ -1,8 +1,8 @@
 # Routes for the route preflight (tools/e2e_run.py route-check).
 # Points are x,z of the sub's pose point, which the hull extends 12 blocks ahead of and 13 behind.
 # Every route starts at the deck centre of the start sub, (2,0).
-# Every route ends at (560,127), route.AIRLOCK_STANDOFF blocks west of the benchmark seed's airlock. The first dome's door
-# depends on the seed (x 560 to 586, z 120 to 135, see e2e.airlock.door_box), so a run that drives the last stretch reads
+# Every route ends at (561,114), route.AIRLOCK_STANDOFF blocks west of the benchmark seed's airlock. The first dome's door
+# depends on the seed (x 560 to 590, always z 114, see e2e.airlock.door_box), so a run that drives the last stretch reads
 # the airlock the server stored (packpack:start first_airlock), checks the floor along the route ended at the same
 # standoff from that door (route.to_airlock), and steers to the door.
 # Terrain figures are from a corridor of the boot test seed pregenerated and read by tools/e2e/terrain.py.
@@ -13,16 +13,17 @@
 floor = -14
 box = [-22, -12, 20, 12]
 
-# Straight to the first dome's airlock: crosses the ridge, whose highest hard floor in a 13 wide corridor is
-# y 42 near (416,88), gravel. Hybrid Aquatic's delesseria also grows on it, up to 10 blocks tall, and is soft.
+# Straight to the first dome's airlock: the floor under the hull peaks near (261,59), where the basin's relief fades
+# into the plain, then slopes down to the basin's bottom at y -44 in front of the door.
 [routes.straight]
-points = [[2, 0], [560, 127]]
+points = [[2, 0], [561, 114]]
 
-# East along z 0, over the ridge near (296,4), where a drowned building's slab reaches y 38, then south to the airlock.
-# A flat flight along z 0 grounds near x 95, as the saucer did.
+# East along z 0, over the highest floor of the three routes, y 18 near (272,0), then down into the basin and south to
+# the airlock. A flat flight along z 0 grounds near x 95, as the saucer did.
 [routes.east]
-points = [[2, 0], [560, 0], [560, 127]]
+points = [[2, 0], [561, 0], [561, 114]]
 
-# South around the ridge's end through z 170, then north to the airlock. The floor stays at or below y 3.
+# South through z 170, then north to the airlock. The floor under the hull peaks at y 7 near (8,172) and stays
+# low from there, down to the basin's bottom at y -44.
 [routes.south]
-points = [[2, 0], [2, 170], [560, 170], [560, 127]]
+points = [[2, 0], [2, 170], [561, 170], [561, 114]]

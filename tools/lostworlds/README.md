@@ -9,9 +9,16 @@ Two things change, only for the `spheres` generator with a custom sea level:
 - Height lookups (`getBaseHeight`, `getBaseColumn`) answer from that same floor, in block coordinates.
   Upstream returns the world minimum there, which put structures in the wrong place and kept Lost Cities from generating drowned cities outside domes.
 
+Every dome stands on the flat bottom of a basin (`DOME_FLOOR`, -43, the domes' ground level in `build_worldgen.py`): flat to `BASIN_FLOOR_RADIUS`, then rising to the plain by `BASIN_RIM_RADIUS`, with the plain's relief faded back in over the next 96 blocks so the slope is one smooth ramp.
+The bottom is past the diving suit's rating and a walker meets the rating on the slope, about 90 blocks short of the glass, so the sub is the way to the airlock.
+There is no basin where Lost Cities builds no dome (within its `citySpawnDistance1` of the origin), and the dome profile has `citySphereChance` 1 so every other slot has one.
+`tests/test_worldgen.py` checks the numbers against `build_worldgen.py`.
+
 `SeaFloor` keeps the floor flat around every 512 block step offset by 128, and the pack's domes (every 1024 blocks from 640, 128, `DOME_GRID_CHUNKS` and `DOME_GRID_OFFSET` in `tools/build_worldgen.py`) are a subset of those.
 Move the dome grid onto other positions and `SeaFloor` has to follow.
 
 To rebuild: clone upstream at the commit above, copy `SeaFloor.java` into `src/main/java/mcjty/lostworlds/worldgen/`, apply `LWChunkGenerator.patch` with `patch -p1`, run `./gradlew build` with Java 21, and copy the jar from `build/libs` over the one in `pack/mods`.
 
 No structure may start within 10 chunks of 0,0 under the outer sea (in `LWChunkGenerator.tryGenerateStructure`, Lost Worlds' own copy of the vanilla method), so nothing generates through the start dome.
+No structure may reach into a tube corridor either, the 16 block wide chunk row and column of the 1024 block dome grid, on a 640, 128 origin like the pack's dome grid (the same place in `tryGenerateStructure`, which drops a start whose pieces' box touches one).
+Lost Cities lays its sealed tubes last and a tube cut straight through water temples and ruins, leaving the air of the tube in the middle of them.

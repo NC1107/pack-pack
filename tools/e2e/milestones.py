@@ -16,7 +16,7 @@ and then, with real clicks and keys (xdotool on that display only):
 
 What is set up over RCON because a player would get it by play the tier cannot automate in reasonable time is listed
 in the run's notes (`set_up_over_rcon`) and in the result's printed summary: the relic power cell (made from dredge
-washes), the diving suit (taken from the starter chest), the teleports between the sub, the airlock and the death
+washes), the diving suit (the kit the first join hands over, equipped by command), the teleports between the sub, the airlock and the death
 spot, the quest dependencies a player would complete on the way, and the step out of the sub's hatch.
 """
 
@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import build_quests
+import build_worldgen
 import start_sub
 from e2e import snbt
 from e2e.client_tier import (
@@ -66,6 +67,18 @@ BACKTANK_SLOT = "inventory.0"
 BACKTANK_INVENTORY_SLOT = 9
 FULL_AIR = 300
 OUTSIDE_BREATH_S = 30.0
+# How long the player stands at the airlock and up the slope to be hurt or not, and how far from the door the slope spot
+# is: the door is 60 to 75 blocks from the dome's centre, and about 210 blocks out the slope is back inside the rating.
+PRESSURE_S = 3.5
+SLOPE_SPOT_BLOCKS = 150
+# Where the basin is photographed from, in blocks out from the door along its facing, and the height of the camera: the
+# rim of the slope, halfway down it, where it meets the bottom and the bottom in front of the airlock. The player flies
+# (spectator) so no depth hurts and no wall is in the way.
+BASIN_VANTAGES = {"basin-rim": (270, -5.0), "basin-slope": (150, -20.0), "basin-bottom": (40, -35.0), "basin-door": (14, -36.0)}
+# Far enough in to be under the glass, close enough to the rim that the ground under the hut runs on to the sea floor.
+HUT_INWARD = 8
+# The pressure rule looks once a second.
+HUT_WATCH_S = 5.0
 DOOR = "packpack_tweaks:dome_airlock"
 KEYCARD = "packpack_tweaks:council_keycard"
 BOOK = "ftbquests:book"
@@ -298,7 +311,16 @@ class Milestones:
         x, y, z = self.airlock
         return x + 0.5 - self.out[0] * 2, float(y), z + 0.5 - self.out[1] * 2
 
+    def shield_from_pressure(self) -> None:
+        """The airlock is past the suit's rating, where Deep Seas' pressure hurts. A player keys in within seconds of
+        stepping out, but the harness waits for chunks and frames there, so it wears Resistance V, which pressure damage
+        does not get through."""
+        self.did("the player wears Resistance V at the airlock (the harness waits there longer than a player would)")
+        self.rcon(f"effect clear {PLAYER}")
+        self.rcon(f"effect give {PLAYER} minecraft:resistance infinite 4 true")
+
     def face_door_from_outside(self) -> None:
+        self.shield_from_pressure()
         x, y, z = self.outside_spot()
         yaw = yaw_pitch((x, y + EYE_HEIGHT, z), self.door_centre())[0]
         self.stand(x, y, z, yaw, settle=CHUNK_WAIT_S if self.first_visit else 1.5)
@@ -332,8 +354,57 @@ class Milestones:
             self.rcon(f"item replace entity {PLAYER} {slot} with {item}")
         self.rcon(f"item replace entity {PLAYER} {BACKTANK_SLOT} with {start_sub.STARTER_KIT[-1]}")
         self.suit_on = time.monotonic()
-        self.did("the diving suit is put on from the starter kit (the chest's items, equipped by command), and the kit's "
+        self.did("the diving suit is put on from the starter kit (the first join's, equipped by command), and the kit's "
                  "backtank goes in the inventory, where the diving chestplate lets the helmet breathe from it")
+
+    def depth_here(self) -> float:
+        return build_worldgen.SEA_LEVEL - self.tier.player_position()[1]
+
+    def the_suit_gives_out_at_the_airlock_and_holds_up_the_slope(self) -> None:
+        """The basin's bottom, where the airlock is, is past the suit's rating and Deep Seas' pressure hurts there; up the
+        slope towards the plain the suit holds again."""
+        self.put_on_the_suit()
+        self.rcon(f"gamemode survival {PLAYER}")
+        rating = build_worldgen.suit_depth_metres()
+        self.did("the player is taken to the airlock and up the basin's slope by command (a walker never gets down to the "
+                 "airlock alive: the walk from where the suit gives out is too long)")
+        self.face_door_from_outside()
+        self.rcon(f"effect clear {PLAYER}")
+        health_before = self.health()
+        time.sleep(PRESSURE_S)
+        depth = self.depth_here()
+        self.tier.snapshot("airlock-pressure")
+        self.run.check(f"at the airlock the suit gives out: {depth:.0f} m is past its {rating} m, and the pressure hurts",
+                       depth > rating and self.health() < health_before, f"health {health_before:g} -> {self.health():g}")
+        self.rcon(f"effect give {PLAYER} minecraft:instant_health 1 10 true")
+        self.shield_from_pressure()
+        x, y, z = self.outside_spot()
+        spot = (x + self.out[0] * SLOPE_SPOT_BLOCKS, float(build_worldgen.START_FLOOR_Y), z + self.out[1] * SLOPE_SPOT_BLOCKS)
+        self.rcon(f"forceload add {int(spot[0]) - 16} {int(spot[2]) - 16} {int(spot[0]) + 16} {int(spot[2]) + 16}", resend=True)
+        self.rcon(f"tp {PLAYER} {spot[0]:.2f} {spot[1]:.2f} {spot[2]:.2f}")
+        # The diving boots sink the player to the slope under the spot.
+        time.sleep(CHUNK_WAIT_S)
+        self.rcon(f"effect clear {PLAYER}")
+        health_before = self.health()
+        time.sleep(PRESSURE_S)
+        depth = self.depth_here()
+        self.tier.snapshot("slope-holds")
+        self.run.check(f"up the slope the suit holds: {depth:.0f} m, inside its {rating} m, and the player is not hurt",
+                       depth < rating and self.health() >= health_before, f"health {health_before:g} -> {self.health():g}")
+        time.sleep(1.0)
+
+    def basin_frames(self) -> None:
+        """Photographs of the way down: from the rim, halfway down the slope, where it meets the bottom and in front of the
+        airlock, each looking back at the dome. The camera is a spectator, so nothing here is the walker's experience; the pressure stages are."""
+        self.rcon(f"gamemode spectator {PLAYER}")
+        self.did("the player flies to four viewpoints round the basin by command, as a spectator, for photographs")
+        for name, (along, y) in BASIN_VANTAGES.items():
+            x, z = self.airlock[0] + 0.5 + self.out[0] * along, self.airlock[2] + 0.5 + self.out[1] * along
+            self.rcon(f"forceload add {int(x) - 16} {int(z) - 16} {int(x) + 16} {int(z) + 16}", resend=True)
+            yaw = yaw_pitch((x, y, z), self.door_centre())[0]
+            self.stand(x, y, z, yaw, 8.0 if name != "basin-door" else 4.0, settle=CHUNK_WAIT_S)
+            self.tier.snapshot(name)
+        self.rcon(f"gamemode survival {PLAYER}")
 
     def backtank_air(self) -> float | None:
         reply = self.rcon(f'data get entity {PLAYER} Inventory[{{Slot:{BACKTANK_INVENTORY_SLOT}b}}].components."create:banktank_air"')
@@ -356,7 +427,7 @@ class Milestones:
     def airlock_stays_shut_without_a_card(self) -> None:
         self.put_on_the_suit()
         self.rcon(f"gamemode survival {PLAYER}")
-        self.did("the player is taken to the airlock by command (the walk or sail there is the voyage stage)")
+        self.did("the player is taken to the airlock by command (the sail there is the voyage stage)")
         self.face_door_from_outside()
         before = self.tier.player_position()
         self.click_block(self.door_centre())
@@ -365,8 +436,7 @@ class Milestones:
         moved = math.dist(before, after)
         self.run.check("without a keycard the airlock stays shut", self.distance_from_door() < 4 and not self.is_inside(), f"moved {moved:.1f}")
         self.run.check("the sealed airlock says it wants a keycard, in a frame of the action bar", shown, "")
-        self.run.check("the player is not hurt standing outside at this depth in the suit",
-                       self.health() >= 20.0 and self.air() > 0, f"health {self.health():g} air {self.air():g}")
+        self.run.check("the player has air standing outside the shut airlock in the suit", self.air() > 0, f"air {self.air():g}")
 
     def repair_the_battery(self) -> None:
         tier = self.tier
@@ -491,7 +561,6 @@ class Milestones:
     def cycle_with(self, label: str, *, hand: str, sneak: bool = False, frames: bool = False) -> bool:
         """One entry through the airlock with the keycard held (or carried) in the way named; True when it worked."""
         self.face_door_from_outside()
-        self.rcon(f"effect clear {PLAYER}")
         self.hold(hand)
         started = time.monotonic()
         self.click_block(self.door_centre(), sneak=sneak)
@@ -596,6 +665,22 @@ class Milestones:
         self.run.check("walking on into the dome, the player is still dry and unhurt",
                        not self.player_state()["feet_wet"] and self.health() >= 20.0, str(self.player_state()))
 
+    def a_stone_hut_in_the_dome_holds(self) -> None:
+        """Walls must be rated only against the sea: a hut of plain stone inside the dome, near its rim where the ground
+        runs on under the glass to the sea floor, is the dome's air, not a pocket the pressure takes."""
+        ax, ay, az = self.airlock
+        x, z = ax - self.out[0] * HUT_INWARD, az - self.out[1] * HUT_INWARD
+        self.rcon(f"gamemode survival {PLAYER}")
+        self.rcon(f"fill {x - 1} {ay - 1} {z - 1} {x + 1} {ay + 2} {z + 1} minecraft:stone hollow")
+        self.rcon(f"fill {x} {ay} {z} {x} {ay + 1} {z} minecraft:air")
+        self.stand(x + 0.5, ay, z + 0.5, settle=HUT_WATCH_S)
+        self.tier.snapshot("dome-stone-hut")
+        state = self.player_state()
+        roof = self.block_is((x, ay + 2, z), "minecraft:stone")
+        self.run.check("a hut of plain stone inside the dome keeps its air and its walls",
+                       not state["head_wet"] and roof and state["health"] >= 20.0, f"{state} roof stays {roof}")
+        self.rcon(f"fill {x - 1} {ay - 1} {z - 1} {x + 1} {ay + 2} {z + 1} minecraft:air")
+
     # ---- the quest book ---------------------------------------------------------------------------------------------
 
     def quests(self) -> set[str]:
@@ -666,6 +751,7 @@ class Milestones:
         tier.game.tap("shift", hold_s=0.3)
         time.sleep(1.0)
         self.did("the player steps out of the sub beside the airlock by command (the hatch and the swim from it)")
+        self.shield_from_pressure()
         self.rcon(f"tp {PLAYER} {self.outside_spot()[0]:.2f} {self.outside_spot()[1]:.2f} {self.outside_spot()[2]:.2f}")
         time.sleep(1.5)
         self.put_on_the_suit()
@@ -700,6 +786,8 @@ def execute(tier: Tier) -> None:
     m.read_airlock()
     m.force_quest("cell")
     m.force_quest("screw")
+    m.the_suit_gives_out_at_the_airlock_and_holds_up_the_slope()
+    m.basin_frames()
     m.airlock_stays_shut_without_a_card()
     m.breathes_outside_from_the_backtank()
     m.repair_the_battery()
@@ -712,6 +800,7 @@ def execute(tier: Tier) -> None:
     m.tooltip_frame()
     m.stage_airlock()
     m.quest_check("dome", "when the player enters the dome")
+    m.a_stone_hut_in_the_dome_holds()
     if not report.ok or tier.options.skip_voyage:
         tier.recorder = None
     else:

@@ -23,8 +23,8 @@ def bare(item: str) -> str:
 
 
 def start_stock() -> Counter[str]:
-    """The start sub's chest, barrel and furnace."""
-    stock: Counter[str] = Counter()
+    """What a player is handed on the first join, and the start sub's chest, barrel and furnace."""
+    stock: Counter[str] = Counter(bare(item) for item in start_sub.STARTER_KIT)
     for items in start_sub.container_contents().values():
         for _, item, count in items:
             stock[bare(item)] += count

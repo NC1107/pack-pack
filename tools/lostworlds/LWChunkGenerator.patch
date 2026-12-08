@@ -1,14 +1,16 @@
---- a/src/main/java/mcjty/lostworlds/worldgen/LWChunkGenerator.java	2026-11-24 04:57:59.552682855 -0500
-+++ b/src/main/java/mcjty/lostworlds/worldgen/LWChunkGenerator.java	2026-11-25 13:17:19.989431362 -0500
-@@ -19,6 +19,7 @@
+--- a/src/main/java/mcjty/lostworlds/worldgen/LWChunkGenerator.java
++++ b/src/main/java/mcjty/lostworlds/worldgen/LWChunkGenerator.java
+@@ -18,7 +18,9 @@
+ import net.minecraft.world.level.Level;
  import net.minecraft.world.level.LevelHeightAccessor;
  import net.minecraft.world.level.StructureManager;
++import net.minecraft.world.level.levelgen.structure.BoundingBox;
  import net.minecraft.world.level.biome.Biome;
 +import net.minecraft.world.level.NoiseColumn;
  import net.minecraft.world.level.biome.BiomeManager;
  import net.minecraft.world.level.biome.BiomeSource;
  import net.minecraft.world.level.block.Blocks;
-@@ -156,7 +157,7 @@
+@@ -156,7 +158,7 @@
                          for (int z = 0; z < 16; ++z) {
                              if (!context.isInSphere(cp.getMinBlockX() + x, y, cp.getMinBlockZ() + z)) {
                                  if (customSea && y < getGroundLevel(groundBuffer, x, z)) {
@@ -17,7 +19,7 @@
                                  } else {
                                      levelchunksection.setBlockState(x, y & 15, z, block, false);
                                  }
-@@ -167,7 +168,7 @@
+@@ -167,7 +169,7 @@
                      for (int x = 0; x < 16; ++x) {
                          for (int z = 0; z < 16; ++z) {
                              if (customSea && y < getGroundLevel(groundBuffer, x, z)) {
@@ -26,7 +28,7 @@
                              } else {
                                  levelchunksection.setBlockState(x, y & 15, z, block, false);
                              }
-@@ -184,9 +185,31 @@
+@@ -184,9 +186,31 @@
      }
  
      private double[] sampleGroundNoise(ChunkPos chunkPos) {
@@ -58,7 +60,7 @@
      private int getGroundLevel(double[] groundBuffer, int x, int z) {
          double vr = -15 + groundBuffer[x + z * 16] / GROUND_SCALE;
          return (int) vr;
-@@ -256,17 +279,35 @@
+@@ -256,17 +280,35 @@
  
      @Override
      public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
@@ -101,7 +103,7 @@
      // We override buildSurface because there is some hardcoded badlands stuff that is done here and we don't want that
      @Override
      public void buildSurface(ChunkAccess chunkAccess, WorldGenerationContext wgContext, RandomState random, StructureManager structureManager, BiomeManager biomeManager, Registry<Biome> biomes, Blender blender) {
-@@ -308,7 +349,7 @@
+@@ -308,7 +350,7 @@
                                  for (int z = 0; z < 16; ++z) {
                                      if (!context.isInSphere(cp.getMinBlockX() + x, y, cp.getMinBlockZ() + z)) {
                                          if (customSea && y < getGroundLevel(groundBuffer, x, z)) {
@@ -110,7 +112,7 @@
                                          } else {
                                              levelchunksection.setBlockState(x, y & 15, z, block, false);
                                          }
-@@ -319,7 +360,7 @@
+@@ -319,7 +361,7 @@
                              for (int x = 0; x < 16; ++x) {
                                  for (int z = 0; z < 16; ++z) {
                                      if (customSea && y < getGroundLevel(groundBuffer, x, z)) {
@@ -119,7 +121,7 @@
                                      } else {
                                          levelchunksection.setBlockState(x, y & 15, z, block, false);
                                      }
-@@ -397,7 +438,16 @@
+@@ -397,12 +439,44 @@
          });
      }
  
@@ -129,6 +131,26 @@
 +     */
 +    private static final int SPAWN_CLEAR_CHUNKS = 10;
 +
++    /**
++     * pack-pack: Lost Cities lays the sealed glass tubes between domes after everything else, along the 16 block
++     * wide chunk row and column that hold a dome's centre, and a tube cuts straight through whatever stands
++     * there, leaving air in the middle of a water temple or a ruin. Domes are on a 1024 block grid from
++     * TUBE_ORIGIN_X, TUBE_ORIGIN_Z (the pack's gridChunks and gridOffset), as SeaFloor assumes too.
++     */
++    private static final int TUBE_GRID = 1024;
++    private static final int TUBE_ORIGIN_X = 640;
++    private static final int TUBE_ORIGIN_Z = 128;
++    private static final int TUBE_WIDTH = 16;
++
++    private static boolean crossesTubeCorridor(BoundingBox box) {
++        return overlapsCorridor(box.minX(), box.maxX(), TUBE_ORIGIN_X) || overlapsCorridor(box.minZ(), box.maxZ(), TUBE_ORIGIN_Z);
++    }
++
++    private static boolean overlapsCorridor(int min, int max, int origin) {
++        int corridor = origin + Math.floorDiv(min - origin, TUBE_GRID) * TUBE_GRID;
++        return min < corridor + TUBE_WIDTH || max >= corridor + TUBE_GRID;
++    }
++
      private boolean tryGenerateStructure(StructureSet.StructureSelectionEntry entry, StructureManager structureManager, RegistryAccess registryAccess, RandomState rnd, StructureTemplateManager templateManager, long seed, ChunkAccess chunk, ChunkPos cp, SectionPos sp) {
 +        if (getOuterSeaLevel() != null && cp.x * cp.x + cp.z * cp.z <= SPAWN_CLEAR_CHUNKS * SPAWN_CLEAR_CHUNKS) {
 +            return false;
@@ -136,3 +158,11 @@
          Structure structure = entry.structure().value();
          StructureStart start = structureManager.getStartForStructure(sp, structure, chunk);
          int references = start != null ? start.getReferences() : 0;
+         StructureStart structurestart = structure.generate(registryAccess, this, this.biomeSource, rnd, templateManager, seed, cp, references, chunk, structure.biomes()::contains);
+         if (structurestart.isValid()) {
++            if (getOuterSeaLevel() != null && crossesTubeCorridor(structurestart.getBoundingBox())) {
++                return false;
++            }
+             structureManager.setStartForStructure(sp, structure, structurestart, chunk);
+             return true;
+         } else {
