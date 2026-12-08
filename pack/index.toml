@@ -2716,11 +2716,11 @@ metafile = true
 
 [[files]]
 file = "mods/lostcities-1.21-8.4.8-packpack.jar"
-hash = "fa2cda3487d9aa33787eb997c28d8783b57c1d1aeaf5bb3deed3ec67d6d98162"
+hash = "c51953441d288b168c2c05cd337f64d39871f8b047e449d2b38d09dcdac21213"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
-hash = "77bfcf95517e7739d0b7de32cc850b94b1bddc6ad54a6b684e6bdfdc9ad9757b"
+hash = "40f0485c435b4d6c7e4ec4dc40e007390f85af3c079c0c7145ec657c85d406b1"
 
 [[files]]
 file = "mods/mezzconfig.pw.toml"

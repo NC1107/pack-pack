@@ -24,10 +24,12 @@ MOD_BLOCK_NAMESPACES = ("hybrid_aquatic:",)
 
 @dataclass(frozen=True)
 class Start:
-    """One structure that started in a chunk: its id, the chunk, and the horizontal box of its pieces."""
+    """One structure that started in a chunk: its id, the chunk, the horizontal box of its pieces, and the boxes
+    of the pieces themselves (min x, y, z, max x, y, z)."""
     id: str
     chunk: tuple[int, int]
     box: tuple[int, int, int, int]
+    pieces: tuple[tuple[int, int, int, int, int, int], ...] = ()
 
     @property
     def centre(self) -> tuple[float, float]:
@@ -83,7 +85,8 @@ def structure_starts(chunk: dict) -> list[Start]:
         if not boxes:
             continue
         box = (min(b[0] for b in boxes), min(b[2] for b in boxes), max(b[3] for b in boxes), max(b[5] for b in boxes))
-        starts.append(Start(data.get("id", sid), (data["ChunkX"], data["ChunkZ"]), box))
+        starts.append(Start(data.get("id", sid), (data["ChunkX"], data["ChunkZ"]), box,
+                            tuple((b[0], b[1], b[2], b[3], b[4], b[5]) for b in boxes)))
     return starts
 
 
