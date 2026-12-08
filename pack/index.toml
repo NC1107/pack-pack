@@ -89,6 +89,10 @@ file = "config/submarine_hull.json"
 hash = "0ac80618837727c22261c0b73e539b7a451b91cdc0b32afdb89194f86a330a70"
 
 [[files]]
+file = "config/subtle_effects/entities.toml"
+hash = "8be48efdb0a629b744cb1ae0576c0dcedbaa535968d39bbdb652f58e96da446b"
+
+[[files]]
 file = "config/supplementaries-common.toml"
 hash = "f09b83f3abe288bfe567421d54153e5da6a1fc8240d84ffebf7deefba5b8bdf7"
 

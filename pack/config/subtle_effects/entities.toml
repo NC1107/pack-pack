@@ -1,0 +1,6 @@
+# Don't change this! Version used to track needed updates.
+version = 0
+
+[humanoids]
+# The local player's breathing bubbles spawn inside the camera underwater and fill the view as a huge dark ring.
+drowningBubblesDisplayType = "THIRD_PERSON_ONLY"

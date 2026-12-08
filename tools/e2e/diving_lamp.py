@@ -4,11 +4,16 @@ LambDynamicLights, on the client only, lights the water around whoever holds `pa
 The server cannot see that light, so this reads it off the screen: a suited player stands on the floor at night, away
 from the start sub, and the same view is grabbed with nothing held, with the lamp in the off hand (the helmet is worn
 throughout) and with the lamp in the main hand. The frames with the lamp must be much brighter than the dark one.
+
+The diver is the one place a player's own breathing bubbles would show: Subtle Effects spawns them at the face, inside
+the first-person camera, where each fills the view as a huge dark ring. The pack keeps them third person only, and the
+running client must still hold that setting after Subtle Effects has read and rewritten its config.
 """
 
 from __future__ import annotations
 
 import time
+import tomllib
 from pathlib import Path
 
 from PIL import Image, ImageStat
@@ -29,6 +34,12 @@ LAMP = "packpack_tweaks:diving_lamp"
 VIEW = (0.15, 0.10, 0.85, 0.65)
 # A lit patch of floor on a black sea adds about 20 to the frame's mean, so a lamp that does nothing cannot pass.
 MIN_GAIN = 8.0
+SUBTLE_EFFECTS_ENTITIES = Path("config/subtle_effects/entities.toml")
+
+
+def own_bubbles_setting(tier: Tier) -> str | None:
+    path = tier.run.artifacts / "client" / SUBTLE_EFFECTS_ENTITIES
+    return tomllib.loads(path.read_text("utf-8")).get("humanoids", {}).get("drowningBubblesDisplayType")
 
 
 def brightness(frame: Path) -> float:
@@ -73,8 +84,11 @@ def execute(tier: Tier) -> None:
     tier.start_client()
     tier.check_join()
     walk_away_from_the_sub(tier)
-    helmet = tier.entity("equipment.head")
+    helmet = tier.entity("Inventory[{Slot:103b}]")
     tier.run.check("the diver wears the copper diving helmet", "create:copper_diving_helmet" in helmet, helmet)
+    bubbles = own_bubbles_setting(tier)
+    tier.run.check("the diver's own breathing bubbles stay out of the first-person view", bubbles == "THIRD_PERSON_ONLY",
+                   f"Subtle Effects drowningBubblesDisplayType is {bubbles}")
 
     hold(tier, "weapon.mainhand", None)
     dark = brightness(tier.snapshot("dark-nothing-held"))
