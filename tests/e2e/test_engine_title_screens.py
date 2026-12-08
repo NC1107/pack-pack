@@ -17,7 +17,8 @@ def test_a_face_is_the_centre_square_of_the_frame_at_the_face_size(tmp_path):
     frame.save(tmp_path / "frame.png")
     face = Image.open(title_screens.square(tmp_path / "frame.png", tmp_path / "face.png"))
     assert face.size == (title_screens.FACE, title_screens.FACE)
-    assert face.getpixel((0, 0)) == (0, 0, 255) and face.getpixel((title_screens.FACE - 1, 500)) == (0, 0, 255)
+    assert face.getpixel((0, 0)) == (0, 0, 255)
+    assert face.getpixel((title_screens.FACE - 1, 500)) == (0, 0, 255)
 
 
 def test_the_school_is_put_ahead_of_the_camera_whichever_way_it_faces():
@@ -41,5 +42,6 @@ def test_the_menu_pack_is_a_1_21_1_resource_pack_with_the_title_art():
 
 def test_the_splashes_are_short_enough_to_read_on_the_title():
     lines = (MENU / "assets" / "minecraft" / "texts" / "splashes.txt").read_text("utf-8").splitlines()
-    assert len(lines) >= 30 and len(set(lines)) == len(lines)
+    assert len(lines) >= 30
+    assert len(set(lines)) == len(lines)
     assert all(line and len(line) <= 36 and "—" not in line for line in lines)

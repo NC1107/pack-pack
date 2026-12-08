@@ -15,7 +15,6 @@ pack/global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gu
 
 from __future__ import annotations
 
-import hashlib
 import math
 import shutil
 import threading
@@ -51,7 +50,8 @@ RELOAD_SAMPLES = 24
 # have no AI, so the school stays where it is put instead of scattering before the shot.
 SCHOOL = ((0, 6), (2, 7), (-2, 7), (1, 8), (-1, 5), (3, 6), (-3, 6), (0, 9))
 # A school on the ahead face, off its left edge and behind, as (turn from the spot's yaw, species).
-SCHOOLS = ((-25.0, "minecraft:tropical_fish"), (75.0, "minecraft:cod"), (200.0, "minecraft:tropical_fish"))
+TROPICAL, COD = "minecraft:tropical_fish", "minecraft:cod"
+SCHOOLS = ((-25.0, TROPICAL), (75.0, COD), (200.0, TROPICAL))
 
 
 @dataclass(frozen=True)
@@ -91,7 +91,7 @@ class Sampler:
 
     def loop(self) -> None:
         assert self.tier.display
-        start, last, index = time.monotonic(), "", 0
+        start, last, index = time.monotonic(), b"", 0
         while not self.stop.is_set():
             path = self.folder / f"{index:03d}.jpg"
             try:
@@ -99,12 +99,12 @@ class Sampler:
             except Exception:  # noqa: BLE001 - a missed sample is not a failure of the run
                 self.stop.wait(SAMPLE_EVERY_S)
                 continue
-            digest = hashlib.sha1(Image.open(path).convert("L").resize((64, 36)).tobytes()).hexdigest()
-            if digest == last or torn(path):
+            thumbnail = Image.open(path).convert("L").resize((64, 36)).tobytes()
+            if thumbnail == last or torn(path):
                 path.unlink()
             else:
                 self.kept.append((round(time.monotonic() - start, 1), path))
-                last, index = digest, index + 1
+                last, index = thumbnail, index + 1
             self.stop.wait(SAMPLE_EVERY_S)
 
     def finish(self) -> list[tuple[float, Path]]:
@@ -177,7 +177,7 @@ def shoot_spot(tier: Tier, spot: Spot, folder: Path) -> list[Path]:
         faces.append(square(frame, folder / f"panorama_{index}.png"))
     tier.game.tap("F1")
     tier.rcon("tick unfreeze", resend=True)
-    for kind in ("minecraft:tropical_fish", "minecraft:cod"):
+    for kind in (TROPICAL, COD):
         tier.rcon(f"kill @e[type={kind}]", resend=True)
     return faces
 

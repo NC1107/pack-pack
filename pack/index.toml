@@ -2942,7 +2942,7 @@ hash = "51b36b8275c8582f6255163b932759e8ec7f32f0b9859c270e55713b6d7728a8"
 
 [[files]]
 file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/minecraft.png"
-hash = "3bc4e5f0c28aa6335691e00ed30d48ce425147c7aa456e99065706a75f02beca"
+hash = "55ee000492c0e92dc19b4a748d81c18dcb263415d923c4fdb22e94be37ad6b38"
 
 [[files]]
 file = "global_packs/required_resources/pack-pack-menu/pack.mcmeta"
