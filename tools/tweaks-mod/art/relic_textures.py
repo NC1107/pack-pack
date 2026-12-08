@@ -391,22 +391,46 @@ def door_item() -> Image.Image:
     return img
 
 
+TWINE = (170, 150, 104, 255)
+TWINE_KNOT = (112, 92, 58, 255)
+
+
 def fish_trap() -> Image.Image:
-    """A basket woven from kelp strips: rows 0 to 13 are the weave, the last two rows the wood of the hoops and rim."""
+    """The trap's frame: sea-worn wooden slats, grain running along them."""
     img = Image.new("RGBA", (16, 16))
-    for y in range(14):
+    for y in range(16):
         for x in range(16):
-            over = ((x // 2) + (y // 2)) % 2 == 0
-            strip = (96, 112, 56) if over else (70, 86, 44)
-            if (x % 2 == 0 and over) or (y % 2 == 0 and not over):
-                strip = tuple(c + 14 for c in strip)  # the lit edge of a strip
-            img.putpixel((x, y), strip + (255,))
-    for x in range(16):
-        for y in (14, 15):
-            plank = (122, 92, 54) if y == 14 else (92, 68, 40)
-            if x % 5 == 0:
-                plank = tuple(c - 14 for c in plank)  # a plank joint
-            img.putpixel((x, y), plank + (255,))
+            r, g, b = (112, 82, 50) if (x * 3 + y * 7) % 11 else (98, 70, 42)
+            if y % 4 == 0:
+                r, g, b = r - 26, g - 22, b - 16  # the gap between two slats
+            elif y % 4 == 1:
+                r, g, b = r + 14, g + 12, b + 8  # the lit edge of a slat
+            img.putpixel((x, y), (r, g, b, 255))
+    return img
+
+
+def fish_trap_net() -> Image.Image:
+    """Cutout twine mesh, knotted where the strands cross; everything between the strands is open."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            if x % 4 == 1 or y % 4 == 1:
+                img.putpixel((x, y), TWINE_KNOT if x % 4 == 1 and y % 4 == 1 else TWINE)
+    return img
+
+
+def fish_trap_funnel() -> Image.Image:
+    """An end of the trap: twine strands converging on a ring around the hole a fish swims in through. The ring is
+    u 4 to 11, v 5 to 12, around the funnel's tunnel in the block model (x 5 to 11, y 4 to 10)."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    for corner in ((0, 0), (15, 0), (0, 15), (15, 15)):
+        draw.line((corner, (4 if corner[0] == 0 else 11, 5 if corner[1] == 0 else 12)), fill=TWINE)
+    for edge, ring in (((7, 3), (7, 5)), ((8, 3), (8, 5)), ((7, 15), (7, 12)), ((8, 15), (8, 12)),
+                       ((0, 8), (4, 8)), ((15, 8), (11, 8))):
+        draw.line((edge, ring), fill=TWINE)
+    draw.rectangle((1, 3, 14, 14), outline=TWINE)
+    draw.rectangle((4, 5, 11, 12), outline=TWINE_KNOT)
     return img
 
 
@@ -420,6 +444,8 @@ if __name__ == "__main__":
     sediment().save(OUT / "sea_sediment.png")
     rich_sediment().save(OUT / "rich_sea_sediment.png")
     fish_trap().save(OUT / "fish_trap.png")
+    fish_trap_net().save(OUT / "fish_trap_net.png")
+    fish_trap_funnel().save(OUT / "fish_trap_funnel.png")
     battery(False).save(OUT / "relic_battery.png")
     battery(True).save(OUT / "relic_battery_on.png")
     computer().save(OUT / "relic_computer.png")

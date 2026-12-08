@@ -20,6 +20,7 @@
     python3 tools/e2e_run.py air-cheeses --java /path/to/java21
     python3 tools/e2e_run.py relic-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py title-screens --java /path/to/java21 [--copy-to DIR]
+    python3 tools/e2e_run.py sky-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
     python3 tools/e2e_run.py rich-sediment-look --java /path/to/java21
     python3 tools/e2e_run.py cabin-light --java /path/to/java21
@@ -315,6 +316,11 @@ def relic_views_command(args: argparse.Namespace) -> str:
     return relic_views.run_views(relic_views.ViewOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
 
 
+def sky_views_command(args: argparse.Namespace) -> str:
+    from e2e import sky_views
+    return sky_views.run_views(sky_views.SkyOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
+
+
 def first_playtest_command(args: argparse.Namespace) -> str:
     from e2e import first_playtest
     return first_playtest.run_probe(first_playtest.ProbeOptions(
@@ -568,6 +574,12 @@ def build_parser() -> argparse.ArgumentParser:
     title.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     title.add_argument("--copy-to", type=Path, help="copy the frames and panorama faces to this directory")
     title.set_defaults(handler=title_screens_command)
+    sky = commands.add_parser("sky-views", help="a spectator client frames the sky over and under the sea, the bridge clock and the fish trap")
+    sky.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    sky.add_argument("--memory", default="3G", help="server heap")
+    sky.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    sky.add_argument("--copy-to", type=Path, help="copy the frames to this directory")
+    sky.set_defaults(handler=sky_views_command)
     playtest = commands.add_parser("first-playtest", help="a real client meets the start-of-game problems of the first playtest")
     playtest.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     playtest.add_argument("--memory", default="3G", help="server heap")
