@@ -17,7 +17,7 @@ import java.util.Optional;
  * launch skips those checks.
  */
 public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos> cradle, Optional<BlockPos> screw,
-                    BlockPos pod, Optional<BlockPos> topHatch) {
+                    BlockPos pod, Optional<BlockPos> door) {
 
     /** The propellers of the screw: a 3x3 on the transom, in the plane across the ship's length. */
     public static final int SCREW_SIZE = 3;
@@ -46,7 +46,7 @@ public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos>
                 point(storage, "cradle"),
                 point(storage, "screw"),
                 point(storage, "pod").orElse(LEGACY.pod),
-                point(storage, "top_hatch")));
+                point(storage, "door")));
     }
 
     /**

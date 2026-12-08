@@ -45,6 +45,7 @@ class Quest:
     extra: dict = field(default_factory=dict)
     coins: int = 0
     hide_lines: bool = False
+    rewards: tuple[str, ...] = ()
 
 
 def item(item_id: str, count: int = 1) -> tuple:
@@ -114,6 +115,10 @@ DOME_DEPTH = round((build_worldgen.SEA_LEVEL - build_worldgen.DOME_FLOOR_Y) / 10
 START_FUEL_BLOCKS, BARREL_KELP_BLOCKS, BARREL_DRIED_KELP, BARREL_COD = 1, 2, 16, 4
 # pack/kubejs/server_scripts/harpoon_gun.js, which tests/test_chapter1.py holds these to.
 HARPOON_COPPER, HARPOON_NUGGETS = 3, 2
+# The four pieces of the kit's suit, and its backtank filled the way the kit's is (tools/start_sub.py STARTER_KIT).
+SUIT = ("create:copper_diving_helmet", "create_submarine:diving_chestplate", "create_submarine:diving_leggings",
+        "create:copper_diving_boots")
+FULL_BACKTANK = 'create:copper_backtank{"create:banktank_air": 900}'
 
 WRECK_NAMES = {
     "create:propeller": ("propeller", "propellers"),
@@ -264,10 +269,19 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 0, 0, "minecraft:written_book", (checkmark(),), shape="hexagon"),
         Quest("suit", "Suit Up", (
             "Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank.",
-            "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep.",
-            "The way out is up the ladder into the sail and through the two hatches above it, the second one in the sail's roof.",
-            "The boots are too heavy to swim in. To get back in, climb the ladder down the sub's starboard side, then the one up the sail, and go down through the top hatch.",
-        ), 2, 0, "create:copper_diving_helmet", (item("create:copper_diving_helmet"),), after=("wake",)),
+            "Put the suit on before you go out: open your inventory and move the helmet, chestplate, leggings and boots into the armour slots beside you. "
+            "In the hotbar or the pack it does nothing, and the water crushes anyone without the suit on this deep. This quest ticks itself once all four are worn.",
+            "Carry the tank anywhere in your pack: the helmet breathes from it.",
+            "The way out is the pressure door in the starboard side, across from the bunks. It holds the sea back open or shut, so the cabin stays dry while you step through.",
+            "The boots are too heavy to swim in. To get back in, climb the ladder under the door, step in and shut it behind you.",
+        ), 2, 0, "create:copper_diving_helmet", (advancement("packpack:chapter1/suited"),), after=("wake",)),
+        Quest("lost_at_depth", "Lost at Depth", (
+            "One spare suit, and only one.",
+            "Die out there with the suit in your pack instead of on you and your grave lies on the floor, where nobody gets to it without a suit. "
+            "Tick the box and claim a full copper diving suit and a full backtank. Each player can claim it once.",
+            "Put it on before you open the door: the helmet, chestplate, leggings and boots go in the armour slots, not the hotbar.",
+        ), 0, -2, "create_submarine:diving_chestplate", (checkmark("I need the spare suit"),), optional=True, xp=0,
+            rewards=(*SUIT, FULL_BACKTANK)),
         Quest("air", "Air", (
             "The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
             "Above the waterline the air burns, so there is no breathing up there.",
@@ -413,10 +427,10 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 10, 2, "create_submarine:submarine_propeller", (checkmark(f"I have mounted all {SCREW_PROPELLERS} propellers on the transom"),), after=("iron",)),
         Quest("launch", "Under Way", (
             "The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, "
-            "the battery, the thruster, the propellers out of nine, and any door or hatch left open to the sea.",
-            "Shut the top hatch on the sail before you launch. An open hatch lets the sea in the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut.",
-            "With the battery repaired, the thruster in its cradle, the screw complete and the top hatch shut, right-click the helm again: it frees her from the bottom.",
-            "Once she is under way the sea comes in through an open top hatch. Shut the lower hatch under you before you open the top one, and only the lock between them floods.",
+            "the battery, the thruster, the propellers out of nine, and any door left open to the sea.",
+            "Shut the side door before you launch: the helm will not launch while it or any other door stands open to the sea.",
+            "With the battery repaired, the thruster in its cradle, the screw complete and the side door shut, right-click the helm again: it frees her from the bottom.",
+            "Once she is under way the relic door still holds the sea back while you step through it, so you can leave her at depth. Shut it behind you.",
             "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down.",
             PAGEBREAK,
             "A hard hit cracks her plating where she struck, and every crack makes her give out shallower until it is mended. "
@@ -494,6 +508,11 @@ def quest_snbt(chapter: str, quest: Quest) -> str:
         # "scrip" names the reward from before the coin: changing it would give every claimed reward a new id.
         rewards.append(f'{{\n\t\t\t\tid: "{object_id(chapter, quest.key, "scrip")}"\n'
                        f'\t\t\t\titem: {{ count: {quest.coins}, id: "{COIN}" }}\n\t\t\t\ttype: "item"\n\t\t\t}}')
+    for index, reward in enumerate(quest.rewards):
+        item_id, _, components = reward.partition("{")
+        components = f" components: {{{components.removesuffix('}')}}}," if components else ""
+        rewards.append(f'{{\n\t\t\t\tid: "{object_id(chapter, quest.key, "item", str(index))}"\n'
+                       f'\t\t\t\titem: {{{components} count: 1, id: "{item_id}" }}\n\t\t\t\ttype: "item"\n\t\t\t}}')
     lines.append("\t\t\trewards: [" + ", ".join(rewards) + "]")
     if quest.shape:
         lines.append(f'\t\t\tshape: "{quest.shape}"')

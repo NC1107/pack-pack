@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.nc1107.packpack.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["KelpFeatureMixin", "GrowingPlantHeadBlockMixin", "WaterAnimalMixin", "HapiSpawnRulesMixin", "HapiSurfaceSpawnRulesMixin", "ItemEntityMixin", "MobCategoryMixin", "BacktankFillMixin", "DiverDepthMixin", "ColliderBakeryMixin", "StructureMixin", "GlobalTodoMixin", "ChunkMapShutdownMixin", "WorldGenRegionMixin", "SwimNodeEvaluatorMixin", "HapiSchoolingSpawnMixin", "HapiSpawnClusterMixin", "SchoolSizeMixin", "BoidsSteeringMixin", "BoidsLookMixin", "CrackedRatingMixin", "FishingHookMixin", "TideFishingHookMixin"],
-  "client": ["DiverThoughtMixin", "ParticleProbeMixin", "SeaweedParticleMixin", "UnderSeaSkyMixin"],
+  "mixins": ["KelpFeatureMixin", "GrowingPlantHeadBlockMixin", "WaterAnimalMixin", "HapiSpawnRulesMixin", "HapiSurfaceSpawnRulesMixin", "ItemEntityMixin", "MobCategoryMixin", "BacktankFillMixin", "DiverDepthMixin", "ColliderBakeryMixin", "StructureMixin", "GlobalTodoMixin", "ChunkMapShutdownMixin", "WorldGenRegionMixin", "SwimNodeEvaluatorMixin", "HapiSchoolingSpawnMixin", "HapiSpawnClusterMixin", "SchoolSizeMixin", "BoidsSteeringMixin", "BoidsLookMixin", "CrackedRatingMixin", "FishingHookMixin", "TideFishingHookMixin", "RelicDoorSealMixin", "StartBiomeMixin"],
+  "client": ["DiverThoughtMixin", "LoadingOverlayMixin", "ParticleProbeMixin", "SeaweedParticleMixin", "UnderSeaSkyMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -226,7 +226,7 @@ public final class RelicHelm {
                 new Result("no_power"), battery == null ? "no battery in reach" : battery.toString()));
         checks.add(thrusterCheck(level, start, origin, from, to));
         start.screw().ifPresent(centre -> checks.add(screwCheck(level, origin.offset(centre))));
-        checks.add(doorCheck(level, start.topHatch().map(origin::offset), from, to));
+        checks.add(doorCheck(level, start.door().map(origin::offset), from, to));
         checks.add(new Check("cabin_dry", !cabinFlooded(level, start, origin), new Result("flooded"), ""));
         return checks;
     }
@@ -293,9 +293,10 @@ public final class RelicHelm {
      * Deep Seas floods a compartment that an open door joins to the sea, and the water's weight then crushes what is in it:
      * a launch with the side airlock's outer door open broke the sub up twice in the 2026-12-05 playtest. Before the launch
      * the sea cannot come through a door or a hatch (water does not flow into one), so nothing shows the leak until she is
-     * a ship.
+     * a ship. The relic door holds the sea back open or shut (RelicDoorSealMixin), but a door a player adds does not, and
+     * a sub that leaves with her side door swinging is not how a crew sets out, so every open door against the sea counts.
      */
-    private static Check doorCheck(Level level, Optional<BlockPos> topHatch, BlockPos from, BlockPos to) {
+    private static Check doorCheck(Level level, Optional<BlockPos> sideDoor, BlockPos from, BlockPos to) {
         List<BlockPos> open = HullOpenings.openToSea(level, from, to);
         MutableComponent names = Component.empty();
         List<String> where = new ArrayList<>();
@@ -304,8 +305,8 @@ public final class RelicHelm {
             if (i > 0) {
                 names.append(", ");
             }
-            names.append(topHatch.filter(door::equals).isPresent()
-                    ? Component.translatable("message.packpack_tweaks.helm.door.top_hatch")
+            names.append(sideDoor.filter(door::equals).isPresent()
+                    ? Component.translatable("message.packpack_tweaks.helm.door.side_door")
                     : Component.translatable("message.packpack_tweaks.helm.door.at", door.getX(), door.getY(), door.getZ()));
             where.add(door.toShortString());
         }

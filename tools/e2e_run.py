@@ -19,6 +19,7 @@
     python3 tools/e2e_run.py diving-lamp --java /path/to/java21
     python3 tools/e2e_run.py air-cheeses --java /path/to/java21
     python3 tools/e2e_run.py relic-views --java /path/to/java21 [--copy-to DIR]
+    python3 tools/e2e_run.py title-screens --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
     python3 tools/e2e_run.py rich-sediment-look --java /path/to/java21
     python3 tools/e2e_run.py cabin-light --java /path/to/java21
@@ -303,6 +304,12 @@ def air_cheeses_command(args: argparse.Namespace) -> str:
     return air_cheeses.run_probe(air_cheeses.CheeseOptions(java=args.java, memory=args.memory, keep=args.keep, cheese_works=args.cheese_works))
 
 
+def title_screens_command(args: argparse.Namespace) -> str:
+    from e2e import title_screens
+    return title_screens.run_title(title_screens.TitleOptions(java=args.java, memory=args.memory, keep=args.keep,
+                                                              copy_to=args.copy_to))
+
+
 def relic_views_command(args: argparse.Namespace) -> str:
     from e2e import relic_views
     return relic_views.run_views(relic_views.ViewOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
@@ -533,7 +540,7 @@ def build_parser() -> argparse.ArgumentParser:
     hatch.add_argument("--memory", default="3G", help="server heap")
     hatch.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     hatch.set_defaults(handler=hatch_climb_command)
-    boarding = commands.add_parser("boarding-climb", help="a suited client climbs out through the sail's hatches, then back in from the sea floor")
+    boarding = commands.add_parser("boarding-climb", help="a suited client goes out through the side door, then back in from the sea floor")
     boarding.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     boarding.add_argument("--memory", default="3G", help="server heap")
     boarding.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
@@ -555,6 +562,12 @@ def build_parser() -> argparse.ArgumentParser:
     views.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     views.add_argument("--copy-to", type=Path, help="copy the frames to this directory")
     views.set_defaults(handler=relic_views_command)
+    title = commands.add_parser("title-screens", help="a real client frames the loading screens, the title screen and an F3+T reload, and shoots the title panorama beside the start sub")
+    title.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    title.add_argument("--memory", default="3G", help="server heap")
+    title.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    title.add_argument("--copy-to", type=Path, help="copy the frames and panorama faces to this directory")
+    title.set_defaults(handler=title_screens_command)
     playtest = commands.add_parser("first-playtest", help="a real client meets the start-of-game problems of the first playtest")
     playtest.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     playtest.add_argument("--memory", default="3G", help="server heap")

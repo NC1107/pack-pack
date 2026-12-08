@@ -73,7 +73,7 @@ Tick things off when they're handled, add new ones when they come up.
     It's a dark relic sub with glass all around (custom relic hull and glass blocks from our mod): a saucer at first, the cigar since 2026-12-01.
     It's static at first, and you launch it into a real sable ship once the hull check passes.
     Built 2026-11-29: the relic helm on the bridge launches it once the battery is repaired and the relic thruster from the council courier wreck is aboard.
-    At 200 m every hull block has to be rated for it or it cracks and the cabin stops counting as sealed, so the sail's hatches are relic hatches and submarine propellers are rated 400 m.
+    At 200 m every hull block has to be rated for it or it cracks and the cabin stops counting as sealed, so the side door is a relic door and submarine propellers are rated 400 m.
     A launched sub only keeps its cabin dry with life support aboard (deep seas' diffuser needs nether quartz), so the sub carries deep seas' creative oxygenator as its relic life support, renamed and dropping nothing.
   - The relic battery bank only charges around noon (light reaching the floor) until you repair it.
   - Air starts with the hand crank, then an automated refill is the first unlock.
@@ -145,8 +145,8 @@ Tick things off when they're handled, add new ones when they come up.
 - **2026-12-01, the relic cigar replaces the saucer.**
   The saucer's flat rims rated badly for pressure, it had no room for a drive, and grounding it on the ridge east of spawn showed nothing could see the floor ahead.
   - The start sub is a 25 block cigar with a round section 11 wide: ribbed relic glass over the upper half, a glass chin and bow so the pilot sees the floor ahead, and a glass sail you climb into by ladder.
-    The hull is at most two blocks thick everywhere, so Sable gives every hull block lift, and at a plating mass of 0.995 the dead sub is about 3% heavy and stays on the floor.
-  - Stern to bow: the engine bay (two relic shaft seals through the transom, a directional gearshift, a gearbox, the empty thruster cradle and the ballast pump, geared up to four times the thruster's speed, with its vent and four half full tanks), the utility bay (life support, the air pump, crafting, furnace, stores, a hatch to the bilge), midship (the bunk and the ladder up the sail through the lower hatch, the lock and the top hatch, with ladders outside down the starboard side and up the sail) and the bridge (seat, typewriter, onboard computer and sonar, helm, relic computer, battery and the log).
+    The hull is at most two blocks thick everywhere, so Sable gives every hull block lift, and at a plating mass of 0.985 the dead sub is about 3% heavy and stays on the floor.
+  - Stern to bow: the engine bay (two relic shaft seals through the transom, a directional gearshift, a gearbox, the empty thruster cradle and the ballast pump, geared up to four times the thruster's speed, with its vent and four half full tanks), the utility bay (life support, the air pump, crafting, furnace, stores, a hatch to the bilge), midship (the bunk, and across from it the relic pressure door in the starboard side, with a ladder under it from the sea floor) and the bridge (seat, typewriter, onboard computer and sonar, helm, relic computer, battery and the log).
   - The player brings the relic thruster for the cradle and mounts nine submarine propellers on the transom as the screw.
     The helm launches her once the battery is repaired, the thruster is seated, the screw is whole and the cabin is dry.
   - Controls are upstream redstone links on fixed frequencies (`helm_constants.json`): the typewriter keys W, S, A, D, Space and Left Shift, and two levers beside the seat, FOLLOW and GOVERNOR, on from the start (the movement orders have no levers; tests press the typewriter's keys with `packpack helm key`).
@@ -514,6 +514,7 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [ ] Launching the start sub is still unclear: with the battery, thruster and one propeller placed, it is not treated as a sub and nothing says why until the helm is used. All nine propellers and a helm right-click are needed.
 - [ ] Launching with the door open floods the cabin and crushes the lights, bed, furnace and hull. This was the cause of the two breakups on 2026-12-05: with the door closed first she launched fine. The helm should refuse to launch while a door is open and say which one, and nothing reports a leak today (`/submarine findhole` only works after launch).
 - [x] Redesign the airlock: the double-door bay takes too much room. Replaced with a top hatch in the sail over a two-high lock, and ladders outside from the sea floor (feat/top-hatch).
+  Replaced again after the 0.33.0 playtest, see below.
 - [ ] Nothing makes it clear that nine propellers go on the stern, or where. Show the spots in the world or in the quest.
 - [ ] Nothing makes it clear that the relic helm is where you check whether the sub is ready.
 - [ ] A new player spawns before the start sub has finished building.
@@ -525,6 +526,16 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
   - Decided: crack only, never tear.
     A ram stops at the last crack level, and the cracks lower her safe depth until the kit's wrench mends them (`RamRule.crackedThrough`, e2e `sub.ram_damage` and `hull-repair`).
     The wreck plating stays as a spare for other damage.
+
+### Found in the 0.33.0 playtest (2026-12-08)
+
+- [x] The top hatch is clunky. One relic pressure door, 1 wide and 2 tall, in the starboard side at deck level, opening straight into the cabin, with a ladder under it from the sea floor: no lock and no hatch.
+  Deep Seas counts a relic door as hull open or shut (`RelicDoorSealMixin`), so the sea stays out of the cabin while a diver steps through at depth; a plain opening there floods the cabin and crushes what is in it.
+  The helm still refuses to launch while it is open and names "the side door" (e2e `sub.launch_door_open`, client `boarding-climb`).
+- [x] Nick died outside with the suit in his hotbar, and the grave on the 200 m floor could not be reached without a suit.
+  The optional quest "Lost at Depth", open from the start, gives one full copper diving suit and a full backtank, once per player.
+  "Suit Up" now waits for the whole suit to be worn (advancement `packpack:chapter1/suited`) and says the pieces go in the armour slots, and so does the log.
+- [x] The start sub sat in a frozen ocean on Nick's seed (2327135513687270239). Within 256 blocks of the origin a frozen ocean becomes the cold ocean of the same depth class (`StartBiome`); frozen oceans stay everywhere else, and `check_worldgen` fails on a frozen biome within 160 blocks of the start.
 
 ### Built but not verified in game or not merged
 

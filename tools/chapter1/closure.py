@@ -42,6 +42,8 @@ SMELTING = "minecraft:smelting"
 # What the chapter 1 advancements wait on, from the mod's own checks (the launch needs the repaired battery, the thruster
 # in its cradle and the screw; the keycard is printed by the computer once the battery holds a charge).
 ADVANCEMENT_NEEDS: dict[str, dict[str, int]] = {
+    "suited": {"create:copper_diving_helmet": 1, "create_submarine:diving_chestplate": 1, "create_submarine:diving_leggings": 1,
+               "create:copper_diving_boots": 1},
     "keycard": {"packpack_tweaks:relic_power_cell": 1},
     "dome": {"packpack_tweaks:relic_power_cell": 1},
     "launch": {"create_submarine:submarine_propeller": 9, "packpack_tweaks:relic_power_cell": 1,
