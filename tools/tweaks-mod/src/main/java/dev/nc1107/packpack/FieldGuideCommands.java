@@ -30,6 +30,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
@@ -45,7 +46,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>biomes: each overworld biome the generator can place, with its tags and its spawn lists by mob category;</li>
  *   <li>structures: the overworld structures whose biomes include one of those;</li>
  *   <li>entities: every type those spawn lists name, and every Hybrid Aquatic and Tide type, with its category, its
- *       health and whether the harpoon gun reels it in;</li>
+ *       health, whether the harpoon gun reels it in and its spawn egg, which the book shows as the creature's icon;</li>
  *   <li>foods: every item with food properties, and item_tags: the fish and food tags with their items.</li>
  * </ul>
  */
@@ -131,6 +132,10 @@ public final class FieldGuideCommands {
         types.forEach((name, type) -> {
             JsonObject entity = new JsonObject();
             entity.addProperty("category", type.getCategory().getSerializedName());
+            SpawnEggItem egg = SpawnEggItem.byId(type);
+            if (egg != null) {
+                entity.addProperty("spawn_egg", BuiltInRegistries.ITEM.getKey(egg).toString());
+            }
             try {
                 Entity made = type.create(level);
                 if (made instanceof LivingEntity living) {

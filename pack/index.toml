@@ -30,15 +30,15 @@ hash = "0d168d5ce0a224e629f788bf5658fadf18b28edf79956a1dfa2ba87ca91de421"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
-hash = "e61fc69e2574d8d7e6bfbbf5db56f6a33f16f53101d000242c8be12dcfeeff76"
+hash = "c2707b32e644167b7ac2b4c40e038f2f027afb3374a5a36d8b898e3569dd4991"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_recipes.snbt"
-hash = "bec08e84b1f61c10235d595770d3bd2cc8a225c2928f6ca7f570afd8fb2cea76"
+hash = "4f28b018190edc861eb9bb51e8adaccec25f5bbce2b79ee4e90275d63b44f733"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_trophies.snbt"
-hash = "bb17ce2bb7fb94051c9d696b0b0e3abd28bb38e9df2afce63864bbc6d86f0559"
+hash = "6ffaa4b7df919b75462b85f3135a3b6874485365d6b28d5b0350067ef4b13c7f"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -82,7 +82,7 @@ hash = "7aa1ae33b88793cb192e77f047d1c5057e985d3958000ccc75638b10dcf8ab53"
 
 [[files]]
 file = "config/solonion.json"
-hash = "8ad8ee46ffa0b6ab4c7fdc93f57ed54a1706c40b8a9f47782af942367992fceb"
+hash = "e53e766aaae757e17e7e4c7e5a93c3713964c82f2cd24c6e4a0b86cc1093c07a"
 
 [[files]]
 file = "config/submarine_hull.json"
@@ -1830,7 +1830,7 @@ hash = "6b85c6ed634e524b6cc3d476017a3b756f723d36fc4120a1407f99c9a99fc20a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_cache.json"
-hash = "b61ea31c879fc001268c0a9f674a14f440062248d4efbb0fa601695309976db3"
+hash = "79f9d2ef26562d4c97af2654f70d25078ddeed91ccb96212eb5139a66ade39bf"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_city.json"
@@ -3269,7 +3269,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "b1fcdc8fdca515965e7bdce9288969b2db9ffc11ca5c2323c79b125f5da542d0"
+hash = "346295722ea08caae618f742abfa19dcaf4f13e5c6385365785d398ead1d3dcd"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

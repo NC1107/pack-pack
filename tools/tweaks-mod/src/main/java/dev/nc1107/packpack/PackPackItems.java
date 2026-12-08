@@ -8,7 +8,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 final class PackPackItems {
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
 
-    static final DeferredItem<Item> COUNCIL_SCRIP = ITEMS.register("council_scrip", CouncilScrip::new);
+    static final DeferredItem<Item> PP_COIN = ITEMS.register("pp_coin", PpCoin::new);
 
     private PackPackItems() {
     }

@@ -54,8 +54,27 @@ MACHINES: dict[str, tuple[closure.Alternatives, ...]] = {
     "minecraft:smoking": (("minecraft:smoker",),),
     "minecraft:campfire_cooking": (("minecraft:campfire",),),
 }
-# What the world gives besides recipes and drops: gravel breaks into flint now and then, and a bucket fills with sea.
-WORLD_GIFTS = {"minecraft:gravel": "minecraft:flint", "minecraft:bucket": "minecraft:water_bucket"}
+# What the world gives besides recipes and drops: gravel breaks into flint now and then, a bucket fills with sea, and
+# shears cut the seagrass of the shallower floors.
+WORLD_GIFTS = {"minecraft:gravel": "minecraft:flint", "minecraft:bucket": "minecraft:water_bucket",
+               "minecraft:shears": "minecraft:seagrass"}
+# What a planting gives back on a dome's grass floor, the only soil and light in this world. The seed comes from the
+# Council's seed bank in the dome's cache (build_worldgen.DOME_SEED_BANK), and tilling the floor takes a hoe.
+HARVESTS = {
+    "minecraft:wheat_seeds": ("minecraft:wheat", "minecraft:wheat_seeds"),
+    "minecraft:carrot": ("minecraft:carrot",),
+    "minecraft:potato": ("minecraft:potato", "minecraft:poisonous_potato"),
+    "minecraft:beetroot_seeds": ("minecraft:beetroot", "minecraft:beetroot_seeds"),
+    "minecraft:pumpkin_seeds": ("minecraft:pumpkin",),
+    "minecraft:melon_seeds": ("minecraft:melon_slice",),
+    "minecraft:sugar_cane": ("minecraft:sugar_cane",),
+    "farmersdelight:cabbage_seeds": ("farmersdelight:cabbage", "farmersdelight:cabbage_seeds"),
+    "farmersdelight:tomato_seeds": ("farmersdelight:tomato", "farmersdelight:tomato_seeds"),
+    "farmersdelight:onion": ("farmersdelight:onion",),
+    "farmersdelight:rice": ("farmersdelight:rice_panicle", "farmersdelight:rice"),
+}
+HOES = ("minecraft:wooden_hoe", "minecraft:stone_hoe", "minecraft:iron_hoe", "minecraft:golden_hoe",
+        "minecraft:diamond_hoe")
 
 # Spice of Life: one diversity point per different food among the last TRACK_COUNT eaten, and a heart at each milestone.
 TRACK_COUNT = 64
@@ -97,6 +116,8 @@ class Fish:
 class Trophy:
     entity: str
     max_health: float
+    category: str
+    icon: str
 
 
 # ---- the world -----------------------------------------------------------------------------------------------------
@@ -256,14 +277,30 @@ def creature_drops() -> set[str]:
     return set().union(*(set(drops.get(entity, [])) for entity in spawned(water_only=True)))
 
 
+def world_gifts(items: set[str], garden: bool = True) -> list[tuple[str, str]]:
+    """(source, gift) for everything the world turns the player's items into: the WORLD_GIFTS, and once a hoe is made (and
+    the dome garden counts), the harvest of each seed held, with both the seed and the hoe as its sources."""
+    gifts = [(source, gift) for source, gift in WORLD_GIFTS.items() if source in items]
+    hoe = next((h for h in HOES if h in items), None) if garden else None
+    if hoe:
+        gifts += [(source, crop) for seed, harvest in HARVESTS.items() if seed in items
+                  for crop in harvest for source in (seed, hoe)]
+    return gifts
+
+
 class Kitchen:
     """What an ocean player can make: chapter 1's stock and digs, every fish and every creature drop, through the
-    recipe dump with the kitchen's machines as well as chapter 1's."""
+    recipe dump with the kitchen's machines as well as chapter 1's. Without the garden, the dome's seed bank and its
+    harvests are left out, which tells the dishes of the sea alone from those of the dome garden."""
 
-    def __init__(self, entries: list[dict]):
+    def __init__(self, entries: list[dict], garden: bool = True):
         self.entries = entries
+        self.garden = garden
         self.recipes = rc.parse_all(entries)
         self.stock = dict(sources.stock(sources.START, sources.WRECK, sources.DOME))
+        if not garden:
+            for seed, _ in build_worldgen.DOME_SEED_BANK:
+                self.stock.pop(seed, None)
         base = set(self.stock) | set(sources.DIG) | creature_drops()
         self.closure = self._close(base)
         self.fish = catches(self.closure.items)
@@ -273,7 +310,7 @@ class Kitchen:
     def _close(self, dig: set[str]) -> closure.Closure:
         while True:
             made = closure.reachable(self.recipes, self.stock, dig, machines=MACHINES)
-            gifts = {gift for source, gift in WORLD_GIFTS.items() if source in made.items} - made.items
+            gifts = {gift for _, gift in world_gifts(made.items, self.garden)} - made.items
             if not gifts:
                 return made
             dig |= gifts
@@ -296,12 +333,13 @@ class Kitchen:
                 producers.setdefault(item, []).append(recipe)
         machines = {item for groups in MACHINES.values() for group in groups for item in group}
         todo = [i for i in {*targets, *machines, *TIDE_RODS, *AQUACULTURE_RODS} if self.closure.can_make(i)]
-        given_by = {gift: source for source, gift in WORLD_GIFTS.items()}
+        given_by: dict[str, set[str]] = {}
+        for source, gift in world_gifts(self.closure.items, self.garden):
+            given_by.setdefault(gift, set()).add(source)
         seen, ids = set(todo), set()
         while todo:
             wanted = todo.pop()
-            source = given_by.get(wanted)
-            if source and source not in seen and self.closure.can_make(source):
+            for source in sorted(given_by.get(wanted, set()) - seen):
                 seen.add(source)
                 todo.append(source)
             for recipe in producers.get(wanted, ()):
@@ -327,6 +365,13 @@ def catalogue(kitchen: Kitchen) -> list[Fish]:
     return [Fish(item, group, tuple(sorted(ways))) for item, (group, ways) in sorted(kitchen.fish.items())]
 
 
+def trophy_icon(entity: str) -> str:
+    """The creature's spawn egg, whose texture is the creature itself, else the first thing it drops."""
+    egg = world()["entities"].get(entity, {}).get("spawn_egg")
+    drops = catch()["entity_drops"].get(entity, [])
+    return egg or (drops[0] if drops else HARPOON)
+
+
 def trophies() -> list[Trophy]:
     """Every creature of Hybrid Aquatic and Tide that lives in this sea and is too big for the harpoon line to reel in."""
     entities = world()["entities"]
@@ -335,7 +380,7 @@ def trophies() -> list[Trophy]:
         info = entities.get(entity, {})
         if (entity.split(":")[0] in CREATURE_NAMESPACES and "max_health" in info and not info.get("huntable")
                 and info["category"] not in NOT_TROPHIES):
-            found.append(Trophy(entity, info["max_health"]))
+            found.append(Trophy(entity, info["max_health"], info["category"], trophy_icon(entity)))
     return found
 
 

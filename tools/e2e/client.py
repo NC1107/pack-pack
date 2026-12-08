@@ -103,11 +103,12 @@ def prism_data_dir() -> Path:
                       "the client tier copies a Prism instance's mods and assets")
 
 
-def prism_instance_dir(name: str, data: Path | None = None) -> Path:
+def prism_instance_dir(name: str, data: Path | None = None, base: Path = CLIENT_BASE) -> Path:
     if name in OFF_LIMITS_INSTANCES:
         raise ClientError(f"the instance {name!r} is the owner's own and is never read; name another")
     path = (data or prism_data_dir()) / "instances" / name / "minecraft"
-    if not (path / "mods").is_dir():
+    # Runs hardlink from the base, so once it is built the instance it came from may be gone.
+    if not (path / "mods").is_dir() and not (base / "mods").is_dir():
         raise ClientError(f"{path} has no mods directory: not a Prism instance of the pack")
     return path
 

@@ -242,7 +242,14 @@ def test_the_owners_own_instance_is_never_read(tmp_path):
 def test_a_prism_instance_without_mods_is_refused(tmp_path):
     (tmp_path / "instances" / "empty" / "minecraft").mkdir(parents=True)
     with pytest.raises(client.ClientError, match="not a Prism instance"):
-        client.prism_instance_dir("empty", tmp_path)
+        client.prism_instance_dir("empty", tmp_path, base=tmp_path / "client-base")
+
+
+def test_a_built_base_needs_no_instance(tmp_path):
+    """Runs hardlink from the base, so a removed instance only matters before the base is built."""
+    (tmp_path / "client-base" / "mods").mkdir(parents=True)
+    path = client.prism_instance_dir("gone", tmp_path, base=tmp_path / "client-base")
+    assert client.build_base(path, tmp_path / "client-base") == tmp_path / "client-base"
 
 
 # ---- the isolation ------------------------------------------------------------------------------------------------

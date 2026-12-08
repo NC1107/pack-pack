@@ -138,6 +138,10 @@ The Completionist folder of the quest book (fish catalogue, harpoon trophies, re
   Run it before `recipes --update`, since the snapshot follows the field guide's foods.
 - `guide.py` judges the data against the world: a Tide fish bites when all its conditions hold in one of the nine ocean biomes between the floor and the surface (time, moon and weather come round; luck, fresh water and land structures do not), a fish that only merges into another in Tide's journal never bites, and a harpooned fish is the drop of a spawned creature the gun reels in.
   The kitchen is chapter 1's stock and digs plus every fish and water creature drop, with Farmer's Delight's pot and board, the campfire and the smoker as machines.
+  Gravel breaks into flint, a bucket fills with sea and shears cut seagrass; once a hoe can be made, each seed of the dome's seed bank (`build_worldgen.DOME_SEED_BANK`) gives its harvest (`guide.HARVESTS`).
+  A second kitchen without the seed bank and the harvests tells the dishes of the sea alone from those of the dome garden, which the recipes tab shows as two clusters.
+- The tabs are laid out by `tools/quest_layout.py`: each cluster is a header quest with no task and its members on a sunflower spiral round it, the clusters placed left to right as close as they fit, all from the keys and the counts.
+  `python3 tools/e2e_run.py quest-book-look` opens each tab with FTB Quests' `open_book` in a real client on the invisible display, zoomed in and out, then a trophy's page and tooltip and the PP Coin in the inventory, and keeps the frames to be judged by eye.
 - `facts.json` holds the line each fish and trophy quest opens with: a fact for a real species, a line of flavour for an invented one.
   `tests/test_field_guide.py` fails when a listed fish or trophy has none.
 

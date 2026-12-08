@@ -248,8 +248,10 @@ Tick things off when they're handled, add new ones when they come up.
 - [x] **Completionist field guide and Spice of Life (2026-12-08).**
   The quest book has two folders: Storyline holds chapter 1, Completionist holds a fish catalogue, harpoon trophies and recipes, all optional and never in the story's way.
   The lists come from the live server's biomes, spawns and recipes and the mods' fishing data (`tools/field_guide/`), each fish and trophy opens with a fact about the real species.
-  Every quest pays Council Scrip, a currency that buys nothing yet, with a bonus for a full tab.
+  Every quest pays PP Coins, a currency that buys nothing yet, with a bonus for a full tab.
   Spice of Life Onion gives a heart at each food diversity milestone, and its food book is bound from dried kelp, leather and a cod.
+  Each tab is laid out as clusters round a header (open water, deep floor, the right moment, harpoon catches; sharks, mammals, squid, big fish, lair bosses; dishes of the sea and of the dome garden), placed by `tools/quest_layout.py`, and each trophy shows its creature's spawn egg (2026-12-08).
+  Crops come from the Council's seed bank in every dome's airlock cache and grow on the dome's grass floor, which took the recipes tab from 8 dishes to 38.
 - [x] **Voice chat port on the server.**
   Simple Voice Chat listens on UDP 27007, which is allocated to the pelican server (id 32) and forwarded on the router.
   24454 was already taken by another server on the box.

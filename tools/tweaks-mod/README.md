@@ -81,7 +81,7 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   The block opens a one row chest menu (`FishTrapMenu`, drawn by `FishTrapScreen`, the vanilla chest screen with a "Bait: kelp or dried kelp" hint over the empty bait slot): slot 0 takes only bait, slots 1 to 8 hold the catch, and hoppers and pipes put bait in and take the catch out.
   The item's tooltip names the bait too.
   `/packpack probe fishtrap interval <ticks>` (test only) shortens the attempt interval for the end to end runs.
-- `CouncilScrip` is the Council's currency, the reward of the quest book's field guide. Nothing buys with it yet: it is a plain stackable item, so a later shop, GregTech coins or loot bags can take it over. Its texture is drawn by `art/relic_textures.py`.
+- `PpCoin` adds the PP Coin, the reward of the quest book's field guide. Nothing takes it yet: it is a plain stackable item, so a later shop, GregTech coins or loot bags can take it over. Its texture is drawn by `art/relic_textures.py`.
 - `FieldGuideCommands` adds `/packpack fieldguide dump` (op level 2), which writes the overworld's biomes, spawns, structures, creatures, foods and fish tags to `logs/packpack/field_guide.json` for `tools/field_guide` (see docs/testing.md).
 - `SeaSediment` adds sea sediment, sand and gravel packed together, which falls like gravel. Its recipes are in `pack/kubejs/server_scripts/sediment.js`: it smelts into stone, and washing it under a fan gives iron, copper and zinc nuggets.
   It also adds rich sea sediment, which is not crafted: it lies in small patches (`SedimentPatches`, three features) on sand and gravel beside wrecks and ruins and now and then on the open floor, and washes for about a quarter more metal.
