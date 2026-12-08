@@ -53,6 +53,10 @@ KNOWN_UPSTREAM_ERRORS = {
     # recipe is skipped. Fixed upstream after 2.1.3.
     "Parsing error loading recipe createdeco:placard":
         "https://github.com/talrey/CreateDeco/issues/282",
+    # Create Deco ships a placeholder decal texture with an upper-case name; the client rejects it as a resource path
+    # and skips it. Not reported upstream yet.
+    "Invalid path in pack: createdeco:textures/block/palettes/decals/BLANK_decal_dont_use.png":
+        "https://github.com/talrey/CreateDeco/issues",
 }
 
 

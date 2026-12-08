@@ -55,10 +55,12 @@ SHUTDOWN_GRACE_SECONDS = 120
 POLL_SECONDS = 2.0
 
 # Errors that come from the test environment rather than the pack: CI plays with an
-# offline account and has no audio device. Anything else still fails the run.
+# offline account and has no audio device or microphone. Anything else still fails the run.
 ENVIRONMENT_ERRORS = (
     "Failed to fetch user properties",
     "Error starting SoundSystem",
+    "[voicechat] Failed to start sound manager",
+    "[voicechat] Failed to start microphone thread",
     "Couldn't connect to realms",
     "Failed to retrieve profile key pair",
 )
