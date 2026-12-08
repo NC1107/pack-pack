@@ -182,6 +182,27 @@ def keycard() -> Image.Image:
     return img
 
 
+def council_scrip() -> Image.Image:
+    """Two of the Council's notes, the keycard's cream paper and teal stripe, the top one stamped with a copper seal."""
+    img = Image.new("RGBA", (16, 16))
+    edge, paper, shade, teal = (30, 34, 42, 255), (220, 214, 196, 255), (186, 178, 158, 255), (40, 140, 150, 255)
+    copper, dark_copper = (184, 104, 64, 255), (120, 70, 44, 255)
+    for left, top, fill in ((4, 2, shade), (2, 5, paper)):
+        for y in range(top, top + 9):
+            for x in range(left, left + 11):
+                img.putpixel((x, y), edge if x in (left, left + 10) or y in (top, top + 8) else fill)
+    for x in range(3, 12):
+        img.putpixel((x, 7), teal)
+    for y in range(9, 13):
+        for x in range(8, 12):
+            if x in (8, 11) and y in (9, 12):
+                continue
+            img.putpixel((x, y), dark_copper if x in (9, 10) and y in (10, 11) else copper)
+    for x, y in ((4, 10), (5, 10), (6, 10), (4, 11), (5, 11)):
+        img.putpixel((x, y), (90, 90, 96, 255))
+    return img
+
+
 def dome_glass() -> Image.Image:
     """Clear with a thin teal frame, like vanilla glass: a dome's shell is one or two blocks thick
     along its curve, and tinted glass came out as a dark checkerboard where the layers overlap."""
@@ -392,5 +413,6 @@ if __name__ == "__main__":
     items.mkdir(exist_ok=True)
     power_cell().save(items / "relic_power_cell.png")
     keycard().save(items / "council_keycard.png")
+    council_scrip().save(items / "council_scrip.png")
     diving_lamp().save(items / "diving_lamp.png")
     print(f"wrote {OUT}")

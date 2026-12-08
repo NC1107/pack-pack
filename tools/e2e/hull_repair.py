@@ -19,9 +19,8 @@ import time
 
 import start_sub
 from e2e import client_tier
-from e2e.client_tier import PLAYER, Options, Tier, rotate
+from e2e.client_tier import EYE_HEIGHT, PLAYER, Options, Tier, rotate, yaw_pitch
 from e2e.hatch_climb import ProbeOptions
-from e2e.milestones import EYE_HEIGHT, yaw_pitch
 from e2e.result import Run
 from e2e.ship import forward_lever, reverse_lever
 from e2e.telemetry import TelemetryError, parse_json

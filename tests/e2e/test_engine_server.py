@@ -1,3 +1,4 @@
+import functools
 import itertools
 import json
 import os
@@ -394,6 +395,46 @@ def test_an_overlay_replaces_the_patched_worldgen_jars_the_checkout_carries(base
     assert (s.dir / "mods" / "lostcities-1.21-8.4.8-packpack.jar").read_bytes() == b"new patch"
     assert (base / "mods" / "lostcities-1.21-8.4.8-packpack.jar").read_bytes() == b"old patch", "the base is only read"
     assert (s.dir / "mods" / "lostworlds-1.21-2.0.0-packpack.jar").read_bytes() == b"lost worlds", "left alone when the checkout has none"
+
+
+def test_a_clone_gets_the_checkouts_server_mods_whatever_pack_the_shared_base_was_installed_from(base, tmp_path, monkeypatch):
+    (base / "mods" / "dropped-1.0.jar").write_bytes(b"a mod the pack no longer has")
+    root = pack(tmp_path)
+    for name, side in (("ship.jar", "both"), ("new-2.0.jar", "server"), ("shader.jar", "client"),
+                       ("Chunky-NeoForge-1.4.jar", "both")):
+        (root / "mods" / f"{name[:-4]}.pw.toml").write_text(
+            f'filename = "{name}"\nside = "{side}"\n[download]\nurl = "https://x/{name}"\nhash-format = "sha1"\nhash = "0"\n')
+    cache = tmp_path / "cache-new.jar"
+    cache.write_bytes(b"fetched")
+    fetched = []
+    monkeypatch.setattr(srv, "sync_server_mods", functools.partial(
+        srv.sync_server_mods, fetch=lambda meta: fetched.append(meta["filename"]) or cache))
+    s = instance(base, tmp_path, overlay=root)
+    s.prepare()
+    mods = s.dir / "mods"
+    assert fetched == ["new-2.0.jar"] and (mods / "new-2.0.jar").read_bytes() == b"fetched"
+    assert not (mods / "dropped-1.0.jar").exists() and (base / "mods" / "dropped-1.0.jar").exists()
+    assert not (mods / "shader.jar").exists() and (mods / "ship.jar").exists()
+    assert s.mods_synced == (["new-2.0.jar"], ["dropped-1.0.jar"])
+
+
+def test_a_newer_tweaks_build_is_adopted_into_the_checkouts_pack_once(tmp_path, monkeypatch):
+    root = pack(tmp_path)
+    build = tmp_path / "build" / "packpack-tweaks-1.0.0.jar"
+    build.parent.mkdir()
+    build.write_bytes(b"fresh build")
+    shipped = root / "mods" / "packpack-tweaks-1.0.0.jar"
+    os.utime(shipped, (1_000_000, 1_000_000))
+    monkeypatch.setattr(srv, "PACK_DIR", tmp_path / "another-checkout")
+    assert not srv.adopt_fresh_tweaks_build(root, build), "only the checkout's own pack"
+    monkeypatch.setattr(srv, "PACK_DIR", root)
+    monkeypatch.setattr(srv, "REPO", tmp_path)
+    assert srv.adopt_fresh_tweaks_build(root, build) and shipped.read_bytes() == b"fresh build"
+    assert not srv.adopt_fresh_tweaks_build(root, build)
+    os.utime(build, (500_000, 500_000))
+    build.write_bytes(b"older build")
+    os.utime(build, (500_000, 500_000))
+    assert not srv.adopt_fresh_tweaks_build(root, build) and shipped.read_bytes() == b"fresh build"
 
 
 def test_a_jar_built_elsewhere_can_stand_in_for_the_tweaks_jar(base, tmp_path, monkeypatch):

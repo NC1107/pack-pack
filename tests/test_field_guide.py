@@ -1,0 +1,266 @@
+"""The field guide's three tabs against the world they describe: where the lists come from, that every entry can be had,
+and that nothing in them holds up the story."""
+
+import json
+import re
+
+import build_quests as bq
+import pytest
+from chapter1 import analysis
+from chapter1 import recipes as rc
+from field_guide import guide
+
+ROOT = bq.ROOT
+COMMITTED = bq.QUESTS
+
+
+@pytest.fixture(scope="module")
+def book() -> bq.FieldGuide:
+    return bq.field_guide()
+
+
+@pytest.fixture(scope="module")
+def kitchen() -> guide.Kitchen:
+    return guide.Kitchen(rc.read_entries(analysis.SNAPSHOT))
+
+
+def chapter(name: str) -> bq.Chapter:
+    return next(c for c in bq.chapters() if c.name == name)
+
+
+# ---- where the lists come from -------------------------------------------------------------------------------------
+
+
+def test_the_world_data_is_a_real_server_dump():
+    world = guide.world()
+    assert set(world) == {"biomes", "structures", "entities", "foods", "item_tags"}
+    assert len(world["biomes"]) == 9 and all(b.startswith("minecraft:") and "ocean" in b for b in world["biomes"])
+    assert "minecraft:cod" in world["foods"] and "minecraft:cod" in world["item_tags"]["minecraft:fishes"]
+
+
+def test_the_catch_data_reads_every_source_the_pack_has():
+    data = guide.catch()
+    assert {e["file"].split("/")[1] for e in data["tide_fish"]} == {"tide", "minecraft", "hybrid_aquatic"}
+    assert "minecraft:cod" in data["fish_trap"]
+    assert data["aquaculture_fish"] and data["entity_drops"]["minecraft:cod"] == ["minecraft:bone_meal", "minecraft:cod"]
+
+
+def test_aquaculture_copies_of_sea_fish_come_up_as_the_sea_fish():
+    """PR #180 folds Aquaculture's cod, salmon, herring and tuna into the sea's own: the copies never reach the book."""
+    rolled = {e["item"] for e in guide.catch()["aquaculture_fish"]}
+    assert not rolled & {"aquaculture:atlantic_cod", "aquaculture:pink_salmon", "aquaculture:atlantic_herring",
+                         "aquaculture:tuna"}
+    fish = {f.item for f in bq.field_guide().fish}
+    assert not fish & {"aquaculture:atlantic_cod", "aquaculture:pink_salmon", "aquaculture:atlantic_herring",
+                       "aquaculture:tuna"}
+
+
+def test_a_fish_dropped_from_the_data_drops_out_of_the_catalogue(monkeypatch, kitchen):
+    entries = [e for e in guide.catch()["tide_fish"] if e["fish"] != "tide:sailfish"]
+    drops = {k: [i for i in v if i != "tide:sailfish"] for k, v in guide.catch()["entity_drops"].items()}
+    monkeypatch.setattr(guide, "catch", lambda: {**json.loads(guide.CATCH.read_text()), "tide_fish": entries,
+                                                 "entity_drops": drops})
+    assert "tide:sailfish" not in guide.catches(kitchen.closure.items)
+
+
+# ---- obtainability ---------------------------------------------------------------------------------------------------
+
+
+def test_every_listed_fish_is_a_fish_and_comes_some_way(book, kitchen):
+    fish_items = guide.fish_items()
+    assert len(book.fish) > 60
+    tide = {e["fish"] for e in guide.catch()["tide_fish"] if guide.tide_bites(e)}
+    trap = set(guide.catch()["fish_trap"])
+    aquaculture = {e["item"] for e in guide.catch()["aquaculture_fish"] if guide.aquaculture_bites(e)}
+    harpooned = {item for entity in guide.spawned(water_only=True) if guide.huntable(entity)
+                 for item in guide.catch()["entity_drops"].get(entity, [])}
+    for fish in book.fish:
+        assert fish.item in fish_items, fish.item
+        assert fish.ways, fish.item
+        sources = {"line": tide | aquaculture, "trap": trap, "harpoon": harpooned}
+        assert all(fish.item in sources[way] for way in fish.ways), (fish.item, fish.ways)
+    for tool in (*guide.TIDE_RODS[:1], guide.FISH_TRAP, guide.HARPOON, guide.AQUACULTURE_RODS[0]):
+        assert kitchen.closure.can_make(tool), tool
+
+
+@pytest.mark.parametrize("item, why", [
+    ("tide:midas_fish", "needs luck 5"),
+    ("tide:bluegill", "fresh water only"),
+    ("tide:echo_snapper", "deep dark or an ancient city"),
+    ("tide:windbass", "trial chambers"),
+    ("aquaculture:arapaima", "jungle rivers"),
+    ("tide:ember_koi", "lava"),
+])
+def test_fish_this_world_cannot_give_are_left_out(book, item, why):
+    assert item not in {f.item for f in book.fish}, why
+
+
+def test_a_merged_tide_fish_does_not_bite_on_its_own():
+    merged = next(e for e in guide.catch()["tide_fish"] if e["fish"] == "hybrid_aquatic:tuna")
+    assert merged["parent"] == "tide:tuna" and not guide.tide_bites(merged)
+
+
+def test_bite_conditions_against_this_sea():
+    cold = "minecraft:cold_ocean"
+    tags = guide.biome_tags()[cold]
+    floor, surface = guide.water_span()
+    assert guide.tide_condition({"type": "tide:saltwater"}, cold, tags)
+    assert not guide.tide_condition({"type": "tide:freshwater"}, cold, tags)
+    assert guide.tide_condition({"type": "tide:below", "y": floor + 1}, cold, tags)
+    assert not guide.tide_condition({"type": "tide:below", "y": floor}, cold, tags)
+    assert not guide.tide_condition({"type": "tide:luck", "min": 5}, cold, tags)
+    assert not guide.tide_condition({"type": "tide:some_new_condition"}, cold, tags)
+    assert guide.tide_condition({"type": "tide:found_in_structures", "structures": ["minecraft:monument"]}, cold, tags)
+    assert surface == 186
+
+
+def test_the_catalogue_groups_by_where_a_fish_bites(book):
+    groups = {f.item: f.group for f in book.fish}
+    assert groups["minecraft:cod"] == guide.OPEN
+    assert groups["tide:abyss_angler"] == guide.DEEP
+    assert groups["tide:neptune_koi"] == guide.RARE
+    assert all(f.ways == ("harpoon",) for f in book.fish if f.group == guide.HARPOONED)
+
+
+def test_trophies_are_the_big_creatures_of_this_sea(book):
+    entities = guide.world()["entities"]
+    names = {t.entity for t in book.trophies}
+    assert {"hybrid_aquatic:great_white_shark", "hybrid_aquatic:whale_shark", "hybrid_aquatic:orca",
+            "hybrid_aquatic:manta_ray", "hybrid_aquatic:karkinos"} <= names
+    spawned = guide.spawned(water_only=True)
+    for trophy in book.trophies:
+        assert trophy.entity in spawned and not entities[trophy.entity]["huntable"]
+        assert entities[trophy.entity]["category"] != "hybrid_aquatic:jelly"
+    assert not {e for e in names if "jelly" in e}
+
+
+def test_every_dish_and_the_food_book_can_be_made_from_the_sea(book, kitchen):
+    assert book.dishes and all(d.split(":")[0] in guide.RECIPE_NAMESPACES for d in book.dishes)
+    assert all(kitchen.closure.can_make(d) for d in book.dishes)
+    assert kitchen.closure.can_make(guide.FOOD_BOOK)
+    assert "minecraft:cooked_cod" in book.dishes and "minecraft:bread" not in book.dishes
+
+
+def test_the_snapshot_holds_every_chain_the_field_guide_counts(kitchen):
+    """The snapshot is what the book is built from offline, so it has to give the same answers as the live dump did."""
+    ids = {e["id"] for e in rc.read_entries(analysis.SNAPSHOT)}
+    assert {e["id"] for e in kitchen.relevant(kitchen.book_targets())} <= ids
+    assert "packpack:food_book_from_kelp" in ids
+
+
+# ---- Spice of Life ---------------------------------------------------------------------------------------------------
+
+
+def test_the_heart_milestones_are_reachable_with_ocean_food(book):
+    marks = guide.milestones(book.food_count)
+    assert marks == sorted(set(marks)) and len(marks) == guide.MILESTONES
+    assert marks[-1] <= min(book.food_count, guide.TRACK_COUNT)
+    config = json.loads(bq.SOLONION_CONFIG.read_text())
+    assert config == guide.solonion_config(book.food_count)
+    assert [b["threshold"] for b in config["benefits"]] == marks
+    assert all("max_health" in b["benefit"] for b in config["benefits"])
+    assert config["disableDiversityCalculations"] and not config["trackedFoodDiversityDecay"]
+
+
+def test_the_recipes_tab_says_new_foods_give_hearts(book):
+    recipes = chapter("field_guide_recipes")
+    assert "hearts" in " ".join(recipes.subtitle)
+    intro = next(q for q in recipes.quests if q.key == "food_book")
+    assert "New foods give hearts" in intro.description[0]
+    assert all(str(m) in intro.description[0] for m in guide.milestones(book.food_count))
+
+
+# ---- the book ------------------------------------------------------------------------------------------------------
+
+
+def test_the_field_guide_never_blocks_the_story():
+    story = {q.key for q in bq.CHAPTER1}
+    for name in ("field_guide_fish", "field_guide_trophies", "field_guide_recipes"):
+        quests = chapter(name).quests
+        keys = {q.key for q in quests}
+        assert all(q.optional for q in quests)
+        assert all(set(q.after) <= keys for q in quests)
+        assert not any(set(q.after) & story for q in quests)
+    assert not any(q.key.startswith(("fish/", "trophy/", "dish/")) for q in bq.CHAPTER1)
+    assert all(set(q.after) <= story for q in bq.CHAPTER1)
+
+
+def test_every_field_guide_quest_but_the_bonus_is_open_from_the_start():
+    for name in ("field_guide_fish", "field_guide_trophies", "field_guide_recipes"):
+        bonus, *rest = chapter(name).quests
+        assert bonus.key == "complete" and set(bonus.after) == {q.key for q in rest} and bonus.hide_lines
+        assert not any(q.after for q in rest)
+
+
+def test_each_tab_lists_what_the_field_guide_found(book):
+    assert {q.tasks[0][1] for q in chapter("field_guide_fish").quests[1:]} == {f.item for f in book.fish}
+    assert [q.tasks[0] for q in chapter("field_guide_trophies").quests[1:]] == [("kill", t.entity, 1) for t in book.trophies]
+    assert {q.tasks[0][1] for q in chapter("field_guide_recipes").quests[2:]} == set(book.dishes)
+
+
+def test_rewards_are_council_scrip_with_a_bonus_per_tab():
+    for name, tab in (("field_guide_fish", "fish"), ("field_guide_trophies", "trophies"), ("field_guide_recipes", "recipes")):
+        bonus, *rest = chapter(name).quests
+        assert bonus.scrip == bq.TAB_BONUS[tab]
+        assert all(q.scrip > 0 and q.xp == 0 for q in rest)
+    written = (bq.QUESTS / "chapters" / "field_guide_fish.snbt").read_text()
+    assert f'item: {{ count: {bq.FISH_SCRIP}, id: "{bq.SCRIP}" }}' in written
+
+
+def test_chapter_1_moves_into_the_storyline_folder_with_its_ids():
+    """Progress is stored by chapter and quest id: moving the chapter into a group changes neither."""
+    chapters = {c.name: c for c in bq.chapters()}
+    assert chapters["chapter_1"].group == bq.STORYLINE and chapters["chapter_1"].quests == bq.CHAPTER1
+    assert {c.group for n, c in chapters.items() if n != "chapter_1"} == {bq.COMPLETIONIST}
+    assert bq.object_id("chapter_1") == "0570BE01E562FB30"
+    written = (bq.QUESTS / "chapters" / "chapter_1.snbt").read_text()
+    assert f'group: "{bq.group_id(bq.STORYLINE)}"' in written and 'id: "0570BE01E562FB30"' in written
+    groups = (bq.QUESTS / "chapter_groups.snbt").read_text()
+    assert all(f'title: "{t}"' in groups and bq.group_id(t) in groups for t in bq.CHAPTER_GROUPS)
+
+
+def test_the_written_book_is_the_generator_output(tmp_path, monkeypatch):
+    monkeypatch.setattr(bq, "QUESTS", tmp_path / "quests")
+    monkeypatch.setattr(bq, "SOLONION_CONFIG", tmp_path / "solonion.json")
+    bq.main()
+    for path in sorted((tmp_path / "quests").rglob("*.snbt")):
+        assert path.read_text() == (COMMITTED / path.relative_to(tmp_path / "quests")).read_text(), path.name
+    assert (tmp_path / "solonion.json").read_text() == (ROOT / "pack/config/solonion.json").read_text()
+    ids = re.findall(r'\bid: "([0-9A-F]{16})"', "".join(p.read_text() for p in (tmp_path / "quests").rglob("*.snbt")))
+    assert len(ids) == len(set(ids)) and all(int(i, 16) < 1 << 63 for i in ids)
+
+
+# ---- fun facts -------------------------------------------------------------------------------------------------------
+
+
+def test_every_fish_and_trophy_has_a_fact_or_a_flavour_line(book):
+    facts = guide.facts()
+    for fish in book.fish:
+        assert fish.item in facts["fish"], fish.item
+    for trophy in book.trophies:
+        assert trophy.entity in facts["creatures"], trophy.entity
+
+
+@pytest.mark.parametrize("item", ["minecraft:cod", "hybrid_aquatic:herring", "hybrid_aquatic:anglerfish",
+                                  "tide:anchovy", "tide:swordfish", "aquaculture:pollock"])
+def test_real_species_carry_a_real_fact(item):
+    assert guide.facts()["fish"][item]["real"]
+
+
+@pytest.mark.parametrize("item", ["tide:cave_crawler", "tide:luminescent_jellyfish", "tide:neptune_koi"])
+def test_invented_fish_get_flavour_instead(item):
+    assert not guide.facts()["fish"][item]["real"]
+
+
+def test_facts_read_plainly():
+    for kind in guide.facts().values():
+        for name, fact in kind.items():
+            text = fact["text"]
+            assert "—" not in text and "–" not in text, name
+            assert 1 <= len(re.findall(r"[.!?](?:\s|$)", text)) <= 2, name
+
+
+def test_the_fish_quests_open_with_their_fact(book):
+    facts = guide.facts()["fish"]
+    for quest in chapter("field_guide_fish").quests[1:]:
+        assert quest.description[0] == facts[quest.tasks[0][1]]["text"]

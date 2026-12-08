@@ -1,4 +1,4 @@
-from e2e import client, fish_census
+from e2e import fish_census
 from e2e.client_tier import PLAYER
 
 
@@ -60,10 +60,3 @@ def test_a_station_needs_its_minimum_on_average():
     level = [{"bands": {"level": fish_census.MIN_FISH_LEVEL + 2}}, {"bands": {"level": fish_census.MIN_FISH_LEVEL - 2}}]
     assert fish_census.mean_level(level) == fish_census.MIN_FISH_LEVEL
 
-
-def test_a_worktree_uses_the_main_checkouts_installed_client(tmp_path):
-    here, main = tmp_path / "worktree" / ".cache", tmp_path / "main" / ".cache"
-    (main / "minecraft" / "versions").mkdir(parents=True)
-    assert client.installed_client((here, main)) == main / "minecraft"
-    (here / "minecraft" / "versions").mkdir(parents=True)
-    assert client.installed_client((here, main)) == here / "minecraft"

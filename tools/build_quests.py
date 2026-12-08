@@ -7,6 +7,7 @@ progress in existing worlds keeps pointing at the right quests.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import math
@@ -17,6 +18,7 @@ from pathlib import Path
 
 import build_worldgen
 import wrecks
+from field_guide import guide
 
 ROOT = Path(__file__).resolve().parents[1]
 QUESTS = ROOT / "pack/config/ftbquests/quests"
@@ -40,10 +42,16 @@ class Quest:
     xp: int = 25
     shape: str = ""
     extra: dict = field(default_factory=dict)
+    scrip: int = 0
+    hide_lines: bool = False
 
 
 def item(item_id: str, count: int = 1) -> tuple:
     return ("item", item_id, count)
+
+
+def kill(entity: str, count: int = 1) -> tuple:
+    return ("kill", entity, count)
 
 
 def advancement(advancement_id: str) -> tuple:
@@ -429,6 +437,10 @@ def task_snbt(chapter: str, quest: Quest, index: int, task: tuple) -> str:
         count_line = f"\n\t\t\t\tcount: {count}L" if count > 1 else ""
         return (f'{{\n\t\t\t\tid: "{task_id}"\n\t\t\t\titem: {{ count: 1, id: "{item_id}" }}{count_line}\n'
                 f'\t\t\t\ttype: "item"\n\t\t\t}}')
+    if task[0] == "kill":
+        _, entity, count = task
+        return (f'{{\n\t\t\t\tentity: "{entity}"\n\t\t\t\tid: "{task_id}"\n\t\t\t\ttype: "kill"\n'
+                f'\t\t\t\tvalue: {count}L\n\t\t\t}}')
     if task[0] == "advancement":
         return (f'{{\n\t\t\t\tadvancement: "{task[1]}"\n\t\t\t\tcriterion: ""\n\t\t\t\tid: "{task_id}"\n'
                 f'\t\t\t\ttype: "advancement"\n\t\t\t}}')
@@ -441,16 +453,25 @@ def quest_snbt(chapter: str, quest: Quest) -> str:
     if quest.after:
         lines.append("\t\t\tdependencies: [" + ", ".join(f'"{object_id(chapter, a)}"' for a in quest.after) + "]")
     lines.append("\t\t\tdescription: [" + " ".join(snbt_string(d) for d in quest.description) + "]")
+    if quest.hide_lines:
+        lines.append("\t\t\thide_dependency_lines: true")
     lines.append(f'\t\t\ticon: {{ count: 1, id: "{quest.icon}" }}')
     lines.append(f'\t\t\tid: "{object_id(chapter, quest.key)}"')
     if quest.optional:
         lines.append("\t\t\toptional: true")
-    lines.append(f'\t\t\trewards: [{{\n\t\t\t\tid: "{object_id(chapter, quest.key, "reward")}"\n'
-                 f'\t\t\t\ttype: "xp"\n\t\t\t\txp: {quest.xp}\n\t\t\t}}]')
+    rewards = []
+    if quest.xp:
+        rewards.append(f'{{\n\t\t\t\tid: "{object_id(chapter, quest.key, "reward")}"\n'
+                       f'\t\t\t\ttype: "xp"\n\t\t\t\txp: {quest.xp}\n\t\t\t}}')
+    if quest.scrip:
+        rewards.append(f'{{\n\t\t\t\tid: "{object_id(chapter, quest.key, "scrip")}"\n'
+                       f'\t\t\t\titem: {{ count: {quest.scrip}, id: "{SCRIP}" }}\n\t\t\t\ttype: "item"\n\t\t\t}}')
+    lines.append("\t\t\trewards: [" + ", ".join(rewards) + "]")
     if quest.shape:
         lines.append(f'\t\t\tshape: "{quest.shape}"')
     lines.append("\t\t\ttasks: [" + ", ".join(task_snbt(chapter, quest, i, t) for i, t in enumerate(quest.tasks)) + "]")
-    lines.append(f"\t\t\ttitle: {snbt_string(quest.title)}")
+    if quest.title:
+        lines.append(f"\t\t\ttitle: {snbt_string(quest.title)}")
     lines.append(f"\t\t\tx: {quest.x:.1f}d")
     lines.append(f"\t\t\ty: {quest.y:.1f}d")
     lines.append("\t\t}")
@@ -478,12 +499,162 @@ def check_graph(quests: tuple[Quest, ...]) -> None:
         visit(key, ())
 
 
-def chapter_snbt(name: str, title: str, icon: str, quests: tuple[Quest, ...], order: int) -> str:
-    check_graph(quests)
-    body = "\n".join(quest_snbt(name, q) for q in quests)
-    return (f'{{\n\tdefault_hide_dependency_lines: false\n\tdefault_quest_shape: ""\n\tfilename: "{name}"\n'
-            f'\tgroup: ""\n\ticon: {{ count: 1, id: "{icon}" }}\n\tid: "{object_id(name)}"\n\torder_index: {order}\n'
-            f'\tquest_links: [ ]\n\tquests: [\n{body}\n\t]\n\ttitle: {snbt_string(title)}\n}}\n')
+
+
+@dataclass(frozen=True)
+class Chapter:
+    name: str
+    title: str
+    icon: str
+    quests: tuple[Quest, ...]
+    group: str
+    subtitle: tuple[str, ...] = ()
+
+
+# The book's folders. Chapter 1 is the story; the field guide's tabs are side work that never blocks it.
+STORYLINE, COMPLETIONIST = "Storyline", "Completionist"
+CHAPTER_GROUPS = (STORYLINE, COMPLETIONIST)
+
+
+def group_id(title: str) -> str:
+    return object_id("group", title)
+
+
+def chapter_snbt(chapter: Chapter, order: int) -> str:
+    check_graph(chapter.quests)
+    body = "\n".join(quest_snbt(chapter.name, q) for q in chapter.quests)
+    subtitle = ("\tsubtitle: [" + " ".join(snbt_string(s) for s in chapter.subtitle) + "]\n") if chapter.subtitle else ""
+    return (f'{{\n\tdefault_hide_dependency_lines: false\n\tdefault_quest_shape: ""\n\tfilename: "{chapter.name}"\n'
+            f'\tgroup: "{group_id(chapter.group)}"\n\ticon: {{ count: 1, id: "{chapter.icon}" }}\n'
+            f'\tid: "{object_id(chapter.name)}"\n\torder_index: {order}\n'
+            f'\tquest_links: [ ]\n\tquests: [\n{body}\n\t]\n{subtitle}\ttitle: {snbt_string(chapter.title)}\n}}\n')
+
+
+def chapter_groups_snbt() -> str:
+    groups = "\n".join(f'\t\t{{\n\t\t\tid: "{group_id(title)}"\n\t\t\ttitle: {snbt_string(title)}\n\t\t}}'
+                       for title in CHAPTER_GROUPS)
+    return f"{{\n\tchapter_groups: [\n{groups}\n\t]\n}}\n"
+
+
+# ---- the field guide ---------------------------------------------------------------------------------------------------
+#
+# Three tabs in the Completionist folder: every fish a player can land, every creature too big to reel in, every dish a
+# player can cook. The lists come from tools/field_guide (the world, the jars and the recipe dump), never from here.
+
+RECIPE_SNAPSHOT = ROOT / "tests/fixtures/chapter1_recipes.json"
+SCRIP = "packpack_tweaks:council_scrip"
+# Council Scrip each quest pays, and the bonus for finishing a whole tab.
+FISH_SCRIP = 1
+TROPHY_SCRIP = 3
+BOSS_SCRIP = 10
+DISH_SCRIP = 1
+TAB_BONUS = {"fish": 20, "trophies": 20, "recipes": 10}
+COLUMNS = 10
+SPACING = 1.5
+WHERE_IT_BITES = {
+    guide.OPEN: "Bites on a line anywhere in open water.",
+    guide.DEEP: "Bites on a line sunk deep, near the sea floor or down in a trench.",
+    guide.RARE: "Bites on a line only when the moon, the hour, the weather or the place is right.",
+}
+GROUP_SHAPES = {guide.OPEN: "circle", guide.DEEP: "diamond", guide.RARE: "hexagon", guide.HARPOONED: "square"}
+
+
+@dataclass(frozen=True)
+class FieldGuide:
+    fish: tuple[guide.Fish, ...]
+    trophies: tuple[guide.Trophy, ...]
+    dishes: tuple[str, ...]
+    food_count: int
+
+
+@functools.cache
+def field_guide() -> FieldGuide:
+    from chapter1 import recipes as rc
+    kitchen = guide.Kitchen(rc.read_entries(RECIPE_SNAPSHOT))
+    return FieldGuide(tuple(guide.catalogue(kitchen)), tuple(guide.trophies()), tuple(kitchen.dishes()),
+                      len(kitchen.foods()))
+
+
+def how_to_land(fish: guide.Fish) -> str:
+    parts = []
+    if "line" in fish.ways:
+        parts.append(WHERE_IT_BITES[fish.group])
+    if "trap" in fish.ways:
+        parts.append("The fish trap brings it in.")
+    if "harpoon" in fish.ways:
+        parts.append("The harpoon gun reels it in too." if parts else "It never takes a hook: harpoon one.")
+    return " ".join(parts)
+
+
+def grid(index: int, row0: float) -> tuple[float, float]:
+    return (index % COLUMNS) * SPACING, row0 + (index // COLUMNS) * SPACING
+
+
+def tab_bonus(tab: str, title: str, keys: list[str], what: str) -> Quest:
+    return Quest("complete", title, (f"Every {what} in this tab, done. The Council pays a bonus for a full record.",),
+                 -2 * SPACING, 0, SCRIP, (checkmark("Hand in the record"),), after=tuple(keys), optional=True, xp=0,
+                 shape="gear", scrip=TAB_BONUS[tab], hide_lines=True)
+
+
+def fish_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
+    facts = guide.facts()["fish"]
+    quests, row = [], 0.0
+    for group in guide.GROUPS:
+        members = [f for f in guide_data.fish if f.group == group]
+        for index, fish in enumerate(members):
+            x, y = grid(index, row)
+            quests.append(Quest(f"fish/{fish.item}", "", (facts[fish.item]["text"], how_to_land(fish)), x, y, fish.item,
+                                (item(fish.item),), optional=True, xp=0, shape=GROUP_SHAPES[group], scrip=FISH_SCRIP))
+        row += (math.ceil(len(members) / COLUMNS) + 1) * SPACING
+    return (tab_bonus("fish", "Catalogue Complete", [q.key for q in quests], "fish"), *quests)
+
+
+def trophy_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
+    facts = guide.facts()["creatures"]
+    bosses = {f"hybrid_aquatic:{b}" for b in build_worldgen.LAIR_BOSSES}
+    quests = []
+    for index, trophy in enumerate(guide_data.trophies):
+        x, y = grid(index, 0)
+        boss = trophy.entity in bosses
+        how = ("It keeps to its lair deep in a trench. Bring friends." if boss
+               else "Too big for the harpoon line to reel in: harpoon it or fight it until it stops.")
+        quests.append(Quest(f"trophy/{trophy.entity}", "", (facts[trophy.entity]["text"], how), x, y, SCRIP,
+                            (kill(trophy.entity),), optional=True, xp=0, shape="hexagon" if boss else "square",
+                            scrip=BOSS_SCRIP if boss else TROPHY_SCRIP))
+    return (tab_bonus("trophies", "Trophy Wall", [q.key for q in quests], "trophy"), *quests)
+
+
+def heart_text(food_count: int) -> str:
+    marks = guide.milestones(food_count)
+    return (f"Spice of Life counts the different foods among the last {guide.TRACK_COUNT} you ate. At "
+            f"{', '.join(map(str, marks[:-1]))} and {marks[-1]} different foods you gain an extra heart each.")
+
+
+def recipe_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
+    book = Quest("food_book", "Spice of Life", (
+        "New foods give hearts. " + heart_text(guide_data.food_count),
+        "The food book keeps the count: three sheets of dried kelp, leather and a cod.",
+    ), 0, 0, guide.FOOD_BOOK, (item(guide.FOOD_BOOK),), optional=True, xp=0, shape="hexagon", scrip=DISH_SCRIP)
+    quests = [book]
+    for index, dish in enumerate(guide_data.dishes):
+        x, y = grid(index, SPACING * 2)
+        quests.append(Quest(f"dish/{dish}", "", ("Make one, then eat it: a food you have not had lately counts towards "
+                                                 "the next heart.",), x, y, dish, (item(dish),), optional=True, xp=0,
+                            scrip=DISH_SCRIP))
+    return (tab_bonus("recipes", "Full Galley", [q.key for q in quests], "dish"), *quests)
+
+
+def chapters() -> tuple[Chapter, ...]:
+    data = field_guide()
+    return (
+        Chapter("chapter_1", "Chapter 1: Lost Below", "packpack_tweaks:relic_computer", CHAPTER1, STORYLINE),
+        Chapter("field_guide_fish", "Fish Catalogue", "minecraft:cod", fish_chapter(data), COMPLETIONIST,
+                ("Land one of every fish in this sea.",)),
+        Chapter("field_guide_trophies", "Harpoon Trophies", "packpack_tweaks:harpoon_gun", trophy_chapter(data),
+                COMPLETIONIST, ("The creatures too big to reel in.",)),
+        Chapter("field_guide_recipes", "Recipes", guide.FOOD_BOOK, recipe_chapter(data), COMPLETIONIST,
+                ("New foods give hearts.",)),
+    )
 
 
 DATA = """{
@@ -503,15 +674,18 @@ DATA = """{
 \tversion: 13
 }
 """
+SOLONION_CONFIG = ROOT / "pack/config/solonion.json"
 
 
 def main() -> None:
     (QUESTS / "chapters").mkdir(parents=True, exist_ok=True)
     (QUESTS / "data.snbt").write_text(DATA)
-    (QUESTS / "chapter_groups.snbt").write_text("{\n\tchapter_groups: [ ]\n}\n")
-    (QUESTS / "chapters" / "chapter_1.snbt").write_text(
-        chapter_snbt("chapter_1", "Chapter 1: Lost Below", "packpack_tweaks:relic_computer", CHAPTER1, 0))
-    print(f"{len(CHAPTER1)} quests: {QUESTS.relative_to(ROOT)}")
+    (QUESTS / "chapter_groups.snbt").write_text(chapter_groups_snbt())
+    book = chapters()
+    for order, chapter in enumerate(book):
+        (QUESTS / "chapters" / f"{chapter.name}.snbt").write_text(chapter_snbt(chapter, order))
+    SOLONION_CONFIG.write_text(json.dumps(guide.solonion_config(field_guide().food_count), indent=2) + "\n")
+    print(", ".join(f"{c.title}: {len(c.quests)} quests" for c in book) + f" -> {QUESTS}")
 
 
 if __name__ == "__main__":

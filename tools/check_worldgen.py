@@ -795,6 +795,7 @@ def main() -> int:
     area = Area(args.slots, args.slots) if args.slots else Area()
     speed, failed = None, []
     if not args.skip_generation:
+        boot_server.refuse_shared_install(boot_server.SERVER)
         if args.seed:
             use_seed(args.seed)
         speed, failed = pregenerate(args.java, area)

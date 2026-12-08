@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from e2e import snbt
+from e2e.client_tier import EYE_HEIGHT, yaw_pitch
 from e2e.result import Run
 
 PLAYER = "Helmsman"
@@ -32,7 +33,6 @@ DEATH = "was flattened by the crushing weight of the abyss"
 LAUNCH_ADVANCEMENT = "packpack:chapter1/launch"
 # Where the player stands for the launch, relative to the world spawn the datapack sets, and what they look at.
 STAND = (9.5, -9.0, 0.5)
-EYE_HEIGHT = 1.62
 HELM_AIM = (9.5, -8.5, -1.5)
 POD = (-18.5, -12.0, 0.5)
 # The button that respawns, as a fraction of the window; the death screen is centred.
@@ -94,9 +94,8 @@ def summarize(log: str) -> Outcome:
 
 def look_at(eye: tuple[float, float, float], target: tuple[float, float, float]) -> tuple[float, float]:
     """The yaw and pitch, in degrees, that point from an eye at a target, the way /tp wants them."""
-    import math
-    dx, dy, dz = (target[i] - eye[i] for i in range(3))
-    return round(math.degrees(math.atan2(-dx, dz)), 2), round(-math.degrees(math.atan2(dy, math.hypot(dx, dz))), 2)
+    yaw, pitch = yaw_pitch(eye, target)
+    return round(yaw, 2), round(pitch, 2)
 
 
 def rcon(server, command: str) -> str:

@@ -14,3 +14,20 @@
 *.nbt binary
 *.dat binary
 *.mca binary
+
+# Written by tools/regen.py, never by hand. -merge keeps git from merging them line by line: a merge that changed one
+# on both sides keeps this branch's copy and reports a conflict, and `python3 tools/regen.py` then writes the right one
+# (stage it with git add). merge=ours would hide the conflict, needs a driver set up in every clone, and without one
+# git falls back to a text merge with conflict markers in the JSON.
+/pack/datapacks/pack-pack-worldgen/** linguist-generated -merge
+/pack/config/lostcities/profiles/waterworld.json linguist-generated -merge
+/pack/config/lostcities/profiles/waterworld_domes.json linguist-generated -merge
+/pack/config/incontrol/spawn.json linguist-generated -merge
+/pack/config/incontrol/spawner.json linguist-generated -merge
+/pack/config/ftbquests/quests/** linguist-generated -merge
+/pack/index.toml linguist-generated -merge
+/pack/mods/*.jar linguist-generated
+/tools/tweaks-mod/src/main/resources/data/packpack_tweaks/tags/block/kept_blocks.json linguist-generated -merge
+/tools/tweaks-mod/src/main/resources/data/packpack_tweaks/tags/entity_type/harpoonable.json linguist-generated -merge
+/tools/wreck_templates/*.nbt linguist-generated
+/tools/patched_jars.json linguist-generated -merge

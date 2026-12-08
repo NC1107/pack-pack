@@ -441,6 +441,14 @@ def report_file(value: str) -> Path:
     return path
 
 
+def refuse_shared_install(server: Path) -> None:
+    """A worktree's run/server links to the main checkout's install (tools/bootstrap_worktree.py), which other
+    worktrees and e2e runs read from, so a run that wipes or reinstalls it must not go through the link."""
+    if server.is_symlink():
+        raise SystemExit(f"{server} links to the main checkout's shared install; run this from the main checkout, "
+                         f"pass --server-dir, or remove the link (rm {server}) for a private install")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Boot the pack on a dedicated server and report the result.")
     parser.add_argument("--java", type=java_executable, default=os.environ.get("PACK_JAVA", "java"),
@@ -458,6 +466,7 @@ def main() -> int:
                         help="seconds to wait for the world setup before sampling anyway; 0 samples right after Done")
     parser.add_argument("--report", type=report_file, default=REPORT, help="where to write the report (default: run/boot-report.json)")
     args = parser.parse_args()
+    refuse_shared_install(args.server_dir)
     server = args.server_dir.resolve()
 
     pack = tomllib.loads(PACK_TOML.read_text("utf-8"))

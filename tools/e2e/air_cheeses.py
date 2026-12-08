@@ -20,11 +20,10 @@ from dataclasses import dataclass
 import start_sub
 from e2e import client_tier
 from e2e.boarding_climb import suit_up
-from e2e.client_tier import PLAYER, Options, Tier
+from e2e.client_tier import EYE_HEIGHT, PLAYER, Options, Tier
 from e2e.hatch_climb import ProbeOptions
 from e2e.result import Run
 
-EYE_HEIGHT = 1.62
 USE_BUTTON = 3
 SETTLE_S = 5.0
 # The rule looks once a second; a pocket that is going to give way has done so well inside this.
@@ -40,11 +39,6 @@ BLOCK_AIR = re.compile(r"\bair(?:level)?\b\"?:\s*(\d+)", re.IGNORECASE)
 @dataclass
 class CheeseOptions(ProbeOptions):
     cheese_works: bool = False
-
-
-def yaw_pitch(eye: tuple[float, float, float], target: tuple[float, float, float]) -> tuple[float, float]:
-    dx, dy, dz = (target[i] - eye[i] for i in range(3))
-    return math.degrees(math.atan2(-dx, dz)), -math.degrees(math.atan2(dy, math.hypot(dx, dz)))
 
 
 class Session:
@@ -110,15 +104,10 @@ class Session:
         self.tier.game.tap(str(slot + 1))
         time.sleep(0.4)
 
-    def aim(self, target: tuple[float, float, float]) -> None:
-        x, y, z = self.tier.player_position()
-        yaw, pitch = yaw_pitch((x, y + EYE_HEIGHT, z), target)
-        self.tier.look(yaw, pitch, tolerance=0.5, tries=8)
-
     def click_on(self, target: tuple[float, float, float], hold_s: float = 0.08) -> None:
         assert self.tier.game
         self.tier.game.focus()
-        self.aim(target)
+        self.tier.look_at(target)
         self.tier.game.click(USE_BUTTON, hold_s=hold_s)
         time.sleep(0.4)
 
@@ -278,7 +267,7 @@ class Session:
     def hold_crank(self, target: tuple[float, float, float]) -> None:
         assert self.tier.game
         self.tier.game.focus()
-        self.aim(target)
+        self.tier.look_at(target)
         self.tier.game.click(USE_BUTTON, hold_s=HOLD_CRANK_S)
         time.sleep(0.5)
 

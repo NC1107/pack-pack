@@ -67,18 +67,34 @@ To move to a newer build: `gh release download latest-1.21 -R GregTechCEu/GregTe
 Commits use `feat:`, `fix:`, `chore:` etc, release-please reads those to write the changelog and pick the next version.
 Work on a branch and open a PR so CI runs before it lands on `main`.
 
+## Generated files
+
+`python3 tools/regen.py` rewrites every generated file, in order: the harpoon tag, the wreck templates, the world datapack, the quest book, the tweaks jar (Gradle, then copied into `pack/mods`), the patched Lost Cities and Lost Worlds jars, and finally `packwiz refresh`.
+It prints one line per step with the files it changed, and `--only` or `--skip` take step names.
+The patched jars are only rebuilt when their patches change, since a build clones upstream and takes a minute or two; `tools/patched_jars.json` records the inputs and jar each was built from, and `--rebuild lostcities` forces one.
+`python3 tools/regen.py --check` fails if anything is stale and leaves the tree as it was; CI runs it in the `worldgen` job.
+Gradle needs Java 21: `--java-home`, else `$JAVA_HOME`, `~/.jdk21` or the JDK of `$PACK_JAVA`, whichever is 21.
+packwiz is looked for on the `PATH` and in `~/go/bin`.
+
+The generated files are marked in `.gitattributes`: `linguist-generated` folds them in GitHub diffs, and `-merge` stops git merging them line by line.
+A merge or rebase that changed one on both sides keeps this branch's copy and reports a conflict instead; run `python3 tools/regen.py` and `git add` the files it names.
+That conflicts even where a line merge would have worked, which is the price of never ending up with a half-merged datapack.
+`merge=ours` would hide the conflict, but it needs a merge driver configured in every clone, and without one git silently falls back to a text merge.
+
+## Worktrees
+
+`python3 tools/bootstrap_worktree.py` gets a fresh git worktree ready, once: it links `.cache`, `run/server`, `run/e2e/cache`, `run/e2e/client-base` and `run/e2e/client-assets` to the main checkout's.
+Running it again changes nothing, it never replaces a real directory, and `--check` only reports.
+`boot_server.py` and `check_worldgen.py` refuse to wipe a linked `run/server`, since others read it; remove the link for a private install.
+
+
 ## The world generation
 
 The datapack in `pack/datapacks/pack-pack-worldgen` and the lost cities profiles in `pack/config/lostcities/profiles` are generated, don't edit them by hand.
-Change `tools/build_worldgen.py` or `tools/lc_villages.py`, then:
+Change `tools/build_worldgen.py` or `tools/lc_villages.py`, then run `python3 tools/regen.py` (see "Generated files" below).
+It needs a server installed once by `python3 tools/boot_server.py --java <path-to-java-21>`, for the jars the generator reads from.
 
-```
-python3 tools/boot_server.py --java <path-to-java-21>   # once, it installs the jars the generator reads from
-python3 tools/build_worldgen.py
-cd pack && packwiz refresh
-```
-
-`--preview-villages` makes every city a village and allows them near spawn, handy for looking at villages, just don't commit that build.
+`python3 tools/build_worldgen.py --preview-villages` makes every city a village and allows them near spawn, handy for looking at villages, just don't commit that build.
 
 ### What the ocean's chests hold
 

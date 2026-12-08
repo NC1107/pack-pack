@@ -124,9 +124,22 @@ The closure checks the same numbers against the recipes the game really holds, s
   Each is compared with what the quest book, the README and `docs/plan.md` quote, and fails when it differs by more than 10 percent, naming the recipe chain.
   A quote that moved out of its sentence fails too.
 - `python3 tools/chapter1/analysis.py [recipes.json]` prints every finding of a dump, by default the snapshot.
-- The snapshot is `tests/fixtures/chapter1_recipes.json`: only the recipes chapter 1 can run and depends on (the producers of every item the quests ask for, of what those are made from, and so on), so the pytest closure tests run without a server.
+- The snapshot is `tests/fixtures/chapter1_recipes.json`: only the recipes the quest book can run and depends on (the producers of every item chapter 1 asks for, and of every food and the food book the field guide counts, of what those are made from, and so on), so the pytest closure tests run without a server.
   `python3 tools/e2e_run.py recipes` boots a server and fails, naming recipes, when the live ones differ from it, and `--update` rewrites it.
   The `ch1.recipe_closure` scenario makes the same comparison in a suite and runs the findings on the live data.
+
+## Field guide
+
+The Completionist folder of the quest book (fish catalogue, harpoon trophies, recipes) and the Spice of Life config are written by `tools/build_quests.py` from `tools/field_guide/`, never by hand.
+
+- `/packpack fieldguide dump` (op level 2) writes `logs/packpack/field_guide.json`: the overworld's biomes with their tags and spawn lists, the structures that can generate, every spawned creature and every Hybrid Aquatic and Tide one with its category, health and whether the harpoon reels it in, every food and the fish and food item tags.
+- `tools/field_guide/world.json` is that dump, and `catch.json` is what the jars and the world datapack say about fishing: Tide's fish and their bite conditions, Aquaculture's fish table, the fish trap's table and every entity's drops (`catch.py`).
+  `python3 tools/e2e_run.py field-guide` boots a server, fails when either differs from the committed copy (`--update` rewrites both), and checks that FTB Quests loads every chapter group, chapter and quest of the book with no warning.
+  Run it before `recipes --update`, since the snapshot follows the field guide's foods.
+- `guide.py` judges the data against the world: a Tide fish bites when all its conditions hold in one of the nine ocean biomes between the floor and the surface (time, moon and weather come round; luck, fresh water and land structures do not), a fish that only merges into another in Tide's journal never bites, and a harpooned fish is the drop of a spawned creature the gun reels in.
+  The kitchen is chapter 1's stock and digs plus every fish and water creature drop, with Farmer's Delight's pot and board, the campfire and the smoker as machines.
+- `facts.json` holds the line each fish and trophy quest opens with: a fact for a real species, a line of flavour for an invented one.
+  `tests/test_field_guide.py` fails when a listed fish or trophy has none.
 
 ## Isolated servers
 
@@ -137,6 +150,9 @@ The closure checks the same numbers against the recipes the game really holds, s
   `ServerInstance(name, base=..., overlay=<checkout>/pack).prepare()` makes the clone without starting it, and `tools/boot_server.py --server-dir <that dir> --no-install --report <file>` boots it with the boot test's own checks and budgets.
   Pin the server to two cores (`taskset -c 0,1` in a wrapper script passed as `--java`) to see what a CI runner sees, since a dev machine's spare cores hide worldgen waits.
 - `mods` and `libraries` are hardlinked (copied if the filesystem will not link), config is copied, the world is fresh, and test-only mods such as Chunky stay out unless asked for.
+- The base is shared and only changes when somebody reinstalls it, so a clone's mods are made the checkout's server set: a mod `pack/mods/*.pw.toml` lists that the base lacks is downloaded into `.cache` (checked against its hash) and linked in, and a jar the pack does not list is left out.
+  The run prints what it added and dropped.
+- A tweaks jar Gradle built (`tools/tweaks-mod/build/libs`) that is newer than `pack/mods`'s and differs is copied over it before a live server or client starts, so both test the same build; run `tools/regen.py` before committing.
 - Server, query and RCON ports are leased from `run/e2e/leases` of the main checkout, which all its worktrees share, bound to 127.0.0.1, with a random RCON password.
   A lease file appears with its pid already in it (a hard link of a finished claim file), and a lease of a dead process is taken over.
 - If starting fails at any point, the server's process group is killed and its leases and pid file are released before the error is raised.
@@ -745,6 +761,9 @@ What the runs found (2026-12-07):
   A client mod the pack lists that the copy lacks (a mod added since the person last launched) is downloaded into the base from its packwiz file, checked against its hash, and noted as `mods_fetched_into_the_base`.
   The jars the pack ships itself (GregTech CEu, the tweaks mod, the patched worldgen mods) are copied over the base's when its bytes differ, and jars the pack does not list any more (the previous GregTech or JEI of an older install) are removed, noted as `pack_jars_copied_into_the_base` and `stale_jars_removed_from_the_base`; otherwise the client under test is not the pack this checkout builds.
   `pack-pack-stable-test` is the owner's own and is refused by name.
+- The run's game directory has the clutter of a person's install turned off, so frames show the world: the chat (its scale is 0, so its lines still reach the log `wait_for_chat` reads), recipe, advancement, tutorial and system toasts (Sodium Extra), FTB Quests toasts (sent to the hidden chat instead), the FTB Chunks minimap, the autosave indicator, tutorial hints, the narrator and its hotkey.
+  Agent play keeps all of it, since an agent plays from what a player sees (`clean_hud=False`).
+- `Tier.walk_to(x, z)`, `Tier.look_at(point)` and `Tier.face_block(cell)` walk and aim with real keys and mouse moves; `client_tier.yaw_pitch` is the one copy of the view-angle formula.
 - About 11 GB of free memory (a 3 GB server and a 6 GB client): the tier ends as SKIP with the amount it saw, and starts nothing, if there is less.
 
 ### How it stays off the real desktop

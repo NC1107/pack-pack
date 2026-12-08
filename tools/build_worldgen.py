@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import zipfile
@@ -24,7 +25,9 @@ import start_sub
 import wrecks
 
 REPO = Path(__file__).resolve().parent.parent
-SERVER = REPO / "run" / "server"
+# The installed server whose jars and Lost Cities profiles the generator reads; tools/regen.py points it at a view of
+# the shared install with the pack's own mod list.
+SERVER = Path(os.environ.get("PACKPACK_SERVER") or REPO / "run" / "server")
 LOST_CITIES_PROFILES = SERVER / "config" / "lostcities" / "profiles"
 
 DATAPACK = REPO / "pack" / "datapacks" / "pack-pack-worldgen"

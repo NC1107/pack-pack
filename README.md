@@ -86,6 +86,7 @@ GregTech lives in the repo too, unpatched, since its 1.21.1 beta is a rolling sn
 ## Working on it
 
 Setup and the day to day stuff is in [docs/dev.md](docs/dev.md).
+Generated files come from `python3 tools/regen.py` (`--check` says if any are stale), and a fresh worktree gets set up with `python3 tools/bootstrap_worktree.py`.
 
 ## How it's checked
 
@@ -99,7 +100,7 @@ Every push and PR runs these on github:
 - `tools/boot_client.py` installs the client side of the pack and launches the actual game on a virtual display.
   It creates a world, joins it, lets it tick for a bit, then quits, and fails on the same stuff as the server one.
 - `tools/check_worldgen.py` generates a patch of ocean with the first two domes on two seeds and fails on broken glass, leaks, air pockets, floating blocks, or a chunk that failed to generate.
-  The same job regenerates the datapack and fails if it isn't what's committed.
+  The same job runs `tools/regen.py --check`, which fails if the datapack, quest book or any other generated file isn't what's committed.
 - Our own small mod gets rebuilt from source and has to come out byte for byte the same as the jar in `pack/mods`.
 - The e2e engine's unit tests (`tests/e2e`, no Java needed) run on linux and windows, and the route checks fly the voyage routes over the real floor in a pregenerated world.
 
