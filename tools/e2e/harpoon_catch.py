@@ -53,7 +53,7 @@ def equip(tier: Tier) -> None:
 
 
 def stand_on_the_floor(tier: Tier) -> tuple[float, float, float]:
-    x, _, z = start_sub.named_blocks()["side_ladder"]
+    x, _, z = start_sub.named_blocks()["door_ladder"]
     fx, fy, fz = tier.cell_world((x, 0, z + 1))
     tier.rcon(f"gamemode survival {PLAYER}")
     tier.rcon(f"tp {PLAYER} {fx + 0.5} {fy} {fz + 0.5} {FACING_SOUTH} 0")

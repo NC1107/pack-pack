@@ -94,7 +94,7 @@ def observe(tier: Tier, seconds: float, label: str) -> Trace:
 
 def stand_on_the_floor(tier: Tier, yaw: float) -> None:
     assert tier.game
-    x, _, z = start_sub.named_blocks()["side_ladder"]
+    x, _, z = start_sub.named_blocks()["door_ladder"]
     fx, fy, fz = tier.cell_world((x, 0, z + 1))
     tier.rcon(f"gamemode survival {PLAYER}")
     suit_up(tier)

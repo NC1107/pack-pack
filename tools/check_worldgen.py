@@ -543,6 +543,24 @@ def touching_any_way(mask: np.ndarray) -> np.ndarray:
     return near
 
 
+FROZEN_BIOMES = ("minecraft:frozen_ocean", "minecraft:deep_frozen_ocean")
+
+
+def start_biomes(region: Region) -> dict[str, int]:
+    """The biomes of the chunks within SPAWN_REACH of the start, by how many chunks hold each. The tweaks mod's
+    StartBiome keeps frozen oceans out of a wider disc than this, so none may be here on any seed."""
+    found: collections.Counter = collections.Counter()
+    reach = SPAWN_REACH >> 4
+    for cx in range(-reach, reach + 1):
+        for cz in range(-reach, reach + 1):
+            if (cx * 16 + 8) ** 2 + (cz * 16 + 8) ** 2 > SPAWN_REACH ** 2:
+                continue
+            chunk = region.chunk(cx, cz)
+            found.update({b for section in (chunk or {}).get("sections", [])
+                          for b in section.get("biomes", {}).get("palette", [])})
+    return dict(found.most_common())
+
+
 def foreign_biomes(region: Region, area: Area) -> list[str]:
     found = set()
     for cx, cz in area.chunks(step=4):
@@ -810,6 +828,7 @@ def main() -> int:
                 d["problems"].append(f"{d['sealed']['breaches']} cells of the dome's air are reached from the sea "
                                      f"through blocks a player can break, the first {d['sealed']['first']}")
     biomes = foreign_biomes(region, area)
+    at_start = start_biomes(region)
     floating = floating_blocks(region)
     loose = loose_over_water(region)
     holes = holes_in_bedrock(region, area)
@@ -823,7 +842,7 @@ def main() -> int:
     patched, patchable = structure_patch_share(scan, rich)
     share, commonest = scan.biome_monoculture()
     hybrid = hybrid_aquatic_report(sources, scan)
-    report = {"domes": domes, "foreign_biomes": biomes, "floating_blocks": floating, "loose_over_water": loose,
+    report = {"domes": domes, "foreign_biomes": biomes, "start_biomes": at_start, "floating_blocks": floating, "loose_over_water": loose,
               "holes_in_bedrock": sum(holes.values()),
               "scan": {"chunks": scan.chunks, "loot_tables": dict(scan.containers.most_common()),
                        "ores": dict(scan.ores), "structure_starts": len(scan.starts),
@@ -843,6 +862,10 @@ def main() -> int:
         failures.append("no domes generated in the test area")
     if biomes:
         failures.append(f"biomes from mods in the ocean, Lost Cities skips them: {biomes}")
+    if not at_start:
+        failures.append(f"no chunks within {SPAWN_REACH} blocks of the start are in the world")
+    if frozen := [b for b in at_start if b in FROZEN_BIOMES]:
+        failures.append(f"the start is in a frozen ocean ({frozen} within {SPAWN_REACH} blocks), the tweaks mod's StartBiome should thaw it")
     if floating > MAX_FLOATING:
         failures.append(f"{floating} blocks float in the water between the domes")
     if holes:
@@ -864,6 +887,7 @@ def main() -> int:
                   f"{basin.get('platform')} level and {basin.get('open_water')} open, bottom {basin.get('bottom_depth_m')} m down, a walker stops "
                   f"{basin.get('exposed_walk')} blocks from the door, rim walkable {basin.get('rim_walkable')}, "
                   f"biggest step {basin.get('max_step')}, breaches {d['sealed']['breaches']}")
+    print(f"[worldgen] biomes within {SPAWN_REACH} blocks of the start, by chunks holding them: {at_start}")
     print(f"[worldgen] floating blocks between the domes: {floating}, loose ground over water: {loose}, "
           f"holes in the bedrock: {sum(holes.values())}")
     print(f"[worldgen] scanned {scan.chunks} chunks: {sum(scan.containers.values())} containers using "

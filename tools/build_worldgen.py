@@ -361,6 +361,13 @@ def write_place_log(functions: Path) -> None:
 CHAPTER1_ADVANCEMENTS = {
     "root": ("packpack_tweaks:relic_computer", "Chapter 1: Lost Below", "Get the lost sub working and reach the dome to the east",
              None, {"joined": {"trigger": "minecraft:tick"}}),
+    "suited": ("create:copper_diving_helmet", "Suit Up", "Wear the whole copper diving suit", "root",
+               {"done": {"trigger": "minecraft:tick", "conditions": {"player": [{
+                   "condition": "minecraft:entity_properties", "entity": "this",
+                   "predicate": {"equipment": {"head": {"items": "create:copper_diving_helmet"},
+                                               "chest": {"items": "create_submarine:diving_chestplate"},
+                                               "legs": {"items": "create_submarine:diving_leggings"},
+                                               "feet": {"items": "create:copper_diving_boots"}}}}]}}}),
     "keycard": ("packpack_tweaks:council_keycard", "Council Records", "Repair the relic battery and print the council keycard",
                 "root", {"done": {"trigger": "minecraft:inventory_changed",
                                   "conditions": {"items": [{"items": "packpack_tweaks:council_keycard"}]}}}),

@@ -28,7 +28,7 @@
 		}
 		{
 			dependencies: ["35045DFCA6A842A6"]
-			description: ["Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep." "The way out is up the ladder into the sail and through the two hatches above it, the second one in the sail's roof." "The boots are too heavy to swim in. To get back in, climb the ladder down the sub's starboard side, then the one up the sail, and go down through the top hatch."]
+			description: ["Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank." "Put the suit on before you go out: open your inventory and move the helmet, chestplate, leggings and boots into the armour slots beside you. In the hotbar or the pack it does nothing, and the water crushes anyone without the suit on this deep. This quest ticks itself once all four are worn." "Carry the tank anywhere in your pack: the helmet breathes from it." "The way out is the pressure door in the starboard side, across from the bunks. It holds the sea back open or shut, so the cabin stays dry while you step through." "The boots are too heavy to swim in. To get back in, climb the ladder under the door, step in and shut it behind you."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "2D402DF8A770B8BE"
 			rewards: [{
@@ -37,13 +37,49 @@
 				xp: 25
 			}]
 			tasks: [{
+				advancement: "packpack:chapter1/suited"
+				criterion: ""
 				id: "60E6849F66924D04"
-				item: { count: 1, id: "create:copper_diving_helmet" }
-				type: "item"
+				type: "advancement"
 			}]
 			title: "Suit Up"
 			x: 2.0d
 			y: 0.0d
+		}
+		{
+			description: ["One spare suit, and only one." "Die out there with the suit in your pack instead of on you and your grave lies on the floor, where nobody gets to it without a suit. Tick the box and claim a full copper diving suit and a full backtank. Each player can claim it once." "Put it on before you open the door: the helmet, chestplate, leggings and boots go in the armour slots, not the hotbar."]
+			icon: { count: 1, id: "create_submarine:diving_chestplate" }
+			id: "48579EF522E89C84"
+			optional: true
+			rewards: [{
+				id: "5C0BB98ACFFBF3E4"
+				item: { count: 1, id: "create:copper_diving_helmet" }
+				type: "item"
+			}, {
+				id: "14B23DDC448F1A35"
+				item: { count: 1, id: "create_submarine:diving_chestplate" }
+				type: "item"
+			}, {
+				id: "2CEF3DF9389F6F53"
+				item: { count: 1, id: "create_submarine:diving_leggings" }
+				type: "item"
+			}, {
+				id: "0013FEBBC89228B9"
+				item: { count: 1, id: "create:copper_diving_boots" }
+				type: "item"
+			}, {
+				id: "6D5D7232A9830F99"
+				item: { components: {"create:banktank_air": 900}, count: 1, id: "create:copper_backtank" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "75B002EF42ECD6BA"
+				title: "I need the spare suit"
+				type: "checkmark"
+			}]
+			title: "Lost at Depth"
+			x: 0.0d
+			y: -2.0d
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
@@ -386,7 +422,7 @@
 		}
 		{
 			dependencies: ["3359E9C3F3F42114", "292561B7223B918E"]
-			description: ["The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, the battery, the thruster, the propellers out of nine, and any door or hatch left open to the sea." "Shut the top hatch on the sail before you launch. An open hatch lets the sea in the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut." "With the battery repaired, the thruster in its cradle, the screw complete and the top hatch shut, right-click the helm again: it frees her from the bottom." "Once she is under way the sea comes in through an open top hatch. Shut the lower hatch under you before you open the top one, and only the lock between them floods." "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down." "{@pagebreak}" "A hard hit cracks her plating where she struck, and every crack makes her give out shallower until it is mended. Right-click a crack with the wrench from your kit, once for each crack level. If a plate is ever lost, place relic hull plating in the hole: the skiff's and the survey sub's barrels keep spares."]
+			description: ["The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, the battery, the thruster, the propellers out of nine, and any door left open to the sea." "Shut the side door before you launch: the helm will not launch while it or any other door stands open to the sea." "With the battery repaired, the thruster in its cradle, the screw complete and the side door shut, right-click the helm again: it frees her from the bottom." "Once she is under way the relic door still holds the sea back while you step through it, so you can leave her at depth. Shut it behind you." "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down." "{@pagebreak}" "A hard hit cracks her plating where she struck, and every crack makes her give out shallower until it is mended. Right-click a crack with the wrench from your kit, once for each crack level. If a plate is ever lost, place relic hull plating in the hole: the skiff's and the survey sub's barrels keep spares."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "69C256244DE84789"
 			rewards: [{

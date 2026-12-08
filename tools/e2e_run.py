@@ -522,7 +522,7 @@ def build_parser() -> argparse.ArgumentParser:
     hatch.add_argument("--memory", default="3G", help="server heap")
     hatch.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     hatch.set_defaults(handler=hatch_climb_command)
-    boarding = commands.add_parser("boarding-climb", help="a suited client climbs out through the sail's hatches, then back in from the sea floor")
+    boarding = commands.add_parser("boarding-climb", help="a suited client goes out through the side door, then back in from the sea floor")
     boarding.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     boarding.add_argument("--memory", default="3G", help="server heap")
     boarding.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
