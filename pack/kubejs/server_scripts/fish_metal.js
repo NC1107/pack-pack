@@ -1,6 +1,6 @@
 // Tide's iron tetra and gilded minnow bite anywhere below y 50 and 30, which here is the whole deep
 // sea the sub works in, and each one crafts into two raw iron or raw gold: a fishing rod would be
-// renewable iron before the wrecks and the dredge. They give the flakes of metal they carry as
+// renewable iron before the wrecks and the sifter. They give the flakes of metal they carry as
 // nuggets instead, which GregTech keeps from being packed back into ingots.
 ServerEvents.recipes(event => {
   event.remove({ id: 'tide:iron_from_tetra' })

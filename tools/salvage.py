@@ -1,7 +1,7 @@
 """Loot tables for the ruins and wrecks of the open sea, with the early tier taken out.
 
 The ocean structure mods and vanilla fill their chests with iron, gold and copper, diamonds, tridents and TNT.
-Chapter 1 gets its first iron from the wrecks near spawn and the dredge, so those entries are swapped for salvage
+Chapter 1 gets its first iron from the wrecks near spawn and the sifter, so those entries are swapped for salvage
 (rope, flint, clay, food and a few Create parts), keeping the entry's weight and everything else in the table.
 The result is a datapack override with the table's own id, which outranks the mod's copy.
 """

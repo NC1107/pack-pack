@@ -46,7 +46,7 @@ def test_the_snapshot_is_closed_under_what_chapter_1_depends_on(chapter):
 def test_the_snapshot_holds_the_chains_the_text_describes(chapter):
     ids = {e["id"] for e in SNAPSHOT}
     assert {"create:crafting/kinetics/propeller", "create_submarine:submarine_propeller", "create:pressing/iron_ingot",
-            "create:industrial_iron_block_from_ingots_iron_stonecutting", "packpack:dredge_sediment",
+            "create:industrial_iron_block_from_ingots_iron_stonecutting", "packpack:sift_sediment",
             "packpack:relic_power_cell", "packpack:harpoon_gun", "minecraft:iron_ingot_from_smelting_raw_iron",
             "create:crafting/materials/zinc_ingot_from_compacting"} <= ids
     assert {"gtceu:shaped/hammer_iron", "gtceu:shaped/plate_iron"} <= ids
@@ -85,7 +85,7 @@ def test_the_by_hand_route_is_twice_the_iron(chapter):
     assert 1.8 <= hand.demand[analysis.IRON_INGOT] / press.demand[analysis.IRON_INGOT] <= 2.2
 
 
-def test_the_cell_needs_18_zinc_nuggets_from_150_washes(chapter):
+def test_the_cell_needs_18_zinc_nuggets_from_150_sifts(chapter):
     cell = chapter.plan({analysis.CELL: 1})
     assert cell.demand[analysis.ZINC_NUGGET] == 18
     assert cell.runs_for(analysis.ZINC_NUGGET) == 150
@@ -94,7 +94,41 @@ def test_the_cell_needs_18_zinc_nuggets_from_150_washes(chapter):
 def test_the_campaign_has_no_gap(chapter):
     plan = chapter.plan(analysis.final_products())
     assert not plan.shortfall
-    assert plan.tools >= {"create:encased_fan", "create:mechanical_press", "minecraft:stonecutter"}
+    assert plan.tools >= {"createsifter:sifter", "createsifter:string_mesh", "create:mechanical_press",
+                          "minecraft:stonecutter"}
+    assert "create:encased_fan" not in plan.tools
+
+
+def test_the_sifter_and_its_mesh_are_made_from_the_sea_and_the_salvage(chapter):
+    """Nothing in the start sub or the wrecks is a sifter or a mesh, so both have to be crafted from what the world gives."""
+    for item in ("createsifter:sifter", "createsifter:string_mesh"):
+        assert sources.stock(*analysis.PHASES).get(item, 0) == 0
+        plan = chapter.plan({item: 1})
+        assert not plan.shortfall and plan.runs, item
+
+
+def test_the_chapter_is_planned_with_the_string_mesh_though_brass_is_in_reach(chapter):
+    """GregTech's mortar makes brass by hand, so a brass mesh is within chapter 1's reach. The solver counts a kept mesh as
+    free and would always pick the better one, so the plan only sifts through the string mesh the quest builds."""
+    assert chapter.closure.can_make("createsifter:brass_mesh")
+    assert "packpack:sift_sediment_brass" in {e["id"] for e in SNAPSHOT}
+    sifting = [r for r in chapter.closure.usable if r.type == analysis.SIFTING]
+    assert sifting and all(r.slots[-1] == rc.Slot((analysis.CHAPTER1_MESH,), 1, True) for r in sifting)
+
+
+def test_a_brass_mesh_made_in_chapter_1_makes_the_campaign_longer():
+    """Its one brass ingot is GregTech brass dust, which takes a zinc dust, so the mesh costs a zinc ingot (9 nuggets)
+    sifted through the string mesh first. The campaign that follows is shorter, but not by enough."""
+    dust = next(e for e in SNAPSHOT if e["id"] == "gtceu:shapeless/dust_brass")
+    assert [s["items"] for s in dust["ingredients"]].count(["gtceu:zinc_dust"]) == 1
+    recipes = {r.id: r for r in rc.parse_all(SNAPSHOT)}
+    string, brass = recipes["packpack:sift_sediment"], recipes["packpack:sift_sediment_brass"]
+    zinc, iron = analysis.bq.CELL_ZINC_INGOTS * 9, analysis.bq.iron_budget()["raw"]
+    by_string = max(zinc / string.yield_of(analysis.ZINC_NUGGET), iron / string.yield_of(analysis.RAW_IRON))
+    for_the_mesh = 9 / string.yield_of(analysis.ZINC_NUGGET)
+    iron_left = max(0, iron - for_the_mesh * string.yield_of(analysis.RAW_IRON))
+    with_brass = for_the_mesh + max(zinc / brass.yield_of(analysis.ZINC_NUGGET), iron_left / brass.yield_of(analysis.RAW_IRON))
+    assert by_string == 150 and with_brass > by_string
 
 
 def test_a_changed_recipe_moves_the_numbers_and_fails_naming_the_chain():
@@ -107,7 +141,7 @@ def test_a_changed_recipe_moves_the_numbers_and_fails_naming_the_chain():
     assert "gtceu:shaped/plate_iron" not in detail and "iron_ingot_from_smelting_raw_iron" in detail
 
 
-def test_a_recipe_lost_from_the_dredge_chain_is_a_gap_the_quest_item_check_finds():
+def test_a_recipe_lost_from_the_sifter_chain_is_a_gap_the_quest_item_check_finds():
     entries = [e for e in SNAPSHOT if e["id"] != "packpack:sea_sediment"]
     findings = {f.name: f for f in analysis.Analysis(entries).findings()}
     gap = findings["every item a chapter 1 quest asks for is makeable from the start"]
@@ -139,12 +173,12 @@ def test_a_chain_runs_each_recipe_a_whole_number_of_times_and_stock_goes_first()
 
 
 def test_a_chance_runs_the_expected_number_of_times_and_side_products_count():
-    entries = [entry("wash", "create:splashing", [("mud", 1)], [("iron", 1, 0.2), ("zinc", 1, 0.125), ("clay", 1, 0.5)]),
+    entries = [entry("sift", "createsifter:sifting", [("mud", 1)], [("iron", 1, 0.2), ("zinc", 1, 0.125), ("clay", 1, 0.5)]),
                entry("press", "minecraft:crafting", [("zinc", 8)], [("block", 1)])]
-    plan = solve(entries, {"iron": 3, "block": 1, "clay": 4}, stock={"create:encased_fan": 1, "create:hand_crank": 1},
+    plan = solve(entries, {"iron": 3, "block": 1, "clay": 4}, stock={"createsifter:sifter": 1, "create:hand_crank": 1},
                  dig=("mud",), closure=closure.Closure(
-        {"mud", "iron", "zinc", "clay", "block"}, {"minecraft:crafting", "create:splashing"}, rc.parse_all(entries)))
-    assert plan.runs["wash"] == 64
+        {"mud", "iron", "zinc", "clay", "block"}, {"minecraft:crafting", "createsifter:sifting"}, rc.parse_all(entries)))
+    assert plan.runs["sift"] == 64
     assert plan.digs["mud"] == 64
     assert plan.runs["press"] == 1 and not plan.shortfall
 
@@ -231,6 +265,6 @@ def test_the_recipes_command_is_in_the_cli():
     assert args.update and args.memory == "2G" and args.handler is e2e_run.recipes_command
 
 
-def test_the_dredge_odds_come_from_the_binomial():
+def test_the_sifting_odds_come_from_the_binomial():
     assert math.isclose(analysis.at_least(10, 0.5, 5), 638 / 1024)
     assert analysis.at_least(5, 0.5, 0) == 1 and analysis.at_least(5, 0.5, 6) == 0

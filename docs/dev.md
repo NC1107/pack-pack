@@ -105,13 +105,13 @@ NeoForge's early window is drawn before any mod loads, so its first seconds are 
 
 ### What the ocean's chests hold
 
-Chapter 1 gets its first iron from the wrecks near spawn and the dredge, so nothing else in the open sea may hand out the early tier.
+Chapter 1 gets its first iron from the wrecks near spawn and the sifter, so nothing else in the open sea may hand out the early tier.
 
 - `tools/salvage.py` rewrites the loot tables of the ruins and wrecks (all of `hopo`, `mos` and `underwater_village`, and the vanilla shipwreck, ruin, buried treasure, ruined portal, ocean archaeology and stronghold tables) when `build_worldgen.py` runs: every metal, metal gear, diamond, trident or TNT entry becomes rope, flint, clay, food or a Create part, with the entry's weight kept.
   The same item always becomes the same salvage, so a rebuild changes nothing.
   Dome loot (`packpack:chests/dome_city`) and village chests keep their metal on purpose.
 - `pack/config/gtceu.yaml` turns off GregTech's chest loot (`worldgen.addLoot`, read in `GTConfigValueCondition`, and `worldgen.increaseDungeonLoot`).
-- Create's zinc ore and striated rock biome modifiers are switched off like the other unwanted ones, so zinc only comes out of the dredge.
+- Create's zinc ore and striated rock biome modifiers are switched off like the other unwanted ones, so zinc only comes out of the sifter.
 - The tweaks mod's `StructureMixin` keeps structure starts away from domes (see its README entry).
 
 ### Things that fooled us when testing world generation

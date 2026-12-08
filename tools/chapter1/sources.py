@@ -13,7 +13,7 @@ START, WRECK, DOME = "start", "wreck", "dome"
 # What a player digs from the floor near the start sub with their hands. The ch1.recipe_closure scenario reads the
 # fresh world's region files and fails when the floor near spawn holds none of these, so this list is a measured one.
 # Sand lies under a gravel cover in cold oceans, so it takes a short dig, and kelp stands on every floor; clay is left
-# out because the survey sub and the wash give it and the closure does not need a patch to be near.
+# out because the survey sub and the sifter give it and the closure does not need a patch to be near.
 DIG = ("minecraft:sand", "minecraft:gravel", "minecraft:kelp")
 
 
