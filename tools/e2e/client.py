@@ -44,7 +44,7 @@ DEFAULT_INSTANCE = "pack-pack-world-shot"
 OFF_LIMITS_INSTANCES = ("pack-pack-stable-test",)
 COPIED_FROM_INSTANCE = ("mods", "config", "defaultconfigs", "kubejs", "global_packs")
 # Everything the person's pack puts over the instance, read from this checkout.
-OVERLAID_FROM_PACK = ("config", "kubejs")
+OVERLAID_FROM_PACK = ("config", "kubejs", "global_packs")
 USERNAME = "Helmsman"
 CLIENT_MEMORY = "6G"
 # What a tier needs free before it starts (a 3 GB server and a 6 GB client with their overhead), and what the client
@@ -356,13 +356,19 @@ def prepare_game_dir(target: Path, base: Path, pack: Path = PACK_DIR, overrides:
         shutil.copy2(jar, mods / name)
     for folder in OVERLAID_FROM_PACK:
         if (pack / folder).is_dir():
-            shutil.copytree(pack / folder, target / folder, dirs_exist_ok=True)
+            shutil.copytree(pack / folder, target / folder, dirs_exist_ok=True, copy_function=replace_link)
     apply_json_overrides(target)
     if clean_hud:
         apply_json_overrides(target, CLEAN_HUD_JSON)
         apply_snbt_overrides(target, CLEAN_HUD_SNBT)
     write_options(target, {**(CLEAN_HUD_OPTIONS if clean_hud else {}), **(overrides or {})}, pack)
     return target
+
+
+def replace_link(source: str, target: str) -> None:
+    """Copy over a file of the game directory without writing through its hardlink into the shared base."""
+    Path(target).unlink(missing_ok=True)
+    shutil.copy2(source, target)
 
 
 def rewrite(path: Path, text: str) -> None:
@@ -505,10 +511,7 @@ class GameClient:
 
     def screenshot(self, path: Path) -> Path:
         """One frame of the invisible display, as a PNG."""
-        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size",
-                        f"{self.display.width}x{self.display.height}", "-i", self.display.display, "-frames:v", "1",
-                        str(path)], check=True, env=self.display.env(), timeout=60)
-        return path
+        return self.display.grab(path)
 
     def log_text(self) -> str:
         latest = self.spec.game_dir / "logs" / "latest.log"

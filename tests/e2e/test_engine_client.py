@@ -452,3 +452,18 @@ def test_a_server_jvm_crash_is_a_failed_check_and_not_a_refused_connection(tmp_p
         saved = json.loads(next(tmp_path.glob(f"*-{scenario}-*/result.json")).read_text())
         assert [c["name"] for c in saved["checks"] if not c["passed"]] == ["the server JVM did not crash"]
         assert "Some::frame" in saved["checks"][-1]["detail"]
+
+
+def test_the_pack_overlay_replaces_a_base_file_without_writing_through_its_hardlink(tmp_path):
+    pack = make_pack(tmp_path / "pack")
+    (pack / "global_packs" / "required_resources" / "menu").mkdir(parents=True)
+    (pack / "global_packs" / "required_resources" / "menu" / "pack.mcmeta").write_text("{}")
+    base = tmp_path / "base"
+    (base / "mods").mkdir(parents=True)
+    (base / "config").mkdir()
+    (base / "config" / "from-pack.toml").write_text("x=0")
+    target = client.prepare_game_dir(tmp_path / "game", base, pack)
+    assert (target / "config" / "from-pack.toml").read_text() == "x=1"
+    assert (base / "config" / "from-pack.toml").read_text() == "x=0"
+    assert (target / "global_packs" / "required_resources" / "menu" / "pack.mcmeta").is_file()
+

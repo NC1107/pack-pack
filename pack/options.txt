@@ -3,3 +3,4 @@ skipMultiplayerWarning:true
 joinedFirstServer:true
 tutorialStep:none
 gamma:1.0
+darkMojangStudiosBackground:true
