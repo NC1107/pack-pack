@@ -4,20 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.nc1107.packpack.HarpoonLine.Phase;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class HarpoonLineTest {
-
-    @Test
-    void aHookedFishIsReeledAndEverythingElseIsWoundIn() {
-        assertEquals(Phase.REELING, HarpoonLine.onUse(Phase.HOOKED));
-        assertEquals(Phase.RETRACTING, HarpoonLine.onUse(Phase.FLYING));
-        assertEquals(Phase.RETRACTING, HarpoonLine.onUse(Phase.STUCK));
-        assertEquals(Phase.RETRACTING, HarpoonLine.onUse(Phase.REELING));
-        assertEquals(Phase.RETRACTING, HarpoonLine.onUse(Phase.RETRACTING));
-    }
 
     @Test
     void theBoltGivesUpAtItsRangeAndTheLineParts() {
@@ -28,10 +18,15 @@ class HarpoonLineTest {
     }
 
     @Test
-    void aSmallFishIsHookedAndAnythingBiggerIsStruckAndLetGo() {
-        assertEquals(Phase.HOOKED, HarpoonLine.onHit(true));
-        assertEquals(Phase.RETRACTING, HarpoonLine.onHit(false));
-        assertTrue(HarpoonLine.STRIKE_DAMAGE > 0);
+    void theLineBreaksWhenTheFightLastsTooLong() {
+        assertFalse(HarpoonLine.lineTimedOut(HarpoonLine.LINE_TICKS - 1));
+        assertTrue(HarpoonLine.lineTimedOut(HarpoonLine.LINE_TICKS));
+    }
+
+    @Test
+    void theHookStingsButKillsNothingWithFightInIt() {
+        assertTrue(HarpoonLine.HOOK_DAMAGE > 0);
+        assertTrue(HarpoonLine.HOOK_DAMAGE < 3.0f, "a cod has 3 health and must live to be landed");
     }
 
     @Test
@@ -48,7 +43,7 @@ class HarpoonLineTest {
     }
 
     @Test
-    void onlySmallWaterAnimalsAreHooked() {
+    void onlySmallFishLand() {
         assertTrue(HarpoonLine.huntable(true, false, 3.0));
         assertTrue(HarpoonLine.huntable(true, false, HarpoonLine.MAX_QUARRY_HEALTH));
         assertFalse(HarpoonLine.huntable(true, false, 30.0), "a shark");
@@ -57,18 +52,30 @@ class HarpoonLineTest {
     }
 
     @Test
-    void reelingBringsAFishToTheDiverAndNeverPastHim() {
-        Vec3 diver = new Vec3(10, 0, 0);
-        Vec3 fish = new Vec3(-6, 2, 3);
+    void aBiggerCreatureIsDraggedSlowerTheMoreHealthItHas() {
+        double dolphin = HarpoonLine.dragSpeed(false, 10.0);
+        double turtle = HarpoonLine.dragSpeed(false, 30.0);
+        double bullShark = HarpoonLine.dragSpeed(false, 40.0);
+        double whaleShark = HarpoonLine.dragSpeed(false, 400.0);
+        assertTrue(HarpoonLine.REEL_SPEED > dolphin && dolphin > turtle && turtle > bullShark && bullShark > whaleShark);
+        assertEquals(HarpoonLine.MIN_TUG, whaleShark);
+        assertEquals(HarpoonLine.MAX_TUG, HarpoonLine.dragSpeed(false, 1.0), "a small creature that is no fish still fights");
+        assertEquals(HarpoonLine.REEL_SPEED, HarpoonLine.dragSpeed(true, 3.0));
+    }
+
+    @Test
+    void theDragPointsAlongTheLineToTheEyesAndNeverPastThem() {
+        Vec3 eyes = new Vec3(10, 1.62, 0);
+        Vec3 quarry = new Vec3(-6, 2, 3);
+        Vec3 line = eyes.subtract(quarry).normalize();
         int ticks = 0;
-        while (!HarpoonLine.landed(fish.distanceTo(diver)) && ticks < HarpoonLine.REEL_TICKS) {
-            Vec3 before = fish;
-            fish = fish.add(HarpoonLine.stepToward(fish, diver, HarpoonLine.REEL_SPEED));
-            assertTrue(fish.distanceTo(diver) < before.distanceTo(diver));
+        while (!HarpoonLine.landed(quarry.distanceTo(eyes)) && ticks < HarpoonLine.LINE_TICKS) {
+            Vec3 step = HarpoonLine.stepToward(quarry, eyes, HarpoonLine.REEL_SPEED);
+            assertEquals(0.0, step.subtract(line.scale(step.dot(line))).length(), 1e-9, "no part of the step is across the line");
+            quarry = quarry.add(step);
             ticks++;
         }
-        assertTrue(HarpoonLine.landed(fish.distanceTo(diver)));
-        assertFalse(HarpoonLine.reelTimedOut(ticks), "reeled in " + ticks + " ticks");
+        assertTrue(HarpoonLine.landed(quarry.distanceTo(eyes)));
     }
 
     @Test
@@ -79,14 +86,14 @@ class HarpoonLineTest {
     }
 
     @Test
-    void theLongestReelLeavesTimeToLandFromTheLeash() {
+    void aFishLandsFromTheLeashLongBeforeTheLineBreaks() {
         int ticks = (int) Math.ceil((HarpoonLine.LEASH - HarpoonLine.LANDED) / HarpoonLine.REEL_SPEED);
-        assertTrue(ticks < HarpoonLine.REEL_TICKS, "ticks " + ticks);
+        assertTrue(ticks < HarpoonLine.LINE_TICKS / 4, "ticks " + ticks);
     }
 
     @Test
-    void theReelGivesUpAfterItsTicks() {
-        assertFalse(HarpoonLine.reelTimedOut(HarpoonLine.REEL_TICKS - 1));
-        assertTrue(HarpoonLine.reelTimedOut(HarpoonLine.REEL_TICKS));
+    void aHeldTurtleComesInFromTheEdgeOfRangeBeforeTheLineBreaks() {
+        int ticks = (int) Math.ceil((HarpoonLine.RANGE - HarpoonLine.LANDED) / HarpoonLine.dragSpeed(false, 30.0));
+        assertTrue(ticks < HarpoonLine.LINE_TICKS, "ticks " + ticks);
     }
 }

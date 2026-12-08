@@ -32,7 +32,7 @@ public final class HarpoonBolt extends Projectile {
     private static final double MUZZLE = 0.7;
 
     private double travelled;
-    private int reelTicks;
+    private int hookedTicks;
     private int stuckTicks;
 
     public HarpoonBolt(EntityType<? extends HarpoonBolt> type, Level level) {
@@ -74,11 +74,10 @@ public final class HarpoonBolt extends Projectile {
         return id == NOTHING ? null : level().getEntity(id);
     }
 
+    /** Once a bolt is out, another use of the gun winds it in and lets go of whatever it holds. */
     void useGun() {
-        HarpoonLine.Phase next = HarpoonLine.onUse(phase());
-        if (next != phase()) {
-            reelTicks = 0;
-            setPhase(next);
+        if (phase() != HarpoonLine.Phase.RETRACTING) {
+            setPhase(HarpoonLine.Phase.RETRACTING);
             playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 0.6f, 1.2f);
         }
     }
@@ -131,19 +130,19 @@ public final class HarpoonBolt extends Projectile {
         }
         switch (phase()) {
             case FLYING -> fly();
-            case HOOKED -> holdFast();
-            case REELING -> reel(owner);
+            case HOOKED -> drag(owner);
             case RETRACTING -> windIn(owner);
             case STUCK -> waitInBlock();
         }
-        boolean tethered = phase() != HarpoonLine.Phase.FLYING && phase() != HarpoonLine.Phase.RETRACTING;
+        boolean tethered = phase() == HarpoonLine.Phase.HOOKED || phase() == HarpoonLine.Phase.STUCK;
         if (!level().isClientSide && tethered && HarpoonLine.snapped(distanceTo(owner))) {
             setPhase(HarpoonLine.Phase.RETRACTING);
         }
     }
 
+    /** Another diver is never hooked: the server cannot drag a player, whose client moves them. */
     private boolean canStrike(Entity entity) {
-        return canHitEntity(entity) && entity != getOwner() && entity instanceof LivingEntity && entity.isAlive();
+        return canHitEntity(entity) && !(entity instanceof Player) && entity instanceof LivingEntity && entity.isAlive();
     }
 
     private void fly() {
@@ -163,22 +162,28 @@ public final class HarpoonBolt extends Projectile {
             return;
         }
         if (hit instanceof EntityHitResult entityHit) {
-            meet(entityHit.getEntity());
+            hook(entityHit.getEntity());
         } else {
             stick();
         }
     }
 
-    private void meet(Entity target) {
-        HarpoonLine.Phase next = HarpoonLine.onHit(Harpoon.huntable(target));
-        if (next == HarpoonLine.Phase.HOOKED) {
-            entityData.set(DATA_HOOKED, target.getId());
-            playSound(SoundEvents.TRIDENT_HIT, 0.8f, 1.5f);
-        } else {
-            target.hurt(level().damageSources().trident(this, getOwner()), HarpoonLine.STRIKE_DAMAGE);
-            playSound(SoundEvents.TRIDENT_HIT, 1.0f, 0.9f);
+    /**
+     * Whatever the bolt meets is hooked and stung. A projectile's hit knocks its target along the projectile's motion,
+     * and the bolt has stopped by now, so vanilla picks a random direction and shoves the creature off the line: its
+     * motion is put back, and only the line moves it.
+     */
+    private void hook(Entity target) {
+        entityData.set(DATA_HOOKED, target.getId());
+        hookedTicks = 0;
+        setPhase(HarpoonLine.Phase.HOOKED);
+        if (Harpoon.huntable(target)) {
+            HarpoonCatch.mark(target);
         }
-        setPhase(next);
+        Vec3 motion = target.getDeltaMovement();
+        target.hurt(level().damageSources().trident(this, getOwner()), HarpoonLine.HOOK_DAMAGE);
+        target.setDeltaMovement(motion);
+        playSound(SoundEvents.TRIDENT_HIT, 0.8f, 1.5f);
     }
 
     private void waitInBlock() {
@@ -193,47 +198,55 @@ public final class HarpoonBolt extends Projectile {
         playSound(SoundEvents.TRIDENT_HIT_GROUND, 0.6f, 1.5f);
     }
 
-    /** The fish the bolt is in, or null after letting go when it is dead or gone. */
+    /** The creature the bolt is in, or null after letting go when it is dead or gone. */
     @Nullable
     private Entity holdFast() {
-        Entity fish = hooked();
-        if (fish == null || !fish.isAlive()) {
+        Entity quarry = hooked();
+        if (quarry == null || !quarry.isAlive()) {
             if (!level().isClientSide) {
                 setPhase(HarpoonLine.Phase.RETRACTING);
             }
             return null;
         }
-        setPos(fish.getX(), fish.getY(0.5), fish.getZ());
-        return fish;
+        setPos(quarry.getX(), quarry.getY(0.5), quarry.getZ());
+        return quarry;
     }
 
-    private void reel(Player owner) {
-        Entity fish = holdFast();
-        if (fish == null || level().isClientSide) {
+    /**
+     * Drags the creature along the line to the diver's eyes. A small fish is moved alone and lands; anything bigger
+     * keeps swimming while it is dragged, so it fights the line, and is held at the diver once it gets there.
+     */
+    private void drag(Player owner) {
+        Entity quarry = holdFast();
+        if (quarry == null || level().isClientSide) {
             return;
         }
-        Vec3 chest = chest(owner);
-        Vec3 center = fish.position().add(0, fish.getBbHeight() / 2, 0);
-        if (HarpoonLine.landed(center.distanceTo(chest))) {
-            land(fish, owner);
-            return;
-        }
-        if (HarpoonLine.reelTimedOut(++reelTicks)) {
+        if (HarpoonLine.lineTimedOut(++hookedTicks)) {
             setPhase(HarpoonLine.Phase.RETRACTING);
             return;
         }
-        if (fish instanceof Mob mob) {
-            mob.getNavigation().stop();
+        boolean lands = Harpoon.huntable(quarry);
+        Vec3 eyes = owner.getEyePosition();
+        if (HarpoonLine.landed(Math.sqrt(quarry.getBoundingBox().distanceToSqr(eyes)))) {
+            if (lands) {
+                land(quarry, owner);
+            }
+            return;
         }
-        // Moved rather than pushed: a mob without AI never applies its motion, and one with AI would steer against it.
-        fish.setDeltaMovement(Vec3.ZERO);
-        fish.move(MoverType.SELF, HarpoonLine.stepToward(center, chest, HarpoonLine.REEL_SPEED));
-        fish.hurtMarked = true;
+        if (lands) {
+            if (quarry instanceof Mob mob) {
+                mob.getNavigation().stop();
+            }
+            quarry.setDeltaMovement(Vec3.ZERO);
+        }
+        double health = quarry instanceof LivingEntity living ? living.getMaxHealth() : 1.0;
+        // Moved rather than pushed: a mob without AI never applies its motion.
+        quarry.move(MoverType.SELF, HarpoonLine.stepToward(quarry.getBoundingBox().getCenter(), eyes, HarpoonLine.dragSpeed(lands, health)));
+        quarry.hurtMarked = true;
     }
 
     private void land(Entity fish, Player owner) {
         fish.invulnerableTime = 0;
-        HarpoonCatch.mark(fish);
         fish.hurt(level().damageSources().playerAttack(owner), Float.MAX_VALUE);
         playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 0.8f, 0.9f);
         discard();

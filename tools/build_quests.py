@@ -259,8 +259,9 @@ def build_chapter() -> tuple[Quest, ...]:
             f"{BARREL_DRIED_KELP} dried kelp and {BARREL_COD} cooked cod: your fuel and food for the first hours.",
             "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks.",
             "A placed dried kelp block also stands in for a stripped log when you make Create casings.",
-            "The sea is full of fish, and the suit cannot swim after them: the chest holds a harpoon gun. Use it to fire a line at a fish, use it again to reel the catch in, "
-            "and cook it in the furnace. A drowned or a shark is too big to reel in, but the bolt still hurts it, and a shot that finds nothing winds itself back.",
+            "The sea is full of fish, and the suit cannot swim after them: the chest holds a harpoon gun. Use it to fire a line at a fish, which the line drags "
+            "into your inventory, and cook it in the furnace. A drowned or a shark is hooked too, but it fights the line and comes in slowly, angry: "
+            "use the gun again or put it away to let go. A shot that finds nothing winds itself back.",
             f"Copper ingots repair the gun on an anvil, and {HARPOON_COPPER} copper ingots, {HARPOON_NUGGETS} iron nuggets and a redstone make another.",
         ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", 4),), after=("suit",)),
         Quest("fish_trap", "Fish Trap", (
@@ -617,7 +618,7 @@ def trophy_chapter(guide_data: FieldGuide) -> tuple[Quest, ...]:
         x, y = grid(index, 0)
         boss = trophy.entity in bosses
         how = ("It keeps to its lair deep in a trench. Bring friends." if boss
-               else "Too big for the harpoon line to reel in: harpoon it or fight it until it stops.")
+               else "Too big to land on the harpoon line: drag it in and fight it until it stops.")
         quests.append(Quest(f"trophy/{trophy.entity}", "", (facts[trophy.entity]["text"], how), x, y, SCRIP,
                             (kill(trophy.entity),), optional=True, xp=0, shape="hexagon" if boss else "square",
                             scrip=BOSS_SCRIP if boss else TROPHY_SCRIP))

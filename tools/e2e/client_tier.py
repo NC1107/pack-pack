@@ -255,7 +255,7 @@ class Tier:
         if not (client.MINECRAFT_DIR / "versions").is_dir():
             raise Refused(f"{client.MINECRAFT_DIR} has no installed client; run tools/boot_client.py once")
         try:
-            self.instance = client.prism_instance_dir(o.instance)
+            self.instance = client.base_source(o.instance)
             client.prism_data_dir()
         except ClientError as error:
             raise Refused(str(error)) from error
