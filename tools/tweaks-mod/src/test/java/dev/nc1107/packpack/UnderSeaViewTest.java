@@ -1,6 +1,7 @@
 package dev.nc1107.packpack;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,5 +44,53 @@ class UnderSeaViewTest {
     @Test
     void aColourWithABlackChannelIsLeftAsItIs() {
         assertArrayEquals(new float[]{0.0f, 0.0f, 1.0f}, UnderSeaView.adaptedColour(0x0000ff), 1e-6f);
+    }
+
+    private static final float[] DEEP_BLUE = UnderSeaView.adaptedColour(0x0b3c6b);
+    private static final float NOON = 0.0f;
+    private static final float MIDNIGHT = 0.5f;
+
+    @Test
+    void aSwimmerIsUnderTheSeaTooSoItSeesNoCloudsOrSky() {
+        assertTrue(UnderSeaView.underTheSea(true, true, -4.4, SURFACE));
+        assertFalse(UnderSeaView.underTheSea(true, true, SURFACE - 1.0, SURFACE));
+        assertFalse(UnderSeaView.underTheSea(false, true, -4.4, SURFACE));
+    }
+
+    @Test
+    void theDaylightIsFullAtNoonAndGoneAtMidnight() {
+        assertEquals(1.0f, UnderSeaView.daylight(NOON), 1e-6f);
+        assertEquals(0.0f, UnderSeaView.daylight(MIDNIGHT), 1e-6f);
+    }
+
+    @Test
+    void theDeepSeaIsTheSameBlueByDayAndDarkerAtNight() {
+        float[] noon = UnderSeaView.seaColour(DEEP_BLUE, 1.0f, 1.0f, 190.0);
+        float[] midnight = UnderSeaView.seaColour(DEEP_BLUE, 0.0f, 1.0f, 190.0);
+        assertArrayEquals(DEEP_BLUE, noon, 1e-6f);
+        assertEquals(DEEP_BLUE[2] * UnderSeaView.NIGHT_BRIGHTNESS, midnight[2], 1e-6f);
+    }
+
+    @Test
+    void onlyTheWaterNearTheSurfaceTakesTheToxicSkysGreen() {
+        float[] nearSurface = UnderSeaView.seaColour(DEEP_BLUE, 1.0f, 1.0f, UnderSeaView.MIN_DEPTH_BLOCKS);
+        float[] clean = UnderSeaView.seaColour(DEEP_BLUE, 1.0f, 0.0f, UnderSeaView.MIN_DEPTH_BLOCKS);
+        assertTrue(nearSurface[1] / nearSurface[2] > DEEP_BLUE[1] / DEEP_BLUE[2] + 0.1f);
+        assertArrayEquals(DEEP_BLUE, clean, 1e-6f);
+    }
+
+    @Test
+    void overheadIsBrighterThanTheHorizonAndGreenerUnderAToxicSky() {
+        float[] clean = UnderSeaView.zenithColour(DEEP_BLUE, 1.0f, 0.0f);
+        float[] toxic = UnderSeaView.zenithColour(DEEP_BLUE, 1.0f, 1.0f);
+        assertTrue(clean[0] + clean[1] + clean[2] > DEEP_BLUE[0] + DEEP_BLUE[1] + DEEP_BLUE[2]);
+        assertTrue(toxic[1] / toxic[2] > clean[1] / clean[2]);
+    }
+
+    @Test
+    void overheadIsDarkerAtNight() {
+        float[] noon = UnderSeaView.zenithColour(UnderSeaView.seaColour(DEEP_BLUE, 1.0f, 1.0f, 190.0), 1.0f, 1.0f);
+        float[] midnight = UnderSeaView.zenithColour(UnderSeaView.seaColour(DEEP_BLUE, 0.0f, 1.0f, 190.0), 0.0f, 1.0f);
+        assertTrue(midnight[2] < noon[2] * 0.5f);
     }
 }

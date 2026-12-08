@@ -1658,7 +1658,7 @@ hash = "b054073c69aa7446829af997bdfe86309103f847821f4fd93b35be453f130f81"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_28.mcfunction"
-hash = "d70350372cb8c337339083935158e2fc35b43cf8c4b83c032a5743c6166573da"
+hash = "0a7e2f82fc85c62ce27a7204d704c878bb7e0cc43d76f1e61f227f93a2326105"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_28_entry.mcfunction"
@@ -3269,7 +3269,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "b1fcdc8fdca515965e7bdce9288969b2db9ffc11ca5c2323c79b125f5da542d0"
+hash = "75dd9e2e954c8690889287a32b98ed87165f62be5246f59ad737448a7844042a"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

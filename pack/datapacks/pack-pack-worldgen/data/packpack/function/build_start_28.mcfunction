@@ -192,7 +192,8 @@ fill ~10 ~4 ~-3 ~10 ~4 ~-2 minecraft:air
 fill ~10 ~5 ~-3 ~10 ~5 ~-2 minecraft:air
 fill ~10 ~5 ~0 ~10 ~5 ~0 minecraft:air
 fill ~10 ~5 ~2 ~10 ~5 ~3 minecraft:air
-fill ~10 ~6 ~-3 ~10 ~6 ~3 minecraft:air
+fill ~10 ~6 ~-3 ~10 ~6 ~0 minecraft:air
+fill ~10 ~6 ~2 ~10 ~6 ~3 minecraft:air
 fill ~10 ~7 ~-3 ~10 ~7 ~3 minecraft:air
 fill ~10 ~8 ~-2 ~10 ~8 ~2 minecraft:air
 fill ~11 ~2 ~-1 ~11 ~2 ~1 minecraft:air
@@ -264,6 +265,7 @@ setblock ~-10 ~5 ~0 packpack_tweaks:relic_shaft_seal[axis=x]
 setblock ~-9 ~5 ~0 packpack_tweaks:relic_shaft_seal[axis=x]
 setblock ~-7 ~5 ~0 simulated:directional_gearshift[facing=up,axis_along_first=true]
 setblock ~10 ~4 ~0 simulated:linked_typewriter[facing=west]{Keys:[{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:lime_dye",count:1},GLFWKey:87},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:red_dye",count:1},GLFWKey:83},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:yellow_dye",count:1},GLFWKey:65},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:light_blue_dye",count:1},GLFWKey:68},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:white_dye",count:1},GLFWKey:32},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:black_dye",count:1},GLFWKey:340}]}
+setblock ~10 ~6 ~1 supplementaries:clock_block[facing=west,two_faced=false]
 setblock ~-2 ~1 ~1 minecraft:ladder[facing=north]
 setblock ~-2 ~2 ~1 minecraft:ladder[facing=north]
 setblock ~3 ~0 ~6 minecraft:ladder[facing=south]

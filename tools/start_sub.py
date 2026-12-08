@@ -366,6 +366,10 @@ LOWER_HATCH = (LADDER_X, LOCK_FLOOR_Y, LADDER_Z)
 TOP_HATCH = (LADDER_X, SAIL["y1"], LADDER_Z)
 HATCH_SHUT = f"{RELIC_HATCH}[facing=south,half=top,open=false,powered=false,waterlogged=false]"
 OUTER_LADDER = "minecraft:ladder[facing=south]"
+# At 200 m the water overhead only dims and brightens, so the bridge has a clock: Supplementaries' clock block, which
+# shows the time of day on its face, standing on the command console beside the typewriter and facing the seat.
+CLOCK = "supplementaries:clock_block[facing=west,two_faced=false]"
+BRIDGE_CLOCK = (10, CY + 1, 1)
 
 
 def _bridge_and_telegraph() -> dict[Cell, str]:
@@ -383,6 +387,7 @@ def _bridge_and_telegraph() -> dict[Cell, str]:
         (8, STAND_Y, 2): RELIC_COMPUTER,
         (8, STAND_Y, 3): f"{RELIC_BATTERY}[repaired=false,powered=false]",
         (7, STAND_Y, 3): "minecraft:lectern[facing=north]",
+        BRIDGE_CLOCK: CLOCK,
     }
     for name, (lever, transmitter, facing) in telegraph().items():
         powered = str(name in LEVERS_ON).lower()
@@ -496,7 +501,7 @@ def named_blocks() -> dict[str, Cell]:
     named = {
         "helm": (9, STAND_Y, -2), "seat": (9, STAND_Y, 0), "typewriter": (10, STAND_Y, 0),
         "command_sub": (10, CY, 1), "sonar": (10, CY, -1), "computer": (8, STAND_Y, 2),
-        "battery": (8, STAND_Y, 3), "lectern": (7, STAND_Y, 3),
+        "battery": (8, STAND_Y, 3), "lectern": (7, STAND_Y, 3), "clock": BRIDGE_CLOCK,
         "gearshift": (GEARSHIFT_X, CY, 0), "gearbox": (PUMP_X, CY, 0), "cradle": (PUMP_X + 1, CY, 0),
         "seal_outer": (XMIN, CY, 0), "seal_inner": (XMIN + 1, CY, 0),
         "screw_centre": (XMIN - 1, CY, 0), "pump": (PUMP_X, 1, 0), "vent": (PUMP_X, 0, 0),
