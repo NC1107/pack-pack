@@ -532,6 +532,18 @@ What it found:
   A retry of the client crash passed.
   The crashing hs_err shows a keycard in the hand, and the keycard was then an `Item` subclass of its own; that class overrode nothing the arm pose reads, and is gone (the keycard is a plain item), but the crash is a null base plus 0x11c in C2 code, as in the server one, so it is the jit guard's to cover on the client JVM.
 
+### Hull repair, with a real client
+
+`python3 tools/e2e_run.py hull-repair --java /path/to/java21` (`tools/e2e/hull_repair.py`) launches the start sub, rams her bow first into a dome glass wall until a plate cracked as far as it goes gives way, and then repairs her with real right-clicks from outside the hull.
+The wrench comes from the starter chest's kit, the plating from the supply skiff barrel's loot table, and the cracks from the telemetry's `deep_seas.crack_cells`.
+The verdict is Deep Seas counting the cabin sealed again with no cracks left.
+What the first runs found (2026-12-07):
+- The kit's wrench mends the ram's cracks on relic glass and plating a level a click.
+- A torn plate at the start sub's depth (about 190 m) floods the cabin, and Deep Seas then cracks the flooded interior (redstone links, the deck) under pressure.
+  With `implosionDepth = 120` the sub implodes into debris 7 to 12 s after the tear in every run, long before anyone can patch the hole.
+  With the implosion depth raised past the floor (a local experiment, not shipped) she survives, a salvaged plate placed with a right-click fills a hole, but the interior cracks keep spreading faster than the wrench mends them, so the run still fails.
+- Deep Seas' own pressure lines ("The pressure is getting crushing...") take the action bar, so the ram messages are hardly seen.
+
 ### What it needs
 
 - `kwin_wayland`, `Xwayland`, `dbus-run-session`, `xdotool`, `xprop`, `ffmpeg` and `ffprobe`, `ss` and (to read the renderer) `glxinfo`, and a GPU with OpenGL 3.2 core.

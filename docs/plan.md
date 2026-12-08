@@ -457,6 +457,8 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [ ] Looking through relic glass hides the relic glass behind it.
 - [x] Ramming a dome or the sea floor with the sub at full speed does almost nothing. Decide whether that is intended.
   - Decided: a hard hit cracks the sub's own hull at the impact point with Deep Seas' cracks, and the dome and the floor stay intact (`RamDamage`, e2e `sub.ram_damage` and `sub.soft_landing`).
+  - Decided: kit wrench + salvage. The start kit has a Create wrench, and the supply skiff's and the survey sub's barrels keep 6 relic hull plating each (e2e `hull-repair`).
+- [ ] A plate torn open at the start sub's depth floods the cabin and Deep Seas implodes her 7 to 12 s later, so the hole can never be patched. Decide between an implosion depth past the floor (`implosionDepth` in `create_submarine-server.toml`, then the flooded interior still cracks), a ram that stops at the last crack instead of tearing, or losing the sub. See "Hull repair, with a real client" in docs/testing.md.
 
 ### Built but not verified in game or not merged
 
