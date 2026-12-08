@@ -98,7 +98,7 @@ hash = "21637d8c2986c8e786ef18c1cf974f1406127cdf0860122174b2d12dccdee1bf"
 
 [[files]]
 file = "config/voicechat/voicechat-server.properties"
-hash = "029d2648e29b36e77319b7d953493f7b1162deb0119dce47d8abe21bf24b716a"
+hash = "bfc2dad9148b82ce4e7be2e46187f39e2499abaa0cd040133546b099ab6f175e"
 
 [[files]]
 file = "config/warputils_config.json"
