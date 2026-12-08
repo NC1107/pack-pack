@@ -522,3 +522,24 @@ def test_the_cell_quest_says_where_the_battery_is():
     battery, computer, lectern = names["battery"], names["computer"], names["lectern"]
     assert sum(abs(a - b) for a, b in zip(battery, computer, strict=True)) == 1 and sum(abs(a - b) for a, b in zip(battery, lectern, strict=True)) == 1
     assert "beside the relic computer on the bridge, behind the lectern" in text("cell")
+
+
+def test_the_spare_suit_is_the_kit_suit_once_and_open_from_the_start():
+    """Nick died with the suit in his hotbar and his grave lay where only a suit reaches: one spare, claimed once."""
+    quest = QUESTS["lost_at_depth"]
+    kit = [item.split("[")[0] for item in start_sub.STARTER_KIT]
+    assert quest.optional and not quest.after, "visible and claimable from the first minute"
+    assert [r.split("{")[0] for r in quest.rewards] == [*kit[:4], "create:copper_backtank"]
+    assert '"create:banktank_air": 900' in quest.rewards[-1], "the backtank comes full, like the kit's"
+    assert "armour slots" in text("lost_at_depth") and "once" in text("lost_at_depth")
+    written = bq.quest_snbt("chapter_1", quest)
+    assert written.count('type: "item"') == 5 and "repeatable" not in written
+    assert 'item: { components: {"create:banktank_air": 900}, count: 1, id: "create:copper_backtank" }' in written
+
+
+def test_suit_up_waits_for_the_suit_to_be_worn():
+    assert QUESTS["suit"].tasks == (bq.advancement("packpack:chapter1/suited"),)
+    worn = wg.CHAPTER1_ADVANCEMENTS["suited"][4]["done"]["conditions"]["player"][0]["predicate"]["equipment"]
+    assert [worn[slot]["items"] for slot in ("head", "chest", "legs", "feet")] == list(bq.SUIT)
+    assert list(bq.SUIT) == [item.split("[")[0] for item in start_sub.STARTER_KIT[:4]]
+    assert "armour slots" in text("suit") and "hatch" not in text("suit")
