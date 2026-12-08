@@ -7,6 +7,10 @@ shell is complete, no air touches the water (in the dome or in the tunnels out o
 other air in the water outside it, nothing floats in the drowned city between the domes, and the ground outside the rim is level with the ground inside. It also fails if a mod's biome shows up, since Lost Cities does not
 build in those (that is how domes lost their glass before).
 
+Chunks of any generation status are then read for what generation can leave around the tubes and structures (see
+worldgen_integrity.py): a structure a tube cuts through, air left inside a structure, and block entities whose block was
+overwritten.
+
 The same patch is then read for what chapter 1's scarcity depends on (see worldgen_scan.py and early_tier.py): no ore,
 no structure reaching into a dome, and no container outside a dome whose loot table can give out metal, diamonds, a
 trident or TNT. The biome mix and Hybrid Aquatic's features that never place are only reported.
@@ -31,6 +35,7 @@ import numpy as np
 import boot_server
 import build_worldgen as wg
 import salvage
+import worldgen_integrity
 import worldgen_scan
 from downloads import cached_download
 from region import Region, section_ids
@@ -62,6 +67,9 @@ RIM_GROUND = range(-15, -12)
 # The drowned city between the first two domes, clear of their shells.
 BETWEEN = (992, -32, 320)
 MAX_FLOATING = 200
+# Nothing reaches into a tube and no block entity is left under a block that cannot hold it. A few single air blocks
+# stay sealed inside structure pieces (a trapdoor and lichen around one), a tube through a temple leaves hundreds.
+MAX_STRUCTURE_AIR = 20
 
 
 @dataclass(frozen=True)
@@ -357,6 +365,22 @@ def structure_failures(scan: worldgen_scan.Scan, domes: list[dict]) -> list[str]
             if d["present"] and worldgen_scan.start_overlaps_dome(start, tuple(d["centre"]), d["radius"])]
 
 
+def integrity_failures(region: Region, domes: list[dict]) -> list[str]:
+    """Structures a tube cuts through, air left inside structures, and block entities under the wrong block.
+    Every chunk in the files is read, of any generation status: the chunks Chunky leaves around the test area, only as
+    far as the light step, hold as many stale entities as the finished ones."""
+    chunks = region.present_chunks()
+    starts, stale = worldgen_integrity.scan(region, chunks)
+    failures = worldgen_integrity.tube_crossings(starts)
+    air = worldgen_integrity.structure_air(region, starts, domes)
+    if sum(air.values()) > MAX_STRUCTURE_AIR:
+        failures.append(f"{sum(air.values())} air blocks at or below sea level inside structures, outside the tubes and "
+                        f"domes: {dict(air.most_common(5))}")
+    if stale:
+        failures.append(f"{len(stale)} block entities sit under a block that cannot hold them, the first: {stale[0]}")
+    return failures
+
+
 def leaky_containers(scan: worldgen_scan.Scan, domes: list[dict], sources: salvage.DataSources) -> int:
     """Containers outside the domes, and not the wrecks' own, whose table can give out the early tier."""
     leaky = {table for table in scan.containers if not table.startswith("packpack:")
@@ -511,6 +535,7 @@ def main() -> int:
     sources = salvage.DataSources(boot_server.SERVER, boot_server.SERVER / "datapacks" / "pack-pack-worldgen")
     gregtech_config = (boot_server.SERVER / "config" / "gtceu.yaml").read_text(encoding="utf-8")
     leaks = leak_failures(scan, domes, sources, gregtech_config)
+    integrity = integrity_failures(region, domes)
     share, commonest = scan.biome_monoculture()
     hybrid = hybrid_aquatic_report(sources, scan)
     report = {"domes": domes, "foreign_biomes": biomes, "floating_blocks": floating, "loose_over_water": loose,
@@ -539,6 +564,7 @@ def main() -> int:
     if loose > MAX_LOOSE_OVER_WATER:
         failures.append(f"{loose} sand or gravel blocks rest on water between the domes, they will fall")
     failures.extend(leaks)
+    failures.extend(integrity)
     for d in domes:
         state = "absent" if not d["present"] else (
             f"radius {d['radius']}, shell missing {d['shell_missing']:.1%}, air outside {d['air_outside']}, "
@@ -550,6 +576,7 @@ def main() -> int:
           f"{len(scan.containers)} loot tables, {sum(scan.ores.values())} ore blocks, {len(scan.starts)} structure starts")
     print(f"[worldgen] early tier: {leaky_containers(scan, domes, sources)} containers outside the domes can give out "
           f"metal, diamonds, a trident or TNT, {len(structure_failures(scan, domes))} structures reach into a dome")
+    print(f"[worldgen] structures and tubes: {len(integrity)} problems")
     print(f"[worldgen] biome monoculture: {share:.1%} of the sampled sea floor is {commonest}, "
           f"{len(scan.biomes)} biomes in all")
     print(f"[worldgen] Hybrid Aquatic: {hybrid['reaching_a_biome_here']} of {hybrid['feature_modifiers']} feature "
