@@ -60,8 +60,8 @@ def number(text: str, pattern: str) -> float | None:
     return float(match[1]) if match else None
 
 
-def shark_state(tier: Tier) -> dict:
-    reply = tier.rcon(f"data get entity {SELECTOR}", resend=True)
+def shark_state(tier: Tier, selector: str = SELECTOR) -> dict:
+    reply = tier.rcon(f"data get entity {selector}", resend=True)
     if "data:" not in reply:
         return {"found": False}
     pos = snbt.numbers(re.search(r"\bPos: \[([^\]]*)\]", reply)[1])
