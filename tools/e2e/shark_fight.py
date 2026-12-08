@@ -1,4 +1,4 @@
-"""Sharks with a real client: a suited survival player on the sea floor outside the airlock, facing open water.
+"""Sharks with a real client: a suited survival player on the sea floor beside the sub, facing open water.
 
 Hybrid Aquatic gives only some sharks a reaction to being hit (basking, whale and lantern sharks have none) and lets
 only bull and great white sharks go for a player who comes close. Each "hit" species is summoned 2.5 blocks ahead,
@@ -29,7 +29,7 @@ HIT_RANGE = 2.5
 HIT_WINDOW_S = 8.0
 HUNT_WINDOW_S = 20.0
 HUNT_DISTANCE = 8.0
-# Away from the sub: the outer door is in its south wall, so a shark summoned north of the player is in the hull.
+# Away from the sub: the player stands by the ladder up its south side, so a shark summoned north of them is in the hull.
 FACING_SOUTH = 0.0
 CLICK_LANDS_S = 2.0
 EYE_HEIGHT = 1.62
@@ -95,8 +95,8 @@ def observe(tier: Tier, seconds: float, label: str) -> Trace:
 
 def stand_on_the_floor(tier: Tier, yaw: float) -> None:
     assert tier.game
-    x, _, z = start_sub.named_blocks()["airlock_outer"]
-    fx, fy, fz = tier.cell_world((x, 0, z + 2))
+    x, _, z = start_sub.named_blocks()["side_ladder"]
+    fx, fy, fz = tier.cell_world((x, 0, z + 1))
     tier.rcon(f"gamemode survival {PLAYER}")
     suit_up(tier)
     tier.rcon(f"effect give {PLAYER} minecraft:instant_health 1 10 true")
