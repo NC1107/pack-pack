@@ -13,12 +13,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.CommandStorage;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -97,6 +99,9 @@ public final class WreckPlacer {
                 state = state.setValue(BlockStateProperties.WATERLOGGED, level.getFluidState(pos).is(FluidTags.WATER));
             }
             level.setBlock(pos, state, Block.UPDATE_ALL);
+            if (block.getValue() == barrel) {
+                keepBarrel(level, id, pos);
+            }
             if (source.nbt() != null) {
                 BlockEntity entity = level.getBlockEntity(pos);
                 if (entity != null) {
@@ -111,6 +116,21 @@ public final class WreckPlacer {
         context.getSource().sendSuccess(() -> Component.literal("Laid " + id + ": " + placed + " blocks, "
                 + plan.fills().size() + " filled under the hull"), false);
         return 1;
+    }
+
+    /** Where `packpack find` reads a wreck's loot barrel from: barrel.&lt;name&gt; in packpack:wreck_sites, as x, y, z. */
+    private static void keepBarrel(ServerLevel level, ResourceLocation template, BlockPos at) {
+        String name = template.getPath().replaceFirst("^wreck_", "");
+        CommandStorage storage = level.getServer().getCommandStorage();
+        CompoundTag sites = storage.get(Find.WRECK_SITES);
+        CompoundTag barrels = sites.getCompound("barrel");
+        ListTag position = new ListTag();
+        position.add(DoubleTag.valueOf(at.getX()));
+        position.add(DoubleTag.valueOf(at.getY()));
+        position.add(DoubleTag.valueOf(at.getZ()));
+        barrels.put(name, position);
+        sites.put("barrel", barrels);
+        storage.set(Find.WRECK_SITES, sites);
     }
 
     /** The template's cells in the order it saves them; returns the index of the one with a loot table, or -1. */

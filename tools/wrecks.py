@@ -116,6 +116,10 @@ def build_function(wreck: Wreck) -> list[str]:
 START_GAP_TICKS = 20
 POLL_TICKS = 2
 WRECKS_STORAGE = "packpack:wrecks"
+# Where the wrecks are, for `packpack find`: the site (`[I; x, z]`) is written when the builds are queued and the loot
+# barrel's block position (`[x, y, z]` doubles) by the tweaks mod's WreckPlacer when it lays a wreck, in a storage of
+# its own because the setup check reads the flags of packpack:wrecks and takes it to be a flat compound.
+SITES_STORAGE = "packpack:wreck_sites"
 
 
 def tick_lines() -> list[str]:
@@ -124,7 +128,8 @@ def tick_lines() -> list[str]:
 
 
 def queue_lines() -> list[str]:
-    return [f"data modify storage {WRECKS_STORAGE} queued set value 1b",
+    sites = [f"data modify storage {SITES_STORAGE} site.{w.name} set value [I; {w.x}, {w.z}]" for w in WRECKS]
+    return [f"data modify storage {WRECKS_STORAGE} queued set value 1b", *sites,
             f"schedule function packpack:wreck_{WRECKS[0].name}_start {START_GAP_TICKS}t"]
 
 
@@ -198,5 +203,3 @@ def find(wreck: Wreck, state_name: Callable[[int, int, int], str | None], soft: 
 def done_lines(wreck: Wreck) -> list[str]:
     return [f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b",
             *(f"packpack release {cx * 16} {cz * 16}" for cx, cz in held_chunks(wreck))]
-
-

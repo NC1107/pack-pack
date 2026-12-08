@@ -260,6 +260,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, every column of its template stands whole on the sea floor as it is (none over water), and its barrel has open water over it | no |
+| `world.find_command` | `/packpack find wrecks` reports each wreck's loot barrel at the block the region files hold a barrel in, and `/packpack find start` the stored origin and an escape pod cell that is air | no |
 | `world.unique_blocks_drop` | the game's own answer (`/packpack probe drops`, test only) for every mod block the start sub and the wrecks place: the thruster, helm, battery, computer and shaft seal drop themselves to an empty hand and in every one of 300 simulated blasts; the others are reported in the run's notes (`drop_audit`) | no |
 | `world.wreck_settles_through_plants` | the supply skiff is laid again high in open water on a stepped stone floor, with a coral under two Hybrid Aquatic delesseria on its barrel column and on a hull column: every column stands whole on the stone, the barrel on its own column's stone, and nothing beside the wreck is filled or built on | no |
 | `world.fishing_crates` | each of Hybrid Aquatic's ten crates is opened 40 times with an axe (the loot command): no iron, gold, diamond or raw metal, and the crates do give their treasure, so a leak would show | no |
@@ -387,6 +388,32 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
 - The first backing run into a wall found that below 0.3 m/s the sensing read the ship's heading and so looked away from the wall it was backing onto: it flipped between BRAKE and a crawl 24 times and ground its stern on the ramp.
   Below that speed the sensing now reads the way the drive pushes the ship, and the same run has one flip and no contact.
 - `ch1.voyage_south` and `ch1.voyage_straight` arrive with 8 and 9 governor state changes, no stop for the terrain and an oracle minimum clearance of 3.6, where the south voyage braked and released about 40 times on the dome approach.
+
+## Finding the quest places
+
+```
+/packpack find <wrecks|dome|airlock|start|all>
+```
+
+`/packpack find` (op level 2) says where the places the quests send a player are, so a playtest does not start with a search.
+Each line gives the name, the block coordinates, the distance and the eight point direction from the caller (`Compass.direction`, the heights do not count), for example `survey_sub loot barrel: 42 -13 -109, 112 blocks north-east`.
+Run from the console or RCON the caller is the world spawn.
+A line a player can click runs `/execute in minecraft:overworld run tp @s x y z` (the vanilla click event, only when the caller is an entity that may use `/tp`); the console gets plain text.
+
+- `wrecks` is the loot barrel of `survey_sub`, `council_courier` and `supply_skiff`, with the click standing the player in the water above it.
+  The datapack keeps the planned sites (`site.<wreck>`, `[I; x, z]`, written when the builds are queued) and the barrel's block (`barrel.<wreck>`, three doubles, written when the wreck is built) in the command storage `packpack:wreck_sites`.
+  It is not part of `packpack:wrecks`, whose flat flags the setup check parses.
+  A wreck that is queued and not built yet says `queued, not placed yet, planned around x z`, and a world that has not queued them says so; nothing is guessed.
+  A wreck built before this command existed says its position was not kept.
+- `dome` is the first dome (nearest the origin) and the dome nearest the caller, by the dome's centre; the click goes to its airlock door.
+  Both are worked out from the seed through the Lost Cities API (`FirstAirlock.locateDome`), which makes and loads no chunk.
+- `airlock` is the stored `packpack:start first_airlock`, the one the Council Bearing compass points at.
+- `start` is the start sub's origin and the escape pod's cell from the start storage; after a launch the sub's line is where she was last seen, or says nobody has seen where she went.
+- `all` is all of these.
+
+`world.find_command` boots a server, waits for the three wrecks, and holds the reported coordinates against the region files (a loot barrel at each reported block) and the stored start origin.
+`first-airlock` also checks that `find airlock` is the door's lower block and that `find dome` puts the first dome's centre a dome radius east of the door.
+The formatting and the lookups are `FindTest` in the mod's JUnit tests, and `tools/e2e/find.py` reads the lines back for the runs.
 
 ## The first airlock and the world spawn
 

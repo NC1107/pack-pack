@@ -21,7 +21,7 @@ import numpy as np
 import build_worldgen
 import salvage
 import start_sub
-from e2e import pregen
+from e2e import find, pregen
 from e2e.result import Run
 from e2e.scenarios.context import prune
 from e2e.server import PACK_DIR, ServerInstance
@@ -232,6 +232,7 @@ def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: boo
         failed = pregen.generate_on(server, SEARCH)
         run.check("the chunks around the first dome generated without errors", not failed, f"{len(failed)} failed")
         reading = read_server(server)
+        found = find.parse(server.rcon("packpack find airlock", resend=True) + "\n" + server.rcon("packpack find dome", resend=True))
         built = wait_built(server)
         origin = (storage_int(server, "x"), storage_int(server, "z")) if built else None
         log = read_log(server) if built else ""
@@ -246,6 +247,13 @@ def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: boo
               f"stored {reading.stored}, door {door}")
     run.check("the live computation from the Lost Cities API is the door block", door is not None and reading.computed == door,
               f"computed {reading.computed}, door {door}")
+    airlock = found.get("first airlock")
+    run.check("`packpack find airlock` reports the door block", door is not None and airlock is not None and airlock.cell == door,
+              f"reported {airlock}, door {door}")
+    first = found.get("first dome")
+    run.check("`packpack find dome` reports the first dome's centre on the side of the door away from the origin",
+              door is not None and first is not None and first.cell[2] == door[2] and 0 < first.cell[0] - door[0] <= build_worldgen.DOME_CITY_RADIUS[1] * build_worldgen.DOME_SPHERE_FACTOR,
+              f"first dome {first}, door {door}")
     run.check("the Council Bearing compass points at the door block", door is not None and reading.compass == door,
               f"compass {reading.compass}, door {door}")
     run.notes.update({"log": log, "crates": crates})
