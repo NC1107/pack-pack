@@ -223,6 +223,8 @@ def build_datapack(village_factor: float) -> str:
     write_underwater_processors()
     write_salvaged_loot()
     write_disabled_mod_modifiers()
+    write_aquaculture_fish()
+    write_tide_fishing()
     write_hapi_spawns()
     write_cold_water_spawns()
     write_entity_tags()
@@ -593,7 +595,8 @@ def write_dome_loot() -> None:
 # (tools/salvage.py). Whole namespaces for the structure mods, so a new table in an update is covered too, and the
 # vanilla tables the ocean's structures use. Hybrid Aquatic's fishing crates (and its vents and river finds) are the same
 # kind of leak, reached with a rod instead of a chest. Dome loot and village chests stay: metal is what domes are for.
-SALVAGED_NAMESPACES = ("hopo", "mos", "underwater_village", "hybrid_aquatic")
+# Aquaculture's boxes and Tide's crates are fished up from the open sea, and Supplementaries' galleon sails on it.
+SALVAGED_NAMESPACES = ("hopo", "mos", "underwater_village", "hybrid_aquatic", "aquaculture", "tide", "supplementaries")
 SALVAGED_VANILLA = (
     "minecraft:chests/shipwreck_supply", "minecraft:chests/shipwreck_treasure", "minecraft:chests/buried_treasure",
     "minecraft:chests/underwater_ruin_big", "minecraft:chests/underwater_ruin_small", "minecraft:chests/ruined_portal",
@@ -802,18 +805,78 @@ def write_underwater_processors() -> None:
 # stands 175 blocks tall in open water. Oil still comes from GregTech's underground fluid veins.
 # Create's zinc ore and striated rock generate in the sea floor's sand and in city foundations (about 24000 zinc
 # ore blocks in 22500 chunks). Zinc is meant to be scarce (the relic power cell, brass): it comes out of the dredge.
+# Farmer's Delight grows its wild crops on beaches and grassland, and this world has none.
+FARMERS_DELIGHT_WILD_CROPS = ["beetroots", "cabbages", "carrots", "onions", "potatoes", "rice", "tomatoes"]
+# Aquaculture and Tide fill the sea with their own copy of fish that vanilla or Hybrid Aquatic already put there: a
+# second tuna or great white from another mod, which looks and drops differently, would only confuse. Their items stay.
+AQUACULTURE_SAME_FISH_SPAWNS = ["atlantic_cod_spawn_beach", "atlantic_cod_spawn_ocean", "atlantic_herring_spawn",
+                                "pink_salmon_spawn_beach", "pink_salmon_spawn_water", "tuna_spawn"]
+TIDE_SAME_FISH_SPAWNS = ["tuna", "mackerel", "mahi_mahi", "manta_ray", "great_white_shark", "anglerfish"]
 DISABLED_MOD_MODIFIERS = [
     "data/hybrid_aquatic/neoforge/biome_modifier/warm_ocean_modifiers.json",
     "data/hybrid_aquatic/neoforge/biome_modifier/deep_ocean_modifier.json",
     "data/gtceu/neoforge/biome_modifier/raw_oil_sprout.json",
     "data/create/neoforge/biome_modifier/zinc_ore.json",
     "data/create/neoforge/biome_modifier/striated_ores_overworld.json",
+    *(f"data/farmersdelight/neoforge/biome_modifier/wild_{crop}.json" for crop in FARMERS_DELIGHT_WILD_CROPS),
+    *(f"data/aquaculture/neoforge/biome_modifier/{name}.json" for name in AQUACULTURE_SAME_FISH_SPAWNS),
+    *(f"data/tide/neoforge/biome_modifier/add_{name}_spawns.json" for name in TIDE_SAME_FISH_SPAWNS),
 ]
 
 
 def write_disabled_mod_modifiers() -> None:
     for path in DISABLED_MOD_MODIFIERS:
         write_json(DATAPACK / path, {"type": "neoforge:none"})
+
+
+# Aquaculture's own rods roll its fish table. Where that table has its own copy of a fish the sea already has, the rod
+# brings up the sea's fish, the one the fish trap and Tide's rods hand out too.
+AQUACULTURE_FISH_TABLE = "data/aquaculture/loot_table/gameplay/fishing/fish.json"
+AQUACULTURE_SAME_FISH = {
+    "aquaculture:atlantic_cod": "minecraft:cod",
+    "aquaculture:pink_salmon": "minecraft:salmon",
+    "aquaculture:atlantic_herring": "hybrid_aquatic:herring",
+    "aquaculture:tuna": "hybrid_aquatic:tuna",
+}
+
+
+def same_fish(node):
+    if isinstance(node, list):
+        return [same_fish(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    if node.get("type") == "minecraft:item" and node.get("name") in AQUACULTURE_SAME_FISH:
+        return {**node, "name": AQUACULTURE_SAME_FISH[node["name"]]}
+    return {key: same_fish(value) for key, value in node.items()}
+
+
+def write_aquaculture_fish() -> None:
+    table = salvage.DataSources(SERVER, DATAPACK).read(AQUACULTURE_FISH_TABLE, original=True)
+    if table is None:
+        raise SystemExit("run tools/boot_server.py once first, it installs Aquaculture")
+    write_json(DATAPACK / AQUACULTURE_FISH_TABLE, same_fish(table))
+
+
+# Tide bites ocean fish only above y 40 and cave fish below it, as if the ground were at vanilla heights. Here the sea
+# runs from the surface at 186 down to a floor at -14 with no caves under it, so ocean fish bite at every depth, from a
+# boat or from the sub. The cave fish keep their depths and join them in the deep water near the floor.
+# Tide also ships fish for mods this pack does not have; only these are loaded.
+TIDE_SALTWATER_FISH = re.compile(r"^data/(?:tide|minecraft|hybrid_aquatic)/fishing/fish/saltwater/[^/]+\.json$")
+
+
+def write_tide_fishing() -> None:
+    written = 0
+    for jar in sorted((SERVER / "mods").glob("tide-*.jar")):
+        with zipfile.ZipFile(jar) as z:
+            for name in sorted(n for n in z.namelist() if TIDE_SALTWATER_FISH.match(n)):
+                fish = json.loads(z.read(name))
+                conditions = fish.get("conditions", [])
+                kept = [c for c in conditions if c.get("type") != "tide:above"]
+                if kept != conditions:
+                    write_json(DATAPACK / name, {**fish, "conditions": kept})
+                    written += 1
+    if not written:
+        raise SystemExit("run tools/boot_server.py once first, it installs Tide")
 
 
 # Hybrid Aquatic hands out its richest spawn lists (reef fish, seagrass, the deep trench animals)

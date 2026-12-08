@@ -304,16 +304,40 @@ def _strings(node):
             yield from _strings(value)
 
 
+# A modifier adds to fishing when it names a fishing table; Tide's that put a fishing rod in a nether chest do not.
+FISHING_TABLE_ID = re.compile(r"^[a-z0-9_.-]+:gameplay/fishing(?:/|$)")
+# Tide's rods do not roll loot tables for fish: its crate data names the table each fished crate holds.
+TIDE_CRATE_FILE = re.compile(r"^data/[^/]+/fishing/crates/.+\.json$")
+# Aquaculture's own rods roll its fishing tables, which hand out boxes a player opens in hand into a table of their own.
+OWN_FISHING_TABLE = re.compile(r"^data/[^/]+/loot_table/gameplay/fishing(?:/.+)?\.json$")
+OPENED_IN_HAND = {
+    "aquaculture:box": "aquaculture:box/box",
+    "aquaculture:lockbox": "aquaculture:box/lockbox",
+    "aquaculture:treasure_chest": "aquaculture:box/treasure_chest",
+    "aquaculture:neptunes_bounty": "aquaculture:box/neptunes_bounty",
+}
+
+
 def fishing_roots(sources) -> list[str]:
-    """The tables a fishing roll can start from: vanilla's, and every table a loot modifier that mentions fishing adds."""
+    """The tables a fishing roll can start from: vanilla's, every table a loot modifier that mentions fishing adds, every
+    other fishing table a mod's own rods roll, and the tables Tide's fished crates hold."""
     roots = [FISHING_TABLE]
+
+    def add(table: str) -> None:
+        if ":" in table and table_file(table) in sources.index and table not in roots:
+            roots.append(table)
+
     for name in sorted(sources.index):
-        if not LOOT_MODIFIER_FILE.match(name):
-            continue
-        modifier = sources.read(name)
-        if not modifier or "fishing" not in json.dumps(modifier):
-            continue
-        roots += [s for s in _strings(modifier) if ":" in s and table_file(s) in sources.index and s not in roots]
+        if LOOT_MODIFIER_FILE.match(name):
+            strings = list(_strings(sources.read(name) or {}))
+            if any(FISHING_TABLE_ID.match(s) for s in strings):
+                for s in strings:
+                    add(s)
+    for name in sorted(sources.index):
+        if OWN_FISHING_TABLE.match(name):
+            add(table_id(name))
+        elif TIDE_CRATE_FILE.match(name) and isinstance(crate := sources.read(name), dict):
+            add(crate.get("loot_table", ""))
     return roots
 
 
@@ -328,8 +352,8 @@ def reachable_logs(sources, roots: list[str]) -> dict[str, list[str]]:
 def reachable(sources, roots: list[str], wanted) -> dict[str, list[str]]:
     """Each item the tables can give out that `wanted` accepts, with the chain of tables and blocks that reaches it.
 
-    Follows `minecraft:loot_table` entries, and the loot table of a block named by an item entry, since that item can be
-    placed and broken."""
+    Follows `minecraft:loot_table` entries, the table of an item that is opened in hand, and the loot table of a block
+    named by an item entry, since that item can be placed and broken."""
     found: dict[str, list[str]] = {}
     seen: set[str] = set()
     queue = [(root, [root]) for root in roots]
@@ -349,6 +373,8 @@ def reachable(sources, roots: list[str], wanted) -> dict[str, list[str]]:
             elif kind == "minecraft:item":
                 if wanted(name):
                     found.setdefault(name, [*chain, name])
+                elif name in OPENED_IN_HAND:
+                    queue.append((OPENED_IN_HAND[name], [*chain, f"{name} (opened)"]))
                 elif block_table_file(name) in sources.index:
                     queue.append((f"block:{name}", [*chain, f"{name} (placed and broken)"]))
     return found

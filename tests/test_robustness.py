@@ -188,6 +188,57 @@ def test_hybrid_aquatic_is_salvaged_like_the_other_structure_mods():
     assert not wg.is_salvaged_table("minecraft:gameplay/fishing")
 
 
+def test_a_modifier_that_puts_a_fishing_rod_in_a_chest_adds_no_root():
+    sources = crate_world(table())
+    name = "data/tide/loot_modifiers/add_blazing_fishing_rod.json"
+    sources.files[name] = {"type": "tide:single_item", "item": "tide:blazing_fishing_rod", "conditions": [
+        {"condition": "neoforge:loot_table_id", "loot_table_id": "hybrid_aquatic:gameplay/oak_crate_treasure"}]}
+    sources.index[name] = None
+    assert salvage.fishing_roots(sources) == ["minecraft:gameplay/fishing", "hybrid_aquatic:gameplay/fishing/ha_crates"]
+
+
+def test_a_tide_crate_is_checked_through_the_table_its_data_names():
+    import check_worldgen
+    sources = crate_world(table())
+    for name, data in {
+        "data/tide/fishing/crates/deep.json": {"loot_table": "tide:chests/crates/deep", "weight": 1.0},
+        "data/tide/loot_table/chests/crates/deep.json": table({"type": "minecraft:item", "name": "minecraft:raw_iron"}),
+    }.items():
+        sources.files[name] = data
+        sources.index[name] = None
+    assert "tide:chests/crates/deep" in salvage.fishing_roots(sources)
+    (failure,) = check_worldgen.fishing_failures(sources)
+    assert "fishing can give out minecraft:raw_iron: tide:chests/crates/deep" in failure
+
+
+def test_an_aquaculture_box_is_checked_through_the_table_it_opens_into():
+    import check_worldgen
+    sources = crate_world(table())
+    for name, data in {
+        "data/aquaculture/loot_table/gameplay/fishing/junk.json": table({"type": "minecraft:item", "name": "aquaculture:lockbox"}),
+        "data/aquaculture/loot_table/box/lockbox.json": table({"type": "minecraft:item", "name": "minecraft:gold_ingot"}),
+    }.items():
+        sources.files[name] = data
+        sources.index[name] = None
+    assert "aquaculture:gameplay/fishing/junk" in salvage.fishing_roots(sources)
+    (failure,) = check_worldgen.fishing_failures(sources)
+    assert "aquaculture:lockbox (opened)" in failure and failure.endswith("minecraft:gold_ingot")
+
+
+def test_the_fishing_mods_and_the_galleon_are_salvaged():
+    assert wg.is_salvaged_table("tide:chests/crates/surface_saltwater")
+    assert wg.is_salvaged_table("aquaculture:box/treasure_chest")
+    assert wg.is_salvaged_table("supplementaries:chests/galleon")
+
+
+def test_aquaculture_brings_up_the_sea_s_own_fish_instead_of_its_copies():
+    fish = table({"type": "minecraft:item", "name": "aquaculture:tuna", "weight": 5},
+                 {"type": "minecraft:item", "name": "aquaculture:red_grouper", "weight": 20})
+    names = [e["name"] for e in wg.same_fish(fish)["pools"][0]["entries"]]
+    assert names == ["hybrid_aquatic:tuna", "aquaculture:red_grouper"]
+    assert wg.same_fish(fish)["pools"][0]["entries"][0]["weight"] == 5
+
+
 # ---- the first join --------------------------------------------------------------------------------------------------
 
 def start_functions(tmp_path, monkeypatch) -> Path:

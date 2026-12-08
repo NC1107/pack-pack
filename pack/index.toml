@@ -65,12 +65,68 @@ file = "config/modernfix-mixins.properties"
 hash = "b55e21a78bbbebf52ed85df01b7c3a4e24ddac497462bece65ca701b2899df55"
 
 [[files]]
+file = "config/simplebackups-common.toml"
+hash = "7aa1ae33b88793cb192e77f047d1c5057e985d3958000ccc75638b10dcf8ab53"
+
+[[files]]
 file = "config/submarine_hull.json"
 hash = "0ac80618837727c22261c0b73e539b7a451b91cdc0b32afdb89194f86a330a70"
 
 [[files]]
+file = "config/supplementaries-common.toml"
+hash = "f09b83f3abe288bfe567421d54153e5da6a1fc8240d84ffebf7deefba5b8bdf7"
+
+[[files]]
+file = "config/tide/tide_server.json"
+hash = "21637d8c2986c8e786ef18c1cf974f1406127cdf0860122174b2d12dccdee1bf"
+
+[[files]]
+file = "config/voicechat/voicechat-server.properties"
+hash = "029d2648e29b36e77319b7d953493f7b1162deb0119dce47d8abe21bf24b716a"
+
+[[files]]
 file = "config/warputils_config.json"
 hash = "38c49856e0c70023a1ae62a91883a59bf0c3ce2e0977ced63f1f022d1a390a33"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/aquaculture/loot_table/box/box.json"
+hash = "27db82facd2abb6e9f1eb1367e08cde3300c31ffb221bc60d09774ae9c3881dc"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/aquaculture/loot_table/box/lockbox.json"
+hash = "c2c0f609300f2e76e52a6b6884154dd5845ceaeff6a6603357e2cfb35e34d750"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/aquaculture/loot_table/box/treasure_chest.json"
+hash = "235559f9f032dffd9b2550dfbe80e5c66b700695cdcca8e5605b955e458b2d59"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/aquaculture/loot_table/gameplay/fishing/fish.json"
+hash = "a987bb381a1cbb41e75f1990f8f3c007bb2fb6c1c3be67829b5fcd30d3b1e7e9"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/aquaculture/neoforge/biome_modifier/atlantic_cod_spawn_beach.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/aquaculture/neoforge/biome_modifier/atlantic_cod_spawn_ocean.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/aquaculture/neoforge/biome_modifier/atlantic_herring_spawn.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/aquaculture/neoforge/biome_modifier/pink_salmon_spawn_beach.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/aquaculture/neoforge/biome_modifier/pink_salmon_spawn_water.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/aquaculture/neoforge/biome_modifier/tuna_spawn.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/create/loot_table/blocks/black_seat.json"
@@ -103,6 +159,34 @@ hash = "3f7d462727057ceaf38f688c8a59b3bc52a434ad48d02a6fc7e062c575bfb3bb"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/create_submarine/loot_table/blocks/sonar.json"
 hash = "6f89c0cedc882f1ed40d431a2fbf2d8f73c5c180a0eb83a1ae1fae48692fdd02"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/farmersdelight/neoforge/biome_modifier/wild_beetroots.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/farmersdelight/neoforge/biome_modifier/wild_cabbages.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/farmersdelight/neoforge/biome_modifier/wild_carrots.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/farmersdelight/neoforge/biome_modifier/wild_onions.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/farmersdelight/neoforge/biome_modifier/wild_potatoes.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/farmersdelight/neoforge/biome_modifier/wild_rice.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/farmersdelight/neoforge/biome_modifier/wild_tomatoes.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/gtceu/neoforge/biome_modifier/raw_oil_sprout.json"
@@ -207,6 +291,102 @@ hash = "fff83199d2f57087b14993b652bc8de1145a1c6a421b6af38542ed70bee5a72a"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/underwater_warm_small_ruins.json"
 hash = "fd402fadfda3fed66ab564389dcc32332539b737c7edbbab5ccda045733a4084"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/blowfish.json"
+hash = "af1ac1a46c73861d82fa8e2ef7120aee25c9018dc536f653b146d48cd77fbdf8"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/boxfish.json"
+hash = "f814e78c4b3170e21d63e0a82038317b43b7696a785c1cff91620463fedfdb7b"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/clownfish.json"
+hash = "42df1c2189b7eba294fbcc6a772be29ddae8a791e613876a69b02be361796ef6"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/damselfish.json"
+hash = "7955bd3375247b92616a09e73e36da47a716988ee0fa2c50bf8a559650f3ba0e"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/flashlight_fish.json"
+hash = "7616bb13677fc286bf03800ec815a3b553bc3a94eafbdf23a6cf52d80f54e4d7"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/flying_fish.json"
+hash = "4b22b231ff413e69777022850bda76c2ec058b54eb01dd10a51ded21e63a8cfd"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/herring.json"
+hash = "2d8a8827527992babe76db970ea3534e6bc39c2fad1c771edb22e6c0ad2b6544"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/lionfish.json"
+hash = "12deea94c82b737df64aed8ad8b4a426d249cfc07b0d77fc603cafebe4aa9a6a"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/moray_eel.json"
+hash = "260b2403d7f82f3ea29663731f6aa2cd0228e051bd607d562b836e8806516f6f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/needlefish.json"
+hash = "34b0564bde6953dc7dc233a61970797c09359dc6385ed3d2ea60caa285434dd3"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/ocean_sunfish.json"
+hash = "38f0ceb263d1fd0fe4746c39cfc50f8c39221782d7068fc12ee98abef4df202c"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/opah.json"
+hash = "1af96cc2469408fdbc68475e8a930f95e2bbfefedec0bba3595a20ef26ea6515"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/parrotfish.json"
+hash = "bda0154c97e29a36c3b749ab6977f86ff8957e99a2ad3386bf0e4a3b55d4c78e"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/pearlfish.json"
+hash = "b365aad8556206c25bf157a098068d5e4b4f1b3338587425dc9898ac44a3295c"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/rockfish.json"
+hash = "b5d73e6a73d812b3d198aff1764211d99cabaedca8e331b8b2f3fa3584817131"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/sea_bass.json"
+hash = "43817f00a4608ced8207f8930a7e2fdfaf63b7a8c9aef75d4e3715d51f377078"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/seahorse.json"
+hash = "fcc763cbef07352513967f954e6b18db54d2ff2591deb4be135b2827c08dc940"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/sheepshead_wrasse.json"
+hash = "db4af817b8f4e9ffe86737709338c7e96de0c9f0f9a1f1a950076e744a26ad64"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/squirrelfish.json"
+hash = "dbafd2ce5983a7935cfe7cd39fcf2c1f38bc1dd87f18eadedfdd21d4c68b4a15"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/stingray.json"
+hash = "1cb435218fd590c01f49264f5af2f20373159f9e299f644d21f1bce22316c2ec"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/stonefish.json"
+hash = "a6aaee33a9a1d640c99cb89aa6fbb491a40dd1e86da0261113f8ce5bc37a05c0"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/surgeonfish.json"
+hash = "5809edc11bb74ddb90385c771bd167a98dc102f63aafec946df1f04b5ae2a460"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/trevally.json"
+hash = "d6d7dc8a02dd6456995af9c86dbdfbfbf88ccc0413e3fe6c991d1d3ac8de0564"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/fishing/fish/saltwater/triggerfish.json"
+hash = "30cb5f673a76dd0135cfe158bee872787ce478e938b6496bcc2a7d8116ad2080"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/acacia_crate_treasure.json"
@@ -715,6 +895,18 @@ hash = "2f348b7d2963e2f1da565b5bc14e778fc80ab105061c85b4aa6b5e194dbb2ac6"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/worldstyles/packpack_domes.json"
 hash = "9ff8426fd5d73092fcfddc8bf78056d8f9336565f9baa4f63e2572ec48ca53a1"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/fishing/fish/saltwater/cod.json"
+hash = "13f709bdb2103a4dc258aeae56fef00839e14140d849994602154a8b868a6ad4"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/fishing/fish/saltwater/pufferfish.json"
+hash = "598c2a6af2f6889934f95ca5c3490b47ea1abcd09fa735af94779b5ba30d7ba9"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/fishing/fish/saltwater/tropical_fish.json"
+hash = "c173b83fe1e793264482ebd81c27a9137aff29993a281e9494c3e056f6a2f9b5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/archaeology/ocean_ruin_cold.json"
@@ -2417,6 +2609,206 @@ file = "datapacks/pack-pack-worldgen/data/simulated/loot_table/blocks/linked_typ
 hash = "b567d28c25bad5c297f228451d470e105e507b97aea8bd92353b37a226ef69c9"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/galleon/chest.json"
+hash = "f53446a33cb63006145f290eca62f2c7605737278e94d48548796bb66091cd64"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/galleon/safe.json"
+hash = "f56621c37e554f03489db955bb5f9e1bbb4360f0cf0a46d2835e8ffccd8057fd"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/galleon/safe_armor.json"
+hash = "430e8561fc693f15ba1841079904867cc1db520ed1b3b10e48cbe43b49849bf9"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/urn_loot/epic.json"
+hash = "689ddcc87314ba9c661419f111d3dbd107653e5065845e371d88414861fe0d76"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/urn_loot/rare.json"
+hash = "f25e37a5d73b6646647e4f7addf214668b0724193d26eb75df40e1c8f4a8976e"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/urn_loot/uncommon.json"
+hash = "69b7d5385d9086d88177d047c8102c5ec4e36ffe68e66be9792dfe39d69dfd4e"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/anchovy.json"
+hash = "50dff075d334131c4597beacd973d955038d12d58dc1ba0a56ccd148d4344541"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/angelfish.json"
+hash = "a51c0e2e843b8e1f8e8ce6e454696d3e5c4838abf10ad10246372032b98c9514"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/coelacanth.json"
+hash = "610b51a19aaac0041f4850a5e047f51ff3855464dd9acce7c2d11d7211f85278"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/flounder.json"
+hash = "b9154bbf495caa8409dac6d720e99ad9ded07be32e48cff725f7c0e3e0aba739"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/great_white_shark.json"
+hash = "3d2cc6e543a3fc3a6c1684644baaa1704c2a604d83202e4d9c8cd3183bf3694a"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/mackerel.json"
+hash = "86f32952908380019e0a87395acd2639650b2c82d8c1b935593a89b03ad20d9a"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/mahi_mahi.json"
+hash = "ef0e962ca9d70ed1b522df91399a142556602f0d4599d08ca0a4c1668e8ca83d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/manta_ray.json"
+hash = "d4f05c2f3d197c3f84faae1b0783b93c9087f33d2d66ae32b648554f99f9f97e"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/marstilus.json"
+hash = "e46aafceaa61851e49bd808eb7ee9014a653da01255e62b0de8d1b662ab0120d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/neptune_koi.json"
+hash = "a753c21be7b7110b91bd4ec666ab41e665df1a8790823336b994f02c8bcad3ab"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/ocean_perch.json"
+hash = "2a562bf396a2684d1d7d3b7e47bcb831af9a4efac2bcc7ff6913f4368872ae11"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/pluto_snail.json"
+hash = "3d5f498d1556ad1db4d0c385b6ff50d40b53e58a7e1f4ee3dabd8671e7758432"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/red_snapper.json"
+hash = "35b2b3f1393dc733e70b6a2259720912e70000db513456914515ffaf5d419d5c"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/sailfish.json"
+hash = "c0f48961d3aaab0fa58bb1d143bb433a9712528ebdceceb1e13b6098dd3d4f46"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/saturn_cuttlefish.json"
+hash = "5e36cc24a2551fd91bed82d7a9e0421bc9d577a778eb171ae7d7704c2b1463b7"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/shooting_starfish.json"
+hash = "0613b04e3af006cf84a919de05dd2e5f16afdc84de61e81135782bfda631f461"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/snook.json"
+hash = "64efe8d9fb8d3c226106d1ad9825fe88e2511dd3fd1c55488d7361257413d684"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/spore_stalker.json"
+hash = "1e3be4bb407446eca6584b90ce5b016a263a5c4b875ed597f35c3c1334dea393"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/sun_emblem.json"
+hash = "72ab132cdc12109663f90338463034bd17bd9971c54d320053a5109865a5149c"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/swordfish.json"
+hash = "2e53668a24175d30053305153afebb041cf9b9e94d30f2d2e8bc04f82e57c5fc"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/tuna.json"
+hash = "92d563fd23c0201e028d14a10301541c558df609f72990fc5bbdd44f288eb422"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/uranias_pisces.json"
+hash = "f09c7266664d8a9a021df6adf6e22a5b067c96f7386cbbdd0f5924b5dd868bbf"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/deep.json"
+hash = "6e12079454cec11374a8dde3f0d33defc4b17a04a7823976be2163ccfab7ce03"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/deep_lava.json"
+hash = "6e064ef038bf7f66320dfd2e8a248a91c378be9966be351c910623d5dc508a05"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/nether.json"
+hash = "b97cefa13ea2af7fe9b9f8c0a2a9efb6f68dec90f35a72eba447acb37b2274f7"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/surface_freshwater.json"
+hash = "3c7ecd906e92b4a128b557d97465dd1bdda063a9b2a089c7f1a955a2631833dc"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/surface_lava.json"
+hash = "8a5cf4bf2bc1e6c204a850cf0bd6ce8ab4fff8435f5e92076f1371de30f1d648"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/surface_saltwater.json"
+hash = "84b8be3836d610332e4baafeb7c24a3ab19b4cc37749bc927db4ace21bee27dd"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/underground.json"
+hash = "2ab16341a38a50237acf85b592de077c29f09985589afdfde05108b653128458"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/underground_lava.json"
+hash = "d79e3a071715d8fff116f2364604a4ae08930cf6991f2a0d45806ead1379c4b6"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/fishing_boat.json"
+hash = "17417638376a9a8cef7ccd07722e657dc9c45d1ae933d4c53a454e48085c838f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/gameplay/fishing/bonus_gold.json"
+hash = "1eb45fe05a429c1cdb0cbb6c98e03ac52bc9d5a935c7ab7da6267963c80f95cb"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/gameplay/fishing/bonus_village.json"
+hash = "04f8add9f738ca66c2746242da22e3361e7e1501e2e953386bdb21629257fd6c"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/gameplay/fishing/desert_well.json"
+hash = "b4b6350856327c19ce63e4afce295eccfa9921235ca979b8bfece234c86eb408"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/gameplay/fishing/junk_underground.json"
+hash = "50f1555a91346f48a929e7a4bb5ef90a696a792404115031c6106c36c3484fd8"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/gameplay/fishing/treasure_nether.json"
+hash = "96cf580e7fb133296c8f275707def49d9a421b4b5699aa1166538f36de7cb822"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/gameplay/fishing/treasure_underground.json"
+hash = "97e56344ee8491d0a58ec25f0d2068747f4e61a0694da721ce558fba27255db0"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/loot_table/gameplay/fishing/trial_chamber.json"
+hash = "629fe88239bf20cb536999f74fc94715cdb05054b9d9eb00da79bb82fb7c4d23"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/neoforge/biome_modifier/add_anglerfish_spawns.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/neoforge/biome_modifier/add_great_white_shark_spawns.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/neoforge/biome_modifier/add_mackerel_spawns.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/neoforge/biome_modifier/add_mahi_mahi_spawns.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/neoforge/biome_modifier/add_manta_ray_spawns.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/tide/neoforge/biome_modifier/add_tuna_spawns.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/loot_table/chests/underwatervillage_loot_common.json"
 hash = "0c2bbebb74ee5c6bc534f2beb7f62c1cf439550102367d397d8b279f601f6d58"
 
@@ -2509,6 +2901,10 @@ file = "kubejs/server_scripts/diving_lamp.js"
 hash = "6cd0d00707c84e281b7b9340bbcf36d4e9fbf15b2d39fad34f6733c1d5be6c49"
 
 [[files]]
+file = "kubejs/server_scripts/fish_metal.js"
+hash = "78379502b52ee5147af550645017975d266d89fae5ab29bc4a5723fb49cecc12"
+
+[[files]]
 file = "kubejs/server_scripts/fish_trap.js"
 hash = "126c833f695dfddbf69de19f081be71cb62c1acc98a3696f81df28eb3d66a265"
 
@@ -2518,7 +2914,11 @@ hash = "f8a2ee3e8b89fd3e5da2ffd783aabfb33e5e0dc74c80e0f0942fedb9811305c2"
 
 [[files]]
 file = "kubejs/server_scripts/kelp_planks.js"
-hash = "171f6790bf06f83445486a8ca6e48e1ddda35311d5d4a433bb33d6cc4192db57"
+hash = "7bddf0797f844e2b0527a474fc0e9ec53eb79a5aa56f10eb1ca555138cc85649"
+
+[[files]]
+file = "kubejs/server_scripts/kelp_twine.js"
+hash = "0e76a9e7b5b860c003c100ac5807deaf57af0830f5c04397d08306bf8b845b76"
 
 [[files]]
 file = "kubejs/server_scripts/no_ore_veins.js"
@@ -2527,6 +2927,10 @@ hash = "8a6971d6a12075e8d9650a72c73623984be4c02d306e2f5e374557934e937f57"
 [[files]]
 file = "kubejs/server_scripts/relic_power_cell.js"
 hash = "4af80690269df1580655446c016d82a3bcdc9f6c2173770bdeea94e2af1c97e5"
+
+[[files]]
+file = "kubejs/server_scripts/sea_leather.js"
+hash = "b384ab6066cfec6460502f13af02b381e1f4eb40fca90ccfaa2fba0298ba1b9b"
 
 [[files]]
 file = "kubejs/server_scripts/sediment.js"
@@ -2540,6 +2944,11 @@ metafile = true
 [[files]]
 file = "mods/appleskin.pw.toml"
 hash = "716d930feff599bf9ce732e05979fbae8025dc8a3c13ccf4f1cb207a70883bc6"
+metafile = true
+
+[[files]]
+file = "mods/aquaculture.pw.toml"
+hash = "6796a0cc60150693f70ffb1e27ea5e33115b369872c39dad6178cd3a79f99b29"
 metafile = true
 
 [[files]]
@@ -2584,7 +2993,7 @@ metafile = true
 
 [[files]]
 file = "mods/cloth-config.pw.toml"
-hash = "66b2e57fad1d958893206d82ff878159b7fdfef64ccb74fe1232b71012409953"
+hash = "75181b55e0407d1fca1e2f346c6501f919f5109545990ddfb66db9cd1b771f8a"
 metafile = true
 
 [[files]]
@@ -2613,6 +3022,16 @@ hash = "e30b34d68d306510bf7925c88a1d01201523040a432e780d1ef3508f63f1c77c"
 metafile = true
 
 [[files]]
+file = "mods/create-connected.pw.toml"
+hash = "9a8d8543f796a15a67f2e03acb9395cda6eadfe6d6a69a0e5cf479c60b3245ff"
+metafile = true
+
+[[files]]
+file = "mods/create-deco.pw.toml"
+hash = "67a405e6307f900d168deaa954a4309c3b44a6025e4efd7b8e774b6f9d3a69cd"
+metafile = true
+
+[[files]]
 file = "mods/create-deep-seas.pw.toml"
 hash = "f2569168a70cc4adb2a4f8937daa42827eadbcbedaee8002fca1afd9e89fa914"
 metafile = true
@@ -2635,6 +3054,11 @@ metafile = true
 [[files]]
 file = "mods/entityculling.pw.toml"
 hash = "2245e143a7f25789d22a1807aeb0b240aba3bf542fe280d5759de9c49c48c564"
+metafile = true
+
+[[files]]
+file = "mods/farmers-delight.pw.toml"
+hash = "97347efd9e808841d72fe3599da8a11add8422e97f89ae1c85cdfc0acfa18f96"
 metafile = true
 
 [[files]]
@@ -2790,6 +3214,11 @@ hash = "0856f0ead9a5035c74709a848b475e93de9f46bb65cca153bbed7371c3b9b074"
 metafile = true
 
 [[files]]
+file = "mods/moonlight.pw.toml"
+hash = "bb5f6ca342d78b5ca5a1c1fd0d31f0be6af40c0a9355fd5a75ee275c4b93e1c8"
+metafile = true
+
+[[files]]
 file = "mods/moreculling.pw.toml"
 hash = "e484cc8f8f03940addbb053b09e9efd2804785d95240719b81393942eb3883d3"
 metafile = true
@@ -2807,6 +3236,11 @@ metafile = true
 [[files]]
 file = "mods/no-chat-reports.pw.toml"
 hash = "5da18814472be5dc93a21886983646da3a7236413800075ac75229be82d114fa"
+metafile = true
+
+[[files]]
+file = "mods/oceans-delight.pw.toml"
+hash = "7bf7c8369bd28212a1e294c60310ccb72f1eb773630970e6ab106ae666766cd3"
 metafile = true
 
 [[files]]
@@ -2844,8 +3278,18 @@ hash = "0bef7b3dd4758a661d3e6827bd390c12ff8a3ede4a66bb2e01e3c760f02bd509"
 metafile = true
 
 [[files]]
+file = "mods/simple-backups.pw.toml"
+hash = "bb3916bd466676b43fa6e5298a964c445191fa9178b956bf1692cc08249069a1"
+metafile = true
+
+[[files]]
 file = "mods/simple-dive-gear.pw.toml"
 hash = "72ece6cf46053a6539542a6af4de498c46c120f13adfdc9bd4df30f6a525b3b1"
+metafile = true
+
+[[files]]
+file = "mods/simple-voice-chat.pw.toml"
+hash = "6f9502735fcac7a35468358e2aa0fd9333b12df885db3325c472d298ce315a72"
 metafile = true
 
 [[files]]
@@ -2856,6 +3300,16 @@ metafile = true
 [[files]]
 file = "mods/sodium.pw.toml"
 hash = "927203e2e63fc7a9aa06ff9f74bd64aeda900a97c9cb5757dde7831336ac1d6b"
+metafile = true
+
+[[files]]
+file = "mods/sophisticated-backpacks.pw.toml"
+hash = "97a4808908b00b2f4b53cd3ae7b0b591a4f5ba866889c6be456fe86ef818b03b"
+metafile = true
+
+[[files]]
+file = "mods/sophisticated-core.pw.toml"
+hash = "fa2b7bc69a408d811767086dcb22d40fbaffba841e67749f243cd766a2db9ac4"
 metafile = true
 
 [[files]]
@@ -2871,6 +3325,16 @@ metafile = true
 [[files]]
 file = "mods/subtle-effects.pw.toml"
 hash = "abea1aaa824128a43a6c6769e0e006e1fad8ac3b2073a5490f932d9cabe36178"
+metafile = true
+
+[[files]]
+file = "mods/supplementaries.pw.toml"
+hash = "e9f37eb4b771b2eaf99452bfd94c1b202f2a2bc057d41bde404eea02ac76a8c4"
+metafile = true
+
+[[files]]
+file = "mods/tide.pw.toml"
+hash = "7b4d98d9a07495eb4c8e7181a6fbff38ffed9cec7995104937cd17b764dcd9e0"
 metafile = true
 
 [[files]]
