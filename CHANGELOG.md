@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.32.0](https://github.com/NC1107/pack-pack/compare/v0.31.0...v0.32.0) (2026-12-08)
+
+
+### Features
+
+* /packpack find says where the wrecks, domes, airlock and start sub are ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* a craftable diving lamp that lights the water while held ([#178](https://github.com/NC1107/pack-pack/issues/178)) ([4b4c672](https://github.com/NC1107/pack-pack/commit/4b4c67207156075a12d70d2557bec002800ebf6e))
+* a fish trap catches fish under water, baited with kelp ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* a hard ram cracks the sub's hull at the impact point ([#174](https://github.com/NC1107/pack-pack/issues/174)) ([a7696c5](https://github.com/NC1107/pack-pack/commit/a7696c5750bbbe2b65fcbe996a62f739311481df))
+* a harpoon gun in the start kit shoots fish on the sea floor and reels them in ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* a mostly sand sea floor with deep gravel patches, and rich sea sediment in patches beside wrecks and ruins ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* a Pack Pack creative tab holds every item the tweaks mod registers ([#167](https://github.com/NC1107/pack-pack/issues/167)) ([94f8a73](https://github.com/NC1107/pack-pack/commit/94f8a73536598ec4b1fdfcbb3b517fc10b773cdd))
+* a ram cracks the hull but never breaks a plate, cracks lower her depth rating until mended with the kit's wrench ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* domes stand in basins the suit can't walk into, with the airlock as the only way in ([#177](https://github.com/NC1107/pack-pack/issues/177)) ([b9ec3eb](https://github.com/NC1107/pack-pack/commit/b9ec3ebaf6350459dbe896195bbd23872ab903df))
+* the quest wrecks are crushed subs that settle onto the sea floor ([#175](https://github.com/NC1107/pack-pack/issues/175)) ([892f1e7](https://github.com/NC1107/pack-pack/commit/892f1e77dc40879c5633a889ba09dc692fa8f19a))
+* the start sub's way in is a top hatch in the sail over a two-high lock ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+
+
+### Bug Fixes
+
+* air pockets at depth need rated walls, backtanks need a dry rated intake ([#173](https://github.com/NC1107/pack-pack/issues/173)) ([deaeb1a](https://github.com/NC1107/pack-pack/commit/deaeb1a4a489b4bdae7b8fe3bfc25a2b56c6c02e))
+* first playtest start-of-game problems (own kit, breakable pump tank, no drips or hostile spawns at the start) ([#171](https://github.com/NC1107/pack-pack/issues/171)) ([4d672c3](https://github.com/NC1107/pack-pack/commit/4d672c36b6f2c0b65fabb18510ac66eba726f628))
+* hit sharks use Hybrid Aquatic's own attack and calm down again, and a new world settles its difficulty before the start sub is built ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* Hybrid Aquatic's schooling fish flock and big swimmers path around waterlogged blocks with collision ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* say how the start sub is driven, drive it with the typewriter, and refuse to launch with a door open ([#172](https://github.com/NC1107/pack-pack/issues/172)) ([08a9c24](https://github.com/NC1107/pack-pack/commit/08a9c24d6164744206b8dfb86c2e35fd114d3b28))
+* structures stay off the tube corridors and block entities leave with their block ([#176](https://github.com/NC1107/pack-pack/issues/176)) ([4e1efdb](https://github.com/NC1107/pack-pack/commit/4e1efdbbe6097e6f5c7c8ae14b575a63742325f1))
+* the ship's hull scan counts a ladder under the hull as keel ([#170](https://github.com/NC1107/pack-pack/issues/170)) ([cb5df85](https://github.com/NC1107/pack-pack/commit/cb5df85434784660a6cdf8ce2596aa254846ace0))
+* the start sub's cabin is no darker than the sea at night ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+
 ## [0.31.0](https://github.com/NC1107/pack-pack/compare/v0.30.1...v0.31.0) (2026-12-04)
 
 
