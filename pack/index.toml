@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "841b9b46a9bcfa8168d5c47c228818cbb35cc7370cc2ece6e7b316a5afc2cc0e"
+hash = "93f72f761cd1816a6a665ce2bb87a522131b70171c9f9d3c10f8a6ddd746ee81"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -2473,6 +2473,10 @@ file = "kubejs/config/web_server.json"
 hash = "31cd1319ffa7a1ef3c029b40f3e8fe7141a2016acb29eb71df4cc8b25cd04cc4"
 
 [[files]]
+file = "kubejs/server_scripts/diving_lamp.js"
+hash = "6cd0d00707c84e281b7b9340bbcf36d4e9fbf15b2d39fad34f6733c1d5be6c49"
+
+[[files]]
 file = "kubejs/server_scripts/kelp_planks.js"
 hash = "171f6790bf06f83445486a8ca6e48e1ddda35311d5d4a433bb33d6cc4192db57"
 
@@ -2767,7 +2771,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "54a6f3d9e5d48db3dd68f3467e2d5bf5ced97e4d0d406a4e6155d68cb2dcc25d"
+hash = "982d8e1c9a9c64f8c343adb5fb52f1c87c3608da58e0f58971c227ba109b9afd"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

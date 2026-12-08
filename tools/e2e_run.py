@@ -15,6 +15,7 @@
     python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
     python3 tools/e2e_run.py hatch-climb --java /path/to/java21
     python3 tools/e2e_run.py boarding-climb --java /path/to/java21
+    python3 tools/e2e_run.py diving-lamp --java /path/to/java21
     python3 tools/e2e_run.py air-cheeses --java /path/to/java21
     python3 tools/e2e_run.py relic-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
@@ -226,6 +227,11 @@ def hatch_climb_command(args: argparse.Namespace) -> str:
     return hatch_climb.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
 
 
+def diving_lamp_command(args: argparse.Namespace) -> str:
+    from e2e import diving_lamp, hatch_climb
+    return diving_lamp.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
 def boarding_climb_command(args: argparse.Namespace) -> str:
     from e2e import boarding_climb, hatch_climb
     return boarding_climb.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
@@ -402,6 +408,11 @@ def build_parser() -> argparse.ArgumentParser:
     boarding.add_argument("--memory", default="3G", help="server heap")
     boarding.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     boarding.set_defaults(handler=boarding_climb_command)
+    lamp = commands.add_parser("diving-lamp", help="a suited client on the sea floor at night: the held diving lamp must light the water")
+    lamp.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    lamp.add_argument("--memory", default="3G", help="server heap")
+    lamp.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    lamp.set_defaults(handler=diving_lamp_command)
     cheeses = commands.add_parser("air-cheeses", help="a suited client on the sea floor tries to breathe or refill in the open sea: a door, a box, a burrow, a cranked tank")
     cheeses.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     cheeses.add_argument("--memory", default="3G", help="server heap")

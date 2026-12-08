@@ -32,6 +32,7 @@ CAMPAIGN_CONFIDENCE = 0.9
 PROPELLER = "create_submarine:submarine_propeller"
 CELL = "packpack_tweaks:relic_power_cell"
 THRUSTER = "packpack_tweaks:relic_thruster"
+LAMP = "packpack_tweaks:diving_lamp"
 IRON_INGOT = "minecraft:iron_ingot"
 RAW_IRON = "minecraft:raw_iron"
 IRON_NUGGET = "minecraft:iron_nugget"
@@ -75,7 +76,8 @@ def final_products() -> dict[str, int]:
     turns the dredge's fan. The intermediate things quests ask to hold (zinc, alloy, sediment) are
     used by these, so counting both would count them twice."""
     products: dict[str, int] = {PROPELLER: bq.SCREW_PROPELLERS, CELL: 1, THRUSTER: 1, "create:hand_crank": 1,
-                                "packpack_tweaks:relic_hull": quest_items()["packpack_tweaks:relic_hull"]}
+                                "packpack_tweaks:relic_hull": quest_items()["packpack_tweaks:relic_hull"],
+                                LAMP: 1}
     for needs in advancement_items().values():
         for item, count in needs.items():
             products[item] = max(products.get(item, 0), count)

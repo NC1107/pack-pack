@@ -64,6 +64,8 @@ public final class RelicSystems {
     public static final DeferredItem<Item> POWER_CELL = PackPackItems.ITEMS.registerSimpleItem("relic_power_cell", new Item.Properties().stacksTo(16));
     public static final DeferredItem<Item> KEYCARD = PackPackItems.ITEMS.register("council_keycard", () -> new Item(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredItem<Item> DIVING_LAMP = PackPackItems.ITEMS.register("diving_lamp", DivingLamp::new);
+
     static {
         PackPackItems.ITEMS.registerSimpleBlockItem(BATTERY);
         PackPackItems.ITEMS.registerSimpleBlockItem(COMPUTER);
