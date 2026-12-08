@@ -31,10 +31,18 @@ import downloads
 from downloads import CACHE
 from e2e.display import Display, group_pids
 from e2e.result import REPO
-from e2e.server import E2E_ROOT, link_or_copy, process_start_token
+from e2e.server import E2E_ROOT, link_or_copy, main_checkout, process_start_token
 
 PACK_DIR = REPO / "pack"
-MINECRAFT_DIR = CACHE / "minecraft"
+
+
+def installed_client(checkouts: tuple[Path, ...]) -> Path:
+    """The client tools/boot_client.py installed: this checkout's, else the main one's, which worktrees share."""
+    candidates = [checkout / "minecraft" for checkout in checkouts]
+    return next((c for c in candidates if (c / "versions").is_dir()), candidates[0])
+
+
+MINECRAFT_DIR = installed_client((CACHE, main_checkout() / CACHE.relative_to(REPO)))
 CLIENT_BASE = E2E_ROOT / "client-base"
 CLIENT_ASSETS = E2E_ROOT / "client-assets"
 PRISM_DATA_DIRS = (Path.home() / ".var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher",
