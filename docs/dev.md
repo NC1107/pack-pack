@@ -96,6 +96,13 @@ It needs a server installed once by `python3 tools/boot_server.py --java <path-t
 
 `python3 tools/build_worldgen.py --preview-villages` makes every city a village and allows them near spawn, handy for looking at villages, just don't commit that build.
 
+## The title screen
+
+The title screen's panorama, logo, edition line and splashes are a resource pack in `pack/global_packs/required_resources/pack-pack-menu`, which Global Packs turns on for every player.
+The logo and edition line come from `python3 tools/title_art.py`, and the panorama from the `title-screens` client run (see testing.md).
+The loading screens' navy is set in the tweaks mod (`SeaLoadingScreen`, `LoadingOverlayMixin`).
+NeoForge's early window is drawn before any mod loads, so its first seconds are red, or black with "Monochrome Logo" on, which the pack's `options.txt` turns on for new installs.
+
 ### What the ocean's chests hold
 
 Chapter 1 gets its first iron from the wrecks near spawn and the dredge, so nothing else in the open sea may hand out the early tier.

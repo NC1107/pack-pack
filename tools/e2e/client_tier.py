@@ -98,6 +98,8 @@ class Options:
     skip_crew: bool = False
     server_jvm: tuple[str, ...] = ()
     overlay: Path | None = None
+    size: tuple[int, int] = (1280, 720)
+    client_options: dict[str, str] = field(default_factory=dict)
 
 
 class Refused(RuntimeError):
@@ -255,7 +257,7 @@ class Tier:
         if not (client.MINECRAFT_DIR / "versions").is_dir():
             raise Refused(f"{client.MINECRAFT_DIR} has no installed client; run tools/boot_client.py once")
         try:
-            self.instance = client.prism_instance_dir(o.instance)
+            self.instance = client.base_source(o.instance)
             client.prism_data_dir()
         except ClientError as error:
             raise Refused(str(error)) from error
@@ -265,7 +267,8 @@ class Tier:
         self.java = java
 
     def start_display(self) -> None:
-        self.display = Display(self.run.artifacts / "display")
+        width, height = self.options.size
+        self.display = Display(self.run.artifacts / "display", width=width, height=height)
         self.display.start()
         renderer = self.display.gl_renderer(self.options.allow_software)
         proof = self.display.proof
@@ -333,8 +336,9 @@ class Tier:
                        f"missing {missing}" if missing else f"{len(extra)} jars beyond the pack's list" if extra else "")
         version = client.read_version(client.MINECRAFT_DIR, "neoforge-21.1.267")
         assets = client.prepare_assets(client.prism_data_dir(), version)
-        game_dir = client.prepare_game_dir(self.run.artifacts / "client", base)
-        spec = LaunchSpec(java=self.java, game_dir=game_dir, assets_dir=assets, host="127.0.0.1", port=self.server.port)
+        game_dir = client.prepare_game_dir(self.run.artifacts / "client", base, overrides=self.options.client_options)
+        spec = LaunchSpec(java=self.java, game_dir=game_dir, assets_dir=assets, host="127.0.0.1", port=self.server.port,
+                          width=self.display.width, height=self.display.height)
         self.game = GameClient(self.display, spec, self.run.artifacts / "client-stdout.log").start()
         self.game.wait_for_window()
         self.server.wait_for(rf"{PLAYER} {client.JOINED}", timeout=300)

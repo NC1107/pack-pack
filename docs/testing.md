@@ -746,6 +746,16 @@ What the runs found (2026-12-07):
   Nick's call was crack only, never tear: a ram now stops at the last crack, and the cracks lower her depth rating instead (`CrackedRatingMixin`).
 - Deep Seas' own pressure lines ("The pressure is getting crushing...") take the action bar, so the ram messages are hardly seen.
 
+### The title and loading screens, with a real client
+
+`python3 tools/e2e_run.py title-screens --java /path/to/java21 [--copy-to DIR]` (`tools/e2e/title_screens.py`) frames what a player sees before they play, at 1920x1080.
+The display is sampled every second while the client starts and joins, keeping each frame that changed, so the early window, the startup overlay and the world-loading screens are in `frames/startup/`.
+In the world a spectator is put at each spot beside the start sub, fish spawn for 40 s, three schools with no AI are put round the camera, `tick freeze` holds the rest, F1 hides the HUD, and six faces are taken at fov 90 with fov effects off.
+The centre square of each frame is one cube face, written as `panorama/<spot>/panorama_<n>.png` at 1024x1024 in vanilla's order: ahead, right, behind, left, up, down.
+The first spot's faces go into the client's copy of the menu resource pack and F3+T reloads it (`frames/reload/`); then the player is kicked and the run ends on the title screen with that panorama (`frames/title_<n>.png`).
+The panorama the pack ships is copied from a run's `panorama/<spot>/` into `pack/global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/background/`.
+The logo and the edition line in the same pack are drawn by `python3 tools/title_art.py`.
+
 ### What it needs
 
 - `kwin_wayland`, `Xwayland`, `dbus-run-session`, `xdotool`, `xprop`, `ffmpeg` and `ffprobe`, `ss` and (to read the renderer) `glxinfo`, and a GPU with OpenGL 3.2 core.

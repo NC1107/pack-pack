@@ -235,6 +235,13 @@ class Display:
         """The environment of a process that draws on the invisible display (an X client of the nested Xwayland)."""
         return isolated_env(self.runtime_dir, DISPLAY=self.display, **extra)
 
+    def grab(self, path: Path) -> Path:
+        """One frame of the invisible display, in the format the path's suffix names."""
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size",
+                        f"{self.width}x{self.height}", "-i", self.display, "-frames:v", "1", str(path)],
+                       check=True, env=self.env(), timeout=60)
+        return path
+
     def prove_isolation(self, real: dict[str, str], extra_pids: list[int] | None = None) -> dict:
         """Check, and not assume, that nothing of ours is connected to the real desktop.
 

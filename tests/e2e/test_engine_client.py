@@ -444,3 +444,27 @@ def test_a_server_jvm_crash_is_a_failed_check_and_not_a_refused_connection(tmp_p
         saved = json.loads(next(tmp_path.glob(f"*-{scenario}-*/result.json")).read_text())
         assert [c["name"] for c in saved["checks"] if not c["passed"]] == ["the server JVM did not crash"]
         assert "Some::frame" in saved["checks"][-1]["detail"]
+
+
+def test_the_pack_overlay_replaces_a_base_file_without_writing_through_its_hardlink(tmp_path):
+    pack = make_pack(tmp_path / "pack")
+    (pack / "global_packs" / "required_resources" / "menu").mkdir(parents=True)
+    (pack / "global_packs" / "required_resources" / "menu" / "pack.mcmeta").write_text("{}")
+    base = tmp_path / "base"
+    (base / "mods").mkdir(parents=True)
+    (base / "config").mkdir()
+    (base / "config" / "from-pack.toml").write_text("x=0")
+    target = client.prepare_game_dir(tmp_path / "game", base, pack)
+    assert (target / "config" / "from-pack.toml").read_text() == "x=1"
+    assert (base / "config" / "from-pack.toml").read_text() == "x=0"
+    assert (target / "global_packs" / "required_resources" / "menu" / "pack.mcmeta").is_file()
+
+
+def test_a_built_base_is_enough_once_its_prism_instance_is_gone(tmp_path):
+    base = tmp_path / "base"
+    (base / "mods").mkdir(parents=True)
+    assert client.base_source("gone", base, tmp_path / "prism") == base
+    with pytest.raises(client.ClientError, match="no mods directory"):
+        client.base_source("gone", tmp_path / "unbuilt", tmp_path / "prism")
+    with pytest.raises(client.ClientError, match="never read"):
+        client.base_source(client.OFF_LIMITS_INSTANCES[0], base, tmp_path / "prism")
