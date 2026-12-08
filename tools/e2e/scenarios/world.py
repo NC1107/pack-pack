@@ -414,8 +414,8 @@ HARPOON_QUARRY = ("tide:ocean_perch", "aquaculture:pink_salmon")
 
 
 def angler_on_the_floor(world) -> tuple[float, float, float]:
-    """The angler stands on the sea floor beside the start sub's side ladder, facing south into open water."""
-    x, _, z = start_sub.named_blocks()["side_ladder"]
+    """The angler stands on the sea floor beside the start sub's door ladder, facing south into open water."""
+    x, _, z = start_sub.named_blocks()["door_ladder"]
     fx, fy, fz = world_pos((x, 0, z + 2))
     floor = next(y for y in range(fy + 4, fy - 12, -1)
                  if "Test passed" not in world.server.rcon(f"execute if block {fx} {y} {fz} minecraft:water", resend=True))

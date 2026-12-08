@@ -1,9 +1,11 @@
 import json
+import math
 import re
 
 import build_worldgen as wg
 import check_worldgen
 import start_sub
+import wrecks
 
 
 def test_fill_runs_cover_exactly_the_cells():
@@ -371,3 +373,10 @@ def test_the_worldgen_check_wants_rich_sediment_at_every_quest_wreck_and_none_in
     dome = {"dome": (0, 0), "present": True, "centre": (500, 500), "radius": 70}
     inside = {**counts, (31, 31): 3}
     assert len(check_worldgen.rich_sediment_failures(inside, [dome])) == 1
+
+
+def test_the_start_check_reads_inside_the_disc_the_mod_keeps_unfrozen():
+    source = (wg.REPO / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/StartBiome.java").read_text()
+    radius = int(re.search(r"RADIUS = (\d+);", source).group(1))
+    assert check_worldgen.SPAWN_REACH <= radius
+    assert max(math.hypot(w.x, w.z) for w in wrecks.WRECKS) < radius, "every quest wreck is in the thawed disc"

@@ -1,13 +1,3 @@
-fill ~6 ~6 ~-5 ~6 ~6 ~-5 packpack_tweaks:relic_glass
-fill ~6 ~6 ~5 ~6 ~6 ~5 packpack_tweaks:relic_glass
-fill ~6 ~7 ~-5 ~6 ~7 ~-5 packpack_tweaks:relic_glass
-fill ~6 ~7 ~5 ~6 ~7 ~5 packpack_tweaks:relic_glass
-fill ~6 ~8 ~-4 ~6 ~8 ~-4 packpack_tweaks:relic_glass
-fill ~6 ~8 ~4 ~6 ~8 ~4 packpack_tweaks:relic_glass
-fill ~6 ~9 ~-3 ~6 ~9 ~-3 packpack_tweaks:relic_glass
-fill ~6 ~9 ~3 ~6 ~9 ~3 packpack_tweaks:relic_glass
-fill ~6 ~10 ~-2 ~6 ~10 ~2 packpack_tweaks:relic_glass
-fill ~7 ~5 ~-5 ~7 ~5 ~-5 packpack_tweaks:relic_glass
 fill ~7 ~5 ~5 ~7 ~5 ~5 packpack_tweaks:relic_glass
 fill ~7 ~6 ~-5 ~7 ~6 ~-5 packpack_tweaks:relic_glass
 fill ~7 ~6 ~5 ~7 ~6 ~5 packpack_tweaks:relic_glass
@@ -38,3 +28,13 @@ fill ~10 ~7 ~4 ~10 ~7 ~4 packpack_tweaks:relic_glass
 fill ~10 ~8 ~-3 ~10 ~8 ~-3 packpack_tweaks:relic_glass
 fill ~10 ~8 ~3 ~10 ~8 ~3 packpack_tweaks:relic_glass
 fill ~10 ~9 ~-2 ~10 ~9 ~2 packpack_tweaks:relic_glass
+fill ~11 ~2 ~-2 ~11 ~2 ~-2 packpack_tweaks:relic_glass
+fill ~11 ~2 ~2 ~11 ~2 ~2 packpack_tweaks:relic_glass
+fill ~11 ~3 ~-3 ~11 ~3 ~3 packpack_tweaks:relic_glass
+fill ~11 ~4 ~-4 ~11 ~4 ~-4 packpack_tweaks:relic_glass
+fill ~11 ~4 ~4 ~11 ~4 ~4 packpack_tweaks:relic_glass
+fill ~11 ~5 ~-4 ~11 ~5 ~-4 packpack_tweaks:relic_glass
+fill ~11 ~5 ~4 ~11 ~5 ~4 packpack_tweaks:relic_glass
+fill ~11 ~6 ~-4 ~11 ~6 ~-4 packpack_tweaks:relic_glass
+fill ~11 ~6 ~4 ~11 ~6 ~4 packpack_tweaks:relic_glass
+fill ~11 ~7 ~-3 ~11 ~7 ~-3 packpack_tweaks:relic_glass
