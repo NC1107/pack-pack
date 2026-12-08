@@ -253,10 +253,9 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
-| `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
+| `world.wrecks_on_floor` | each salvage wreck is built, every column of its template stands whole on the sea floor as it is (none over water), and its barrel has open water over it | no |
 | `world.unique_blocks_drop` | the game's own answer (`/packpack probe drops`, test only) for every mod block the start sub and the wrecks place: the thruster, helm, battery, computer and shaft seal drop themselves to an empty hand and in every one of 300 simulated blasts; the others are reported in the run's notes (`drop_audit`) | no |
-| `world.wreck_sinks` | every block of the soft list and the sea pickle is in the tag the wrecks settle through, sand, gravel, stone and a hull are not | no |
-| `world.wreck_settles_through_plants` | the supply skiff is taken apart, its floor put back, a coral and two Hybrid Aquatic delesseria stood on its sample column and the build run again: its barrel is where it was and there is only one (before the fix it was rebuilt 3 blocks up, on the plants) | no |
+| `world.wreck_settles_through_plants` | the supply skiff is laid again high in open water on a stepped stone floor, with a coral under two Hybrid Aquatic delesseria on its barrel column and on a hull column: every column stands whole on the stone, the barrel on its own column's stone, and nothing beside the wreck is filled or built on | no |
 | `world.fishing_crates` | each of Hybrid Aquatic's ten crates is opened 40 times with an axe (the loot command): no iron, gold, diamond or raw metal, and the crates do give their treasure, so a leak would show | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
 | `ch1.recipe_closure` | the recipes chapter 1 depends on are `tests/fixtures/chapter1_recipes.json` (ids added, removed or changed are named), every closure finding of the chapter holds on the live recipes, and the floor within 3 chunks of the start sub holds sand and gravel within 8 blocks of the top and kelp | no |
@@ -762,7 +761,7 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
 
 `--phases` runs only some of them: `newcomer`, `rescue` and `agent_look` alone launch over RCON first.
 
-The server scenarios that stand behind it need no client: `sub.launch_failure`, `world.unique_blocks_drop`, `world.wreck_sinks`, `world.wreck_settles_through_plants` and `world.fishing_crates`.
+The server scenarios that stand behind it need no client: `sub.launch_failure`, `world.unique_blocks_drop`, `world.wreck_settles_through_plants` and `world.fishing_crates`.
 
 - `sub.launch_failure` makes the launch fail four ways (the assembly does nothing; it runs for real and the command is read as failed, no new ship is found, or the helm is still in its place), each with an armor stand and an item frame in the cabin.
   After each the helm is not launched, no ship is left, every block holds what it held (contents, frequencies, keys, state), what stood in the cabin is where it stood, and after the game has run on the drive line turns as fast as before.
@@ -887,3 +886,16 @@ The pure rules, the log format, the harness parser and the static proof that the
 - `checks.yml`, `worldgen`: after its dome checks it runs `route-check` for `south` and `straight` in FOLLOW mode with `--pregen`, each on an isolated server with its own Chunky corridor, so a route the helm cannot get over fails the job.
 - `e2e.yml`: the server-tier suite, `tools/e2e_run.py suite`, every night and on a pull request that carries the `e2e` label (again on each push to it).
   It boots the base install first, runs the negative control first, and uploads each scenario's `result.json`, samples, terrain picture and server console.
+
+## Crushed wrecks
+
+The three salvage wrecks are structure templates in `tools/wreck_templates/`, made by `python3 tools/wreck_templates/generate.py` from the intact subs in `tools/wreck_designs.py`.
+The generator is deterministic and `tests/test_wrecks.py` fails when a committed template differs from what it makes.
+It keeps each sub's outer plating, snaps it into two or three sections with a ragged break, presses the roof and a flank in, rolls, pitches and swings each section, tears plates out along a few frames and a breach in the top, and lays a debris trail of sheets, ribs and shards behind the stern.
+The barrel goes alone in a column at the foot of the first break, beside a lantern on the hull, and the courier's relic thruster is left with open water behind and above it.
+Crushing a sub live with Deep Seas was tried first and rejected: it is random, takes seconds to minutes, leaves live Sable pieces, and its pieces read as flat slabs on the floor.
+A template's y is a height above the floor: cells at y 2 stand on it, lower ones are pressed into it.
+`/packpack wreck <template> <x> <z>` (`WreckPlacer` and `WreckLayout` in the tweaks mod) lays it column by column on the floor as it is: each piece of the wreck follows its floor smoothed over five columns, gaps under the hull are filled with the floor's own block, and nothing beside the wreck is cleared or filled.
+The floor is the highest block with a full top face, so plants, coral fans, sea pickles and sponges never hold a wreck up.
+Where a hull is pressed into a porous floor such as a coral reef, the hollows under it are filled down to that floor.
+Run `python3 tools/build_worldgen.py` to copy the templates into the datapack.

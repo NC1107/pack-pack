@@ -37,9 +37,13 @@ import build_worldgen as wg
 import salvage
 import worldgen_integrity
 import worldgen_scan
+import wrecks
 from downloads import cached_download
+from e2e import census, terrain
 from region import Region, section_ids
 
+WRECK_SEARCH = range(-64, 120)
+WRECK_BARRELS = ("minecraft:barrel", "lootr:lootr_barrel")
 CHUNKY_URL = "https://cdn.modrinth.com/data/fALzjamp/versions/LuFhm4eU/Chunky-NeoForge-1.4.23.jar"
 CHUNKY_SHA256 = "d72f235cf1f56f2c374f52c00bdda5034524b28142305a84cfc123a3f92ad274"
 # Each slot has a dome about 80% of the time, except the first, which always has one.
@@ -511,6 +515,31 @@ def hybrid_aquatic_report(sources: salvage.DataSources, scan: worldgen_scan.Scan
             "block_kinds_placed": len(scan.mod_blocks)}
 
 
+def wreck_failures(blocks) -> list[str]:
+    """Every quest wreck lies whole on the sea floor as it is: each column of its template at one height, the columns
+    that reach the floor standing on ground, and the barrel with open water over it. A wreck that was never placed
+    passes every other check, and the pack's own built flag is what is under test."""
+    def name(x, y, z):
+        state = blocks.state(x, y, z)
+        return None if state is None else state.name
+
+    failures = []
+    for wreck in wrecks.WRECKS:
+        found = wrecks.find(wreck, name, terrain.is_soft, WRECK_BARRELS, WRECK_SEARCH)
+        if found.barrel is None:
+            x, _, z = wrecks.barrel_cell(wreck)
+            failures.append(f"the {wreck.title} has no loot barrel at x {wreck.x + x}, z {wreck.z + z}")
+        elif found.barrel_buried:
+            failures.append(f"the {wreck.title}'s barrel at {found.barrel} is buried")
+        if found.missing:
+            failures.append(f"the {wreck.title} lacks {len(found.missing)} of its {len(wrecks.blocks(wreck))} blocks, "
+                            f"the first at {found.missing[0]}")
+        if found.floating:
+            failures.append(f"{len(found.floating)} columns of the {wreck.title} stand over water, the first at "
+                            f"{found.floating[0]}")
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--java", default="java", help="Java 21 for the server")
@@ -535,6 +564,7 @@ def main() -> int:
     sources = salvage.DataSources(boot_server.SERVER, boot_server.SERVER / "datapacks" / "pack-pack-worldgen")
     gregtech_config = (boot_server.SERVER / "config" / "gtceu.yaml").read_text(encoding="utf-8")
     leaks = leak_failures(scan, domes, sources, gregtech_config)
+    broken_wrecks = wreck_failures(census.WorldBlocks(boot_server.SERVER / "world" / "region"))
     integrity = integrity_failures(region, domes)
     share, commonest = scan.biome_monoculture()
     hybrid = hybrid_aquatic_report(sources, scan)
@@ -564,6 +594,7 @@ def main() -> int:
     if loose > MAX_LOOSE_OVER_WATER:
         failures.append(f"{loose} sand or gravel blocks rest on water between the domes, they will fall")
     failures.extend(leaks)
+    failures.extend(broken_wrecks)
     failures.extend(integrity)
     for d in domes:
         state = "absent" if not d["present"] else (
@@ -574,6 +605,7 @@ def main() -> int:
           f"holes in the bedrock: {holes}")
     print(f"[worldgen] scanned {scan.chunks} chunks: {sum(scan.containers.values())} containers using "
           f"{len(scan.containers)} loot tables, {sum(scan.ores.values())} ore blocks, {len(scan.starts)} structure starts")
+    print(f"[worldgen] quest wrecks: {len(wrecks.WRECKS) - len(broken_wrecks)} of {len(wrecks.WRECKS)} complete")
     print(f"[worldgen] early tier: {leaky_containers(scan, domes, sources)} containers outside the domes can give out "
           f"metal, diamonds, a trident or TNT, {len(structure_failures(scan, domes))} structures reach into a dome")
     print(f"[worldgen] structures and tubes: {len(integrity)} problems")
