@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 import start_sub
-from e2e.plot import PlotError, PlotMap
+from e2e.plot import ORDER_KEYS, PlotError, PlotMap
 
 CIGAR = json.loads((Path(__file__).parent / "fixtures" / "ship_launched_cigar.json").read_text())
 
@@ -31,12 +31,19 @@ def test_an_unloaded_ship_has_no_plot():
 
 def test_a_lever_is_set_in_plot_space_with_its_own_block_state():
     plot = PlotMap.from_sample(CIGAR)
-    x, y, z = plot.at("lever_ahead")
-    assert plot.lever_command("AHEAD", True) == f"setblock {x} {y} {z} minecraft:lever[face=wall,facing=south,powered=true]"
-    assert plot.lever_command("ahead", False).endswith("powered=false]")
+    x, y, z = plot.at("lever_follow")
+    assert plot.order_command("FOLLOW", True) == f"setblock {x} {y} {z} minecraft:lever[face=wall,facing=south,powered=true]"
+    assert plot.order_command("follow", False).endswith("powered=false]")
 
 
-def test_every_telegraph_lever_has_a_powered_state_to_flip():
+def test_a_movement_order_presses_the_typewriters_key():
+    plot = PlotMap.from_sample(CIGAR)
+    assert plot.order_command("AHEAD", True) == "packpack helm key press W"
+    assert plot.order_command("dive", False) == "packpack helm key release LSHIFT"
+    assert set(ORDER_KEYS) == set(start_sub.TYPEWRITER_KEYS)
+
+
+def test_every_lever_has_a_powered_state_to_flip():
     plot = PlotMap.from_sample(CIGAR)
     for name in start_sub.TELEGRAPH:
         assert "powered=true" in plot.lever_block(name, True)

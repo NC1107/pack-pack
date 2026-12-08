@@ -17,7 +17,7 @@ import java.util.Optional;
  * launch skips those checks.
  */
 public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos> cradle, Optional<BlockPos> screw,
-                    BlockPos pod) {
+                    BlockPos pod, Optional<BlockPos> outerDoor) {
 
     /** The propellers of the screw: a 3x3 on the transom, in the plane across the ship's length. */
     public static final int SCREW_SIZE = 3;
@@ -32,7 +32,7 @@ public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos>
     public static final Start LEGACY = new Start(
             new IntBox(-13, -2, -14, 14, 8, 14),
             Optional.empty(), Optional.empty(), Optional.empty(),
-            new BlockPos(-16, -1, 0));
+            new BlockPos(-16, -1, 0), Optional.empty());
 
     /** Empty unless the storage holds a launch box, which every version of it has. */
     public static Optional<Start> parse(CompoundTag storage) {
@@ -45,7 +45,8 @@ public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos>
                 IntBox.of(storage, "cabin"),
                 point(storage, "cradle"),
                 point(storage, "screw"),
-                point(storage, "pod").orElse(LEGACY.pod)));
+                point(storage, "pod").orElse(LEGACY.pod),
+                point(storage, "outer_door")));
     }
 
     /**

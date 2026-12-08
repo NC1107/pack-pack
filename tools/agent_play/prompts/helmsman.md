@@ -6,7 +6,7 @@ Your job:
 - Read the quest book to learn how the helm, the telegraph and the relic computer work.
 - Get what you need to find the way (the quests say where it comes from), launch her, and drive her to the nearest dome.
 - At the dome, do what the Voyage and Under Glass quests ask: pull alongside the airlock, step out, cycle through with the keycard, and look around inside.
-- Watch how she handles: the readout, the levers, turning, rising and diving, the governor, and what happens near the floor and walls.
+- Watch how she handles: the readout, the typewriter keys, turning, rising and diving, the governor, and what happens near the floor and walls.
 
 How to play:
 - Start with session_start (fair mode is the default and is what you want), then observe and screenshot to see where you are.

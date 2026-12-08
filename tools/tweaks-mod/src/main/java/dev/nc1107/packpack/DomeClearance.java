@@ -4,6 +4,7 @@ import java.util.function.Function;
 import mcjty.lostcities.api.ILostCities;
 import mcjty.lostcities.api.ILostCityInformation;
 import mcjty.lostcities.api.ILostSphere;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -86,6 +87,17 @@ public final class DomeClearance {
             }
         }
         return false;
+    }
+
+    /** Whether a block is under a dome's glass, its buried half included: the dome keeps the sea out there. */
+    public static boolean inside(ServerLevel level, BlockPos pos) {
+        ILostCityInformation lost = level == overworld ? information() : null;
+        ILostSphere sphere = lost == null ? null : lost.getSphere(pos.getX(), pos.getZ());
+        if (sphere == null || !sphere.isEnabled() || sphere.getCenterPos() == null) {
+            return false;
+        }
+        double radius = sphere.getRadius();
+        return sphere.getCenterPos().distSqr(pos) <= radius * radius;
     }
 
     private static ILostCityInformation information() {

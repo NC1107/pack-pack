@@ -32,7 +32,7 @@ POWER_CELL = "packpack_tweaks:relic_power_cell"
 COMPASS = "minecraft:compass"
 LIFT_WAIT_S = 60.0
 SETTLE_S = 4.0
-STAND = {"lectern": (7, start_sub.STAND_Y, 2), "chest": (0, start_sub.STAND_Y, -2), "helm": (8, start_sub.STAND_Y, -1)}
+STAND = {"lectern": (7, start_sub.STAND_Y, 2), "helm": (8, start_sub.STAND_Y, -1)}
 
 
 class Harness(Protocol):
@@ -184,22 +184,12 @@ class CabinPlayer:
         self.close_screen()
 
     def suit_up(self) -> None:
-        self.go_to("chest")
-        self.use("open the chest", start_sub.named_blocks()["chest"])
-        time.sleep(1.5)
-        screen = self.call("read_screen", self.harness.call("read_screen"))
-        slots = [s for s in screen.get("container", {}).get("slots", []) if s.get("id") in (*SUIT_PIECES, BACKTANK)]
-        order = {item: index for index, item in enumerate((*SUIT_PIECES, BACKTANK))}
-        for stack in sorted(slots, key=lambda s: order[s["id"]]):
-            self.call("take from the chest", self.harness.call("click", slot=stack["slot"], button="shift"))
-            time.sleep(0.4)
-        self.close_screen()
         self.wear_the_suit()
         self.expect("suit on", set(SUIT_PIECES) <= self.truth.worn(), f"worn {sorted(self.truth.worn())}")
         self.expect("backtank carried", self.truth.has(BACKTANK))
 
     def wear_the_suit(self) -> None:
-        """A chest quick-moves into the inventory; shift-clicking a piece in the inventory screen puts it on."""
+        """The first join puts the suit in the inventory; shift-clicking a piece in the inventory screen puts it on."""
         self.call("open the inventory", self.harness.call("act", keys=["inventory"], duration_ticks=1))
         time.sleep(1.0)
         for piece in SUIT_PIECES:

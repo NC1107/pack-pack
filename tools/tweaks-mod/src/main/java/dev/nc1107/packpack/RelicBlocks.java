@@ -2,6 +2,22 @@ package dev.nc1107.packpack;
 
 import dev.ryanhcode.sable.api.block.BlockWithSubLevelCollisionCallback;
 import dev.ryanhcode.sable.api.physics.callback.BlockSubLevelCollisionCallback;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DoubleHighBlockItem;
@@ -27,7 +43,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public final class RelicBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PackPackTweaks.MOD_ID);
 
     /** Obsidian-hard, so breaking it by accident is unlikely and on purpose is slow. */
     private static final float HARDNESS = 50.0f;
@@ -70,9 +85,30 @@ public final class RelicBlocks {
             .pushReaction(PushReaction.DESTROY)
             .noLootTable()));
 
-    public static final DeferredItem<BlockItem> RELIC_HULL_ITEM = ITEMS.registerSimpleBlockItem(RELIC_HULL, new Item.Properties());
-    public static final DeferredItem<BlockItem> RELIC_GLASS_ITEM = ITEMS.registerSimpleBlockItem(RELIC_GLASS, new Item.Properties());
-    public static final DeferredItem<DoubleHighBlockItem> RELIC_DOOR_ITEM = ITEMS.register("relic_door",
+    /**
+     * Where a propeller of the start sub's screw goes: a faint glowing outline on the transom that a propeller placed
+     * against the transom simply replaces. It has no collision and no hit box, so clicks go through it to the hull.
+     */
+    public static final DeferredBlock<PropellerMark> PROPELLER_MARK = BLOCKS.register("propeller_mark", () -> new PropellerMark(
+        BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_CYAN)
+            .strength(-1.0f, 3600000.0f)
+            .replaceable()
+            .noCollission()
+            .noOcclusion()
+            .lightLevel(state -> PropellerMark.GLOW)
+            .pushReaction(PushReaction.DESTROY)
+            .isValidSpawn((state, level, pos, type) -> false)
+            .isRedstoneConductor((state, level, pos) -> false)
+            .isSuffocating((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos) -> false)
+            .noLootTable()));
+
+    public static final DeferredItem<BlockItem> PROPELLER_MARK_ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(PROPELLER_MARK, new Item.Properties());
+
+    public static final DeferredItem<BlockItem> RELIC_HULL_ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(RELIC_HULL, new Item.Properties());
+    public static final DeferredItem<BlockItem> RELIC_GLASS_ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(RELIC_GLASS, new Item.Properties());
+    public static final DeferredItem<DoubleHighBlockItem> RELIC_DOOR_ITEM = PackPackItems.ITEMS.register("relic_door",
         () -> new DoubleHighBlockItem(RELIC_DOOR.get(), new Item.Properties()));
 
     private RelicBlocks() {
@@ -80,7 +116,6 @@ public final class RelicBlocks {
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        ITEMS.register(modBus);
     }
 
     /** The plating reports its hits to the ship telemetry's contact log (tools/tweaks-mod README). */
@@ -103,6 +138,52 @@ public final class RelicBlocks {
         @Override
         public BlockSubLevelCollisionCallback sable$getCallback() {
             return ContactLog.CALLBACK;
+        }
+    }
+
+    public static final class PropellerMark extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
+        /** Enough to show the marks in the dark at the sea floor without lighting the transom up. */
+        static final int GLOW = 6;
+        private static final MapCodec<PropellerMark> CODEC = simpleCodec(PropellerMark::new);
+
+        PropellerMark(Properties properties) {
+            super(properties);
+            registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(BlockStateProperties.WATERLOGGED, false));
+        }
+
+        @Override
+        protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(FACING, BlockStateProperties.WATERLOGGED);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            return defaultBlockState().setValue(FACING, context.getClickedFace().getAxis().isHorizontal()
+                            ? context.getClickedFace() : context.getHorizontalDirection().getOpposite())
+                    .setValue(BlockStateProperties.WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).is(Fluids.WATER));
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return Shapes.empty();
+        }
+
+        @Override
+        protected FluidState getFluidState(BlockState state) {
+            return state.getValue(BlockStateProperties.WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        }
+
+        @Override
+        protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+            if (state.getValue(BlockStateProperties.WATERLOGGED)) {
+                level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            }
+            return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
         }
     }
 
