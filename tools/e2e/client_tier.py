@@ -43,6 +43,12 @@ from e2e.forceload import Corridor
 from e2e.plot import PlotMap
 
 PLAYER = client.USERNAME
+EYE_HEIGHT = 1.62
+# walk_to: how far the bearing may drift before the player turns again, how often the position is read, and how long
+# without getting closer counts as stuck.
+WALK_REAIM_DEGREES = 12.0
+WALK_POLL_S = 0.3
+WALK_STALL_S = 3.0
 SEAT_YAW, SEAT_PITCH = -90.0, 25.0
 TYPEWRITER_PITCH = 59.5
 HELM_YAW, HELM_PITCH = 180.0, 29.0
@@ -178,6 +184,50 @@ class Tier:
                 time.sleep(0.03)
             time.sleep(0.5)
         return self.rotation()
+
+    def eye(self) -> tuple[float, float, float]:
+        x, y, z = self.player_position()
+        return x, y + EYE_HEIGHT, z
+
+    def look_at(self, target: tuple[float, float, float], tolerance: float = 0.5, tries: int = 8) -> tuple[float, float]:
+        """Turn the crosshair onto a point in world coordinates with real mouse moves."""
+        return self.look(*yaw_pitch(self.eye(), target), tolerance=tolerance, tries=tries)
+
+    def face_block(self, block: tuple[int, int, int]) -> tuple[float, float]:
+        """Put the crosshair on the middle of a block, given by its world cell."""
+        return self.look_at((block[0] + 0.5, block[1] + 0.5, block[2] + 0.5))
+
+    def walk_to(self, x: float, z: float, within: float = 0.6, timeout: float = 20.0) -> bool:
+        """Walk with the forward key to a point on the ground, turning towards it whenever the bearing drifts, and say
+        whether the player got there. Gives up when the player stops getting closer (a wall, a ledge, a ladder)."""
+        assert self.game
+        deadline, best, stalled_since = time.monotonic() + timeout, math.inf, time.monotonic()
+        held = False
+        try:
+            while time.monotonic() < deadline:
+                px, _, pz = self.player_position()
+                distance = math.hypot(x - px, z - pz)
+                if distance <= within:
+                    return True
+                if distance < best - 0.1:
+                    best, stalled_since = distance, time.monotonic()
+                elif time.monotonic() - stalled_since > WALK_STALL_S:
+                    return False
+                yaw = yaw_pitch((px, 0.0, pz), (x, 0.0, z))[0]
+                if abs((yaw - self.rotation()[0] + 180.0) % 360.0 - 180.0) > WALK_REAIM_DEGREES:
+                    if held:
+                        self.game.key_up("w")
+                        held = False
+                    self.look(yaw, 0.0, tolerance=2.0, tries=4)
+                if not held:
+                    self.game.key_down("w")
+                    held = True
+                time.sleep(WALK_POLL_S if distance > 2 * within + 1 else WALK_POLL_S / 3)
+            return False
+        finally:
+            if held:
+                self.game.key_up("w")
+            time.sleep(0.2)
 
     def snapshot(self, name: str) -> Path:
         """A frame of the display, retried while the grab caught the game between two buffers (a black frame)."""
@@ -988,6 +1038,12 @@ class Tier:
 
 class LaunchFailed(RuntimeError):
     pass
+
+
+def yaw_pitch(eye: tuple[float, float, float], target: tuple[float, float, float]) -> tuple[float, float]:
+    """The view angles that put the crosshair on a point, as Minecraft counts them (yaw 0 south, 90 west, pitch down)."""
+    dx, dy, dz = (target[i] - eye[i] for i in range(3))
+    return math.degrees(math.atan2(-dx, dz)), -math.degrees(math.atan2(dy, math.hypot(dx, dz)))
 
 
 def rotate(q: list[float], v: list[float]) -> tuple[float, float, float]:

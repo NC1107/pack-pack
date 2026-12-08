@@ -137,6 +137,9 @@ The closure checks the same numbers against the recipes the game really holds, s
   `ServerInstance(name, base=..., overlay=<checkout>/pack).prepare()` makes the clone without starting it, and `tools/boot_server.py --server-dir <that dir> --no-install --report <file>` boots it with the boot test's own checks and budgets.
   Pin the server to two cores (`taskset -c 0,1` in a wrapper script passed as `--java`) to see what a CI runner sees, since a dev machine's spare cores hide worldgen waits.
 - `mods` and `libraries` are hardlinked (copied if the filesystem will not link), config is copied, the world is fresh, and test-only mods such as Chunky stay out unless asked for.
+- The base is shared and only changes when somebody reinstalls it, so a clone's mods are made the checkout's server set: a mod `pack/mods/*.pw.toml` lists that the base lacks is downloaded into `.cache` (checked against its hash) and linked in, and a jar the pack does not list is left out.
+  The run prints what it added and dropped.
+- A tweaks jar Gradle built (`tools/tweaks-mod/build/libs`) that is newer than `pack/mods`'s and differs is copied over it before a live server or client starts, so both test the same build; run `tools/regen.py` before committing.
 - Server, query and RCON ports are leased from `run/e2e/leases` of the main checkout, which all its worktrees share, bound to 127.0.0.1, with a random RCON password.
   A lease file appears with its pid already in it (a hard link of a finished claim file), and a lease of a dead process is taken over.
 - If starting fails at any point, the server's process group is killed and its leases and pid file are released before the error is raised.
@@ -735,6 +738,9 @@ What the runs found (2026-12-07):
   A client mod the pack lists that the copy lacks (a mod added since the person last launched) is downloaded into the base from its packwiz file, checked against its hash, and noted as `mods_fetched_into_the_base`.
   The jars the pack ships itself (GregTech CEu, the tweaks mod, the patched worldgen mods) are copied over the base's when its bytes differ, and jars the pack does not list any more (the previous GregTech or JEI of an older install) are removed, noted as `pack_jars_copied_into_the_base` and `stale_jars_removed_from_the_base`; otherwise the client under test is not the pack this checkout builds.
   `pack-pack-stable-test` is the owner's own and is refused by name.
+- The run's game directory has the clutter of a person's install turned off, so frames show the world: the chat (its scale is 0, so its lines still reach the log `wait_for_chat` reads), recipe, advancement, tutorial and system toasts (Sodium Extra), FTB Quests toasts (sent to the hidden chat instead), the FTB Chunks minimap, the autosave indicator, tutorial hints, the narrator and its hotkey.
+  Agent play keeps all of it, since an agent plays from what a player sees (`clean_hud=False`).
+- `Tier.walk_to(x, z)`, `Tier.look_at(point)` and `Tier.face_block(cell)` walk and aim with real keys and mouse moves; `client_tier.yaw_pitch` is the one copy of the view-angle formula.
 - About 11 GB of free memory (a 3 GB server and a 6 GB client): the tier ends as SKIP with the amount it saw, and starts nothing, if there is less.
 
 ### How it stays off the real desktop

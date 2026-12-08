@@ -1,6 +1,7 @@
 # Local game runs and downloaded tools (see tools/boot_server.py)
-/run/
-/.cache/
+# No trailing slash: in a worktree these can be links to the main checkout's (tools/bootstrap_worktree.py).
+/run
+/.cache
 
 # Python
 __pycache__/

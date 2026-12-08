@@ -34,11 +34,10 @@ import build_worldgen
 import start_sub
 from e2e import snbt
 from e2e.client_tier import (
-    PLAYER, Options, Tier,
+    EYE_HEIGHT, PLAYER, Options, Tier, yaw_pitch,
 )
 from e2e.result import Run
 
-EYE_HEIGHT = 1.62
 # How far from the door the player stands outside, in blocks, and how far a click reaches.
 STAND_OFF = 2.5
 REACH_BLOCKS = 4.0
@@ -97,12 +96,6 @@ DEFAULT_ADVANCE_PX = 6
 # the live frames of the three messages measured 4, 6 and 4 px short at the GUI scale of 2.
 INK_SHORTFALL_MAX_PX = 8
 DIRECTIONS = {"west": (-1, 0), "east": (1, 0), "north": (0, -1), "south": (0, 1)}
-
-
-def yaw_pitch(eye: tuple[float, float, float], target: tuple[float, float, float]) -> tuple[float, float]:
-    """The view angles that put the crosshair on a point, as Minecraft counts them (yaw 0 south, 90 west, pitch down)."""
-    dx, dy, dz = (target[i] - eye[i] for i in range(3))
-    return math.degrees(math.atan2(-dx, dz)), -math.degrees(math.atan2(dy, math.hypot(dx, dz)))
 
 
 def action_bar_width(path: Path) -> int | None:
@@ -237,11 +230,6 @@ class Milestones:
     def offhand(self) -> str | None:
         return next((item for slot, item, _ in self.inventory() if slot == -106), None)
 
-    def aim(self, target: tuple[float, float, float]) -> None:
-        x, y, z = self.tier.player_position()
-        yaw, pitch = yaw_pitch((x, y + EYE_HEIGHT, z), target)
-        self.tier.look(yaw, pitch, tolerance=0.5, tries=8)
-
     def stand(self, x: float, y: float, z: float, yaw: float = 0.0, pitch: float = 0.0, settle: float = 1.5) -> None:
         self.rcon(f"tp {PLAYER} {x:.2f} {y:.2f} {z:.2f} {yaw:.1f} {pitch:.1f}")
         time.sleep(settle)
@@ -254,7 +242,7 @@ class Milestones:
     def click_block(self, centre: tuple[float, float, float], sneak: bool = False) -> None:
         """Right-click what the crosshair is put on, as a player does."""
         self.game.focus()
-        self.aim(centre)
+        self.tier.look_at(centre)
         if sneak:
             self.game.key_down("shift")
             time.sleep(0.4)

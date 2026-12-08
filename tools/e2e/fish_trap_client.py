@@ -26,12 +26,11 @@ from pathlib import Path
 
 import start_sub
 from e2e.client_tier import PLAYER, Options, Tier
-from e2e.milestones import BACKTANK_SLOT, GUI_SCALE, SUIT, slot_pixel, yaw_pitch
+from e2e.milestones import BACKTANK_SLOT, GUI_SCALE, SUIT, slot_pixel
 from e2e.result import Run
 from e2e.ship import ORIGIN
 
 TRAP = "packpack_tweaks:fish_trap"
-EYE_HEIGHT = 1.62
 FLOOR_SPOT = (12.5, -14.5)
 DROP_HEIGHT = 8
 SETTLE_S = 1.0
@@ -131,14 +130,9 @@ class FishTrapRun:
                 self.game.key_up("shift")
         time.sleep(0.35)
 
-    def aim(self, target: tuple[float, float, float]) -> None:
-        x, y, z = self.tier.player_position()
-        yaw, pitch = yaw_pitch((x, y + EYE_HEIGHT, z), target)
-        self.tier.look(yaw, pitch, tolerance=0.5, tries=8)
-
     def use_on(self, target: tuple[float, float, float]) -> None:
         self.game.focus()
-        self.aim(target)
+        self.tier.look_at(target)
         self.game.click(3)
         time.sleep(0.8)
 
@@ -191,7 +185,7 @@ class FishTrapRun:
         self.table = (x - 2, y, z)
         self.select(TABLE_SLOT)
         self.game.focus()
-        self.aim((self.table[0] + 0.5, y, self.table[2] + 0.5))
+        self.tier.look_at((self.table[0] + 0.5, y, self.table[2] + 0.5))
         self.game.click(3)
         time.sleep(0.8)
         self.run.check("the crafting table is placed on the floor by a right-click",
@@ -201,7 +195,7 @@ class FishTrapRun:
 
     def craft(self) -> None:
         self.game.focus()
-        self.aim((self.table[0] + 0.5, self.table[1] + 0.5, self.table[2] + 0.5))
+        self.tier.look_at((self.table[0] + 0.5, self.table[1] + 0.5, self.table[2] + 0.5))
         self.game.click(3)
         time.sleep(1.5)
         self.tier.snapshot("fish-trap-crafting-table")
@@ -241,7 +235,7 @@ class FishTrapRun:
         floor = (x + 2, y - 1, z)
         self.trap = (x + 2, y, z)
         self.game.focus()
-        self.aim((floor[0] + 0.5, y, floor[2] + 0.5))
+        self.tier.look_at((floor[0] + 0.5, y, floor[2] + 0.5))
         self.game.click(3)
         time.sleep(1.0)
         placed = self.block_is(self.trap, f"{TRAP}[waterlogged=true]")
@@ -252,7 +246,7 @@ class FishTrapRun:
 
     def open_trap(self, name: str) -> None:
         self.game.focus()
-        self.aim((self.trap[0] + 0.5, self.trap[1] + 0.4, self.trap[2] + 0.5))
+        self.tier.look_at((self.trap[0] + 0.5, self.trap[1] + 0.4, self.trap[2] + 0.5))
         self.game.click(3)
         time.sleep(1.5)
         self.tier.snapshot(name)

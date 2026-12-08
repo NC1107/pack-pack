@@ -24,7 +24,7 @@ import start_sub
 from e2e import client_tier
 from e2e.client_tier import PLAYER, Options, Tier
 from e2e.hatch_climb import ProbeOptions
-from e2e.milestones import EYE_HEIGHT, yaw_pitch
+from e2e.client_tier import EYE_HEIGHT, yaw_pitch
 from e2e.result import Run
 
 FACING_NORTH = 180.0
@@ -75,10 +75,7 @@ def click_until(tier: Tier, name: str, opened: bool) -> bool:
 
 
 def aim_at(tier: Tier, target_rel: tuple[float, float, float]) -> None:
-    x, y, z = tier.player_position()
-    target = tuple(v + o for v, o in zip(target_rel, tier.cell_world((0, 0, 0)), strict=True))
-    yaw, pitch = yaw_pitch((x, y + EYE_HEIGHT, z), target)
-    tier.look(yaw, pitch, tolerance=0.5, tries=8)
+    tier.look_at(tuple(v + o for v, o in zip(target_rel, tier.cell_world((0, 0, 0)), strict=True)))
 
 
 def hold_until(tier: Tier, keys: tuple[str, ...], done: Callable[[tuple[float, float, float]], bool],
