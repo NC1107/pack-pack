@@ -398,6 +398,27 @@ The sea floor needs real elevation, like ridges, trenches and plateaus.
 - The ground is sand all the way down to bedrock at the bottom of the world, so there is nothing to mine and nothing to carve into around domes.
 - Real elevation needed a change to the Lost Worlds ground function, which a datapack cannot do, so the pack ships a patched Lost Worlds, see `tools/lostworlds/README.md`.
   The floor now has plates, ridges, trenches and seamounts, ranging from about -57 to +50, flat around domes and spawn, and structures and drowned cities follow it.
+- Domes sit at the bottom of a basin, past the suit's rating (2026-12-07).
+  The first version (2026-12-05) stood each dome on a plateau at y -22 inside the suit's rating, ringed by a moat at y -56.
+  In play the plateau read as a large artificial hill with the airlock on top at about 207 m, inside the suit's 220 m, so the suit could still reach the door.
+  Now each dome stands on the flat bottom of a basin, 104 blocks in radius at y -43 (the street, so 227 m at the eyes on the bottom and 226 m at the airlock door, which is one block up), and the bottom rises over the next 232 blocks to the plain.
+  A walker meets the 220 m limit on that slope about 90 blocks short of the door, and the walk on under Deep Seas' pressure (about 2 hearts a second at the bottom) is more than a full health bar lasts.
+  A player moors the sub (rated 400 m) right in front of the airlock and keys in within a few seconds of stepping out, at a cost of a few hearts.
+  The basin is `SeaFloor.java` in the patched Lost Worlds (every dome is on the 1024 block grid, so it is a pure function of x and z, seamless with the plain), the dome profile's ground level and the noise settings' floor follow `DOME_FLOOR_Y`, and `citySphereChance` is 1 so no basin is left without its dome.
+  The bottom is 21 blocks over the world's floor and bedrock takes the last five, so domes get at most two cellars.
+  The start stays on the plain (`START_FLOOR_Y`).
+  Structures stay 380 blocks from a dome's centre (`DomeClearance`), since they place themselves at a fixed height.
+  The boss band (`TRENCH_TOP_Y`, -56 to -36) takes in the basin's bottom and the lower slope: a boss is rare (0.002 a second, one at a time) and stays near where it was found.
+  `check_worldgen` fails if the airlock is not 5 to 12 m past the suit's rating at the eyes, if the ground in front of it is not level (90%) or not mostly open water (80%, reefs grow on a few columns in the warm ocean), if the basin's bottom is inside the rating, if a walker held to the suit's depth gets within 60 blocks of the door, or if the basin's rim cannot be walked to or has cliffs.
+- Every dome has its airlock door, and the airlock is the only way in (2026-12-07).
+  The glass tube to the next dome on the airlock's side runs along the middle of the dome's chunk row, where the door was, and Lost Cities built it after the airlock, so it took the door's place: only the first dome, whose tube towards spawn is never built, had a door, and `check_worldgen` had been relaxed to let the others go without.
+  The door now sits 22 blocks to the side of that line (`CitySphere.AIRLOCK_TUBE_CLEARANCE`), and every dome must have one again.
+  The tubes were the way past the door: plain glass, stone brick rings and a quartz floor, and on the plain a walker could break into one and walk into any dome.
+  Under the street the shell was sand, which a shovel digs through, and the airlock's frame was relic hull, which any pickaxe breaks.
+  All of those are dome glass now, which only a netherite-grade pickaxe breaks, the same rule the shell above the street already had: the dome style's sphere border, the airlock frame, and the tube parts (`packpack_monorails_both` and `_vertical`, the stock parts with their shell, rings and floor in dome glass, named in the dome world style).
+  `check_worldgen` floods the sea through every block a player can break and fails if it reaches the air of a dome, its airlock or its tubes.
+  On the basin's bottom the tubes lie on the sand, and Hybrid Aquatic's mounds replaced their floor with dead coral; the tweaks mod's `WorldGenRegionMixin` keeps dome glass and the airlock door from being replaced while a chunk generates.
+  The tubes take their height from the domes' profile all the way (patched `Monorails`), so the drowned cities' profile outside the domes keeps the plain's ground level: giving it the domes' street level buried drowned cities, sent their bridge supports to the bottom of the world and cut cliffs round the basins' rims.
 - Done: the old note about this below is kept for the reasoning.
 - Real elevation means changing the Lost Worlds ground function, which a datapack cannot do.
   The reviewer recommends a patched copy of Lost Worlds with a multi-scale ground function that is flat under domes, and a taller vertical budget.
@@ -444,9 +465,9 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [ ] Council courier: gravel mounds and bubble columns beside the wreck, and the loot barrel is buried badly.
 - [ ] Supply skiff: same bad spawn.
 - [ ] Crash sites read as scattered flat slabs more than crushed subs.
-- [ ] One dome generated raised on a large artificial hill instead of down in a basin, with its entrance at about 207 m, inside the suit rating.
-- [ ] The dome door can be skipped by breaking through the tunnels. Needs a design answer.
-- [ ] The second dome (1664, 128) has no airlock door, and `check_worldgen` was relaxed to allow that. Restore the check with the fix.
+- [x] One dome generated raised on a large artificial hill instead of down in a basin, with its entrance at about 207 m, inside the suit rating.
+- [x] The dome door can be skipped by breaking through the tunnels. Needs a design answer.
+- [x] The second dome (1664, 128) has no airlock door, and `check_worldgen` was relaxed to allow that. Restore the check with the fix.
 - [ ] The sea floor is about 90% gravel. It should be sand with gravel patches.
 - [ ] Larger sea life gets stuck in seaweed.
 - [ ] The harpoon only hooks small creatures. It should also hurt things like drowned.

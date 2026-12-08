@@ -22,7 +22,7 @@ hash = "e57d8311aec9f524911ed1313cabf138bb7fa5a2d3ba985a00a2a267ff35ef78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "56f506ddfc69defda66f0730947393e32ce37cb0224dfbff84a635520627a407"
+hash = "841b9b46a9bcfa8168d5c47c228818cbb35cc7370cc2ece6e7b316a5afc2cc0e"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -54,7 +54,7 @@ hash = "3d0a85c66e79ad7eb10c76cd84961aea1088f777b5d0a5f1f99cf7bada5b58b7"
 
 [[files]]
 file = "config/lostcities/profiles/waterworld_domes.json"
-hash = "62ff10dfdeead367cc0ad06d901c18397de9ddd055a7c3f80abe1409b1985d4a"
+hash = "8c9e7837a074824080d1dd0ba8c7b729e13ae53e1bfaa69a141d4e83e542c298"
 
 [[files]]
 file = "config/modernfix-mixins.properties"
@@ -62,7 +62,7 @@ hash = "b55e21a78bbbebf52ed85df01b7c3a4e24ddac497462bece65ca701b2899df55"
 
 [[files]]
 file = "config/submarine_hull.json"
-hash = "76571027fc788c19270517cd99fd10bff0c68533a350cb01d243f91a93985a0a"
+hash = "368734f332ed1ff519331a4160d99c7dfed176b6500b5b2dbfe0130987379f6e"
 
 [[files]]
 file = "config/warputils_config.json"
@@ -398,11 +398,11 @@ hash = "d1a2fe106646e650947606a5f350171252b98b042d5b0b966b54beb5f9c225f4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/citystyles/citystyle_packpack_dome.json"
-hash = "733422e075e082311d4b4dcae7d3b10ed3ad1a78c435e1771e76fec340d63669"
+hash = "841e2d9799a4fecb08e3302c105c99cdad5d12902f337683e59b95be416d878f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/citystyles/citystyle_packpack_village.json"
-hash = "d07c7c50acaba9fa2a437bb32fea73e41d96502191539213f7b43d02690d0369"
+hash = "d6954908b7679c342693029e87a8b0699fbc176ca4cd5ed0d07682bc626171c0"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/conditions/chestloot.json"
@@ -414,11 +414,19 @@ hash = "4db33670679a991fb3ae4f4e4148e69f0e3176630b0cc84244f7d054928a50fb"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/palettes/packpack_dome.json"
-hash = "e16de25bf6116794beb1b528f20595177b793dd91f0c2aa12824710e55646dfe"
+hash = "ef217f9ab2dc80793ac77a384481c7055343a84e4729e5a33a6036d886c32c7a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/palettes/packpack_village.json"
-hash = "075f1964ba3ff0b9f7deec9935647c5c1952cca225a5b452cc24266279cde0c6"
+hash = "b1820646f90bdfcc888227737f2a052846a3e83d9463fe739e3c8491327454f1"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/parts/packpack_monorails_both.json"
+hash = "8d7015b69c517a70bc082d09bb58f2a524332c161eb492b5d020945d7f0fc52e"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/parts/packpack_monorails_vertical.json"
+hash = "a275479fee0de2d20bb8a07dcce7e43e996a2eb33204dfac2c107560571c8d6f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/parts/packpack_village_plains_accessory_1_floor.json"
@@ -702,7 +710,7 @@ hash = "2f348b7d2963e2f1da565b5bc14e778fc80ab105061c85b4aa6b5e194dbb2ac6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/worldstyles/packpack_domes.json"
-hash = "838e384d5bff323b89cf50f14b1cb27c1079089c126a7b58baa738ac3f34116e"
+hash = "9ff8426fd5d73092fcfddc8bf78056d8f9336565f9baa4f63e2572ec48ca53a1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/archaeology/ocean_ruin_cold.json"
@@ -790,7 +798,7 @@ hash = "1e821538ea8bf09eafbb2158560342d074a041e1dc4e2e49353717cd2995acc1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/noise_settings/overworld.json"
-hash = "4a6a862f888b5a0e5629cb0deddb1cc77a3546f42804da9a10e5c91728c393a9"
+hash = "978e47ddea26bb961768a72b8eacc0e88acfc7cae66a60e79ae88d8c930dfec6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/structure_set/mineshafts.json"
@@ -1518,7 +1526,7 @@ hash = "052a21759a61eef27a76718e1bd77407204ca396581fbd57efcf60a065ce4577"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_log.mcfunction"
-hash = "13ab8208c4a7c733cb8a51b524f9a4ff4fbe4d4fc345f5b525aca699293b1db4"
+hash = "f89cae20d39a31388df92c9df36f6471dff1aa010c0d8ddfb48b87f09c2319bb"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
@@ -2716,11 +2724,11 @@ metafile = true
 
 [[files]]
 file = "mods/lostcities-1.21-8.4.8-packpack.jar"
-hash = "c51953441d288b168c2c05cd337f64d39871f8b047e449d2b38d09dcdac21213"
+hash = "3ba0affdab6b5aa255fe44a7581bd209f539e19eebb44da76b45535097b14e67"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
-hash = "40f0485c435b4d6c7e4ec4dc40e007390f85af3c079c0c7145ec657c85d406b1"
+hash = "9300d97b45747928d2fe7a99c20ef6da35596eda2d0304dd9813d6a5c7754603"
 
 [[files]]
 file = "mods/mezzconfig.pw.toml"
@@ -2759,7 +2767,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "84d9a2fe6edd016cbf6d80f228fbaab830d9464e1a9291d048ade7a54ecfed36"
+hash = "54a6f3d9e5d48db3dd68f3467e2d5bf5ced97e4d0d406a4e6155d68cb2dcc25d"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

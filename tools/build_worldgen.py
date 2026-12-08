@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -70,10 +71,32 @@ CITY_FULL_RADIUS = 600
 # Cities centres every dome on one ground level, so this raises all domes, not just the start.
 DOME_RAISE = 1
 
+# The start sub and the plain's drowned cities stand on the plain's sea floor.
+START_FLOOR_Y = SEABED_Y + DOME_RAISE
+
+# Every dome stands on the flat bottom of a basin (SeaFloor.java in the patched Lost Worlds, which has the same numbers).
+# The bottom is past the diving suit's rating: the airlock door is 226 m down at the eyes, a few metres past it, so a
+# diver who steps out of a sub moored at the door takes Deep Seas' pressure for the moment it takes to key in, and a
+# walker coming down the long slope from the plain meets the suit's limit some 90 blocks short of the glass. The sub is
+# the way to the door. The bottom's floor is the first water block over it.
+BASIN_SEABED_Y = -44
+# The bottom is flat out to this radius, wide enough for the dome (62 to 74 blocks plus the centre's jitter) and a sub
+# moored in front of its airlock, and the slope reaches the plain at BASIN_RIM_RADIUS.
+BASIN_FLOOR_RADIUS = 104
+BASIN_RIM_RADIUS = 336
+
+SUIT_RATING_SOURCE = REPO / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/SuitRating.java"
+
+
+def suit_depth_metres() -> int:
+    """How deep the copper diving suit holds, as the tweaks mod enforces it."""
+    return int(re.search(r"DEPTH_METRES = (\d+);", SUIT_RATING_SOURCE.read_text()).group(1))
+
+
 # Terrain only exists inside domes (Lost Worlds makes its own seabed outside them). Inside
-# a dome it is a flat floor level with the sea floor, so domes sit on the bottom like a
+# a dome it is a flat floor level with the basin's bottom around it, so domes sit on the bottom like a
 # city that survived the water rising.
-DOME_FLOOR_Y = SEABED_Y + DOME_RAISE
+DOME_FLOOR_Y = BASIN_SEABED_Y + DOME_RAISE
 # A dome every 64 chunks (1024 blocks), with the patched Lost Cities' gridChunks: fewer domes, each
 # one worth the trip. The grid sits on chunk (40, 8), so the nearest dome is ~660 blocks east of
 # spawn (648, 136) and always there; the one at chunk x -24 falls inside the empty ring around spawn.
@@ -295,7 +318,7 @@ QUEST_BOOK_SLOT = 8
 def write_start_refresh(functions: Path, water: list) -> None:
     cells = {}
     for x, y, z in sorted(water):
-        cells.setdefault((x >> 4, (DOME_FLOOR_Y + y) >> 4, z >> 4), (x, DOME_FLOOR_Y + y, z))
+        cells.setdefault((x >> 4, (START_FLOOR_Y + y) >> 4, z >> 4), (x, START_FLOOR_Y + y, z))
     (functions / "refresh_start.mcfunction").write_text("\n".join([
         *[f"execute if block {x} {y} {z} minecraft:water run setblock {x} {y} {z} minecraft:light[level=0,waterlogged=true]"
           for x, y, z in cells.values()],
@@ -418,7 +441,7 @@ def write_build_slices(functions: Path, steps: list[list[str]]) -> None:
         if index:
             chain = [f"schedule function packpack:build_start_{index + 1}_entry 1t"] if index < last else []
             (functions / f"build_start_{index}_entry.mcfunction").write_text("\n".join([
-                f"execute positioned 0 {DOME_FLOOR_Y} 0 run function packpack:build_start_{index}", *chain]) + "\n")
+                f"execute positioned 0 {START_FLOOR_Y} 0 run function packpack:build_start_{index}", *chain]) + "\n")
     (functions / "build_start.mcfunction").write_text("\n".join([
         "function packpack:build_start_0", *(["schedule function packpack:build_start_1_entry 1t"] if last else [])]) + "\n")
     (functions / "build_start_now.mcfunction").write_text(
@@ -471,7 +494,7 @@ def write_start_functions() -> list[str]:
     # loaded, then build once at the sea floor (a storage flag keeps it from ever overwriting
     # player changes) and move anyone who already joined into it.
     corners = " ".join(f"if loaded {x} 0 {z}" for x in (-17, 17) for z in (-17, 17))
-    unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {DOME_FLOOR_Y} 0 {corners}"
+    unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {START_FLOOR_Y} 0 {corners}"
     (functions / "start_tick.mcfunction").write_text("\n".join([
         "execute unless data storage packpack:start built run forceload add -17 -17 17 17",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
@@ -950,7 +973,7 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     flooded = read_only_copy("atlantis")
     flooded["lostcity"]["seaLevel"] = SEA_LEVEL
     # The street level of a city is one above the top block of the floor.
-    flooded["lostcity"]["groundLevel"] = DOME_FLOOR_Y
+    flooded["lostcity"]["groundLevel"] = START_FLOOR_Y
     flooded["cities"].update({
         **{f"cityLevel{i}Height": SEABED_Y + 8 * i for i in range(8)},
         # Drowned cities only on the low plains: not on ridges, seamounts or in trenches.
@@ -991,12 +1014,17 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     # A dome's ground is flat, so every city level sits on it. Raised levels follow hills in
     # Lost Cities, and on flat ground they left lawns and plazas floating over open pits.
     domes["cities"].update({f"cityLevel{i}Height": DOME_FLOOR_Y for i in range(8)})
+    # The city's height window is read off the floor under a city's centre: the basin's bottom under a dome, and up to
+    # the plain's, as in the drowned cities' profile, for the city hubs that profile reads (the boot test counts them).
+    domes["cities"].update({"cityMinHeight": DOME_FLOOR_Y - 20, "cityMaxHeight": SEABED_Y + 12})
     # Lights in dome buildings keep their torches (and let dome villagers spawn); more
     # lots become buildings instead of lawn.
     domes["lostcity"].update({"generateLighting": True, "buildingChance": 0.6, "parkChance": 0.1})
     # The domes are the places that survived, so their buildings stand and their streets are clean.
     domes["lostcity"].update({"ruinChance": 0.05, "ruinMinlevelPercent": 0.8, "ruinMaxlevelPercent": 1.0,
                               "rubbleLayer": False})
+    # The basin's bottom is 21 blocks over the world's floor and bedrock takes the last five, so two cellars of six.
+    domes["lostcity"]["buildingMaxCellars"] = 2
     domes["lostcity"].update({
         # "space" is Lost Cities' floating-domes landscape. It is the only one that links
         # domes with monorails; Lost Worlds still builds the sea and floor around them.
@@ -1010,7 +1038,7 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     })
     domes["cityspheres"].update({
         "outsideProfile": "waterworld",
-        "citySphereChance": 0.8,
+        "citySphereChance": 1.0,
         "citySphereFactor": DOME_SPHERE_FACTOR,
         # Tubes join neighbouring domes, but Lost Cities only looks 63 chunks along a row for a
         # neighbour, so domes on the 64 chunk grid stand alone. Linked clusters come separately.
@@ -1023,9 +1051,11 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
         "gridOffsetX": DOME_GRID_OFFSET[0],
         "gridOffsetZ": DOME_GRID_OFFSET[1],
         # Dome glass only gives to a netherite-grade pickaxe, so each dome gets the council
-        # airlock (tweaks mod DomeAirlock) in its glass on the side facing spawn.
+        # airlock (tweaks mod DomeAirlock) in its glass on the side facing spawn. Its tube is lined
+        # with the same glass: relic hull gives to any pickaxe, and the frame round the door was a
+        # way in beside it.
         "airlockDoor": "packpack_tweaks:dome_airlock",
-        "airlockFrame": "packpack_tweaks:relic_hull",
+        "airlockFrame": "packpack_tweaks:dome_glass",
         "airlockLight": "minecraft:sea_lantern",
         "airlockLoot": DOME_CACHE_TABLE,
     })

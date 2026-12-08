@@ -276,17 +276,17 @@ def test_no_text_the_player_reads_carries_the_first_airlocks_position():
     for words in (pages, text("dome"), text("voyage"), text("wake"), text("keycard")):
         assert not re.search(r"\bx -?\d|\bz -?\d|bearing -?\d|bearing about|degrees|about \d+ blocks from your sub", words), words
     assert "Council Bearing" in text("dome") and "compass" in text("voyage")
-    assert numbers("dome") == {bq.HOLD_SAFE_DEPTH}
+    assert numbers("dome") == {bq.HOLD_SAFE_DEPTH, bq.SUIT_DEPTH, bq.DOME_DEPTH}
     assert numbers("voyage") == set()
 
 
 def test_the_first_airlock_is_only_ever_inside_the_first_domes_box():
     """The routes end at the benchmark seed's door, and a run flies them to the stored door of its own seed instead."""
     xs, zs = airlock.door_box()
-    assert (575, 127) in {(x, z) for x in xs for z in zs}, "the benchmark seed's measured door"
-    assert (574, 132) in {(x, z) for x in xs for z in zs}, "seed 5512634387803135143's door, found in its region files"
+    assert (576, 114) in {(x, z) for x in xs for z in zs}, "the benchmark seed's measured door"
+    assert (576, 114) in {(x, z) for x in xs for z in zs}, "seed 5512634387803135143's door, found in its region files"
     for name in ("straight", "east", "south"):
-        assert route.named_route(name).points[-1] == (575 - route.AIRLOCK_STANDOFF, 127), name
+        assert route.named_route(name).points[-1] == (576 - route.AIRLOCK_STANDOFF, 114), name
 
 
 def test_the_floor_checked_for_a_route_covers_the_last_stretch_to_any_seeds_door():

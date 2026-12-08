@@ -35,18 +35,22 @@ VILLAGE_PALETTE = [
     {"char": "x", "block": "minecraft:grass_block"},
     {"char": "Ʒ", "block": "minecraft:dirt"},          # building filler below a house
     {"char": "Ƹ", "block": "minecraft:coarse_dirt"},   # rubble
-    {"char": "Ω", "block": "minecraft:sand"},          # dome sphere border
     {"char": "Ψ", "block": "packpack_tweaks:dome_glass"},  # dome glass, DOME_GLASS below
 ]
 FILLER, RUBBLE = "Ʒ", "Ƹ"
 
-# The lower half of a dome sphere is built from the city style's sphere border block. Making it
-# sand means that where it sits under the sea floor it is just more ground.
-SAND_BORDER = "Ω"
 # Dome shells are our dome glass, which only a netherite-grade pickaxe breaks, so the airlock is
-# the way in (tweaks mod DomeAirlock).
+# the way in (tweaks mod DomeAirlock). That goes for the lower half of the sphere too (the city
+# style's sphere border block), buried under the basin's floor: a border of sand let a walker dig
+# in under the glass.
 DOME_GLASS = "Ψ"
 DOME_GLASS_BLOCK = "packpack_tweaks:dome_glass"
+# The glass tubes between domes are Lost Cities' monorail parts with their shell (Y), rings (y) and
+# floor (Q) made of dome glass as well: in plain glass, stone bricks and quartz a walker broke into
+# a tube on the plain and walked into the domes past the airlock.
+TUBE_PARTS = ("monorails_both", "monorails_vertical")
+TUBE_SHELL = "YyQ"
+PREFIX_TUBE = "packpack_"
 DOME_STYLE = "packpack_dome"
 
 LIGHTS = ("torch", "wall_torch", "lantern", "soul_lantern", "soul_torch", "soul_wall_torch")
@@ -186,6 +190,14 @@ def build(datapack: Path, vanilla_jar: Path, lost_cities_jar: Path, village_fact
             return json.loads(jar.read(f"data/lostcities/lostcities/{path}.json"))
         standard_style, common = lc("styles/standard"), lc("citystyles/citystyle_common")
         world_style = lc("worldstyles/standard_everywhere")
+        rails = lc("palettes/rails")["palette"]
+        tubes = {name: lc(f"parts/{name}") for name in TUBE_PARTS}
+
+    (out / "parts").mkdir(parents=True, exist_ok=True)
+    tube_palette = {"palette": [*rails, *({"char": c, "block": DOME_GLASS_BLOCK} for c in TUBE_SHELL)]}
+    for name, part in tubes.items():
+        part = {k: v for k, v in part.items() if k != "refpalette"}
+        (out / "parts" / f"{PREFIX_TUBE}{name}.json").write_text(json.dumps({**part, "palette": tube_palette}) + "\n")
 
     (out / "palettes").mkdir(parents=True, exist_ok=True)
     (out / "palettes" / f"{PREFIX}.json").write_text(json.dumps({"palette": VILLAGE_PALETTE}, ensure_ascii=False) + "\n")
@@ -205,16 +217,16 @@ def build(datapack: Path, vanilla_jar: Path, lost_cities_jar: Path, village_fact
         "dimx": 2, "dimz": 2, "buildings": [buildings[0:2], buildings[2:4]],
     }) + "\n")
 
-    # Standard cities in domes: the stock style with a sand border under the dome.
+    # Standard cities in domes: the stock style in a shell of dome glass.
     (out / "palettes" / f"{DOME_STYLE}.json").write_text(json.dumps(
-        {"palette": [{"char": SAND_BORDER, "block": "minecraft:sand"}, {"char": DOME_GLASS, "block": DOME_GLASS_BLOCK}]}, ensure_ascii=False) + "\n")
+        {"palette": [{"char": DOME_GLASS, "block": DOME_GLASS_BLOCK}]}, ensure_ascii=False) + "\n")
     (out / "styles" / f"{DOME_STYLE}.json").write_text(json.dumps({"randompalettes": [
         *standard_style["randompalettes"],
         [{"factor": 1.0, "palette": DOME_STYLE}],
     ]}) + "\n")
     (out / "citystyles" / f"citystyle_{DOME_STYLE}.json").write_text(json.dumps({
         "style": DOME_STYLE, "inherit": "citystyle_standard",
-        "sphereblocks": {**common["sphereblocks"], "glass": DOME_GLASS, "border": SAND_BORDER},
+        "sphereblocks": {**common["sphereblocks"], "glass": DOME_GLASS, "border": DOME_GLASS},
     }) + "\n")
 
     # Inheriting citystyle_common would merge its city buildings, fronts and fountains
@@ -224,7 +236,7 @@ def build(datapack: Path, vanilla_jar: Path, lost_cities_jar: Path, village_fact
         "style": PREFIX,
         "inherit": "citystyle_config",
         **{k: common[k] for k in ("stuff_tags", "streetblocks", "parkblocks", "corridorblocks", "railblocks")},
-        "sphereblocks": {**common["sphereblocks"], "glass": DOME_GLASS, "border": SAND_BORDER},
+        "sphereblocks": {**common["sphereblocks"], "glass": DOME_GLASS, "border": DOME_GLASS},
         "buildingsettings": {"minfloors": 1, "maxfloors": 1, "mincellars": 0, "maxcellars": 0, "buildingchance": 0.6},
         "selectors": {
             "buildings": [{"factor": 1.0, "value": b} for b in buildings],
@@ -235,6 +247,8 @@ def build(datapack: Path, vanilla_jar: Path, lost_cities_jar: Path, village_fact
 
     # Domes get their own world style: the standard one plus a rare village city style.
     style = world_style
+    style["parts"] = {"monorails": {"both": f"{PREFIX_TUBE}monorails_both", "vertical": f"{PREFIX_TUBE}monorails_vertical",
+                                    "station": "monorails_station"}}
     style["citystyles"] = [
         {"factor": city_factor, "citystyle": f"citystyle_{DOME_STYLE}"},
         {"factor": village_factor, "citystyle": f"citystyle_{PREFIX}"},

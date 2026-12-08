@@ -32,5 +32,13 @@
   "minecraft:ladder": {
     "maxWaterDepth": 400,
     "implosionChance": 0.02
+  },
+  "packpack_tweaks:dome_airlock": {
+    "maxWaterDepth": 400,
+    "implosionChance": 0.02
+  },
+  "packpack_tweaks:dome_glass": {
+    "maxWaterDepth": 400,
+    "implosionChance": 0.02
   }
 }

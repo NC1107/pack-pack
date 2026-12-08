@@ -26,7 +26,7 @@ from e2e.rcon import RconError
 from e2e.server import PACK_DIR, ServerInstance
 from e2e.telemetry import OracleFloor, Sampler, TelemetryError, parse_json
 
-ORIGIN = (0, build_worldgen.DOME_FLOOR_Y, 0)
+ORIGIN = (0, build_worldgen.START_FLOOR_Y, 0)
 BUILT = "data get storage packpack:start built"
 WRECKS = "data get storage packpack:wrecks"
 BUILD_TIMEOUT_S = 300.0

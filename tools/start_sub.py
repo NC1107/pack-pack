@@ -543,7 +543,8 @@ LOG_PAGES = [
     "Day 7. Out of fuel, drifting. Then a bang from the stern and water in the engine bay. "
     "The thruster tore loose and she would not hold her trim. Going down.",
     "Day 7, later. On the bottom, two hundred metres down. The hull held. "
-    "The lights are gone and the motor with them. The airlock still works.",
+    "The lights are gone and the motor with them. The airlock still works. "
+    "The pod behind the stern is where you wake if the sub is lost.",
     "Your diving suit and backtank are in your pack. Wear the suit outside and carry the tank: "
     "the helmet breathes from it. The water crushes anyone without the suit this deep. "
     "The tank holds about fifteen minutes of air, and the chest by the bunks has a spare.",
@@ -559,8 +560,7 @@ LOG_PAGES = [
     "The onboard computer and the sonar only wake once she lifts off. Until then they say Not aboard a vessel "
     "and No sonar on board, which is normal. Press the computer page buttons with a left click, right click does nothing there.",
     f"$({DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock. "
-    "Follow mode clears the ridges. In Hold mode stay at 120 m or shallower. "
-    "The pod behind the stern is where you wake if the sub is lost.",
+    "The dome lies too deep to walk to, so the sub takes you down. Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
 ]
 
 

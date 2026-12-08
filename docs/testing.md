@@ -63,7 +63,13 @@ ROUTE BLOCKED floor y=-10 at (95,-6) keel -10.0 clearance -1.0
 ROUTE UNMAPPED at (30,0): the floor is known for x 20..189, z -30..29
 ```
 
-and then the run contract below.
+With the domes at the bottom of their basins (2026-12-07) the three routes of `routes.toml` read, in FOLLOW mode on the benchmark seed:
+`straight` has a least clearance of 3.0, limited 23 s, eta 150 s, and the floor under the hull peaks near (261,59) before it slopes down to the basin's bottom at y -44;
+`east` is limited 0 s, eta 158 s, and peaks at y 18 near (272,0);
+`south` is limited 16 s, eta 194 s, and peaks at y 7 near (8,172).
+None of them is braked.
+
+The run then follows the contract below.
 A blocked route also prints what it hit and what to try.
 A route the heightfield does not cover under the whole hull fails its `floor mapped under the whole route` check, whatever `--expect` says, because nothing about it was checked.
 `trace.csv` in the artifacts directory has the simulated flight one row a second.
@@ -520,6 +526,8 @@ The airlock's position is read from `packpack:start` `first_airlock` over RCON, 
 
 What it checks, in order:
 
+0. The dome stands on the bottom of a basin past the suit's rating: the player at the airlock is hurt by Deep Seas' pressure within a few seconds, and teleported 150 blocks out up the slope is not (`the_suit_gives_out_at_the_airlock_and_holds_up_the_slope`, frames `airlock-pressure` and `slope-holds`).
+   Everywhere else at the airlock the player wears Resistance V, set up over RCON, because the harness waits there for chunks and frames far longer than a player keying in would.
 1. At the airlock with no keycard, the door stays shut and says so (a frame of the action bar, measured by how far its text reaches right of the middle, since the chat is white too and sits at the left).
    The measured width must be that of this very line in Minecraft's default font (its advances at the GUI scale, at most 8 px of ink short), so the "locked" line cannot pass for the "hold it in your hand" line, which is 134 px wider.
 2. In the sub: a real right-click with a power cell repairs the battery, and one on the relic computer prints one keycard and the Council Bearing (tuned to the stored airlock, in the overworld).
@@ -533,7 +541,7 @@ What it checks, in order:
 5. The quest book: `keycard`, `dome`, `launch`, `helmsman` and `voyage` are read as completed from the team's FTB Quests data file after `save-all`.
    A last frame opens the book with a real right-click and drags it along to those quests.
 
-Frames (in the run's `frames/`, and in `--copy-to`): `airlock-shut-no-card`, `computer-printed`, `computer-cooling`, `keycard-tooltip`, `airlock-card-carried`, `airlock-cycled-0` and `-1`, `dome-interior`, `dome-stone-hut`, `arrival`, `quest-book`.
+Frames (in the run's `frames/`, and in `--copy-to`): `airlock-pressure`, `slope-holds`, `basin-rim`, `basin-slope`, `basin-bottom`, `basin-door`, `airlock-shut-no-card`, `computer-printed`, `computer-cooling`, `keycard-tooltip`, `airlock-card-carried`, `airlock-cycled-0` and `-1`, `dome-interior`, `dome-stone-hut`, `arrival`, `quest-book`.
 
 What is set up over RCON because a player gets it by hours of play: the chunks around the airlock are kept loaded, the quests `cell` and `screw` are completed (the keycard waits behind `cell` and the launch behind `screw` and `cell`), the diving suit is equipped (with water breathing: the chest slot holds the diving chestplate, so the backtank is not worn), the relic power cell is handed over, the player is teleported between the cabin, the airlock and the respawn spot, the keycard is taken from them to test a lost one, and the step out of the sub's hatch is a teleport.
 The run prints the list at its end and keeps it in `result.json` under `notes.set_up_over_rcon`.
