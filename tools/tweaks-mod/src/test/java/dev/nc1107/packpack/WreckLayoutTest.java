@@ -86,4 +86,48 @@ class WreckLayoutTest {
         WreckLayout.Plan plan = WreckLayout.plan(cells, 0, 0, (x, z) -> x == 1 ? -5 : 5, -1);
         assertTrue(plan.fills().keySet().stream().allMatch(c -> c.x() == 1 && c.y() < worldY(plan, cells, 2)));
     }
+
+    /** A reef: sand at 0, a coral block at 4 on every column with water and fans between, so its top is 4. */
+    private static final WreckLayout.Floor REEF = new WreckLayout.Floor() {
+        @Override
+        public int top(int x, int z) {
+            return x % 2 == 0 ? 4 : 0;
+        }
+
+        @Override
+        public boolean solid(int x, int y, int z) {
+            return y <= 0 || (x % 2 == 0 && y == 4);
+        }
+    };
+
+    @Test
+    void aHullPressedIntoAReefIsFilledDownToTheSandUnderIt() {
+        List<WreckLayout.Cell> cells = keel(8);
+        WreckLayout.Plan plan = WreckLayout.plan(cells, 0, 0, REEF, -1);
+        for (int x = 0; x < 8; x++) {
+            int bottom = worldY(plan, cells, 2 * x);
+            int y = bottom - 1;
+            while (y > 0 && !REEF.solid(x, y, 0)) {
+                assertTrue(plan.fills().containsKey(new WreckLayout.Cell(x, y, 0)), "the hollow at " + x + ", " + y + " is filled");
+                y--;
+            }
+        }
+    }
+
+    @Test
+    void aHullOverAHoleWithNoGroundNearIsNotPropped() {
+        WreckLayout.Floor hole = new WreckLayout.Floor() {
+            @Override
+            public int top(int x, int z) {
+                return 0;
+            }
+
+            @Override
+            public boolean solid(int x, int y, int z) {
+                return y == 0 && x != 1;
+            }
+        };
+        WreckLayout.Plan plan = WreckLayout.plan(keel(3), 0, 0, hole, -1);
+        assertTrue(plan.fills().keySet().stream().noneMatch(c -> c.x() == 1));
+    }
 }

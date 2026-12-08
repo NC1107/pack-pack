@@ -222,12 +222,12 @@ def test_the_arrival_command_and_its_message_exist_in_the_mod():
 
 # ---- wrecks ----------------------------------------------------------------------------------------------------------
 
-def test_a_wreck_rests_on_what_a_hull_collides_with_but_settles_over_sea_pickles():
-    """The placer's floor is the terrain probe's: anything with a collision shape. Plants and corals have none, so a
-    wreck is never left standing on them; a sea pickle has one but is too small to hold a hull up."""
+def test_a_wreck_rests_only_on_blocks_with_a_full_top():
+    """The placer's floor is a block with a sturdy top. Plants and corals fans have no collision; a sea pickle or a
+    sponge has a little but breaks off under a hull, which left wreck columns over water in a warm ocean reef."""
     source = (JAVA / "WreckPlacer.java").read_text()
     floor = source[source.index("static int floorTop("):]
-    assert "getCollisionShape(" in floor and "Blocks.SEA_PICKLE" in floor
+    assert "isFaceSturdy(" in floor and "Direction.UP" in floor
 
 
 def test_the_wrecks_need_no_settling_functions_or_sinks_tag(tmp_path, monkeypatch):

@@ -10,6 +10,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -73,7 +74,17 @@ public final class WreckPlacer {
                 return 0;
             }
         }
-        WreckLayout.Plan plan = WreckLayout.plan(cells, originX, originZ, (x, z) -> floorTop(level, x, z), barrel);
+        WreckLayout.Plan plan = WreckLayout.plan(cells, originX, originZ, new WreckLayout.Floor() {
+            @Override
+            public int top(int x, int z) {
+                return floorTop(level, x, z);
+            }
+
+            @Override
+            public boolean solid(int x, int y, int z) {
+                return holdsAHull(level, new BlockPos(x, y, z));
+            }
+        }, barrel);
         for (Map.Entry<WreckLayout.Cell, WreckLayout.Cell> fill : plan.fills().entrySet()) {
             BlockState ground = level.getBlockState(pos(fill.getValue()));
             level.setBlock(pos(fill.getKey()), fillOf(ground), Block.UPDATE_ALL);
@@ -125,17 +136,24 @@ public final class WreckPlacer {
         return barrel;
     }
 
-    /** The highest block a hull rests on: anything with a collision shape but a sea pickle, which it settles over. */
+    /** The highest block a hull rests on. */
     static int floorTop(ServerLevel level, int x, int z) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z); y >= level.getMinBuildHeight(); y--) {
             pos.set(x, y, z);
-            BlockState state = level.getBlockState(pos);
-            if (!state.is(Blocks.SEA_PICKLE) && !state.getCollisionShape(level, pos).isEmpty()) {
+            if (holdsAHull(level, pos)) {
                 return y;
             }
         }
         return level.getMinBuildHeight() - 1;
+    }
+
+    /**
+     * Only a block with a full top face holds a hull up. Plants and coral fans have no collision; a sea pickle or a
+     * Hybrid Aquatic sponge has a little, but breaks off when a hull is laid on it and leaves the hull over water.
+     */
+    private static boolean holdsAHull(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP);
     }
 
     /** The floor's own block under a hull, unless it is something no floor is made of in bulk. */

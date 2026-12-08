@@ -17,7 +17,7 @@ import java.util.Set;
  * <p>The columns a piece of the wreck covers (hull sections and loose plates, told apart by the gaps between them) are
  * laid on that piece's floor smoothed over a few columns, so a bump does not tear the hull apart. Where the smoothed
  * floor is above the real one, the gap under the hull is filled with the floor's own block; where it is below, the
- * hull is pressed into the floor. Nothing around the wreck is touched. The barrel's column is laid on its own floor, so
+ * hull is pressed into the floor, and any hollow under it (the gaps of a coral reef) is filled down to solid ground. Nothing around the wreck is touched. The barrel's column is laid on its own floor, so
  * the barrel always stands on the ground with open water over it.
  */
 public final class WreckLayout {
@@ -29,10 +29,17 @@ public final class WreckLayout {
     public record Cell(int x, int y, int z) {
     }
 
-    /** The y of the highest block of a column that a hull rests on. */
+    /** The y of the highest block of a column that a hull rests on, and whether a block of it holds a hull up. */
     public interface Floor {
         int top(int x, int z);
+
+        default boolean solid(int x, int y, int z) {
+            return y <= top(x, z);
+        }
     }
+
+    /** How far under a hull pressed into a porous floor (a reef, a ruin) the gaps are filled down to the ground. */
+    static final int GAP_DEPTH = 16;
 
     /**
      * blocks maps a world cell to the index of the template cell placed there; fills maps a world cell under the hull
@@ -72,9 +79,18 @@ public final class WreckLayout {
                 blocks.put(new Cell(originX + cx, base + 1 + cell.y() - REST, originZ + cz), index);
             }
             if (lowest <= REST) {
-                Cell source = new Cell(originX + cx, top, originZ + cz);
-                for (int y = top + 1; y < base + 1 + lowest - REST; y++) {
-                    fills.put(new Cell(originX + cx, y, originZ + cz), source);
+                int wx = originX + cx;
+                int wz = originZ + cz;
+                int bottom = base + 1 + lowest - REST;
+                int ground = Math.min(top, bottom - 1);
+                while (ground > bottom - 1 - GAP_DEPTH && !floor.solid(wx, ground, wz)) {
+                    ground--;
+                }
+                if (floor.solid(wx, ground, wz)) {
+                    Cell source = new Cell(wx, ground, wz);
+                    for (int y = ground + 1; y < bottom; y++) {
+                        fills.put(new Cell(wx, y, wz), source);
+                    }
                 }
             }
         }

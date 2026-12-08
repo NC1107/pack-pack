@@ -896,5 +896,6 @@ The barrel goes alone in a column at the foot of the first break, beside a lante
 Crushing a sub live with Deep Seas was tried first and rejected: it is random, takes seconds to minutes, leaves live Sable pieces, and its pieces read as flat slabs on the floor.
 A template's y is a height above the floor: cells at y 2 stand on it, lower ones are pressed into it.
 `/packpack wreck <template> <x> <z>` (`WreckPlacer` and `WreckLayout` in the tweaks mod) lays it column by column on the floor as it is: each piece of the wreck follows its floor smoothed over five columns, gaps under the hull are filled with the floor's own block, and nothing beside the wreck is cleared or filled.
-The floor is the highest block with a collision shape, so plants and corals never hold a wreck up; a sea pickle is settled over.
+The floor is the highest block with a full top face, so plants, coral fans, sea pickles and sponges never hold a wreck up.
+Where a hull is pressed into a porous floor such as a coral reef, the hollows under it are filled down to that floor.
 Run `python3 tools/build_worldgen.py` to copy the templates into the datapack.
