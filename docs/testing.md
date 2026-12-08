@@ -267,6 +267,8 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `world.rich_sediment_at_wrecks` | each quest wreck has at least 12 blocks of rich sea sediment in the floor around it, none under its hull and none buried or covered | no |
 | `world.wreck_settles_through_plants` | the supply skiff is laid again high in open water on a stepped stone floor, with a coral under two Hybrid Aquatic delesseria on its barrel column and on a hull column: every column stands whole on the stone, the barrel on its own column's stone, and nothing beside the wreck is filled or built on | no |
 | `world.fishing_crates` | each of Hybrid Aquatic's ten crates is opened 40 times with an axe (the loot command): no iron, gold, diamond or raw metal, and the crates do give their treasure, so a leak would show | no |
+| `world.deep_fishing` | a fake angler (`/packpack probe angler`, test only) on the floor beside the start sub casts the vanilla rod, Tide's stone rod and Aquaculture's iron rod: each hook stays out for 30 s within 3 blocks of the floor, and a bite on the floor brings something up through the hook's own retrieve | no |
+| `world.harpoon_every_fish` | every Tide and Aquaculture water animal the world's biomes spawn is one the harpoon hooks; the fake angler shoots a Tide ocean perch and an Aquaculture pink salmon, which are reeled in and land as their own items, and a dolphin, which is only struck | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
 | `ch1.recipe_closure` | the recipes chapter 1 depends on are `tests/fixtures/chapter1_recipes.json` (ids added, removed or changed are named), every closure finding of the chapter holds on the live recipes, and the floor within 3 chunks of the start sub holds sand and gravel within 8 blocks of the top and kelp | no |
 | `ch1.rich_sediment_washes_more` | two dredges side by side wash 960 rich and 960 packed sediment: the rich pile gives more iron nuggets, raw iron and copper nuggets and 10% to 60% more metal pieces in all | no |
@@ -621,13 +623,14 @@ python3 tools/e2e_run.py harpoon-catch --java /path/to/java21 [--keep]
 ```
 
 A suited player stands on the sea floor beside the start sub with the harpoon gun in the first hotbar slot.
-A fish with no AI (a cod, then a Hybrid Aquatic carp) floats 12 blocks ahead at the muzzle's height, and real right-clicks (xdotool, on the invisible display only) do the rest.
+A fish with no AI (a cod, a Hybrid Aquatic carp, then a Tide ocean perch) floats 12 blocks ahead at the muzzle's height, and real right-clicks (xdotool, on the invisible display only) do the rest.
 `tools/e2e/harpoon_catch.py` reads the bolt's `Phase` over RCON (`data get entity`, which the bolt writes for this).
 It checks that the first click hooks the fish, that the second reels it in until it dies at the diver with its drop handed into the inventory and the bolt gone, and that every shot wore the gun by one.
 A turtle with no AI 6 blocks ahead is too big to hook (a drowned would be the usual case, but InControl denies hostiles inside the start's sphere): the shot must hurt it and the bolt must come back without another click.
 A shot down into the floor must end `STUCK` and one up into open water must fly its range, and both bolts must wind themselves back without another click.
 Frames of the hooked line, the reel and the catch are in the run's `frames` directory.
 `tools/tweaks-mod`'s `HarpoonLineTest` holds the rules (phases, range, the reel step that never overshoots the diver, what is huntable).
+`world.harpoon_every_fish` covers the rest of the pack's fish without a client: a census of every water animal the world's biomes spawn, and a fake angler that reels in a Tide and an Aquaculture fish and only strikes a dolphin.
 
 ### The milestones run, with a real client
 
