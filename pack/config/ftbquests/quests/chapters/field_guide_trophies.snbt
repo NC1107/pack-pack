@@ -111,6 +111,18 @@
 			x: 18.2d
 			y: 2.2d
 		}
+		{
+			height: 0.7d
+			hover: ["Trophy Wall"]
+			image: "packpack_tweaks:textures/item/pp_coin.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 8.8d
+			y: -9.5d
+		}
 	]
 	order_index: 2
 	quest_links: [ ]
@@ -134,8 +146,8 @@
 				type: "checkmark"
 			}]
 			title: "Trophy Wall"
-			x: -5.1d
-			y: -5.6d
+			x: 8.8d
+			y: -8.5d
 		}
 		{
 			description: ["The basking shark is the second largest fish alive. It swims with its huge mouth open to strain plankton from the water." "Too big to land on the harpoon line: drag it in and fight it until it stops."]

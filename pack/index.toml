@@ -30,15 +30,15 @@ hash = "470d65f9977d1ff7437bfb46ef1470d65c21eeb54565b09e0bd3e8d4dd229542"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
-hash = "f12e5b1cdebd7722144b1b82c053fda3671b317ddfe8af151d76a2def5f3c827"
+hash = "249757e945ccdc40a2459b4714edc690e994b9a54280994ec4e75c12a862da42"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_recipes.snbt"
-hash = "3ec0de7fd55a2ec3c4009c03eaa246c5301db609d41aad2caa1ef04c874b7144"
+hash = "a2cbf8af7d1d6d016b8823aa7195f50c841d909215d81270ebff511340de0541"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_trophies.snbt"
-hash = "edb5c6276865f4615b55ca15ddaa3c00d97e8e0187dff44c56efc839c3f0e9a0"
+hash = "b1383bdfaf160f52359f4fd23a95c252087190344e7a6805afac4af0a4cd8280"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -2942,11 +2942,11 @@ hash = "71c6fbf24bec1f21fd185ceab8fab07d920092dc242d90cd2ea0a37cdb10e64e"
 
 [[files]]
 file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/edition.png"
-hash = "51b36b8275c8582f6255163b932759e8ec7f32f0b9859c270e55713b6d7728a8"
+hash = "9d3bede049021067905dae3eab14e7796b0f073de1bce7a3013640349b5d724f"
 
 [[files]]
 file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/minecraft.png"
-hash = "55ee000492c0e92dc19b4a748d81c18dcb263415d923c4fdb22e94be37ad6b38"
+hash = "f6cd37bc1dbb00405b61e628e4e80fcea5f50bb950030310c119981096a4c8e5"
 
 [[files]]
 file = "global_packs/required_resources/pack-pack-menu/pack.mcmeta"
@@ -3323,7 +3323,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "0124ef68437ec3de542dc340bb34366c5b1d2aab846a8d299e9a3fbbc735f5ce"
+hash = "2e3c67fb51bfbec904f413b8215e933b858b104a7fea5122cc5c40aaed20e9e6"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

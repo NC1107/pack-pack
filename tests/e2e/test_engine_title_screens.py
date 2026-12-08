@@ -4,6 +4,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import title_art
 from e2e import title_screens
 
 REPO = Path(__file__).resolve().parents[2]
@@ -45,3 +46,9 @@ def test_the_splashes_are_short_enough_to_read_on_the_title():
     assert len(lines) >= 30
     assert len(set(lines)) == len(lines)
     assert all(line and len(line) <= 36 and "—" not in line for line in lines)
+
+
+def test_the_edition_line_keeps_a_gap_below_the_logo():
+    edition_top = Image.open(TITLE / "edition.png").getchannel("A").getbbox()[1]
+    logo_bottom = Image.open(TITLE / "minecraft.png").getchannel("A").getbbox()[3]
+    assert (title_art.EDITION_TOP_ROW + edition_top) - logo_bottom >= title_art.EDITION_GAP > 0

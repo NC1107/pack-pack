@@ -68,8 +68,7 @@ def stand_on_the_floor(tier: Tier) -> tuple[float, float, float]:
     x, _, z = start_sub.named_blocks()["door_ladder"]
     fx, fy, fz = tier.cell_world((x, 0, z + 1))
     tier.rcon(f"gamemode survival {PLAYER}")
-    tier.rcon(f"tp {PLAYER} {fx + 0.5} {fy} {fz + 0.5} {FACING_SOUTH} 0")
-    time.sleep(2.0)
+    tier.after_move(lambda: tier.rcon(f"tp {PLAYER} {fx + 0.5} {fy} {fz + 0.5} {FACING_SOUTH} 0"))
     return tier.player_position()
 
 
@@ -231,8 +230,20 @@ def big_catch(tier: Tier, floor: tuple[float, float, float]) -> None:
 
 
 def shark(tier: Tier, floor: tuple[float, float, float]) -> None:
-    assert tier.game
     name = SHARK.split(":")[1]
+    # Peaceful (the tier's default) keeps a shark from ever biting, which is the very thing this case checks.
+    tier.rcon("difficulty hard", resend=True)
+    try:
+        hooked_shark(tier, floor, name)
+    finally:
+        tier.rcon(f"kill @e[tag={TARGET_TAG}]")
+        tier.rcon("difficulty peaceful", resend=True)
+    tier.rcon(f"effect give {PLAYER} minecraft:instant_health 1 10 true")
+    time.sleep(RECOIL_S)
+
+
+def hooked_shark(tier: Tier, floor: tuple[float, float, float], name: str) -> None:
+    assert tier.game
     tier.rcon(f"effect give {PLAYER} minecraft:instant_health 1 10 true")
     summon(tier, SHARK, floor, SHARK_AHEAD)
     aim_at_target(tier, floor)
@@ -257,14 +268,10 @@ def shark(tier: Tier, floor: tuple[float, float, float]) -> None:
     tier.run.check(f"changing the held item lets go of the {name}",
                    phase in {"HOOKED", "RETRACTING", None} and gone is None, f"phase {phase} then {bolt_phase(tier)}")
     tier.game.tap("1")
-    tier.rcon(f"kill @e[tag={TARGET_TAG}]")
-    tier.rcon(f"effect give {PLAYER} minecraft:instant_health 1 10 true")
-    time.sleep(RECOIL_S)
 
 
 def miss(tier: Tier, name: str, pitch: float, seen: set[str]) -> None:
-    tier.rcon(f"tp {PLAYER} ~ ~ ~ {FACING_SOUTH} {pitch}")
-    time.sleep(1.0)
+    tier.after_move(lambda: tier.rcon(f"tp {PLAYER} ~ ~ ~ {FACING_SOUTH} {pitch}"))
     shoot(tier)
     phase = wait_for_phase(tier, seen, FLIGHT_S)
     tier.snapshot(f"miss-{name}")
@@ -286,8 +293,7 @@ def wear(tier: Tier) -> None:
 
 
 def back_to(tier: Tier, floor: tuple[float, float, float]) -> None:
-    tier.rcon(f"tp {PLAYER} {floor[0]} {floor[1]} {floor[2]} {FACING_SOUTH} 0")
-    time.sleep(1.0)
+    tier.after_move(lambda: tier.rcon(f"tp {PLAYER} {floor[0]} {floor[1]} {floor[2]} {FACING_SOUTH} 0"), stale_s=1.0)
 
 
 def execute(tier: Tier) -> None:

@@ -74,6 +74,16 @@ DISCONNECT_CLICKS = ((0.5, 0.579), (0.5, 0.876))
 LIFTOFF_CLEARANCE = 3.0
 CONTROL_LIFT = 25.0
 TORN_RETRIES = 6
+# Waiting for the display to show a move (see Tier.after_move). Changes are mean grey levels (0-255) of a small copy of
+# the frame: CHANGED is a new view, STILL is one that has finished drawing its chunks (water and mobs keep moving a little).
+VIEW_POLL_S = 0.4
+VIEW_TIMEOUT_S = 20.0
+VIEW_CHANGED = 2.0
+VIEW_STILL = 1.2
+VIEW_STILL_POLLS = 2
+# On a loaded machine the nested display kept showing the previous view for 2-7 s after a teleport.
+VIEW_STALE_S = 8.0
+VIEW_SIZE = (160, 90)
 QUEST_BOOK_SLOT = build_worldgen.QUEST_BOOK_SLOT
 # How far from the start the player is killed, in the open water.
 DEATH_OFFSET = 30.0
@@ -241,6 +251,39 @@ class Tier:
                 break
             time.sleep(0.15)
         return path
+
+    def glance(self) -> np.ndarray | None:
+        """A small grey copy of the display, or None when the grab tore."""
+        from PIL import Image
+        assert self.game
+        path = self.frames / ".glance.png"
+        self.game.screenshot(path)
+        if torn(path):
+            return None
+        return np.asarray(Image.open(path).convert("L").resize(VIEW_SIZE), dtype=float)
+
+    def after_move(self, move: Callable[[], object], stale_s: float = VIEW_STALE_S,
+                   timeout: float = VIEW_TIMEOUT_S) -> float | None:
+        """Make a move (a teleport, a turn) and wait until the display shows it drawn: the view has changed from the one
+        before and then held still for a moment. A view that stays the same for `stale_s` is taken as the move's own
+        when it barely changes the picture (0 when no change is expected). Returns the seconds waited, or None when the
+        view never settled (also noted in the run)."""
+        before = self.glance()
+        move()
+        start = time.monotonic()
+        last, still, changed = None, 0, False
+        while time.monotonic() - start < timeout:
+            time.sleep(VIEW_POLL_S)
+            now = self.glance()
+            if now is None:
+                continue
+            changed = changed or before is None or view_change(before, now) > VIEW_CHANGED
+            still = still + 1 if last is not None and view_change(last, now) < VIEW_STILL else 0
+            last = now
+            if still >= VIEW_STILL_POLLS and (changed or time.monotonic() - start >= stale_s):
+                return round(time.monotonic() - start, 1)
+        self.run.notes.setdefault("views_never_settled", []).append(round(time.monotonic() - start, 1))
+        return None
 
     def receive(self, name: str) -> int | None:
         assert self.plot
@@ -1055,6 +1098,11 @@ def rotate(q: list[float], v: list[float]) -> tuple[float, float, float]:
     x, y, z, w = q
     tx, ty, tz = 2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])
     return (v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx))
+
+
+def view_change(a: np.ndarray, b: np.ndarray) -> float:
+    """How different two glances are: their mean grey-level difference."""
+    return float(np.abs(a - b).mean())
 
 
 def torn(path: Path) -> bool:

@@ -48,6 +48,30 @@
 			x: 9.5d
 			y: -11.2d
 		}
+		{
+			height: 0.7d
+			hover: ["Full Galley"]
+			image: "packpack_tweaks:textures/item/pp_coin.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 2.5d
+			y: -13.6d
+		}
+		{
+			height: 0.7d
+			hover: ["Spice of Life"]
+			image: "solonion:textures/item/food_book.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 9.0d
+			y: -13.6d
+		}
 	]
 	order_index: 3
 	quest_links: [ ]
@@ -71,8 +95,8 @@
 				type: "checkmark"
 			}]
 			title: "Full Galley"
-			x: -4.6d
-			y: -9.8d
+			x: 2.5d
+			y: -12.7d
 		}
 		{
 			description: ["New foods give hearts. Spice of Life counts the different foods among the last 64 you ate. At 7, 15, 22, 30 and 37 different foods you gain an extra heart each." "The food book keeps the count: three sheets of dried kelp, leather and a cod."]
@@ -91,8 +115,8 @@
 				type: "item"
 			}]
 			title: "Spice of Life"
-			x: -4.6d
-			y: -8.3d
+			x: 9.0d
+			y: -12.7d
 		}
 		{
 			description: ["Make one, then eat it: a food you have not had lately counts towards the next heart."]
