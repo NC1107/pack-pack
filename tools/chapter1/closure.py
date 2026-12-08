@@ -70,9 +70,10 @@ class Closure:
 
 
 def reachable(recipes: Iterable[Recipe], stock: Iterable[str], dig: Iterable[str],
-              disabled: Iterable[str] = ()) -> Closure:
+              disabled: Iterable[str] = (), machines: dict[str, tuple[Alternatives, ...]] = MACHINES) -> Closure:
     """The closure of what the player holds under the recipe types that work. A type in `disabled` is left out even
-    when its machine is there, to ask what the chapter costs without it."""
+    when its machine is there, to ask what the chapter costs without it. `machines` says which block each recipe type
+    beyond the crafting table and furnace works at."""
     pool = list(recipes)
     items = set(stock) | set(dig)
     off = set(disabled)
@@ -81,7 +82,7 @@ def reachable(recipes: Iterable[Recipe], stock: Iterable[str], dig: Iterable[str
     changed = True
     while changed:
         changed = False
-        for kind, groups in MACHINES.items():
+        for kind, groups in machines.items():
             if kind not in types and kind not in off and all(any(i in items for i in group) for group in groups):
                 types.add(kind)
                 changed = True

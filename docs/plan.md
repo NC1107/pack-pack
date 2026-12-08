@@ -245,6 +245,11 @@ Tick things off when they're handled, add new ones when they come up.
   Kelp twists into string, rotten flesh cures into leather, and a campfire takes dried kelp blocks for logs, so backpacks, rods and the cooking pot can be made in the sea.
   Tide's ocean fish bite at every depth, Aquaculture's copies of the sea's fish come up as the sea's own fish, and their fished crates and boxes are salvaged like the ruins.
   Land generation is off: wild crops and flax, road signs, cave urns and Supplementaries' galleon.
+- [x] **Completionist field guide and Spice of Life (2026-12-08).**
+  The quest book has two folders: Storyline holds chapter 1, Completionist holds a fish catalogue, harpoon trophies and recipes, all optional and never in the story's way.
+  The lists come from the live server's biomes, spawns and recipes and the mods' fishing data (`tools/field_guide/`), each fish and trophy opens with a fact about the real species.
+  Every quest pays Council Scrip, a currency that buys nothing yet, with a bonus for a full tab.
+  Spice of Life Onion gives a heart at each food diversity milestone, and its food book is bound from dried kelp, leather and a cod.
 - [x] **Voice chat port on the server.**
   Simple Voice Chat listens on UDP 27007, which is allocated to the pelican server (id 32) and forwarded on the router.
   24454 was already taken by another server on the box.

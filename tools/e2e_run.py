@@ -10,6 +10,7 @@
     python3 tools/e2e_run.py spike-s0
     python3 tools/e2e_run.py soft-blocks [--update]
     python3 tools/e2e_run.py recipes [--update]
+    python3 tools/e2e_run.py field-guide [--update]
     python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG]
     python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
     python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
@@ -42,6 +43,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
+import re
 import sys
 import traceback
 from pathlib import Path
@@ -49,6 +52,8 @@ from pathlib import Path
 from e2e import helmsim, route
 from e2e.result import ERROR, Run, active_run, exit_code, write_json_atomically
 from e2e.terrain import Heightfield, floor_heightfield, start_sub_mask
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def parse_pair(text: str) -> tuple[int, int]:
@@ -171,7 +176,7 @@ def recipes_command(args: argparse.Namespace) -> str:
     with ServerInstance("recipes", java=args.java, memory=args.memory, overlay=PACK_DIR, run_root=run.artifacts) as server:
         live = recipelist.live_entries(server)
         server_dir = server.dir
-    relevant = analysis.Analysis(live).relevant()
+    relevant = analysis.book_relevant(live)
     added, removed, changed = recipelist.compare(live)
     run.notes.update({"recipes": len(live), "chapter1_recipes": len(relevant), "added": added, "removed": removed,
                       "changed": changed})
@@ -181,8 +186,50 @@ def recipes_command(args: argparse.Namespace) -> str:
         print(f"wrote {analysis.SNAPSHOT} with {len(relevant)} of {len(live)} recipes"
               + (f" ({rc.report(added, removed, changed)})" if added or removed or changed else ""))
         added, removed, changed = recipelist.compare(live)
-    run.check("the committed chapter 1 recipes are the server's", not (added or removed or changed),
+    run.check("the committed quest book recipes are the server's", not (added or removed or changed),
               rc.report(added, removed, changed) or f"{len(relevant)} of {len(live)} recipes")
+    verdict = run.finish()
+    if verdict == "PASS":
+        prune(server_dir)
+    return verdict
+
+
+QUESTS_LOADED = re.compile(r"\[FTB Quests/\]: Loaded (\d+) chapter groups, (\d+) chapters, (\d+) quests")
+QUEST_PROBLEM = re.compile(r"/(?:WARN|ERROR)\] \[FTB Quests/\]")
+
+
+def field_guide_command(args: argparse.Namespace) -> str:
+    """Boot a server, check it loads the whole quest book, and compare what the field guide is built from (the world's
+    biomes, spawns, creatures and foods, and the jars' fishing data) with the committed copies (or rewrite them)."""
+    import build_quests as bq
+    import build_worldgen
+    from e2e.scenarios.context import prune
+    from e2e.server import PACK_DIR, ServerInstance
+    from field_guide import catch, guide, live
+    run = Run.start("field-guide")
+    with ServerInstance("field-guide", java=args.java, memory=args.memory, overlay=PACK_DIR, run_root=run.artifacts) as server:
+        world = live.dump(server)
+        server_dir = server.dir
+        log = (server.dir / "logs" / "latest.log").read_text(encoding="utf-8", errors="replace")
+        jars = catch.collect(server.dir, build_worldgen.DATAPACK, ROOT, sorted(world["entities"]))
+    files = {guide.WORLD: world, guide.CATCH: jars}
+    if args.update:
+        for path, data in files.items():
+            path.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            print(f"wrote {path}")
+    for path, data in files.items():
+        committed = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        run.check(f"the committed {path.name} is the server's", committed == data,
+                  "matches" if committed == data else "differs: run `e2e_run.py field-guide --update`")
+    book = bq.chapters()
+    # FTB Quests counts its default group, the one a chapter without a group sits in, with the book's own.
+    expected = (len(bq.CHAPTER_GROUPS) + 1, len(book), sum(len(c.quests) for c in book))
+    loaded = QUESTS_LOADED.search(log)
+    found = tuple(int(n) for n in loaded.groups()) if loaded else None
+    run.check("the server loads every chapter group, chapter and quest of the book", found == expected,
+              f"loaded {found}, the generator writes {expected}")
+    problems = [line for line in log.splitlines() if QUEST_PROBLEM.search(line)]
+    run.check("FTB Quests logs no warning or error", not problems, "; ".join(problems[:3]) or "none")
     verdict = run.finish()
     if verdict == "PASS":
         prune(server_dir)
@@ -387,8 +434,14 @@ def build_parser() -> argparse.ArgumentParser:
     soft.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     soft.add_argument("--memory", default="3G", help="server heap")
     soft.set_defaults(handler=soft_blocks_command)
-    recipes = commands.add_parser("recipes", help="the live server's recipes chapter 1 depends on, against the committed snapshot")
-    recipes.add_argument("--update", action="store_true", help="rewrite tests/fixtures/chapter1_recipes.json from the server")
+    guide_cmd = commands.add_parser("field-guide", help="the live server loads the quest book, and the field guide's world and "
+                                                        "fishing data against the committed copies")
+    guide_cmd.add_argument("--update", action="store_true", help="rewrite tools/field_guide/world.json and catch.json")
+    guide_cmd.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    guide_cmd.add_argument("--memory", default="4G", help="server heap")
+    guide_cmd.set_defaults(handler=field_guide_command)
+    recipes = commands.add_parser("recipes", help="the live server's recipes the quest book depends on, against the committed snapshot")
+    recipes.add_argument("--update", action="store_true", help="rewrite tests/fixtures/chapter1_recipes.json (the quest book's recipes) from the server")
     recipes.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     recipes.add_argument("--memory", default="3G", help="server heap")
     recipes.set_defaults(handler=recipes_command)

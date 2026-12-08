@@ -1,0 +1,496 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "field_guide_trophies"
+	group: "4069C6FAF07EC39E"
+	icon: { count: 1, id: "packpack_tweaks:harpoon_gun" }
+	id: "31BB1C4B35DDE483"
+	order_index: 2
+	quest_links: [ ]
+	quests: [
+		{
+			dependencies: ["04FF1E22D09E4F87", "4BEAB0C81DFED639", "6B704DF93B9F306A", "1D8990E28106233C", "134EE29C7330D5D6", "02BB91380C5819E3", "07022D9C7510A7B7", "5DA6A8B5F7E3CFD6", "61E541DBA12B7703", "7AC10C2BFAB5E35E", "481581C78EDABF36", "3073466D24F80380", "1948161CA179C49E", "3CCA5DE80CC73805", "03CACD91BBDD0116", "36A9FD9B7AA68101", "6253A34D49FBCE3E", "5D858EEFFC942454", "1A1C7794669B6411", "1D662939CD94DE71", "254A5638E1174EF0", "0927E3A654A45FCE", "10C7FA6BE2C191E6"]
+			description: ["Every trophy in this tab, done. The Council pays a bonus for a full record."]
+			hide_dependency_lines: true
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "118A997B6495CAEF"
+			optional: true
+			rewards: [{
+				id: "104FC3B0A477CFA6"
+				item: { count: 20, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "gear"
+			tasks: [{
+				id: "1A058A6AD0866CDD"
+				title: "Hand in the record"
+				type: "checkmark"
+			}]
+			title: "Trophy Wall"
+			x: -3.0d
+			y: 0.0d
+		}
+		{
+			description: ["Barracudas hunt by sight with sudden bursts of speed. They are drawn to anything shiny." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "04FF1E22D09E4F87"
+			optional: true
+			rewards: [{
+				id: "50EB9D62BA7DB4EA"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:barracuda"
+				id: "61882B2D8F74DCAD"
+				type: "kill"
+				value: 1L
+			}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: ["The basking shark is the second largest fish alive. It swims with its huge mouth open to strain plankton from the water." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "4BEAB0C81DFED639"
+			optional: true
+			rewards: [{
+				id: "52562AC6B8F8558A"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:basking_shark"
+				id: "233D9946C493D9A1"
+				type: "kill"
+				value: 1L
+			}]
+			x: 1.5d
+			y: 0.0d
+		}
+		{
+			description: ["Bull sharks can live in fresh water as well as the sea. They have been found far up rivers like the Mississippi." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "6B704DF93B9F306A"
+			optional: true
+			rewards: [{
+				id: "3468817E7A3BA707"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:bull_shark"
+				id: "276039C18AF23F21"
+				type: "kill"
+				value: 1L
+			}]
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: ["The colossal squid has the largest eyes of any known animal, each about the size of a football." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "1D8990E28106233C"
+			optional: true
+			rewards: [{
+				id: "325231A82B4330F5"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:colossal_squid"
+				id: "6B943FEC68D26840"
+				type: "kill"
+				value: 1L
+			}]
+			x: 4.5d
+			y: 0.0d
+		}
+		{
+			description: ["Dugongs graze on seagrass meadows. They are related to elephants, not to whales or seals." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "134EE29C7330D5D6"
+			optional: true
+			rewards: [{
+				id: "0CFFDD240531DCA4"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:dugong"
+				id: "6BFE591241DD2DA2"
+				type: "kill"
+				value: 1L
+			}]
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: ["The frilled shark has rows of three-pointed teeth and an eel-like body. Its family is very old." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "02BB91380C5819E3"
+			optional: true
+			rewards: [{
+				id: "6EFC117318B15949"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:frilled_shark"
+				id: "61AAB021436C6556"
+				type: "kill"
+				value: 1L
+			}]
+			x: 7.5d
+			y: 0.0d
+		}
+		{
+			description: ["Giant squid were only filmed alive in their deep home for the first time in 2012." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "07022D9C7510A7B7"
+			optional: true
+			rewards: [{
+				id: "6DAB68C190981A5B"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:giant_squid"
+				id: "5DD0F8C11EA96B13"
+				type: "kill"
+				value: 1L
+			}]
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: ["A goblin shark's jaws shoot forward out of its mouth to grab prey." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "5DA6A8B5F7E3CFD6"
+			optional: true
+			rewards: [{
+				id: "604AD2E43D8E03BB"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:goblin_shark"
+				id: "0C0DADCB8236D10B"
+				type: "kill"
+				value: 1L
+			}]
+			x: 10.5d
+			y: 0.0d
+		}
+		{
+			description: ["Great white sharks can sense the tiny electric fields that the muscles of their prey give off." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "61E541DBA12B7703"
+			optional: true
+			rewards: [{
+				id: "781A5482CDA9DFCE"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:great_white_shark"
+				id: "121528D47EC1004E"
+				type: "kill"
+				value: 1L
+			}]
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: ["The wide head of a hammerhead spreads its eyes and senses apart. It sweeps the sand like a metal detector for buried rays." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "7AC10C2BFAB5E35E"
+			optional: true
+			rewards: [{
+				id: "7E4AA5FD20F751DF"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:hammerhead_shark"
+				id: "53B0E885B8513849"
+				type: "kill"
+				value: 1L
+			}]
+			x: 13.5d
+			y: 0.0d
+		}
+		{
+			description: ["Hound sharks are small, slender sharks of shallow coasts. Many eat crabs and other small animals from the sea floor." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "481581C78EDABF36"
+			optional: true
+			rewards: [{
+				id: "7B51A04A1C859B13"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:hound_shark"
+				id: "5F1C28D14A7B3C24"
+				type: "kill"
+				value: 1L
+			}]
+			x: 0.0d
+			y: 1.5d
+		}
+		{
+			description: ["A crab the size of a sub, named for the crab of the old Greek story. The Council marked its lair and left it alone." "It keeps to its lair deep in a trench. Bring friends."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "3073466D24F80380"
+			optional: true
+			rewards: [{
+				id: "1F4248740F85FE01"
+				item: { count: 10, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "hexagon"
+			tasks: [{
+				entity: "hybrid_aquatic:karkinos"
+				id: "329483F6EE624F17"
+				type: "kill"
+				value: 1L
+			}]
+			x: 1.5d
+			y: 1.5d
+		}
+		{
+			description: ["Lantern sharks glow. Their light helps hide their outline from below against the faint light from above." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "1948161CA179C49E"
+			optional: true
+			rewards: [{
+				id: "37984E7F6F6ED996"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:lantern_shark"
+				id: "2ACC7A584A969183"
+				type: "kill"
+				value: 1L
+			}]
+			x: 3.0d
+			y: 1.5d
+		}
+		{
+			description: ["Manatees can spend most of the day eating plants. Like dugongs, they are related to elephants." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "3CCA5DE80CC73805"
+			optional: true
+			rewards: [{
+				id: "4F64C3BD6CD00008"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:manatee"
+				id: "6809F5A734EB1615"
+				type: "kill"
+				value: 1L
+			}]
+			x: 4.5d
+			y: 1.5d
+		}
+		{
+			description: ["Manta rays have the largest brains of any fish. Some can span about seven metres from fin tip to fin tip." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "03CACD91BBDD0116"
+			optional: true
+			rewards: [{
+				id: "1C0C66AD8F94F079"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:manta_ray"
+				id: "11987CACF31E8C94"
+				type: "kill"
+				value: 1L
+			}]
+			x: 6.0d
+			y: 1.5d
+		}
+		{
+			description: ["The ocean sunfish is the heaviest bony fish. A big one can weigh as much as a car." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "36A9FD9B7AA68101"
+			optional: true
+			rewards: [{
+				id: "4491F4CC2FF4192B"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:ocean_sunfish"
+				id: "2EA3C95B731AD9B7"
+				type: "kill"
+				value: 1L
+			}]
+			x: 7.5d
+			y: 1.5d
+		}
+		{
+			description: ["Orcas are the largest members of the dolphin family. Each pod has its own calls and hunting habits." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "6253A34D49FBCE3E"
+			optional: true
+			rewards: [{
+				id: "6916264AB6A1DC2C"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:orca"
+				id: "7B86B02C9BA9F7E6"
+				type: "kill"
+				value: 1L
+			}]
+			x: 9.0d
+			y: 1.5d
+		}
+		{
+			description: ["Sand tiger sharks gulp air at the surface and hold it in their stomach, so they can hover without sinking." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "5D858EEFFC942454"
+			optional: true
+			rewards: [{
+				id: "2BD37AFE761CA926"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:sand_tiger_shark"
+				id: "5B9CA660A56B6393"
+				type: "kill"
+				value: 1L
+			}]
+			x: 10.5d
+			y: 1.5d
+		}
+		{
+			description: ["Something old that lives in a shell on the trench floor. Nobody who saw it up close wrote down much else." "It keeps to its lair deep in a trench. Bring friends."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "1A1C7794669B6411"
+			optional: true
+			rewards: [{
+				id: "09F5E72B4697D604"
+				item: { count: 10, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "hexagon"
+			tasks: [{
+				entity: "hybrid_aquatic:shell_beast"
+				id: "4BE871BCD338DA17"
+				type: "kill"
+				value: 1L
+			}]
+			x: 12.0d
+			y: 1.5d
+		}
+		{
+			description: ["Most sharks have five gill slits. The sixgill shark has six, a sign of how old its family is." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "1D662939CD94DE71"
+			optional: true
+			rewards: [{
+				id: "60AEEE88AAE1FF1E"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:sixgill_shark"
+				id: "4A7BB9E518C8D70E"
+				type: "kill"
+				value: 1L
+			}]
+			x: 13.5d
+			y: 1.5d
+		}
+		{
+			description: ["The Greenland shark, a sleeper shark, may live for more than two hundred and fifty years." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "254A5638E1174EF0"
+			optional: true
+			rewards: [{
+				id: "0B3A1C132BB21341"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:sleeper_shark"
+				id: "298B8C4BF836FE09"
+				type: "kill"
+				value: 1L
+			}]
+			x: 0.0d
+			y: 3.0d
+		}
+		{
+			description: ["A thresher shark stuns small fish with a whip of its very long tail." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "0927E3A654A45FCE"
+			optional: true
+			rewards: [{
+				id: "3C803E3F9063BC0B"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:thresher_shark"
+				id: "2B7C70EABEB24F9B"
+				type: "kill"
+				value: 1L
+			}]
+			x: 1.5d
+			y: 3.0d
+		}
+		{
+			description: ["The whale shark is the largest fish alive. It feeds on plankton and is harmless to divers." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			icon: { count: 1, id: "packpack_tweaks:council_scrip" }
+			id: "10C7FA6BE2C191E6"
+			optional: true
+			rewards: [{
+				id: "1E1C0C82B402D565"
+				item: { count: 3, id: "packpack_tweaks:council_scrip" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "hybrid_aquatic:whale_shark"
+				id: "1B4709F5D5CE1A0E"
+				type: "kill"
+				value: 1L
+			}]
+			x: 3.0d
+			y: 3.0d
+		}
+	]
+	subtitle: ["The creatures too big to reel in."]
+	title: "Harpoon Trophies"
+}

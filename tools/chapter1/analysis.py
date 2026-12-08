@@ -20,7 +20,7 @@ import build_quests as bq  # noqa: E402
 from chapter1 import closure, sources  # noqa: E402
 from chapter1 import recipes as rc  # noqa: E402
 
-SNAPSHOT = ROOT / "tests/fixtures/chapter1_recipes.json"
+SNAPSHOT = bq.RECIPE_SNAPSHOT
 README = ROOT / "README.md"
 PLAN = ROOT / "docs/plan.md"
 TOLERANCE = Fraction(1, 10)
@@ -258,6 +258,15 @@ def quoted(source: str, found: re.Match | None, labels: list[str]) -> list[tuple
     if not found:
         return [(label, Fraction(-1), f"{source} (the sentence moved)") for label in labels]
     return [(label, Fraction(int(found[i + 1])), source) for i, label in enumerate(labels)]
+
+
+def book_relevant(entries: list[dict]) -> list[dict]:
+    """The dump entries the whole quest book depends on, which the snapshot keeps: chapter 1's, and the chains of every
+    food and the food book the field guide counts."""
+    from field_guide import guide
+    kitchen = guide.Kitchen(entries)
+    ids = {e["id"] for e in Analysis(entries).relevant()} | {e["id"] for e in kitchen.relevant(kitchen.book_targets())}
+    return [e for e in entries if e["id"] in ids]
 
 
 def main() -> int:
