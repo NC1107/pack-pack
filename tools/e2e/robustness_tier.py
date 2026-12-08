@@ -38,7 +38,7 @@ import build_worldgen
 import start_sub
 from e2e import client, client_tier, look, rescue, snbt
 from e2e.client import GameClient, LaunchSpec
-from e2e.client_tier import PLAYER, Options, Tier
+from e2e.client_tier import EYE_HEIGHT, PLAYER, Options, Tier, yaw_pitch
 from e2e.plot import PlotMap
 from e2e.result import Run
 from e2e.scenarios import world as world_scenarios
@@ -48,7 +48,6 @@ from e2e.telemetry import parse_json
 
 PHASES = ("origin", "hand", "launch", "rescue", "agent_look", "newcomer")
 SECOND_PLAYER = "Deckhand"
-EYE_HEIGHT = 1.62
 # A bare hand takes 75 s to break a block of hardness 50 (30 ticks of damage per unit of hardness once it needs no tool),
 # which is the relic helm, battery, computer and shaft seal; the thruster and the other mods' parts take a few seconds.
 HAND_LIMIT_S = 110.0
@@ -104,12 +103,6 @@ class RobustnessOptions:
     server_jvm: tuple[str, ...] = ()
 
 
-def aim(eye: tuple[float, float, float], target: tuple[float, float, float]) -> tuple[float, float]:
-    """The yaw and pitch that point from an eye at a point: Minecraft's yaw is 0 to the south and -90 to the east."""
-    dx, dy, dz = (target[i] - eye[i] for i in range(3))
-    return math.degrees(math.atan2(-dx, dz)), math.degrees(math.atan2(-dy, math.hypot(dx, dz)))
-
-
 def passed(reply: str) -> bool:
     return "Test passed" in reply
 
@@ -162,7 +155,7 @@ class Robustness:
         assert self.tier.game
         self.rcon(f"tp {PLAYER} {stand[0]} {stand[1]} {stand[2]}", setup="the player stood where the block or helm is in reach")
         time.sleep(1.0)
-        yaw, pitch = aim((stand[0], stand[1] + EYE_HEIGHT, stand[2]), target)
+        yaw, pitch = yaw_pitch((stand[0], stand[1] + EYE_HEIGHT, stand[2]), target)
         self.tier.look(yaw, pitch)
 
     def hold_until(self, done, limit: float) -> float | None:

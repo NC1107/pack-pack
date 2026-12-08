@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 from e2e import client_tier, snbt
 from e2e.boarding_climb import suit_up
-from e2e.client_tier import PLAYER, Options, Tier
+from e2e.client_tier import EYE_HEIGHT, PLAYER, Options, Tier
 from e2e.result import Run
 
 import start_sub
@@ -32,7 +32,6 @@ HUNT_DISTANCE = 8.0
 # Away from the sub: the player stands by the ladder up its south side, so a shark summoned north of them is in the hull.
 FACING_SOUTH = 0.0
 CLICK_LANDS_S = 2.0
-EYE_HEIGHT = 1.62
 # Above a shark's feet: inside the body of the flattest one, under the dorsal fin a level look passes over.
 BODY_AIM = 0.3
 

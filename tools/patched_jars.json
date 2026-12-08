@@ -1,0 +1,10 @@
+{
+  "lostcities": {
+    "inputs_sha256": "d6c989c86ca48657760be7b68a5159feb8d10f46660dff56e6caadd17861b1e3",
+    "jar_sha256": "3ba0affdab6b5aa255fe44a7581bd209f539e19eebb44da76b45535097b14e67"
+  },
+  "lostworlds": {
+    "inputs_sha256": "6262e5d1d247a6a8d6304b1573d509dcd2048552ea2392ab82ed60daa642c5ae",
+    "jar_sha256": "9300d97b45747928d2fe7a99c20ef6da35596eda2d0304dd9813d6a5c7754603"
+  }
+}

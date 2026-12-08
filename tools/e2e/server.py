@@ -26,7 +26,7 @@ import tomllib
 from pathlib import Path
 
 import boot_server
-from downloads import cached_download
+from downloads import cached_download, pack_mod
 from e2e.rcon import Rcon, RconError
 from e2e.result import REPO, new_run_id
 
@@ -56,6 +56,7 @@ MOD_FAMILY = re.compile(r"^[A-Za-z_]+(?:-[A-Za-z_]+)*")
 OVERLAY_FOLDERS = ("config", "kubejs", "datapacks")
 # A tweaks jar built somewhere else (a probe build, an older commit) to run instead of the checkout's.
 TWEAKS_JAR_ENV = "PACKPACK_E2E_TWEAKS_JAR"
+TWEAKS_BUILD = REPO / "tools" / "tweaks-mod" / "build" / "libs" / "packpack-tweaks-1.0.0.jar"
 VOICE_CHAT_CONFIG = Path("config/voicechat/voicechat-server.properties")
 WARMUP_COMMANDS = 3
 RESEND_ATTEMPTS = 3
@@ -261,6 +262,7 @@ class ServerInstance:
         self.extra_properties = properties or {}
         self.lease_dir = lease_dir or default_lease_dir()
         self.overlay = overlay
+        self.mods_synced: tuple[list[str], list[str]] = ([], [])
         self.extra_jvm = extra_jvm
         self.dir = (run_root or RUN_ROOT) / self.run_id
         self.proc: subprocess.Popen | None = None
@@ -324,6 +326,11 @@ class ServerInstance:
         if self.chunky:
             shutil.copy(cached_download(CHUNKY_URL, CHUNKY_SHA256), self.dir / "mods" / "chunky.jar")
         if self.overlay:
+            adopt_fresh_tweaks_build(self.overlay)
+            self.mods_synced = sync_server_mods(self.overlay, self.dir)
+            if any(self.mods_synced):
+                print(f"e2e: the base install's mods differ from the pack's: added {self.mods_synced[0]}, "
+                      f"dropped {self.mods_synced[1]}", flush=True)
             apply_overlay(self.overlay, self.dir)
         (self.dir / "eula.txt").write_text("eula=true\n")
         self._lease_ports()
@@ -498,6 +505,56 @@ class ServerInstance:
         while self._leases:
             release_port(self._leases.pop(), self.lease_dir)
         self.port = self.rcon_port = self.query_port = self.voice_port = 0
+
+
+def adopt_fresh_tweaks_build(pack: Path = PACK_DIR, build: Path = TWEAKS_BUILD) -> bool:
+    """Copy the tweaks mod's Gradle output over the pack's jar when it is newer and different, and say so.
+
+    A live run tests pack/mods, and a jar built and not copied yet would otherwise leave the server and the client on
+    the last copy. Only this checkout's own pack adopts it; the copy keeps the build's time, so it is adopted once."""
+    shipped = pack / "mods" / build.name
+    if pack != PACK_DIR or not build.is_file() or not shipped.is_file():
+        return False
+    if build.stat().st_mtime <= shipped.stat().st_mtime or build.read_bytes() == shipped.read_bytes():
+        return False
+    shutil.copy2(build, shipped)
+    print(f"e2e: {shipped.relative_to(REPO)} replaced by the newer Gradle build; run tools/regen.py before committing",
+          flush=True)
+    return True
+
+
+def pack_server_mods(pack: Path) -> dict[str, dict | None]:
+    """The jars a server of this pack loads: file name -> its packwiz metadata, or None for a jar the pack ships."""
+    wanted: dict[str, dict | None] = {}
+    for meta in sorted((pack / "mods").glob("*.pw.toml")):
+        data = tomllib.loads(meta.read_text("utf-8"))
+        if data.get("side", "both") != "client":
+            wanted[data["filename"]] = data
+    wanted.update({jar.name: None for jar in (pack / "mods").glob("*.jar")})
+    return wanted
+
+
+def sync_server_mods(pack: Path, server_dir: Path, fetch=pack_mod) -> tuple[list[str], list[str]]:
+    """Make a cloned install's mods the pack's server set: a mod the pack lists that the clone lacks is fetched into the
+    download cache and linked in, and a jar the pack does not list is dropped from the clone. Returns (added, removed).
+
+    The base install is shared by every worktree and only changes when somebody reinstalls it, so it is routinely from
+    an older or newer pack than the checkout under test, and a run would otherwise test a different mod list. A pack
+    without packwiz metadata says nothing about its mod list, so the clone's is kept."""
+    mods = server_dir / "mods"
+    if not any((pack / "mods").glob("*.pw.toml")):
+        return [], []
+    wanted = pack_server_mods(pack)
+    have = {jar.name for jar in mods.glob("*.jar")}
+    added = []
+    for name, meta in sorted(wanted.items()):
+        if name not in have and meta is not None and "download" in meta:
+            link_or_copy(fetch(meta), mods / name)
+            added.append(name)
+    removed = sorted(name for name in have if name not in wanted and not TEST_ONLY_MODS.match(name))
+    for name in removed:
+        (mods / name).unlink()
+    return added, removed
 
 
 def apply_overlay(pack: Path, run_dir: Path) -> None:

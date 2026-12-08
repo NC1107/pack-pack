@@ -31,7 +31,7 @@ import downloads
 from downloads import CACHE
 from e2e.display import Display, group_pids
 from e2e.result import REPO
-from e2e.server import E2E_ROOT, link_or_copy, process_start_token
+from e2e.server import E2E_ROOT, TWEAKS_JAR_ENV, adopt_fresh_tweaks_build, link_or_copy, process_start_token
 
 PACK_DIR = REPO / "pack"
 MINECRAFT_DIR = CACHE / "minecraft"
@@ -68,6 +68,17 @@ OPTIONS = {
 # Settings of the person's own client that would be in the way of a test recording: Jade's block tooltip hangs at the
 # top of the screen, and what it names is not what the crosshair is on.
 JSON_CONFIG_OVERRIDES = {"config/jade/jade.json": {"general": {"displayTooltip": False, "previewOverlay": False}}}
+# What else a test frame should not have in it, unless the run is a player's view (agent play keeps it all): the chat,
+# the autosave indicator, toasts (recipes, advancements, tutorial hints, quests) and the FTB Chunks minimap.
+# The chat is hidden by its scale rather than chatVisibility, which would also keep its lines out of the log the runs
+# read them from; quest completions go to that chat instead of a toast for the same reason.
+CLEAN_HUD_OPTIONS = {"chatScale": "0.0", "showAutosaveIndicator": "false", "narratorHotkey": "false",
+                     "realmsNotifications": "false"}
+CLEAN_HUD_JSON = {"config/sodium-extra-options.json": {"extra_settings": {
+    "toasts": False, "advancement_toast": False, "recipe_toast": False, "system_toast": False, "tutorial_toast": False}}}
+CLEAN_HUD_SNBT = {"config/ftbquests-client.snbt": {"notifications": {"completion_style": '"chat"',
+                                                                     "reward_style": '"chat"'}},
+                  "config/ftbchunks-client.snbt": {"minimap": {"enabled": "false"}}}
 # OpenAL's null device: a test client must never make a sound on somebody's speakers.
 GAME_ENV = {"ALSOFT_DRIVERS": "null", "PULSE_SERVER": "unix:/nonexistent", "MESA_GLTHREAD": "false"}
 LIBRARY_SEPARATOR = ":"
@@ -318,22 +329,38 @@ def mod_stem(jar_name: str) -> str:
     return match[1] if match else jar_name.removesuffix(".jar")
 
 
-def prepare_game_dir(target: Path, base: Path, pack: Path = PACK_DIR, overrides: dict[str, str] | None = None) -> Path:
-    """A game directory for one run: the base's files hardlinked, this checkout's pack laid over them."""
+def prepare_game_dir(target: Path, base: Path, pack: Path = PACK_DIR, overrides: dict[str, str] | None = None,
+                     clean_hud: bool = True) -> Path:
+    """A game directory for one run: the base's files hardlinked, this checkout's pack laid over them, and unless
+    `clean_hud` is off, the clutter of CLEAN_HUD_* turned off."""
     shutil.rmtree(target, ignore_errors=True)
     link_tree(base, target)
     (target / "source.json").unlink(missing_ok=True)
+    adopt_fresh_tweaks_build(pack)
     mods = target / "mods"
-    for jar in (pack / "mods").glob("*.jar"):
-        for stale in mods.glob(f"{mod_stem(jar.name)}-[0-9]*.jar"):
+    jars = {jar.name: jar for jar in (pack / "mods").glob("*.jar")}
+    if env := os.environ.get(TWEAKS_JAR_ENV):
+        jars = {name: jar for name, jar in jars.items() if mod_stem(name) != "packpack-tweaks"}
+        jars["packpack-tweaks-1.0.0.jar"] = Path(env)
+    for name, jar in jars.items():
+        for stale in mods.glob(f"{mod_stem(name)}-[0-9]*.jar"):
             stale.unlink()
-        shutil.copy2(jar, mods / jar.name)
+        shutil.copy2(jar, mods / name)
     for folder in OVERLAID_FROM_PACK:
         if (pack / folder).is_dir():
             shutil.copytree(pack / folder, target / folder, dirs_exist_ok=True)
     apply_json_overrides(target)
-    write_options(target, overrides, pack)
+    if clean_hud:
+        apply_json_overrides(target, CLEAN_HUD_JSON)
+        apply_snbt_overrides(target, CLEAN_HUD_SNBT)
+    write_options(target, {**(CLEAN_HUD_OPTIONS if clean_hud else {}), **(overrides or {})}, pack)
     return target
+
+
+def rewrite(path: Path, text: str) -> None:
+    """Write a file of the game directory, which is a hardlink of the shared base until it is replaced."""
+    path.unlink()
+    path.write_text(text, "utf-8")
 
 
 def apply_json_overrides(game_dir: Path, overrides: dict[str, dict] = JSON_CONFIG_OVERRIDES) -> None:
@@ -345,8 +372,29 @@ def apply_json_overrides(game_dir: Path, overrides: dict[str, dict] = JSON_CONFI
         data = json.loads(path.read_text("utf-8"))
         for section, values in sections.items():
             data.setdefault(section, {}).update(values)
-        path.unlink()
-        path.write_text(json.dumps(data, indent=2) + "\n", "utf-8")
+        rewrite(path, json.dumps(data, indent=2) + "\n")
+
+
+def set_snbt_values(text: str, sections: dict[str, dict[str, str]]) -> str:
+    """Set keys of the top-level sections of an FTB config file (tab-indented SNBT, one key per line); keys that are
+    not there are left out rather than added, since FTB rewrites a file it does not like with its defaults."""
+    lines, section = text.splitlines(keepends=True), None
+    for i, line in enumerate(lines):
+        if opened := re.match(r"^\t(\w+): \{\s*$", line):
+            section = opened[1]
+        elif re.match(r"^\t\}\s*$", line):
+            section = None
+        elif section in sections and (entry := re.match(r"^(\t\t(\w+): )(.*?)(\r?\n?)$", line)):
+            if entry[2] in sections[section]:
+                lines[i] = f"{entry[1]}{sections[section][entry[2]]}{entry[4]}"
+    return "".join(lines)
+
+
+def apply_snbt_overrides(game_dir: Path, overrides: dict[str, dict[str, dict[str, str]]]) -> None:
+    for relative, sections in overrides.items():
+        path = game_dir / relative
+        if path.is_file():
+            rewrite(path, set_snbt_values(path.read_text("utf-8"), sections))
 
 
 def prepare_assets(prism: Path, version: dict, target: Path = CLIENT_ASSETS) -> Path:

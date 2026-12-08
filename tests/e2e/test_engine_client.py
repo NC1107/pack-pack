@@ -153,6 +153,73 @@ def test_the_game_directory_is_the_base_with_the_pack_over_it_and_the_base_is_un
     assert options["soundCategory_master"] == "0.0"
 
 
+FTB_QUESTS_CLIENT = """{
+\tnotifications: {
+\t\t# Valid values: "toast", "chat", "action_bar", "none"
+\t\tcompletion_style: "toast"
+\t\treward_style: "toast"
+\t}
+\tpinned: {
+\t\tcompletion_style: "untouched"
+\t}
+}
+"""
+
+
+def hud_base(tmp_path: Path) -> Path:
+    base = tmp_path / "base"
+    (base / "mods").mkdir(parents=True)
+    (base / "config").mkdir()
+    (base / "config" / "sodium-extra-options.json").write_text(json.dumps({"extra_settings": {"toasts": True, "show_fps": False}}))
+    (base / "config" / "ftbquests-client.snbt").write_text(FTB_QUESTS_CLIENT)
+    (base / "config" / "ftbchunks-client.snbt").write_text("{\n\tminimap: {\n\t\tenabled: true\n\t}\n}\n")
+    return base
+
+
+def read_options(game_dir: Path) -> dict[str, str]:
+    return dict(line.split(":", 1) for line in (game_dir / "options.txt").read_text().splitlines())
+
+
+def test_a_test_client_has_no_chat_toasts_or_minimap_in_its_frames_and_the_base_keeps_them(tmp_path):
+    base = hud_base(tmp_path)
+    target = client.prepare_game_dir(tmp_path / "game", base, make_pack(tmp_path / "pack"))
+    options = read_options(target)
+    assert options["chatScale"] == "0.0" and options["showAutosaveIndicator"] == "false"
+    assert options["tutorialStep"] == "none" and options["narrator"] == "0" and options["chatVisibility"] == "0"
+    sodium = json.loads((target / "config" / "sodium-extra-options.json").read_text())["extra_settings"]
+    assert sodium["toasts"] is False and sodium["recipe_toast"] is False and sodium["show_fps"] is False
+    quests = (target / "config" / "ftbquests-client.snbt").read_text()
+    assert '\t\tcompletion_style: "chat"\n\t\treward_style: "chat"' in quests
+    assert 'completion_style: "untouched"' in quests, "only the named section changes"
+    assert "enabled: false" in (target / "config" / "ftbchunks-client.snbt").read_text()
+    assert (base / "config" / "ftbquests-client.snbt").read_text() == FTB_QUESTS_CLIENT
+    assert json.loads((base / "config" / "sodium-extra-options.json").read_text())["extra_settings"]["toasts"] is True
+
+
+def test_a_players_view_keeps_the_hud_and_overrides_still_win(tmp_path):
+    base = hud_base(tmp_path)
+    target = client.prepare_game_dir(tmp_path / "game", base, make_pack(tmp_path / "pack"), overrides={"fov": "0.5"},
+                                     clean_hud=False)
+    assert "chatScale" not in read_options(target) and read_options(target)["fov"] == "0.5"
+    assert json.loads((target / "config" / "sodium-extra-options.json").read_text())["extra_settings"]["toasts"] is True
+    assert "enabled: true" in (target / "config" / "ftbchunks-client.snbt").read_text()
+
+
+def test_snbt_keys_that_are_not_there_are_not_added():
+    text = "{\n\tminimap: {\n\t\tenabled: true\n\t}\n}\n"
+    assert client.set_snbt_values(text, {"minimap": {"missing": "1"}, "other": {"enabled": "false"}}) == text
+
+
+def test_a_tweaks_jar_built_elsewhere_reaches_the_client_too(tmp_path, monkeypatch):
+    probe = tmp_path / "probe.jar"
+    probe.write_bytes(b"probe build")
+    monkeypatch.setenv(client.TWEAKS_JAR_ENV, str(probe))
+    base = tmp_path / "base"
+    (base / "mods").mkdir(parents=True)
+    target = client.prepare_game_dir(tmp_path / "game", base, make_pack(tmp_path / "pack"))
+    assert (target / "mods" / "packpack-tweaks-1.0.0.jar").read_bytes() == b"probe build"
+
+
 def test_the_assets_are_hardlinks_and_prisms_are_only_read(tmp_path):
     prism = tmp_path / "prism"
     (prism / "assets" / "indexes").mkdir(parents=True)

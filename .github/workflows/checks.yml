@@ -128,10 +128,9 @@ jobs:
           restore-keys: worldgen-
       - run: python -m pip install --quiet numpy==2.5.5
       - run: python tools/boot_server.py --java java --quiet
-      # The datapack, profiles and quest book in the repo have to be what the generators write
-      - run: python tools/build_worldgen.py
-      - run: python tools/build_quests.py
-      - run: git diff --exit-code -- pack
+      # Every generated file in the repo has to be what tools/regen.py writes (the tweaks jar is the tweaks-mod job's),
+      # and the patched Lost Cities and Lost Worlds jars what tools/patched_jars.json says they were built from.
+      - run: python tools/regen.py --check --skip tweaks
       - run: python tools/check_worldgen.py --java java
       # A second seed with warm ocean between its domes, so reefs are covered too
       - run: python tools/check_worldgen.py --java java --seed 5512634387803135143

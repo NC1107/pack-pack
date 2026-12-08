@@ -232,7 +232,8 @@ def injected(jar: Path, config: dict, user_home: Path | None = None):
     original_prepare, original_command = client.prepare_game_dir, client.LaunchSpec.command
 
     def prepare(target: Path, base: Path, *args, **kwargs) -> Path:
-        game_dir = original_prepare(target, base, *args, **kwargs)
+        # An agent plays from what a player sees, chat, toasts and minimap included.
+        game_dir = original_prepare(target, base, *args, **{"clean_hud": False, **kwargs})
         shutil.copy2(jar, game_dir / "mods" / jar.name)
         (game_dir / "config").mkdir(exist_ok=True)
         (game_dir / "config" / CONFIG_FILE).write_text(json.dumps(config, indent=2) + "\n", "utf-8")
