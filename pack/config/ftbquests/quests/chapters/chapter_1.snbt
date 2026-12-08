@@ -65,7 +65,7 @@
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["The furnace by the crafting table holds 1 dried kelp block as fuel, and the barrel by the bunks has 2 more blocks, 16 dried kelp and 4 cooked cod: your fuel and food for the first hours." "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks." "A placed dried kelp block also stands in for a stripped log when you make Create casings."]
+			description: ["The furnace by the crafting table holds 1 dried kelp block as fuel, and the barrel by the bunks has 2 more blocks, 16 dried kelp and 4 cooked cod: your fuel and food for the first hours." "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks." "A placed dried kelp block also stands in for a stripped log when you make Create casings." "The sea is full of fish, and the suit cannot swim after them: the chest holds a harpoon gun. Use it to fire a line at a fish, use it again to reel the catch in, and cook it in the furnace. A drowned or a shark is too big to reel in, but the bolt still hurts it, and a shot that finds nothing winds itself back." "Copper ingots repair the gun on an anvil, and 3 copper ingots, 2 iron nuggets and a redstone make another."]
 			icon: { count: 1, id: "minecraft:dried_kelp_block" }
 			id: "40BC90ED63EB9E60"
 			rewards: [{

@@ -45,7 +45,7 @@ def test_the_snapshot_holds_the_chains_the_text_describes(chapter):
     ids = {e["id"] for e in SNAPSHOT}
     assert {"create:crafting/kinetics/propeller", "create_submarine:submarine_propeller", "create:pressing/iron_ingot",
             "create:industrial_iron_block_from_ingots_iron_stonecutting", "packpack:dredge_sediment",
-            "packpack:relic_power_cell", "minecraft:iron_ingot_from_smelting_raw_iron",
+            "packpack:relic_power_cell", "packpack:harpoon_gun", "minecraft:iron_ingot_from_smelting_raw_iron",
             "create:crafting/materials/zinc_ingot_from_compacting"} <= ids
     assert {"gtceu:shaped/hammer_iron", "gtceu:shaped/plate_iron"} <= ids
 

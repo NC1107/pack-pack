@@ -543,6 +543,21 @@ The dome's airlock and the launched sub are covered by the milestones run and th
 
 The rules are unit tested without a server in `PressureRuleTest` (the flood fill, the cap, a rated box, a weak block in a rated box, a door, a burrow within and beyond the 8 block reach, a room inside an air filled dome, a farm's water in a rated room, a tank's own cell in a stone box).
 
+### The harpoon run, with a real client
+
+```
+python3 tools/e2e_run.py harpoon-catch --java /path/to/java21 [--keep]
+```
+
+A suited player stands on the sea floor beside the start sub with the harpoon gun in the first hotbar slot.
+A fish with no AI (a cod, then a Hybrid Aquatic carp) floats 12 blocks ahead at the muzzle's height, and real right-clicks (xdotool, on the invisible display only) do the rest.
+`tools/e2e/harpoon_catch.py` reads the bolt's `Phase` over RCON (`data get entity`, which the bolt writes for this).
+It checks that the first click hooks the fish, that the second reels it in until it dies at the diver with its drop handed into the inventory and the bolt gone, and that every shot wore the gun by one.
+A turtle with no AI 6 blocks ahead is too big to hook (a drowned would be the usual case, but InControl denies hostiles inside the start's sphere): the shot must hurt it and the bolt must come back without another click.
+A shot down into the floor must end `STUCK` and one up into open water must fly its range, and both bolts must wind themselves back without another click.
+Frames of the hooked line, the reel and the catch are in the run's `frames` directory.
+`tools/tweaks-mod`'s `HarpoonLineTest` holds the rules (phases, range, the reel step that never overshoots the diver, what is huntable).
+
 ### The milestones run, with a real client
 
 ```

@@ -22,6 +22,7 @@
     python3 tools/e2e_run.py rich-sediment-look --java /path/to/java21
     python3 tools/e2e_run.py cabin-light --java /path/to/java21
     python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...]
+    python3 tools/e2e_run.py harpoon-catch --java /path/to/java21
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
     python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
@@ -276,6 +277,11 @@ def shark_fight_command(args: argparse.Namespace) -> str:
         difficulty=args.difficulty))
 
 
+def harpoon_catch_command(args: argparse.Namespace) -> str:
+    from e2e import harpoon_catch, hatch_climb
+    return harpoon_catch.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
 def first_airlock_command(args: argparse.Namespace) -> str:
     from e2e import airlock
     return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
@@ -473,6 +479,11 @@ def build_parser() -> argparse.ArgumentParser:
     sharks.add_argument("--anger", nargs="*", help="species made angry at the player by data, on the floor and in open water")
     sharks.add_argument("--difficulty", default="hard", choices=("easy", "normal", "hard"))
     sharks.set_defaults(handler=shark_fight_command)
+    harpoon = commands.add_parser("harpoon-catch", help="a suited client on the sea floor shoots a fish with the harpoon gun and reels it in")
+    harpoon.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    harpoon.add_argument("--memory", default="3G", help="server heap")
+    harpoon.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    harpoon.set_defaults(handler=harpoon_catch_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
     crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
     crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")
