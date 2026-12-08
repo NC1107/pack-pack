@@ -62,6 +62,8 @@ Once the battery is repaired, the relic computer on the bridge decrypts the coun
 Dome glass only gives to a netherite-grade pickaxe, and the whole shell is made of it, under the street too, and so are the airlock's tube and the glass tubes between the domes, so the way in is the council airlock, set into every dome on the side facing spawn under a sea lantern.
 The keycard cycles you through it without letting the sea in, and leaving needs no card.
 Every airlock tube has a barrel of relic hull plating, glass and a relic door, the only way to get more of what the sub is made of, and the chests in the cities hold salvage (metal, create parts, food) instead of vanilla loot.
+The same barrel holds the Council's seed bank: wheat, carrots, potatoes, beetroot, pumpkins, melons, sugar cane, cabbage, tomatoes, onions and rice.
+No land crop grows in the open sea, so a dome's grass floor, tilled with a hoe, is where the Farmer's Delight and Ocean's Delight dishes that need them begin.
 The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal, and once it sits in the engine bay's cradle it seats itself on the drive, a gearbox and a gearshift that turns a 3 by 3 screw of nine submarine propellers on the transom, at about four blocks a second.
 The screw costs about 34 iron ingots, 9 of them in the survey sub's barrel, so roughly 125 sifts of raw iron; the mechanical press from the wreck turns the ingots into the sheets for the propellers, and GregTech's iron hammer plates are the by-hand alternative at about twice the iron.
 It also takes about 9 andesite alloy, more than the wrecks hold, so the stone branch (sediment, then andesite) is worth doing.

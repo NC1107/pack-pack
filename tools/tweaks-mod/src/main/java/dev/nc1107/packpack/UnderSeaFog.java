@@ -14,33 +14,63 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
-/** The underwater fog for a camera in air under the sea (see UnderSeaView for why). */
+/** The sea's fog for a camera under it, and the toxic sky's fog above it (see UnderSeaView and ToxicTint). */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID, value = Dist.CLIENT)
 public final class UnderSeaFog {
+
+    private static float[] seaColour = {0.0f, 0.0f, 0.0f};
 
     private UnderSeaFog() {
     }
 
+    /** Whether the camera is in air under the sea, where it gets the water's fog. */
     public static boolean active(Camera camera) {
+        return underTheSea(camera) && camera.getFluidInCamera() == FogType.NONE;
+    }
+
+    /** Whether the camera is under the sea, in air or swimming: no clouds, no sky, only the light from above. */
+    public static boolean underTheSea(Camera camera) {
+        return depth(camera) >= UnderSeaView.MIN_DEPTH_BLOCKS;
+    }
+
+    /** How far the camera is under the sea's surface, or below zero where it is not under the sea. */
+    private static double depth(Camera camera) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || !camera.isInitialized()) {
-            return false;
+            return -1.0;
         }
         BlockPos at = BlockPos.containing(camera.getPosition());
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
         boolean surfaceIsWater = level.getFluidState(new BlockPos(at.getX(), surface - 1, at.getZ())).is(FluidTags.WATER);
-        return UnderSeaView.applies(camera.getFluidInCamera() != FogType.NONE, level.dimension() == Level.OVERWORLD,
-            surfaceIsWater, camera.getPosition().y, surface);
+        double y = camera.getPosition().y;
+        return UnderSeaView.underTheSea(level.dimension() == Level.OVERWORLD, surfaceIsWater, y, surface) ? surface - y : -1.0;
+    }
+
+    /** The sea's colour this frame, which UnderSeaSky fades the light from above into. */
+    public static float[] seaColour() {
+        return seaColour.clone();
     }
 
     @SubscribeEvent
     public static void colour(ViewportEvent.ComputeFogColor event) {
-        if (!active(event.getCamera())) {
+        ClientLevel level = Minecraft.getInstance().level;
+        Camera camera = event.getCamera();
+        double depth = depth(camera);
+        if (depth < UnderSeaView.MIN_DEPTH_BLOCKS) {
+            if (level != null && level.dimension() == Level.OVERWORLD && camera.getFluidInCamera() == FogType.NONE) {
+                set(event, ToxicTint.sky(event.getRed(), event.getGreen(), event.getBlue(), Toxicity.client()));
+            }
             return;
         }
-        ClientLevel level = Minecraft.getInstance().level;
-        int water = level.getBiome(BlockPos.containing(event.getCamera().getPosition())).value().getWaterFogColor();
-        float[] colour = UnderSeaView.adaptedColour(water);
+        float[] fog = camera.getFluidInCamera() == FogType.NONE
+            ? UnderSeaView.adaptedColour(level.getBiome(BlockPos.containing(camera.getPosition())).value().getWaterFogColor())
+            : new float[]{event.getRed(), event.getGreen(), event.getBlue()};
+        float daylight = UnderSeaView.daylight(level.getTimeOfDay((float) event.getPartialTick()));
+        seaColour = UnderSeaView.seaColour(fog, daylight, Toxicity.client(), depth);
+        set(event, seaColour);
+    }
+
+    private static void set(ViewportEvent.ComputeFogColor event, float[] colour) {
         event.setRed(colour[0]);
         event.setGreen(colour[1]);
         event.setBlue(colour[2]);

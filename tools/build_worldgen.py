@@ -583,9 +583,18 @@ CITY_LOOT = [
     ("minecraft:clay_ball", 6, 2, 6), ("minecraft:cooked_cod", 8, 2, 5), ("minecraft:bread", 6, 1, 3),
     ("minecraft:dried_kelp_block", 6, 1, 3), ("minecraft:gold_nugget", 5, 2, 8), ("packpack_tweaks:relic_hull", 2, 1, 4),
 ]
+# The Council's seed bank: no land crop grows anywhere in the open sea, and a dome is the only place with soil and light,
+# so every dome keeps seed for its floor. It is what opens Farmer's and Ocean's Delight cooking from the first dome on.
+DOME_SEED_BANK = [
+    ("minecraft:wheat_seeds", 8), ("minecraft:carrot", 4), ("minecraft:potato", 4), ("minecraft:beetroot_seeds", 8),
+    ("minecraft:pumpkin_seeds", 2), ("minecraft:melon_seeds", 2), ("minecraft:sugar_cane", 4),
+    ("farmersdelight:cabbage_seeds", 4), ("farmersdelight:tomato_seeds", 4), ("farmersdelight:onion", 4),
+    ("farmersdelight:rice", 4),
+]
 # Every dome's airlock tube holds a cache of the plating the start sub is made of: the way to
 # expand it, since the sub's own plating drops nothing.
-DOME_CACHE = [("packpack_tweaks:relic_hull", 32), ("packpack_tweaks:relic_glass", 16), ("packpack_tweaks:relic_door", 1)]
+DOME_CACHE = [("packpack_tweaks:relic_hull", 32), ("packpack_tweaks:relic_glass", 16), ("packpack_tweaks:relic_door", 1),
+              *DOME_SEED_BANK]
 DOME_CACHE_TABLE = "packpack:chests/dome_cache"
 
 

@@ -15,6 +15,7 @@ public class PackPackTweaks {
         SeaSediment.register(modBus);
         SedimentPatches.register(modBus);
         FishTrap.register(modBus);
+        Toxicity.register(modBus);
         RelicSystems.register(modBus);
         Harpoon.register(modBus);
         RelicShaftSeal.register(modBus);

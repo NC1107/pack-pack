@@ -1,10 +1,14 @@
 """The field guide's three tabs against the world they describe: where the lists come from, that every entry can be had,
 and that nothing in them holds up the story."""
 
+import itertools
 import json
+import math
 import re
+from collections import Counter
 
 import build_quests as bq
+import build_worldgen
 import pytest
 from chapter1 import analysis
 from chapter1 import recipes as rc
@@ -138,7 +142,8 @@ def test_every_dish_and_the_food_book_can_be_made_from_the_sea(book, kitchen):
     assert book.dishes and all(d.split(":")[0] in guide.RECIPE_NAMESPACES for d in book.dishes)
     assert all(kitchen.closure.can_make(d) for d in book.dishes)
     assert kitchen.closure.can_make(guide.FOOD_BOOK)
-    assert "minecraft:cooked_cod" in book.dishes and "minecraft:bread" not in book.dishes
+    assert "minecraft:cooked_cod" in book.sea_dishes and book.sea_dishes < set(book.dishes)
+    assert "minecraft:bread" in book.dishes and "minecraft:bread" not in book.sea_dishes
 
 
 def test_the_snapshot_holds_every_chain_the_field_guide_counts(kitchen):
@@ -192,19 +197,98 @@ def test_every_field_guide_quest_but_the_bonus_is_open_from_the_start():
         assert not any(q.after for q in rest)
 
 
+def entries(name: str, prefix: str) -> list[bq.Quest]:
+    return [q for q in chapter(name).quests if q.key.startswith(prefix)]
+
+
 def test_each_tab_lists_what_the_field_guide_found(book):
-    assert {q.tasks[0][1] for q in chapter("field_guide_fish").quests[1:]} == {f.item for f in book.fish}
-    assert [q.tasks[0] for q in chapter("field_guide_trophies").quests[1:]] == [("kill", t.entity, 1) for t in book.trophies]
-    assert {q.tasks[0][1] for q in chapter("field_guide_recipes").quests[2:]} == set(book.dishes)
+    assert {q.tasks[0][1] for q in entries("field_guide_fish", "fish/")} == {f.item for f in book.fish}
+    assert sorted(q.tasks[0] for q in entries("field_guide_trophies", "trophy/")) == [("kill", t.entity, 1) for t in book.trophies]
+    assert {q.tasks[0][1] for q in entries("field_guide_recipes", "dish/")} == set(book.dishes)
 
 
-def test_rewards_are_council_scrip_with_a_bonus_per_tab():
+def test_each_trophy_shows_the_creature_and_not_a_coin(book):
+    """The spawn egg's texture is the creature itself (Nick, 2026-12-08: every trophy showed the same generic icon)."""
+    icons = {q.key: q.icon for q in entries("field_guide_trophies", "trophy/")}
+    assert all(icon.endswith("_spawn_egg") for icon in icons.values()), icons
+    assert icons["trophy/hybrid_aquatic:orca"] == "hybrid_aquatic:orca_spawn_egg"
+    assert len(set(icons.values())) == len(icons)
+
+
+def box(x: float, y: float, width: float, height: float) -> tuple[float, float, float, float]:
+    return x - width / 2, y - height / 2, x + width / 2, y + height / 2
+
+
+def apart(a: tuple[float, ...], b: tuple[float, ...], gap: float) -> bool:
+    return a[2] + gap <= b[0] or b[2] + gap <= a[0] or a[3] + gap <= b[1] or b[3] + gap <= a[1]
+
+
+def test_the_tabs_are_clusters_with_a_header_each_and_nothing_overlaps():
+    for name in ("field_guide_fish", "field_guide_trophies", "field_guide_recipes"):
+        tab = chapter(name)
+        icons = [i for i in tab.images if not i.text]
+        labels = [i for i in tab.images if i.text]
+        assert len(icons) >= 2 and len(labels) == len(icons)
+        assert [i.hover[0] for i in icons] == [i.hover[0] for i in labels]
+        assert not any(q.key.startswith("group/") or not q.tasks for q in tab.quests), "a header must never be ticked off"
+        for a, b in itertools.combinations(tab.quests, 2):
+            assert math.dist((a.x, a.y), (b.x, b.y)) >= 1.2, (name, a.key, b.key)
+        for quest in tab.quests:
+            for image in tab.images:
+                assert apart(box(quest.x, quest.y, 1, 1), box(image.x, image.y, image.width, image.height), 0.05), (
+                    name, quest.key, image.hover[0])
+        for a, b in itertools.combinations(labels, 2):
+            assert apart(box(a.x, a.y, a.width, a.height), box(b.x, b.y, b.width, b.height), 0.1), (name, a.hover, b.hover)
+        rows = Counter(round(q.y, 1) for q in tab.quests)
+        assert max(rows.values()) <= 4, f"{name} is laid out in rows again"
+
+
+def test_fish_sit_in_their_group_cluster():
+    icons = [i for i in chapter("field_guide_fish").images if not i.text]
+    by_item = {f.item: f.group for f in bq.field_guide().fish}
+    for quest in entries("field_guide_fish", "fish/"):
+        nearest = min(icons, key=lambda i: math.dist((i.x, i.y), (quest.x, quest.y)))
+        assert nearest.hover[0] == bq.FISH_CLUSTERS[by_item[quest.tasks[0][1]]].title, quest.key
+
+
+def test_the_written_chapter_carries_the_cluster_images():
+    written = (bq.QUESTS / "chapters" / "field_guide_trophies.snbt").read_text()
+    assert 'image: "hybrid_aquatic:textures/item/shark_tooth.png"' in written
+    assert "text_on_image: true" in written and 'hover: ["Sharks"]' in written
+
+
+def test_the_layout_is_the_same_every_build():
+    """The committed tab came from an earlier build: a fresh one lays it out the same."""
+    written = (bq.QUESTS / "chapters" / "field_guide_fish.snbt").read_text()
+    assert written == bq.chapter_snbt(next(c for c in bq.chapters() if c.name == "field_guide_fish"), 1)
+
+
+# ---- the dome garden -------------------------------------------------------------------------------------------------
+
+
+def test_the_dome_seed_bank_is_what_the_garden_grows():
+    seeds = {seed for seed, _ in build_worldgen.DOME_SEED_BANK}
+    assert seeds == set(guide.HARVESTS)
+    assert set(build_worldgen.DOME_SEED_BANK) <= set(build_worldgen.DOME_CACHE)
+    table = json.loads((build_worldgen.DATAPACK / "data/packpack/loot_table/chests/dome_cache.json").read_text())
+    assert seeds <= {pool["entries"][0]["name"] for pool in table["pools"]}
+
+
+def test_crops_need_a_hoe_and_the_seed(kitchen):
+    assert dict(guide.world_gifts({"minecraft:wheat_seeds"})) == {}
+    gifts = guide.world_gifts({"minecraft:wheat_seeds", "minecraft:wooden_hoe"})
+    assert ("minecraft:wheat_seeds", "minecraft:wheat") in gifts and ("minecraft:wooden_hoe", "minecraft:wheat") in gifts
+    assert not guide.world_gifts({"minecraft:wheat_seeds", "minecraft:wooden_hoe"}, garden=False)
+    assert kitchen.closure.can_make("minecraft:bread") and kitchen.closure.can_make("farmersdelight:cabbage_rolls")
+
+
+def test_rewards_are_pp_coins_with_a_bonus_per_tab():
     for name, tab in (("field_guide_fish", "fish"), ("field_guide_trophies", "trophies"), ("field_guide_recipes", "recipes")):
         bonus, *rest = chapter(name).quests
-        assert bonus.scrip == bq.TAB_BONUS[tab]
-        assert all(q.scrip > 0 and q.xp == 0 for q in rest)
+        assert bonus.coins == bq.TAB_BONUS[tab]
+        assert all(q.coins > 0 and q.xp == 0 for q in rest)
     written = (bq.QUESTS / "chapters" / "field_guide_fish.snbt").read_text()
-    assert f'item: {{ count: {bq.FISH_SCRIP}, id: "{bq.SCRIP}" }}' in written
+    assert f'item: {{ count: {bq.FISH_COINS}, id: "{bq.COIN}" }}' in written
 
 
 def test_chapter_1_moves_into_the_storyline_folder_with_its_ids():
@@ -262,5 +346,5 @@ def test_facts_read_plainly():
 
 def test_the_fish_quests_open_with_their_fact(book):
     facts = guide.facts()["fish"]
-    for quest in chapter("field_guide_fish").quests[1:]:
+    for quest in entries("field_guide_fish", "fish/"):
         assert quest.description[0] == facts[quest.tasks[0][1]]["text"]

@@ -30,15 +30,15 @@ hash = "470d65f9977d1ff7437bfb46ef1470d65c21eeb54565b09e0bd3e8d4dd229542"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
-hash = "e61fc69e2574d8d7e6bfbbf5db56f6a33f16f53101d000242c8be12dcfeeff76"
+hash = "f12e5b1cdebd7722144b1b82c053fda3671b317ddfe8af151d76a2def5f3c827"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_recipes.snbt"
-hash = "bec08e84b1f61c10235d595770d3bd2cc8a225c2928f6ca7f570afd8fb2cea76"
+hash = "3ec0de7fd55a2ec3c4009c03eaa246c5301db609d41aad2caa1ef04c874b7144"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_trophies.snbt"
-hash = "58613f8edbb5ac00fb4e5f9f69c239dea36a725d1188efa6393866ef4a74f713"
+hash = "edb5c6276865f4615b55ca15ddaa3c00d97e8e0187dff44c56efc839c3f0e9a0"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -82,7 +82,7 @@ hash = "7aa1ae33b88793cb192e77f047d1c5057e985d3958000ccc75638b10dcf8ab53"
 
 [[files]]
 file = "config/solonion.json"
-hash = "8ad8ee46ffa0b6ab4c7fdc93f57ed54a1706c40b8a9f47782af942367992fceb"
+hash = "e53e766aaae757e17e7e4c7e5a93c3713964c82f2cd24c6e4a0b86cc1093c07a"
 
 [[files]]
 file = "config/submarine_hull.json"
@@ -1662,7 +1662,7 @@ hash = "b054073c69aa7446829af997bdfe86309103f847821f4fd93b35be453f130f81"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_28.mcfunction"
-hash = "1a3868cbe9ae79c78a795876fcec05f2dafc49f27b143e5f4f2812a9c00512f4"
+hash = "f0f4b9e2a1b6bd3fb615a5ca507bca45e4629b2116ae9a01b8d7d98fb2d89c1e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_28_entry.mcfunction"
@@ -1834,7 +1834,7 @@ hash = "6b85c6ed634e524b6cc3d476017a3b756f723d36fc4120a1407f99c9a99fc20a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_cache.json"
-hash = "b61ea31c879fc001268c0a9f674a14f440062248d4efbb0fa601695309976db3"
+hash = "79f9d2ef26562d4c97af2654f70d25078ddeed91ccb96212eb5139a66ade39bf"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_city.json"
@@ -3323,7 +3323,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "838788f565f599042e65fe72b8b722a02bfd0f1a3ea320ebf2924313e05792a1"
+hash = "0124ef68437ec3de542dc340bb34366c5b1d2aab846a8d299e9a3fbbc735f5ce"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
