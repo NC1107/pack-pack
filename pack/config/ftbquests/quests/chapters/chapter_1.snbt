@@ -28,7 +28,7 @@
 		}
 		{
 			dependencies: ["35045DFCA6A842A6"]
-			description: ["Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep." "The boots are too heavy to swim in. To get back in, climb the ladder under the sub's outer door."]
+			description: ["Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep." "The way out is up the ladder into the sail and through the two hatches above it, the second one in the sail's roof." "The boots are too heavy to swim in. To get back in, climb the ladder down the sub's starboard side, then the one up the sail, and go down through the top hatch."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "2D402DF8A770B8BE"
 			rewards: [{
@@ -65,7 +65,7 @@
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["The furnace by the crafting table holds 1 dried kelp block as fuel, and the barrel by the bunks has 2 more blocks, 16 dried kelp and 4 cooked cod: your fuel and food for the first hours." "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks." "A placed dried kelp block also stands in for a stripped log when you make Create casings."]
+			description: ["The furnace by the crafting table holds 1 dried kelp block as fuel, and the barrel by the bunks has 2 more blocks, 16 dried kelp and 4 cooked cod: your fuel and food for the first hours." "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks." "A placed dried kelp block also stands in for a stripped log when you make Create casings." "The sea is full of fish, and the suit cannot swim after them: the chest holds a harpoon gun. Use it to fire a line at a fish, use it again to reel the catch in, and cook it in the furnace. A drowned or a shark is too big to reel in, but the bolt still hurts it, and a shot that finds nothing winds itself back." "Copper ingots repair the gun on an anvil, and 3 copper ingots, 2 iron nuggets and a redstone make another."]
 			icon: { count: 1, id: "minecraft:dried_kelp_block" }
 			id: "40BC90ED63EB9E60"
 			rewards: [{
@@ -84,8 +84,28 @@
 			y: 2.0d
 		}
 		{
+			dependencies: ["40BC90ED63EB9E60"]
+			description: ["The suit's boots won't swim, so fish come to a trap. 4 kelp, 4 planks and an iron nugget make one: kelp in the corners, planks in the edges, the nugget in the middle." "Set it down in the water. It does nothing in air, in a cabin or in a dome." "Right-click it to open it. Kelp or dried kelp in the first slot is bait: with it the trap lands a fish about every 3 minutes and uses up one each time, without it about every 10. The fish pile up in the other 8 slots, and a hopper can empty it." "Traps within 8 blocks of each other share the fish, so space them out."]
+			icon: { count: 1, id: "packpack_tweaks:fish_trap" }
+			id: "08514F32B12A6A49"
+			optional: true
+			rewards: [{
+				id: "5CF479ACDAD7672F"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "09C104C1FC3D6606"
+				item: { count: 1, id: "packpack_tweaks:fish_trap" }
+				type: "item"
+			}]
+			title: "Fish Trap"
+			x: 0.0d
+			y: 2.0d
+		}
+		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["Three subs went down near yours, each with a sea lantern still burning: a supply skiff about 70 blocks east (64, 24), a survey sub about 115 blocks north (40, -110) and a council courier about 140 blocks west (-120, 70)." "Each hull was crushed and split by the pressure, and its barrel lies wedged in a gap at the foot of the wreck, beside the lantern." "The skiff's barrel holds 2 propellers, 18 iron nuggets, 6 copper ingots, 12 redstone and 4 andesite alloy. The survey sub's holds 9 iron ingots, a mechanical press, 4 shafts, 2 cogwheels, 8 clay balls and 8 redstone. The courier's holds 2 encased shafts, 4 copper ingots and 9 iron nuggets, and its stern still holds its drive."]
+			description: ["Three subs went down near yours, each with a sea lantern still burning: a supply skiff about 70 blocks east (64, 24), a survey sub about 115 blocks north (40, -110) and a council courier about 140 blocks west (-120, 70)." "Each hull was crushed and split by the pressure, and its barrel lies wedged in a gap at the foot of the wreck, beside the lantern." "The skiff's barrel holds 2 propellers, 18 iron nuggets, 6 copper ingots, 12 redstone, 4 andesite alloy and 6 relic hull plating. The survey sub's holds 9 iron ingots, a mechanical press, 4 shafts, 2 cogwheels, 8 clay balls, 8 redstone and 6 relic hull plating. The courier's holds 2 encased shafts, 4 copper ingots and 9 iron nuggets, and its stern still holds its drive."]
 			icon: { count: 1, id: "minecraft:barrel" }
 			id: "2D8DD96E25D91D9C"
 			rewards: [{
@@ -124,7 +144,7 @@
 		}
 		{
 			dependencies: ["40BC90ED63EB9E60"]
-			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel." "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of."]
+			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "The floor near the sub is sand with patches of gravel a few blocks deep." "Small patches of rich sea sediment lie on the floor around wrecks and ruins, these three wrecks included, and now and then on the open floor. It is rust-brown and flecked with orange and blue-white, so it stands out from the sand and gravel around it. Mine it by hand or with a shovel: it washes for about a quarter more metal than packed sediment, but it is a find, not a supply, and the dredge stays the way to get more." "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of."]
 			icon: { count: 1, id: "packpack_tweaks:sea_sediment" }
 			id: "1F44F229946C285E"
 			optional: true
@@ -366,7 +386,7 @@
 		}
 		{
 			dependencies: ["3359E9C3F3F42114", "292561B7223B918E"]
-			description: ["The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, the battery, the thruster, the propellers out of nine, and any door left open to the sea." "Shut the outer airlock door before you launch. An open door lets the sea into the cabin the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut." "With the battery repaired, the thruster in its cradle, the screw complete and the door shut, right-click the helm again: it frees her from the bottom." "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down."]
+			description: ["The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, the battery, the thruster, the propellers out of nine, and any door or hatch left open to the sea." "Shut the top hatch on the sail before you launch. An open hatch lets the sea in the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut." "With the battery repaired, the thruster in its cradle, the screw complete and the top hatch shut, right-click the helm again: it frees her from the bottom." "Once she is under way the sea comes in through an open top hatch. Shut the lower hatch under you before you open the top one, and only the lock between them floods." "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down." "{@pagebreak}" "A hard hit cracks her plating where she struck, and every crack makes her give out shallower until it is mended. Right-click a crack with the wrench from your kit, once for each crack level. If a plate is ever lost, place relic hull plating in the hole: the skiff's and the survey sub's barrels keep spares."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "69C256244DE84789"
 			rewards: [{

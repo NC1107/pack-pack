@@ -39,14 +39,19 @@ def wreck(name: str) -> wrecks.Wreck:
     return next(w for w in wrecks.WRECKS if w.name == name)
 
 
-def sediment_chances() -> dict[str, tuple[int, float]]:
-    """item -> (count, chance) of the wash recipe, read line by line from the script."""
+def sediment_chances(recipe: str = "dredge_sediment") -> dict[str, tuple[int, float]]:
+    """item -> (count, chance) of a wash recipe, read line by line from the script."""
     results = {}
+    current = {}
     for line in (SCRIPTS / "sediment.js").read_text().splitlines():
         found = re.search(r"id: '([^']+)'(?:, count: (\d+))?, chance: ([\d.]+)", line)
         if found:
-            results[found.group(1)] = (int(found.group(2) or 1), float(found.group(3)))
-    return results
+            current[found.group(1)] = (int(found.group(2) or 1), float(found.group(3)))
+        named = re.search(r"\.id\('packpack:([^']+)'\)", line)
+        if named and current:
+            results[named.group(1)] = current
+            current = {}
+    return results[recipe]
 
 
 def at_least(trials: int, chance: float, needed: int) -> float:
@@ -81,7 +86,7 @@ def test_the_quest_graph_follows_the_chapter_design():
     edges = {
         "suit": {"wake"}, "air": {"suit"}, "kelp": {"suit"}, "salvage": {"suit"}, "alloy": {"salvage"},
         "dredge": {"alloy"}, "zinc": {"dredge"}, "cell": {"zinc"}, "keycard": {"cell"}, "dome": {"keycard"},
-        "sediment": {"kelp"}, "andesite": {"sediment"},
+        "sediment": {"kelp"}, "andesite": {"sediment"}, "fish_trap": {"kelp"},
         "thruster": {"salvage"}, "screw": {"iron"}, "helmsman": {"launch"}, "voyage": {"helmsman"},
     }
     for key, expected in edges.items():
@@ -94,7 +99,8 @@ def test_the_quest_graph_follows_the_chapter_design():
 
     assert "launch" not in ancestors("dome")
     assert not QUESTS["launch"].optional
-    assert QUESTS["sediment"].optional and QUESTS["andesite"].optional
+    assert QUESTS["sediment"].optional and QUESTS["andesite"].optional and QUESTS["fish_trap"].optional
+    assert not any("fish_trap" in QUESTS[key].after for key in QUESTS)
 
 
 def test_existing_quest_ids_do_not_move():
@@ -139,6 +145,24 @@ def test_the_dredge_washes_what_the_quests_say():
     several = {count for count, _ in bq.splash_results().values() if count > 1}
     assert several == {2} and "copper nuggets (40%, 2 at a time)" in text("dredge")
     assert numbers("dredge") == {percent(item) for item in chances} | {bq.stack_wash_seconds(), bq.STACK} | several
+
+
+def test_rich_sediment_washes_for_more_than_packed_but_never_makes_a_new_ingot_path():
+    packed, rich = sediment_chances(), sediment_chances("dredge_rich_sediment")
+    assert rich.keys() == packed.keys()
+    for item in ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget"):
+        assert packed[item][0] == rich[item][0]
+        assert 1.2 <= rich[item][1] / packed[item][1] <= 1.6, item
+    for item in ("minecraft:clay_ball", "minecraft:flint"):
+        assert rich[item] == packed[item]
+    assert "create:crushed_raw_iron" not in rich and "minecraft:iron_ingot" not in rich
+    assert bq.splash_results("dredge_rich_sediment")["create:zinc_nugget"][1] > bq.splash_results()["create:zinc_nugget"][1]
+
+
+def test_the_sediment_quest_tells_of_the_rich_patches_near_wrecks():
+    quest = text("sediment")
+    assert "rich sea sediment" in quest.lower() and "wrecks and ruins" in quest and "shovel" in quest
+    assert "dredge stays" in quest
 
 
 def test_the_dredge_says_a_stack_washes_in_one_go():
@@ -345,8 +369,27 @@ def test_the_thruster_can_turn_the_dredge_fan_first():
     assert "thruster" in text("dredge")
 
 
+def test_the_kelp_quest_quotes_the_harpoon_recipe_the_script_holds():
+    script = (SCRIPTS / "harpoon_gun.js").read_text()
+    pattern = re.search(r"\[\s*((?:'[^']*',?\s*)+)\]", script).group(1)
+    assert (pattern.count("C"), pattern.count("N"), pattern.count("R")) == (bq.HARPOON_COPPER, bq.HARPOON_NUGGETS, 1)
+    assert "harpoon gun" in text("kelp")
+    assert "redstone" in text("kelp")
+
+
+def test_the_harpoon_tooltip_quotes_the_recipe_and_the_anvil_repair():
+    lang = json.loads((ROOT / "tools/tweaks-mod/src/main/resources/assets/packpack_tweaks/lang/en_us.json").read_text())
+    craft = lang["item.packpack_tweaks.harpoon_gun.tooltip.craft"]
+    assert f"{bq.HARPOON_COPPER} copper ingots" in craft
+    assert f"{bq.HARPOON_NUGGETS} iron nuggets" in craft
+    assert "1 redstone" in craft
+    assert "anvil" in lang["item.packpack_tweaks.harpoon_gun.tooltip.repair"]
+    assert "anvil" in text("kelp")
+
+
 def test_the_kelp_quest_names_the_barrel_fuel_the_start_sub_holds():
-    assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD, 9, 4}
+    assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD, 9, 4,
+                              bq.HARPOON_COPPER, bq.HARPOON_NUGGETS}
     assert "Fuel in the Barrel" == QUESTS["kelp"].title
     placed = start_sub.blocks()
     held = {}
@@ -357,6 +400,27 @@ def test_the_kelp_quest_names_the_barrel_fuel_the_start_sub_holds():
     assert held[("minecraft:barrel", "minecraft:dried_kelp_block")] == bq.BARREL_KELP_BLOCKS
     assert held[("minecraft:barrel", "minecraft:dried_kelp")] == bq.BARREL_DRIED_KELP
     assert held[("minecraft:barrel", "minecraft:cooked_cod")] == bq.BARREL_COD
+
+
+def fish_trap_ingredients() -> dict[str, int]:
+    """item -> how many of it the fish trap's recipe takes, read from the script's pattern and key."""
+    script = (SCRIPTS / "fish_trap.js").read_text()
+    pattern = "".join(re.findall(r"'([A-Z]{3})'", script))
+    key = dict(re.findall(r"(\w): '([a-z_:]+)'", script))
+    return {item: pattern.count(letter) for letter, item in key.items()}
+
+
+def test_the_fish_trap_quest_is_the_recipe_and_the_traps_own_numbers():
+    ingredients = fish_trap_ingredients()
+    assert ingredients == {"minecraft:kelp": 4, "minecraft:oak_planks": 4, "minecraft:iron_nugget": 1}
+    assert f"{ingredients['minecraft:kelp']} kelp, {ingredients['minecraft:oak_planks']} planks and an iron nugget" in text("fish_trap")
+    constants = json.loads((ROOT / "tools/tweaks-mod/src/main/resources/packpack/fish_trap_constants.json").read_text())
+    minutes = lambda one_in: round(one_in * constants["attempt_ticks"] / 1200)  # noqa: E731
+    assert numbers("fish_trap") == {4, minutes(constants["baited_one_in"]), minutes(constants["unbaited_one_in"]),
+                                    constants["catch_slots"], constants["crowd_radius"]}
+    assert QUESTS["fish_trap"].tasks == (bq.item("packpack_tweaks:fish_trap"),)
+    assert "Kelp or dried kelp in the first slot is bait" in text("fish_trap")
+    assert constants["baited_one_in"] < constants["unbaited_one_in"]
 
 
 def test_the_small_recipe_numbers_in_the_text_are_the_vanilla_ones():
@@ -385,16 +449,32 @@ def test_quest_text_follows_the_house_style():
             assert line == line.strip() and "  " not in line, q.key
 
 
-def test_seabed_gravel_patches_cover_the_sand_floors_but_not_dry_ground(tmp_path, monkeypatch):
+def test_every_ocean_floor_is_sand_with_gravel_patches(tmp_path, monkeypatch):
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_seabed_cover()
-    sand = json.loads((tmp_path / "data/packpack/neoforge/biome_modifier/seabed_sand.json").read_text())
-    assert "packpack:seabed_gravel_patch" in sand["features"]
-    assert set(sand["biomes"]) == {f"minecraft:{b}" for b in wg.SEABED_COVER["sand"]}
-    placed = json.loads((tmp_path / "data/packpack/worldgen/placed_feature/seabed_gravel_patch.json").read_text())
+
+    def read(path):
+        return json.loads((tmp_path / path).read_text())
+
+    modifier = read("data/packpack/neoforge/biome_modifier/seabed.json")
+    assert set(modifier["biomes"]) == {f"minecraft:{b}" for biomes in wg.SEABED_COVER.values() for b in biomes}
+    assert "packpack:seabed_gravel_patch" in modifier["features"]
+    placed = read("data/packpack/worldgen/placed_feature/seabed_gravel_patch.json")
     kinds = {p["type"]: p for p in placed["placement"]}
-    assert kinds["minecraft:count"]["count"] == 2
     assert kinds["minecraft:block_predicate_filter"]["predicate"]["fluids"] == "minecraft:water"
+    # A disk is radius 2 to 5, about 45 columns: past 2 a chunk they join into a gravel floor with sand holes.
+    assert kinds["minecraft:count"]["count"] == 2
+    assert not (tmp_path / "data/packpack/worldgen/configured_feature/seabed_gravel.json").exists()
+
+
+def test_seabed_gravel_is_deep_enough_to_dig_in_the_built_datapack(tmp_path, monkeypatch):
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_seabed_cover()
+    name = "seabed_gravel_patch"
+    built = json.loads((tmp_path / f"data/packpack/worldgen/configured_feature/{name}.json").read_text())
+    committed = json.loads((wg.REPO / f"pack/datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/{name}.json").read_text())
+    assert built["config"]["half_height"] >= 3, f"{name} leaves sand under the first gravel blocks"
+    assert committed == built, f"{name} in the datapack is stale, run tools/build_worldgen.py"
 
 
 def test_the_cell_quest_says_where_the_battery_is():

@@ -51,12 +51,12 @@ TEMPERATURE_BANDS = [
     ((0.2, 1.0), "warm_ocean", "warm_ocean"),  # vanilla has no deep warm ocean
 ]
 
-# Lost Worlds builds the sea floor outside domes as bare stone (it skips vanilla's surface
-# rules there), so ocean biomes get a sand or gravel cover laid over it as a feature.
+# The patched Lost Worlds builds the sea floor outside domes as sand, and every ocean gets patches of gravel (and a
+# little clay) laid on it as features. The groups only tell the end to end checks apart by water temperature.
 SEABED_COVER = {
     "sand": ["warm_ocean", "lukewarm_ocean", "deep_lukewarm_ocean"],
     "mixed": ["ocean", "deep_ocean"],
-    "gravel": ["cold_ocean", "deep_cold_ocean", "frozen_ocean", "deep_frozen_ocean"],
+    "cold": ["cold_ocean", "deep_cold_ocean", "frozen_ocean", "deep_frozen_ocean"],
 }
 DEEP_BELOW_CONTINENTALNESS = -0.3
 
@@ -216,6 +216,7 @@ def build_datapack(village_factor: float) -> str:
     tick = DATAPACK / "data/minecraft/tags/function/tick.json"
     write_json(tick, {"values": write_start_functions()})
     write_seabed_cover()
+    write_sediment_patches()
     write_structure_overrides()
     write_ocean_biomes()
     write_structure_set_filters()
@@ -495,7 +496,15 @@ def write_start_functions() -> list[str]:
     # player changes) and move anyone who already joined into it.
     corners = " ".join(f"if loaded {x} 0 {z}" for x in (-17, 17) for z in (-17, 17))
     unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {START_FLOOR_Y} 0 {corners}"
+    (functions / "settle_difficulty.mcfunction").write_text("\n".join([
+        # A world that already has its start is one that was played before this existed: its difficulty stays.
+        "execute unless data storage packpack:world difficulty_settled unless data storage packpack:start built"
+        " run difficulty hard",
+        "data modify storage packpack:world difficulty_settled set value 1b",
+    ]) + "\n")
     (functions / "start_tick.mcfunction").write_text("\n".join([
+        # Before the build, so a start built within the world's first tick cannot pass for an old world's.
+        "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
         "execute unless data storage packpack:start built run forceload add -17 -17 17 17",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
         f"execute {unbuilt} run function packpack:build_start",
@@ -505,7 +514,12 @@ def write_start_functions() -> list[str]:
         "execute if data storage packpack:start built as @a[tag=!packpack_started]"
         " run function packpack:place_new_player with storage packpack:start",
     ]) + "\n")
-    (functions / "build_start_at_boot.mcfunction").write_text(f"execute {unbuilt} run function packpack:build_start_now\n")
+    # The boot build runs before the first tick, so the difficulty is settled here too or a new world would pass for an
+    # old one.
+    (functions / "build_start_at_boot.mcfunction").write_text("\n".join([
+        "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
+        f"execute {unbuilt} run function packpack:build_start_now",
+    ]) + "\n")
     # The quest book goes in the last hotbar slot: in the selected one it would open the book instead of
     # letting the first right-click on the typewriter take control. The kit (the tweaks mod's LostSub) is handed out
     # after the tag is set: this function never runs twice for a player, so it never repeats.
@@ -708,6 +722,7 @@ def write_ocean_biomes() -> None:
         biome["features"] = [[f for f in step if f not in AIR_CARVING_FEATURES] for step in biome["features"]]
         # Vanilla ocean water fog is almost black, which hides everything past a few chunks.
         biome["effects"]["water_fog_color"] = DEEP_WATER_COLOR
+        biome["spawners"]["water_ambient"] = [bigger_school(spawner) for spawner in biome["spawners"]["water_ambient"]]
         write_json(DATAPACK / f"data/minecraft/worldgen/biome/{name}.json", biome)
 
 
@@ -835,13 +850,40 @@ LAIR_BOSSES = ["karkinos", "shell_beast"]
 # Sharks big and fierce enough to go after drowned; whale and basking sharks filter feed.
 DROWNED_HUNTERS = ["bull_shark", "great_white_shark", "sand_tiger_shark", "hammerhead_shark", "thresher_shark",
                    "sixgill_shark", "sleeper_shark"]
+# Every Hybrid Aquatic shark fights back when a player hits it; only the ones in SHARK_HUNTERS also go after a player
+# in the water nearby (the tweaks mod's SharkFight). Hammerheads, whale and basking sharks stay neutral.
+SHARKS = ["basking_shark", "bull_shark", "frilled_shark", "goblin_shark", "great_white_shark", "hammerhead_shark",
+          "hound_shark", "lantern_shark", "sand_tiger_shark", "sixgill_shark", "sleeper_shark", "thresher_shark",
+          "whale_shark"]
+SHARK_HUNTERS = ["bull_shark", "great_white_shark", "sand_tiger_shark"]
 TRENCH_TOP_Y = -36
+
+
+# The fish that school, and how much bigger than the mods' own their schools and spawn groups get. The tweaks mod
+# multiplies the sizes the mods ask for by the same factor (SchoolingFish.SCHOOL_SIZE_FACTOR).
+SCHOOL_SIZE_FACTOR = 4
+VANILLA_SCHOOLING_FISH = ["cod", "salmon", "tropical_fish"]
+# Every Hybrid Aquatic fish built on its BaseSchoolingFishEntity.
+HAPI_SCHOOLING_FISH = ["damselfish", "danio", "flashlight_fish", "flying_fish", "herring", "mackerel", "mahi", "needlefish",
+                       "piranha", "pupfish", "rockfish", "seahorse", "shiner", "squirrelfish", "surgeonfish", "tetra",
+                       "tiger_barb", "trevally", "tuna"]
+SCHOOLING_FISH = [f"minecraft:{e}" for e in VANILLA_SCHOOLING_FISH] + [f"hybrid_aquatic:{e}" for e in HAPI_SCHOOLING_FISH]
+
+
+def bigger_school(spawner: dict) -> dict:
+    """A spawn entry with the group size of a schooling fish scaled up, any other left as it is."""
+    if spawner["type"] not in SCHOOLING_FISH:
+        return spawner
+    return {**spawner, "minCount": spawner["minCount"] * SCHOOL_SIZE_FACTOR, "maxCount": spawner["maxCount"] * SCHOOL_SIZE_FACTOR}
 
 
 def write_entity_tags() -> None:
     tags = DATAPACK / "data/packpack/tags/entity_type"
+    write_json(tags / "schooling_fish.json", {"values": SCHOOLING_FISH})
     write_json(tags / "enlarged.json", {"values": [f"hybrid_aquatic:{e}" for e in ENLARGED]})
     write_json(tags / "lair_bosses.json", {"values": [f"hybrid_aquatic:{e}" for e in LAIR_BOSSES]})
+    write_json(tags / "sharks.json", {"values": [f"hybrid_aquatic:{e}" for e in SHARKS]})
+    write_json(tags / "shark_hunters.json", {"values": [f"hybrid_aquatic:{e}" for e in SHARK_HUNTERS]})
     write_json(tags / "drowned_hunters.json", {"values": [f"hybrid_aquatic:{e}" for e in DROWNED_HUNTERS]})
 
 
@@ -849,7 +891,7 @@ def write_entity_tags() -> None:
 # the start, which is in cold ocean, was nearly all cod and salmon. More Hybrid Aquatic species
 # that live in cold water: (entity, weight, min, max) per biome.
 COLD_WATER_SPAWNS = {
-    "cold_ocean": [("herring", 10, 4, 12), ("mackerel", 10, 4, 12), ("rockfish", 5, 1, 4), ("octopus", 6, 1, 1),
+    "cold_ocean": [("herring", 15, 4, 12), ("mackerel", 15, 4, 12), ("rockfish", 5, 1, 4), ("octopus", 6, 1, 1),
                    ("sea_bass", 4, 1, 3), ("wrasse", 3, 1, 2), ("arrow_squid", 6, 1, 2), ("sea_nettle", 3, 1, 4)],
     "deep_cold_ocean": [("rockfish", 4, 1, 4), ("john_dory", 3, 1, 2), ("mackerel", 5, 4, 12)],
     "frozen_ocean": [("herring", 8, 4, 12), ("mackerel", 6, 4, 12)],
@@ -862,7 +904,7 @@ def write_cold_water_spawns() -> None:
         write_json(DATAPACK / f"data/packpack/neoforge/biome_modifier/cold_water_{biome}.json", {
             "type": "neoforge:add_spawns",
             "biomes": f"minecraft:{biome}",
-            "spawners": [{"type": f"hybrid_aquatic:{entity}", "weight": weight, "minCount": low, "maxCount": high}
+            "spawners": [bigger_school({"type": f"hybrid_aquatic:{entity}", "weight": weight, "minCount": low, "maxCount": high})
                          for entity, weight, low, high in spawns],
         })
 
@@ -877,44 +919,86 @@ def write_hapi_spawns() -> None:
                 continue
             biomes = HAPI_BIOME_TAGS.get(tag.removeprefix("#hapi:"))
             if biomes:
+                spawners = modifier["spawners"]
+                bigger = [bigger_school(s) for s in spawners] if isinstance(spawners, list) else bigger_school(spawners)
                 write_json(DATAPACK / f"data/packpack/neoforge/biome_modifier/ha_{name.removeprefix(prefix)}",
-                           {**modifier, "biomes": [f"minecraft:{b}" for b in biomes]})
+                           {**modifier, "spawners": bigger, "biomes": [f"minecraft:{b}" for b in biomes]})
+
+
+# The sea sediment recipe takes 2 gravel and 2 sand, andesite takes gravel, and a disk of half height h replaces the
+# h floor blocks under it, so a patch must be this deep to give a player more than a single block to dig.
+SEABED_GRAVEL_DEPTH = 4
+# Gravel disks (radius 2 to 5) per chunk on every ocean floor: overlapping disks join, and two a chunk cover about a
+# quarter of it, so the floor stays mostly sand with patches a player can find in every chunk or two.
+GRAVEL_PATCHES_PER_CHUNK = 2
 
 
 def write_seabed_cover() -> None:
-    # Disks of up to radius 8, ten per chunk, leave well under 1% of the floor uncovered.
     # They run after ores, so ore that was showing on the floor gets covered too.
-    sand = {"type": "minecraft:matching_blocks", "blocks": "minecraft:sand"}
     covered = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:sand", "minecraft:gravel"]}
     worldgen = DATAPACK / "data/packpack/worldgen"
     configured = {
-        "seabed_gravel": disk("minecraft:gravel", (5, 8), 3, sand),
-        "seabed_gravel_patch": disk("minecraft:gravel", (2, 5), 1, covered),
+        "seabed_gravel_patch": disk("minecraft:gravel", (2, 5), SEABED_GRAVEL_DEPTH, covered),
         "seabed_clay_patch": disk("minecraft:clay", (2, 3), 1, covered),
     }
     # (count per chunk, 1 in how many chunks)
-    placed = {
-        "seabed_gravel": (10, 1), "seabed_gravel_patch": (2, 1), "seabed_clay_patch": (1, 3),
-    }
+    placed = {"seabed_gravel_patch": (GRAVEL_PATCHES_PER_CHUNK, 1), "seabed_clay_patch": (1, 3)}
     for name, feature in configured.items():
         write_json(worldgen / "configured_feature" / f"{name}.json", feature)
         write_json(worldgen / "placed_feature" / f"{name}.json", on_seabed(f"packpack:{name}", *placed[name]))
-    features = {
-        "sand": ["seabed_gravel_patch", "seabed_clay_patch"],
-        "mixed": ["seabed_gravel_patch", "seabed_clay_patch"],
-        "gravel": ["seabed_gravel", "seabed_clay_patch"],
-    }
-    for cover, biomes in SEABED_COVER.items():
-        write_json(DATAPACK / f"data/packpack/neoforge/biome_modifier/seabed_{cover}.json", {
-            "type": "neoforge:add_features",
-            "biomes": [f"minecraft:{b}" for b in biomes],
-            "features": [f"packpack:{f}" for f in features[cover]],
-            "step": "underground_decoration",
-        })
+    write_json(DATAPACK / "data/packpack/neoforge/biome_modifier/seabed.json", {
+        "type": "neoforge:add_features",
+        "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
+        "features": [f"packpack:{name}" for name in configured],
+        "step": "underground_decoration",
+    })
 
 
+# Rich sea sediment turns up in small patches beside the wrecks and ruins of the open sea (the tweaks mod's
+# SedimentPatches), so exploring pays off and a player meets the block before crafting any sediment. The three quest
+# wrecks are built by functions and place their own (wrecks.patch_lines). Entries of mods are optional: a structure
+# that is not in the pack is skipped.
+SEDIMENT_PATCH_STRUCTURES = [
+    "minecraft:shipwreck", "minecraft:ocean_ruin_cold", "minecraft:ocean_ruin_warm",
+    "hopo:underwater/underwater_small_ruins", "hopo:underwater/underwater_warm_small_ruins",
+    "unwrecked_ships:ship",
+    *(f"mos:{name}" for name in (
+        "ship_wreck_oak", "ship_wreck_spruce", "ship_wreck_dark_oak", "sunken_ship", "ship_small", "long_ship",
+        "hauling_ship_1", "rare_travel_ship", "ruined_house", "ruined_church", "ruined_archway")),
+]
+SEDIMENT_PATCHES_PER_STRUCTURE = (1, 3)
+SEDIMENT_PATCH_RADIUS = wrecks.PATCH_RADIUS
+# Patches on the open floor too, away from any structure (the tweaks mod keeps them off the start and the domes):
+# a diver crossing a few chunks of bare floor meets one, but they stay a find, not a supply.
+OPEN_SEA_SEDIMENT_CHUNKS = 6
 
-INCONTROL_SPAWN_RULES = REPO / "pack" / "config" / "incontrol" / "spawn.json"
+
+def write_sediment_patches() -> None:
+    worldgen = DATAPACK / "data/packpack/worldgen"
+    write_json(worldgen / "configured_feature/rich_sea_sediment_patch.json",
+               {"type": "packpack_tweaks:sediment_patch", "config": {"radius": wrecks.PATCH_RADIUS}})
+    write_json(worldgen / "configured_feature/structure_sediment.json", {
+        "type": "packpack_tweaks:structure_sediment",
+        "config": {"structures": "#packpack:sediment_patch_structures",
+                   "min_patches": SEDIMENT_PATCHES_PER_STRUCTURE[0], "max_patches": SEDIMENT_PATCHES_PER_STRUCTURE[1],
+                   "radius": SEDIMENT_PATCH_RADIUS}})
+    write_json(worldgen / "placed_feature/structure_sediment.json",
+               {"feature": "packpack:structure_sediment", "placement": [{"type": "minecraft:biome"}]})
+    write_json(worldgen / "configured_feature/open_sea_sediment.json",
+               {"type": "packpack_tweaks:open_sea_sediment", "config": {"radius": SEDIMENT_PATCH_RADIUS}})
+    write_json(worldgen / "placed_feature/open_sea_sediment.json",
+               on_seabed("packpack:open_sea_sediment", 1, OPEN_SEA_SEDIMENT_CHUNKS))
+    write_json(DATAPACK / "data/packpack/tags/worldgen/structure/sediment_patch_structures.json",
+               {"values": [{"id": structure, "required": False} for structure in SEDIMENT_PATCH_STRUCTURES]})
+    write_json(DATAPACK / "data/packpack/neoforge/biome_modifier/structure_sediment.json", {
+        "type": "neoforge:add_features",
+        "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
+        "features": ["packpack:structure_sediment", "packpack:open_sea_sediment"],
+        "step": "underground_decoration",
+    })
+
+
+INCONTROL_SPAWN_RULES =REPO / "pack" / "config" / "incontrol" / "spawn.json"
 DROWNED_SPAWN_REFUSED = 0.75
 
 

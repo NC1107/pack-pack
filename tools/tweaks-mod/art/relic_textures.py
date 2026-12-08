@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the mod's block textures (16x16) into its assets: the relic blocks and sea sediment.
+"""Draw the mod's block textures (16x16) into its assets: the relic blocks, sea sediment and the fish trap.
 
     python3 tools/tweaks-mod/art/relic_textures.py
 
@@ -83,6 +83,26 @@ def sediment() -> Image.Image:
         img.putpixel((x, y), (214, 206, 186, 255))
     for x, y in ((9, 5), (5, 12), (14, 8)):  # darker pebbles
         img.putpixel((x, y), (78, 74, 68, 255))
+    return img
+
+
+def rich_sediment() -> Image.Image:
+    """The sediment texture stained rust-brown and crowded with flecks of the metals it washes for: copper orange, iron
+    red and zinc blue-white. It has to stand out from both sand and gravel through the water's fog, so the flecks are
+    clusters, not single pixels."""
+    img = sediment()
+    for y in range(16):
+        for x in range(16):
+            r, g, b, a = img.getpixel((x, y))
+            img.putpixel((x, y), (min(255, r * 9 // 8 + 8), g * 7 // 8, b * 5 // 8, a))
+    copper, iron, zinc = (226, 128, 48), (170, 70, 44), (200, 226, 236)
+    clusters = ((1, 1, copper), (9, 2, zinc), (13, 5, iron), (4, 6, copper), (10, 9, copper), (1, 11, iron),
+                (6, 12, zinc), (13, 13, copper), (7, 4, iron), (14, 10, zinc))
+    for x, y, colour in clusters:
+        img.putpixel((x, y), colour + (255,))
+        img.putpixel(((x + 1) % 16, y), tuple(c * 7 // 8 for c in colour) + (255,))
+        if (x + y) % 2:
+            img.putpixel((x, (y + 1) % 16), tuple(c * 3 // 4 for c in colour) + (255,))
     return img
 
 
@@ -293,6 +313,26 @@ def door(top: bool) -> Image.Image:
     return img
 
 
+def hatch() -> Image.Image:
+    """Hull plating in the door's heavy frame with a handwheel in the middle: the sail's hatches."""
+    img = hull()
+    frame = (14, 16, 20, 255)
+    wheel = (120, 120, 128, 255)
+    for i in range(16):
+        for edge in ((0, i), (15, i), (i, 0), (i, 15)):
+            img.putpixel(edge, frame)
+    for y in range(16):
+        for x in range(16):
+            if 3.5 < ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5 < 4.6:
+                img.putpixel((x, y), wheel)
+    for i in range(4, 12):
+        img.putpixel((i, 7), wheel)
+        img.putpixel((7, i), wheel)
+    for x, y in ((7, 7), (8, 8)):
+        img.putpixel((x, y), (40, 140, 150, 255))
+    return img
+
+
 def door_item() -> Image.Image:
     img = Image.new("RGBA", (16, 16))
     top, bottom = door(True), door(False)
@@ -303,12 +343,33 @@ def door_item() -> Image.Image:
     return img
 
 
+def fish_trap() -> Image.Image:
+    """A basket woven from kelp strips: rows 0 to 13 are the weave, the last two rows the wood of the hoops and rim."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(14):
+        for x in range(16):
+            over = ((x // 2) + (y // 2)) % 2 == 0
+            strip = (96, 112, 56) if over else (70, 86, 44)
+            if (x % 2 == 0 and over) or (y % 2 == 0 and not over):
+                strip = tuple(c + 14 for c in strip)  # the lit edge of a strip
+            img.putpixel((x, y), strip + (255,))
+    for x in range(16):
+        for y in (14, 15):
+            plank = (122, 92, 54) if y == 14 else (92, 68, 40)
+            if x % 5 == 0:
+                plank = tuple(c - 14 for c in plank)  # a plank joint
+            img.putpixel((x, y), plank + (255,))
+    return img
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     hull().save(OUT / "relic_hull.png")
     glass().save(OUT / "relic_glass.png")
     propeller_mark().save(OUT / "propeller_mark.png")
     sediment().save(OUT / "sea_sediment.png")
+    rich_sediment().save(OUT / "rich_sea_sediment.png")
+    fish_trap().save(OUT / "fish_trap.png")
     battery(False).save(OUT / "relic_battery.png")
     battery(True).save(OUT / "relic_battery_on.png")
     computer().save(OUT / "relic_computer.png")
@@ -326,6 +387,7 @@ if __name__ == "__main__":
     door(True).save(OUT / "relic_door_top.png")
     door(False).save(OUT / "relic_door_bottom.png")
     door_item().save(OUT.parent / "item" / "relic_door.png")
+    hatch().save(OUT / "relic_hatch.png")
     items = OUT.parent / "item"
     items.mkdir(exist_ok=True)
     power_cell().save(items / "relic_power_cell.png")

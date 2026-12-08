@@ -1,14 +1,19 @@
 {
   "type": "neoforge:add_features",
   "biomes": [
+    "minecraft:warm_ocean",
+    "minecraft:lukewarm_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:ocean",
+    "minecraft:deep_ocean",
     "minecraft:cold_ocean",
     "minecraft:deep_cold_ocean",
     "minecraft:frozen_ocean",
     "minecraft:deep_frozen_ocean"
   ],
   "features": [
-    "packpack:seabed_gravel",
-    "packpack:seabed_clay_patch"
+    "packpack:structure_sediment",
+    "packpack:open_sea_sediment"
   ],
   "step": "underground_decoration"
 }

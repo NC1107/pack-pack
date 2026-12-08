@@ -318,3 +318,56 @@ def test_the_worldgen_check_fails_a_wreck_that_is_cut_short_floats_or_buries_its
 
     world.clear()
     assert len(check_worldgen.wreck_failures(world_of(world))) == len(wrecks.WRECKS) * 2
+
+
+def test_each_quest_wreck_builds_patches_of_rich_sediment_clear_of_its_hull(tmp_path, monkeypatch):
+    import wrecks
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_wrecks(tmp_path)
+    for w in wrecks.WRECKS:
+        done = (tmp_path / f"wreck_{w.name}_done.mcfunction").read_text().splitlines()
+        patches = [line for line in done if "place feature" in line]
+        assert patches == wrecks.patch_lines(w) and len(patches) == 2
+        assert done.index(patches[-1]) < done.index(next(line for line in done if "set value 1b" in line)), \
+            "the patches are placed while the wreck's chunks are still held"
+        length, _, width = wrecks.size(w)
+        for x, z in wrecks.patch_offsets(w):
+            gap = max(-x, x - (length - 1), -z, z - (width - 1))
+            assert gap >= wrecks.PATCH_GAP, f"{w.name} patch at {x} {z} is on the hull"
+
+
+def test_structure_patches_are_a_feature_on_the_seabed_biomes_and_a_tag_of_wrecks_and_ruins(tmp_path, monkeypatch):
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_sediment_patches()
+
+    def read(path):
+        return json.loads((tmp_path / path).read_text())
+
+    configured = read("data/packpack/worldgen/configured_feature/structure_sediment.json")
+    assert configured["type"] == "packpack_tweaks:structure_sediment"
+    assert configured["config"]["structures"] == "#packpack:sediment_patch_structures"
+    tag = read("data/packpack/tags/worldgen/structure/sediment_patch_structures.json")["values"]
+    assert {"minecraft:shipwreck", "minecraft:ocean_ruin_cold", "minecraft:ocean_ruin_warm"} <= {v["id"] for v in tag}
+    assert all(v["required"] is False for v in tag)
+    modifier = read("data/packpack/neoforge/biome_modifier/structure_sediment.json")
+    assert set(modifier["biomes"]) == {f"minecraft:{b}" for biomes in wg.SEABED_COVER.values() for b in biomes}
+    patch = read("data/packpack/worldgen/configured_feature/rich_sea_sediment_patch.json")
+    assert patch["type"] == "packpack_tweaks:sediment_patch"
+    assert modifier["features"] == ["packpack:structure_sediment", "packpack:open_sea_sediment"]
+    open_sea = read("data/packpack/worldgen/configured_feature/open_sea_sediment.json")
+    assert open_sea["type"] == "packpack_tweaks:open_sea_sediment"
+    placed = {p["type"]: p for p in read("data/packpack/worldgen/placed_feature/open_sea_sediment.json")["placement"]}
+    assert placed["minecraft:rarity_filter"]["chance"] == wg.OPEN_SEA_SEDIMENT_CHUNKS
+
+
+def test_the_worldgen_check_wants_rich_sediment_at_every_quest_wreck_and_none_in_a_dome():
+    import wrecks
+    counts = {((w.x + 2) >> 4, (w.z + 2) >> 4): check_worldgen.MIN_RICH_NEAR_WRECK for w in wrecks.WRECKS}
+    assert check_worldgen.rich_sediment_failures(counts, []) == []
+    lacking = dict(counts)
+    del lacking[((wrecks.WRECKS[1].x + 2) >> 4, (wrecks.WRECKS[1].z + 2) >> 4)]
+    failures = check_worldgen.rich_sediment_failures(lacking, [])
+    assert len(failures) == 1 and wrecks.WRECKS[1].title in failures[0]
+    dome = {"dome": (0, 0), "present": True, "centre": (500, 500), "radius": 70}
+    inside = {**counts, (31, 31): 3}
+    assert len(check_worldgen.rich_sediment_failures(inside, [dome])) == 1

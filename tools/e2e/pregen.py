@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from e2e.server import ServerInstance
+from e2e.server import PACK_DIR, ServerInstance
 from e2e.terrain import Heightfield, floor_heightfield, start_sub_mask
 
 CHUNKY_DONE = re.compile(r"\[Chunky\] Task (finished|stopped|cancelled)")
@@ -35,8 +35,9 @@ def generate_on(server: ServerInstance, bounds: tuple[int, int, int, int], timeo
 def pregenerate(bounds: tuple[int, int, int, int], java: str | None = None, seed: str | None = None,
                 scenario: str = "pregen", timeout: float = 900.0) -> tuple[Path, list[str]]:
     """Generate the rectangle with Chunky on a server of its own; return the world's region directory and the chunks
-    that failed. The server is stopped and the world saved when this returns."""
-    server = ServerInstance(scenario, java=java, seed=seed, chunky=True)
+    that failed. The server is stopped and the world saved when this returns. The world is this checkout's: its
+    datapack, configs and tweaks jar go over the base install."""
+    server = ServerInstance(scenario, java=java, seed=seed, chunky=True, overlay=PACK_DIR)
     with server:
         failed = generate_on(server, bounds, timeout)
     return server.region_dir, failed

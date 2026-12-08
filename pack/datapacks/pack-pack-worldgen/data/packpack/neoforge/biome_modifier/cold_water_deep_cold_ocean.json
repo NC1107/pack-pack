@@ -5,8 +5,8 @@
     {
       "type": "hybrid_aquatic:rockfish",
       "weight": 4,
-      "minCount": 1,
-      "maxCount": 4
+      "minCount": 4,
+      "maxCount": 16
     },
     {
       "type": "hybrid_aquatic:john_dory",
@@ -17,8 +17,8 @@
     {
       "type": "hybrid_aquatic:mackerel",
       "weight": 5,
-      "minCount": 4,
-      "maxCount": 12
+      "minCount": 16,
+      "maxCount": 48
     }
   ]
 }

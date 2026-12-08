@@ -237,6 +237,7 @@ class Tier:
         self.world.wait_built()
         for rule, value in {"doDaylightCycle": "false", "doWeatherCycle": "false", "doMobSpawning": "false"}.items():
             self.rcon(f"gamerule {rule} {value}", resend=True)
+        self.run.notes["difficulty_at_boot"] = self.rcon("difficulty", resend=True).strip()
         self.rcon("difficulty peaceful", resend=True)
         self.rcon("time set 6000", resend=True)
         self.world.commands = helm_subcommands(self.server)
@@ -328,7 +329,7 @@ class Tier:
         selected = int(re.search(r"-?\d+", self.entity("SelectedItemSlot"))[0])
         slots = self.inventory_slots()
         self.run.check("the starter quest book is in the hotbar, not in the selected slot",
-                       slots.get(QUEST_BOOK_SLOT) == "ftbquests:book" and selected not in slots,
+                       slots.get(QUEST_BOOK_SLOT) == "ftbquests:book" and selected != QUEST_BOOK_SLOT,
                        f"slot {selected} selected, items {slots}")
 
     def check_jit_guard(self) -> None:

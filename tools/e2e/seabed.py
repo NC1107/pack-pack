@@ -1,7 +1,7 @@
 """The gravel patches on the sand sea floor, counted from a heightfield and the blocks above it.
 
-build_worldgen lays `seabed_gravel_patch` on sand floors (about two disks per chunk, radius 2 to 5), so a player who
-digs the floor near spawn finds gravel to dig. A patch counts here when it is a run of columns whose highest hard
+build_worldgen lays `seabed_gravel_patch` on sand floors (about two disks per chunk, radius 2 to 5,
+`SEABED_GRAVEL_DEPTH` blocks deep), so a player who digs the floor near spawn finds gravel to dig. A patch counts here when it is a run of columns whose highest hard
 block is gravel, joined side to side or corner to corner, and it is reachable when what is above that block is open
 water (or another block without collision), not stone or sand laid over it.
 """
@@ -75,6 +75,20 @@ def buried(field: Heightfield, found: list[Patch], open_above: Callable[[int, in
     """The columns of the patches with something solid over their gravel: `open_above(x, y, z)` says whether the block
     at that position has no collision."""
     return [cell for patch in found for cell in patch.cells if not open_above(cell[0], field.top(*cell) + 1, cell[1])]
+
+
+def depths(field: Heightfield, found: list[Patch], block_at: Callable[[int, int, int], str | None],
+           limit: int = 8) -> list[int]:
+    """How many gravel blocks each column of the patches holds, counted down from its top (at most `limit`)."""
+    out = []
+    for patch in found:
+        for x, z in patch.cells:
+            top = field.top(x, z)
+            depth = 0
+            while depth < limit and block_at(x, top - depth, z) == GRAVEL:
+                depth += 1
+            out.append(depth)
+    return out
 
 
 def share(tops: dict[tuple[int, int], str], block: str) -> float:

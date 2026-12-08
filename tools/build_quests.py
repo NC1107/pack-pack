@@ -60,6 +60,7 @@ def checkmark(title: str = "") -> tuple:
 TWEAKS_RESOURCES = ROOT / "tools/tweaks-mod/src/main/resources/packpack"
 SCRIPTS = ROOT / "pack/kubejs/server_scripts"
 HELM = json.loads((TWEAKS_RESOURCES / "helm_constants.json").read_text())
+FISH_TRAP = json.loads((TWEAKS_RESOURCES / "fish_trap_constants.json").read_text())
 
 # The world spawn is the origin, and the wrecks are placed relative to it.
 SPAWN = (0, 0)
@@ -101,6 +102,8 @@ SUIT_DEPTH = build_worldgen.suit_depth_metres()
 # The basin's bottom, where the dome and its airlock stand, rounded the way the text says it.
 DOME_DEPTH = round((build_worldgen.SEA_LEVEL - build_worldgen.DOME_FLOOR_Y) / 10) * 10
 START_FUEL_BLOCKS, BARREL_KELP_BLOCKS, BARREL_DRIED_KELP, BARREL_COD = 1, 2, 16, 4
+# pack/kubejs/server_scripts/harpoon_gun.js, which tests/test_chapter1.py holds these to.
+HARPOON_COPPER, HARPOON_NUGGETS = 3, 2
 
 WRECK_NAMES = {
     "create:propeller": ("propeller", "propellers"),
@@ -114,13 +117,15 @@ WRECK_NAMES = {
     "create:cogwheel": ("cogwheel", "cogwheels"),
     "minecraft:clay_ball": ("clay ball", "clay balls"),
     "create:andesite_encased_shaft": ("encased shaft", "encased shafts"),
+    "packpack_tweaks:relic_hull": ("relic hull plating", "relic hull plating"),
 }
 
 
-def splash_results() -> dict[str, tuple[int, Fraction]]:
+def splash_results(recipe: str = "dredge_sediment") -> dict[str, tuple[int, Fraction]]:
     """What a wash of one sea sediment gives, read from the recipe script: item -> (count, chance). The chance
     is kept as the exact fraction the script writes, so the wash counts below round only once."""
-    text = (SCRIPTS / "sediment.js").read_text()
+    recipes = (SCRIPTS / "sediment.js").read_text().split("event.custom(")
+    text = next(chunk for chunk in recipes if f".id('packpack:{recipe}')" in chunk)
     results = re.findall(r"\{ id: '([^']+)'(?:, count: (\d+))?, chance: ([\d.]+) \}", text)
     return {item_id: (int(count or 1), Fraction(chance)) for item_id, count, chance in results}
 
@@ -212,6 +217,11 @@ def barrel_blurb(wreck_name: str) -> str:
     return ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
+def trap_minutes_per_fish(one_in: int) -> int:
+    """The average minutes between fish of a lone trap that lands one attempt in `one_in`."""
+    return round(one_in * FISH_TRAP["attempt_ticks"] / TICKS_PER_MINUTE)
+
+
 def build_chapter() -> tuple[Quest, ...]:
     iron = iron_budget()
     zinc_nuggets = CELL_ZINC_INGOTS * NUGGETS_PER_INGOT
@@ -229,7 +239,8 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("suit", "Suit Up", (
             "Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank.",
             "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep.",
-            "The boots are too heavy to swim in. To get back in, climb the ladder under the sub's outer door.",
+            "The way out is up the ladder into the sail and through the two hatches above it, the second one in the sail's roof.",
+            "The boots are too heavy to swim in. To get back in, climb the ladder down the sub's starboard side, then the one up the sail, and go down through the top hatch.",
         ), 2, 0, "create:copper_diving_helmet", (item("create:copper_diving_helmet"),), after=("wake",)),
         Quest("air", "Air", (
             "The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
@@ -240,7 +251,17 @@ def build_chapter() -> tuple[Quest, ...]:
             f"{BARREL_DRIED_KELP} dried kelp and {BARREL_COD} cooked cod: your fuel and food for the first hours.",
             "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks.",
             "A placed dried kelp block also stands in for a stripped log when you make Create casings.",
+            "The sea is full of fish, and the suit cannot swim after them: the chest holds a harpoon gun. Use it to fire a line at a fish, use it again to reel the catch in, "
+            "and cook it in the furnace. A drowned or a shark is too big to reel in, but the bolt still hurts it, and a shot that finds nothing winds itself back.",
+            f"Copper ingots repair the gun on an anvil, and {HARPOON_COPPER} copper ingots, {HARPOON_NUGGETS} iron nuggets and a redstone make another.",
         ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", 4),), after=("suit",)),
+        Quest("fish_trap", "Fish Trap", (
+            "The suit's boots won't swim, so fish come to a trap. 4 kelp, 4 planks and an iron nugget make one: kelp in the corners, planks in the edges, the nugget in the middle.",
+            "Set it down in the water. It does nothing in air, in a cabin or in a dome.",
+            f"Right-click it to open it. Kelp or dried kelp in the first slot is bait: with it the trap lands a fish about every {trap_minutes_per_fish(FISH_TRAP['baited_one_in'])} minutes and uses up one each time, "
+            f"without it about every {trap_minutes_per_fish(FISH_TRAP['unbaited_one_in'])}. The fish pile up in the other {FISH_TRAP['catch_slots']} slots, and a hopper can empty it.",
+            f"Traps within {FISH_TRAP['crowd_radius']} blocks of each other share the fish, so space them out.",
+        ), 0, 2, "packpack_tweaks:fish_trap", (item("packpack_tweaks:fish_trap"),), after=("kelp",), optional=True),
         Quest("salvage", "Salvage", (
             "Three subs went down near yours, each with a sea lantern still burning: "
             f"{wreck_blurb(skiff)}, {wreck_blurb(survey)} and {wreck_blurb(courier)}.",
@@ -254,7 +275,10 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 6, 0, "packpack_tweaks:diving_lamp", (item("packpack_tweaks:diving_lamp"),), after=("salvage",), optional=True),
         Quest("sediment", "Sea Sediment", (
             "There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone.",
-            "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.",
+            "The floor near the sub is sand with patches of gravel a few blocks deep.",
+            "Small patches of rich sea sediment lie on the floor around wrecks and ruins, these three wrecks included, and now and then on the open floor. "
+            "It is rust-brown and flecked with orange and blue-white, so it stands out from the sand and gravel around it. "
+            "Mine it by hand or with a shovel: it washes for about a quarter more metal than packed sediment, but it is a find, not a supply, and the dredge stays the way to get more.",
             "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of.",
         ), 2, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",), optional=True),
         Quest("andesite", "Andesite", (
@@ -354,10 +378,15 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 10, 2, "create_submarine:submarine_propeller", (checkmark(f"I have mounted all {SCREW_PROPELLERS} propellers on the transom"),), after=("iron",)),
         Quest("launch", "Under Way", (
             "The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, "
-            "the battery, the thruster, the propellers out of nine, and any door left open to the sea.",
-            "Shut the outer airlock door before you launch. An open door lets the sea into the cabin the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut.",
-            "With the battery repaired, the thruster in its cradle, the screw complete and the door shut, right-click the helm again: it frees her from the bottom.",
+            "the battery, the thruster, the propellers out of nine, and any door or hatch left open to the sea.",
+            "Shut the top hatch on the sail before you launch. An open hatch lets the sea in the moment she lifts, and the water crushes what is inside, so the helm will not launch until it is shut.",
+            "With the battery repaired, the thruster in its cradle, the screw complete and the top hatch shut, right-click the helm again: it frees her from the bottom.",
+            "Once she is under way the sea comes in through an open top hatch. Shut the lower hatch under you before you open the top one, and only the lock between them floods.",
             "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down.",
+            PAGEBREAK,
+            "A hard hit cracks her plating where she struck, and every crack makes her give out shallower until it is mended. "
+            "Right-click a crack with the wrench from your kit, once for each crack level. "
+            "If a plate is ever lost, place relic hull plating in the hole: the skiff's and the survey sub's barrels keep spares.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (
             "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",

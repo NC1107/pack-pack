@@ -21,6 +21,14 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
 - `WorldGenRegionMixin` keeps blocks tagged `packpack_tweaks:feature_proof` (dome glass and the airlock door) from being replaced while a chunk generates.
   Features run after Lost Cities has built the domes and tubes, and some replace whatever stands on the floor: Hybrid Aquatic's mounds turned the floor of a tube on a basin's bottom into dead coral, a way into the domes past the airlock.
 - `ItemEntityMixin` makes items sink slowly (about a block a second) instead of floating up, so drops end up on the floor below.
+- `SchoolSizeMixin` and `HapiSpawnClusterMixin` multiply the school size of cod, salmon, tropical fish and Hybrid Aquatic's schooling fish, and their spawn group size, by `SchoolingFish.SCHOOL_SIZE_FACTOR` (4); `tools/build_worldgen.py` scales the biome spawn counts by the same factor and writes the entity tag `packpack:schooling_fish`.
+- `HapiSchoolingSpawnMixin` and `WaterAnimalMixin` let fish in that tag spawn in any water within 24 blocks above or below the nearest player, not only near the floor, so schools swim past in open water.
+  `pack/config/boids.json5` makes Boids Reforged flock Hybrid Aquatic's schooling fish as well as vanilla's (by full id: Boids reads each entry as a resource location, so a bare name would mean `minecraft:<name>`).
+- `SwimNodeEvaluatorMixin` blocks a swimmer's path node when the mob would touch a block with a collision box there.
+  Vanilla only asks whether the blocks hold water, so paths ran through glass sponges, sea pickles and waterlogged fences and big mobs pressed against them for good.
+  Kelp and seagrass have no collision box and are still open water.
+- `StuckSwimmer` is a backstop for big swimmers (as wide as a dolphin or wider): one that has moved under a block in four seconds while its navigation still wants to go somewhere is pushed up and to one side and plans a new path.
+  `python3 tools/e2e_run.py kelp-trap` checks both (docs/testing.md, "The kelp trap").
 - `MobCategoryMixin` raises the small fish caps per player to 40 for vanilla's `water_ambient` and 60 for Hybrid Aquatic's own fish category (10 by default, which left the sea all cod and salmon), and the water creature cap (squid, sharks, rays) from 5 to 10.
 - `BacktankFillMixin` makes a placed Create backtank fill faster from slow rotation: a full tank takes a bit over 2 minutes on a hand crank instead of 10 and a half.
   The hand pump in the start sub is the only air at first. Fast shafts fill as quickly as before.
@@ -52,14 +60,32 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   Open water, every other particle and the player's particle setting are untouched.
 - `ParticleProbeMixin` only does anything with `-Dpackpack.particleProbe=true` on the client: every ten seconds it logs `PPPARTICLES`, the live particle count and how many of each class were added.
 - Relic items carry their guidance in tooltips (`DriveTooltip`), and the helm lists every part the launch still lacks in the action bar (`HelmGate`): the battery, the thruster, the propellers out of nine and any door open to the sea.
-  The helm will not launch while a door or trapdoor aboard stands open with sea water against it (`HullOpenings`), and names it ("the outer airlock door" from `outer_door` in `packpack:start`, otherwise its position): Deep Seas floods a compartment an open door joins to the sea, and the water crushed the cabin's fittings and hull in the 2026-12-05 playtest.
+  The helm will not launch while a door or trapdoor aboard stands open with sea water against it (`HullOpenings`), and names it ("the top hatch" from `top_hatch` in `packpack:start`, otherwise its position): Deep Seas floods a compartment an open door or hatch joins to the sea, and the water crushed the cabin's fittings and hull in the 2026-12-05 playtest.
 - `PropellerMark` is a glowing outline of a propeller with no collision and no hit box, placed in each of the nine cells of the start sub's screw on the transom; a propeller placed against the transom replaces it.
 - `StartBuild` runs the world datapack's whole start build (`build_start_at_boot`) when the server starts, loading the chunks around 0, 0 first, so a singleplayer player, who joins as soon as the integrated server is up, never watches the sub go up around them. If it cannot, the datapack's tick build still runs and holds new players blind until it is done.
 - `DiverDepthMixin` lowers Deep Seas' depth limit for a diver in the full Copper Diving Suit from 280 m to 220 m, so the suit covers the 200 m floor but not the trenches (about 240 m), which later suits are for.
+- `UnderSeaFog` and `UnderSeaSkyMixin` (client only) give a camera in air under the sea the view a swimmer has: Clear Water's underwater fog in the biome's water fog colour at full water vision, and no sky.
+  The rule is `UnderSeaView`: not in a fluid, in the overworld, and at least 4 blocks under the water at the top of the camera's column.
+  Without it the start sub's cabin and the domes used the air fog and drew the sky behind everything seen through the glass, dark at night with the stars in it, so at midnight the lit cabin looked darker than the sea outside (the sea at 200 m looks the same at noon and at midnight).
+  Fog does not hide the stars, the sun or the moon, which is why the sky is not drawn at all there.
+  Relic glass also hides the face of the water against it (`shouldHideAdjacentFluidFace`): drawn at the sea's own light level, it laid a dark film over every window of the wreck.
 - `ToxicAir` makes the air above the sea toxic: with their head out of the water under open sky, a survival player's breath runs down as underwater (about 15 seconds) and then they take a heart of damage a second ("breathed the air above the sea").
   Anywhere with a roof overhead is safe, like a sub's cabin at the surface.
   It's why sailing over the top is no shortcut to the domes.
+- `FishTrap` adds the fish trap, the passive food source for a diver who cannot swim: a waterlogged woven basket crafted from 4 kelp, 4 planks and an iron nugget (`pack/kubejs/server_scripts/fish_trap.js`).
+  A trap makes one attempt every 600 ticks, on a phase of its own, so between attempts it costs a modulo (`FishTrapRule`, numbers in `packpack/fish_trap_constants.json`, which the quest text reads too).
+  It only fishes while waterlogged with water over it: one attempt in 20 lands a fish (about one every 10 minutes), one in 6 with kelp or dried kelp in the bait slot (about one every 3 minutes, one bait used up per fish).
+  Every other trap within 8 blocks splits the chance, so a cluster of any size catches as much as one trap and hundreds cannot be stacked (`TrapSet` keeps the positions of a level's traps).
+  The catch is rolled from the loot table `packpack_tweaks:gameplay/fish_trap` (cod and salmon, and Hybrid Aquatic's herring, mackerel, sea bass, trout and carp).
+  The block opens a one row chest menu (`FishTrapMenu`, drawn by `FishTrapScreen`, the vanilla chest screen with a "Bait: kelp or dried kelp" hint over the empty bait slot): slot 0 takes only bait, slots 1 to 8 hold the catch, and hoppers and pipes put bait in and take the catch out.
+  The item's tooltip names the bait too.
+  `/packpack probe fishtrap interval <ticks>` (test only) shortens the attempt interval for the end to end runs.
 - `SeaSediment` adds sea sediment, sand and gravel packed together, which falls like gravel. Its recipes are in `pack/kubejs/server_scripts/sediment.js`: it smelts into stone, and washing it under a fan gives iron, copper and zinc nuggets.
+  It also adds rich sea sediment, which is not crafted: it lies in small patches (`SedimentPatches`, three features) on sand and gravel beside wrecks and ruins and now and then on the open floor, and washes for about a quarter more metal.
+  Its texture is stained rust-brown with clusters of metal flecks, so a patch reads apart from both sand and gravel through the water.
+  `structure_sediment` places 1 to 3 patches around each structure of the `packpack:sediment_patch_structures` tag from the structure's own bounding box, so every chunk that reaches the structure works out the same spots; it skips chunks a dome reaches (`DomeClearance`) and the start's floor.
+  `sediment_patch` puts one patch at its origin, which the wreck functions place around the three quest wrecks with `/place feature`.
+  `open_sea_sediment` does the same as a placed feature on the sea floor (one chunk in `OPEN_SEA_SEDIMENT_CHUNKS`), skipping the start's floor and chunks a dome reaches like `structure_sediment`.
 - `DomeAirlock` adds dome glass and the council airlock.
   Dome glass only breaks with a pickaxe that can mine `#neoforge:needs_netherite_tool` blocks; anything less makes no progress at all.
   The airlock is a door the patched Lost Cities sets into every dome (`airlockDoor` in the profile): used with the council keycard from the sea side it moves the player three blocks in, and used from inside it moves them one block out, so no water ever gets in.
@@ -91,7 +117,21 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   With a cradle stored, the launch needs a relic thruster in it (`thruster_not_seated` otherwise, `no_thruster` if there is none aboard at all).
   With a screw stored, it needs all nine `create_submarine:submarine_propeller` in the 3x3 of cells across the ship's length around the stored centre (`screw_incomplete`, with the count as n/9).
   `LostSub` reads the pod offset from the same storage.
+- `Harpoon` adds the harpoon gun (`packpack_tweaks:harpoon_gun`), the way a diver in the suit, who cannot swim, catches fish.
+  Use fires a `HarpoonBolt` that flies 2.5 blocks a tick in a straight line (it moves by hand each tick, so the water does not slow it like an arrow), up to 16 blocks.
+  It hooks the first small water animal in its way (`HarpoonLine.huntable`: an entity type on the tag `packpack_tweaks:harpoonable` with at most 10 health that is not tagged `packpack:enlarged`; Hybrid Aquatic's animals are not `WaterAnimal`s, so the tag is written from its jar by `tools/harpoonable.py` and `tests/test_harpoonable.py` keeps it current, and it leaves out sharks, mammals, jellyfish and bosses) and stops in the first block it meets.
+  Any other living thing in its way, a drowned, a guardian or a shark, takes a trident's hit (8, `HarpoonLine.STRIKE_DAMAGE`) and the bolt winds itself back.
+  A line is drawn from the gun hand to the bolt (`HarpoonClient`).
+  Use again reels a hooked fish in at 0.75 blocks a tick, and when it is within 1.6 blocks of the diver's chest it dies as a player kill, so it drops its normal loot and not a bucket, and `HarpoonCatch` puts that loot straight into the diver's inventory (loose drops float up out of reach under water) (a bucket needs a bucket in the diver's hand and the kit has none; the raw fish is what cooking and the barrel's cooked cod expect).
+  A bolt that flies its full range winds itself back at once, and one that hit a block after a second (`STUCK_TICKS`); use again with nothing hooked winds it back sooner.
+  The line parts at 24 blocks, and a bolt is wound in if the diver stops holding the gun.
+  Each shot costs one of the gun's 128 uses, with a half second of cooldown; copper ingots repair it at an anvil, and the tooltip says so along with the recipe.
+  It fires with the trident's throw, pitched down, over a burst of bubbles: a spear driven out by gas.
+  Its recipe, `pack/kubejs/server_scripts/harpoon_gun.js`, uses only what the wrecks hold, and the chapter 1 closure checks that.
+  `python3 tools/e2e_run.py harpoon-catch` shoots and reels a cod and a Hybrid Aquatic carp, strikes a turtle (hostiles are denied at the start), and misses into the floor and open water with a real client.
 - `RelicBlocks` also has the relic door, opened by hand and rated for 400 m in `pack/config/submarine_hull.json`: a wooden door is rated 49 m, cracks at the floor and leaves the cabin counted as open to the sea.
+- The relic hatch is the same as a trapdoor: the start sub's sail has two, the lower one over the ladder from the deck and the top one in the sail's roof, with the lock between them.
+  Sable weighs it as a trapdoor (`minecraft:trapdoors`).
 - `RelicSystems` adds the start sub's relic battery and relic computer, a relic power cell and the council keycard.
   The battery only gives power around noon (10:00 to 14:00 in game time) until it's repaired with a power cell, crafted from what the dredge brings up (`pack/kubejs/server_scripts/relic_power_cell.js`); then it works day and night.
   With a repaired battery within 8 blocks, the relic computer decrypts the council records and prints a keycard, which opens the first dome's airlock, and a Council Bearing: a compass that points at the first airlock (`first_airlock` in the storage) from anywhere in the overworld.
@@ -122,8 +162,9 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   `RamRule` holds the numbers: below a closing speed of 2.5 m/s nothing cracks (landing under ballast, docking, scraping a ridge), and every 0.75 m/s above it cracks one more outer hull block around the impact point, up to 5.
   The hits of one ram, which Sable reports over a few physics steps and bounces, count once a second.
   The cracks are Deep Seas' own (`SubmarinePressureSystem.impact`, what a loose girder does): two levels a hit up to its last, with the water jets and the overlay, and a Create wrench mends a level a click.
-  A block hit again at its last crack gives way as a pressure crack does at the next level: it breaks, Deep Seas remembers it for its repair, and the sea comes in.
-  The players aboard get an action bar message, and the server log a `Ram:` line with the speed and what broke.
+  A ram never breaks a block: one at its last crack takes no more from it, since a hole at the start sub's depth floods her and Deep Seas implodes her within seconds.
+  `CrackedRatingMixin` makes the cracks count: each level takes 15% of a block's depth rating until a wrench mends it (`RamRule.crackedRating`), so relic plating (400 m) at its last crack holds 220 m before Deep Seas' hull shape factor (286 m at the start sub's bow), still the 200 m floor of the start, and taken deeper Deep Seas' own pressure cracks spread from there.
+  The players aboard get an action bar message, and the server log a `Ram:` line with the speed, how many blocks cracked and how many were already at their last crack.
 - `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
 - `SensingCommands` adds `/packpack terrain soft`, which writes every registered block whose states all have an empty collision shape to `logs/packpack/soft_blocks.json` in the server directory (a sorted JSON array, one id a line) and replies with the file's path, count and sha256, and `/packpack contacts reset`, which opens a new window for `contacts.first`.
   `tools/e2e/soft_blocks.json` is that list as committed, and `python3 tools/e2e_run.py soft-blocks --update` rewrites it from a live server.
@@ -251,7 +292,7 @@ All of it needs the ship's chunks and the corridor ahead of it loaded, and with 
 | `ahead_dir`, `floor_max_ahead`, `floor_max_ahead_dist` | The horizontal direction (the velocity, or the bow below 0.3 blocks per second), the y of the highest floor block in a 5 column band across the beam over the governor's look-ahead (what the sub covers in `lookahead_s` at cruise, whatever speed it holds, from `helm_constants.json`), and how far along it is, measured from the middle of the leading end like the governor's samples. |
 | `bumpers`, `bumper_min`, `unloaded_ahead` | Distances to the first solid block along that direction from the end of the hull that leads along the direction (the bow, or the stern while backing) at keel height on the port side, centre and starboard side and from the sail (null for a clear ray), as far as the governor's rays reach, the nearest of them, and whether the look-ahead reached a chunk that is not loaded. `ShipSense.Window` is the one place the governor and the telemetry take the look-ahead distances and the ray reach from. |
 | `helm` | The relic helm's plot position and block state, with the NBT fields below when it has a block entity. Null without a helm. |
-| `deep_seas` | Deep Seas' view of the ship, read by reflection (null when it is not installed): `cabin_sealed` and `cabin_internal` of the compartment next to the cell above the helm (`hermetic` alone is true while any small compartment is sealed), `hull_limit`, the `weakest` block with its depth and shape factor, `cracks`, `breached` and `doomed`. |
+| `deep_seas` | Deep Seas' view of the ship, read by reflection (null when it is not installed): `cabin_sealed` and `cabin_internal` of the compartment next to the cell above the helm (`hermetic` alone is true while any small compartment is sealed), `hull_limit`, the `weakest` block with its depth and shape factor, `cracks` with `crack_cells` (each cracked block as `[x, y, z, level]` in plot space), `breached` and `doomed`. |
 | `contacts` | `count` of the ship's contacts above 0.25 blocks per second, `callbacks` (every callback of any speed) and `terrain_callbacks` since the server started, the `last` 8, and `first`, the earliest since the server started or since `/packpack contacts reset`. Each contact has its tick, impact velocity, world position and whether the other side was terrain, and the ship block that was hit (`cell` in the plot and `block` id) and the terrain block it met (`world` and `world_block`). Any block of the hull is heard, not only the relic plating. |
 | `blocks` | Block entities by block id with their plot position and a few NBT fields read through `saveWithoutMetadata`: `Depth`, `TargetDepth`, `AutoTarget`, `Fill`, `Pumps`, `Status`, `SpeedMode` and `Autopilot` of `create_submarine:command_sub`, `Speed` and `Network` of every Create kinetic block, the frequency and `Transmit` and `Receive` of every redstone link, the typewriter's `Keys`, and the helm's own. The telegraph levers are listed under `minecraft:lever` with a `Powered` flag. |
 

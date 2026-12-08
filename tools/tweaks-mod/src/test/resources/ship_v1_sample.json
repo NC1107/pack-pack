@@ -122,6 +122,7 @@
       "factor": 1.0
     },
     "cracks": 0,
+    "crack_cells": [],
     "breached": false,
     "doomed": false
   },

@@ -48,8 +48,8 @@ def hold(tier: Tier, slot: str, item: str | None) -> None:
 
 def walk_away_from_the_sub(tier: Tier) -> None:
     assert tier.game
-    x, _, z = start_sub.named_blocks()["airlock_outer"]
-    fx, fy, fz = tier.cell_world((x, 0, z + 2))
+    x, _, z = start_sub.named_blocks()["side_ladder"]
+    fx, fy, fz = tier.cell_world((x, 0, z + 1))
     tier.rcon(f"gamemode survival {PLAYER}")
     suit_up(tier)
     tier.rcon("gamerule doDaylightCycle false")

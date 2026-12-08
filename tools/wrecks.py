@@ -12,6 +12,7 @@ saved as a structure template. The worldgen datapack lays that template on the s
 from __future__ import annotations
 
 import functools
+import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -40,10 +41,11 @@ WRECKS = (
     Wreck("supply_skiff", "Supply Skiff", 64, 24, (
         ("create:propeller", 2), ("minecraft:iron_nugget", 18), ("minecraft:copper_ingot", 6),
         ("minecraft:redstone", 12), ("create:andesite_alloy", 4),
+        ("packpack_tweaks:relic_hull", 6),
     )),
     Wreck("survey_sub", "Survey Sub", 40, -110, (
         ("minecraft:iron_ingot", 9), ("create:mechanical_press", 1), ("create:shaft", 4), ("create:cogwheel", 2),
-        ("minecraft:clay_ball", 8), ("minecraft:redstone", 8),
+        ("minecraft:clay_ball", 8), ("minecraft:redstone", 8), ("packpack_tweaks:relic_hull", 6),
     )),
     Wreck("council_courier", "Council Courier", -120, 70, (
         ("create:andesite_encased_shaft", 2), ("minecraft:copper_ingot", 4), ("minecraft:iron_nugget", 9),
@@ -116,6 +118,10 @@ def build_function(wreck: Wreck) -> list[str]:
 START_GAP_TICKS = 20
 POLL_TICKS = 2
 WRECKS_STORAGE = "packpack:wrecks"
+# Where the wrecks are, for `packpack find`: the site (`[I; x, z]`) is written when the builds are queued and the loot
+# barrel's block position (`[x, y, z]` doubles) by the tweaks mod's WreckPlacer when it lays a wreck, in a storage of
+# its own because the setup check reads the flags of packpack:wrecks and takes it to be a flat compound.
+SITES_STORAGE = "packpack:wreck_sites"
 
 
 def tick_lines() -> list[str]:
@@ -124,7 +130,8 @@ def tick_lines() -> list[str]:
 
 
 def queue_lines() -> list[str]:
-    return [f"data modify storage {WRECKS_STORAGE} queued set value 1b",
+    sites = [f"data modify storage {SITES_STORAGE} site.{w.name} set value [I; {w.x}, {w.z}]" for w in WRECKS]
+    return [f"data modify storage {WRECKS_STORAGE} queued set value 1b", *sites,
             f"schedule function packpack:wreck_{WRECKS[0].name}_start {START_GAP_TICKS}t"]
 
 
@@ -196,7 +203,33 @@ def find(wreck: Wreck, state_name: Callable[[int, int, int], str | None], soft: 
 
 
 def done_lines(wreck: Wreck) -> list[str]:
-    return [f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b",
+    return [*patch_lines(wreck), f"data modify storage {WRECKS_STORAGE} {wreck.name} set value 1b",
             *(f"packpack release {cx * 16} {cz * 16}" for cx, cz in held_chunks(wreck))]
 
 
+# Rich sea sediment lies in small patches around each wreck (the tweaks mod's `sediment_patch` feature, placed with
+# /place feature), so the first wreck a player explores shows them the block before they craft any sediment.
+# Two patches: one off the west end, where a player coming from the start first looks at the wreck, and one on
+# another side.
+PATCH_FEATURE = "packpack:rich_sea_sediment_patch"
+PATCH_RADIUS = 2
+PATCH_GAP = 3
+
+
+def patch_offsets(wreck: Wreck) -> list[tuple[int, int]]:
+    """Where each patch is centred, relative to the template's minimum corner: clear of the hull, one west and one on
+    another side."""
+    length, _, width = size(wreck)
+    rng = random.Random(f"{wreck.name} sediment")
+    west = (-PATCH_GAP - rng.randint(0, 2), rng.randint(0, width - 1))
+    others = [
+        (length - 1 + PATCH_GAP + rng.randint(0, 2), rng.randint(0, width - 1)),
+        (rng.randint(1, length - 2), -PATCH_GAP - rng.randint(0, 2)),
+        (rng.randint(1, length - 2), width - 1 + PATCH_GAP + rng.randint(0, 2)),
+    ]
+    return [west, rng.choice(others)]
+
+
+def patch_lines(wreck: Wreck) -> list[str]:
+    """The wreck is laid on the floor as it is, so each patch only names its column: the feature finds the floor there."""
+    return [f"place feature {PATCH_FEATURE} {wreck.x + x} 0 {wreck.z + z}" for x, z in patch_offsets(wreck)]

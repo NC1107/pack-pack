@@ -58,8 +58,8 @@ public final class FirstAirlock {
 
     /** A dome, as far as finding the nearest takes: where its middle is and where its airlock door is. */
     record Dome(BlockPos centre, BlockPos door) {
-        double distanceToOrigin() {
-            return Math.hypot(centre.getX(), centre.getZ());
+        double distanceTo(double x, double z) {
+            return Math.hypot(centre.getX() - x, centre.getZ() - z);
         }
     }
 
@@ -79,9 +79,20 @@ public final class FirstAirlock {
      * @param probe the dome of the cell around a block position, if the cell has one with an airlock
      */
     static Optional<Dome> nearest(Function<int[], Optional<Dome>> probe) {
+        return nearestTo(0, 0, probe);
+    }
+
+    /**
+     * The dome with an airlock whose centre is nearest a point, searched the way {@link #nearest} is, in rings of cells
+     * round the cell whose middle is nearest the point. A point is at most half a cell from that middle, which
+     * is the margin {@link #nearestPossible} counts.
+     */
+    static Optional<Dome> nearestTo(double x, double z, Function<int[], Optional<Dome>> probe) {
+        int cellX = (int) Math.floor((x - CELL_MIDDLE) / CELL + 0.5);
+        int cellZ = (int) Math.floor((z - CELL_MIDDLE) / CELL + 0.5);
         Dome best = null;
         for (int ring = 0; ring <= MAX_RINGS; ring++) {
-            if (best != null && nearestPossible(ring) > best.distanceToOrigin()) {
+            if (best != null && nearestPossible(ring) > best.distanceTo(x, z)) {
                 break;
             }
             for (int i = -ring; i <= ring; i++) {
@@ -89,8 +100,8 @@ public final class FirstAirlock {
                     if (Math.max(Math.abs(i), Math.abs(j)) != ring) {
                         continue;
                     }
-                    Optional<Dome> dome = probe.apply(new int[]{i * CELL + CELL_MIDDLE, j * CELL + CELL_MIDDLE});
-                    if (dome.isPresent() && (best == null || dome.get().distanceToOrigin() < best.distanceToOrigin())) {
+                    Optional<Dome> dome = probe.apply(new int[]{(cellX + i) * CELL + CELL_MIDDLE, (cellZ + j) * CELL + CELL_MIDDLE});
+                    if (dome.isPresent() && (best == null || dome.get().distanceTo(x, z) < best.distanceTo(x, z))) {
                         best = dome.get();
                     }
                 }
@@ -106,13 +117,18 @@ public final class FirstAirlock {
 
     /** The first airlock of the world Lost Cities generates for this level, if it has domes with airlocks. */
     static Optional<BlockPos> locate(ServerLevel level) {
+        return locateDome(level, 0, 0).map(Dome::door);
+    }
+
+    /** The dome nearest a point that Lost Cities generates for this level. It is worked out from the seed, so no chunk is made or loaded. */
+    static Optional<Dome> locateDome(ServerLevel level, double x, double z) {
         ILostCities api = lostCities;
         ILostCityInformation info = api == null ? null : api.getLostInfo(level);
         if (info == null) {
             return Optional.empty();
         }
         try {
-            return nearest(point -> domeAt(info.getSphere(point[0], point[1]))).map(Dome::door);
+            return nearestTo(x, z, point -> domeAt(info.getSphere(point[0], point[1])));
         } catch (NoSuchMethodError notPatched) {
             LOGGER.error("Lost Cities has no airlock door to ask for: this is not the pack's patched build", notPatched);
             return Optional.empty();

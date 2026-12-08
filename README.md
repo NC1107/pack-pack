@@ -19,7 +19,7 @@ There's a map and minimap (ftb chunks, it also does land claims for multiplayer)
 
 Pretty much the whole overworld is ocean, 200 blocks of water over a sea floor with ridges, trenches and hills.
 You start in your own sub lying dead on the sea floor, a 25 block relic cigar with a dark hull, ribbed pressure glass over the whole upper half, a glass bow and a glass sail you climb into, so you can see out in every direction.
-An airlock on the starboard side keeps the water out, and an engine bay at the stern waits for a thruster and a screw.
+You go in and out through two hatches in the sail, like a real sub's conning tower, and an engine bay at the stern waits for a thruster and a screw.
 There's nothing else close by on purpose.
 It's your own sub, the log on the bridge lectern tells how you ended up down there.
 You respawn in it when you die.
@@ -27,10 +27,15 @@ If it's ever flooded or gone you wake up in the escape pod next to it with a fre
 After you've launched, the sub is no longer there, so the message says so and gives the distance and bearing to where she is now.
 The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit you start with (and keep the backtank in your inventory) before you go out.
 Every player gets their own suit and a full backtank the first time they join, and the chest by the bunks keeps one spare tank.
+The suit cannot swim, so you also start with a harpoon gun for fish: use it to fire a line, use it again to reel in what it hooked.
+Copper ingots repair it, and a lost one is made again from 3 copper ingots, 2 iron nuggets and a redstone.
 The suit is good to 220 m, so the floor but not the deeper trenches or the basins the domes stand in, and the air above the water is toxic, you run out of breath up there in about 15 seconds.
 A tank is about 15 minutes of air, and the hand pump across from the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
 The tank only takes in air where its intake is dry, so the pump works in the cabin, in a dome and on a launched sub, and a tank cranked on the open sea floor fills nothing.
 A bubble of air in the open sea only stands inside walls rated for the depth: a wooden door, a box of stone or a burrow in the sand gives way and floods, and only relic plating (or whatever Deep Seas rates past 200 m) holds.
+New worlds start on Hard, set once when the world is created (a flag in the world's data), so a difficulty you change later stays, and worlds made before that keep theirs.
+Sharks fight: every shark bites back at a player who hit it, and bull, great white and sand tiger sharks also go for a player in the water within 10 blocks.
+Hammerheads, whale sharks and basking sharks only fight back, and creative and spectator players are left alone.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.
 Every dome stands on the bottom of a basin about 227 m down, past what the suit holds, and the bottom slopes back up to the plain over 230 blocks or so, so a walker is stopped by the depth about 90 blocks short of the glass.
 The way to a dome is down in the sub, moored right in front of its airlock: out of the sub the pressure hurts at once, so have the keycard in hand and key in quickly.
@@ -46,8 +51,10 @@ Three crushed sub wrecks lie within about 150 blocks of the sub, split and half 
 Their barrels hold the parts you can't make yet: two propellers, iron, copper and redstone, and a mechanical press (its own recipe needs an iron block nobody can make down here).
 The courier's stern still holds a relic thruster: mine it out, quickest with a pickaxe.
 Stone starts as sea sediment, two sand and two gravel, which smelts into stone, and stone with gravel and a clay ball makes andesite for create.
-The floor is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel.
+The floor is sand with patches of gravel a few blocks deep.
 Washing sediment under an encased fan (it works under water) is the first iron, copper and zinc: raw iron to smelt into ingots, iron nuggets for andesite alloy, and about one wash in eight gives a zinc nugget.
+Rich sea sediment, rust-brown and flecked with metal, lies in small patches on the floor around wrecks and ruins, the three quest wrecks included, and now and then on the open floor.
+It washes for about a quarter more metal: a find worth a detour, while the dredge stays the renewable source.
 The relic thruster can turn that fan on a lever until it goes into the sub.
 The sub's relic battery is flat and only gives power around noon, when a little light reaches the floor, until you repair it with a power cell made from copper, zinc and andesite alloy.
 Once the battery is repaired, the relic computer on the bridge decrypts the council records and prints a keycard for the dome to the east; the noon charge alone does not hold long enough.
@@ -69,6 +76,7 @@ The Council Bearing compass the relic computer prints points at the first dome's
 A walker is stopped by the depth before the dome, so the sub is the only way to its airlock, and the escape pod stays behind as your respawn until you reach a dome.
 The quest book (chapter 1, lost below) walks through all of it.
 If you die down there your stuff goes into a gravestone you can find again.
+Cod, salmon, tropical fish and the schooling Hybrid Aquatic fish gather in schools of dozens that flock and swim in the open water around you, not only over the floor.
 The sea life spawns by biome, reef fish over the warm reefs, deep species down in the trenches, dolphins and orcas up at the surface, and now and then a boss in a trench that stays near where you found it.
 Dropped items sink to the floor instead of floating off to the surface.
 Just make a new world with the default world type, it's all set up by the pack, an old world won't change.

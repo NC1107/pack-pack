@@ -154,8 +154,8 @@
     "water_ambient": [
       {
         "type": "minecraft:cod",
-        "maxCount": 6,
-        "minCount": 3,
+        "maxCount": 24,
+        "minCount": 12,
         "weight": 8
       },
       {
@@ -166,8 +166,8 @@
       },
       {
         "type": "minecraft:tropical_fish",
-        "maxCount": 8,
-        "minCount": 8,
+        "maxCount": 32,
+        "minCount": 32,
         "weight": 25
       }
     ],

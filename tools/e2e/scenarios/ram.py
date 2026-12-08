@@ -1,5 +1,5 @@
-"""Ramming: a hard collision cracks the hull at the impact point, the dome glass it hits and the floor stay intact, and
-a slow landing on the floor does nothing."""
+"""Ramming: a hard collision cracks the hull at the impact point but never breaks a plate, the cracks lower her hull
+limit, the dome glass it hits and the floor stay intact, and a slow landing on the floor does nothing."""
 
 from __future__ import annotations
 
@@ -20,7 +20,8 @@ LAND_S = 60
 RESTED_S = 10
 LAND_BELOW_FLOOR = 4
 RAM_LOG = "Ram: ship"
-GAVE_WAY = re.compile(r"(\d+) gave way")
+AT_LAST = re.compile(r"(\d+) already at the last crack")
+LAST_CRACK = 3
 BACK_S = 12
 AGAIN = 2
 
@@ -68,13 +69,22 @@ def back_off(flight: Flight) -> None:
     flight.run(SETTLE_S)
 
 
-def gave_way(line: str) -> int:
-    found = GAVE_WAY.search(line)
+def at_last_crack(line: str) -> int:
+    found = AT_LAST.search(line)
     return int(found.group(1)) if found else 0
 
 
+def deep_seas(sample: dict) -> dict:
+    return sample.get("deep_seas") or {}
+
+
+def deepest_crack(sample: dict) -> int:
+    return max((cell[3] for cell in deep_seas(sample).get("crack_cells") or []), default=0)
+
+
 @scenario("sub.ram_damage", "bow first into a dome glass wall at full drive with the governor off, three times: the hull "
-          "cracks at the bow, a plate cracked as far as it goes gives way, the glass stays", requires=("helm_set",), moving=True)
+          "cracks at the bow and her hull limit drops, rammed again no plate breaks past its last crack and the cabin stays "
+          "sealed, the glass stays", requires=("helm_set",), moving=True)
 def ram_damage(ctx: Context) -> None:
     world = ctx.boot()
     world.server.rcon(f"fill {WALL_X[0]} {WALL_Y[0]} {-WALL_HALF_WIDTH} {WALL_X[1]} {WALL_Y[1]} {WALL_HALF_WIDTH} {GLASS}",
@@ -85,6 +95,7 @@ def ram_damage(ctx: Context) -> None:
     flight.set_lever("FOLLOW", False)
     flight.run(2)
     before = cracks(flight.last)
+    limit_before = deep_seas(flight.last).get("hull_limit")
     log_mark = world.server.mark()
     window = ram(flight)
     speed = hardest(window)
@@ -92,15 +103,24 @@ def ram_damage(ctx: Context) -> None:
     ctx.check("the bow hit the wall", rebase_contacts(window)[-1]["contacts"]["count"] > 0, f"hardest {speed:.2f} m/s")
     ctx.check("the ram cracked the hull", cracks(flight.last) > before, f"Deep Seas cracks {before} -> {cracks(flight.last)}")
     logged = rams_logged(world, log_mark)
-    ctx.check("the mod logged one ram, and nothing gave way yet", len(logged) == 1 and not gave_way(logged[0]),
-              "; ".join(logged) or "no ram logged")
+    ctx.check("the mod logged one ram", len(logged) == 1, "; ".join(logged) or "no ram logged")
+    flight.run(2)
+    limit_after = deep_seas(flight.last).get("hull_limit")
+    ctx.check("the cracks lowered her hull limit", isinstance(limit_after, int) and isinstance(limit_before, int)
+              and 0 < limit_after < limit_before, f"hull limit {limit_before} -> {limit_after} m")
     for _ in range(AGAIN):
         back_off(flight)
         ram(flight)
     logged = rams_logged(world, log_mark)
     ctx.note(rams=logged)
-    ctx.check(f"rammed {AGAIN} more times, a plate cracked as far as it goes gave way", sum(map(gave_way, logged)) > 0,
-              "; ".join(logged))
+    ctx.check(f"rammed {AGAIN} more times, a ram reached a plate already at its last crack",
+              sum(map(at_last_crack, logged)) > 0, "; ".join(logged))
+    flight.run(SETTLE_S)
+    state = deep_seas(flight.last)
+    ctx.check("no plate broke: the cracks stop at the last level, nothing breached, the cabin is sealed",
+              deepest_crack(flight.last) == LAST_CRACK and not state.get("breached") and state.get("cabin_sealed") is True,
+              f"deepest crack {deepest_crack(flight.last)}, breached {state.get('breached')}, "
+              f"cabin sealed {state.get('cabin_sealed')}")
     missing = glass_missing(world)
     ctx.check("the dome glass wall is intact", missing == 0, f"{missing} cell(s) of the wall are not glass")
 

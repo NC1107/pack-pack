@@ -1,0 +1,72 @@
+{
+  "values": [
+    {
+      "id": "minecraft:shipwreck",
+      "required": false
+    },
+    {
+      "id": "minecraft:ocean_ruin_cold",
+      "required": false
+    },
+    {
+      "id": "minecraft:ocean_ruin_warm",
+      "required": false
+    },
+    {
+      "id": "hopo:underwater/underwater_small_ruins",
+      "required": false
+    },
+    {
+      "id": "hopo:underwater/underwater_warm_small_ruins",
+      "required": false
+    },
+    {
+      "id": "unwrecked_ships:ship",
+      "required": false
+    },
+    {
+      "id": "mos:ship_wreck_oak",
+      "required": false
+    },
+    {
+      "id": "mos:ship_wreck_spruce",
+      "required": false
+    },
+    {
+      "id": "mos:ship_wreck_dark_oak",
+      "required": false
+    },
+    {
+      "id": "mos:sunken_ship",
+      "required": false
+    },
+    {
+      "id": "mos:ship_small",
+      "required": false
+    },
+    {
+      "id": "mos:long_ship",
+      "required": false
+    },
+    {
+      "id": "mos:hauling_ship_1",
+      "required": false
+    },
+    {
+      "id": "mos:rare_travel_ship",
+      "required": false
+    },
+    {
+      "id": "mos:ruined_house",
+      "required": false
+    },
+    {
+      "id": "mos:ruined_church",
+      "required": false
+    },
+    {
+      "id": "mos:ruined_archway",
+      "required": false
+    }
+  ]
+}

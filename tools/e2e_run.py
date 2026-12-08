@@ -19,7 +19,13 @@
     python3 tools/e2e_run.py air-cheeses --java /path/to/java21
     python3 tools/e2e_run.py relic-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
+    python3 tools/e2e_run.py rich-sediment-look --java /path/to/java21
+    python3 tools/e2e_run.py cabin-light --java /path/to/java21
+    python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...]
+    python3 tools/e2e_run.py harpoon-catch --java /path/to/java21
+    python3 tools/e2e_run.py hull-repair --java /path/to/java21
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
+    python3 tools/e2e_run.py fish-trap --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
     python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
     python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
@@ -207,6 +213,13 @@ def client_tier_command(args: argparse.Namespace) -> str:
         skip_voyage=args.skip_voyage, skip_crew=args.skip_crew, server_jvm=tuple(args.server_jvm_flag or ())))
 
 
+def fish_trap_command(args: argparse.Namespace) -> str:
+    from e2e import client_tier, fish_trap_client
+    return fish_trap_client.run_fish_trap(client_tier.Options(
+        java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, keep=args.keep,
+        allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None))
+
+
 def milestones_command(args: argparse.Namespace) -> str:
     from e2e import client_tier, milestones
     return milestones.run_milestones(client_tier.Options(
@@ -253,6 +266,36 @@ def first_playtest_command(args: argparse.Namespace) -> str:
         java=args.java, memory=args.memory, keep=args.keep, phases=tuple(args.phases.split(","))))
 
 
+def rich_sediment_look_command(args: argparse.Namespace) -> str:
+    from e2e import hatch_climb, rich_sediment_look
+    return rich_sediment_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
+def cabin_light_command(args: argparse.Namespace) -> str:
+    from e2e import cabin_light, hatch_climb
+    return cabin_light.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
+def shark_fight_command(args: argparse.Namespace) -> str:
+    from e2e import shark_fight
+    return shark_fight.run_probe(shark_fight.ProbeOptions(
+        java=args.java, memory=args.memory, keep=args.keep,
+        hit=tuple(args.hit) if args.hit is not None else shark_fight.ProbeOptions.hit,
+        hunt=tuple(args.hunt) if args.hunt is not None else shark_fight.ProbeOptions.hunt,
+        anger=tuple(args.anger) if args.anger is not None else shark_fight.ProbeOptions.anger,
+        difficulty=args.difficulty))
+
+
+def harpoon_catch_command(args: argparse.Namespace) -> str:
+    from e2e import harpoon_catch, hatch_climb
+    return harpoon_catch.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
+def hull_repair_command(args: argparse.Namespace) -> str:
+    from e2e import hatch_climb, hull_repair
+    return hull_repair.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
 def first_airlock_command(args: argparse.Namespace) -> str:
     from e2e import airlock
     return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
@@ -264,6 +307,17 @@ def spawn_check_command(args: argparse.Namespace) -> str:
         java=args.java, memory=args.memory, keep=args.keep,
         lost_cities_jar=Path(args.lost_cities_jar) if args.lost_cities_jar else None,
         load_resets_spawn=args.load_resets_spawn))
+
+
+def fish_census_command(args: argparse.Namespace) -> str:
+    from e2e import fish_census
+    return fish_census.run_census(fish_census.CensusOptions(
+        java=args.java, memory=args.memory, keep=args.keep, label=args.label, samples=args.samples))
+
+
+def kelp_trap_command(args: argparse.Namespace) -> str:
+    from e2e import kelp_trap
+    return kelp_trap.run_kelp_trap(kelp_trap.TrapOptions(java=args.java, memory=args.memory, keep=args.keep, seconds=args.seconds))
 
 
 def singleplayer_check_command(args: argparse.Namespace) -> str:
@@ -374,6 +428,17 @@ def build_parser() -> argparse.ArgumentParser:
     tier.add_argument("--server-jvm-flag", action="append",
                       help="an extra JVM flag for the server (repeatable); the run records it in its notes")
     tier.set_defaults(handler=client_tier_command)
+    fish_trap = commands.add_parser(
+        "fish-trap", help="the real client crafts, places, baits and empties a fish trap on the sea floor")
+    fish_trap.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    fish_trap.add_argument("--memory", default="3G", help="server heap")
+    fish_trap.add_argument("--seed", help="world seed")
+    fish_trap.add_argument("--instance", default="pack-pack-world-shot",
+                           help="the Prism instance whose mods and config the client is a copy of")
+    fish_trap.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    fish_trap.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
+    fish_trap.add_argument("--copy-to", help="copy the frames to this directory")
+    fish_trap.set_defaults(handler=fish_trap_command)
     milestones = commands.add_parser(
         "milestones", help="the real client plays chapter 1's milestones: keycard, airlock, dome, voyage and the quest book")
     milestones.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
@@ -403,7 +468,7 @@ def build_parser() -> argparse.ArgumentParser:
     hatch.add_argument("--memory", default="3G", help="server heap")
     hatch.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     hatch.set_defaults(handler=hatch_climb_command)
-    boarding = commands.add_parser("boarding-climb", help="a suited client on the sea floor climbs the ladder to the outer airlock door")
+    boarding = commands.add_parser("boarding-climb", help="a suited client climbs out through the sail's hatches, then back in from the sea floor")
     boarding.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     boarding.add_argument("--memory", default="3G", help="server heap")
     boarding.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
@@ -431,6 +496,36 @@ def build_parser() -> argparse.ArgumentParser:
     playtest.add_argument("--phases", default="kit,pump,ceiling,door", help="which of kit, pump, ceiling and door to run")
     playtest.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     playtest.set_defaults(handler=first_playtest_command)
+    rich = commands.add_parser("rich-sediment-look", help="a suited client looks at the patch of rich sea sediment beside the supply skiff and mines it by hand")
+    rich.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    rich.add_argument("--memory", default="3G", help="server heap")
+    rich.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    rich.set_defaults(handler=rich_sediment_look_command)
+    light = commands.add_parser("cabin-light", help="a real client at midnight: the cabin is no darker than the sea outside")
+    light.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    light.add_argument("--memory", default="3G", help="server heap")
+    light.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    light.set_defaults(handler=cabin_light_command)
+    sharks = commands.add_parser("shark-fight", help="a suited client on the sea floor hits sharks and is hunted by them")
+    sharks.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    sharks.add_argument("--memory", default="3G", help="server heap")
+    sharks.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    sharks.add_argument("--hit", nargs="*", help="species (hybrid_aquatic ids without the namespace) to hit")
+    sharks.add_argument("--hunt", nargs="*", help="species to leave alone near the player")
+    sharks.add_argument("--anger", nargs="*", help="species made angry at the player by data, on the floor and in open water")
+    sharks.add_argument("--difficulty", default="hard", choices=("easy", "normal", "hard"))
+    sharks.set_defaults(handler=shark_fight_command)
+    harpoon = commands.add_parser("harpoon-catch", help="a suited client on the sea floor shoots a fish with the harpoon gun and reels it in")
+    harpoon.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    harpoon.add_argument("--memory", default="3G", help="server heap")
+    harpoon.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    harpoon.set_defaults(handler=harpoon_catch_command)
+    repair = commands.add_parser("hull-repair", help="a real client rams the sub until a plate tears, mends the cracks with the "
+                                                     "kit's wrench and patches the hole with wreck plating: sealed again")
+    repair.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    repair.add_argument("--memory", default="3G", help="server heap")
+    repair.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    repair.set_defaults(handler=hull_repair_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
     crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
     crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")
@@ -454,6 +549,19 @@ def build_parser() -> argparse.ArgumentParser:
     spawn.add_argument("--load-resets-spawn", action="store_true",
                        help="put the old load function back, which set the world spawn again on every load (the negative control)")
     spawn.set_defaults(handler=spawn_check_command)
+    census = commands.add_parser("fish-census", help="a real client counts the fish around it: schools, server mspt, client fps")
+    census.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    census.add_argument("--memory", default="3G", help="server heap")
+    census.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    census.add_argument("--label", default="run", help="a name for this measurement in census.json")
+    census.add_argument("--samples", type=int, default=6, help="samples per station, 30 s apart")
+    census.set_defaults(handler=fish_census_command)
+    trap = commands.add_parser("kelp-trap", help="big sea life summoned in seaweed and floor clutter must swim out of it (dedicated server, no client)")
+    trap.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    trap.add_argument("--memory", default="3G", help="server heap")
+    trap.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    trap.add_argument("--seconds", type=int, default=45, help="how long the mobs in each patch are followed")
+    trap.set_defaults(handler=kelp_trap_command)
     singleplayer = commands.add_parser("singleplayer-check", help="a real client makes a new singleplayer world and the player must live in it")
     singleplayer.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     singleplayer.add_argument("--keep", action="store_true", help="keep the client's game directory and world after a pass")

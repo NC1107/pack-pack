@@ -1,6 +1,7 @@
 import json
 import math
 import re
+import statistics
 from collections import deque
 from pathlib import Path
 
@@ -76,7 +77,7 @@ def test_pilot_sees_through_the_bow_and_sides():
     assert sides.count(sub.WINDOW) / len(sides) >= 0.7
 
 
-EMBEDDED = ("minecraft:sea_lantern", "create:shaft", "minecraft:oak_trapdoor", "minecraft:iron_bars",
+EMBEDDED = ("minecraft:sea_lantern", "create:shaft", "minecraft:oak_trapdoor", "packpack_tweaks:relic_hatch", "minecraft:iron_bars",
             "create_submarine:ballast_vent")
 
 
@@ -89,13 +90,15 @@ def support_cells(cell, block):
         return [(x - dx, y, z - dz)]
     if name in EMBEDDED:
         return around(cell)
+    if "hanging=true" in block:
+        return [(x, y + 1, z)]
     return [(x, y - 1, z)]
 
 
 def test_every_block_has_something_to_stand_on():
     placed = sub.sub_blocks()
     loose = [(cell, block_id(block)) for cell, block in placed.items()
-             if block not in (AIR, sub.HULL, sub.WINDOW) and block_id(block) != sub.RELIC_DOOR
+             if block not in (AIR, sub.HULL, sub.WINDOW)
              and all(placed.get(s, AIR) == AIR for s in support_cells(cell, block))]
     assert not loose, f"nothing under or behind {loose[:5]}"
 
@@ -141,7 +144,7 @@ def test_air_pump_crank_drives_the_tank():
 def lit_cells(placed):
     see_through = {c for c, b in placed.items()
                    if b == AIR or block_id(b) in hull_model.PARTIAL or block_id(b).endswith("_door")}
-    light = {cell: 15 for cell, block in placed.items() if block == sub.CEILING_LIGHT}
+    light = {cell: 15 for cell, block in placed.items() if block in sub.LIGHT_BLOCKS}
     todo = deque(light)
     while todo:
         cell = todo.popleft()
@@ -169,8 +172,33 @@ def test_no_exterior_cell_is_a_light():
     placed = sub.sub_blocks()
     outside = hull_model.flood_outside(hull_model.solid_cells(placed))
     for cell, block in placed.items():
-        if block == sub.CEILING_LIGHT:
+        if block in sub.LIGHT_BLOCKS:
             assert not any(n in outside for n in around(cell)), f"light at {cell} faces the sea"
+
+
+def test_the_cabin_lamps_hang_from_the_plating():
+    placed = sub.sub_blocks()
+    for x, y, z in sub.CABIN_LAMPS:
+        assert placed[(x, y, z)] == sub.CABIN_LAMP
+        assert placed[(x, y + 1, z)] in (sub.HULL, sub.WINDOW), f"the lamp at {(x, y, z)} hangs from nothing"
+        assert placed[(x, y - 1, z)] == AIR, f"the lamp at {(x, y, z)} sits on something"
+
+
+def test_the_cabin_plating_is_lit_at_night():
+    """Nothing but the sub's own lights reaches the floor at 200 m, and the sea seen from the water is as bright at
+    midnight as at noon: the cabin's walls and ceiling (the air beside the plating) must be lit like a room, not left
+    at the 5 to 8 the deck lights alone gave them, and nobody standing on the deck may be in the dark."""
+    placed = sub.sub_blocks()
+    light = lit_cells(placed)
+    (x0, _, z0), (x1, _, z1) = sub.CABIN_BOX
+    outside = hull_model.flood_outside(hull_model.solid_cells(placed))
+    cabin = [(x, y, z) for x in range(x0, x1 + 1) for y in range(sub.STAND_Y, sub.SAIL["y1"])
+             for z in range(z0 - 2, z1 + 3) if placed.get((x, y, z)) == AIR and (x, y, z) not in outside]
+    plating = [cell for cell in cabin if any(placed.get(n) in (sub.HULL, sub.WINDOW) for n in around(cell))]
+    eyes = [cell for cell in cabin if cell[1] == sub.STAND_Y + 1]
+    assert plating and eyes
+    assert statistics.median(light.get(cell, 0) for cell in plating) >= 10
+    assert min(light.get(cell, 0) for cell in eyes) >= 7
 
 
 def test_cells_are_inside_the_stored_launch_box_and_the_pod_is_not():
@@ -192,8 +220,8 @@ def test_storage_is_relative_to_the_spawn():
     assert stored["cradle"] == [names["cradle"][i] - sub.SPAWN_REL[i] for i in range(3)]
     assert stored["screw"] == [names["screw_centre"][i] - sub.SPAWN_REL[i] for i in range(3)]
     assert stored["pod"] == [sub.pod_feet()[i] - sub.SPAWN_REL[i] for i in range(3)]
-    assert stored["outer_door"] == [names["airlock_outer"][i] - sub.SPAWN_REL[i] for i in range(3)]
-    assert set(stored) == {"version", "launch_box", "cabin", "cradle", "screw", "pod", "outer_door"}, \
+    assert stored["top_hatch"] == [names["top_hatch"][i] - sub.SPAWN_REL[i] for i in range(3)]
+    assert set(stored) == {"version", "launch_box", "cabin", "cradle", "screw", "pod", "top_hatch"}, \
         "the first airlock depends on the seed and is the mod's"
 
 
@@ -236,7 +264,8 @@ EXPECTED = {
     "oxygenator": "create_submarine:creative_oxygenator", "backtank": sub.AIR_PUMP_TANK, "crank": "create:hand_crank",
     "furnace": "minecraft:furnace", "barrel": "minecraft:barrel", "chest": "minecraft:chest",
     "crafting_table": "minecraft:crafting_table", "bed": "minecraft:red_bed", "hatch": "minecraft:oak_trapdoor",
-    "airlock_inner": sub.RELIC_DOOR, "airlock_outer": sub.RELIC_DOOR, "ladder": "minecraft:ladder",
+    "lower_hatch": sub.RELIC_HATCH, "top_hatch": sub.RELIC_HATCH, "ladder": "minecraft:ladder",
+    "side_ladder": "minecraft:ladder", "tower_ladder": "minecraft:ladder",
     "pod_terminal": sub.RELIC_COMPUTER, "pod_battery": sub.RELIC_BATTERY,
     "receiver_ahead": "create:redstone_link", "receiver_astern": "create:redstone_link",
     "receiver_brake_forward": "create:redstone_link", "receiver_brake_reverse": "create:redstone_link",
@@ -397,23 +426,99 @@ def test_tanks_start_above_neutral_so_a_pump_that_never_runs_sinks_the_sub():
     assert "Fluid" in sub.TANK and "minecraft:water" in sub.TANK
 
 
-def test_hatch_ladder_and_airlock_are_usable():
+def test_engine_bay_hatch_has_a_ladder_back_up():
     placed = sub.blocks()
-    names = sub.named_blocks()
-    x, y, z = names["hatch"]
+    x, y, z = sub.named_blocks()["hatch"]
     assert placed[(x, y + 1, z)] == AIR
     assert "facing=north" in placed[(x, y, z)]
     floor = max(c[1] for c in placed if c[0] == x and c[2] == z and c[1] < y and placed[c] == sub.HULL)
     for y_ in range(floor + 1, y):
         assert placed[(x, y_, z)] == "minecraft:ladder[facing=north]"
         assert placed[(x, y_, z + 1)] == sub.HULL
+
+
+def test_the_sail_ladder_climbs_from_the_deck_through_both_hatches():
+    """A shut hatch is a floor; an open one over a ladder that faces the same way climbs like a rung."""
+    placed = sub.blocks()
+    names = sub.named_blocks()
     lx, ly, lz = names["ladder"]
-    assert [block_id(placed[(lx, y_, lz)]) for y_ in range(ly, sub.SAIL["y1"])] == ["minecraft:ladder"] * 9
-    assert placed[(lx, sub.SAIL["y1"] - 1, lz)] != AIR and placed[(lx, sub.SAIL["y1"], lz)] == sub.HULL
-    ix, iy, iz = names["airlock_inner"]
-    ox, oy, oz = names["airlock_outer"]
-    assert [placed[(ix, iy + 1, z_)].split("[")[0] for z_ in range(iz, oz + 1, oz - iz)] == [sub.RELIC_DOOR] * 2
-    assert all(placed[(ix, iy + dy, z_)] == AIR for dy in range(3) for z_ in range(iz + 1, oz))
+    hatches = {names["lower_hatch"], names["top_hatch"]}
+    column = [(lx, y_, lz) for y_ in range(ly, sub.SAIL["y1"] + 1)]
+    assert [block_id(placed[c]) for c in column if c not in hatches] == ["minecraft:ladder"] * (len(column) - 2)
+    for cell in column:
+        assert state(placed[cell], "facing") == "south"
+        assert placed[(cell[0], cell[1], cell[2] - 1)] == sub.HULL, f"nothing to hang on behind {cell}"
+    for cell in hatches:
+        assert placed[cell] == sub.HATCH_SHUT
+        assert block_id(placed[(cell[0], cell[1] - 1, cell[2])]) == "minecraft:ladder"
+    assert names["top_hatch"] == column[-1] == (lx, max(y_ for x_, y_, z_ in sub.sub_blocks() if (x_, z_) == (lx, lz)), lz), \
+        "the top hatch is in the roof, with the sea above it"
+
+
+def flood(start, passable):
+    seen, todo = {start}, deque([start])
+    while todo:
+        cell = todo.popleft()
+        for n in around(cell):
+            if n not in seen and n in passable:
+                seen.add(n)
+                todo.append(n)
+    return seen
+
+
+@pytest.mark.parametrize("opened", [(), ("top_hatch",), ("lower_hatch",)])
+def test_the_lock_joins_the_sea_or_the_cabin_but_never_both(opened):
+    """Deep Seas floods the compartment an open hatch joins to the sea: the top hatch open floods only the lock."""
+    placed = dict(sub.sub_blocks())
+    names = sub.named_blocks()
+    for name in opened:
+        placed[names[name]] = AIR
+    solid = {cell for cell, block in placed.items() if block != AIR and block_id(block) != "minecraft:ladder"}
+    outside = hull_model.flood_outside(solid)
+    passable = {cell for cell, block in placed.items() if cell not in solid} | outside
+    lx, _, lz = names["ladder"]
+    lock = flood((lx, sub.LOCK_FLOOR_Y + 1, lz), passable)
+    cabin_cell = sub.SPAWN_REL
+    assert (cabin_cell in lock) == ("lower_hatch" in opened)
+    assert bool(lock & outside) == ("top_hatch" in opened)
+    lock_cells = {c for c in lock if c not in outside and c[1] > sub.LOCK_FLOOR_Y}
+    if not opened:
+        assert len(lock_cells) <= 20, "a small lock: what floods it at depth spills into the cabin later"
+        assert {(lx, sub.LOCK_FLOOR_Y + dy, lz) for dy in (1, 2)} <= lock, "the lock stands two high over the lower hatch"
+
+
+def test_the_lock_opened_to_the_sea_holds_only_blocks_rated_for_the_depth():
+    """Opened at depth the lock is open sea and every block in it faces the water: a sea lantern there cracked at once."""
+    placed = dict(sub.sub_blocks())
+    placed[sub.named_blocks()["top_hatch"]] = AIR
+    report = hull_model.pressure(placed)
+    assert not report.unrated, f"blocks in the open lock without a hull rating: {report.unrated}"
+    assert report.limit >= 260
+
+
+def test_ladders_outside_climb_from_the_floor_to_the_top_hatch():
+    """Suit boots sink and jump about a block: the side ladder reaches the floor, its strut's top and the step are one
+    level, the sail ladder starts on the step, and its top is level with the roof around the top hatch."""
+    placed = sub.blocks()
+    names = sub.named_blocks()
+    sx, sy, sz = names["side_ladder"]
+    tx, ty, tz = names["tower_ladder"]
+    assert sy == 0, "the side ladder starts on the sea floor"
+    side = [(sx, y_, sz) for y_ in range(sy, sub.LOCK_FLOOR_Y + 1)]
+    tower = [(tx, y_, tz) for y_ in range(ty, sub.SAIL["y1"] + 1)]
+    for cell in side + tower:
+        assert placed[cell] == sub.OUTER_LADDER, cell
+        assert placed[(cell[0], cell[1], cell[2] - 1)] == sub.HULL, f"glass or nothing behind the ladder at {cell}"
+    assert ty == sub.LOCK_FLOOR_Y + 1 and tx == sx
+    assert all(placed[(sx, sub.LOCK_FLOOR_Y, z)] == sub.HULL for z in range(tz, sz)), "a step from the side ladder to the sail"
+    assert all(placed.get((sx, sub.LOCK_FLOOR_Y + dy, z), AIR) == AIR for dy in (1, 2) for z in range(tz + 1, sz + 1)), \
+        "headroom on the step"
+    roof = sub.SAIL["y1"]
+    assert tower[-1][1] == roof and placed[(tx, roof, tz - 1)] == sub.HULL
+    hx, hy, hz = names["top_hatch"]
+    assert hy == roof and hx == tx
+    assert all(placed[(hx, roof, z)] in (sub.HULL, sub.HATCH_SHUT) for z in range(hz, tz))
+    assert all(placed.get((hx, roof + dy, z), AIR) == AIR for dy in (1, 2) for z in range(hz, tz)), "the roof is open water"
 
 
 def test_spawn_is_the_deck_centre_with_headroom():
@@ -442,14 +547,13 @@ def test_pressure_model_scales_by_patch_width_the_way_the_game_does():
 
 
 def test_buoyancy_leaves_the_launched_sub_two_to_four_percent_heavy():
-    """What the launch assembles (hull, seated thruster, screw) was measured in game: neutral at hull mass 0.957, so
-    4.5 percent heavy at 1.0, 2.9 at 0.985 and 1.4 at 0.97. The model reads 4.5, 3.0 and 1.6 on the same blocks.
-    The boarding ladder came later; its strut is thin, exposed hull, so the model reads the sub 0.4 percent lighter."""
+    """What the launch assembled with the side airlock was measured in game: 2.9 percent heavy at hull mass 0.985, where
+    the model read 3.0 (tests/test_hull_model.py holds the model to those readings). The hull mass keeps the sub with
+    the sail's hatches about as heavy, so the tanks' neutral fill stays near the half they start at."""
     placed = sub.launched_blocks()
     heavy = hull_model.buoyancy(placed, sub.HULL_MASS).heavy
-    assert 0.02 <= heavy <= 0.04, f"{heavy:.1%} with hull mass {sub.HULL_MASS}"
-    assert hull_model.buoyancy(placed, 1.0).heavy == pytest.approx(0.0404, abs=0.002)
-    assert hull_model.buoyancy(placed, 0.957).heavy == pytest.approx(0.0, abs=0.01)
+    assert 0.025 <= heavy <= 0.035, f"{heavy:.1%} with hull mass {sub.HULL_MASS}"
+    assert hull_model.hull_mass_for(placed, 0.0) >= 0.96, "neutral below the mass a dive can start from"
 
 
 def test_the_hull_is_never_lighter_than_the_mass_a_dive_can_start_from():
@@ -482,7 +586,7 @@ def test_census_counts_every_part_the_start_promises():
     assert census[sub.SHAFT_SEAL] == 2
     assert census["minecraft:lever"] == 2
     assert census["create:redstone_link"] == 2 + 4
-    assert census[sub.RELIC_DOOR] == 4
+    assert census[sub.RELIC_HATCH] == 2
     assert census[sub.RELIC_COMPUTER] == 1 and census[sub.RELIC_BATTERY] == 1
     assert census["packpack_tweaks:relic_helm"] == 1 and census["create_submarine:command_sub"] == 1
 
@@ -680,7 +784,8 @@ def test_the_build_runs_in_slices_a_tick_apart_and_places_exactly_the_sub(tmp_pa
     assert (functions / "build_start_now.mcfunction").read_text().splitlines() == [
         f"function packpack:build_start_{index}" for index in range(len(slices))], "at boot every slice runs at once, in order"
     start_tick = (functions / "start_tick.mcfunction").read_text().splitlines()
-    assert "unless data storage packpack:start building" in start_tick[1], "the build must not be entered a second time"
+    build_line = next(line for line in start_tick if line.endswith("run function packpack:build_start"))
+    assert "unless data storage packpack:start building" in build_line, "the build must not be entered a second time"
     world = replay(built_lines(functions))
     expected = sub.blocks()
     assert {cell: block for cell, block in world.items() if cell in expected} == expected
@@ -695,7 +800,10 @@ def test_the_mod_builds_the_start_at_boot_and_the_tick_build_holds_newcomers_bli
     functions = tmp_path / "data/packpack/function"
     start_tick = (functions / "start_tick.mcfunction").read_text().splitlines()
     at_boot = (functions / "build_start_at_boot.mcfunction").read_text().splitlines()
-    assert at_boot == [start_tick[1].replace("function packpack:build_start", "function packpack:build_start_now")]
+    build = next(line for line in start_tick if line.endswith("run function packpack:build_start"))
+    settle = next(line for line in start_tick if line.endswith("run function packpack:settle_difficulty"))
+    assert at_boot == [settle, build.replace("function packpack:build_start", "function packpack:build_start_now")], \
+        "the boot build comes before the first tick, so it settles a new world's difficulty first"
     assert 'ResourceLocation.fromNamespaceAndPath("packpack", "build_start_at_boot")' in (JAVA / "StartBuild.java").read_text()
     blind = [i for i, line in enumerate(start_tick) if "effect give @a[tag=!packpack_started] minecraft:blindness" in line]
     placed = [i for i, line in enumerate(start_tick) if "function packpack:place_new_player" in line]
