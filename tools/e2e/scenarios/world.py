@@ -363,6 +363,7 @@ def fishing_crates(ctx: Context) -> None:
 RICH_SEDIMENT = "packpack_tweaks:rich_sea_sediment"
 # Two patches of radius 1 are about 29 blocks; the floor and the hull take some, so a wreck is held to a lower bar.
 MIN_RICH_AROUND_WRECK = 12
+FLOOR_SPAN = 20
 
 
 @scenario("world.rich_sediment_at_wrecks", "each quest wreck has patches of rich sea sediment in the floor around it, and none under its hull")
@@ -386,8 +387,10 @@ def rich_sediment_at_wrecks(ctx: Context) -> None:
         barrel = wrecks.find(wreck, reader(blocks), is_soft, BARRELS, SEARCH).barrel
         # The barrel's column stands on its own floor, so the floor there is the barrel's height less its rest.
         y = barrel[1] - (wrecks.barrel_cell(wreck)[1] - wrecks.REST)
+        # The wreck lies on the floor as it is, so its patches do too: on the default seed the floor under the Survey
+        # Sub's west patch is at -12 and under its east one at -1, and a few blocks either side of the barrel missed one.
         around = [(x, yy, z) for x in range(wreck.x - reach, wreck.x + length + reach)
-                  for z in range(wreck.z - reach, wreck.z + width + reach) for yy in range(y - 4, y + 2)]
+                  for z in range(wreck.z - reach, wreck.z + width + reach) for yy in range(y - FLOOR_SPAN, y + FLOOR_SPAN)]
         rich = [cell for cell in around if (state := blocks.state(*cell)) is not None and state.name == RICH_SEDIMENT]
         ctx.check(f"{wreck.title}: at least {MIN_RICH_AROUND_WRECK} blocks of rich sea sediment lie around it",
                   len(rich) >= MIN_RICH_AROUND_WRECK, f"{len(rich)} blocks")
