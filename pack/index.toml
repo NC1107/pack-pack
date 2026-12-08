@@ -30,15 +30,15 @@ hash = "470d65f9977d1ff7437bfb46ef1470d65c21eeb54565b09e0bd3e8d4dd229542"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
-hash = "e61fc69e2574d8d7e6bfbbf5db56f6a33f16f53101d000242c8be12dcfeeff76"
+hash = "f12e5b1cdebd7722144b1b82c053fda3671b317ddfe8af151d76a2def5f3c827"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_recipes.snbt"
-hash = "bec08e84b1f61c10235d595770d3bd2cc8a225c2928f6ca7f570afd8fb2cea76"
+hash = "3ec0de7fd55a2ec3c4009c03eaa246c5301db609d41aad2caa1ef04c874b7144"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_trophies.snbt"
-hash = "58613f8edbb5ac00fb4e5f9f69c239dea36a725d1188efa6393866ef4a74f713"
+hash = "edb5c6276865f4615b55ca15ddaa3c00d97e8e0187dff44c56efc839c3f0e9a0"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -82,7 +82,7 @@ hash = "7aa1ae33b88793cb192e77f047d1c5057e985d3958000ccc75638b10dcf8ab53"
 
 [[files]]
 file = "config/solonion.json"
-hash = "8ad8ee46ffa0b6ab4c7fdc93f57ed54a1706c40b8a9f47782af942367992fceb"
+hash = "e53e766aaae757e17e7e4c7e5a93c3713964c82f2cd24c6e4a0b86cc1093c07a"
 
 [[files]]
 file = "config/submarine_hull.json"
@@ -1834,7 +1834,7 @@ hash = "6b85c6ed634e524b6cc3d476017a3b756f723d36fc4120a1407f99c9a99fc20a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_cache.json"
-hash = "b61ea31c879fc001268c0a9f674a14f440062248d4efbb0fa601695309976db3"
+hash = "79f9d2ef26562d4c97af2654f70d25078ddeed91ccb96212eb5139a66ade39bf"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/loot_table/chests/dome_city.json"
@@ -2913,6 +2913,46 @@ file = "datapacks/pack-pack-worldgen/pack.mcmeta"
 hash = "29f2e8953af463f8b2dac584dd34f3ef795271da0375ec07c992d4ec5a1b25bd"
 
 [[files]]
+file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/texts/splashes.txt"
+hash = "870d1a3a91d4223a15c4cc42b415ab0c4e2da49909f60d7db574cbcceb05e84c"
+
+[[files]]
+file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/background/panorama_0.png"
+hash = "cf60b20ad411f541ffe54b7ea55b825052245c15eba1d924ca939133f98581b1"
+
+[[files]]
+file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/background/panorama_1.png"
+hash = "def0d3d60bc5587c8d87fa89b815504f0eed0c40d65dde163f1fd306f06b6f69"
+
+[[files]]
+file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/background/panorama_2.png"
+hash = "de04b6980a4473bff79890f1e66e31bfda324f01bad0eceab2948b4c20f7043a"
+
+[[files]]
+file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/background/panorama_3.png"
+hash = "e373cd2a7b1466220faac7250fbb016bcf1a1f89e9905691f963523885ec0e4f"
+
+[[files]]
+file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/background/panorama_4.png"
+hash = "e30ea0d353e607cb45281b54cd3d28afb59d7a0034766e1bf0993a8ed690cda9"
+
+[[files]]
+file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/background/panorama_5.png"
+hash = "71c6fbf24bec1f21fd185ceab8fab07d920092dc242d90cd2ea0a37cdb10e64e"
+
+[[files]]
+file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/edition.png"
+hash = "51b36b8275c8582f6255163b932759e8ec7f32f0b9859c270e55713b6d7728a8"
+
+[[files]]
+file = "global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/minecraft.png"
+hash = "55ee000492c0e92dc19b4a748d81c18dcb263415d923c4fdb22e94be37ad6b38"
+
+[[files]]
+file = "global_packs/required_resources/pack-pack-menu/pack.mcmeta"
+hash = "46b10e432356356102b0d0634a1fd14651f518da9822e4427f6911d03bbe8bb0"
+
+[[files]]
 file = "kubejs/assets/create_submarine/lang/en_us.json"
 hash = "fc33f3a4a19aa0e4395467d02f8a62f278ea37e6aaec4248b095f7475bba670c"
 
@@ -3283,7 +3323,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "377ca6593b490b2448c4aa953dcdca4806f825beaf2609197325c641bedf7a2d"
+hash = "0124ef68437ec3de542dc340bb34366c5b1d2aab846a8d299e9a3fbbc735f5ce"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
@@ -3417,5 +3457,5 @@ metafile = true
 
 [[files]]
 file = "options.txt"
-hash = "dc336d80d01de45e2db17945ad6286e55d22633fa50ffe1ed035f7ea9f35b92c"
+hash = "8dc6d2999f682fcdc4c943b4c6f7300cd8f92f0e60810d30e7c83498848c7c76"
 preserve = true
