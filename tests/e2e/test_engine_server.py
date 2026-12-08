@@ -400,7 +400,8 @@ def test_an_overlay_replaces_the_patched_worldgen_jars_the_checkout_carries(base
 def test_a_clone_gets_the_checkouts_server_mods_whatever_pack_the_shared_base_was_installed_from(base, tmp_path, monkeypatch):
     (base / "mods" / "dropped-1.0.jar").write_bytes(b"a mod the pack no longer has")
     root = pack(tmp_path)
-    for name, side in (("ship.jar", "both"), ("new-2.0.jar", "server"), ("shader.jar", "client")):
+    for name, side in (("ship.jar", "both"), ("new-2.0.jar", "server"), ("shader.jar", "client"),
+                       ("Chunky-NeoForge-1.4.jar", "both")):
         (root / "mods" / f"{name[:-4]}.pw.toml").write_text(
             f'filename = "{name}"\nside = "{side}"\n[download]\nurl = "https://x/{name}"\nhash-format = "sha1"\nhash = "0"\n')
     cache = tmp_path / "cache-new.jar"
