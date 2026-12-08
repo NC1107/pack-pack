@@ -548,7 +548,7 @@ def sync_server_mods(pack: Path, server_dir: Path, fetch=pack_mod) -> tuple[list
     have = {jar.name for jar in mods.glob("*.jar")}
     added = []
     for name, meta in sorted(wanted.items()):
-        if name not in have and meta is not None and "download" in meta:
+        if name not in have and meta is not None and "download" in meta and not TEST_ONLY_MODS.match(name):
             link_or_copy(fetch(meta), mods / name)
             added.append(name)
     removed = sorted(name for name in have if name not in wanted and not TEST_ONLY_MODS.match(name))
