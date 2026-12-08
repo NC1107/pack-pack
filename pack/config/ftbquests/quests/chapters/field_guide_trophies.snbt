@@ -138,7 +138,7 @@
 			y: -5.6d
 		}
 		{
-			description: ["The basking shark is the second largest fish alive. It swims with its huge mouth open to strain plankton from the water." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["The basking shark is the second largest fish alive. It swims with its huge mouth open to strain plankton from the water." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:basking_shark_spawn_egg" }
 			id: "4BEAB0C81DFED639"
 			optional: true
@@ -158,7 +158,7 @@
 			y: 0.1d
 		}
 		{
-			description: ["Bull sharks can live in fresh water as well as the sea. They have been found far up rivers like the Mississippi." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Bull sharks can live in fresh water as well as the sea. They have been found far up rivers like the Mississippi." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:bull_shark_spawn_egg" }
 			id: "6B704DF93B9F306A"
 			optional: true
@@ -178,7 +178,7 @@
 			y: 1.3d
 		}
 		{
-			description: ["The frilled shark has rows of three-pointed teeth and an eel-like body. Its family is very old." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["The frilled shark has rows of three-pointed teeth and an eel-like body. Its family is very old." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:frilled_shark_spawn_egg" }
 			id: "02BB91380C5819E3"
 			optional: true
@@ -198,7 +198,7 @@
 			y: -2.0d
 		}
 		{
-			description: ["A goblin shark's jaws shoot forward out of its mouth to grab prey." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["A goblin shark's jaws shoot forward out of its mouth to grab prey." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:goblin_shark_spawn_egg" }
 			id: "5DA6A8B5F7E3CFD6"
 			optional: true
@@ -218,7 +218,7 @@
 			y: 1.9d
 		}
 		{
-			description: ["Great white sharks can sense the tiny electric fields that the muscles of their prey give off." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Great white sharks can sense the tiny electric fields that the muscles of their prey give off." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:great_white_shark_spawn_egg" }
 			id: "61E541DBA12B7703"
 			optional: true
@@ -238,7 +238,7 @@
 			y: -0.4d
 		}
 		{
-			description: ["The wide head of a hammerhead spreads its eyes and senses apart. It sweeps the sand like a metal detector for buried rays." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["The wide head of a hammerhead spreads its eyes and senses apart. It sweeps the sand like a metal detector for buried rays." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:hammerhead_shark_spawn_egg" }
 			id: "7AC10C2BFAB5E35E"
 			optional: true
@@ -258,7 +258,7 @@
 			y: -1.4d
 		}
 		{
-			description: ["Hound sharks are small, slender sharks of shallow coasts. Many eat crabs and other small animals from the sea floor." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Hound sharks are small, slender sharks of shallow coasts. Many eat crabs and other small animals from the sea floor." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:hound_shark_spawn_egg" }
 			id: "481581C78EDABF36"
 			optional: true
@@ -278,7 +278,7 @@
 			y: 2.7d
 		}
 		{
-			description: ["Lantern sharks glow. Their light helps hide their outline from below against the faint light from above." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Lantern sharks glow. Their light helps hide their outline from below against the faint light from above." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:lantern_shark_spawn_egg" }
 			id: "1948161CA179C49E"
 			optional: true
@@ -298,7 +298,7 @@
 			y: -2.6d
 		}
 		{
-			description: ["Sand tiger sharks gulp air at the surface and hold it in their stomach, so they can hover without sinking." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Sand tiger sharks gulp air at the surface and hold it in their stomach, so they can hover without sinking." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:sand_tiger_shark_spawn_egg" }
 			id: "5D858EEFFC942454"
 			optional: true
@@ -318,7 +318,7 @@
 			y: 1.2d
 		}
 		{
-			description: ["Most sharks have five gill slits. The sixgill shark has six, a sign of how old its family is." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Most sharks have five gill slits. The sixgill shark has six, a sign of how old its family is." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:sixgill_shark_spawn_egg" }
 			id: "1D662939CD94DE71"
 			optional: true
@@ -338,7 +338,7 @@
 			y: 1.3d
 		}
 		{
-			description: ["The Greenland shark, a sleeper shark, may live for more than two hundred and fifty years." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["The Greenland shark, a sleeper shark, may live for more than two hundred and fifty years." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:sleeper_shark_spawn_egg" }
 			id: "254A5638E1174EF0"
 			optional: true
@@ -358,7 +358,7 @@
 			y: -3.2d
 		}
 		{
-			description: ["A thresher shark stuns small fish with a whip of its very long tail." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["A thresher shark stuns small fish with a whip of its very long tail." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:thresher_shark_spawn_egg" }
 			id: "0927E3A654A45FCE"
 			optional: true
@@ -378,7 +378,7 @@
 			y: 3.5d
 		}
 		{
-			description: ["The whale shark is the largest fish alive. It feeds on plankton and is harmless to divers." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["The whale shark is the largest fish alive. It feeds on plankton and is harmless to divers." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:whale_shark_spawn_egg" }
 			id: "10C7FA6BE2C191E6"
 			optional: true
@@ -398,7 +398,7 @@
 			y: -1.8d
 		}
 		{
-			description: ["Dugongs graze on seagrass meadows. They are related to elephants, not to whales or seals." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Dugongs graze on seagrass meadows. They are related to elephants, not to whales or seals." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:dugong_spawn_egg" }
 			id: "134EE29C7330D5D6"
 			optional: true
@@ -418,7 +418,7 @@
 			y: -3.9d
 		}
 		{
-			description: ["Manatees can spend most of the day eating plants. Like dugongs, they are related to elephants." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Manatees can spend most of the day eating plants. Like dugongs, they are related to elephants." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:manatee_spawn_egg" }
 			id: "3CCA5DE80CC73805"
 			optional: true
@@ -438,7 +438,7 @@
 			y: -2.5d
 		}
 		{
-			description: ["Orcas are the largest members of the dolphin family. Each pod has its own calls and hunting habits." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Orcas are the largest members of the dolphin family. Each pod has its own calls and hunting habits." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:orca_spawn_egg" }
 			id: "6253A34D49FBCE3E"
 			optional: true
@@ -458,7 +458,7 @@
 			y: -6.1d
 		}
 		{
-			description: ["The colossal squid has the largest eyes of any known animal, each about the size of a football." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["The colossal squid has the largest eyes of any known animal, each about the size of a football." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:colossal_squid_spawn_egg" }
 			id: "1D8990E28106233C"
 			optional: true
@@ -478,7 +478,7 @@
 			y: 2.6d
 		}
 		{
-			description: ["Giant squid were only filmed alive in their deep home for the first time in 2012." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Giant squid were only filmed alive in their deep home for the first time in 2012." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:giant_squid_spawn_egg" }
 			id: "07022D9C7510A7B7"
 			optional: true
@@ -498,7 +498,7 @@
 			y: 3.9d
 		}
 		{
-			description: ["Barracudas hunt by sight with sudden bursts of speed. They are drawn to anything shiny." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Barracudas hunt by sight with sudden bursts of speed. They are drawn to anything shiny." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:barracuda_spawn_egg" }
 			id: "04FF1E22D09E4F87"
 			optional: true
@@ -518,7 +518,7 @@
 			y: -1.8d
 		}
 		{
-			description: ["Manta rays have the largest brains of any fish. Some can span about seven metres from fin tip to fin tip." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["Manta rays have the largest brains of any fish. Some can span about seven metres from fin tip to fin tip." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:manta_ray_spawn_egg" }
 			id: "03CACD91BBDD0116"
 			optional: true
@@ -538,7 +538,7 @@
 			y: -0.6d
 		}
 		{
-			description: ["The ocean sunfish is the heaviest bony fish. A big one can weigh as much as a car." "Too big for the harpoon line to reel in: harpoon it or fight it until it stops."]
+			description: ["The ocean sunfish is the heaviest bony fish. A big one can weigh as much as a car." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:ocean_sunfish_spawn_egg" }
 			id: "36A9FD9B7AA68101"
 			optional: true
