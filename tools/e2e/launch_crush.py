@@ -223,7 +223,7 @@ def run(java: str | None = None, launches: int = LAUNCHES, control: bool = False
             server.rcon(f"gamerule {rule} false")
         server.rcon("difficulty peaceful")
         display.start()
-        base = client.build_base(client.prism_instance_dir(client.DEFAULT_INSTANCE))
+        base = client.build_base(client.base_source(client.DEFAULT_INSTANCE))
         version = client.read_version(client.MINECRAFT_DIR, "neoforge-21.1.267")
         spec = client.LaunchSpec(java=java or server.java, game_dir=client.prepare_game_dir(result.artifacts / "client", base),
                                  assets_dir=client.prepare_assets(client.prism_data_dir(), version), host="127.0.0.1",

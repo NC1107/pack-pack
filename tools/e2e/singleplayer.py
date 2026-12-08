@@ -236,7 +236,7 @@ def preflight(tier: Tier) -> None:
     if not (client.MINECRAFT_DIR / "versions").is_dir():
         raise Refused(f"{client.MINECRAFT_DIR} has no installed client; run tools/boot_client.py once")
     try:
-        tier.instance = client.prism_instance_dir(tier.options.instance)
+        tier.instance = client.base_source(tier.options.instance)
         client.prism_data_dir()
     except client.ClientError as error:
         raise Refused(str(error)) from error
