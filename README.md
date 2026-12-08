@@ -27,7 +27,7 @@ If it's ever flooded or gone you wake up in the escape pod next to it with a fre
 After you've launched, the sub is no longer there, so the message says so and gives the distance and bearing to where she is now.
 The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit you start with (and keep the backtank in your inventory) before you go out.
 Every player gets their own suit and a full backtank the first time they join, and the chest by the bunks keeps one spare tank.
-The suit cannot swim, so you also start with a harpoon gun for fish: use it to fire a line, use it again to reel in what it hooked.
+The suit cannot swim, so you also start with a harpoon gun for fish: use it to fire a line that drags in what it hooks, and use it again to let go.
 Copper ingots repair it, and a lost one is made again from 3 copper ingots, 2 iron nuggets and a redstone.
 The suit is good to 220 m, so the floor but not the deeper trenches or the basins the domes stand in, and the air above the water is toxic, you run out of breath up there in about 15 seconds.
 A tank is about 15 minutes of air, and the hand pump across from the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.

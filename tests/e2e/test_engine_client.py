@@ -245,6 +245,14 @@ def test_a_prism_instance_without_mods_is_refused(tmp_path):
         client.prism_instance_dir("empty", tmp_path)
 
 
+def test_a_built_base_outlives_the_instance_it_was_copied_from(tmp_path):
+    base = tmp_path / "client-base"
+    (base / "mods").mkdir(parents=True)
+    assert client.base_source("deleted-instance", base) == base
+    with pytest.raises(client.ClientError, match="never read"):
+        client.base_source("pack-pack-stable-test", base)
+
+
 # ---- the isolation ------------------------------------------------------------------------------------------------
 
 SS = """\
@@ -459,12 +467,3 @@ def test_the_pack_overlay_replaces_a_base_file_without_writing_through_its_hardl
     assert (base / "config" / "from-pack.toml").read_text() == "x=0"
     assert (target / "global_packs" / "required_resources" / "menu" / "pack.mcmeta").is_file()
 
-
-def test_a_built_base_is_enough_once_its_prism_instance_is_gone(tmp_path):
-    base = tmp_path / "base"
-    (base / "mods").mkdir(parents=True)
-    assert client.base_source("gone", base, tmp_path / "prism") == base
-    with pytest.raises(client.ClientError, match="no mods directory"):
-        client.base_source("gone", tmp_path / "unbuilt", tmp_path / "prism")
-    with pytest.raises(client.ClientError, match="never read"):
-        client.base_source(client.OFF_LIMITS_INSTANCES[0], base, tmp_path / "prism")

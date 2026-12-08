@@ -56,9 +56,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <li>"use &lt;item&gt;" puts the item in the angler's hand and uses it as a player does, a press and a release, which casts a rod;</li>
  * <li>"hook" says where the angler's hook is and what it is doing, as JSON;</li>
  * <li>"reel" pulls the hook in at the next bite, with the hook's own retrieve, so the catch comes from its own loot;</li>
- * <li>"harpoon &lt;target&gt;" fires the harpoon gun at the target and reels in whatever the bolt hooks;</li>
- * <li>"report" says what the last reel brought in, the phases of the last harpoon shot and the angler's inventory;</li>
- * <li>"census" says, for every water animal that can spawn in this world's biomes, whether the harpoon hooks it.</li>
+ * <li>"harpoon &lt;target&gt;" fires the harpoon gun at the target; "use packpack_tweaks:harpoon_gun" lets go of it;</li>
+ * <li>"report" says what the last reel brought in, the phases of the last harpoon shot, the center of what the bolt
+ * holds and the angler's inventory;</li>
+ * <li>"census" says, for every water animal that can spawn in this world's biomes, whether the harpoon lands it.</li>
  * </ul>
  * Tide's hook is not a vanilla fishing hook, and the tweaks mod does not compile against Tide, so its fields and its
  * retrieve are reached by name.
@@ -204,6 +205,15 @@ public final class AnglerProbe {
         json.add("catch", lastCatch);
         HarpoonBolt bolt = HarpoonBolt.outstanding(angler);
         json.addProperty("bolt", bolt == null ? "none" : bolt.phase().name());
+        Entity hooked = bolt == null ? null : bolt.hooked();
+        if (hooked != null) {
+            Vec3 center = hooked.getBoundingBox().getCenter();
+            JsonArray xyz = new JsonArray();
+            xyz.add(center.x);
+            xyz.add(center.y);
+            xyz.add(center.z);
+            json.add("center", xyz);
+        }
         JsonArray phases = new JsonArray();
         boltPhases.forEach(phases::add);
         json.add("phases", phases);
@@ -239,7 +249,7 @@ public final class AnglerProbe {
             if (entity instanceof LivingEntity living) {
                 row.addProperty("class", entity.getClass().getName());
                 row.addProperty("health", living.getMaxHealth());
-                row.addProperty("hooked", Harpoon.huntable(entity));
+                row.addProperty("lands", Harpoon.huntable(entity));
             }
             rows.add(row);
         });
@@ -268,9 +278,6 @@ public final class AnglerProbe {
                 harpoonArmed = false;
             } else {
                 boltPhases.add(bolt.phase().name());
-                if (bolt.phase() == HarpoonLine.Phase.HOOKED) {
-                    bolt.useGun();
-                }
             }
         }
     }

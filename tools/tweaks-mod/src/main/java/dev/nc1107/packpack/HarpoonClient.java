@@ -107,7 +107,7 @@ public final class HarpoonClient {
             boolean firstPerson = owner == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
             if (firstPerson) {
                 Vec3 look = owner.getViewVector(partialTick);
-                Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize().scale(-0.25 * side);
+                Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize().scale(0.25 * side);
                 return new Vec3(x, y + owner.getEyeHeight(), z).add(look.scale(0.7)).add(right).subtract(0, 0.3, 0);
             }
             float body = Mth.lerp(partialTick, owner.yBodyRotO, owner.yBodyRot) * Mth.DEG_TO_RAD;

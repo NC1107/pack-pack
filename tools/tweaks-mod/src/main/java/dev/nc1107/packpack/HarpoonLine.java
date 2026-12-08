@@ -1,51 +1,60 @@
 package dev.nc1107.packpack;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The rules of the harpoon line, apart from the entity that carries them out: how far a shot goes, what it may hook,
- * what a use of the gun does in each phase, and the step that brings a hooked fish in. Distances are blocks.
+ * The rules of the harpoon line, apart from the entity that carries them out: how far a shot goes, what a use of the
+ * gun does in each phase, and the drag that brings a hooked creature in. Distances are blocks, speeds blocks a tick.
  */
 final class HarpoonLine {
-    /** What the bolt is doing; a use of the gun means something different in each. */
+    /** What the bolt is doing. */
     enum Phase {
-        FLYING, STUCK, HOOKED, REELING, RETRACTING
+        FLYING, STUCK, HOOKED, RETRACTING
     }
 
     static final double RANGE = 16.0;
-    /** Past this distance from the diver the line parts: an unhooked bolt is wound in, a fish is let go. */
+    /** Past this distance from the diver the line parts: an unhooked bolt is wound in, a creature is let go. */
     static final double LEASH = 24.0;
     /** Faster than anything under water moves: the bolt is not slowed by the water like an arrow. */
     static final double FLIGHT_SPEED = 2.5;
+    /** A small fish has no fight in it: it comes in at this speed and lands. */
     static final double REEL_SPEED = 0.75;
+    /**
+     * A bigger creature is dragged at this over its health, between the bounds: a dolphin (10) at 0.2, a drowned (20)
+     * at 0.1, a turtle (30) at 0.067, a bull shark (40) at 0.05, a great white or a whale shark at the floor of 0.02.
+     * All are slower than any of them swims, so a creature with its wits about it fights the line and can win.
+     */
+    static final double TUG = 2.0;
+    static final double MIN_TUG = 0.02;
+    static final double MAX_TUG = 0.2;
     static final double RETRACT_SPEED = 3.0;
-    /** Close enough to the diver's chest for the fish to count as landed. */
+    /** Close enough to the diver's eyes for a small fish to count as landed, and for a big one to be held there. */
     static final double LANDED = 1.6;
-    static final int REEL_TICKS = 80;
+    /** The longest a creature stays on the line: a fight the diver has not won by then breaks it. */
+    static final int LINE_TICKS = 300;
     /** How long a bolt that hit a block stays in it before the line winds it back without being asked. */
     static final int STUCK_TICKS = 20;
     static final int RECOIL_TICKS = 10;
     static final int SHOTS_PER_GUN = 128;
-    /** The most health of anything the harpoon will hook: cod and salmon have 3, Tide's swordfish 12, the big sharks far more. */
+    /** The most health of a fish the harpoon lands: cod and salmon have 3, Tide's swordfish 12, the big sharks far more. */
     static final double MAX_QUARRY_HEALTH = 12.0;
-    /** What the bolt does to anything too big to hook, a drowned or a shark: a trident's hit. */
-    static final float STRIKE_DAMAGE = 8.0f;
+    /**
+     * What the barb does to whatever it hooks: two bare-fisted punches, enough to anger a shark or a drowned, far from
+     * killing anything with fight in it, and short of the 3 health of the smallest fish, which must live to be landed.
+     */
+    static final float HOOK_DAMAGE = 2.0f;
 
     private HarpoonLine() {
     }
 
+    /** A fish small enough to land in the diver's hands; anything else is only dragged. */
     static boolean huntable(boolean fish, boolean enlarged, double maxHealth) {
         return fish && !enlarged && maxHealth <= MAX_QUARRY_HEALTH;
     }
 
-    /** A hooked fish is reeled in; anything else out on the line is wound back. */
-    static Phase onUse(Phase phase) {
-        return phase == Phase.HOOKED ? Phase.REELING : Phase.RETRACTING;
-    }
-
-    /** What the bolt does on meeting a living thing: hook it if it can be reeled in, else strike it and come back. */
-    static Phase onHit(boolean huntable) {
-        return huntable ? Phase.HOOKED : Phase.RETRACTING;
+    static double dragSpeed(boolean lands, double maxHealth) {
+        return lands ? REEL_SPEED : Mth.clamp(TUG / Math.max(maxHealth, 1.0), MIN_TUG, MAX_TUG);
     }
 
     static boolean stuckTimedOut(int stuckTicks) {
@@ -64,8 +73,8 @@ final class HarpoonLine {
         return distanceToDiver <= LANDED;
     }
 
-    static boolean reelTimedOut(int reelTicks) {
-        return reelTicks >= REEL_TICKS;
+    static boolean lineTimedOut(int hookedTicks) {
+        return hookedTicks >= LINE_TICKS;
     }
 
     /** The motion that takes `from` toward `to` by `speed`, but never past it. */

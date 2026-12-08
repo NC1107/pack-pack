@@ -112,14 +112,12 @@ def prism_instance_dir(name: str, data: Path | None = None) -> Path:
     return path
 
 
-def base_source(name: str, base: Path = CLIENT_BASE, data: Path | None = None) -> Path:
-    """Where the client base comes from: the Prism instance, which is only read while the base is not built yet, so a
-    built base keeps the tier running after the instance is gone."""
-    if name in OFF_LIMITS_INSTANCES:
-        raise ClientError(f"the instance {name!r} is the owner's own and is never read; name another")
-    if (base / "mods").is_dir():
-        return base
-    return prism_instance_dir(name, data)
+def base_source(name: str, base: Path = CLIENT_BASE) -> Path:
+    """Where the client base comes from: the instance, until the base is built; after that the base itself, so a run
+    still works once the instance it was copied from is deleted."""
+    if name in OFF_LIMITS_INSTANCES or not (base / "mods").is_dir():
+        return prism_instance_dir(name)
+    return base
 
 
 # ---- the game's command line, from the version JSON ----------------------------------------------------------------

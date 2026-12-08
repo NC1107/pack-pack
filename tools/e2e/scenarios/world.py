@@ -471,23 +471,23 @@ def deep_fishing(ctx: Context) -> None:
     ctx.note(catches=caught)
 
 
-@scenario("world.harpoon_every_fish", "the harpoon gun hooks every Tide and Aquaculture fish that can spawn, reels one of each in for its "
-          "own item, and still only strikes a dolphin")
+@scenario("world.harpoon_every_fish", "the harpoon gun lands every Tide and Aquaculture fish that can spawn, reels one of each in for its "
+          "own item, and only drags a dolphin, which it never lands")
 def harpoon_every_fish(ctx: Context) -> None:
     """The harpoon hooked only the fish on its tag, so Tide's and Aquaculture's fish were struck like sharks. The census
     makes one of every water animal the world's biomes can spawn and asks the harpoon about it; then a fake angler on
-    the floor (`packpack probe angler harpoon`) shoots a fish of each mod and reels it in, and shoots a dolphin."""
+    the floor (`packpack probe angler harpoon`) shoots a fish of each mod, which the line brings in, and a dolphin."""
     world = ctx.boot()
     world.clock.freeze()
     rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
     census = parse_json(rcon(f"{ANGLER} census"))["types"]
     modded = [row for row in census if row["type"].split(":")[0] in ("tide", "aquaculture") and "health" in row]
-    refused = [row for row in modded if not row["hooked"]]
+    refused = [row for row in modded if not row["lands"]]
     ctx.note(harpoon_census=census)
     ctx.check("the census finds Tide's and Aquaculture's fish among the world's spawns",
               {row["type"].split(":")[0] for row in modded} == {"tide", "aquaculture"}, str([row["type"] for row in modded]))
-    ctx.check("the harpoon hooks every Tide and Aquaculture fish that can spawn", not refused, str(refused))
-    ctx.check("the harpoon does not hook a dolphin", not any(row["hooked"] for row in census if row["type"] == "minecraft:dolphin"))
+    ctx.check("the harpoon lands every Tide and Aquaculture fish that can spawn", not refused, str(refused))
+    ctx.check("the harpoon never lands a dolphin", not any(row["lands"] for row in census if row["type"] == "minecraft:dolphin"))
     x, feet, z = angler_on_the_floor(world)
     rcon(f"{ANGLER} stand {x} {feet} {z} 0 0")
     for index, fish in enumerate((*HARPOON_QUARRY, "minecraft:dolphin")):
@@ -502,11 +502,112 @@ def harpoon_every_fish(ctx: Context) -> None:
         report = parse_json(rcon(f"{ANGLER} report"))
         inventory, phases = report["inventory"], report["phases"]
         if fish == "minecraft:dolphin":
-            ctx.check("a dolphin is struck, not hooked: it is still alive and the bolt came back",
-                      alive and "HOOKED" not in phases and report["bolt"] == "none", str(report))
+            ctx.check("a dolphin is hooked but not landed: it is still alive and still on the line",
+                      alive and report["bolt"] == "HOOKED", str(report))
+            rcon(f"{ANGLER} use packpack_tweaks:harpoon_gun")
             rcon(f"kill @e[tag={tag}]")
         else:
-            ctx.check(f"{fish} is hooked and reeled in to the angler", "REELING" in phases and not alive, str(phases))
+            ctx.check(f"{fish} is hooked and reeled in to the angler", "HOOKED" in phases and not alive, str(phases))
             ctx.check(f"{fish} lands as its own item in the angler's inventory", any(i.startswith(f"{fish} ") for i in inventory),
                       str(inventory))
     ctx.note(harpoon_inventory=parse_json(rcon(f"{ANGLER} report"))["inventory"])
+
+
+# (entity, NoAI): held still, a creature moves only as the line drags it; swimming, it fights the line.
+HARPOON_DRAG_QUARRY = (("minecraft:cod", True), ("minecraft:turtle", True), ("minecraft:dolphin", True),
+                       ("hybrid_aquatic:bull_shark", True), ("minecraft:turtle", False), ("hybrid_aquatic:bull_shark", False))
+HARPOON_DRAG_AHEAD = 8.0
+HARPOON_DRAG_TICKS = 120
+HARPOON_DRAG_STEP = 2
+# The drag's speed is read over the first steps on the line, before a creature reaches the angler and is held there.
+HARPOON_SPEED_SAMPLES = 4
+ANGLER_EYE_HEIGHT = 1.62
+# Of each block a held creature moves while hooked, at most this much may be across the line rather than along it.
+HARPOON_SIDEWAYS_LIMIT = 0.05
+
+
+def drag_sample(rcon, selector: str) -> dict:
+    report = parse_json(rcon(f"{ANGLER} report"))
+    pos = snbt.numbers(rcon(f"data get entity {selector} Pos"))[:3]
+    return {"phase": report["bolt"], "pos": pos or None, "center": report.get("center")}
+
+
+def drag_trace(world, rcon, selector: str, eye: tuple[float, float, float]) -> list[dict]:
+    """The creature every few ticks, each step split into the part along the line to the angler's eyes and the part
+    across it."""
+    samples = [drag_sample(rcon, selector)]
+    for _ in range(HARPOON_DRAG_TICKS // HARPOON_DRAG_STEP):
+        world.clock.advance(HARPOON_DRAG_STEP)
+        sample = drag_sample(rcon, selector)
+        before = samples[-1]
+        point = "center" if before["center"] and sample["center"] else "pos"
+        start, end = before[point], sample[point]
+        if start and end:
+            step = np.subtract(end, start)
+            toward = np.subtract(eye, start)
+            toward = toward / max(float(np.linalg.norm(toward)), 1e-9)
+            along = float(step @ toward)
+            sample["along"] = round(along, 4)
+            sample["across"] = round(float(np.linalg.norm(step - along * toward)), 4)
+        samples.append(sample)
+        if sample["phase"] == "none" or not sample["pos"]:
+            break
+    return samples
+
+
+@scenario("world.harpoon_drag", "everything the harpoon hits is hooked and dragged straight along the line to the angler's eyes, slower the more health it has; "
+          "small fish land, big creatures come slowly and live, and the angler lets go with another use or by changing items")
+def harpoon_drag(ctx: Context) -> None:
+    """Nick saw the harpoon shove a creature sideways instead of pulling it toward him. A fake angler on the floor shoots
+    each creature eight blocks ahead, and every few ticks the creature's movement is split into the part along the line
+    to the angler's eyes and the part across it."""
+    world = ctx.boot()
+    world.clock.freeze()
+    rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
+    x, feet, z = angler_on_the_floor(world)
+    rcon(f"{ANGLER} stand {x} {feet} {z} 0 0")
+    eye = (x, feet + ANGLER_EYE_HEIGHT, z)
+    traces = {}
+    speeds = {}
+    for index, (creature, no_ai) in enumerate(HARPOON_DRAG_QUARRY):
+        tag = f"harpoon_drag_{index}"
+        selector = f"@e[tag={tag},limit=1]"
+        label = f"{creature} {'held' if no_ai else 'swimming'}"
+        rcon(f'summon {creature} {x} {feet + 1.0} {z + HARPOON_DRAG_AHEAD} '
+             f'{{NoAI:{int(no_ai)}b,PersistenceRequired:1b,Silent:1b,Tags:["{tag}"]}}')
+        health = snbt.number(snbt.payload(rcon(f"data get entity {selector} Health"))) or 0.0
+        rcon(f"{ANGLER} harpoon {selector}")
+        samples = drag_trace(world, rcon, selector, eye)
+        report = parse_json(rcon(f"{ANGLER} report"))
+        hooked = [s for s in samples if s["phase"] == "HOOKED" and "along" in s]
+        along = sum(s["along"] for s in hooked)
+        across = sum(s["across"] for s in hooked)
+        alive = "data:" in rcon(f"data get entity {selector} Health")
+        after = snbt.number(snbt.payload(rcon(f"data get entity {selector} Health"))) if alive else None
+        first = hooked[:HARPOON_SPEED_SAMPLES]
+        speeds[label] = sum(s["along"] for s in first) / max(len(first) * HARPOON_DRAG_STEP, 1)
+        traces[label] = {"phases": report["phases"], "health": [health, after], "along": round(along, 2),
+                         "across": round(across, 2), "blocks_per_tick": round(speeds[label], 3), "samples": samples}
+        ctx.check(f"{label}: the bolt hooks it", "HOOKED" in report["phases"], str(report["phases"]))
+        if no_ai:
+            ctx.check(f"{label}: the line drags it toward the angler's eyes, not sideways",
+                      along > 1.0 and across <= HARPOON_SIDEWAYS_LIMIT * along, f"along {along:.2f}, across {across:.2f}")
+        if creature == "minecraft:cod":
+            ctx.check(f"{label}: it lands in the angler's inventory", not alive and any(i.startswith(f"{creature} ") for i in report["inventory"]),
+                      f"alive {alive}, inventory {report['inventory']}")
+        else:
+            ctx.check(f"{label}: the hook does light damage and leaves it alive", after is not None and 0 < health - after <= 4,
+                      f"health {health} -> {after}")
+        if report["bolt"] != "none":
+            release = "minecraft:stick" if creature == "minecraft:dolphin" else "packpack_tweaks:harpoon_gun"
+            rcon(f"{ANGLER} use {release}")
+            world.clock.advance(20)
+            ctx.check(f"{label}: the angler lets go by {'changing items' if release == 'minecraft:stick' else 'using the gun again'}",
+                      parse_json(rcon(f"{ANGLER} report"))["bolt"] == "none")
+        rcon(f"kill {selector}")
+    ctx.check("a big creature comes in slower than a small fish",
+              all(speeds[f"{c} held"] < speeds["minecraft:cod held"] / 2 for c in ("minecraft:turtle", "hybrid_aquatic:bull_shark")),
+              str(speeds))
+    ctx.check("the line drags a dolphin faster than a turtle, which has more health",
+              speeds["minecraft:dolphin held"] > 2 * speeds["minecraft:turtle held"], str(speeds))
+    ctx.note(harpoon_drag=traces)
