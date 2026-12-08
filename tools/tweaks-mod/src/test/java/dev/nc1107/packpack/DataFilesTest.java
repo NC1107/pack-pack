@@ -71,4 +71,29 @@ class DataFilesTest {
             assertTrue(lang.has(key), key);
         }
     }
+
+    @Test
+    void theFishTrapCatchesOnlyRawFishFromTheCodAndSalmonUp() throws IOException {
+        var entries = resource("/data/packpack_tweaks/loot_table/gameplay/fish_trap.json")
+                .getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries");
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (var entry : entries) {
+            names.add(entry.getAsJsonObject().get("name").getAsString());
+            assertTrue(entry.getAsJsonObject().get("weight").getAsInt() > 0, entry.toString());
+        }
+        assertTrue(names.containsAll(java.util.List.of("minecraft:cod", "minecraft:salmon")), names.toString());
+        assertTrue(names.stream().noneMatch(name -> name.contains("puffer") || name.contains("tropical")), names.toString());
+    }
+
+    @Test
+    void kelpIsTheFishTrapsBaitAndTheTooltipAndTheBaitSlotSaySo() throws IOException {
+        var bait = resource("/data/packpack_tweaks/tags/item/fish_trap_bait.json").getAsJsonArray("values");
+        assertEquals(java.util.Set.of("minecraft:kelp", "minecraft:dried_kelp"),
+                java.util.Set.copyOf(bait.asList().stream().map(com.google.gson.JsonElement::getAsString).toList()));
+        JsonObject lang = resource("/assets/packpack_tweaks/lang/en_us.json");
+        for (String key : new String[]{"block.packpack_tweaks.fish_trap.tooltip.bait", "container.packpack_tweaks.fish_trap.bait"}) {
+            assertTrue(lang.get(key).getAsString().contains("kelp or dried kelp"), key);
+        }
+        assertTrue(lang.has("block.packpack_tweaks.fish_trap.tooltip"));
+    }
 }

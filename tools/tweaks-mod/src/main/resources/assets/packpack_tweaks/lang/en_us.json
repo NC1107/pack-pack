@@ -91,5 +91,9 @@
   "hud.packpack_tweaks.ballast_blow": "Blowing ballast",
   "hud.packpack_tweaks.dome_bearing": "Dome %1$s deg, %2$s m",
   "message.packpack_tweaks.ram.cracked": "The impact cracked the hull. Mend the cracks with a wrench",
-  "message.packpack_tweaks.ram.gave_way": "The impact tore a cracked hull plate open. The sea is coming in"
+  "message.packpack_tweaks.ram.gave_way": "The impact tore a cracked hull plate open. The sea is coming in",
+  "block.packpack_tweaks.fish_trap": "Fish Trap",
+  "block.packpack_tweaks.fish_trap.tooltip": "Catches fish while under water",
+  "block.packpack_tweaks.fish_trap.tooltip.bait": "Bait: kelp or dried kelp in the first slot, for more fish",
+  "container.packpack_tweaks.fish_trap.bait": "Bait: kelp or dried kelp"
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the mod's block textures (16x16) into its assets: the relic blocks and sea sediment.
+"""Draw the mod's block textures (16x16) into its assets: the relic blocks, sea sediment and the fish trap.
 
     python3 tools/tweaks-mod/art/relic_textures.py
 
@@ -323,6 +323,25 @@ def door_item() -> Image.Image:
     return img
 
 
+def fish_trap() -> Image.Image:
+    """A basket woven from kelp strips: rows 0 to 13 are the weave, the last two rows the wood of the hoops and rim."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(14):
+        for x in range(16):
+            over = ((x // 2) + (y // 2)) % 2 == 0
+            strip = (96, 112, 56) if over else (70, 86, 44)
+            if (x % 2 == 0 and over) or (y % 2 == 0 and not over):
+                strip = tuple(c + 14 for c in strip)  # the lit edge of a strip
+            img.putpixel((x, y), strip + (255,))
+    for x in range(16):
+        for y in (14, 15):
+            plank = (122, 92, 54) if y == 14 else (92, 68, 40)
+            if x % 5 == 0:
+                plank = tuple(c - 14 for c in plank)  # a plank joint
+            img.putpixel((x, y), plank + (255,))
+    return img
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     hull().save(OUT / "relic_hull.png")
@@ -330,6 +349,7 @@ if __name__ == "__main__":
     propeller_mark().save(OUT / "propeller_mark.png")
     sediment().save(OUT / "sea_sediment.png")
     rich_sediment().save(OUT / "rich_sea_sediment.png")
+    fish_trap().save(OUT / "fish_trap.png")
     battery(False).save(OUT / "relic_battery.png")
     battery(True).save(OUT / "relic_battery_on.png")
     computer().save(OUT / "relic_computer.png")

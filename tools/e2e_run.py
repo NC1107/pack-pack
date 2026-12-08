@@ -24,6 +24,7 @@
     python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...]
     python3 tools/e2e_run.py harpoon-catch --java /path/to/java21
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
+    python3 tools/e2e_run.py fish-trap --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
     python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
     python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
@@ -209,6 +210,13 @@ def client_tier_command(args: argparse.Namespace) -> str:
         java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
         keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
         skip_voyage=args.skip_voyage, skip_crew=args.skip_crew, server_jvm=tuple(args.server_jvm_flag or ())))
+
+
+def fish_trap_command(args: argparse.Namespace) -> str:
+    from e2e import client_tier, fish_trap_client
+    return fish_trap_client.run_fish_trap(client_tier.Options(
+        java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, keep=args.keep,
+        allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None))
 
 
 def milestones_command(args: argparse.Namespace) -> str:
@@ -403,6 +411,17 @@ def build_parser() -> argparse.ArgumentParser:
     tier.add_argument("--server-jvm-flag", action="append",
                       help="an extra JVM flag for the server (repeatable); the run records it in its notes")
     tier.set_defaults(handler=client_tier_command)
+    fish_trap = commands.add_parser(
+        "fish-trap", help="the real client crafts, places, baits and empties a fish trap on the sea floor")
+    fish_trap.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    fish_trap.add_argument("--memory", default="3G", help="server heap")
+    fish_trap.add_argument("--seed", help="world seed")
+    fish_trap.add_argument("--instance", default="pack-pack-world-shot",
+                           help="the Prism instance whose mods and config the client is a copy of")
+    fish_trap.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    fish_trap.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
+    fish_trap.add_argument("--copy-to", help="copy the frames to this directory")
+    fish_trap.set_defaults(handler=fish_trap_command)
     milestones = commands.add_parser(
         "milestones", help="the real client plays chapter 1's milestones: keycard, airlock, dome, voyage and the quest book")
     milestones.add_argument("--java", help="Java 21 (else $PACK_JAVA)")

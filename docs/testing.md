@@ -258,6 +258,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.seal_helm_stands_down` | a helm that is still aboard but no longer launched stops renewing the seal: it keeps the step for the lease (a second's sample later) and is back at 1 within the next. The build before the lease reset it at once. A ship taken apart cannot be tested live: Sable's `assemble shatter` makes one ship of every block, so only `RatioLeaseTest` covers the ship going away | yes |
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
+| `ch1.fish_trap` | `/packpack probe fishtrap interval 20` shortens the trap's attempts, the chances stay the real ones: a baited trap 12 blocks under the surface lands a fish within 3000 ticks (every fish on the loot table, one kelp of bait used per fish), a trap in air and a waterlogged one with no water over it land nothing and keep their bait, and nine traps in one cluster land under 60 fish where nine alone would land about 225 | no |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, every column of its template stands whole on the sea floor as it is (none over water), and its barrel has open water over it | no |
 | `world.find_command` | `/packpack find wrecks` reports each wreck's loot barrel at the block the region files hold a barrel in, and `/packpack find start` the stored origin and an escape pod cell that is air | no |
@@ -480,6 +481,17 @@ What it checks:
 
 Everything except the clicks and keys goes over RCON: the pre-generation of the route, the launch, the levers, the telemetry.
 The player is op level 2, and the world is the same seed as the other tiers'.
+
+### The fish trap, with a real client
+
+```
+python3 tools/e2e_run.py fish-trap --java /path/to/java21 [--copy-to DIR]
+```
+
+The run joins in the diving suit, puts a crafting table on the floor outside the start sub and, with real clicks:
+crafts the trap from its recipe (kelp in the corners, planks on the edges, an iron nugget in the middle), shift-clicks it out of the result slot and hovers it for its tooltip, places it on the floor with a right-click, opens it, hovers the empty bait slot for its "Bait: kelp or dried kelp" hint, tries a stack of planks in a catch slot and in the bait slot (both refuse), puts kelp in the bait slot, waits until the trap holds a fish and shift-clicks the catch into the inventory.
+Its frames are `fish-trap-*.png` in the run's `frames/`.
+The suit, the ingredients, the table and night vision (for readable frames) are put on over RCON, and `packpack probe fishtrap interval 40` shortens the attempts; `ch1.fish_trap` holds the rates.
 
 ### The standing crew
 

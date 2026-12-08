@@ -64,6 +64,14 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
 - `ToxicAir` makes the air above the sea toxic: with their head out of the water under open sky, a survival player's breath runs down as underwater (about 15 seconds) and then they take a heart of damage a second ("breathed the air above the sea").
   Anywhere with a roof overhead is safe, like a sub's cabin at the surface.
   It's why sailing over the top is no shortcut to the domes.
+- `FishTrap` adds the fish trap, the passive food source for a diver who cannot swim: a waterlogged woven basket crafted from 4 kelp, 4 planks and an iron nugget (`pack/kubejs/server_scripts/fish_trap.js`).
+  A trap makes one attempt every 600 ticks, on a phase of its own, so between attempts it costs a modulo (`FishTrapRule`, numbers in `packpack/fish_trap_constants.json`, which the quest text reads too).
+  It only fishes while waterlogged with water over it: one attempt in 20 lands a fish (about one every 10 minutes), one in 6 with kelp or dried kelp in the bait slot (about one every 3 minutes, one bait used up per fish).
+  Every other trap within 8 blocks splits the chance, so a cluster of any size catches as much as one trap and hundreds cannot be stacked (`TrapSet` keeps the positions of a level's traps).
+  The catch is rolled from the loot table `packpack_tweaks:gameplay/fish_trap` (cod and salmon, and Hybrid Aquatic's herring, mackerel, sea bass, trout and carp).
+  The block opens a one row chest menu (`FishTrapMenu`, drawn by `FishTrapScreen`, the vanilla chest screen with a "Bait: kelp or dried kelp" hint over the empty bait slot): slot 0 takes only bait, slots 1 to 8 hold the catch, and hoppers and pipes put bait in and take the catch out.
+  The item's tooltip names the bait too.
+  `/packpack probe fishtrap interval <ticks>` (test only) shortens the attempt interval for the end to end runs.
 - `SeaSediment` adds sea sediment, sand and gravel packed together, which falls like gravel. Its recipes are in `pack/kubejs/server_scripts/sediment.js`: it smelts into stone, and washing it under a fan gives iron, copper and zinc nuggets.
   It also adds rich sea sediment, which is not crafted: it lies in small patches (`SedimentPatches`, three features) on sand and gravel beside wrecks and ruins and now and then on the open floor, and washes for about a quarter more metal.
   Its texture is stained rust-brown with clusters of metal flecks, so a patch reads apart from both sand and gravel through the water.
