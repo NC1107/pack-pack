@@ -556,14 +556,16 @@ What it found:
 
 ### Hull repair, with a real client
 
-`python3 tools/e2e_run.py hull-repair --java /path/to/java21` (`tools/e2e/hull_repair.py`) launches the start sub, rams her bow first into a dome glass wall until a plate cracked as far as it goes gives way, and then repairs her with real right-clicks from outside the hull.
-The wrench comes from the kit handed out on joining, the plating from the supply skiff barrel's loot table, and the cracks from the telemetry's `deep_seas.crack_cells`.
-The verdict is Deep Seas counting the cabin sealed again with no cracks left.
-What the first runs found (2026-12-07):
+`python3 tools/e2e_run.py hull-repair --java /path/to/java21` (`tools/e2e/hull_repair.py`) launches the start sub, rams her bow first into a dome glass wall until a ram reaches plates already at their last crack, and then mends her with real right-clicks from outside the hull.
+After the rams every relic block round the hits has to still be there, the cabin sealed and her hull limit (`deep_seas.hull_limit`) lowered by the cracks.
+The wrench comes from the kit handed out on joining, and the cracks from the telemetry's `deep_seas.crack_cells`.
+The verdict is Deep Seas counting no cracks left and her hull limit back where it was before the ram.
+What the runs found (2026-12-07):
 - The kit's wrench mends the ram's cracks on relic glass and plating a level a click.
-- A torn plate at the start sub's depth (about 190 m) floods the cabin, and Deep Seas then cracks the flooded interior (redstone links, the deck) under pressure.
-  With `implosionDepth = 120` the sub implodes into debris 7 to 12 s after the tear in every run, long before anyone can patch the hole.
-  With the implosion depth raised past the floor (a local experiment, not shipped) she survives, a salvaged plate placed with a right-click fills a hole, but the interior cracks keep spreading faster than the wrench mends them, so the run still fails.
+- Kelp the sub came to rest against takes the wrench's click, so a crack behind a kelp stem never mends; the run clears the kelp and seagrass round the bow first, as a diver would cut it.
+- Six cracks across the bow at their last level took her hull limit from 400 to 286 m, and mending them brought it back to 400 m.
+- When a ram could still tear a plate, the torn plate at the start sub's depth (about 190 m) flooded the cabin, and with `implosionDepth = 120` Deep Seas imploded her into debris 7 to 12 s later in every run, long before anyone could patch the hole.
+  Nick's call was crack only, never tear: a ram now stops at the last crack, and the cracks lower her depth rating instead (`CrackedRatingMixin`).
 - Deep Seas' own pressure lines ("The pressure is getting crushing...") take the action bar, so the ram messages are hardly seen.
 
 ### What it needs

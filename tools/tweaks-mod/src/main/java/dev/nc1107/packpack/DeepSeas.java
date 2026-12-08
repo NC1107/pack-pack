@@ -187,22 +187,6 @@ final class DeepSeas {
         }
     }
 
-    /**
-     * A block cracked as far as it goes gives way, as Deep Seas' pressure cracks do at the next level: the block
-     * breaks, Deep Seas remembers it for its repair, and the sea comes in through the hole.
-     */
-    static boolean giveWay(ServerLevel level, UUID ship, BlockPos cell) {
-        BlockState state = level.getBlockState(cell);
-        if (state.isAir()) {
-            return false;
-        }
-        try {
-            invoke(PRESSURE_SYSTEM, "recordBroken", new Class<?>[]{UUID.class, BlockPos.class, BlockState.class}, ship, cell, state);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            LOGGER.debug("Deep Seas did not take the broken block {} of ship {}", cell, ship, e);
-        }
-        return level.destroyBlock(cell, true);
-    }
 
     /** Whether Deep Seas has a compartment scan of the ship yet, which is when its sealed cabin starts to keep a player dry. */
     static boolean hasCompartments(UUID ship) {

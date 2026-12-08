@@ -29,7 +29,7 @@ def test_the_backtank_stays_last_in_the_kit_for_the_tools_that_take_it_from_ther
     assert start_sub.STARTER_KIT[-1].startswith("create:copper_backtank[")
 
 
-def test_the_wreck_barrels_hold_enough_plating_to_patch_the_worst_ram_twice():
+def test_the_wreck_barrels_hold_spare_plating_for_two_rams_worth_of_plates():
     plating = sum(dict(w.loot).get(PLATING, 0) for w in wrecks.WRECKS)
     assert plating >= 2 * ram_cells()
     for wreck in wrecks.WRECKS:
@@ -41,7 +41,7 @@ def test_the_wreck_barrels_hold_enough_plating_to_patch_the_worst_ram_twice():
 def test_the_ram_messages_and_the_launch_quest_say_where_the_wrench_and_the_plating_are():
     lang = json.loads(LANG.read_text())
     assert "kit's wrench" in lang["message.packpack_tweaks.ram.cracked"]
-    assert "plating from the wrecks" in lang["message.packpack_tweaks.ram.gave_way"]
+    assert not any("gave_way" in key for key in lang)
     launch = " ".join(next(q for q in build_quests.CHAPTER1 if q.key == "launch").description)
     assert "wrench from your kit" in launch and "relic hull plating" in launch
     for wreck in wrecks.WRECKS:

@@ -348,8 +348,9 @@ def build_chapter() -> tuple[Quest, ...]:
             "With the battery repaired, the thruster in its cradle, the screw complete and the door shut, right-click the helm again: it frees her from the bottom.",
             "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry.",
             PAGEBREAK,
-            "A hard hit cracks her plating where she struck. Right-click a crack with the wrench from your kit, once for each crack level. "
-            "A cracked plate hit again tears open and lets the sea in: place relic hull plating in the hole, and the skiff's and the survey sub's barrels keep spares.",
+            "A hard hit cracks her plating where she struck, and every crack makes her give out shallower until it is mended. "
+            "Right-click a crack with the wrench from your kit, once for each crack level. "
+            "If a plate is ever lost, place relic hull plating in the hole: the skiff's and the survey sub's barrels keep spares.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (
             "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",

@@ -119,8 +119,9 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   `RamRule` holds the numbers: below a closing speed of 2.5 m/s nothing cracks (landing under ballast, docking, scraping a ridge), and every 0.75 m/s above it cracks one more outer hull block around the impact point, up to 5.
   The hits of one ram, which Sable reports over a few physics steps and bounces, count once a second.
   The cracks are Deep Seas' own (`SubmarinePressureSystem.impact`, what a loose girder does): two levels a hit up to its last, with the water jets and the overlay, and a Create wrench mends a level a click.
-  A block hit again at its last crack gives way as a pressure crack does at the next level: it breaks, Deep Seas remembers it for its repair, and the sea comes in.
-  The players aboard get an action bar message, and the server log a `Ram:` line with the speed and what broke.
+  A ram never breaks a block: one at its last crack takes no more from it, since a hole at the start sub's depth floods her and Deep Seas implodes her within seconds.
+  `CrackedRatingMixin` makes the cracks count: each level takes 15% of a block's depth rating until a wrench mends it (`RamRule.crackedRating`), so relic plating (400 m) at its last crack holds 220 m before Deep Seas' hull shape factor (286 m at the start sub's bow), still the 200 m floor of the start, and taken deeper Deep Seas' own pressure cracks spread from there.
+  The players aboard get an action bar message, and the server log a `Ram:` line with the speed, how many blocks cracked and how many were already at their last crack.
 - `ShipTelemetry`, `ShipSense`, `TerrainProbe` and `ContactLog` are the ship telemetry for tests and debugging, at op level 2, described below.
 - `SensingCommands` adds `/packpack terrain soft`, which writes every registered block whose states all have an empty collision shape to `logs/packpack/soft_blocks.json` in the server directory (a sorted JSON array, one id a line) and replies with the file's path, count and sha256, and `/packpack contacts reset`, which opens a new window for `contacts.first`.
   `tools/e2e/soft_blocks.json` is that list as committed, and `python3 tools/e2e_run.py soft-blocks --update` rewrites it from a live server.
