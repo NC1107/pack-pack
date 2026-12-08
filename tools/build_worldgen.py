@@ -360,7 +360,7 @@ CHAPTER1_ADVANCEMENTS = {
                                   "conditions": {"items": [{"items": "packpack_tweaks:council_keycard"}]}}}),
     "launch": ("packpack_tweaks:relic_helm", "Under Way", "Free the sub from the bottom with the relic helm",
                "root", {"done": {"trigger": "minecraft:impossible"}}),
-    "helmsman": ("packpack_tweaks:relic_helm", "Helmsman", "Take her 256 blocks under way with the typewriter and the telegraph",
+    "helmsman": ("packpack_tweaks:relic_helm", "Helmsman", "Take her 256 blocks under way with the typewriter",
                  "launch", {"done": {"trigger": "minecraft:impossible"}}),
     "voyage": ("packpack_tweaks:dome_airlock", "Voyage", "Reach a dome aboard your own sub",
                "helmsman", {"done": {"trigger": "minecraft:impossible"}}),
@@ -418,6 +418,7 @@ def container_commands() -> list[str]:
 # world origin, so each slice is entered through a function that positions it at the sea floor again. "built" is set
 # only by the last slice: nobody is placed before then.
 BUILD_SLICE_LINES = 40
+HOLD_BLIND_SECONDS = 2
 
 
 def chunked(lines: list[str]) -> list[list[str]]:
@@ -425,22 +426,26 @@ def chunked(lines: list[str]) -> list[list[str]]:
 
 
 def write_build_slices(functions: Path, steps: list[list[str]]) -> None:
-    """One function per step, each run a tick after the one before."""
+    """One function per step. build_start runs them a tick apart; build_start_now runs them all at once, which the
+    tweaks mod does while the server starts, before anyone can join and watch the sub go up."""
     for stale in functions.glob("build_start*.mcfunction"):
         stale.unlink()
+    last = len(steps) - 1
     for index, lines in enumerate(steps):
-        last = index == len(steps) - 1
         head = ["data remove storage packpack:start launched",
                 "data modify storage packpack:start building set value 1b"] if index == 0 else []
         tail = ["data remove storage packpack:start building",
                 "data modify storage packpack:start built set value 1b",
-                "forceload remove -17 -17 17 17"] if last else \
-            [f"schedule function packpack:build_start_{index + 1}_entry 1t"]
+                "forceload remove -17 -17 17 17"] if index == last else []
         (functions / f"build_start_{index}.mcfunction").write_text("\n".join([*head, *lines, *tail]) + "\n")
         if index:
-            (functions / f"build_start_{index}_entry.mcfunction").write_text(
-                f"execute positioned 0 {START_FLOOR_Y} 0 run function packpack:build_start_{index}\n")
-    (functions / "build_start.mcfunction").write_text("function packpack:build_start_0\n")
+            chain = [f"schedule function packpack:build_start_{index + 1}_entry 1t"] if index < last else []
+            (functions / f"build_start_{index}_entry.mcfunction").write_text("\n".join([
+                f"execute positioned 0 {START_FLOOR_Y} 0 run function packpack:build_start_{index}", *chain]) + "\n")
+    (functions / "build_start.mcfunction").write_text("\n".join([
+        "function packpack:build_start_0", *(["schedule function packpack:build_start_1_entry 1t"] if last else [])]) + "\n")
+    (functions / "build_start_now.mcfunction").write_text(
+        "\n".join(f"function packpack:build_start_{index}" for index in range(len(steps))) + "\n")
 
 
 def write_start_functions() -> list[str]:
@@ -489,22 +494,28 @@ def write_start_functions() -> list[str]:
     # loaded, then build once at the sea floor (a storage flag keeps it from ever overwriting
     # player changes) and move anyone who already joined into it.
     corners = " ".join(f"if loaded {x} 0 {z}" for x in (-17, 17) for z in (-17, 17))
+    unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {START_FLOOR_Y} 0 {corners}"
     (functions / "start_tick.mcfunction").write_text("\n".join([
         "execute unless data storage packpack:start built run forceload add -17 -17 17 17",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
-        "execute unless data storage packpack:start built unless data storage packpack:start building"
-        f" positioned 0 {START_FLOOR_Y} 0 {corners}"
-        " run function packpack:build_start",
+        f"execute {unbuilt} run function packpack:build_start",
+        # Normally the tweaks mod has built the start before anyone joins (build_start_at_boot); if it could not, a new
+        # player waits blind until the sub is whole instead of watching it go up around them.
+        f"execute unless data storage packpack:start built run effect give @a[tag=!packpack_started] minecraft:blindness {HOLD_BLIND_SECONDS} 0 true",
         "execute if data storage packpack:start built as @a[tag=!packpack_started]"
         " run function packpack:place_new_player with storage packpack:start",
     ]) + "\n")
+    (functions / "build_start_at_boot.mcfunction").write_text(f"execute {unbuilt} run function packpack:build_start_now\n")
     # The quest book goes in the last hotbar slot: in the selected one it would open the book instead of
-    # letting the first right-click on the typewriter take control.
+    # letting the first right-click on the typewriter take control. The kit (the tweaks mod's LostSub) is handed out
+    # after the tag is set: this function never runs twice for a player, so it never repeats.
     (functions / "place_new_player.mcfunction").write_text("\n".join([
+        "effect clear @s minecraft:blindness",
         "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch",
         "$tp @s $(x) $(y) $(z)",
         f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
         "tag @s add packpack_started",
+        "packpack kit",
         f"schedule function packpack:refresh_start {REFRESH_DELAY_TICKS}t",
     ]) + "\n")
     # Where the start was is open water once the sub has left, so a player who joins after the launch comes to in the

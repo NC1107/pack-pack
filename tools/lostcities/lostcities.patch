@@ -1,5 +1,5 @@
 diff --git a/src/main/java/mcjty/lostcities/api/ILostSphere.java b/src/main/java/mcjty/lostcities/api/ILostSphere.java
-index 9152179..50b82cf 100644
+index 91521795..50b82cfd 100644
 --- a/src/main/java/mcjty/lostcities/api/ILostSphere.java
 +++ b/src/main/java/mcjty/lostcities/api/ILostSphere.java
 @@ -3,6 +3,8 @@ package mcjty.lostcities.api;
@@ -22,7 +22,7 @@ index 9152179..50b82cf 100644
 +    BlockPos getAirlockDoor();
  }
 diff --git a/src/main/java/mcjty/lostcities/config/LostCityProfile.java b/src/main/java/mcjty/lostcities/config/LostCityProfile.java
-index 9ec8928..4948827 100644
+index 9ec89288..4948827c 100644
 --- a/src/main/java/mcjty/lostcities/config/LostCityProfile.java
 +++ b/src/main/java/mcjty/lostcities/config/LostCityProfile.java
 @@ -143,6 +143,17 @@ public class LostCityProfile implements ILostCityProfile {
@@ -58,7 +58,7 @@ index 9ec8928..4948827 100644
  
      private void initLostcity(Configuration cfg) {
 diff --git a/src/main/java/mcjty/lostcities/setup/ForgeEventHandlers.java b/src/main/java/mcjty/lostcities/setup/ForgeEventHandlers.java
-index dc74c5f..23d4d49 100644
+index dc74c5fd..23d4d49e 100644
 --- a/src/main/java/mcjty/lostcities/setup/ForgeEventHandlers.java
 +++ b/src/main/java/mcjty/lostcities/setup/ForgeEventHandlers.java
 @@ -1,5 +1,7 @@
@@ -89,10 +89,65 @@ index dc74c5f..23d4d49 100644
          boolean cavern = dimensionInfo.getProfile().isCavern();
          if (pos == null) {
 diff --git a/src/main/java/mcjty/lostcities/worldgen/ChunkDriver.java b/src/main/java/mcjty/lostcities/worldgen/ChunkDriver.java
-index c882ba8..7db0b54 100644
+index c882ba8f..02b6c50e 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/ChunkDriver.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/ChunkDriver.java
-@@ -240,6 +240,9 @@ public class ChunkDriver {
+@@ -2,6 +2,11 @@ package mcjty.lostcities.worldgen;
+ 
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
++import net.minecraft.core.registries.BuiltInRegistries;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.world.level.block.entity.BlockEntity;
++import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.LevelAccessor;
+ import net.minecraft.world.level.block.*;
+ import net.minecraft.world.level.block.state.BlockState;
+@@ -14,6 +19,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
+ import net.minecraft.world.level.levelgen.Heightmap;
+ 
+ import javax.annotation.Nullable;
++import java.util.List;
+ import java.util.function.Predicate;
+ 
+ import static net.minecraft.world.level.chunk.LevelChunkSection.*;
+@@ -43,6 +49,7 @@ public class ChunkDriver {
+         BulkSectionAccess bulk = new BulkSectionAccess(region);
+         cache.generate(bulk);
+         bulk.close();
++        dropOrphanedBlockEntities(chunk);
+ 
+         BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
+         for (int x = 0 ; x < 16 ; x++) {
+@@ -60,6 +67,26 @@ public class ChunkDriver {
+         cache.clear();
+     }
+ 
++    /**
++     * pack-pack: the blocks of a chunk are written straight into its sections, and a block can be replaced
++     * (by flooding, by a tube, by the next part of a building) while the block entity of what stood there stays in the
++     * chunk, as a live entity or as pending data (a spawner of a building, suspicious sand of a structure). The chunk
++     * is then saved with an entity under water, air or glass, and every load of it logs "Failed to create block entity".
++     * What the blocks of the chunk are now decides which entities stay.
++     */
++    private static void dropOrphanedBlockEntities(ChunkAccess chunk) {
++        for (BlockPos pos : List.copyOf(chunk.getBlockEntitiesPos())) {
++            BlockState state = chunk.getBlockState(pos);
++            BlockEntity live = chunk.getBlockEntity(pos);
++            CompoundTag pending = chunk.getBlockEntityNbt(pos);
++            ResourceLocation id = live == null && pending != null ? ResourceLocation.tryParse(pending.getString("id")) : null;
++            BlockEntityType<?> type = live != null ? live.getType() : id == null ? null : BuiltInRegistries.BLOCK_ENTITY_TYPE.getOptional(id).orElse(null);
++            if (type == null ? !state.hasBlockEntity() : !type.isValid(state)) {
++                chunk.removeBlockEntity(pos);
++            }
++        }
++    }
++
+     private void setBlock(BlockPos p, BlockState state) {
+         if (state != null) {
+             cache.put(p, state);
+@@ -240,6 +267,9 @@ public class ChunkDriver {
      }
  
      private BlockState correct(BlockState state) {
@@ -102,7 +157,7 @@ index c882ba8..7db0b54 100644
          int cx = current.getX();
          int cy = current.getY();
          int cz = current.getZ();
-@@ -285,6 +288,11 @@ public class ChunkDriver {
+@@ -285,6 +315,11 @@ public class ChunkDriver {
      }
  
      public ChunkDriver add(BlockState state) {
@@ -115,7 +170,7 @@ index c882ba8..7db0b54 100644
          setBlock(current, correct(state));
          incY();
 diff --git a/src/main/java/mcjty/lostcities/worldgen/LostCityTerrainFeature.java b/src/main/java/mcjty/lostcities/worldgen/LostCityTerrainFeature.java
-index a90e3d2..eaa6324 100644
+index a90e3d2e..eaa63245 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/LostCityTerrainFeature.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/LostCityTerrainFeature.java
 @@ -1,5 +1,7 @@
@@ -236,7 +291,7 @@ index a90e3d2..eaa6324 100644
          return x == 0 || x == 15 || z == 0 || z == 15;
      }
 diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Bridges.java b/src/main/java/mcjty/lostcities/worldgen/gen/Bridges.java
-index 697d69d..4f9b9ed 100644
+index 697d69de..4f9b9ed2 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/gen/Bridges.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/gen/Bridges.java
 @@ -92,7 +92,10 @@ public class Bridges {
@@ -252,7 +307,7 @@ index 697d69d..4f9b9ed 100644
                          driver.current(7, y, 8).block(sup);
                          driver.current(8, y, 7).block(sup);
 diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java b/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java
-index 87e6b2b..966103f 100644
+index 87e6b2ba..966103fd 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java
 @@ -13,8 +13,11 @@ import mcjty.lostcities.worldgen.lost.regassets.data.MonorailParts;
@@ -269,7 +324,7 @@ index 87e6b2b..966103f 100644
          Transform transform;
          boolean horiz = info.hasHorizontalMonorail();
 diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
-index 02cf8bc..e93a598 100644
+index 02cf8bcd..e93a598d 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 @@ -1,6 +1,8 @@
@@ -688,7 +743,7 @@ index 02cf8bc..e93a598 100644
      }
  }
 diff --git a/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java b/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java
-index beead5c..55ac1a7 100644
+index beead5c7..55ac1a7d 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java
 @@ -873,7 +873,10 @@ public class BuildingInfo implements ILostChunkInfo {
@@ -717,7 +772,7 @@ index beead5c..55ac1a7 100644
              // In the sphere
              int chunkX = coord.chunkX();
 diff --git a/src/main/java/mcjty/lostcities/worldgen/lost/City.java b/src/main/java/mcjty/lostcities/worldgen/lost/City.java
-index 4c808a3..2f7d547 100644
+index 4c808a3a..2f7d547f 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/lost/City.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/lost/City.java
 @@ -250,6 +250,14 @@ public class City {
@@ -736,7 +791,7 @@ index 4c808a3..2f7d547 100644
          int chunkX = coord.chunkX();
          int chunkZ = coord.chunkZ();
 diff --git a/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java b/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java
-index 7f16640..d19ecb6 100644
+index 7f166401..d19ecb6b 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java
 @@ -9,6 +9,7 @@ import mcjty.lostcities.worldgen.lost.cityassets.CityStyle;

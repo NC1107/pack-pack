@@ -35,4 +35,9 @@ What changes:
 - `ILostSphere.getAirlockDoor` gives the lower block of a dome's airlock door (null without an airlock), and the generator builds the door, the tube and the cache barrel from it, so the pack's tweaks mod finds the first dome's door per seed without a copy of the formula.
 - Under the outer sea the spawn the generator sets at 0,0 is not remembered for the first login. Upstream put the world spawn back to it, and the teleported player with it, when the first player of a world joined, undoing the pack's own spawn.
 
+- A block entity whose block the generator replaced goes with it. Lost Cities writes the blocks of a chunk straight into its sections, which never touch the block entities the chunk already holds, live or pending (a spawner of a drowned building, suspicious sand of an ocean ruin, a conduit of a structure).
+  The flood pass, the collapse of loose ground and the tubes then left water, air or glass over them, and the saved chunk named a block entity under a block that cannot hold one: every load logged `Failed to create block entity ... Tried to load a block entity for block Block{minecraft:water}`.
+  After a chunk's blocks are written, `ChunkDriver` now drops every block entity of the chunk whose block is not one its type belongs to.
+  Suspicious sand and gravel over water or air still collapse into water like plain sand, since they fall as soon as their chunk updates, and take their entity with them.
+
 To rebuild: clone upstream at 1.21-8.4.8, apply `lostcities.patch` with `patch -p1`, run `./gradlew build` with Java 21, copy `build/libs/lostcities-1.21-8.4.8.jar` over the one in `pack/mods`.

@@ -218,8 +218,8 @@ class Flight:
         return self.sampler.samples[-1]
 
     def set_lever(self, name: str, on: bool) -> None:
-        """Set a telegraph lever by name in plot space: the same neighbour updates a player's click causes."""
-        self.world.server.rcon(self.plot.lever_command(name, on), resend=True)
+        """Give an order by name: FOLLOW and GOVERNOR are levers set in plot space, the rest are typewriter keys."""
+        self.world.server.rcon(self.plot.order_command(name, on), resend=True)
         if name in LEVER_KEYS:
             self.sampler.command[LEVER_KEYS[name]] = on
 

@@ -319,9 +319,9 @@ def test_the_cell_quest_matches_the_recipe_script():
 
 
 def test_the_helmsman_text_names_every_control():
-    for lever in HELM["frequencies"]:
-        if lever != "BRAKE":
-            assert lever in text("helmsman")
+    for lever in ("FOLLOW", "GOVERNOR"):
+        assert lever in text("helmsman")
+    assert "levers beside the seat" in text("helmsman")
     for key in ("W", "S", "A", "D", "Space", "Left Shift"):
         assert re.search(rf"\b{key}\b", text("helmsman")), key
     assert "GOVERNOR is on" in text("helmsman") and "own risk" in text("helmsman")

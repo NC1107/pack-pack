@@ -38,4 +38,3 @@ fill ~1 ~12 ~-7 ~1 ~12 ~12 minecraft:water
 fill ~1 ~13 ~-7 ~1 ~13 ~12 minecraft:water
 fill ~1 ~14 ~-7 ~1 ~14 ~12 minecraft:water
 fill ~1 ~15 ~-7 ~1 ~15 ~12 minecraft:water
-schedule function packpack:build_start_10_entry 1t

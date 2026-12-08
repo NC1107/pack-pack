@@ -24,9 +24,8 @@ class PlotError(RuntimeError):
     pass
 
 
-def lever_names() -> list[str]:
-    """The telegraph levers' names, as start_sub.TELEGRAPH spells them."""
-    return list(start_sub.TELEGRAPH)
+# The movement orders have no lever on the sub; they are the typewriter's keys, and a test presses the same keys.
+ORDER_KEYS = {"AHEAD": "W", "ASTERN": "S", "PORT": "A", "STBD": "D", "RISE": "SPACE", "DIVE": "LSHIFT"}
 
 
 @dataclass(frozen=True)
@@ -62,7 +61,11 @@ class PlotMap:
             raise PlotError(f"lever {name} is {base}, which has no powered state")
         return POWERED.sub(f"powered={str(on).lower()}", base)
 
-    def lever_command(self, name: str, on: bool) -> str:
+    def order_command(self, name: str, on: bool) -> str:
+        """The command that gives an order: FOLLOW and GOVERNOR set their lever, every other order presses its typewriter key."""
+        order = name.upper()
+        if order in ORDER_KEYS:
+            return f"packpack helm key {'press' if on else 'release'} {ORDER_KEYS[order]}"
         x, y, z = self.at(f"lever_{name.lower()}")
         return f"setblock {x} {y} {z} {self.lever_block(name, on)}"
 
