@@ -678,8 +678,8 @@ class Tier:
         time.sleep(0.8)
         self.look(SEAT_YAW, CAMERA_PITCH)
         for lever in ("FOLLOW", "GOVERNOR"):
-            self.rcon(self.plot.lever_command(lever, True), resend=True)
-        self.rcon(self.plot.lever_command(forward_lever(), True), resend=True)
+            self.rcon(self.plot.order_command(lever, True), resend=True)
+        self.rcon(self.plot.order_command(forward_lever(), True), resend=True)
         choreography = None if self.options.skip_crew else crew.Choreography()
         if choreography:
             self.rcon(f"packpack probe crew {crew.EVERY_TICKS}", resend=True)
@@ -708,7 +708,7 @@ class Tier:
                     self.drive_crew(choreography, seconds, keys_down, sample)
                 for lever, on in levers.items():
                     if held[lever] != on:
-                        self.rcon(self.plot.lever_command(lever, on), resend=True)
+                        self.rcon(self.plot.order_command(lever, on), resend=True)
                         held[lever] = on
                 if waypoints.arrived((sample["pos"][0], sample["pos"][2]), ARRIVE_BLOCKS):
                     break
@@ -718,7 +718,7 @@ class Tier:
                 self.game.key_up(key)
         self.note_event(begun, "AHEAD latched, under way", keep=12.0, end=begun + 12.0)
         for lever in ("PORT", "STBD", "RISE", "DIVE", forward_lever()):
-            self.rcon(self.plot.lever_command(lever, False), resend=True)
+            self.rcon(self.plot.order_command(lever, False), resend=True)
         arrived = self.stamp()
         self.snapshot("arrival")
         time.sleep(6.0)

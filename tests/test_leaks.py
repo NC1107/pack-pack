@@ -260,7 +260,8 @@ def test_structure_starts_are_read_with_the_box_of_their_pieces():
         "minecraft:ocean_ruin_cold": {"id": "INVALID"},
     }}}
     assert worldgen_scan.structure_starts(chunk) == [
-        worldgen_scan.Start("minecraft:shipwreck", (3, -2), (48, -32, 70, -18))]
+        worldgen_scan.Start("minecraft:shipwreck", (3, -2), (48, -32, 70, -18),
+                            ((48, -14, -32, 60, -5, -20), (55, -14, -30, 70, -5, -18)))]
     assert worldgen_scan.structure_starts({}) == []
 
 

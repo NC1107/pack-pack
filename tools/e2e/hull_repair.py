@@ -7,8 +7,8 @@ right-clicks: the kit's wrench mends every crack a level a click, a plate from a
 hole, and Deep Seas has to count the cabin sealed again with no cracks left.
 
 What is set up over RCON is listed in the run's notes (`set_up_over_rcon`): the wall, the drive levers, creative mode
-outside the hull (the diver's suit and the swim to each crack are not what is tested), taking the wrench from the
-starter chest, the barrel's loot rolled straight into the pack, and the teleports to each crack.
+outside the hull (the diver's suit and the swim to each crack are not what is tested), moving an item from the pack to
+the hotbar, the barrel's loot rolled straight into the pack, and the teleports to each crack.
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ USE_BUTTON = 3
 CLICKS_PER_LEVEL = 2
 MEND_ROUNDS = 3
 MISS_FRAMES = 3
+WRENCH_SPARE_SLOT, PLATING_SPARE_SLOT = 6, 7
 STILL_BPS = 0.05
 STILL_WAIT_S = 30.0
 RAM_LINE = re.compile(r"Ram: ship \S+ hit at [\d.]+ m/s at (-?\d+), (-?\d+), (-?\d+): (\d+) hull block\(s\) cracked, (\d+) gave way")
@@ -67,6 +68,7 @@ class Repair:
         self.hits: list[Cell] = []
         self.patch_frames: list[Cell] = []
         self.misses: list[Cell] = []
+        self.wrench_slot: int | None = None
 
     @property
     def run(self) -> Run:
@@ -137,20 +139,43 @@ class Repair:
 
     # ---- the kit ------------------------------------------------------------------------------------------------------
 
-    def chest_slot(self) -> int:
-        return start_sub.STARTER_KIT.index(WRENCH)
+    def stacks(self) -> dict[int, tuple[str, int]]:
+        """The player's inventory by slot: (item id, count)."""
+        found = {}
+        for chunk in re.split(r"(?=\{count: )", self.tier.entity("Inventory")):
+            slot, item, count = re.search(r"Slot: (\d+)b", chunk), re.search(r'id: "([^"]+)"', chunk), re.search(r"count: (\d+)", chunk)
+            if slot and item:
+                found[int(slot[1])] = (item[1], int(count[1]) if count else 1)
+        return found
+
+    def slot_of(self, item: str) -> int | None:
+        return next((slot for slot, (found, _) in sorted(self.stacks().items()) if found == item), None)
+
+    def to_hotbar(self, item: str, spare: int) -> int | None:
+        """The hotbar slot holding `item`, moved there from the pack by command if it is not in the hotbar."""
+        slot = self.slot_of(item)
+        if slot is None or slot <= 8:
+            return slot
+        self.rcon(f"item replace entity {PLAYER} hotbar.{spare} from entity {PLAYER} inventory.{slot - 9}")
+        self.rcon(f"item replace entity {PLAYER} inventory.{slot - 9} with minecraft:air")
+        self.did(f"{item} is moved from the pack to the hotbar by command")
+        return spare
+
+    def select(self, slot: int) -> None:
+        assert self.tier.game
+        self.tier.game.focus()
+        self.tier.game.tap(str(slot + 1))
+        time.sleep(0.4)
 
     def kit_has_a_wrench(self) -> None:
-        x, y, z = self.tier.cell_world(start_sub.starter_chest())
-        items = self.rcon(f"data get block {x} {y} {z} Items")
-        self.run.check("the start sub's kit holds a Create wrench", f'"{WRENCH}"' in items, items[:300])
+        slot = self.slot_of(WRENCH)
+        self.run.check("the kit handed out on joining holds a Create wrench", slot is not None,
+                       str(sorted(self.stacks().items())))
+        self.wrench_slot = self.to_hotbar(WRENCH, WRENCH_SPARE_SLOT) if slot is not None else None
 
     def take_the_wrench(self) -> None:
-        assert self.tier.plot
-        x, y, z = self.tier.plot.at("chest")
-        self.run.notes["take_the_wrench"] = self.rcon(
-            f"item replace entity {PLAYER} hotbar.0 from block {x} {y} {z} container.{self.chest_slot()}")
-        self.did("the wrench is moved from the starter chest to the hotbar by command")
+        if self.wrench_slot is not None:
+            self.select(self.wrench_slot)
         held = self.tier.entity("SelectedItem")
         self.run.check("the player holds the kit's wrench", WRENCH in held, held[:200])
 
@@ -259,10 +284,8 @@ class Repair:
         self.run.notes["cracks_to_mend"] = {str(cell): level for cell, level in cracks.items()}
         self.run.check("Deep Seas lists the cracks the ram left", bool(cracks), str(self.run.notes["cracks_to_mend"]))
         self.did("the player is put outside the hull facing each crack by command")
-        assert self.tier.game
-        self.tier.game.focus()
-        self.tier.game.tap("1")
-        time.sleep(0.4)
+        if self.wrench_slot is not None:
+            self.select(self.wrench_slot)
         clicks = 0
         for _ in range(MEND_ROUNDS):
             cracks = {cell: level for cell, level in self.cracks().items() if cell not in holes}
@@ -290,14 +313,10 @@ class Repair:
     def take_salvage(self) -> int | None:
         self.rcon(f"loot give {PLAYER} loot {WRECK_LOOT}")
         self.did(f"the supply skiff barrel's loot table ({WRECK_LOOT}) is rolled into the pack by command")
-        stacks = re.split(r"(?=Slot: \d+b)", self.tier.entity("Inventory"))
-        for chunk in stacks:
-            slot, item, count = re.search(r"Slot: (\d+)b", chunk), re.search(r'id: "([^"]+)"', chunk), re.search(r"count: (\d+)", chunk)
-            if slot and item and item[1] == PLATING:
-                self.run.check("the wreck barrel's loot holds relic hull plating", True, f"{count[1] if count else '?'} in slot {slot[1]}")
-                return int(slot[1])
-        self.run.check("the wreck barrel's loot holds relic hull plating", False, "none in the pack")
-        return None
+        slot = self.slot_of(PLATING)
+        count = self.stacks()[slot][1] if slot is not None else 0
+        self.run.check("the wreck barrel's loot holds relic hull plating", slot is not None, f"{count} in slot {slot}")
+        return self.to_hotbar(PLATING, PLATING_SPARE_SLOT) if slot is not None else None
 
     def patch(self, hole: Cell) -> bool:
         normal = self.outward(hole)
@@ -314,13 +333,9 @@ class Repair:
 
     def patch_the_holes(self, holes: list[Cell]) -> None:
         slot = self.take_salvage()
-        if slot is None or slot > 8:
-            self.run.check("the plating landed in the hotbar", False, f"slot {slot}")
+        if slot is None:
             return
-        assert self.tier.game
-        self.tier.game.focus()
-        self.tier.game.tap(str(slot + 1))
-        time.sleep(0.4)
+        self.select(slot)
         patched: list[Cell] = []
         for _ in range(2):
             patched += [hole for hole in holes if hole not in patched and self.patch(hole)]
