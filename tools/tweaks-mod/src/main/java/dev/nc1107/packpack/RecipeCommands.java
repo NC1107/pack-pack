@@ -11,6 +11,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -43,6 +44,8 @@ import java.util.TreeSet;
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
 public final class RecipeCommands {
     static final String FILE = "recipes.json";
+    static final String ENCODED_INPUT = "input";
+    static final String ENCODED_KEPT = "mesh";
 
     private RecipeCommands() {
     }
@@ -129,28 +132,20 @@ public final class RecipeCommands {
 
     static JsonObject describe(RecipeHolder<?> holder, RegistryAccess access) {
         Recipe<?> recipe = holder.value();
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, access);
+        JsonObject encoded = encode(recipe, ops);
         JsonObject json = new JsonObject();
         json.addProperty("id", holder.id().toString());
-        json.addProperty("type", BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType()).toString());
+        json.addProperty("type", typeName(recipe));
         JsonArray ingredients = new JsonArray();
         for (Ingredient ingredient : recipe.getIngredients()) {
-            ItemStack[] stacks = ingredient.getItems();
-            List<String> ids = alternatives(stacks);
-            if (ids.isEmpty()) {
-                continue;
-            }
-            JsonObject slot = new JsonObject();
-            JsonArray items = new JsonArray();
-            ids.forEach(items::add);
-            slot.add("items", items);
-            slot.addProperty("count", stacks[0].getCount());
-            if (kept(stacks)) {
-                slot.addProperty("kept", true);
-            }
-            ingredients.add(slot);
+            addSlot(ingredients, ingredient.getItems(), false);
+        }
+        if (ingredients.isEmpty() && encoded != null) {
+            addEncodedSlots(ingredients, encoded, ops);
         }
         json.add("ingredients", ingredients);
-        JsonArray results = encodedResults(recipe, access);
+        JsonArray results = encoded != null ? results(encoded) : new JsonArray();
         if (results.isEmpty()) {
             ItemStack result = recipe.getResultItem(access);
             if (!result.isEmpty()) {
@@ -164,13 +159,52 @@ public final class RecipeCommands {
         return json;
     }
 
-    private static JsonArray encodedResults(Recipe<?> recipe, RegistryAccess access) {
+    /**
+     * The recipe's type id. Create Sifting's recipes answer getType() with a type object it never registered, so for
+     * those the serializer's id (the same name) stands in.
+     */
+    private static String typeName(Recipe<?> recipe) {
+        ResourceLocation type = BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType());
+        return String.valueOf(type != null ? type : BuiltInRegistries.RECIPE_SERIALIZER.getKey(recipe.getSerializer()));
+    }
+
+    private static void addSlot(JsonArray ingredients, ItemStack[] stacks, boolean keptAnyway) {
+        List<String> ids = alternatives(stacks);
+        if (ids.isEmpty()) {
+            return;
+        }
+        JsonObject slot = new JsonObject();
+        JsonArray items = new JsonArray();
+        ids.forEach(items::add);
+        slot.add("items", items);
+        slot.addProperty("count", stacks[0].getCount());
+        if (keptAnyway || kept(stacks)) {
+            slot.addProperty("kept", true);
+        }
+        ingredients.add(slot);
+    }
+
+    /**
+     * Create Sifting's recipe keeps its input and mesh outside getIngredients, so without these a sifting recipe would
+     * read as making something from nothing. The mesh sits in the sifter and is never used up.
+     */
+    private static void addEncodedSlots(JsonArray ingredients, JsonObject encoded, RegistryOps<JsonElement> ops) {
+        JsonElement input = encoded.get(ENCODED_INPUT);
+        if (input != null) {
+            Ingredient.CODEC.parse(ops, input).result().ifPresent(ingredient -> addSlot(ingredients, ingredient.getItems(), false));
+        }
+        JsonElement mesh = encoded.get(ENCODED_KEPT);
+        if (mesh != null) {
+            ItemStack.CODEC.parse(ops, mesh).result().ifPresent(stack -> addSlot(ingredients, new ItemStack[] {stack}, true));
+        }
+    }
+
+    private static JsonObject encode(Recipe<?> recipe, RegistryOps<JsonElement> ops) {
         try {
-            RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, access);
             JsonElement encoded = Recipe.CODEC.encodeStart(ops, recipe).result().orElse(null);
-            return encoded != null && encoded.isJsonObject() ? results(encoded.getAsJsonObject()) : new JsonArray();
+            return encoded != null && encoded.isJsonObject() ? encoded.getAsJsonObject() : null;
         } catch (RuntimeException e) {
-            return new JsonArray();
+            return null;
         }
     }
 
@@ -193,7 +227,7 @@ public final class RecipeCommands {
             } catch (RuntimeException e) {
                 JsonObject broken = new JsonObject();
                 broken.addProperty("id", holder.id().toString());
-                broken.addProperty("error", String.valueOf(e));
+                broken.addProperty("error", e + (e.getStackTrace().length > 0 ? " at " + e.getStackTrace()[0] : ""));
                 recipes.add(broken);
             }
         }

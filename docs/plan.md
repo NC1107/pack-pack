@@ -133,6 +133,15 @@ Tick things off when they're handled, add new ones when they come up.
   A patch holds about 14 blocks, so the quest wrecks' six hold about 87.
   Washed, that is about 22 raw iron and 13 zinc nuggets against 17 and 10 from as many packed blocks, or about 109 packed washes' worth of a campaign of 140 to 200.
   The patches pay for a detour and cover a part of the iron, but the zinc alone (the battery's 18 nuggets) is more than 13, so the dredge from dug sand and gravel stays the supply.
+- **2026-12-08, the sifter replaces the dredge.**
+  Washing sea sediment under an encased fan out on the floor felt weird, so chapter 1's metal now comes from a sifter (Create Sifting), a shaft-driven block with swappable meshes that works dry inside the start sub.
+  It stands on the floor west of the crafting table, turned from below by the hand crank, or by the relic thruster on a lever before the thruster goes into its cradle.
+  The string mesh (8 sticks and a kelp-twine string) sifts at the odds the fan washed at, so the chapter's grind is what it was.
+  A brass mesh (more of every metal and some gold) and an advanced brass mesh for the brass sifter (more again, and redstone) are the upgrades.
+  GregTech's mortar makes brass by hand, but a brass mesh made in chapter 1 costs a zinc ingot and makes the campaign longer, so the quest numbers are the string mesh's.
+  Create Sifting's own recipes are removed (they sift plain gravel for zinc), and so is the fan's sediment wash: one way to get metal, and the fan stays for Create's other uses.
+  The skiff's 2 propellers now both go to the screw, so 7 are crafted: the screw is 34 ingots, 9 of them salvaged, about 25 raw iron or about 125 sifts.
+  Zinc is 2 ingots for the relic power cell, 18 nuggets at 12%, about 150 to 200 sifts, so one campaign of about 200 sifts covers the zinc and the raw iron.
 - **2026-12-01, the relic cigar replaces the saucer.**
   The saucer's flat rims rated badly for pressure, it had no room for a drive, and grounding it on the ridge east of spawn showed nothing could see the floor ahead.
   - The start sub is a 25 block cigar with a round section 11 wide: ribbed relic glass over the upper half, a glass chin and bow so the pilot sees the floor ahead, and a glass sail you climb into by ladder.

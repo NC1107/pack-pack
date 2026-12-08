@@ -1,7 +1,7 @@
 """Crushed sub wrecks near spawn, the salvage that starts chapter 1.
 
-The dredge needs an encased fan, the fan needs a propeller, and the propeller needs iron plates,
-which only the dredge makes: so the first iron, copper and redstone come from these wrecks.
+The screw needs propellers, and a propeller needs iron plates, which only sifted sediment makes:
+so the first iron, copper and redstone and two of the propellers come from these wrecks.
 The survey sub also holds the mechanical press, whose own recipe needs an iron block nobody can make.
 The council courier's stern still holds a relic thruster, the drive that gets the saucer moving.
 Each wreck is one of tools/wreck_designs.py's intact subs, broken and bent by tools/wreck_templates/generate.py and

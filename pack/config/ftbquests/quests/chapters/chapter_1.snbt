@@ -180,7 +180,7 @@
 		}
 		{
 			dependencies: ["40BC90ED63EB9E60"]
-			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "The floor near the sub is sand with patches of gravel a few blocks deep." "Small patches of rich sea sediment lie on the floor around wrecks and ruins, these three wrecks included, and now and then on the open floor. It is rust-brown and flecked with orange and blue-white, so it stands out from the sand and gravel around it. Mine it by hand or with a shovel: it washes for about a quarter more metal than packed sediment, but it is a find, not a supply, and the dredge stays the way to get more." "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of."]
+			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "The floor near the sub is sand with patches of gravel a few blocks deep." "Small patches of rich sea sediment lie on the floor around wrecks and ruins, these three wrecks included, and now and then on the open floor. It is rust-brown and flecked with orange and blue-white, so it stands out from the sand and gravel around it. Mine it by hand or with a shovel: it sifts for about a quarter more metal than packed sediment, but it is a find, not a supply, and the sifter stays the way to get more." "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of."]
 			icon: { count: 1, id: "packpack_tweaks:sea_sediment" }
 			id: "1F44F229946C285E"
 			optional: true
@@ -242,8 +242,8 @@
 		}
 		{
 			dependencies: ["2FD9EC30CB840A15"]
-			description: ["An encased fan's stream through water washes what it passes over, and it works fine at the bottom of the sea." "The fan is a shaft, an andesite casing and a propeller, and the hand crank turns it. The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says." "A placed fan faces back at you, or up if you look down steeply to place it: stand three blocks back and place it on the floor, and the pen goes between you and it. The crank only turns it from its back, and its planks come from dried kelp blocks." "A cranked fan's stream is short and moves things along, so pen it: a block either side of the two spaces in front, and one at the end, on a floor level with the fan's." "{@pagebreak}" "Stand on the end block, look down at the pen floor in front of you, not at your feet, and drop a whole stack: it washes in one go, about 30 seconds for 64, while you hold use on the crank, and what it gives stays in the pen. Wait for the white bubbles to stop: walking in or picking it up early gives the stack back unwashed." "Each wash gives iron nuggets (50%), raw iron (20%), copper nuggets (40%, 2 at a time), zinc nuggets (12%), clay (25%) and flint (10%)." "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. Raw iron is what smelts into an ingot in the furnace." "Before the relic thruster goes into the sub it can turn the fan instead of the crank: a shaft from its front to the fan's back, and a lever on the thruster to start it."]
-			icon: { count: 1, id: "create:encased_fan" }
+			description: ["A sifter shakes sea sediment through a mesh and keeps the metal that stays on top. It works dry, so it stands inside the sub, where you can work it without the suit." "The sifter is an andesite casing over a cogwheel, with a stick either side of the cog, a plank either side of the casing and a stone under it. The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says, and the survey sub's barrel holds cogwheels. The mesh is 8 sticks around a string, and 3 kelp twist into a string." "It is turned from below. A good spot is the floor against the wall just west of the crafting table. Set a block there, put the sifter on top and take the block away, then place the hand crank in the gap: it turns to face up into the sifter. Use the mesh on the sifter to fit it." "{@pagebreak}" "Drop a stack of sediment on top of the sifter, or use it on the sifter, and hold use on the crank: it sifts one at a time, about 32 seconds for 64, and keeps what it sifts inside. Use it with an empty hand to take everything out, so wait until the stack is gone. Shift and use it with an empty hand to take the mesh back." "Each sift with the string mesh gives iron nuggets (50%), raw iron (20%), copper nuggets (40%, 2 at a time), zinc nuggets (12%), clay (25%) and flint (10%)." "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. Raw iron is what smelts into an ingot in the furnace." "{@pagebreak}" "Before the relic thruster goes into its cradle it can turn the sifter instead of the crank: place it in the gap under the sifter and put a lever on it. It turns faster, about 26 seconds a stack, and later any motor's shaft into the sifter's underside does the same." "Better meshes come with brass. A brass mesh raises raw iron to 30% and zinc to 20% and finds some gold, and an advanced brass mesh, which only fits the brass sifter, raises them again and finds redstone too."]
+			icon: { count: 1, id: "createsifter:sifter" }
 			id: "34A963B56FDB52AD"
 			rewards: [{
 				id: "0FCF00A72D783C54"
@@ -252,16 +252,16 @@
 			}]
 			tasks: [{
 				id: "1A712459E7557C70"
-				item: { count: 1, id: "create:encased_fan" }
+				item: { count: 1, id: "createsifter:sifter" }
 				type: "item"
 			}]
-			title: "The Dredge"
+			title: "The Sifter"
 			x: 6.0d
 			y: 4.0d
 		}
 		{
 			dependencies: ["34A963B56FDB52AD"]
-			description: ["Zinc only turns up in about 12 washes in 100, and 9 nuggets make an ingot. The battery needs 2 ingots, so expect about 150-200 washes." "A wash is one sediment, so that is 3 or 4 stacks under the fan. Each sediment is a sand and a gravel, and the digging is the real work: a shovel helps." "Raw iron comes up in the same washes, so one long campaign pays for the screw's iron too."]
+			description: ["Zinc only turns up in about 12 sifts in 100, and 9 nuggets make an ingot. The battery needs 2 ingots, so expect about 150-200 sifts." "A sift is one sediment, so that is 3 or 4 stacks through the sifter. Each sediment is a sand and a gravel, and the digging is the real work: a shovel helps." "Raw iron comes up in the same sifts, so one long campaign pays for the screw's iron too."]
 			icon: { count: 1, id: "create:zinc_ingot" }
 			id: "1F145AF68BEBADC8"
 			rewards: [{
@@ -361,7 +361,7 @@
 		}
 		{
 			dependencies: ["2D8DD96E25D91D9C"]
-			description: ["The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home." "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan." "It is the sub's drive, and it does nothing on its own or on the outside of the hull. Take the hatch in the deck near the stern down into the engine bay. The cradle is the pedestal on the bow side of the gearbox, in line with the drive shaft. Place the thruster there and it seats itself against the gearbox." "Seated, it runs while the repaired relic battery is within 16 blocks, or on a redstone signal. You do not steer it: the relic helm and the typewriter do."]
+			description: ["The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home." "It turns a shaft while it gets a redstone signal. Until it goes into its cradle, a lever on it lets it turn the sifter." "It is the sub's drive, and it does nothing on its own or on the outside of the hull. Take the hatch in the deck near the stern down into the engine bay. The cradle is the pedestal on the bow side of the gearbox, in line with the drive shaft. Place the thruster there and it seats itself against the gearbox." "Seated, it runs while the repaired relic battery is within 16 blocks, or on a redstone signal. You do not steer it: the relic helm and the typewriter do."]
 			icon: { count: 1, id: "packpack_tweaks:relic_thruster" }
 			id: "3AEEADEC87A536D2"
 			rewards: [{
@@ -380,7 +380,7 @@
 		}
 		{
 			dependencies: ["3AEEADEC87A536D2", "34A963B56FDB52AD"]
-			description: ["The screw takes 9 submarine propellers, each built round a propeller. The skiff's 2 propellers go in the dredge's fan and the screw, so craft 8 more: 4 iron sheets and 1 andesite alloy each, 32 sheets." "Each submarine propeller also takes an industrial iron block, which a stonecutter cuts from an ingot (2 per ingot), and a shaft: 5 more ingots. A stonecutter is 3 stone over an ingot, and the stone is smelted sea sediment." "In all that is 38 ingots, 9 of them in the survey sub's barrel, so smelt about 29 raw iron from the dredge, which is about 145 washes." "The survey sub's mechanical press turns an ingot into a sheet on a depot (a casing and an alloy) under it, with one empty block between them. Put the ingot on the depot and hold use on a hand crank on one of the press's two sides that show a shaft end." "{@pagebreak}" "With no press, GregTech's way works by hand: an iron hammer (6 ingots and a stick), then 2 ingots hammered into 1 plate. That is 76 ingots, about twice the iron." "The screw needs andesite alloy too: 10 in all, one per crafted propeller and the rest for the 6 shafts the survey sub does not hold once the fan has one. The dredge's casing and crank, the power cell and the press's depot take 5 more first. The wrecks hold 4, so make at least 11 more from 22 andesite and 22 iron nuggets. That andesite comes from the stone branch: sea sediment, then andesite." "Tick the first box once you have the press, and the second once you have every sheet or plate the propellers need. Pressing and crafting use them up as you go, so the book cannot count them for you."]
+			description: ["The screw takes 9 submarine propellers, each built round a propeller. The skiff's 2 propellers go in the screw, so craft 7 more: 4 iron sheets and 1 andesite alloy each, 28 sheets." "Each submarine propeller also takes an industrial iron block, which a stonecutter cuts from an ingot (2 per ingot), and a shaft: 5 more ingots. A stonecutter is 3 stone over an ingot, and the stone is smelted sea sediment." "In all that is 34 ingots, 9 of them in the survey sub's barrel, so smelt about 25 raw iron from the sifter, which is about 125 sifts." "The survey sub's mechanical press turns an ingot into a sheet on a depot (a casing and an alloy) under it, with one empty block between them. Put the ingot on the depot and hold use on a hand crank on one of the press's two sides that show a shaft end." "{@pagebreak}" "With no press, GregTech's way works by hand: an iron hammer (6 ingots and a stick), then 2 ingots hammered into 1 plate. That is 68 ingots, about twice the iron." "The screw needs andesite alloy too: 9 in all, one per crafted propeller and the rest for the 5 shafts the survey sub does not hold. The sifter's casing and crank, the power cell and the press's depot take 5 more first. The wrecks hold 4, so make at least 10 more from 20 andesite and 20 iron nuggets. That andesite comes from the stone branch: sea sediment, then andesite." "Tick the first box once you have the press, and the second once you have every sheet or plate the propellers need. Pressing and crafting use them up as you go, so the book cannot count them for you."]
 			icon: { count: 1, id: "create:iron_sheet" }
 			id: "39028BC71C43F09C"
 			rewards: [{
@@ -394,7 +394,7 @@
 				type: "checkmark"
 			}, {
 				id: "41115D617CE8E262"
-				title: "I have pressed 32 iron sheets (or hammered the plates)"
+				title: "I have pressed 28 iron sheets (or hammered the plates)"
 				type: "checkmark"
 			}]
 			title: "Iron from the Deep"

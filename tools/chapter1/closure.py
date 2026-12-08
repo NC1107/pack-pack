@@ -8,7 +8,8 @@ Two questions, both answered from the recipe dump (`/packpack recipes dump`) and
 
 The machines are the crafting table and the furnace of the start sub, hands (Create's item application), and the ones
 whose block is itself an item a player gets: the stonecutter (craftable), the survey wreck's mechanical press and the
-encased fan the dredge quest builds, which needs something turning it (the hand crank, or the relic thruster).
+sifter the sifter quest builds, which needs something turning it (the hand crank, or the relic thruster). A sifting
+recipe's mesh is a kept slot: it sits in the sifter and is never used up.
 Create's saw, mixer, basin, crushing wheels and every GregTech machine are not assumed: they need more than chapter 1 gives.
 """
 
@@ -31,13 +32,13 @@ ALWAYS_AVAILABLE = ("minecraft:crafting", "minecraft:smelting", "create:item_app
 MACHINES: dict[str, tuple[Alternatives, ...]] = {
     "minecraft:stonecutting": (("minecraft:stonecutter",),),
     "create:pressing": (("create:mechanical_press",),),
-    "create:splashing": (("create:encased_fan",), ("create:hand_crank", "packpack_tweaks:relic_thruster")),
+    "createsifter:sifting": (("createsifter:sifter", "createsifter:brass_sifter"),
+                             ("create:hand_crank", "packpack_tweaks:relic_thruster")),
 }
 # One smelt takes 200 ticks, and a dried kelp block burns 4000.
 SMELTS_PER_KELP_BLOCK = 20
 KELP_BLOCK = "minecraft:dried_kelp_block"
 SMELTING = "minecraft:smelting"
-WASH = "create:splashing"
 # What the chapter 1 advancements wait on, from the mod's own checks (the launch needs the repaired battery, the thruster
 # in its cradle and the screw; the keycard is printed by the computer once the battery holds a charge).
 ADVANCEMENT_NEEDS: dict[str, dict[str, int]] = {
@@ -197,9 +198,9 @@ def solve(recipes: Iterable[Recipe], targets: dict[str, int], stock: dict[str, i
           closure: Closure | None = None, costs: Costs | None = None, fuel: bool = True) -> Plan:
     """The runs of every recipe it takes to hold `targets`, taking from `stock` first.
 
-    A recipe with a chance runs as often as the expected output needs (a wash, however many are rolled: the expected
+    A recipe with a chance runs as often as the expected output needs (a sift, however many are rolled: the expected
     count), and one without runs a whole number of times. A recipe's side products count towards what other items need,
-    so one wash that makes the zinc also makes the clay."""
+    so one sift that makes the zinc also makes the clay."""
     dig = tuple(dig)
     closure = closure or reachable(recipes, stock, dig)
     costs = costs or price(closure, stock, dig)

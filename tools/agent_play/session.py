@@ -98,11 +98,11 @@ UNTRUSTED_KEYS = frozenset({"title", "text", "message", "name", "label", "lore",
 
 
 # Setups a role starts from: the chapter's grind is the pilot's to play, so the helmsman begins with it done.
-# The dredger digs a stack of sand and gravel before it can wash: a run spent its 400 steps getting there.
-ROLE_BUDGET: dict[str, dict] = {"dredger": {"steps": 1000, "tool_calls": 2000}, "fitter": {"steps": 1500, "tool_calls": 3000}}
-STAGED_SETUPS = ("launch_prerequisites", "at_the_dome", "salvaged", "dredged")
+# The sifter digs a stack of sand and gravel before it can sift: a dredger run spent its 400 steps getting there.
+ROLE_BUDGET: dict[str, dict] = {"sifter": {"steps": 1000, "tool_calls": 2000}, "fitter": {"steps": 1500, "tool_calls": 3000}}
+STAGED_SETUPS = ("launch_prerequisites", "at_the_dome", "salvaged", "sifted")
 ROLE_SETUP: dict[str, tuple[str, ...]] = {"helmsman": ("launch_prerequisites",), "visitor": ("at_the_dome",),
-                                          "dredger": ("salvaged",), "fitter": ("dredged",)}
+                                          "sifter": ("salvaged",), "fitter": ("sifted",)}
 
 class SessionError(RuntimeError):
     def __init__(self, code: str, message: str, hint: str = "") -> None:
@@ -368,7 +368,7 @@ class Session:
         if name == "power_cell":
             if self.carries(POWER_CELL):
                 return {"setup": name, "given": False}
-            self.ledger.setup(name, "the relic power cell, which a player crafts from dredge zinc, copper and alloy")
+            self.ledger.setup(name, "the relic power cell, which a player crafts from sifted zinc, copper and alloy")
             self.tier.server.rcon(SETUP[name])
         elif name == "launch_prerequisites":
             self.ledger.setup(name, "the relic thruster seated and powered, the nine propellers on the screw, the battery repaired")
@@ -382,10 +382,10 @@ class Session:
         elif name == "salvaged":
             self.ledger.setup(name, "the Salvage quest: suited, carrying what all three wrecks' barrels hold")
             staging.salvaged(lambda command: self.tier.server.rcon(command, resend=True), PLAYER)
-        elif name == "dredged":
-            self.ledger.setup(name, "the Salvage quest and a long dredge campaign: suited, carrying the wrecks' salvage and "
-                                    "the zinc, copper, raw iron, andesite and nuggets the washes give")
-            staging.dredged(lambda command: self.tier.server.rcon(command, resend=True), PLAYER)
+        elif name == "sifted":
+            self.ledger.setup(name, "the Salvage quest and a long sifting campaign: suited, carrying the wrecks' salvage and "
+                                    "the zinc, copper, raw iron, andesite and nuggets the sifts give")
+            staging.sifted(lambda command: self.tier.server.rcon(command, resend=True), PLAYER)
         else:
             raise SessionError("unknown_setup", f"{name!r} is not one of {sorted([*SETUP, *STAGED_SETUPS])}")
         return {"setup": name, "given": True}
