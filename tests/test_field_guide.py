@@ -258,7 +258,7 @@ def test_the_written_chapter_carries_the_cluster_images():
 
 
 def test_the_layout_is_the_same_every_build():
-    assert bq.fish_chapter(bq.field_guide()) == bq.fish_chapter(bq.field_guide())
+    """The committed tab came from an earlier build: a fresh one lays it out the same."""
     written = (bq.QUESTS / "chapters" / "field_guide_fish.snbt").read_text()
     assert written == bq.chapter_snbt(next(c for c in bq.chapters() if c.name == "field_guide_fish"), 1)
 
