@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.34.0](https://github.com/NC1107/pack-pack/compare/v0.33.0...v0.34.0) (2026-12-08)
+
+
+### Features
+
+* cluster headers as chapter images, and a working quest-book-look ([61689db](https://github.com/NC1107/pack-pack/commit/61689db2ca5c0cad167c5e2870acb0744e88315f))
+* field guide tabs as clusters, trophy spawn eggs, a dome seed bank and the PP Coin ([b306e13](https://github.com/NC1107/pack-pack/commit/b306e138d62edbe5078c6f8b429c66a98d807eac))
+* **harpoon:** hook everything and drag it along the line to the diver's eyes ([#195](https://github.com/NC1107/pack-pack/issues/195)) ([dcdd7cb](https://github.com/NC1107/pack-pack/commit/dcdd7cbe6f7cbd5763c5e7e6ca42546bbc4f26a3))
+* ocean title screen and navy loading screens ([#194](https://github.com/NC1107/pack-pack/issues/194)) ([6da0c49](https://github.com/NC1107/pack-pack/commit/6da0c497f40823891f744edcd15498318db2c97c))
+* quest book clusters, dome seed bank, PP Coin, toxic sky and bridge clock ([9bb1493](https://github.com/NC1107/pack-pack/commit/9bb14930dff8213a15a3d8e127ba3d20bed0b6e9))
+* side pressure door, a one-time spare suit and a thawed start ([#189](https://github.com/NC1107/pack-pack/issues/189)) ([256bc1a](https://github.com/NC1107/pack-pack/commit/256bc1a99e42c3c9430ba00a7567bf053e7135a9))
+* sift sediment in a Create Sifting sifter inside the start sub ([#193](https://github.com/NC1107/pack-pack/issues/193)) ([8172350](https://github.com/NC1107/pack-pack/commit/8172350efcadafad7a66af674b25e13f0a758f63))
+* toxic sky, no clouds under the sea, a bridge clock and a fish trap that looks like one ([b858000](https://github.com/NC1107/pack-pack/commit/b8580003b775006710951bb70fe24f427f6cdfee))
+
+
+### Bug Fixes
+
+* frame relic glass only where a pane ends, and stop schools snapping their heading ([01bab0e](https://github.com/NC1107/pack-pack/commit/01bab0ef5434d6564808583d10b609047cf03862))
+
 ## [0.33.0](https://github.com/NC1107/pack-pack/compare/v0.32.0...v0.33.0) (2026-12-08)
 
 
