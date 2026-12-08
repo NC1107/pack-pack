@@ -508,5 +508,5 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 
 - [x] `fix/air-cheeses`: boxes, doors and burrows at depth flood unless the walls are rated; backtanks need a dry intake.
 - [x] `fix/sharks-fight`: every shark fights back, big predators hunt, new worlds default to Hard.
-- [ ] `feat/fish-schools`: more and bigger fish schools.
+- [x] `feat/fish-schools`: more and bigger fish schools.
 - [x] `fix/night-light-gravel`: the cabin is darker than the sea at night, and gravel patches are one block deep.

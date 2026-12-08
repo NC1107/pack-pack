@@ -21,6 +21,14 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
 - `WorldGenRegionMixin` keeps blocks tagged `packpack_tweaks:feature_proof` (dome glass and the airlock door) from being replaced while a chunk generates.
   Features run after Lost Cities has built the domes and tubes, and some replace whatever stands on the floor: Hybrid Aquatic's mounds turned the floor of a tube on a basin's bottom into dead coral, a way into the domes past the airlock.
 - `ItemEntityMixin` makes items sink slowly (about a block a second) instead of floating up, so drops end up on the floor below.
+- `SchoolSizeMixin` and `HapiSpawnClusterMixin` multiply the school size of cod, salmon, tropical fish and Hybrid Aquatic's schooling fish, and their spawn group size, by `SchoolingFish.SCHOOL_SIZE_FACTOR` (4); `tools/build_worldgen.py` scales the biome spawn counts by the same factor and writes the entity tag `packpack:schooling_fish`.
+- `HapiSchoolingSpawnMixin` and `WaterAnimalMixin` let fish in that tag spawn in any water within 24 blocks above or below the nearest player, not only near the floor, so schools swim past in open water.
+  `pack/config/boids.json5` makes Boids Reforged flock Hybrid Aquatic's schooling fish as well as vanilla's (by full id: Boids reads each entry as a resource location, so a bare name would mean `minecraft:<name>`).
+- `SwimNodeEvaluatorMixin` blocks a swimmer's path node when the mob would touch a block with a collision box there.
+  Vanilla only asks whether the blocks hold water, so paths ran through glass sponges, sea pickles and waterlogged fences and big mobs pressed against them for good.
+  Kelp and seagrass have no collision box and are still open water.
+- `StuckSwimmer` is a backstop for big swimmers (as wide as a dolphin or wider): one that has moved under a block in four seconds while its navigation still wants to go somewhere is pushed up and to one side and plans a new path.
+  `python3 tools/e2e_run.py kelp-trap` checks both (docs/testing.md, "The kelp trap").
 - `MobCategoryMixin` raises the small fish caps per player to 40 for vanilla's `water_ambient` and 60 for Hybrid Aquatic's own fish category (10 by default, which left the sea all cod and salmon), and the water creature cap (squid, sharks, rays) from 5 to 10.
 - `BacktankFillMixin` makes a placed Create backtank fill faster from slow rotation: a full tank takes a bit over 2 minutes on a hand crank instead of 10 and a half.
   The hand pump in the start sub is the only air at first. Fast shafts fill as quickly as before.

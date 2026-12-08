@@ -76,6 +76,7 @@ The Council Bearing compass the relic computer prints points at the first dome's
 A walker is stopped by the depth before the dome, so the sub is the only way to its airlock, and the escape pod stays behind as your respawn until you reach a dome.
 The quest book (chapter 1, lost below) walks through all of it.
 If you die down there your stuff goes into a gravestone you can find again.
+Cod, salmon, tropical fish and the schooling Hybrid Aquatic fish gather in schools of dozens that flock and swim in the open water around you, not only over the floor.
 The sea life spawns by biome, reef fish over the warm reefs, deep species down in the trenches, dolphins and orcas up at the surface, and now and then a boss in a trench that stays near where you found it.
 Dropped items sink to the floor instead of floating off to the surface.
 Just make a new world with the default world type, it's all set up by the pack, an old world won't change.

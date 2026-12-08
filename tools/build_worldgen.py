@@ -722,6 +722,7 @@ def write_ocean_biomes() -> None:
         biome["features"] = [[f for f in step if f not in AIR_CARVING_FEATURES] for step in biome["features"]]
         # Vanilla ocean water fog is almost black, which hides everything past a few chunks.
         biome["effects"]["water_fog_color"] = DEEP_WATER_COLOR
+        biome["spawners"]["water_ambient"] = [bigger_school(spawner) for spawner in biome["spawners"]["water_ambient"]]
         write_json(DATAPACK / f"data/minecraft/worldgen/biome/{name}.json", biome)
 
 
@@ -858,8 +859,27 @@ SHARK_HUNTERS = ["bull_shark", "great_white_shark", "sand_tiger_shark"]
 TRENCH_TOP_Y = -36
 
 
+# The fish that school, and how much bigger than the mods' own their schools and spawn groups get. The tweaks mod
+# multiplies the sizes the mods ask for by the same factor (SchoolingFish.SCHOOL_SIZE_FACTOR).
+SCHOOL_SIZE_FACTOR = 4
+VANILLA_SCHOOLING_FISH = ["cod", "salmon", "tropical_fish"]
+# Every Hybrid Aquatic fish built on its BaseSchoolingFishEntity.
+HAPI_SCHOOLING_FISH = ["damselfish", "danio", "flashlight_fish", "flying_fish", "herring", "mackerel", "mahi", "needlefish",
+                       "piranha", "pupfish", "rockfish", "seahorse", "shiner", "squirrelfish", "surgeonfish", "tetra",
+                       "tiger_barb", "trevally", "tuna"]
+SCHOOLING_FISH = [f"minecraft:{e}" for e in VANILLA_SCHOOLING_FISH] + [f"hybrid_aquatic:{e}" for e in HAPI_SCHOOLING_FISH]
+
+
+def bigger_school(spawner: dict) -> dict:
+    """A spawn entry with the group size of a schooling fish scaled up, any other left as it is."""
+    if spawner["type"] not in SCHOOLING_FISH:
+        return spawner
+    return {**spawner, "minCount": spawner["minCount"] * SCHOOL_SIZE_FACTOR, "maxCount": spawner["maxCount"] * SCHOOL_SIZE_FACTOR}
+
+
 def write_entity_tags() -> None:
     tags = DATAPACK / "data/packpack/tags/entity_type"
+    write_json(tags / "schooling_fish.json", {"values": SCHOOLING_FISH})
     write_json(tags / "enlarged.json", {"values": [f"hybrid_aquatic:{e}" for e in ENLARGED]})
     write_json(tags / "lair_bosses.json", {"values": [f"hybrid_aquatic:{e}" for e in LAIR_BOSSES]})
     write_json(tags / "sharks.json", {"values": [f"hybrid_aquatic:{e}" for e in SHARKS]})
@@ -871,7 +891,7 @@ def write_entity_tags() -> None:
 # the start, which is in cold ocean, was nearly all cod and salmon. More Hybrid Aquatic species
 # that live in cold water: (entity, weight, min, max) per biome.
 COLD_WATER_SPAWNS = {
-    "cold_ocean": [("herring", 10, 4, 12), ("mackerel", 10, 4, 12), ("rockfish", 5, 1, 4), ("octopus", 6, 1, 1),
+    "cold_ocean": [("herring", 15, 4, 12), ("mackerel", 15, 4, 12), ("rockfish", 5, 1, 4), ("octopus", 6, 1, 1),
                    ("sea_bass", 4, 1, 3), ("wrasse", 3, 1, 2), ("arrow_squid", 6, 1, 2), ("sea_nettle", 3, 1, 4)],
     "deep_cold_ocean": [("rockfish", 4, 1, 4), ("john_dory", 3, 1, 2), ("mackerel", 5, 4, 12)],
     "frozen_ocean": [("herring", 8, 4, 12), ("mackerel", 6, 4, 12)],
@@ -884,7 +904,7 @@ def write_cold_water_spawns() -> None:
         write_json(DATAPACK / f"data/packpack/neoforge/biome_modifier/cold_water_{biome}.json", {
             "type": "neoforge:add_spawns",
             "biomes": f"minecraft:{biome}",
-            "spawners": [{"type": f"hybrid_aquatic:{entity}", "weight": weight, "minCount": low, "maxCount": high}
+            "spawners": [bigger_school({"type": f"hybrid_aquatic:{entity}", "weight": weight, "minCount": low, "maxCount": high})
                          for entity, weight, low, high in spawns],
         })
 
@@ -899,8 +919,10 @@ def write_hapi_spawns() -> None:
                 continue
             biomes = HAPI_BIOME_TAGS.get(tag.removeprefix("#hapi:"))
             if biomes:
+                spawners = modifier["spawners"]
+                bigger = [bigger_school(s) for s in spawners] if isinstance(spawners, list) else bigger_school(spawners)
                 write_json(DATAPACK / f"data/packpack/neoforge/biome_modifier/ha_{name.removeprefix(prefix)}",
-                           {**modifier, "biomes": [f"minecraft:{b}" for b in biomes]})
+                           {**modifier, "spawners": bigger, "biomes": [f"minecraft:{b}" for b in biomes]})
 
 
 # The sea sediment recipe takes 2 gravel and 2 sand, andesite takes gravel, and a disk of half height h replaces the

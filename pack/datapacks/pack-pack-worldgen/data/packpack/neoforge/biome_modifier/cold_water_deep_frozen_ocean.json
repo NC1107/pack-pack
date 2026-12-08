@@ -5,8 +5,8 @@
     {
       "type": "hybrid_aquatic:herring",
       "weight": 5,
-      "minCount": 4,
-      "maxCount": 12
+      "minCount": 16,
+      "maxCount": 48
     }
   ]
 }

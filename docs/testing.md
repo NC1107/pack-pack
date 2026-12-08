@@ -493,6 +493,61 @@ crafts the trap from its recipe (kelp in the corners, planks on the edges, an ir
 Its frames are `fish-trap-*.png` in the run's `frames/`.
 The suit, the ingredients, the table and night vision (for readable frames) are put on over RCON, and `packpack probe fishtrap interval 40` shortens the attempts; `ch1.fish_trap` holds the rates.
 
+### The fish census
+
+```
+python3 tools/e2e_run.py fish-census --java /path/to/java21 [--label NAME] [--samples N]
+```
+
+A real client joins a dedicated server with mob spawning on, in creative, and stands in the water 16 blocks east of the start sub and 70 blocks over the start's floor.
+A barrier block under the player's feet holds them at each height (a creative player sinks through open water), and a check fails if a station is not in water at all (a fluid check, so kelp and waterlogged plants count).
+The first version of the open water station was 260 blocks east at 60 over the floor, which is out of the sea: the player stood on the ground at y 23 and counted 0 fish on every build.
+The first start station was 8 blocks east of the origin, which once the sub has settled is inside its hull, behind relic glass.
+At each place it waits 45 s, then every 30 s counts fish in 64 blocks over RCON: all fish, those with a fish of their own kind within 5 blocks, the biggest clump, their height over the origin, and `tick query` mspt.
+It saves a screenshot facing a school and one with F3 up (the fps line) per place, and writes `census.json`.
+Compare a run on a checkout before a spawning change with one after.
+
+What the schooling change measured (3 samples, 30 s apart, after 45 s, both runs on the same machine):
+
+| build | station | fish in 64 blocks | with a fish of their kind within 5 | biggest clump | mspt | fps |
+|---|---|---|---|---|---|---|
+| main | start | 106, 82, 107 | 76, 47, 64 | 10, 10, 13 | 8.2, 8.4, 8.4 | 60 |
+| schools (factor 4, boids on Hybrid Aquatic's schooling fish) | start | 80, 149, 156 | 63, 128, 131 | 27, 19, 40 | 9.4, 7.5, 7.4 | 60 |
+| main | 70 over the floor | 69, 73, 66 | 46, 54, 43 | 11, 23, 14 | 23.6, 12.4, 8.0 | 53 |
+| schools | 70 over the floor | 26, 19, 33 | 17, 11, 25 | 17, 6, 10 | 7.3, 7.1, 7.4 | 59 |
+
+Over the floor the schools are two to three times bigger and the server pays nothing for it (main's 23.6 mspt sample is another run sharing the machine).
+High in the column there are fewer fish than on main, probably because the fish caps count every fish in the chunks around the player whatever its height, and the bigger schools near the floor use them up.
+
+### The kelp trap
+
+```
+python3 tools/e2e_run.py kelp-trap --java /path/to/java21 [--seconds 45]
+```
+
+A playtest saw larger sea life stuck in seaweed.
+This lays patches on the floor around the start of a dedicated server (no client: the mobs are summoned persistent, which keeps their AI awake without a player near), summons six big animals in each (whale shark, great white, orca, dolphin, basking shark, manta ray) and reads their positions every second.
+A mob that never gets 4 blocks from where it was summoned is trapped, and every patch must have none:
+vanilla kelp, Hybrid Aquatic's bull kelp and delesseria (all filled solid 24 high), seagrass, glass sponges and sea pickles every two blocks, waterlogged posts 12 high every four blocks with the mobs starting between them, and plain water as the control.
+
+Each mob starts 2 blocks over the floor under its own spot, since a mob summoned into a bank of sand never moves and reads as trapped.
+On the fixed build every patch passed with 0 of 6 trapped (the nearest any mob stayed was 10 blocks).
+
+What the hunt for the cause found:
+
+- No seaweed traps anything. Kelp, seagrass and all of Hybrid Aquatic's seaweeds have no collision box, and the swimmers' path finder (`SwimNodeEvaluator`) counts them as water.
+  Big mobs left solid blocks of kelp, bull kelp and delesseria, natural kelp at the start, a seagrass meadow and a floating sargassum mat (air breathers under it) as freely as plain water, on main and on the fixed build.
+  Natural spawning at the start for 3 minutes brought no big Hybrid Aquatic animals at all, only squid (which idle without a player within 32 blocks, as in vanilla), octopuses and isopods.
+- What can trap them is a waterlogged block with a collision box: glass sponges, sea pickles, waterlogged fences and bars.
+  The path finder only asks whether a block holds water, so a path can run straight through such blocks, and the mob presses against them.
+  Without the fix, sharks and orcas started among glass sponges set every two blocks were trapped 3, 1, 0 and 0 of 6 in four runs, and among 12 high waterlogged posts every two blocks 4 of 6 (under 2 blocks in 45 s, against 20 to 45 in plain water).
+  With `SwimNodeEvaluatorMixin` (a node the mob would collide with is blocked, as stone is) glass sponges and sea pickles trapped 0 of 6 in every run (5 runs).
+  Posts every two blocks still hold a big mob that starts among them, because there is no gap it fits through, so the fixed build finds no path and the mob waits.
+- The check does not tell the two builds apart reliably: in one full run of each, before mobs started over their own floor, both builds trapped the same two mobs (summoned into sand among the sea pickles) and nothing else, since the trap among glass sponges is intermittent.
+  It guards the seaweeds and the clutter against a regression that traps mobs every time; the cause above is what the bytecode and the runs that did trap point to, and the playtest's own trap was not reproduced.
+- `StuckSwimmer` is the backstop: a big swimmer that has moved under a block in four seconds while its navigation still wants to go somewhere is pushed up and to one side and plans a new path.
+  Alone (without the mixin) it freed every mob among glass sponges in its one run, but it cannot get a mob out of a cage it has no path out of.
+
 ### The standing crew
 
 A player who stands and walks in the cabin of the launched sub, not seated, while she cruises, turns, rises and dives, must stay in the sealed volume, dry and unhurt.

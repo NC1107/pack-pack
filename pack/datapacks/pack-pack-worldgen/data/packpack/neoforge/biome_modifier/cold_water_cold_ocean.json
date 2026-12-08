@@ -4,21 +4,21 @@
   "spawners": [
     {
       "type": "hybrid_aquatic:herring",
-      "weight": 10,
-      "minCount": 4,
-      "maxCount": 12
+      "weight": 15,
+      "minCount": 16,
+      "maxCount": 48
     },
     {
       "type": "hybrid_aquatic:mackerel",
-      "weight": 10,
-      "minCount": 4,
-      "maxCount": 12
+      "weight": 15,
+      "minCount": 16,
+      "maxCount": 48
     },
     {
       "type": "hybrid_aquatic:rockfish",
       "weight": 5,
-      "minCount": 1,
-      "maxCount": 4
+      "minCount": 4,
+      "maxCount": 16
     },
     {
       "type": "hybrid_aquatic:octopus",
