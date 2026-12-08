@@ -21,6 +21,7 @@
     python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
     python3 tools/e2e_run.py rich-sediment-look --java /path/to/java21
     python3 tools/e2e_run.py cabin-light --java /path/to/java21
+    python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...]
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
     python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
@@ -265,6 +266,16 @@ def cabin_light_command(args: argparse.Namespace) -> str:
     return cabin_light.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
 
 
+def shark_fight_command(args: argparse.Namespace) -> str:
+    from e2e import shark_fight
+    return shark_fight.run_probe(shark_fight.ProbeOptions(
+        java=args.java, memory=args.memory, keep=args.keep,
+        hit=tuple(args.hit) if args.hit is not None else shark_fight.ProbeOptions.hit,
+        hunt=tuple(args.hunt) if args.hunt is not None else shark_fight.ProbeOptions.hunt,
+        anger=tuple(args.anger) if args.anger is not None else shark_fight.ProbeOptions.anger,
+        difficulty=args.difficulty))
+
+
 def first_airlock_command(args: argparse.Namespace) -> str:
     from e2e import airlock
     return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
@@ -453,6 +464,15 @@ def build_parser() -> argparse.ArgumentParser:
     light.add_argument("--memory", default="3G", help="server heap")
     light.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     light.set_defaults(handler=cabin_light_command)
+    sharks = commands.add_parser("shark-fight", help="a suited client on the sea floor hits sharks and is hunted by them")
+    sharks.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    sharks.add_argument("--memory", default="3G", help="server heap")
+    sharks.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    sharks.add_argument("--hit", nargs="*", help="species (hybrid_aquatic ids without the namespace) to hit")
+    sharks.add_argument("--hunt", nargs="*", help="species to leave alone near the player")
+    sharks.add_argument("--anger", nargs="*", help="species made angry at the player by data, on the floor and in open water")
+    sharks.add_argument("--difficulty", default="hard", choices=("easy", "normal", "hard"))
+    sharks.set_defaults(handler=shark_fight_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
     crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
     crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")

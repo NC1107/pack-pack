@@ -709,7 +709,8 @@ def test_the_build_runs_in_slices_a_tick_apart_and_places_exactly_the_sub(tmp_pa
     assert (functions / "build_start_now.mcfunction").read_text().splitlines() == [
         f"function packpack:build_start_{index}" for index in range(len(slices))], "at boot every slice runs at once, in order"
     start_tick = (functions / "start_tick.mcfunction").read_text().splitlines()
-    assert "unless data storage packpack:start building" in start_tick[1], "the build must not be entered a second time"
+    build_line = next(line for line in start_tick if line.endswith("run function packpack:build_start"))
+    assert "unless data storage packpack:start building" in build_line, "the build must not be entered a second time"
     world = replay(built_lines(functions))
     expected = sub.blocks()
     assert {cell: block for cell, block in world.items() if cell in expected} == expected
@@ -724,7 +725,10 @@ def test_the_mod_builds_the_start_at_boot_and_the_tick_build_holds_newcomers_bli
     functions = tmp_path / "data/packpack/function"
     start_tick = (functions / "start_tick.mcfunction").read_text().splitlines()
     at_boot = (functions / "build_start_at_boot.mcfunction").read_text().splitlines()
-    assert at_boot == [start_tick[1].replace("function packpack:build_start", "function packpack:build_start_now")]
+    build = next(line for line in start_tick if line.endswith("run function packpack:build_start"))
+    settle = next(line for line in start_tick if line.endswith("run function packpack:settle_difficulty"))
+    assert at_boot == [settle, build.replace("function packpack:build_start", "function packpack:build_start_now")], \
+        "the boot build comes before the first tick, so it settles a new world's difficulty first"
     assert 'ResourceLocation.fromNamespaceAndPath("packpack", "build_start_at_boot")' in (JAVA / "StartBuild.java").read_text()
     blind = [i for i, line in enumerate(start_tick) if "effect give @a[tag=!packpack_started] minecraft:blindness" in line]
     placed = [i for i, line in enumerate(start_tick) if "function packpack:place_new_player" in line]

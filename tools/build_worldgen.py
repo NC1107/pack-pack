@@ -496,7 +496,15 @@ def write_start_functions() -> list[str]:
     # player changes) and move anyone who already joined into it.
     corners = " ".join(f"if loaded {x} 0 {z}" for x in (-17, 17) for z in (-17, 17))
     unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {START_FLOOR_Y} 0 {corners}"
+    (functions / "settle_difficulty.mcfunction").write_text("\n".join([
+        # A world that already has its start is one that was played before this existed: its difficulty stays.
+        "execute unless data storage packpack:world difficulty_settled unless data storage packpack:start built"
+        " run difficulty hard",
+        "data modify storage packpack:world difficulty_settled set value 1b",
+    ]) + "\n")
     (functions / "start_tick.mcfunction").write_text("\n".join([
+        # Before the build, so a start built within the world's first tick cannot pass for an old world's.
+        "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
         "execute unless data storage packpack:start built run forceload add -17 -17 17 17",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
         f"execute {unbuilt} run function packpack:build_start",
@@ -506,7 +514,12 @@ def write_start_functions() -> list[str]:
         "execute if data storage packpack:start built as @a[tag=!packpack_started]"
         " run function packpack:place_new_player with storage packpack:start",
     ]) + "\n")
-    (functions / "build_start_at_boot.mcfunction").write_text(f"execute {unbuilt} run function packpack:build_start_now\n")
+    # The boot build runs before the first tick, so the difficulty is settled here too or a new world would pass for an
+    # old one.
+    (functions / "build_start_at_boot.mcfunction").write_text("\n".join([
+        "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
+        f"execute {unbuilt} run function packpack:build_start_now",
+    ]) + "\n")
     # The quest book goes in the last hotbar slot: in the selected one it would open the book instead of
     # letting the first right-click on the typewriter take control. The kit (the tweaks mod's LostSub) is handed out
     # after the tag is set: this function never runs twice for a player, so it never repeats.
@@ -836,6 +849,12 @@ LAIR_BOSSES = ["karkinos", "shell_beast"]
 # Sharks big and fierce enough to go after drowned; whale and basking sharks filter feed.
 DROWNED_HUNTERS = ["bull_shark", "great_white_shark", "sand_tiger_shark", "hammerhead_shark", "thresher_shark",
                    "sixgill_shark", "sleeper_shark"]
+# Every Hybrid Aquatic shark fights back when a player hits it; only the ones in SHARK_HUNTERS also go after a player
+# in the water nearby (the tweaks mod's SharkFight). Hammerheads, whale and basking sharks stay neutral.
+SHARKS = ["basking_shark", "bull_shark", "frilled_shark", "goblin_shark", "great_white_shark", "hammerhead_shark",
+          "hound_shark", "lantern_shark", "sand_tiger_shark", "sixgill_shark", "sleeper_shark", "thresher_shark",
+          "whale_shark"]
+SHARK_HUNTERS = ["bull_shark", "great_white_shark", "sand_tiger_shark"]
 TRENCH_TOP_Y = -36
 
 
@@ -843,6 +862,8 @@ def write_entity_tags() -> None:
     tags = DATAPACK / "data/packpack/tags/entity_type"
     write_json(tags / "enlarged.json", {"values": [f"hybrid_aquatic:{e}" for e in ENLARGED]})
     write_json(tags / "lair_bosses.json", {"values": [f"hybrid_aquatic:{e}" for e in LAIR_BOSSES]})
+    write_json(tags / "sharks.json", {"values": [f"hybrid_aquatic:{e}" for e in SHARKS]})
+    write_json(tags / "shark_hunters.json", {"values": [f"hybrid_aquatic:{e}" for e in SHARK_HUNTERS]})
     write_json(tags / "drowned_hunters.json", {"values": [f"hybrid_aquatic:{e}" for e in DROWNED_HUNTERS]})
 
 

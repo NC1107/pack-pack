@@ -793,6 +793,27 @@ Before this the same probe measured 0 crashes in 6 with `-XX:CompileCommand=dont
   With the guard switched off on that build (`respawn-probe --server-jvm-flag=-Dpackpack.jitGuard=false`, the control that crashed in 6 of 12 runs on the old build) 6 runs of 6 survived their respawns, which at that 50 percent rate happens by chance about once in 64; the probe with the guard on passed too.
 - The mechanism and the reports are written up as drafts for GregTech CEu and for Adoptium, not posted.
 
+## The shark fight, with a real client
+
+```
+python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...] [--anger SPECIES...] [--difficulty hard]
+```
+
+A real client in the starter suit, in survival, stands on the sea floor two blocks outside the airlock's outer door, facing open water (south, away from the hull) (`e2e/shark_fight.py`).
+The world must have started on Hard: the client tier records `difficulty` before it sets its own (`notes.difficulty_at_boot`).
+Each `--hit` species (default basking, whale, lantern and hammerhead) is summoned 2.5 blocks ahead held still by NoAI, takes a real left click aimed at its body, and is released: the click must take health off it, the player must lose health within 8 s, and the shark's anger must count down.
+Each `--hunt` species (default sand tiger and bull) is summoned 8 blocks ahead and left alone: the player must lose health within 20 s.
+Each `--anger` species (none by default) is made angry at the player by data, which shows the shark's own attack apart from what starts it.
+The shark's health, anger and distance are sampled every second into `result.json` under `notes.sharks`, with screenshots in `frames/`.
+The rules are in `SharkTemper` (JUnit) and the goals in `SharkFight`.
+
+What it found (2026-12-07):
+- Without `SharkFight`, a hit basking shark never bit (0.0 health lost) and a sand tiger 8 blocks away never came closer than 4.8 blocks; hammerheads and threshers did bite back, and bull and great white sharks did hunt.
+  Hybrid Aquatic gives only some species a hurt-by goal, nothing makes a shark angry, and only bull and great white sharks go for a nearby player.
+- With it, 25 of 25 checks passed (run `20261207-174031-shark-fight-1d79`): every hit shark bit back (whale 1.0 to hammerhead 3.03 health lost), the sand tiger and the bull shark hurt the player (7.99 and 8.16), and the anger counted down by about 20 a second.
+- Hybrid Aquatic's sharks never count their anger down themselves, so `SharkFight` adds a goal that does; without it a shark hit once would stay angry at that player for good.
+- Two harness traps: a shark summoned north of the player is inside the sub's hull and suffocates, and a level look passes over a hammerhead's body (only the fin is at eye height), so the click missed until it was aimed at the body.
+
 ## The robustness tier
 
 ```

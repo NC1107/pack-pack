@@ -31,6 +31,9 @@ The suit is good to 220 m, so the floor but not the deeper trenches or the basin
 A tank is about 15 minutes of air, and the hand pump across from the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
 The tank only takes in air where its intake is dry, so the pump works in the cabin, in a dome and on a launched sub, and a tank cranked on the open sea floor fills nothing.
 A bubble of air in the open sea only stands inside walls rated for the depth: a wooden door, a box of stone or a burrow in the sand gives way and floods, and only relic plating (or whatever Deep Seas rates past 200 m) holds.
+New worlds start on Hard, set once when the world is created (a flag in the world's data), so a difficulty you change later stays, and worlds made before that keep theirs.
+Sharks fight: every shark bites back at a player who hit it, and bull, great white and sand tiger sharks also go for a player in the water within 10 blocks.
+Hammerheads, whale sharks and basking sharks only fight back, and creative and spectator players are left alone.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.
 Every dome stands on the bottom of a basin about 227 m down, past what the suit holds, and the bottom slopes back up to the plain over 230 blocks or so, so a walker is stopped by the depth about 90 blocks short of the glass.
 The way to a dome is down in the sub, moored right in front of its airlock: out of the sub the pressure hurts at once, so have the keycard in hand and key in quickly.
