@@ -88,8 +88,8 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   `/packpack probe fishtrap interval <ticks>` (test only) shortens the attempt interval for the end to end runs.
 - `PpCoin` adds the PP Coin, the reward of the quest book's field guide. Nothing takes it yet: it is a plain stackable item, so a later shop, GregTech coins or loot bags can take it over. Its texture is drawn by `art/relic_textures.py`.
 - `FieldGuideCommands` adds `/packpack fieldguide dump` (op level 2), which writes the overworld's biomes, spawns, structures, creatures, foods and fish tags to `logs/packpack/field_guide.json` for `tools/field_guide` (see docs/testing.md).
-- `SeaSediment` adds sea sediment, sand and gravel packed together, which falls like gravel. Its recipes are in `pack/kubejs/server_scripts/sediment.js`: it smelts into stone, and washing it under a fan gives iron, copper and zinc nuggets.
-  It also adds rich sea sediment, which is not crafted: it lies in small patches (`SedimentPatches`, three features) on sand and gravel beside wrecks and ruins and now and then on the open floor, and washes for about a quarter more metal.
+- `SeaSediment` adds sea sediment, sand and gravel packed together, which falls like gravel. Its recipes are in `pack/kubejs/server_scripts/sediment.js`: it smelts into stone, and sifting it (Create Sifting's sifter, a mesh per tier) gives iron, copper and zinc nuggets and raw iron.
+  It also adds rich sea sediment, which is not crafted: it lies in small patches (`SedimentPatches`, three features) on sand and gravel beside wrecks and ruins and now and then on the open floor, and sifts for about a quarter more metal.
   Its texture is stained rust-brown with clusters of metal flecks, so a patch reads apart from both sand and gravel through the water.
   `structure_sediment` places 1 to 3 patches around each structure of the `packpack:sediment_patch_structures` tag from the structure's own bounding box, so every chunk that reaches the structure works out the same spots; it skips chunks a dome reaches (`DomeClearance`) and the start's floor.
   `sediment_patch` puts one patch at its origin, which the wreck functions place around the three quest wrecks with `/place feature`.
@@ -105,7 +105,7 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
 - `RelicThruster` is a Create rotation source (48 RPM, so Create is a required dependency) that runs while it gets a redstone signal or while a repaired, powered relic battery is within 16 blocks, the drive the player salvages from the council courier wreck.
   The battery does not tell its neighbours when it comes on, so the thruster checks every 20 ticks (`ThrusterRule` holds the rule).
   It asks a per-level registry of batteries (`BatteryRegistry`, kept by `BatteryTracking` from placement, ship assembly, chunk load and removal), not the blocks around it, and its first check after a load settles a powered state that nothing runs any more.
-  In the sub the repaired battery runs the drive, and a lever still runs it for the dredge.
+  In the sub the repaired battery runs the drive, and a lever still runs it for the sifter.
   It carries 512 stress units per RPM, enough for a 3x3 screw of submarine propellers with a pump and a gearshift on the same shaft.
   When placed it faces the neighbour that offers a shaft back (the gearbox), so it seats itself in its cradle.
 - `RelicShaftSeal` is where the drive shaft leaves the hull: a full block of relic plating with an axis, a Create kinetic block that carries rotation straight through like an encased shaft.
@@ -141,7 +141,7 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
 - The relic hatch is the same as a trapdoor: the start sub's sail has two, the lower one over the ladder from the deck and the top one in the sail's roof, with the lock between them.
   Sable weighs it as a trapdoor (`minecraft:trapdoors`).
 - `RelicSystems` adds the start sub's relic battery and relic computer, a relic power cell and the council keycard.
-  The battery only gives power around noon (10:00 to 14:00 in game time) until it's repaired with a power cell, crafted from what the dredge brings up (`pack/kubejs/server_scripts/relic_power_cell.js`); then it works day and night.
+  The battery only gives power around noon (10:00 to 14:00 in game time) until it's repaired with a power cell, crafted from what the sifter brings up (`pack/kubejs/server_scripts/relic_power_cell.js`); then it works day and night.
   With a repaired battery within 8 blocks, the relic computer decrypts the council records and prints a keycard, which opens the first dome's airlock, and a Council Bearing: a compass that points at the first airlock (`first_airlock` in the storage) from anywhere in the overworld.
   The computer prints again for a player who holds no keycard, at most once per 600 ticks (`packpack_keycard_cooldown` under the `PlayerPersisted` tag of the player's persistent data, the only part of it death keeps, see `PlayerPersisted`); `packpack_keycard_printed` only tells the first print from a reprint.
   The battery implements Sable's `BlockSubLevelAssemblyListener`: assembly places blocks without `onPlace`, so without it a battery on a launched ship never started its tick loop and an unrepaired one stayed dark at noon.

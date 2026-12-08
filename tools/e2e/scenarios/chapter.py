@@ -6,13 +6,15 @@ from __future__ import annotations
 import re
 
 import build_quests as bq
+import start_sub
 
 from chapter1 import analysis, seabed
 from chapter1 import recipes as rc
 from e2e import recipelist
 from e2e.forceload import chunk_of
-from e2e.scenarios import scenario
+from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context
+from e2e.ship import ORIGIN
 from e2e.terrain import NO_DATA, floor_heightfield, is_soft, start_sub_mask
 
 DRILL_TICKS = 2400
@@ -86,73 +88,93 @@ def drill_dome_glass(ctx: Context) -> None:
               f"speed {drill_speed(world, x, y, z)}")
 
 
-# The dredge: an encased fan on the open sea floor, turned at the hand crank's speed. Create washes a dropped stack in
-# one go, fanProcessingTime ticks for every 16 items, but at crank speed the stream is short and blows a stack along
-# and out of it, and a drop in water lands a little to one side. A pen (a block either side of the two spaces in front
-# and one at the end) keeps the stack in the stream, and holds what the wash gives. The Dredge quest says to build one.
-DREDGE_SITE = (30, 12)
-CRANK_RPM = 32
-# A hand crank on the back of an east-facing fan, clicked by a suited player, turned it at -32 live: it pulls toward the
-# fan. A creative motor at +32 blew the other way, so the dredge test turns it the way the crank does.
-CRANK_FAN_SPEED = -CRANK_RPM
+# The sifter, where the Sifter quest puts it: inside the start sub on the floor against the wall just west of the
+# crafting table, turned from below at the hand crank's speed. A creative motor under it stands in for the crank,
+# which only turns while a player holds use on it (a sifter sifts the same whichever way it turns). The stack is
+# dropped on top, the way the quest says to feed it, and what it sifts stays in its output slots.
 SEDIMENT = "packpack_tweaks:sea_sediment"
-DREDGE_OUTPUTS = ("minecraft:raw_iron", "minecraft:iron_nugget", "create:copper_nugget")
+RICH_SEDIMENT = "packpack_tweaks:rich_sea_sediment"
+STRING_MESH = "createsifter:string_mesh"
+SIFTER = "createsifter:sifter"
+SIFTED = ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget")
+# How much of the quoted time must still find sediment in the sifter, so a sifter much faster than the text fails too.
+EARLY_SHARE = 0.8
+SLACK_TICKS = 40
 
 
-def items_near(world, x: int, y: int, z: int, item_id: str) -> int:
-    """How many item entities of item_id lie around the pen (entities, not their stack counts)."""
-    reply = world.server.rcon(f'execute if entity @e[type=item,x={x - 1},y={y - 1},z={z - 2},dx=14,dy=6,dz=4,'
-                              f'nbt={{Item:{{id:"{item_id}"}}}}]', resend=True)
-    match = re.search(r"count: (\d+)", reply)
-    return int(match[1]) if match else 0
+def sifter_spot(step_west: int = 0) -> tuple[int, int, int]:
+    """The floor cell west of the start sub's crafting table (and `step_west` more blocks west), in world coordinates."""
+    x, y, z = start_sub.named_blocks()["crafting_table"]
+    return x - 1 - step_west + ORIGIN[0], y + ORIGIN[1], z + ORIGIN[2]
 
 
-def sediment_state(world, x: int, y: int, z: int) -> str:
-    """Where the sediment is and how far Create's wash timer has got, for a failed check's detail."""
+def build_sifter(world, x: int, y: int, z: int, rpm: int) -> None:
+    """A sifter with the string mesh fitted at (x, y + 1, z), turned at `rpm` from the floor cell under it."""
     rcon = world.server.rcon
-    picked = f'@e[type=item,x={x - 1},y={y - 1},z={z - 2},dx=14,dy=6,dz=4,nbt={{Item:{{id:"{SEDIMENT}"}}}},limit=1]'
-    where = rcon(f"execute as {picked} run data get entity @s Pos", resend=True)
-    timer = rcon(f"execute as {picked} run data get entity @s NeoForgeData", resend=True)
-    return f"{where.split(':', 1)[-1].strip()} {timer.split(':', 1)[-1].strip()}"
+    rcon(f"setblock {x} {y} {z} create:creative_motor[facing=up]{{ScrollValue:{rpm}}}", resend=True)
+    rcon(f'setblock {x} {y + 1} {z} {SIFTER}{{MeshInventory:{{Size:1,Items:[{{Slot:0,id:"{STRING_MESH}",count:1}}]}}}}',
+         resend=True)
 
 
-def build_dredge(world, x: int, y: int, z: int) -> None:
-    """A fan facing east in open water turned as a hand crank on its back turns it, with a pen two blocks long in front of it."""
+def drop_on(world, x: int, y: int, z: int, item_id: str, count: int) -> None:
+    """A stack dropped onto the top of the sifter at (x, y + 1, z), as a player standing over it would drop it."""
+    world.server.rcon(f'summon minecraft:item {x + 0.5} {y + 2.6} {z + 0.5} {{Item:{{id:"{item_id}",count:{count}}},PickupDelay:32767}}',
+                      resend=True)
+
+
+def sifter_slots(world, x: int, y: int, z: int, inventory: str) -> dict[str, int]:
+    """item -> count over every slot of one of the sifter's inventories (InputInventory, OutputInventory)."""
+    reply = world.server.rcon(f"data get block {x} {y + 1} {z} {inventory}", resend=True)
+    held: dict[str, int] = {}
+    for stack in re.findall(r"\{[^{}]*\}", reply):
+        item, count = re.search(r'id: "([^"]+)"', stack), re.search(r"count: (\d+)", stack)
+        if item and count:
+            held[item[1]] = held.get(item[1], 0) + int(count[1])
+    return held
+
+
+def sifter_speed(world, x: int, y: int, z: int) -> float | None:
+    match = re.search(r"Speed: (-?[\d.]+)f", world.server.rcon(f"data get block {x} {y + 1} {z}", resend=True))
+    return float(match[1]) if match else None
+
+
+def inside_the_sub(world, x: int, y: int, z: int) -> bool:
+    """The two cells the sifter and its crank take are open air in the sub, with relic plating under them."""
     rcon = world.server.rcon
-    rcon(f"fill {x - 1} {y - 1} {z - 1} {x + 4} {y - 1} {z + 1} minecraft:sand", resend=True)
-    rcon(f"fill {x - 1} {y} {z - 1} {x + 4} {y + 3} {z + 1} minecraft:water", resend=True)
-    rcon(f"setblock {x} {y} {z} create:encased_fan[facing=east]", resend=True)
-    rcon(f"setblock {x - 1} {y} {z} create:creative_motor[facing=east]{{ScrollValue:{CRANK_FAN_SPEED}}}", resend=True)
-    for side in (z - 1, z + 1):
-        rcon(f"fill {x + 1} {y} {side} {x + 2} {y} {side} minecraft:stone", resend=True)
-    rcon(f"setblock {x + 3} {y} {z} minecraft:stone", resend=True)
+    return (all("passed" in rcon(f"execute if block {x} {y + dy} {z} minecraft:air", resend=True) for dy in (0, 1, 2))
+            and "passed" in rcon(f"execute if block {x} {y - 1} {z} {start_sub.HULL}", resend=True))
 
 
-@scenario("ch1.dredge_washes_underwater", "a fan on the open sea floor at hand crank speed washes a whole stack of sediment in a pen in one go")
-def dredge_washes_underwater(ctx: Context) -> None:
+@scenario("ch1.sifter_sifts_in_the_sub", "a sifter in the start sub at hand crank speed sifts a dropped stack of sediment in the time the quest gives")
+def sifter_sifts_in_the_sub(ctx: Context) -> None:
     world = ctx.boot()
-    x, z = DREDGE_SITE
+    x, y, z = sifter_spot()
     rcon = world.server.rcon
-    rcon("save-all flush", resend=True)
-    field = floor_heightfield(world.server.region_dir, (x - 2, z - 2, x + 5, z + 2), start_sub_mask(), cache_dir=None)
-    if (field.tops == NO_DATA).any():
-        raise RuntimeError("the floor at the dredge site is not generated or not saved")
-    y = int(field.tops.max()) + 1
-    build_dredge(world, x, y, z)
+    table = sifter_spot(-1)
+    if "passed" not in rcon(f"execute if block {table[0]} {table[1]} {table[2]} minecraft:crafting_table", resend=True):
+        raise Invalid("the start sub's crafting table is not where start_sub.py puts it, so the sifter spot is not in the sub")
+    ctx.check("the quest's spot west of the crafting table is open floor inside the sub", inside_the_sub(world, x, y, z))
+    build_sifter(world, x, y, z, bq.CRANK_RPM)
     world.clock.advance(20)
-    speed = re.search(r"Speed: (-?[\d.]+)f", rcon(f"data get block {x} {y} {z}", resend=True))
-    ctx.check(f"the fan turns at {CRANK_FAN_SPEED} rpm in water, the way a clicked hand crank turns it", speed is not None and float(speed[1]) == CRANK_FAN_SPEED
-              and "passed" in rcon(f"execute if block {x + 1} {y} {z} minecraft:water", resend=True), f"speed {speed and speed[1]}")
-    rcon(f'summon minecraft:item {x + 1}.5 {y}.1 {z}.5 {{Item:{{id:"{SEDIMENT}",count:{bq.STACK}}},PickupDelay:32767}}', resend=True)
-    ticks = bq.FAN_PROCESSING_TICKS * (bq.STACK // bq.FAN_BATCH)
-    world.clock.advance(ticks // 2)
-    ctx.check("half way through its time the stack is in the stream and not washed yet",
-              items_near(world, x, y, z, SEDIMENT) == 1 and "Processing" in sediment_state(world, x, y, z), sediment_state(world, x, y, z))
-    world.clock.advance(ticks // 2 + 40)
-    ctx.check(f"the whole stack of {bq.STACK} washes in one go within {bq.stack_wash_seconds()} seconds and 2 more",
-              items_near(world, x, y, z, SEDIMENT) == 0, sediment_state(world, x, y, z))
-    found = {item: items_near(world, x, y, z, item) for item in DREDGE_OUTPUTS}
-    ctx.check("the wash gives the dredge's iron and copper", all(found.values()), str(found))
+    speed = sifter_speed(world, x, y, z)
+    ctx.check(f"the sifter turns at the hand crank's {bq.CRANK_RPM} rpm from below", speed is not None and abs(speed) == bq.CRANK_RPM,
+              f"speed {speed}")
+    drop_on(world, x, y, z, SEDIMENT, bq.STACK)
+    world.clock.advance(20)
+    taken = sifter_slots(world, x, y, z, "InputInventory").get(SEDIMENT, 0)
+    ctx.check("the dropped stack lands in the sifter", taken > 0, f"{taken} sediment in its input")
+    ticks = bq.sifter_ticks_per_item(bq.CRANK_RPM) * bq.STACK
+    world.clock.advance(int(ticks * EARLY_SHARE) - 20)
+    left = sifter_slots(world, x, y, z, "InputInventory").get(SEDIMENT, 0)
+    ctx.check(f"it sifts one at a time: {EARLY_SHARE:.0%} of the quoted time in, some sediment is still waiting", left > 0,
+              f"{left} left after {int(ticks * EARLY_SHARE)} ticks")
+    world.clock.advance(ticks - int(ticks * EARLY_SHARE) + SLACK_TICKS)
+    left = sifter_slots(world, x, y, z, "InputInventory").get(SEDIMENT, 0)
+    ctx.check(f"the whole stack of {bq.STACK} is sifted within the quoted {bq.stack_sift_seconds()} seconds and 2 more", left == 0,
+              f"{left} left after {ticks + SLACK_TICKS} ticks")
+    sifted = sifter_slots(world, x, y, z, "OutputInventory")
+    ctx.check("the sifter holds the string mesh's iron and copper", all(sifted.get(item, 0) for item in SIFTED[:3]), str(sifted))
+    ctx.note(sifted=sifted)
 
 
 # A fresh world's floor within 3 chunks of the start sub, dug 8 blocks down. The closure solver takes sand, gravel and
@@ -186,57 +208,52 @@ def recipe_closure(ctx: Context) -> None:
              floor={block: counts[block] for block in (*MIN_DIGGABLE, "minecraft:clay")}, kelp=kelp)
 
 
-# Rich sea sediment against packed over the same sample: two pens side by side wash equal piles at once, and the
-# totals are read from the item entities with a scoreboard. The sample is large enough that the gap between the two
-# recipes' expected raw iron (0.25 against 0.20) is several standard deviations of
-# the count, so a recipe that stopped washing for more would fail.
-RICH_SEDIMENT = "packpack_tweaks:rich_sea_sediment"
+# Rich sea sediment against packed over the same sample: two sifters side by side in the sub sift equal piles a
+# stack at a time, and what each sifted is read out of it and counted between stacks. The sample is large enough that
+# the gap between the two recipes' expected raw iron (0.25 against 0.20) is several standard deviations of the count,
+# so a recipe that stopped sifting for more would fail.
 SAMPLE_STACKS = 15
-WASHED = ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget")
-# Zinc is rare enough (0.15 against 0.12 over 960 washes, a gap of about one standard deviation) that a single sample
+# Zinc is rare enough (0.15 against 0.12 over 960 sifts, a gap of about one standard deviation) that a single sample
 # can put the packed pile ahead, so it only counts in the total.
-WASHED_OFTEN = WASHED[:3]
-PEN_GAP = 8
+SIFTED_OFTEN = SIFTED[:3]
+FAST_RPM = 256
+SIFTER_GAP = 2
 
 
-def washed_total(world, x: int, y: int, z: int, item_id: str) -> int:
-    """The item count of every item entity of one kind in the pen at (x, y, z)."""
-    rcon = world.server.rcon
-    pen = f'@e[type=item,x={x - 1},y={y - 1},z={z - 2},dx=14,dy=6,dz=4,nbt={{Item:{{id:"{item_id}"}}}}]'
-    rcon("scoreboard objectives add washed dummy", resend=True)
-    rcon("scoreboard players set #sum washed 0", resend=True)
-    rcon(f"execute as {pen} store result score @s washed run data get entity @s Item.count", resend=True)
-    rcon(f"execute as {pen} run scoreboard players operation #sum washed += @s washed", resend=True)
-    match = re.search(r"has (-?\d+)", rcon("scoreboard players get #sum washed", resend=True))
-    return int(match[1]) if match else 0
-
-
-@scenario("ch1.rich_sediment_washes_more", "washing the same pile of rich and packed sediment gives more metal from the rich")
-def rich_sediment_washes_more(ctx: Context) -> None:
+@scenario("ch1.rich_sediment_sifts_more", "sifting the same pile of rich and packed sediment gives more metal from the rich")
+def rich_sediment_sifts_more(ctx: Context) -> None:
     world = ctx.boot()
-    x, z = DREDGE_SITE
     rcon = world.server.rcon
-    rcon("save-all flush", resend=True)
-    field = floor_heightfield(world.server.region_dir, (x - 2, z - 2, x + 5, z + PEN_GAP + 2), start_sub_mask(), cache_dir=None)
-    if (field.tops == NO_DATA).any():
-        raise RuntimeError("the floor at the dredge site is not generated or not saved")
-    y = int(field.tops.max()) + 1
-    pens = {SEDIMENT: (x, z), RICH_SEDIMENT: (x, z + PEN_GAP)}
-    for px, pz in pens.values():
-        build_dredge(world, px, y, pz)
+    sifters = {SEDIMENT: sifter_spot(), RICH_SEDIMENT: sifter_spot(SIFTER_GAP)}
+    for spot in sifters.values():
+        if not inside_the_sub(world, *spot):
+            raise Invalid(f"{spot} is not open floor in the start sub")
+        build_sifter(world, *spot, FAST_RPM)
     world.clock.advance(20)
-    for item, (px, pz) in pens.items():
-        for _ in range(SAMPLE_STACKS):
-            rcon(f'summon minecraft:item {px + 1}.5 {y}.1 {pz}.5 {{Item:{{id:"{item}",count:{bq.STACK}}},PickupDelay:32767}}', resend=True)
-    world.clock.advance(bq.FAN_PROCESSING_TICKS * (bq.STACK // bq.FAN_BATCH) + 80)
+    totals = {item: dict.fromkeys(SIFTED, 0) for item in sifters}
+    unsifted = 0
+    for _ in range(SAMPLE_STACKS):
+        for item, spot in sifters.items():
+            drop_on(world, *spot, item, bq.STACK)
+        expected = bq.sifter_ticks_per_item(FAST_RPM) * bq.STACK
+        for _ in range(0, 3 * expected, SLACK_TICKS):
+            world.clock.advance(SLACK_TICKS)
+            if not any(sifter_slots(world, *spot, "InputInventory") for spot in sifters.values()):
+                break
+        for item, (x, y, z) in sifters.items():
+            unsifted += sifter_slots(world, x, y, z, "InputInventory").get(item, 0)
+            for sifted, count in sifter_slots(world, x, y, z, "OutputInventory").items():
+                if sifted in totals[item]:
+                    totals[item][sifted] += count
+            # A sifter whose data is rewritten drops out of its kinetic network, so the counted one is set anew.
+            rcon(f"setblock {x} {y + 1} {z} minecraft:air", resend=True)
+            build_sifter(world, x, y, z, FAST_RPM)
     sample = SAMPLE_STACKS * bq.STACK
-    totals = {item: {washed: washed_total(world, px, y, pz, washed) for washed in WASHED} for item, (px, pz) in pens.items()}
     packed, rich = totals[SEDIMENT], totals[RICH_SEDIMENT]
-    ctx.check(f"all {sample} of each were washed (none left unwashed in the pens)",
-              all(items_near(world, px, y, pz, item) == 0 for item, (px, pz) in pens.items()), str(totals))
-    for washed in WASHED_OFTEN:
-        ctx.check(f"{washed}: the rich pile gave more than the packed one ({rich[washed]} against {packed[washed]})",
-                  rich[washed] > packed[washed], str(totals))
+    ctx.check(f"all {sample} of each were sifted (none left in the sifters)", unsifted == 0, f"{unsifted} left; {totals}")
+    for sifted in SIFTED_OFTEN:
+        ctx.check(f"{sifted}: the rich pile gave more than the packed one ({rich[sifted]} against {packed[sifted]})",
+                  rich[sifted] > packed[sifted], str(totals))
     ratio = sum(rich.values()) / max(sum(packed.values()), 1)
     ctx.check(f"in all, the rich sample gave 10% to 60% more metal pieces than the packed ({ratio:.2f} times)", 1.1 <= ratio <= 1.6, str(totals))
 

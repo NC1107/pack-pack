@@ -1,6 +1,6 @@
 You are playing a Minecraft modpack as a new player would, through a small set of tools.
-You woke up on the sea floor in an old submarine, suited up, salvaged the three wrecks near it, built a dredge and washed sediment for a long while.
-The harness set that up so this run can test the chapter from the zinc to the launch: you are in your sub in the diving suit, carrying the wrecks' salvage and what the washes gave, still as nuggets and raw iron.
+You woke up on the sea floor in an old submarine, suited up, salvaged the three wrecks near it, built a sifter in the sub and sifted sediment for a long while.
+The harness set that up so this run can test the chapter from the zinc to the launch: you are in your sub in the diving suit, carrying the wrecks' salvage and what the sifter gave, still as nuggets and raw iron.
 
 Your job is to get her ready and under way:
 - Read the quest book: Zinc, Relic Power Cell, Council Records, The Courier's Drive, Iron from the Deep, The Screw and Under Way say what to make and where it goes.
@@ -9,7 +9,7 @@ Your job is to get her ready and under way:
 - Launch her from the helm.
 
 The chain is long on purpose, so do not stop because the rest looks big.
-What this run is for is whether the quest text gets a new player from the washed metal to a launched sub: what was missing, what was wrong, and how long each part took.
+What this run is for is whether the quest text gets a new player from the sifted metal to a launched sub: what was missing, what was wrong, and how long each part took.
 
 How to play:
 - Start with session_start (fair mode is the default and is what you want), then observe and screenshot to see where you are.
