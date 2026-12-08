@@ -807,7 +807,7 @@ def write_underwater_processors() -> None:
 # GregTech's raw oil sprout is a column of oil fluid from the ground up to the surface, which here
 # stands 175 blocks tall in open water. Oil still comes from GregTech's underground fluid veins.
 # Create's zinc ore and striated rock generate in the sea floor's sand and in city foundations (about 24000 zinc
-# ore blocks in 22500 chunks). Zinc is meant to be scarce (the relic power cell, brass): it comes out of the dredge.
+# ore blocks in 22500 chunks). Zinc is meant to be scarce (the relic power cell, brass): it comes out of the sifter.
 # Farmer's Delight grows its wild crops on beaches and grassland, and this world has none.
 FARMERS_DELIGHT_WILD_CROPS = ["beetroots", "cabbages", "carrots", "onions", "potatoes", "rice", "tomatoes"]
 # Aquaculture and Tide fill the sea with their own copy of fish that vanilla or Hybrid Aquatic already put there: a

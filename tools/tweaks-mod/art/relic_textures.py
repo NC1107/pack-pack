@@ -33,17 +33,30 @@ def hull() -> Image.Image:
     return img
 
 
-def glass() -> Image.Image:
+GLASS_FRAME = (78, 92, 104, 255)  # lighter than the hull, so a frame reads as a rib against the sea and not a cage
+
+
+def glass_pane() -> Image.Image:
     """Cutout, every pixel solid or clear: a launched sub is drawn by Sable without sorting its see-through faces, so a
-    translucent pane in front hid the panes behind it."""
+    translucent pane in front hid the panes behind it. No frame: RelicGlassModel adds it only where a pane ends."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for y in range(16):
-        for x in range(16):
-            if x in (0, 15) or y in (0, 15):
-                img.putpixel((x, y), (26, 30, 38, 255))  # frame, same metal as the hull
     for i in range(3, 7):  # a glint
         img.putpixel((i, i - 1), (150, 210, 220, 255))
     return img
+
+
+def glass() -> Image.Image:
+    """The item's icon: one pane with its frame all round."""
+    img = glass_pane()
+    for y in range(16):
+        for x in range(16):
+            if x in (0, 15) or y in (0, 15):
+                img.putpixel((x, y), GLASS_FRAME)
+    return img
+
+
+def glass_frame() -> Image.Image:
+    return Image.new("RGBA", (16, 16), GLASS_FRAME)
 
 
 def propeller_mark() -> Image.Image:
@@ -87,7 +100,7 @@ def sediment() -> Image.Image:
 
 
 def rich_sediment() -> Image.Image:
-    """The sediment texture stained rust-brown and crowded with flecks of the metals it washes for: copper orange, iron
+    """The sediment texture stained rust-brown and crowded with flecks of the metals it sifts for: copper orange, iron
     red and zinc blue-white. It has to stand out from both sand and gravel through the water's fog, so the flecks are
     clusters, not single pixels."""
     img = sediment()
@@ -411,6 +424,8 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     hull().save(OUT / "relic_hull.png")
     glass().save(OUT / "relic_glass.png")
+    glass_pane().save(OUT / "relic_glass_pane.png")
+    glass_frame().save(OUT / "relic_glass_frame.png")
     propeller_mark().save(OUT / "propeller_mark.png")
     sediment().save(OUT / "sea_sediment.png")
     rich_sediment().save(OUT / "rich_sea_sediment.png")
