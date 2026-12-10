@@ -151,9 +151,7 @@ def test_the_sifter_sifts_what_the_quests_say():
     assert several == {2} and "copper nuggets (40%, 2 at a time)" in text("dredge")
     brass = sediment_chances("sift_sediment_brass")
     better = {round(brass[item][1] * 100) for item in ("minecraft:raw_iron", "create:zinc_nugget")}
-    # 8 sticks and 3 kelp: the mesh and its string.
-    assert numbers("dredge") == ({percent(item) for item in chances} | several | better
-                                 | {bq.stack_sift_seconds(), bq.stack_sift_seconds(bq.THRUSTER_RPM), bq.STACK, 8, 3})
+    assert numbers("dredge") == {percent(item) for item in chances} | several | better | {bq.stack_sift_seconds(), bq.STACK}
 
 
 def test_the_string_mesh_sifts_at_the_odds_the_fan_washed_at():
@@ -199,7 +197,6 @@ def test_the_sifting_mods_own_recipes_and_idle_meshes_are_removed():
 def test_the_sediment_quest_tells_of_the_rich_patches_near_wrecks():
     quest = text("sediment")
     assert "rich sea sediment" in quest.lower() and "wrecks and ruins" in quest and "shovel" in quest
-    assert "sifter stays" in quest
 
 
 def test_the_sifter_quest_quotes_a_stack_and_the_place_in_the_sub():
@@ -257,8 +254,8 @@ def test_the_iron_budget_in_the_text_is_the_arithmetic():
     assert alloy == {"shafts_short": 5, "alloy": 9, "alloy_before": 5, "alloy_salvaged": 4, "alloy_to_make": 10, "andesite": 20,
                      "alloy_nuggets": 20}
     assert bq.iron_budget() == {**iron, **alloy, "by_hand_raw": iron["by_hand"] - iron["salvaged"]}
-    # 3 is the stonecutter's stone, and 5 both the industrial-block ingots and the alloy taken before the screw.
-    assert numbers("iron") == {9, 2, 7, 4, 1, 3, 28, 5, 34, 25, 125, 6, 68, 10, 20}
+    assert numbers("iron") == {bq.SCREW_PROPELLERS, 2, iron["crafted"], iron["sheets"], iron["ingots"], iron["raw"],
+                               iron["sifts"], iron["by_hand"], alloy["alloy_salvaged"], alloy["alloy_to_make"]}
     assert 1.8 <= iron["by_hand"] / iron["ingots"] <= 2.2
     assert "twice the iron" in text("iron")
     assert "andesite" in text("iron") and "stone branch" in text("iron")
@@ -374,7 +371,7 @@ def test_the_keycard_cooldown_and_compass_are_in_the_text():
 
 def test_the_cell_quest_matches_the_recipe_script():
     zinc = cell_zinc()
-    assert numbers("cell") == {zinc, 1}
+    assert not numbers("cell")
     assert QUESTS["zinc"].tasks == (("item", "create:zinc_ingot", zinc),)
 
 
@@ -412,7 +409,6 @@ def test_the_kelp_quest_quotes_the_harpoon_recipe_the_script_holds():
     pattern = re.search(r"\[\s*((?:'[^']*',?\s*)+)\]", script).group(1)
     assert (pattern.count("C"), pattern.count("N"), pattern.count("R")) == (bq.HARPOON_COPPER, bq.HARPOON_NUGGETS, 1)
     assert "harpoon gun" in text("kelp")
-    assert "redstone" in text("kelp")
 
 
 def test_the_harpoon_tooltip_quotes_the_recipe_and_the_anvil_repair():
@@ -422,12 +418,10 @@ def test_the_harpoon_tooltip_quotes_the_recipe_and_the_anvil_repair():
     assert f"{bq.HARPOON_NUGGETS} iron nuggets" in craft
     assert "1 redstone" in craft
     assert "anvil" in lang["item.packpack_tweaks.harpoon_gun.tooltip.repair"]
-    assert "anvil" in text("kelp")
 
 
 def test_the_kelp_quest_names_the_barrel_fuel_the_start_sub_holds():
-    assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD, 9, 4,
-                              bq.HARPOON_COPPER, bq.HARPOON_NUGGETS}
+    assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD}
     assert "Fuel in the Barrel" == QUESTS["kelp"].title
     placed = start_sub.blocks()
     held = {}
@@ -448,24 +442,21 @@ def fish_trap_ingredients() -> dict[str, int]:
     return {item: pattern.count(letter) for letter, item in key.items()}
 
 
-def test_the_fish_trap_quest_is_the_recipe_and_the_traps_own_numbers():
+def test_the_fish_trap_quest_is_the_traps_own_numbers():
     ingredients = fish_trap_ingredients()
     assert ingredients == {"minecraft:kelp": 4, "minecraft:oak_planks": 4, "minecraft:iron_nugget": 1}
-    assert f"{ingredients['minecraft:kelp']} kelp, {ingredients['minecraft:oak_planks']} planks and an iron nugget" in text("fish_trap")
     constants = json.loads((ROOT / "tools/tweaks-mod/src/main/resources/packpack/fish_trap_constants.json").read_text())
     minutes = lambda one_in: round(one_in * constants["attempt_ticks"] / 1200)  # noqa: E731
-    assert numbers("fish_trap") == {4, minutes(constants["baited_one_in"]), minutes(constants["unbaited_one_in"]),
-                                    constants["catch_slots"], constants["crowd_radius"]}
+    assert numbers("fish_trap") == {minutes(constants["baited_one_in"]), minutes(constants["unbaited_one_in"]),
+                                    constants["crowd_radius"]}
     assert QUESTS["fish_trap"].tasks == (bq.item("packpack_tweaks:fish_trap"),)
-    assert "Kelp or dried kelp in the first slot is bait" in text("fish_trap")
+    assert "Kelp in the first slot is bait" in text("fish_trap")
     assert constants["baited_one_in"] < constants["unbaited_one_in"]
 
 
-def test_the_small_recipe_numbers_in_the_text_are_the_vanilla_ones():
+def test_the_quests_that_leave_recipes_to_the_recipe_viewer_carry_no_numbers():
     assert numbers("wake") == {200}
-    assert numbers("sediment") == {2}
-    assert numbers("andesite") == {2}
-    assert numbers("alloy") == {2}
+    assert not numbers("sediment") and not numbers("andesite") and not numbers("alloy")
     assert not numbers("suit") and not numbers("air") and not numbers("launch") and not numbers("plating")
 
 
