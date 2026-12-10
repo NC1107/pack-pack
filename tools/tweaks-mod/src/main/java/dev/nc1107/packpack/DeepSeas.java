@@ -38,6 +38,7 @@ final class DeepSeas {
 
     private static final String COMPARTMENT_TRACKER = "com.maxenonyme.createsubmarine.submarine.compartment.CompartmentTracker";
     private static final String PRESSURE_SYSTEM = "com.maxenonyme.createsubmarine.submarine.system.SubmarinePressureSystem";
+    private static final String HULL_STRESS_FX = "com.maxenonyme.createsubmarine.submarine.system.HullStressFx";
     private static final String SHAPE_ANALYZER = "com.maxenonyme.createsubmarine.submarine.stress.HullShapeAnalyzer";
     private static final Class<?>[] SHIP_AND_LEVEL = {UUID.class, Level.class};
     private static final Class<?>[] SHIP = {UUID.class};
@@ -174,16 +175,30 @@ final class DeepSeas {
         if (state.isAir() || state.getFluidState().isSource()) {
             return false;
         }
-        try {
-            Method within = Class.forName(COMPARTMENT_TRACKER).getMethod("isWithinShip", SHIP_AND_POS);
-            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
-                if (!Boolean.TRUE.equals(within.invoke(null, ship, cell.relative(side)))) {
-                    return true;
-                }
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            if (!withinShip(ship, cell.relative(side))) {
+                return true;
             }
-            return false;
+        }
+        return false;
+    }
+
+    /** Whether Deep Seas counts a plot cell as part of the ship, inside its hull. Without its answer none is. */
+    static boolean withinShip(UUID ship, BlockPos cell) {
+        try {
+            return Boolean.TRUE.equals(invoke(COMPARTMENT_TRACKER, "isWithinShip", SHIP_AND_POS, ship, cell));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            return true;
+            return false;
+        }
+    }
+
+    /** Deep Seas' burst of sparks from a cracked block into the cabin, the one its own pressure cracks make. */
+    static void pop(ServerLevel level, ServerSubLevel ship, BlockPos cell, float strength) {
+        try {
+            invoke(HULL_STRESS_FX, "popAt", new Class<?>[]{ServerLevel.class, UUID.class, SubLevelAccess.class, Level.class,
+                    BlockPos.class, float.class}, level, ship.getUniqueId(), ship, level, cell, strength);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOGGER.debug("Deep Seas' crack sparks are not there", e);
         }
     }
 
