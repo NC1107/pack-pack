@@ -6,10 +6,6 @@ import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
 import net.neoforged.fml.earlydisplay.DisplayWindow;
 import net.neoforged.fml.loading.ImmediateWindowHandler;
 import org.lwjgl.glfw.GLFW;
@@ -25,8 +21,10 @@ import org.slf4j.Logger;
  * <p>The early window loads its fox from its own jar before any mod is found, so no pack file can replace it. What a mod
  * can do, from its construction on, is upload another picture into the fox's texture: the fox's element keeps drawing
  * that texture frame by frame, in its place and at its pace, until the game takes the window over and after, in the
- * startup overlay that reuses the same elements. The upload runs on the early window's own render thread, holding the
- * lock its frames hold, because the GL context belongs to that thread.
+ * startup overlay that reuses the same elements.
+ *
+ * <p>While mods load, the early window is painted by the game's main thread, which is the one that owns the GL context,
+ * through the window's repaint tick. The upload is put in front of that tick's first run so it happens on that thread.
  *
  * <p>The fox is the texture on unit {@link #FOX_UNIT} that is {@link #FOX_SIZE} big (fmlearlywindow 4.0's
  * {@code RenderElement.fox}); anything else there means the early window has changed, and the fox is left alone.
@@ -39,44 +37,40 @@ final class EarlyWindowFish {
     static final int[] FOX_SIZE = {256, 3584};
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final long LOCK_WAIT_S = 2;
 
     private EarlyWindowFish() {
     }
 
     static void swimIn() {
         try {
-            if (!(field(ImmediateWindowHandler.class, null, "provider") instanceof DisplayWindow window)) {
+            Object provider = field(ImmediateWindowHandler.class, null, "provider");
+            if (!(provider instanceof DisplayWindow window)) {
+                LOGGER.warn("The loading screen keeps its fox: the early window is {}", provider);
                 return;
             }
             byte[] sheet = sheet();
-            ScheduledExecutorService renderThread = (ScheduledExecutorService) field(DisplayWindow.class, window, "renderScheduler");
-            renderThread.execute(() -> upload(window, sheet));
-        } catch (ReflectiveOperationException | IOException | RuntimeException e) {
-            LOGGER.warn("The loading screen keeps its fox: {}", e.toString());
-        }
-    }
+            Field tick = DisplayWindow.class.getDeclaredField("repaintTick");
+            tick.setAccessible(true);
+            Runnable repaint = (Runnable) tick.get(window);
+            long handle = (long) field(DisplayWindow.class, window, "window");
+            tick.set(window, new Runnable() {
+                private boolean swum;
 
-    private static void upload(DisplayWindow window, byte[] sheet) {
-        try {
-            Semaphore frames = (Semaphore) field(DisplayWindow.class, window, "renderLock");
-            if (!frames.tryAcquire(LOCK_WAIT_S, TimeUnit.SECONDS)) {
-                LOGGER.warn("The loading screen keeps its fox: its frames never paused");
-                return;
-            }
-            try {
-                if (field(DisplayWindow.class, window, "windowTick") instanceof ScheduledFuture<?> tick && !tick.isDone()) {
-                    GLFW.glfwMakeContextCurrent((long) field(DisplayWindow.class, window, "window"));
-                    try {
-                        replaceFox(sheet);
-                    } finally {
-                        GLFW.glfwMakeContextCurrent(0L);
+                @Override
+                public void run() {
+                    if (!swum) {
+                        swum = true;
+                        try {
+                            GLFW.glfwMakeContextCurrent(handle);
+                            replaceFox(sheet);
+                        } catch (RuntimeException | LinkageError e) {
+                            LOGGER.warn("The loading screen keeps its fox: {}", e.toString());
+                        }
                     }
+                    repaint.run();
                 }
-            } finally {
-                frames.release();
-            }
-        } catch (ReflectiveOperationException | RuntimeException | InterruptedException e) {
+            });
+        } catch (ReflectiveOperationException | IOException | RuntimeException e) {
             LOGGER.warn("The loading screen keeps its fox: {}", e.toString());
         }
     }
