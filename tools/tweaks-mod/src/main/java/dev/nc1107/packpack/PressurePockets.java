@@ -143,7 +143,7 @@ public final class PressurePockets {
         @Override
         public boolean dome(BlockPos pos) {
             BlockState state = level.getBlockState(pos);
-            return state.is(DomeAirlock.GLASS.get()) || state.is(DomeAirlock.DOOR.get());
+            return state.is(DomeAirlock.GLASS.get()) || state.is(DomeAirlock.HULL.get()) || state.is(DomeAirlock.DOOR.get());
         }
 
         @Override

@@ -537,6 +537,16 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
   "Suit Up" now waits for the whole suit to be worn (advancement `packpack:chapter1/suited`) and says the pieces go in the armour slots, and so does the log.
 - [x] The start sub sat in a frozen ocean on Nick's seed (2327135513687270239). Within 256 blocks of the origin a frozen ocean becomes the cold ocean of the same depth class (`StartBiome`); frozen oceans stay everywhere else, and `check_worldgen` fails on a frozen biome within 160 blocks of the start.
 
+- [x] No inventory sorting.
+  Client Sort (Apache-2.0, 3.89.2 for NeoForge 1.21.1, only dependency Cloth Config which the pack has): middle mouse button or a button on every inventory, with its stock policies (Create toolbox excluded), server acceleration on the dedicated server.
+  Inventory Profiles Next was the other candidate (AGPL, needs libIPN and is client only); Inventory Essentials does not sort and is all rights reserved.
+- [x] Packed ice pillars stood on the grass in domes in a frozen ocean (Nick's seed, first dome).
+  Cause: vanilla's surface pass (`SurfaceSystem.frozenOceanExtension`) builds packed ice and snow pillars from the floor up to the noise settings' sea level, which is -64 here to keep water out of dome interiors, so every dome in a frozen ocean was filled with 30 block pillars.
+  `FrozenOceanPillarsMixin` cancels it (the sea's icebergs come from the iceberg features at the real sea level), and `check_worldgen` fails on ice or snow blocks inside a dome.
+- [x] The tubes between domes were glass all round.
+  The 2026-12-07 change made the stock tube parts' shell, rings and floor dome glass so the tubes could not be broken into; the walls and floor are now `packpack_tweaks:dome_hull` (solid, same hardness and tags) and only the roof layers (`TUBE_ROOF_FROM` in `lc_villages.py`) stay glass.
+  `check_worldgen` fails on glass below the roof or a tube without hull.
+
 ### Built but not verified in game or not merged
 
 - [ ] `fix/first-playtest`: own kit, breakable pump tank, no ceiling drips, no spawns at the start.

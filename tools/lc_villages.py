@@ -45,11 +45,15 @@ FILLER, RUBBLE = "Ʒ", "Ƹ"
 # in under the glass.
 DOME_GLASS = "Ψ"
 DOME_GLASS_BLOCK = "packpack_tweaks:dome_glass"
-# The glass tubes between domes are Lost Cities' monorail parts with their shell (Y), rings (y) and
-# floor (Q) made of dome glass as well: in plain glass, stone bricks and quartz a walker broke into
-# a tube on the plain and walked into the domes past the airlock.
+# The tubes between domes are Lost Cities' monorail parts with their shell (Y), rings (y) and floor (Q) made of dome
+# blocks, which only a netherite-grade pickaxe breaks: in plain glass, stone bricks and quartz a walker broke into a
+# tube on the plain and walked into the domes past the airlock. Only the roof (the layers from TUBE_ROOF_FROM up) is
+# dome glass; the walls and the floor are solid dome hull.
 TUBE_PARTS = ("monorails_both", "monorails_vertical")
 TUBE_SHELL = "YyQ"
+TUBE_ROOF_FROM = 7
+DOME_HULL = "Ж"
+DOME_HULL_BLOCK = "packpack_tweaks:dome_hull"
 PREFIX_TUBE = "packpack_"
 DOME_STYLE = "packpack_dome"
 
@@ -194,9 +198,12 @@ def build(datapack: Path, vanilla_jar: Path, lost_cities_jar: Path, village_fact
         tubes = {name: lc(f"parts/{name}") for name in TUBE_PARTS}
 
     (out / "parts").mkdir(parents=True, exist_ok=True)
-    tube_palette = {"palette": [*rails, *({"char": c, "block": DOME_GLASS_BLOCK} for c in TUBE_SHELL)]}
+    tube_palette = {"palette": [*rails, {"char": DOME_GLASS, "block": DOME_GLASS_BLOCK},
+                                {"char": DOME_HULL, "block": DOME_HULL_BLOCK}]}
     for name, part in tubes.items():
         part = {k: v for k, v in part.items() if k != "refpalette"}
+        part["slices"] = [[row.translate({ord(c): DOME_GLASS if y >= TUBE_ROOF_FROM else DOME_HULL for c in TUBE_SHELL})
+                           for row in rows] for y, rows in enumerate(part["slices"])]
         (out / "parts" / f"{PREFIX_TUBE}{name}.json").write_text(json.dumps({**part, "palette": tube_palette}) + "\n")
 
     (out / "palettes").mkdir(parents=True, exist_ok=True)
