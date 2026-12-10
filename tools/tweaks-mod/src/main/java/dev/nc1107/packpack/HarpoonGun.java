@@ -54,6 +54,7 @@ public final class HarpoonGun extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.packpack_tweaks.harpoon_gun.tooltip.use").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.packpack_tweaks.harpoon_gun.tooltip.strike").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.packpack_tweaks.harpoon_gun.tooltip.reel").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.packpack_tweaks.harpoon_gun.tooltip.repair").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("item.packpack_tweaks.harpoon_gun.tooltip.craft").withStyle(ChatFormatting.DARK_GRAY));
     }

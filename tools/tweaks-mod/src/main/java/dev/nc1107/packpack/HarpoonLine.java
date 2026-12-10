@@ -10,7 +10,9 @@ import net.minecraft.world.phys.Vec3;
 final class HarpoonLine {
     /** What the bolt is doing. */
     enum Phase {
-        FLYING, STUCK, HOOKED, RETRACTING
+        FLYING, STUCK, HOOKED, RETRACTING,
+        /** The bolt is fast in a block and the diver is being drawn to it, then held there. */
+        REELING
     }
 
     static final double RANGE = 16.0;
@@ -34,7 +36,17 @@ final class HarpoonLine {
     /** The longest a creature stays on the line: a fight the diver has not won by then breaks it. */
     static final int LINE_TICKS = 300;
     /** How long a bolt that hit a block stays in it before the line winds it back without being asked. */
-    static final int STUCK_TICKS = 20;
+    static final int STUCK_TICKS = 40;
+    /**
+     * How fast a diver is drawn to a block the bolt holds: far more than the suit's boots let them swim, since the
+     * boots sink a diver who is not on the floor and cannot swim up, so a diver who falls from the floating sub has no
+     * other way back to her side door.
+     */
+    static final double PULL_SPEED = 0.4;
+    /** Close enough to the block for the line to hold the diver there instead of drawing them on. */
+    static final double HELD_AT = 2.0;
+    /** The longest a diver is held to a block without being let go. */
+    static final int REEL_TICKS = 600;
     static final int RECOIL_TICKS = 10;
     static final int SHOTS_PER_GUN = 128;
     /** The most health of a fish the harpoon lands: cod and salmon have 3, Tide's swordfish 12, the big sharks far more. */
@@ -75,6 +87,22 @@ final class HarpoonLine {
 
     static boolean lineTimedOut(int hookedTicks) {
         return hookedTicks >= LINE_TICKS;
+    }
+
+    static boolean reelTimedOut(int reelTicks) {
+        return reelTicks >= REEL_TICKS;
+    }
+
+    /**
+     * The diver's motion for one tick of a reel: drawn straight to the block until they are {@link #HELD_AT} from it,
+     * then free to swim in any direction but never sinking. What they were doing sideways is theirs, which is what lets
+     * them swim through an open door they were drawn to, and the sinking is Create's heavy boots at work.
+     */
+    static Vec3 reelMotion(Vec3 current, Vec3 body, Vec3 block) {
+        if (body.distanceTo(block) > HELD_AT) {
+            return stepToward(body, block, PULL_SPEED);
+        }
+        return new Vec3(current.x, Math.max(current.y, 0.0), current.z);
     }
 
     /** The motion that takes `from` toward `to` by `speed`, but never past it. */

@@ -58,9 +58,6 @@ BOARD_CELL = (start_sub.SEAT[0] - 2, start_sub.STAND_Y, 0)
 CAMERA_PITCH = 12.0
 DEGREES_PER_PIXEL = 0.15
 READOUT_BAND = (540, 620)
-# An action bar message stays up for 3 s once nothing refreshes it, and the death screen holds the client's timer, so
-# the message of a player who died stays up for the first seconds after the respawn.
-OVERLAY_EXPIRES_S = 4.5
 # The chat's lines end well left of this at GUI scale 2, and the readout is centred and 600 px wide at least.
 CHAT_RIGHT_EDGE = 700
 READOUT_CHARACTER_PX = (8.0, 14.0)
@@ -90,11 +87,11 @@ VIEW_SIZE = (160, 90)
 QUEST_BOOK_SLOT = build_worldgen.QUEST_BOOK_SLOT
 # How far from the start the player is killed, in the open water.
 DEATH_OFFSET = 30.0
+# The cabin lies within this of the ship's centre of mass: the hull is 21 blocks long.
+CABIN_SPAN_BLOCKS = 12.0
 # The death screen's Respawn button at GUI scale 2: centred, and its middle is (height / 2) / 4 + 72 + 10 scaled pixels down.
 RESPAWN_BUTTON_X = 0.5
 RESPAWN_BUTTON_Y_OFFSET = 164
-BEARING_SLACK_BLOCKS = 3
-BEARING_SLACK_DEGREES = 10
 
 
 @dataclass
@@ -690,8 +687,9 @@ class Tier:
     def die_and_respawn(self) -> None:
         """Die in the water outside after the launch, press Respawn, and read what the client is told.
 
-        The start's spot is open water once the sub has left it, so the respawn moves the player to the escape pod. The
-        message used to call the sub flooded, which it is not, and said nothing of where she went."""
+        The start's spot is open water once the sub has left it, so the respawn moves the player to the sub's cabin, which
+        is on the water above the death spot and loaded. Her helm is where the player came to (start_sub: the helm and
+        the cabin are the start's)."""
         assert self.game and self.world
         started = self.stamp()
         sample = parse_json(self.rcon("packpack ship json", resend=True))
@@ -702,30 +700,22 @@ class Tier:
         time.sleep(3.0)
         self.snapshot("death-screen")
         self.press_respawn()
-        line = self.wait_for_chat(r"^Your (sub|bed)\b", seen)
+        line = self.wait_for_chat(r"^(You came to in your sub|Your (sub|bed)\b)", seen)
         time.sleep(1.5)
         self.snapshot("respawned")
         self.note_event(started, "death and the respawn message", keep=10.0)
-        time.sleep(OVERLAY_EXPIRES_S)
-        later = text_band(self.snapshot("respawned-later"), min_x=CHAT_RIGHT_EDGE)
-        self.run.check("the helm's readout is not shown to a player who respawned in the pod, off the ship",
-                       later is None, f"white text right of the chat in the action bar's band: {later}")
-        self.run.check("the respawn message is shown to the player", line is not None, line or "no 'Your sub' line in the chat")
+        self.run.check("the respawn message is shown to the player", line is not None, line or "no respawn line in the chat")
         if line is None:
             return
         position = self.player_position()
         after = parse_json(self.rcon("packpack ship json", resend=True))
-        dx, dz = after["pos"][0] - position[0], after["pos"][2] - position[2]
-        distance, bearing = (dx * dx + dz * dz) ** 0.5, round(math.degrees(math.atan2(dx, -dz))) % 360
-        told = re.search(r"Your sub is (\d+) blocks? to the [a-z-]+, bearing (\d{3})\.", line)
-        self.run.notes["respawn"] = {"message": line, "pod_position": position, "ship_position": after["pos"],
-                                     "distance": round(distance, 1), "bearing": bearing}
-        self.run.check("the message does not call the launched sub flooded", "flooded" not in line and "launched" in line, line)
-        self.run.check("the player came to in the escape pod", self.near_pod(position), f"at {position}")
-        self.run.check("the message gives the distance and bearing to the sub's current position",
-                       bool(told) and abs(int(told[1]) - distance) <= BEARING_SLACK_BLOCKS
-                       and abs((int(told[2]) - bearing + 180) % 360 - 180) <= BEARING_SLACK_DEGREES,
-                       f"told {told.groups() if told else None}, the ship is {distance:.0f} blocks away at bearing {bearing:03d}")
+        distance = math.dist(position, after["pos"])
+        self.run.notes["respawn"] = {"message": line, "player_position": position, "ship_position": after["pos"],
+                                     "distance": round(distance, 1)}
+        self.run.check("the message says the player came to in the sub", line == "You came to in your sub.", line)
+        self.run.check("the player came to in the sub's cabin, not in the pod or the water outside",
+                       distance <= CABIN_SPAN_BLOCKS and not self.near_pod(position),
+                       f"{distance:.1f} blocks from the ship's centre at {position}")
 
     def near_pod(self, position: tuple[float, float, float]) -> bool:
         pod = self.cell_world(start_sub.pod_feet())

@@ -26,13 +26,17 @@ final class RespawnText {
         return "The sub has already launched. You came to in the escape pod, with a diving suit and a half-full backtank." + where;
     }
 
+    /** The sub took the player in, so there is nothing to explain beyond why they were moved. */
+    static String sub(boolean ownSpawn) {
+        return (ownSpawn ? "Your bed is under water. " : "") + "You came to in your sub.";
+    }
+
     static String dome(boolean ownSpawn, Optional<LaunchedSub.Launched> launched, double fromX, double fromZ) {
         String pulled = "Someone pulled you out of the water and brought you to a dome.";
-        if (launched.isEmpty()) {
-            return ownSpawn ? "Your bed is under water. Someone pulled you out and brought you to a dome."
-                    : "Your sub is gone. " + pulled;
-        }
-        return (ownSpawn ? "Your bed is under water. " : "") + pulled + " " + subLine(launched.get(), fromX, fromZ);
+        String body = launched.isEmpty()
+                ? ownSpawn ? "Your bed is under water. Someone pulled you out and brought you to a dome." : "Your sub is gone. " + pulled
+                : (ownSpawn ? "Your bed is under water. " : "") + pulled + " " + subLine(launched.get(), fromX, fromZ);
+        return body + " The pressure outside will spare you for a minute.";
     }
 
     /** Where the launched sub is from a point, or that nobody can say. */
