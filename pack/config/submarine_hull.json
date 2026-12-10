@@ -44,5 +44,9 @@
   "packpack_tweaks:dome_glass": {
     "maxWaterDepth": 400,
     "implosionChance": 0.02
+  },
+  "packpack_tweaks:dome_hull": {
+    "maxWaterDepth": 400,
+    "implosionChance": 0.02
   }
 }

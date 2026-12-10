@@ -39,6 +39,7 @@ import numpy as np
 
 import boot_server
 import build_worldgen as wg
+import lc_villages
 import salvage
 import worldgen_integrity
 import worldgen_scan
@@ -92,7 +93,7 @@ MAX_STEEP_SHARE = 0.005
 # is past what a full health bar lasts.
 MIN_EXPOSED_WALK = 60
 # What a survival player in chapter 1 cannot break: dome glass needs a netherite-grade pickaxe.
-UNBREAKABLE = {"packpack_tweaks:dome_glass", "packpack_tweaks:dome_airlock", "minecraft:bedrock", "minecraft:barrier"}
+UNBREAKABLE = {"packpack_tweaks:dome_glass", "packpack_tweaks:dome_hull", "packpack_tweaks:dome_airlock", "minecraft:bedrock", "minecraft:barrier"}
 AIR = {"minecraft:air", "minecraft:cave_air", "minecraft:light"}
 # Hills and trenches on the plain can cut a ring round the rim in places.
 MIN_RIM_WALKABLE = 0.7
@@ -466,6 +467,57 @@ def check_sealed(region: Region, dome: dict) -> dict:
             "first": [[int(c[0]) + x0, int(c[1]) + Y_MIN, int(c[2]) + z0] for c in breached[:5]]}
 
 
+# What a frozen ocean's own features and surface rules leave: nothing of it belongs on a dome's ground.
+ICE_BLOCKS = {"minecraft:ice", "minecraft:packed_ice", "minecraft:blue_ice", "minecraft:frozen_ocean_ice"}
+SNOW_BLOCKS = {"minecraft:snow_block", "minecraft:powder_snow"}
+MAX_ICE_IN_DOME = 0
+
+
+def ice_class(block: str) -> int:
+    return 1 if block in ICE_BLOCKS or block in SNOW_BLOCKS else 0
+
+
+def ice_in_dome(region: Region, dome: dict) -> int:
+    """Blocks of ice or snow inside a dome's glass. Vanilla's frozen ocean surface rule fills the air of a column with
+    pillars of packed ice up to its noise sea level, which for the pack's noise settings is inside every dome."""
+    cx, cz = dome["centre"]
+    reach = int(dome["radius"]) + 2
+    x0, z0 = int(cx) - reach, int(cz) - reach
+    blocks = load(region, x0, z0, 2 * reach, ice_class)
+    x, y, z = np.indices(blocks.shape, sparse=True)
+    distance = np.sqrt((x + x0 + 0.5 - cx) ** 2 + (y + Y_MIN + 0.5 - wg.DOME_FLOOR_Y) ** 2 + (z + z0 + 0.5 - cz) ** 2)
+    return int(((blocks == 1) & (distance < dome["radius"] - 1)).sum())
+
+
+def tube_class(block: str) -> int:
+    return {"packpack_tweaks:dome_glass": 1, "packpack_tweaks:dome_hull": 2}.get(block, 0)
+
+
+def tube_failures(region: Region, domes: list[dict]) -> list[str]:
+    """The middle of each tube between two neighbouring domes (a chunk row or column, 16 wide): solid dome hull below
+    and glass only in the roof, the layers lc_villages.TUBE_ROOF_FROM up from the tube's lowest block."""
+    present = {tuple(d["dome"]) for d in domes if d["present"]}
+    failures = []
+    for gx, gz in sorted(present):
+        for dx, dz in ((SLOT_SPACING, 0), (0, SLOT_SPACING)):
+            if (gx + dx, gz + dz) not in present:
+                continue
+            x0, z0 = (gx + dx // 2) & ~15, (gz + dz // 2) & ~15
+            blocks = load(region, x0, z0, 16, tube_class)
+            hull_y, glass_y = np.nonzero((blocks == 2).any(axis=(0, 2)))[0], np.nonzero((blocks == 1).any(axis=(0, 2)))[0]
+            where = f"the tube from {gx},{gz} to {gx + dx},{gz + dz}"
+            if not len(hull_y):
+                failures.append(f"{where} has no dome hull at its middle")
+                continue
+            roof = hull_y.min() + lc_villages.TUBE_ROOF_FROM
+            if len(glass_y) and glass_y.min() < roof:
+                failures.append(f"{where} has glass from y {glass_y.min() + Y_MIN}, its walls and floor should be dome "
+                                f"hull below y {roof + Y_MIN}")
+            if not len(glass_y):
+                failures.append(f"{where} has no glass roof")
+    return failures
+
+
 def airlock_platform(blocks: np.ndarray, tops: np.ndarray, door: tuple[int, int, int],
                      centre: tuple[float, float]) -> tuple[float, float]:
     """The share of the columns in a square in front of the door (on the side away from the dome) whose ground is level
@@ -823,6 +875,9 @@ def main() -> int:
         if d["present"]:
             d["basin"] = check_basin(region, d)
             d["problems"].extend(d["basin"]["problems"])
+            d["ice"] = ice_in_dome(region, d)
+            if d["ice"] > MAX_ICE_IN_DOME:
+                d["problems"].append(f"{d['ice']} blocks of ice or snow inside the glass")
             d["sealed"] = check_sealed(region, d)
             if d["sealed"]["breaches"]:
                 d["problems"].append(f"{d['sealed']['breaches']} cells of the dome's air are reached from the sea "
@@ -873,6 +928,7 @@ def main() -> int:
                         f"world (chunks {sorted(holes)})")
     if loose > MAX_LOOSE_OVER_WATER:
         failures.append(f"{loose} sand or gravel blocks rest on water between the domes, they will fall")
+    failures.extend(tube_failures(region, domes))
     failures.extend(leaks)
     failures.extend(broken_wrecks)
     failures.extend(integrity)

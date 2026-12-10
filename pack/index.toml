@@ -86,7 +86,7 @@ hash = "e53e766aaae757e17e7e4c7e5a93c3713964c82f2cd24c6e4a0b86cc1093c07a"
 
 [[files]]
 file = "config/submarine_hull.json"
-hash = "0ac80618837727c22261c0b73e539b7a451b91cdc0b32afdb89194f86a330a70"
+hash = "a13d27a206dbc8a4983eacdf3268d83433e4a50001ae63dceeb41c79b90e4124"
 
 [[files]]
 file = "config/subtle_effects/entities.toml"
@@ -626,11 +626,11 @@ hash = "b1820646f90bdfcc888227737f2a052846a3e83d9463fe739e3c8491327454f1"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/parts/packpack_monorails_both.json"
-hash = "8d7015b69c517a70bc082d09bb58f2a524332c161eb492b5d020945d7f0fc52e"
+hash = "77bc05427202ef4f3a333ca3472d28083cd963d30bd04e68be790e69c6fba078"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/parts/packpack_monorails_vertical.json"
-hash = "a275479fee0de2d20bb8a07dcce7e43e996a2eb33204dfac2c107560571c8d6f"
+hash = "c619f189fab33a32f78bff70c353eb2df84a174aa74e6b5525b9fff4d5fc59e2"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/parts/packpack_village_plains_accessory_1_floor.json"
@@ -3060,6 +3060,11 @@ hash = "a1f13649b8c0d8badb394119031ae9be10f6b93a797cbba5761309f192a66516"
 metafile = true
 
 [[files]]
+file = "mods/clientsort.pw.toml"
+hash = "bc8f73d505924c9e0f05da43e0a232532b845287b26aa27abde2410971b0e278"
+metafile = true
+
+[[files]]
 file = "mods/cloth-config.pw.toml"
 hash = "75181b55e0407d1fca1e2f346c6501f919f5109545990ddfb66db9cd1b771f8a"
 metafile = true
@@ -3323,7 +3328,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "0124ef68437ec3de542dc340bb34366c5b1d2aab846a8d299e9a3fbbc735f5ce"
+hash = "c38438660b74de764ba8854d478687a6cc0a4469935f854a244bf1267d52e665"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

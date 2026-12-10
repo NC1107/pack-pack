@@ -32,6 +32,7 @@
   "message.packpack_tweaks.computer.done": "The council records are decrypted. Your keycard opens the dome to the east",
   "message.packpack_tweaks.computer.keycard": "The computer decrypts the council records and prints a keycard: dome access, east",
   "block.packpack_tweaks.dome_glass": "Dome Glass",
+  "block.packpack_tweaks.dome_hull": "Dome Hull",
   "block.packpack_tweaks.dome_airlock": "Council Airlock",
   "message.packpack_tweaks.airlock.locked": "The airlock is sealed. It wants a council keycard",
   "message.packpack_tweaks.airlock.hold": "The airlock is sealed. Hold your council keycard in your hand",
