@@ -32,6 +32,8 @@ STALL_S = 0.8
 MOVE_TIMEOUT_S = 30.0
 DOOR_TRIES = 3
 SETTLE_S = 4.0
+LAND_POLL_S = 0.25
+LAND_TIMEOUT_S = 3.0
 # Spectator frames, relative to the build: from the sea off the door, and from the cabin looking at it.
 OUTSIDE_FEET = (2.5, 3.0, 11.5)
 INSIDE_FEET = (2.5, 4.0, 1.5)
@@ -70,10 +72,27 @@ def click_until(tier: Tier, opened: bool) -> bool:
     return door_open(tier) == opened
 
 
+# Vanilla DoorBlock's shapes, named as it names them, as (x0, z0, x1, z1) in sixteenths of the cell, and which one an
+# open door of each facing and hinge takes (a shut door takes the one of its facing).
+LEAF = {"north": (0, 13, 16, 16), "south": (0, 0, 16, 3), "west": (13, 0, 16, 16), "east": (0, 0, 3, 16)}
+OPEN_LEAF = {("south", "right"): "east", ("south", "left"): "west", ("west", "right"): "south",
+             ("west", "left"): "north", ("north", "right"): "west", ("north", "left"): "east",
+             ("east", "right"): "north", ("east", "left"): "south"}
+
+
+def leaf_centre(facing: str, hinge: str, opened: bool) -> tuple[float, float]:
+    """The middle of the door leaf across its cell (x, z), shut or swung open."""
+    x0, z0, x1, z1 = LEAF[OPEN_LEAF[(facing, hinge)] if opened else facing]
+    return (x0 + x1) / 32, (z0 + z1) / 32
+
+
 def aim_at_door(tier: Tier) -> None:
+    """Aim at the leaf itself: once it has swung open the middle of the doorway is empty air."""
     x, y, z = start_sub.door_cells()[0]
+    state = dict(part.split("=") for part in start_sub.DOOR_SHUT.split("[", 1)[1].split(","))
+    dx, dz = leaf_centre(state["facing"], state["hinge"], door_open(tier))
     origin = tier.cell_world((0, 0, 0))
-    tier.look_at((origin[0] + x + 0.5, origin[1] + y + 1.0, origin[2] + z + 0.5))
+    tier.look_at((origin[0] + x + dx, origin[1] + y + 1.0, origin[2] + z + dz))
 
 
 def hold_until(tier: Tier, keys: tuple[str, ...], done: Callable[[tuple[float, float, float]], bool],
@@ -101,6 +120,19 @@ def hold_until(tier: Tier, keys: tuple[str, ...], done: Callable[[tuple[float, f
     finally:
         for key in reversed(keys):
             tier.game.key_up(key)
+
+
+def landed(tier: Tier) -> tuple[float, float, float]:
+    """Where the player is once they have stopped rising or falling, relative to the build."""
+    deadline = time.monotonic() + LAND_TIMEOUT_S
+    last = rel(tier, tier.player_position())
+    while time.monotonic() < deadline:
+        time.sleep(LAND_POLL_S)
+        here = rel(tier, tier.player_position())
+        if abs(here[1] - last[1]) < 0.005:
+            return here
+        last = here
+    return last
 
 
 def frame(tier: Tier, name: str, feet: tuple[float, float, float]) -> None:
@@ -158,7 +190,9 @@ def step_in(tier: Tier) -> tuple[float, float, float]:
         tier.look(FACING_NORTH, 0.0)
         return opened
 
-    inside = hold_until(tier, ("w", "space"), lambda here: here[2] < z - 0.2 and here[1] >= y - 0.05, open_the_door)
+    hold_until(tier, ("w", "space"), lambda here: here[2] < z - 0.2 and here[1] >= y - 0.05, open_the_door)
+    # Space is still held on the step in, so the player is caught mid-hop (y about 4.2) until they come down.
+    inside = landed(tier)
     tier.run.check("a suited player on the sea floor climbs the ladder and walks in through the door onto the deck",
                    inside[2] < z - 0.2 and abs(inside[1] - y) < 0.05, f"ended at {inside} (relative to the build), the deck is at y {y}")
     hold_until(tier, ("w",), lambda here: here[2] < z - 1.5)

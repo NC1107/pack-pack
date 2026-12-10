@@ -573,8 +573,8 @@ TROPHY_COINS = 3
 BOSS_COINS = 10
 DISH_COINS = 1
 TAB_BONUS = {"fish": 20, "trophies": 20, "recipes": 10}
-# How far left of the first cluster's ring the tab's own quests (the bonus, the food book) sit, and how far apart.
-MARGIN = 1.5
+# How far above the highest cluster title the tab's own quests (the bonus, the food book) sit, each under its title.
+MARGIN = 0.6
 # A cluster's title is written in a strip this big over its top member.
 LABEL_WIDTH, LABEL_HEIGHT = 6.0, 0.7
 WHERE_IT_BITES = {
@@ -675,14 +675,27 @@ def chart(groups: list[tuple[Cluster, list[Quest]]]) -> tuple[list[Quest], list[
     return quests, images
 
 
-def left_of(quests: list[Quest], row: int) -> tuple[float, float]:
-    """A spot left of the whole chart, `row` steps down from its top."""
-    return (min(q.x for q in quests) - MARGIN - 0.5, min(q.y for q in quests) + 0.5 + row * MARGIN)
+def label(quest: Quest) -> Image:
+    """A quest's title written over it, the way chart() writes a cluster's."""
+    y = quest.y - 0.5 - LABEL_HEIGHT / 2 - 0.1
+    return Image(quest.x, y, LABEL_WIDTH, LABEL_HEIGHT, item_texture(quest.icon), (quest.title,), text=True)
 
 
-def tab_bonus(tab: str, title: str, quests: list[Quest], what: str, spot: tuple[float, float]) -> Quest:
+def headed(own: list[Quest], quests: list[Quest], images: list[Image]) -> Tab:
+    """The tab with its own quests (the bonus, the food book) in a titled row centred over the whole chart, so they read
+    as the tab's heading and not as strays of a cluster."""
+    left = min([q.x - 0.5 for q in quests] + [i.x - i.width / 2 for i in images])
+    right = max([q.x + 0.5 for q in quests] + [i.x + i.width / 2 for i in images])
+    top = min([q.y - 0.5 for q in quests] + [i.y - i.height / 2 for i in images])
+    y = top - MARGIN - 0.5
+    spacing = LABEL_WIDTH + 0.5
+    row = [replace(q, x=(left + right) / 2 + (i - (len(own) - 1) / 2) * spacing, y=y) for i, q in enumerate(own)]
+    return Tab((*row, *quests), (*images, *(label(q) for q in row)))
+
+
+def tab_bonus(tab: str, title: str, quests: list[Quest], what: str) -> Quest:
     return Quest("complete", title, (f"Every {what} in this tab is logged. Hand in the record for the Council's bonus.",),
-                 *spot, COIN, (checkmark("Hand in the record"),), after=tuple(q.key for q in quests),
+                 0, 0, COIN, (checkmark("Hand in the record"),), after=tuple(q.key for q in quests),
                  xp=0, shape="gear", coins=TAB_BONUS[tab], hide_lines=True)
 
 
@@ -696,7 +709,7 @@ def fish_chapter(guide_data: FieldGuide) -> Tab:
         if members:
             groups.append((FISH_CLUSTERS[group], members))
     quests, images = chart(groups)
-    return Tab((tab_bonus("fish", "Catalogue Complete", quests, "fish", left_of(quests, 0)), *quests), tuple(images))
+    return headed([tab_bonus("fish", "Catalogue Complete", quests, "fish")], quests, images)
 
 
 def trophy_chapter(guide_data: FieldGuide) -> Tab:
@@ -718,7 +731,7 @@ def trophy_chapter(guide_data: FieldGuide) -> Tab:
         if members:
             groups.append((cluster, members))
     quests, images = chart(groups)
-    return Tab((tab_bonus("trophies", "Trophy Wall", quests, "trophy", left_of(quests, 0)), *quests), tuple(images))
+    return headed([tab_bonus("trophies", "Trophy Wall", quests, "trophy")], quests, images)
 
 
 def heart_text(food_count: int) -> str:
@@ -737,14 +750,12 @@ def recipe_chapter(guide_data: FieldGuide) -> Tab:
         if members:
             groups.append((cluster, members))
     quests, images = chart(groups)
-    bonus_spot = left_of(quests, 0)
     book = Quest("food_book", "Spice of Life", (
         "New foods give hearts. " + heart_text(guide_data.food_count),
         "The food book keeps the count.",
-    ), *left_of(quests, 1), guide.FOOD_BOOK, (item(guide.FOOD_BOOK),), xp=0, shape="hexagon",
+    ), 0, 0, guide.FOOD_BOOK, (item(guide.FOOD_BOOK),), xp=0, shape="hexagon",
         coins=DISH_COINS)
-    quests = [book, *quests]
-    return Tab((tab_bonus("recipes", "Full Galley", quests, "dish", bonus_spot), *quests), tuple(images))
+    return headed([tab_bonus("recipes", "Full Galley", [book, *quests], "dish"), book], quests, images)
 
 
 def field_guide_chapter(name: str, title: str, icon: str, tab: Tab, subtitle: str) -> Chapter:
