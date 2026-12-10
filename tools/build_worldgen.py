@@ -76,6 +76,8 @@ DOME_RAISE = 1
 
 # The start sub and the plain's drowned cities stand on the plain's sea floor.
 START_FLOOR_Y = SEABED_Y + DOME_RAISE
+# The start sub's build origin: her keel lies in a crater under the floor (start_sub.crater).
+START_ORIGIN_Y = START_FLOOR_Y - start_sub.CRASH_SINK
 
 # Every dome stands on the flat bottom of a basin (SeaFloor.java in the patched Lost Worlds, which has the same numbers).
 # The bottom is past the diving suit's rating: the airlock door is 226 m down at the eyes, a few metres past it, so a
@@ -324,7 +326,7 @@ QUEST_BOOK_SLOT = 8
 def write_start_refresh(functions: Path, water: list) -> None:
     cells = {}
     for x, y, z in sorted(water):
-        cells.setdefault((x >> 4, (START_FLOOR_Y + y) >> 4, z >> 4), (x, START_FLOOR_Y + y, z))
+        cells.setdefault((x >> 4, (START_ORIGIN_Y + y) >> 4, z >> 4), (x, START_ORIGIN_Y + y, z))
     (functions / "refresh_start.mcfunction").write_text("\n".join([
         *[f"execute if block {x} {y} {z} minecraft:water run setblock {x} {y} {z} minecraft:light[level=0,waterlogged=true]"
           for x, y, z in cells.values()],
@@ -454,7 +456,7 @@ def write_build_slices(functions: Path, steps: list[list[str]]) -> None:
         if index:
             chain = [f"schedule function packpack:build_start_{index + 1}_entry 1t"] if index < last else []
             (functions / f"build_start_{index}_entry.mcfunction").write_text("\n".join([
-                f"execute positioned 0 {START_FLOOR_Y} 0 run function packpack:build_start_{index}", *chain]) + "\n")
+                f"execute positioned 0 {START_ORIGIN_Y} 0 run function packpack:build_start_{index}", *chain]) + "\n")
     (functions / "build_start.mcfunction").write_text("\n".join([
         "function packpack:build_start_0", *(["schedule function packpack:build_start_1_entry 1t"] if last else [])]) + "\n")
     (functions / "build_start_now.mcfunction").write_text(
@@ -466,10 +468,16 @@ def write_start_functions() -> list[str]:
     functions = DATAPACK / "data/packpack/function"
     functions.mkdir(parents=True, exist_ok=True)
     sub = start_sub.blocks()
-    # Anything already there is washed out first, so the wreck lies on bare sea floor.
+    # Anything already there is washed out first, then the floor is dug and piled the way the crash left it.
     xs, ys, zs = (sorted({c[i] for c in sub}) for i in range(3))
-    clear = [(x, y, z) for x in range(xs[0] - 2, xs[-1] + 3) for y in range(0, ys[-1] + 3)
-             for z in range(zs[0] - 2, zs[-1] + 3)]
+    terrain = start_sub.crater()
+    washed = [(x, y, z) for x in range(xs[0] - 2, xs[-1] + 3) for y in range(start_sub.CRASH_SINK, ys[-1] + 3)
+              for z in range(zs[0] - 2, zs[-1] + 3)]
+    clear = [cell for cell in dict.fromkeys([*washed, *terrain]) if terrain.get(cell, "minecraft:water") == "minecraft:water"]
+    mounds: dict[str, list] = {}
+    for cell, block in terrain.items():
+        if block != "minecraft:water" and cell not in sub:
+            mounds.setdefault(block, []).append(cell)
     bulk: dict[str, list] = {}
     detail: list[tuple[start_sub.Cell, str]] = []
     for cell, block in sub.items():
@@ -485,7 +493,7 @@ def write_start_functions() -> list[str]:
     # air before the levers and the like are placed, which pops them. Placed together, as they were when the whole
     # build was one tick, nothing flows before they are all there. The cells are disjoint, so the finished blocks
     # do not depend on the order.
-    sealing = [*fill_runs(clear, "minecraft:water"), *solids]
+    sealing = [*fill_runs(clear, "minecraft:water"), *[line for block, cells in mounds.items() for line in fill_runs(cells, block)], *solids]
     interior = [*fill_runs(bulk.get("minecraft:air", []), "minecraft:air"),
                 *[f"setblock ~{x} ~{y} ~{z} {block}" for (x, y, z), block in detail]]
     contents = [
@@ -507,7 +515,7 @@ def write_start_functions() -> list[str]:
     # loaded, then build once at the sea floor (a storage flag keeps it from ever overwriting
     # player changes) and move anyone who already joined into it.
     corners = " ".join(f"if loaded {x} 0 {z}" for x in (-17, 17) for z in (-17, 17))
-    unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {START_FLOOR_Y} 0 {corners}"
+    unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {START_ORIGIN_Y} 0 {corners}"
     (functions / "settle_difficulty.mcfunction").write_text("\n".join([
         # A world that already has its start is one that was played before this existed: its difficulty stays.
         "execute unless data storage packpack:world difficulty_settled unless data storage packpack:start built"

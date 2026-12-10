@@ -1,14 +1,14 @@
 {
   "schema": "packpack-ship/1",
-  "tick": 182,
-  "uuid": "f48597c1-ecd4-4855-a899-1b7685b82278",
+  "tick": 197,
+  "uuid": "1b158fec-f751-40a9-a9d8-6c0b7309f21e",
   "name": null,
   "loaded": true,
   "forceloaded": false,
   "pos": [
-    0.9995,
-    -7.4129,
-    0.5457
+    0.7946,
+    -9.908,
+    0.5249
   ],
   "quat": [
     0.0,
@@ -22,27 +22,27 @@
   "roll": 0.0,
   "velocity": [
     0.0,
-    -0.0072,
+    -0.0077,
     0.0
   ],
   "velocity_local": [
     0.0,
-    -0.0072,
+    -0.0077,
     0.0
   ],
   "hspeed": 0.0,
-  "vy": -0.007,
+  "vy": -0.008,
   "yaw_rate": 0.0,
   "angular_velocity": [
     0.0,
     0.0,
     0.0
   ],
-  "mass": 992.805,
+  "mass": 927.107,
   "com_local": [
-    20481044.9995,
-    133.5871,
-    20481038.5457
+    20481044.7946,
+    133.092,
+    20481038.5249
   ],
   "plot_min": [
     20481033,
@@ -51,47 +51,47 @@
   ],
   "plot_max": [
     20481057,
-    141,
+    138,
     20481044
   ],
   "aabb_min": [
     -11.0,
-    -13.0,
+    -15.0,
     -5.0
   ],
   "aabb_max": [
     14.0,
-    1.0,
+    -4.0,
     7.0
   ],
-  "keel_min_y": -13.0,
+  "keel_min_y": -15.0,
   "clearance_below": 0.0,
-  "floor_below": -14,
+  "floor_below": -16,
   "clearance_at": [
-    -6.0,
-    -13.0,
-    0.0
+    10.0,
+    -15.0,
+    2.0
   ],
   "unloaded_below": false,
   "ahead_dir": [
     1.0,
     0.0
   ],
-  "floor_max_ahead": -13,
-  "floor_max_ahead_dist": 38.0,
+  "floor_max_ahead": -12,
+  "floor_max_ahead_dist": 2.0,
   "bumpers": [
-    null,
-    null,
-    null,
+    2.0,
+    1.0,
+    1.0,
     null
   ],
-  "bumper_min": null,
+  "bumper_min": 1.0,
   "unloaded_ahead": false,
   "helm": {
     "pos": [
-      20481053,
+      20481051,
       132,
-      20481036
+      20481037
     ],
     "state": {
       "facing": "south",
@@ -99,11 +99,11 @@
     },
     "nbt": {
       "Mode": "FOLLOW",
-      "Target": 189.0,
+      "Target": 191.0,
       "Clearance": 5.0,
-      "HeadingHold": 90.0000003710515,
+      "HeadingHold": 89.99999988916274,
       "Writes": 1,
-      "DistanceUnderWay": 8.065958317916692e-06,
+      "DistanceUnderWay": 9.925970790311197e-06,
       "Governor": {
         "Reason": "ballast_blow",
         "State": "BRAKE",
@@ -113,7 +113,7 @@
   },
   "deep_seas": {
     "cabin_sealed": true,
-    "cabin_internal": 827,
+    "cabin_internal": 1007,
     "hermetic": true,
     "hull_limit": 400,
     "weakest": {
@@ -122,12 +122,13 @@
       "factor": 1.0
     },
     "cracks": 0,
+    "crack_cells": [],
     "breached": false,
     "doomed": false
   },
   "contacts": {
     "count": 0,
-    "callbacks": 83394,
+    "callbacks": 80868,
     "terrain_callbacks": 0,
     "last": []
   },
@@ -153,9 +154,9 @@
     "create:copper_backtank": [
       {
         "pos": [
-          20481041,
+          20481044,
           132,
-          20481041
+          20481042
         ],
         "nbt": {
           "Speed": 0.0
@@ -183,9 +184,9 @@
     "create:hand_crank": [
       {
         "pos": [
-          20481041,
+          20481044,
           133,
-          20481041
+          20481042
         ],
         "nbt": {
           "Speed": 0.0
@@ -305,9 +306,9 @@
       },
       {
         "pos": [
-          20481052,
-          132,
-          20481037
+          20481051,
+          133,
+          20481035
         ],
         "nbt": {
           "FrequencyFirst": {
@@ -324,8 +325,8 @@
       },
       {
         "pos": [
-          20481054,
-          132,
+          20481051,
+          133,
           20481041
         ],
         "nbt": {
@@ -389,13 +390,13 @@
     "create_submarine:command_sub": [
       {
         "pos": [
-          20481054,
-          133,
-          20481039
+          20481048,
+          132,
+          20481041
         ],
         "nbt": {
-          "Depth": 194,
-          "TargetDepth": 189,
+          "Depth": 196,
+          "TargetDepth": 191,
           "AutoTarget": -1,
           "Fill": 58,
           "Pumps": 1,
@@ -519,9 +520,9 @@
     "minecraft:lever": [
       {
         "pos": [
-          20481053,
-          132,
-          20481037
+          20481051,
+          133,
+          20481036
         ],
         "nbt": {
           "Powered": 1
@@ -529,8 +530,8 @@
       },
       {
         "pos": [
-          20481054,
-          132,
+          20481051,
+          133,
           20481040
         ],
         "nbt": {
@@ -541,17 +542,17 @@
     "packpack_tweaks:relic_helm": [
       {
         "pos": [
-          20481053,
+          20481051,
           132,
-          20481036
+          20481037
         ],
         "nbt": {
           "Mode": "FOLLOW",
-          "Target": 189.0,
+          "Target": 191.0,
           "Clearance": 5.0,
-          "HeadingHold": 90.0000003710515,
+          "HeadingHold": 89.99999988916274,
           "Writes": 1,
-          "DistanceUnderWay": 8.065958317916692e-06,
+          "DistanceUnderWay": 9.925970790311197e-06,
           "Governor": {
             "Reason": "ballast_blow",
             "State": "BRAKE",
@@ -624,9 +625,9 @@
     "simulated:linked_typewriter": [
       {
         "pos": [
-          20481054,
+          20481051,
           132,
-          20481038
+          20481039
         ],
         "nbt": {
           "Keys": [

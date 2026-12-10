@@ -119,6 +119,8 @@ HARPOON_COPPER, HARPOON_NUGGETS = 3, 2
 SUIT = ("create:copper_diving_helmet", "create_submarine:diving_chestplate", "create_submarine:diving_leggings",
         "create:copper_diving_boots")
 FULL_BACKTANK = 'create:copper_backtank{"create:banktank_air": 900}'
+# The kit's harpoon gun and wrench (tools/start_sub.py STARTER_KIT), which the spare kit hands out again.
+KIT_TOOLS = ("packpack_tweaks:harpoon_gun", "create:wrench")
 
 WRECK_NAMES = {
     "create:propeller": ("propeller", "propellers"),
@@ -265,25 +267,25 @@ def build_chapter() -> tuple[Quest, ...]:
     return (
         Quest("wake", "Wake Up", (
             "You came to on a bunk in your own sub, dead on the sea floor 200 m down.",
-            "The expedition log on the bridge lectern tells how you got here and where the nearest dome is.",
+            "The expedition log on the lectern just aft of the door tells how you got here and where the nearest dome is.",
         ), 0, 0, "minecraft:written_book", (checkmark(),), shape="hexagon"),
         Quest("suit", "Suit Up", (
-            "Your diving suit and a full backtank are in your pack, with a spare tank in the chest by the bunks.",
+            "Your diving suit and a half-full backtank are in your pack, with a spare tank in the chest by the bunks.",
             "Wear all four pieces: move them into the armour slots, or the water crushes you. The tank only needs to be somewhere in your pack.",
             "The way out is the pressure door in the starboard side. The boots can't swim, so climb the ladder under the door to get back in.",
         ), 2, 0, "create:copper_diving_helmet", (advancement("packpack:chapter1/suited"),), after=("wake",)),
         Quest("lost_at_depth", "Lost at Depth", (
             "One spare suit, and only one.",
             "Die out there with the suit in your pack and your grave lies where nobody gets to it without one. "
-            "Tick the box to claim a full suit and backtank, once per player, and wear it in the armour slots before you open the door.",
+            "Tick the box to claim a full suit and backtank, a harpoon gun and a wrench, once per player, and wear it in the armour slots before you open the door.",
         ), 0, -2, "create_submarine:diving_chestplate", (checkmark("I need the spare suit"),), optional=True, xp=0,
-            rewards=(*SUIT, FULL_BACKTANK)),
+            rewards=(*SUIT, *KIT_TOOLS, FULL_BACKTANK)),
         Quest("air", "Air", (
-            "The hand pump across from the bunks still works: hold its crank to fill the spare tank standing on it.",
+            "The air station beside the door still works: hold its crank to fill the spare tank standing under it.",
             "Above the waterline the air burns, so there is no breathing up there.",
         ), 4, 0, "create:hand_crank", (checkmark(),), after=("suit",)),
         Quest("kelp", "Fuel in the Barrel", (
-            f"The furnace holds {START_FUEL_BLOCKS} dried kelp block as fuel, and the barrel by the bunks {BARREL_KELP_BLOCKS} more, "
+            f"The furnace holds {START_FUEL_BLOCKS} dried kelp block as fuel, and the barrel beside it {BARREL_KELP_BLOCKS} more, "
             f"{BARREL_DRIED_KELP} dried kelp and {BARREL_COD} cooked cod: your first hours.",
             "No trees grow down here. Dried kelp blocks burn, and craft into planks.",
             "The chest holds a harpoon gun: fire a line at a fish to drag it in, then cook it. Sharks and drowned fight the line, so let go if one gets angry.",
@@ -320,7 +322,7 @@ def build_chapter() -> tuple[Quest, ...]:
         # The key is still the fan dredge's, so worlds that finished that quest keep their progress.
         Quest("dredge", "The Sifter", (
             "A sifter shakes sea sediment through a mesh and keeps the metal. It works dry, so it stands inside the sub.",
-            "It is turned from below. A good spot is the floor against the wall just west of the crafting table: "
+            "It is turned from below. A good spot is the floor against the wall just west of the crafting table, at the end of the workbench: "
             "set a block there, put the sifter on top and take the block away, then place the hand crank in the gap.",
             f"Use the mesh on the sifter to fit it, drop a stack of sediment in and hold use on the crank: about {stack_sift_seconds()} seconds for {STACK}. "
             "Use it with an empty hand to take everything out once the stack is gone.",
@@ -341,7 +343,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "Raw iron comes up in the same sifts, so one long campaign pays for the screw's iron too. Digging the sediment is the real work: bring a shovel.",
         ), 8, 4, "create:zinc_ingot", (item("create:zinc_ingot", CELL_ZINC_INGOTS),), after=("dredge",)),
         Quest("cell", "Relic Power Cell", (
-            "The sub's relic battery is flat: it is the block beside the relic computer on the bridge, behind the lectern. Around noon a little light reaches the floor and it wakes, but the charge won't hold.",
+            "The sub's relic battery is flat: it is the block beside the relic computer at the back of the bridge, on the port side. Around noon a little light reaches the floor and it wakes, but the charge won't hold.",
             "Craft a new power cell and use it on the battery, and it holds a charge day and night.",
         ), 10, 4, "packpack_tweaks:relic_power_cell", (item("packpack_tweaks:relic_power_cell"),), after=("zinc",), xp=50),
         Quest("keycard", "Council Records", (

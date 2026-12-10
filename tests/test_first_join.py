@@ -42,4 +42,4 @@ def test_the_kit_the_mod_hands_out_is_the_one_the_start_sub_promises():
     java = re.search(r"String\[\] KIT = \{(.*?)\};", LOST_SUB.read_text(), re.S)[1]
     in_the_mod = re.findall(r'"([a-z_]+:[a-z_]+)"', java)
     assert in_the_mod == [item.split("[")[0] for item in sub.STARTER_KIT]
-    assert f"FULL_BACKTANK = {sub.STARTER_KIT[-1].split('=')[1].rstrip(']')}" in LOST_SUB.read_text()
+    assert f"KIT_BACKTANK_AIR = {sub.STARTER_KIT[-1].split('=')[1].rstrip(']')}" in LOST_SUB.read_text()

@@ -49,7 +49,7 @@ import com.mojang.logging.LogUtils;
  * to the sub ({@link LaunchedSub}). Until they have reached a dome they wake up in the escape pod beside the
  * sub instead, so wrecking it isn't a free trip to the domes; after that, or if the pod is flooded
  * too, somewhere random in one of the nearest few domes, which becomes their spawn. Either way
- * with a diving suit and a full backtank.
+ * with a diving suit and a half-full backtank.
  */
 public final class LostSub {
 
@@ -74,7 +74,7 @@ public final class LostSub {
             "create:copper_backtank",
     };
     private static final ResourceLocation BACKTANK_AIR = ResourceLocation.parse("create:banktank_air");
-    private static final int FULL_BACKTANK = 900;
+    private static final int KIT_BACKTANK_AIR = 450;
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -109,7 +109,7 @@ public final class LostSub {
     }
 
     /**
-     * Their own suit and a full backtank for each new player, from the world datapack's place_new_player, which runs once
+     * Their own suit and a half-full backtank for each new player, from the world datapack's place_new_player, which runs once
      * per player (the {@link NewWorldGrace#PLACED_TAG} it sets is what keeps the kit from being handed out twice).
      */
     static void giveKit(ServerPlayer player) {
@@ -312,7 +312,7 @@ public final class LostSub {
         @SuppressWarnings("unchecked")
         DataComponentType<Integer> air = (DataComponentType<Integer>) BuiltInRegistries.DATA_COMPONENT_TYPE.get(BACKTANK_AIR);
         if (id.endsWith("backtank") && air != null) {
-            stack.set(air, FULL_BACKTANK);
+            stack.set(air, KIT_BACKTANK_AIR);
         }
         return stack;
     }

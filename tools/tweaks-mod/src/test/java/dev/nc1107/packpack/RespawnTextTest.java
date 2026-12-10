@@ -44,10 +44,10 @@ class RespawnTextTest {
     @Test
     void aNewcomerAfterTheLaunchIsToldTheSubLeftWithoutThem() {
         String text = RespawnText.arrival(at(300, -300, true), 0, 0);
-        assertEquals("The sub has already launched. You came to in the escape pod, with a diving suit and a full backtank. "
+        assertEquals("The sub has already launched. You came to in the escape pod, with a diving suit and a half-full backtank. "
                 + "Your sub is 424 blocks to the north-east, bearing 045.", text);
         assertFalse(text.contains("flooded"));
-        assertTrue(RespawnText.arrival(Optional.empty(), 0, 0).endsWith("a full backtank."));
+        assertTrue(RespawnText.arrival(Optional.empty(), 0, 0).endsWith("a half-full backtank."));
     }
 
     @Test

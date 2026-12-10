@@ -32,7 +32,7 @@ def test_an_unloaded_ship_has_no_plot():
 def test_a_lever_is_set_in_plot_space_with_its_own_block_state():
     plot = PlotMap.from_sample(CIGAR)
     x, y, z = plot.at("lever_follow")
-    assert plot.order_command("FOLLOW", True) == f"setblock {x} {y} {z} minecraft:lever[face=wall,facing=south,powered=true]"
+    assert plot.order_command("FOLLOW", True) == f"setblock {x} {y} {z} minecraft:lever[face=floor,facing=east,powered=true]"
     assert plot.order_command("follow", False).endswith("powered=false]")
 
 
