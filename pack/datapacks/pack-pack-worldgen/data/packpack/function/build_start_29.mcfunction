@@ -1,16 +1,40 @@
-item replace block ~0 ~4 ~-3 container.0 with create:copper_backtank[create:banktank_air=900] 1
-item replace block ~-1 ~4 ~-3 container.0 with minecraft:dried_kelp_block 2
-item replace block ~-1 ~4 ~-3 container.1 with minecraft:dried_kelp 16
-item replace block ~-1 ~4 ~-3 container.2 with minecraft:cooked_cod 4
-item replace block ~-2 ~4 ~-3 container.1 with minecraft:dried_kelp_block 1
-data merge storage packpack:start {version:1,launch_box:[I;-12,-4,-6,14,9,7],cabin:[I;-8,0,-3,11,2,3],cradle:[I;-5,1,0],screw:[I;-11,1,0],pod:[I;-19,-3,0],door:[I;2,0,5]}
-setworldspawn ~0 ~4 ~0
-summon minecraft:marker ~0 ~4 ~0 {Tags:["packpack_start"]}
-execute store result storage packpack:start x int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[0]
-execute store result storage packpack:start y int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[1]
-execute store result storage packpack:start z int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[2]
-kill @e[type=minecraft:marker,tag=packpack_start]
-function packpack:start_log
-data remove storage packpack:start building
-data modify storage packpack:start built set value 1b
-forceload remove -17 -17 17 17
+fill ~9 ~7 ~4 ~9 ~7 ~4 packpack_tweaks:relic_glass
+fill ~9 ~8 ~-4 ~9 ~8 ~-3 packpack_tweaks:relic_glass
+fill ~9 ~8 ~3 ~9 ~8 ~4 packpack_tweaks:relic_glass
+fill ~9 ~9 ~-3 ~9 ~9 ~-2 packpack_tweaks:relic_glass
+fill ~9 ~9 ~2 ~9 ~9 ~3 packpack_tweaks:relic_glass
+fill ~9 ~10 ~-1 ~9 ~10 ~1 packpack_tweaks:relic_glass
+fill ~10 ~5 ~-4 ~10 ~5 ~-4 packpack_tweaks:relic_glass
+fill ~10 ~5 ~4 ~10 ~5 ~4 packpack_tweaks:relic_glass
+fill ~10 ~6 ~-4 ~10 ~6 ~-4 packpack_tweaks:relic_glass
+fill ~10 ~6 ~4 ~10 ~6 ~4 packpack_tweaks:relic_glass
+fill ~10 ~7 ~-4 ~10 ~7 ~-4 packpack_tweaks:relic_glass
+fill ~10 ~7 ~4 ~10 ~7 ~4 packpack_tweaks:relic_glass
+fill ~10 ~8 ~-3 ~10 ~8 ~-3 packpack_tweaks:relic_glass
+fill ~10 ~8 ~3 ~10 ~8 ~3 packpack_tweaks:relic_glass
+fill ~10 ~9 ~-2 ~10 ~9 ~2 packpack_tweaks:relic_glass
+fill ~11 ~2 ~-2 ~11 ~2 ~2 packpack_tweaks:relic_glass
+fill ~11 ~3 ~-3 ~11 ~3 ~3 packpack_tweaks:relic_glass
+fill ~11 ~4 ~-4 ~11 ~4 ~-4 packpack_tweaks:relic_glass
+fill ~11 ~4 ~4 ~11 ~4 ~4 packpack_tweaks:relic_glass
+fill ~11 ~5 ~-4 ~11 ~5 ~-4 packpack_tweaks:relic_glass
+fill ~11 ~5 ~4 ~11 ~5 ~4 packpack_tweaks:relic_glass
+fill ~11 ~6 ~-4 ~11 ~6 ~-4 packpack_tweaks:relic_glass
+fill ~11 ~6 ~4 ~11 ~6 ~4 packpack_tweaks:relic_glass
+fill ~11 ~7 ~-3 ~11 ~7 ~-3 packpack_tweaks:relic_glass
+fill ~11 ~7 ~3 ~11 ~7 ~3 packpack_tweaks:relic_glass
+fill ~11 ~8 ~-2 ~11 ~8 ~-2 packpack_tweaks:relic_glass
+fill ~11 ~8 ~2 ~11 ~8 ~2 packpack_tweaks:relic_glass
+fill ~11 ~9 ~-1 ~11 ~9 ~1 packpack_tweaks:relic_glass
+fill ~12 ~2 ~-1 ~12 ~2 ~1 packpack_tweaks:relic_glass
+fill ~12 ~3 ~-2 ~12 ~3 ~2 packpack_tweaks:relic_glass
+fill ~12 ~4 ~-3 ~12 ~4 ~-2 packpack_tweaks:relic_glass
+fill ~12 ~4 ~2 ~12 ~4 ~3 packpack_tweaks:relic_glass
+fill ~12 ~5 ~-3 ~12 ~5 ~-2 packpack_tweaks:relic_glass
+fill ~12 ~5 ~2 ~12 ~5 ~3 packpack_tweaks:relic_glass
+fill ~12 ~6 ~-3 ~12 ~6 ~-2 packpack_tweaks:relic_glass
+fill ~12 ~6 ~2 ~12 ~6 ~3 packpack_tweaks:relic_glass
+fill ~12 ~7 ~-2 ~12 ~7 ~-1 packpack_tweaks:relic_glass
+fill ~12 ~7 ~1 ~12 ~7 ~2 packpack_tweaks:relic_glass
+fill ~12 ~8 ~-1 ~12 ~8 ~1 packpack_tweaks:relic_glass
+fill ~13 ~3 ~0 ~13 ~3 ~0 packpack_tweaks:relic_glass

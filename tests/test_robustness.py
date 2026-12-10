@@ -330,15 +330,15 @@ def test_the_hand_cases_of_the_tier_are_the_relic_blocks_and_the_kept_parts_of_t
 
 def test_the_rescue_phase_walks_a_run_of_free_cabin_cells_and_stands_the_agent_above_the_whole_hull():
     placed = start_sub.blocks()
-    walked = range(robustness_tier.CABIN_RUN_START, robustness_tier.CABIN_RUN_START + 13)
+    walked = range(robustness_tier.CABIN_RUN_START, robustness_tier.CABIN_RUN_START + 11)
     for x in walked:
         for height in (0, 1):
             assert placed.get((x, start_sub.STAND_Y + height, 0)) == "minecraft:air", (x, height)
     top = max(y for (_, y, _), block in placed.items() if block != "minecraft:air")
     assert robustness_tier.RESCUE_ABOVE_ORIGIN > top
-    assert wg.SEA_LEVEL - robustness_tier.SAFE_DEPTH > wg.START_FLOOR_Y + top
+    assert wg.SEA_LEVEL - robustness_tier.SAFE_DEPTH > wg.START_ORIGIN_Y + top
     unsuited_limit = 120
-    assert wg.SEA_LEVEL - (wg.START_FLOOR_Y + robustness_tier.RESCUE_ABOVE_ORIGIN) > unsuited_limit
+    assert wg.SEA_LEVEL - (wg.START_ORIGIN_Y + robustness_tier.RESCUE_ABOVE_ORIGIN) > unsuited_limit
 
 
 def test_the_rescue_phase_lease_outlasts_the_stuck_window_and_the_walk_outlasts_the_window_of_movement():

@@ -32,7 +32,10 @@ POWER_CELL = "packpack_tweaks:relic_power_cell"
 COMPASS = "minecraft:compass"
 LIFT_WAIT_S = 60.0
 SETTLE_S = 4.0
-STAND = {"lectern": (7, start_sub.STAND_Y, 2), "helm": (8, start_sub.STAND_Y, -1)}
+_NAMED = start_sub.named_blocks()
+# Where the agent stands to use each: a step in front of the lectern's reading face, and behind the helm.
+STAND = {"lectern": (_NAMED["lectern"][0], start_sub.STAND_Y, _NAMED["lectern"][2] - 1),
+         "helm": (_NAMED["helm"][0] - 1, start_sub.STAND_Y, _NAMED["helm"][2])}
 
 
 class Harness(Protocol):

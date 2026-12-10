@@ -23,7 +23,7 @@ final class RespawnText {
     /** What a player who joins after the launch is told: they did not launch with her, and where she went. */
     static String arrival(Optional<LaunchedSub.Launched> launched, double fromX, double fromZ) {
         String where = launched.map(sub -> " " + subLine(sub, fromX, fromZ)).orElse("");
-        return "The sub has already launched. You came to in the escape pod, with a diving suit and a full backtank." + where;
+        return "The sub has already launched. You came to in the escape pod, with a diving suit and a half-full backtank." + where;
     }
 
     /** The sub took the player in, so there is nothing to explain beyond why they were moved. */

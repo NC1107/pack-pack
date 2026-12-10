@@ -50,8 +50,11 @@ WALK_REAIM_DEGREES = 12.0
 WALK_POLL_S = 0.3
 WALK_STALL_S = 3.0
 SEAT_YAW, SEAT_PITCH = -90.0, 25.0
-TYPEWRITER_PITCH = 59.5
-HELM_YAW, HELM_PITCH = 180.0, 29.0
+# Seated, the typewriter is at the right hand (south) and the helm at the left (north), each one block away.
+TYPEWRITER_YAW, TYPEWRITER_PITCH = 0.0, 59.5
+HELM_YAW, HELM_PITCH = 180.0, 47.0
+# Where a player is put to board: on the middle line two blocks aft of the seat, looking at it.
+BOARD_CELL = (start_sub.SEAT[0] - 2, start_sub.STAND_Y, 0)
 CAMERA_PITCH = 12.0
 DEGREES_PER_PIXEL = 0.15
 READOUT_BAND = (540, 620)
@@ -71,6 +74,16 @@ DISCONNECT_CLICKS = ((0.5, 0.579), (0.5, 0.876))
 LIFTOFF_CLEARANCE = 3.0
 CONTROL_LIFT = 25.0
 TORN_RETRIES = 6
+# Waiting for the display to show a move (see Tier.after_move). Changes are mean grey levels (0-255) of a small copy of
+# the frame: CHANGED is a new view, STILL is one that has finished drawing its chunks (water and mobs keep moving a little).
+VIEW_POLL_S = 0.4
+VIEW_TIMEOUT_S = 20.0
+VIEW_CHANGED = 2.0
+VIEW_STILL = 1.2
+VIEW_STILL_POLLS = 2
+# On a loaded machine the nested display kept showing the previous view for 2-7 s after a teleport.
+VIEW_STALE_S = 8.0
+VIEW_SIZE = (160, 90)
 QUEST_BOOK_SLOT = build_worldgen.QUEST_BOOK_SLOT
 # How far from the start the player is killed, in the open water.
 DEATH_OFFSET = 30.0
@@ -238,6 +251,39 @@ class Tier:
                 break
             time.sleep(0.15)
         return path
+
+    def glance(self) -> np.ndarray | None:
+        """A small grey copy of the display, or None when the grab tore."""
+        from PIL import Image
+        assert self.game
+        path = self.frames / ".glance.png"
+        self.game.screenshot(path)
+        if torn(path):
+            return None
+        return np.asarray(Image.open(path).convert("L").resize(VIEW_SIZE), dtype=float)
+
+    def after_move(self, move: Callable[[], object], stale_s: float = VIEW_STALE_S,
+                   timeout: float = VIEW_TIMEOUT_S) -> float | None:
+        """Make a move (a teleport, a turn) and wait until the display shows it drawn: the view has changed from the one
+        before and then held still for a moment. A view that stays the same for `stale_s` is taken as the move's own
+        when it barely changes the picture (0 when no change is expected). Returns the seconds waited, or None when the
+        view never settled (also noted in the run)."""
+        before = self.glance()
+        move()
+        start = time.monotonic()
+        last, still, changed = None, 0, False
+        while time.monotonic() - start < timeout:
+            time.sleep(VIEW_POLL_S)
+            now = self.glance()
+            if now is None:
+                continue
+            changed = changed or before is None or view_change(before, now) > VIEW_CHANGED
+            still = still + 1 if last is not None and view_change(last, now) < VIEW_STILL else 0
+            last = now
+            if still >= VIEW_STILL_POLLS and (changed or time.monotonic() - start >= stale_s):
+                return round(time.monotonic() - start, 1)
+        self.run.notes.setdefault("views_never_settled", []).append(round(time.monotonic() - start, 1))
+        return None
 
     def receive(self, name: str) -> int | None:
         assert self.plot
@@ -474,7 +520,7 @@ class Tier:
         new ship: a player standing there used to be crushed on that tick. LaunchGuard scans it inside the launch now,
         and this is the real-client check that nobody dies (tools/e2e/launch_crush.py repeats it with the scan stalled)."""
         assert self.world and self.game
-        x, y, z = self.cell_world((7, start_sub.STAND_Y, 0))
+        x, y, z = self.cell_world(BOARD_CELL)
         self.rcon(f"tp {PLAYER} {x + 0.5} {y} {z + 0.5} {SEAT_YAW} {SEAT_PITCH}")
         self.world.prepare_launch()
         time.sleep(4.0)
@@ -530,7 +576,7 @@ class Tier:
 
     def check_carried(self, sample: dict) -> None:
         """The player is still in the cabin, which has moved with the ship, and is alive."""
-        pose_deck = self.deck_world(sample, (7, start_sub.STAND_Y, 0))
+        pose_deck = self.deck_world(sample, BOARD_CELL)
         position = self.player_position()
         gap = sum((a - b) ** 2 for a, b in zip(position, pose_deck, strict=True)) ** 0.5
         health = snbt.number(self.entity("Health"))
@@ -555,7 +601,7 @@ class Tier:
 
     def typewriter(self) -> None:
         assert self.game and self.plot
-        self.look(SEAT_YAW, TYPEWRITER_PITCH)
+        self.look(TYPEWRITER_YAW, TYPEWRITER_PITCH)
         self.run.check("before the typewriter is used the AHEAD link reads 0", self.receive("receiver_ahead") == 0,
                        f"{self.receive('receiver_ahead')}")
         started = self.stamp()
@@ -679,7 +725,7 @@ class Tier:
         """Back aboard after the respawn, the way a person gets back: put in the cabin, then sit with a real click."""
         assert self.world
         sample = parse_json(self.rcon("packpack ship json", resend=True))
-        x, y, z = self.deck_world(sample, (7, start_sub.STAND_Y, 0))
+        x, y, z = self.deck_world(sample, BOARD_CELL)
         self.rcon(f"tp {PLAYER} {x:.2f} {y:.2f} {z:.2f} {SEAT_YAW} {SEAT_PITCH}")
         time.sleep(2.0)
         self.sit()
@@ -694,7 +740,7 @@ class Tier:
             self.rcon(f"item replace entity {PLAYER} weapon.mainhand with {put}")
             time.sleep(0.5)
         item = re.search(r'id: "([^"]+)"', self.entity("SelectedItem"))
-        self.look(SEAT_YAW, TYPEWRITER_PITCH)
+        self.look(TYPEWRITER_YAW, TYPEWRITER_PITCH)
         self.game.click(3)
         time.sleep(1.2)
         self.snapshot(f"typewriter-{label.replace(' ', '-')}")
@@ -901,7 +947,7 @@ class Tier:
         x, y, z = sample["pos"]
         self.rcon(f"tp {PLAYER} {x} {y + CONTROL_LIFT} {z}")
         time.sleep(1.2)
-        deck = self.deck_world(parse_json(self.rcon("packpack ship json", resend=True)), (7, start_sub.STAND_Y, 0))
+        deck = self.deck_world(parse_json(self.rcon("packpack ship json", resend=True)), BOARD_CELL)
         self.rcon(f"tp {PLAYER} {deck[0]} {deck[1]} {deck[2]}")
         time.sleep(2.0)
         found, damage = crew.parse_samples(self.server.log_since(mark), PLAYER)
@@ -1045,6 +1091,11 @@ def rotate(q: list[float], v: list[float]) -> tuple[float, float, float]:
     x, y, z, w = q
     tx, ty, tz = 2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])
     return (v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx))
+
+
+def view_change(a: np.ndarray, b: np.ndarray) -> float:
+    """How different two glances are: their mean grey-level difference."""
+    return float(np.abs(a - b).mean())
 
 
 def torn(path: Path) -> bool:

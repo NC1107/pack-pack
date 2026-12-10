@@ -228,8 +228,9 @@ def test_the_tabs_are_clusters_with_a_header_each_and_nothing_overlaps():
         tab = chapter(name)
         icons = [i for i in tab.images if not i.text]
         labels = [i for i in tab.images if i.text]
-        assert len(icons) >= 2 and len(labels) == len(icons)
-        assert [i.hover[0] for i in icons] == [i.hover[0] for i in labels]
+        titled = [q.title for q in tab.quests if q.title]
+        assert len(icons) >= 2
+        assert [i.hover[0] for i in icons] + titled == [i.hover[0] for i in labels]
         assert not any(q.key.startswith("group/") or not q.tasks for q in tab.quests), "a header must never be ticked off"
         for a, b in itertools.combinations(tab.quests, 2):
             assert math.dist((a.x, a.y), (b.x, b.y)) >= 1.2, (name, a.key, b.key)
@@ -241,6 +242,25 @@ def test_the_tabs_are_clusters_with_a_header_each_and_nothing_overlaps():
             assert apart(box(a.x, a.y, a.width, a.height), box(b.x, b.y, b.width, b.height), 0.1), (name, a.hover, b.hover)
         rows = Counter(round(q.y, 1) for q in tab.quests)
         assert max(rows.values()) <= 4, f"{name} is laid out in rows again"
+
+
+def test_the_tabs_own_quests_head_the_chart_each_under_its_title():
+    """They used to sit alone off the clusters at the top left and read as a stray (2026-12-08 verifier run)."""
+    for name in ("field_guide_fish", "field_guide_trophies", "field_guide_recipes"):
+        tab = chapter(name)
+        own = [q for q in tab.quests if q.title]
+        members = [q for q in tab.quests if not q.title]
+        assert own[0].key == "complete" and len(own) == (2 if name == "field_guide_recipes" else 1)
+        assert len({q.y for q in own}) == 1 and own[0].y < min(i.y for i in tab.images if i not in labels_of(tab, own))
+        left, right = min(q.x for q in members), max(q.x for q in members)
+        centre = sum(q.x for q in own) / len(own)
+        assert abs(centre - (left + right) / 2) < (right - left) / 4, name
+        for quest in own:
+            assert any(i.text and i.hover == (quest.title,) and i.x == quest.x and i.y < quest.y for i in tab.images)
+
+
+def labels_of(tab: bq.Chapter, quests: list[bq.Quest]) -> list[bq.Image]:
+    return [i for i in tab.images if i.text and i.hover[0] in {q.title for q in quests}]
 
 
 def test_fish_sit_in_their_group_cluster():

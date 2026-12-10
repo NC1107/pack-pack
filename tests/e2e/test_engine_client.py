@@ -467,3 +467,44 @@ def test_the_pack_overlay_replaces_a_base_file_without_writing_through_its_hardl
     assert (base / "config" / "from-pack.toml").read_text() == "x=0"
     assert (target / "global_packs" / "required_resources" / "menu" / "pack.mcmeta").is_file()
 
+
+
+class ScriptedDisplay:
+    """A game whose grabs are a scripted series of grey levels, the last one repeated."""
+
+    def __init__(self, levels):
+        self.levels = list(levels)
+        self.grabs = 0
+
+    def screenshot(self, path):
+        self.grabs += 1
+        level = self.levels.pop(0) if len(self.levels) > 1 else self.levels[0]
+        Image.fromarray(np.full((720, 1280, 3), level, dtype=np.uint8)).save(path)
+        return path
+
+
+def glancing_tier(tmp_path, monkeypatch, levels):
+    from e2e import result
+    monkeypatch.setattr(result, "RUN_ROOT", tmp_path)
+    monkeypatch.setattr(client_tier, "VIEW_POLL_S", 0.0)
+    tier = client_tier.Tier(result.Run.start("glance"), client_tier.Options())
+    tier.game = ScriptedDisplay(levels)
+    return tier
+
+
+def test_a_move_waits_out_the_stale_view_and_the_chunks_drawing_in(tmp_path, monkeypatch):
+    """The previous view hung on for seconds after a teleport on a loaded machine (2026-12-08 verifier run)."""
+    tier = glancing_tier(tmp_path, monkeypatch, [40, 40, 40, 40, 90, 120, 140, 140, 140, 200])
+    assert tier.after_move(lambda: None) is not None
+    assert tier.game.grabs == 9, "it stops once the new view has held still for two polls"
+
+
+def test_a_move_that_never_draws_is_noted(tmp_path, monkeypatch):
+    tier = glancing_tier(tmp_path, monkeypatch, [40])
+    assert tier.after_move(lambda: None, stale_s=1e9, timeout=0.05) is None
+    assert tier.run.notes["views_never_settled"]
+
+
+def test_a_move_expected_to_look_the_same_settles_without_a_change(tmp_path, monkeypatch):
+    tier = glancing_tier(tmp_path, monkeypatch, [40])
+    assert tier.after_move(lambda: None, stale_s=0.0) is not None

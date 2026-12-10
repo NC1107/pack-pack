@@ -9,8 +9,9 @@ relic copper with verdigris; the edition line is the teal of that patina, so the
 The noise is seeded, so a rerun draws the same pixels.
 
 Vanilla draws `minecraft.png` (1024x256) at 256x64 GUI pixels and shows its top 176 rows, and `edition.png` (512x64)
-at 128x16 and shows its top 56 rows, overlapping the logo's bottom by 7 GUI pixels (28 texture rows), so the logo is
-drawn to end above that.
+at 128x16 and shows its top 56 rows, overlapping the logo's bottom by 7 GUI pixels (28 texture rows). Those offsets
+are fixed, so the edition line sits at the bottom of its shown rows and the logo ends EDITION_GAP rows above its outline,
+which keeps the two outlines from running into each other.
 """
 
 from __future__ import annotations
@@ -31,6 +32,8 @@ EDITION_SIZE = (512, 64)
 EDITION_SHOWN_ROWS = 56
 # The logo texture row the edition line's top is drawn at: 44 - 7 GUI pixels, at 4 texture rows a GUI pixel.
 EDITION_TOP_ROW = (44 - 7) * 4
+# Texture rows of clear space between the logo's outline and the edition line's: 2 GUI pixels.
+EDITION_GAP = 8
 
 # Each glyph's rows from the top, "/" between rows, "X" a filled grid cell.
 BIG = {
@@ -116,12 +119,12 @@ def cells(text: str, font: dict[str, str], style: Style) -> tuple[set[Cell], int
 
 def layout(text: str, font: dict[str, str], style: Style, size: tuple[int, int], shown_rows: int,
            bottom: int | None) -> Layout:
-    """Where the word goes: centred in the shown rows, or raised so its outline ends at `bottom`."""
+    """Where the word goes: centred in the shown rows, or placed so its outline ends at `bottom`."""
     filled, grid_w, grid_h = cells(text, font, style)
     word_h = grid_h * style.unit + style.depth
-    top = (shown_rows - word_h) // 2
-    if bottom is not None:
-        top = min(top, bottom - style.outline - word_h)
+    top = (shown_rows - word_h) // 2 if bottom is None else bottom - style.outline - word_h
+    if top - style.outline < 0 or top + word_h + style.outline > shown_rows:
+        raise ValueError(f"{text!r} does not fit in {shown_rows} rows with its outline ending at {bottom}")
     return Layout(filled, (size[0] - grid_w * style.unit) // 2, top, top + grid_h * style.unit)
 
 
@@ -199,11 +202,13 @@ def draw_word(text: str, font: dict[str, str], style: Style, size: tuple[int, in
 
 def main() -> None:
     TITLE.mkdir(parents=True, exist_ok=True)
-    logo = draw_word("PACK PACK", BIG, COPPER, LOGO_SIZE, LOGO_SHOWN_ROWS, seed=20261208,
-                     bottom=EDITION_TOP_ROW)
-    logo.save(TITLE / "minecraft.png", optimize=True)
-    edition = draw_word("DEEP SEA EDITION", SMALL, VERDIGRIS, EDITION_SIZE, EDITION_SHOWN_ROWS, seed=1208)
+    edition = draw_word("DEEP SEA EDITION", SMALL, VERDIGRIS, EDITION_SIZE, EDITION_SHOWN_ROWS, seed=1208,
+                        bottom=EDITION_SHOWN_ROWS)
     edition.save(TITLE / "edition.png", optimize=True)
+    edition_outline_top = edition.getchannel("A").getbbox()[1]
+    logo = draw_word("PACK PACK", BIG, COPPER, LOGO_SIZE, LOGO_SHOWN_ROWS, seed=20261208,
+                     bottom=EDITION_TOP_ROW + edition_outline_top - EDITION_GAP)
+    logo.save(TITLE / "minecraft.png", optimize=True)
     print(f"wrote {TITLE / 'minecraft.png'} and {TITLE / 'edition.png'}")
 
 

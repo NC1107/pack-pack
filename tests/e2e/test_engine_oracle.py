@@ -3,6 +3,8 @@ import math
 import numpy as np
 import pytest
 
+import start_sub
+
 from e2e import oracle
 from e2e.terrain import NO_DATA, Heightfield
 
@@ -10,8 +12,8 @@ FLOOR_TOP = -14
 SHAPE = oracle.hull_shape()
 
 
-def flat_field(size=300, origin=-150) -> Heightfield:
-    return Heightfield(np.full((size, size), FLOOR_TOP, np.int16), origin, origin)
+def flat_field(size=300, origin=-150, top=FLOOR_TOP) -> Heightfield:
+    return Heightfield(np.full((size, size), top, np.int16), origin, origin)
 
 
 def level_sample(keel_gap: float, x: float = 0.0, **changes) -> dict:
@@ -112,16 +114,17 @@ def test_annotate_adds_an_oracle_block():
 
 
 def test_the_oracle_agrees_with_the_mod_on_a_real_launch():
-    """`/packpack ship json` right after a headless launch of the cigar (sub.launch_hover, 2026-12-07): the floor
-    under spawn is flat at y -14. The two sides share no code, so agreeing here checks the frames and the floor rule."""
+    """`/packpack ship json` right after a headless launch of the cigar (sub.launch_hover, 2026-12-10): the keel
+    rests in the crater, whose floor is flat at y -16. The two sides share no code, so agreeing here checks the frames and the floor rule."""
     import json
     from pathlib import Path
     line = json.loads((Path(__file__).parent / "fixtures" / "ship_launched_cigar.json").read_text())
     telemetry_com, source = oracle.com_in_build(line, SHAPE)
     assert source == "telemetry"
     assert telemetry_com == pytest.approx(SHAPE.com, abs=0.1)
-    gap, floor, _ = oracle.clearance(line, flat_field(), SHAPE)
-    assert floor == line["floor_below"] == FLOOR_TOP
+    crater_floor = FLOOR_TOP - start_sub.CRASH_SINK
+    gap, floor, _ = oracle.clearance(line, flat_field(top=crater_floor), SHAPE)
+    assert floor == line["floor_below"] == crater_floor
     assert gap == pytest.approx(line["clearance_below"], abs=0.1)
 
 

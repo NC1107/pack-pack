@@ -23,13 +23,11 @@ from e2e.relic_views import at_origin
 from e2e.result import Run
 
 NOON, MIDNIGHT = 6000, 18000
-# A tp far across the map waits on chunks; at 3 s a loaded machine still showed the previous view.
-SETTLE_S = 7.0
 TRAP = "packpack_tweaks:fish_trap"
 # Standing mid-cabin under the glass, looking up and a little forward.
 CABIN_UP = ((0.5, start_sub.STAND_Y, 0.5), 90.0, -75.0)
 # Off the seat, a step back from the console, so the clock and the typewriter are both in frame.
-BRIDGE = ((7.5, start_sub.STAND_Y, -0.5), -90.0, 0.0)
+BRIDGE = ((5.5, start_sub.STAND_Y, 0.5), -90.0, 0.0)
 # A trap on the deck aft of the bridge, seen from two blocks away; another on the sea floor off the starboard side.
 CABIN_TRAP = (5, start_sub.STAND_Y, 1)
 CABIN_TRAP_VIEW = ((2.5, start_sub.STAND_Y, 1.5), -90.0, 30.0)
@@ -66,11 +64,11 @@ def take(tier: Tier, name: str, view, place=at_origin, night_vision: bool = Fals
     tier.rcon(f"effect {'give' if night_vision else 'clear'} {PLAYER} minecraft:night_vision"
               + (" infinite 0 true" if night_vision else ""))
     x, y, z = place(feet)
-    tier.rcon(f"tp {PLAYER} {x:.2f} {y:.2f} {z:.2f} {yaw} {pitch}")
-    time.sleep(SETTLE_S)
+    waited = tier.after_move(lambda: tier.rcon(f"tp {PLAYER} {x:.2f} {y:.2f} {z:.2f} {yaw} {pitch}"))
     path = tier.snapshot(name)
-    tier.run.check(f"{name}: a whole frame", not torn(path), str(path))
-    tier.run.notes.setdefault("frames", {})[name] = {"path": str(path), "mean_rgb": mean_colour(path)}
+    tier.run.check(f"{name}: a whole frame of the new view", not torn(path) and waited is not None,
+                   f"{path}, drawn after {waited} s")
+    tier.run.notes.setdefault("frames", {})[name] = {"path": str(path), "mean_rgb": mean_colour(path), "waited_s": waited}
     return path
 
 

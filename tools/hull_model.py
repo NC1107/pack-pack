@@ -83,8 +83,13 @@ LIGHT_MASS = {
     "minecraft:oak_trapdoor": 0.5,
     "minecraft:crafting_table": 0.5,
     "minecraft:lantern": 0.25,
+    # Sable's own tags for Another Furniture: seats are super_light and half_volume, drawers light.
+    "another_furniture:dark_oak_chair": 0.25,
+    "another_furniture:gray_sofa": 0.25,
+    "another_furniture:dark_oak_drawer": 0.5,
 }
-LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25, "packpack_tweaks:relic_hatch": 0.25}
+LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25, "packpack_tweaks:relic_hatch": 0.25,
+                "another_furniture:dark_oak_chair": 0.5, "another_furniture:gray_sofa": 0.5}
 GRAVITY, LIFT = 11.0, 10.5
 HULL_BLOCKS = ("packpack_tweaks:relic_hull", "packpack_tweaks:relic_glass")
 DOOR_SUFFIX = "_door"
@@ -185,6 +190,7 @@ PARTIAL = {
     "minecraft:ladder", "minecraft:chest", "minecraft:lectern", "minecraft:red_bed", "minecraft:oak_trapdoor", "packpack_tweaks:relic_hatch",
     "minecraft:iron_bars", "create:redstone_link", "create:shaft", "create:cogwheel", "create:large_cogwheel", "create:hand_crank", "create:copper_backtank",
     "create:black_seat", "packpack_tweaks:relic_battery", "create_submarine:sonar", "minecraft:lantern",
+    "another_furniture:dark_oak_chair", "another_furniture:gray_sofa",
 }
 
 

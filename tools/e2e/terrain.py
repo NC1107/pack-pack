@@ -293,9 +293,12 @@ def occupancy(region_dir: Path, bounds: tuple[int, int, int, int], y_range: tupl
     return Occupancy(hard, min_x, y_lo, min_z)
 
 
-def start_sub_mask(origin: tuple[int, int, int] = (0, -13, 0)) -> frozenset[tuple[int, int, int]]:
-    """World positions of every block of the start sub and its escape pod, which are not terrain."""
+def start_sub_mask(origin: tuple[int, int, int] | None = None) -> frozenset[tuple[int, int, int]]:
+    """World positions of every block of the start sub and its escape pod, which are not terrain. The crater the
+    sub lies in is terrain."""
+    import build_worldgen
     import start_sub
+    origin = origin or (0, build_worldgen.START_ORIGIN_Y, 0)
     cells = set(start_sub.blocks()) | set(start_sub.escape_pod())
     ox, oy, oz = origin
     return frozenset((x + ox, y + oy, z + oz) for x, y, z in cells)
