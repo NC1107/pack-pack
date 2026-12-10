@@ -141,3 +141,12 @@ def test_the_dome_spot_is_read_from_the_mods_own_line_and_the_last_one_wins():
     ])
     assert rescue.dome_spot(log) == (128.5, -18.0, -399.5)
     assert rescue.dome_spot("nothing here") is None
+
+
+def test_the_cabin_spot_is_read_from_the_mods_own_line_and_the_last_one_wins():
+    log = "\n".join([
+        "[19:00:00.000] [Server thread/INFO] [dev.nc1107.packpack.LostSub/]: Agent1 respawned in the sea: moved into the cabin of the launched sub at (10.5, -150.0, 2.25)",
+        "[19:00:09.000] [Server thread/INFO] [dev.nc1107.packpack.LostSub/]: Agent1 respawned in the sea: moved into the cabin of the launched sub at (-3.5, -149.5, 1.0E-4)",
+    ])
+    assert rescue.cabin_spot(log) == (-3.5, -149.5, 0.0001)
+    assert rescue.cabin_spot("nothing here") is None

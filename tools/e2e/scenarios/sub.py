@@ -278,6 +278,36 @@ def launch_scan(ctx: Context) -> None:
     hull_gate(ctx, flight.samples)
 
 
+CABIN_REPLY = re.compile(r"cabin (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)")
+CABIN_SPAN = 12.0
+CABIN_DRIFT = 1.0
+
+
+def cabin_offset(world: World, ship_pos: list[float]) -> list[float] | None:
+    """Where /packpack cabin says a respawn would put a player, as an offset from the ship's position; None if it has no cabin."""
+    found = CABIN_REPLY.search(world.server.rcon("packpack cabin", resend=True))
+    return [float(found[i + 1]) - ship_pos[i] for i in range(3)] if found else None
+
+
+@scenario("sub.respawn_cabin", "a player who dies at sea after the launch is put in the launched sub's cabin, where she is now: "
+          "inside the hull, near the helm, and carried along as she moves", moving=True)
+def respawn_cabin(ctx: Context) -> None:
+    """A server run cannot hold a real player, so this reads the place the respawn would use: the dry floor next to the helm,
+    taken through the ship's pose. The real respawn is checked by the robustness tier (respawned_in_the_sub)."""
+    world = ctx.boot()
+    flight = ctx.start_flight(world)
+    first = cabin_offset(world, flight.last["pos"])
+    ctx.check("a loaded launched sub offers a cabin spot", first is not None, str(first))
+    if first is None:
+        return
+    ctx.check(f"the spot is within {CABIN_SPAN:.0f} blocks of the ship's position, inside the hull",
+              math.hypot(*first) <= CABIN_SPAN, f"offset {first}")
+    flight.run(HOVER_S)
+    later = cabin_offset(world, flight.last["pos"])
+    ctx.check("after she has moved the spot is still in the same place on her",
+              later is not None and math.dist(first, later) <= CABIN_DRIFT, f"before {first}, after {later}")
+
+
 UNSEALED_CELL = re.compile(r"(-?\d+),(-?\d+),(-?\d+):c(\d)s(\d)a(\d)")
 
 
