@@ -23,7 +23,17 @@ RAM_LOG = "Ram: ship"
 AT_LAST = re.compile(r"(\d+) already at the last crack")
 LAST_CRACK = 3
 BACK_S = 12
-AGAIN = 2
+# A ram lands a block or two higher or lower each time (131 then 135 in one run), so it takes from two to a few more
+# rams before one meets a plate a ram already left at its last crack.
+MAX_AGAIN = 5
+HEARD = re.compile(r"Hull alarm heard: packpack_tweaks:(hull\.\w+) volume ([\d.]+) at [^,]+, ([\d.]+) m from cracked block")
+ALARM = re.compile(r"Ram alarm: ship \S+ packpack_tweaks:hull\.\w+ at .*, the (.+)$")
+MARKED = re.compile(r"Ram mark: ship \S+ cell (.+) shown (\d+) times")
+# The sound is played at the face of the cracked block toward the cabin, half a block from its middle.
+AT_THE_BLOCK_M = 0.75
+# HullAlarm.MARK_TICKS and MARK_EVERY: the marks drip for 30 s, a puff every half second.
+MARK_S = 30
+MARK_PUFFS = 50
 
 
 def hardest(window: list[dict]) -> float:
@@ -47,6 +57,22 @@ def glass_missing(world) -> int:
 
 def rams_logged(world, mark: int) -> list[str]:
     return [line for line in world.server.log_since(mark).splitlines() if RAM_LOG in line]
+
+
+def found(world, mark: int, pattern: re.Pattern) -> list[re.Match]:
+    return [m for m in map(pattern.search, world.server.log_since(mark).splitlines()) if m]
+
+
+def check_alarm(ctx: Context, world, mark: int, sound: str) -> None:
+    """The ram's alarm went out as `sound`, on a cracked block, and named where on the hull it is."""
+    heard = found(world, mark, HEARD)
+    ctx.note(**{f"heard_{sound}": [m.group(0) for m in heard]})
+    ctx.check(f"the ram sounded {sound} at a cracked block",
+              any(m.group(1) == sound and float(m.group(3)) <= AT_THE_BLOCK_M for m in heard),
+              "; ".join(m.group(0) for m in heard) or "no hull alarm sent")
+    named = found(world, mark, ALARM)
+    ctx.check("the alarm named the side of the hull", bool(named) and all(m.group(1).strip() for m in named),
+              "; ".join(m.group(0) for m in named) or "no alarm logged")
 
 
 def ram(flight: Flight) -> list[dict]:
@@ -82,9 +108,9 @@ def deepest_crack(sample: dict) -> int:
     return max((cell[3] for cell in deep_seas(sample).get("crack_cells") or []), default=0)
 
 
-@scenario("sub.ram_damage", "bow first into a dome glass wall at full drive with the governor off, three times: the hull "
-          "cracks at the bow and her hull limit drops, rammed again no plate breaks past its last crack and the cabin stays "
-          "sealed, the glass stays", requires=("helm_set",), moving=True)
+@scenario("sub.ram_damage", "bow first into a dome glass wall at full drive with the governor off, again and again: the hull "
+          "cracks at the bow with a bang at the cracked block and a mark on it, her hull limit drops, rammed again no plate breaks "
+          "past its last crack and the cabin stays sealed, the glass stays", requires=("helm_set",), moving=True)
 def ram_damage(ctx: Context) -> None:
     world = ctx.boot()
     world.server.rcon(f"fill {WALL_X[0]} {WALL_Y[0]} {-WALL_HALF_WIDTH} {WALL_X[1]} {WALL_Y[1]} {WALL_HALF_WIDTH} {GLASS}",
@@ -104,16 +130,21 @@ def ram_damage(ctx: Context) -> None:
     ctx.check("the ram cracked the hull", cracks(flight.last) > before, f"Deep Seas cracks {before} -> {cracks(flight.last)}")
     logged = rams_logged(world, log_mark)
     ctx.check("the mod logged one ram", len(logged) == 1, "; ".join(logged) or "no ram logged")
+    check_alarm(ctx, world, log_mark, "hull.crack")
     flight.run(2)
     limit_after = deep_seas(flight.last).get("hull_limit")
     ctx.check("the cracks lowered her hull limit", isinstance(limit_after, int) and isinstance(limit_before, int)
               and 0 < limit_after < limit_before, f"hull limit {limit_before} -> {limit_after} m")
-    for _ in range(AGAIN):
+    again_mark = world.server.mark()
+    for _ in range(MAX_AGAIN):
         back_off(flight)
         ram(flight)
+        if sum(map(at_last_crack, rams_logged(world, again_mark))) > 0:
+            break
+    check_alarm(ctx, world, again_mark, "hull.last_crack")
     logged = rams_logged(world, log_mark)
     ctx.note(rams=logged)
-    ctx.check(f"rammed {AGAIN} more times, a ram reached a plate already at its last crack",
+    ctx.check(f"rammed again up to {MAX_AGAIN} times, a ram reached a plate already at its last crack",
               sum(map(at_last_crack, logged)) > 0, "; ".join(logged))
     flight.run(SETTLE_S)
     state = deep_seas(flight.last)
@@ -123,6 +154,11 @@ def ram_damage(ctx: Context) -> None:
               f"cabin sealed {state.get('cabin_sealed')}")
     missing = glass_missing(world)
     ctx.check("the dome glass wall is intact", missing == 0, f"{missing} cell(s) of the wall are not glass")
+    flight.run(MARK_S + SETTLE_S)
+    marks = found(world, log_mark, MARKED)
+    ctx.note(marks=[m.group(0) for m in marks])
+    ctx.check("every cracked block was marked for the whole 30 s", bool(marks) and all(int(m.group(2)) >= MARK_PUFFS for m in marks),
+              "; ".join(m.group(0) for m in marks) or "no marks logged")
 
 
 @scenario("sub.soft_landing", "HOLD below the floor so the ballast sets her down: resting on the floor cracks nothing",
