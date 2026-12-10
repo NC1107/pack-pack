@@ -22,6 +22,7 @@
   "item.packpack_tweaks.harpoon_gun": "Harpoon Gun",
   "item.packpack_tweaks.harpoon_gun.tooltip.use": "Use to fire a harpoon that drags in what it hooks; use again to let go",
   "item.packpack_tweaks.harpoon_gun.tooltip.strike": "Small fish land in your inventory; bigger creatures fight the line",
+  "item.packpack_tweaks.harpoon_gun.tooltip.reel": "Fired into a block, use again to pull yourself to it, and once more to let go",
   "item.packpack_tweaks.harpoon_gun.tooltip.repair": "Repair: copper ingots on an anvil",
   "item.packpack_tweaks.harpoon_gun.tooltip.craft": "Craft another: 3 copper ingots, 2 iron nuggets, 1 redstone",
   "entity.packpack_tweaks.harpoon_bolt": "Harpoon",

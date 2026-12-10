@@ -34,6 +34,7 @@ public final class HarpoonBolt extends Projectile {
     private double travelled;
     private int hookedTicks;
     private int stuckTicks;
+    private int reelTicks;
 
     public HarpoonBolt(EntityType<? extends HarpoonBolt> type, Level level) {
         super(type, level);
@@ -74,9 +75,15 @@ public final class HarpoonBolt extends Projectile {
         return id == NOTHING ? null : level().getEntity(id);
     }
 
-    /** Once a bolt is out, another use of the gun winds it in and lets go of whatever it holds. */
+    /**
+     * Once a bolt is out, another use of the gun winds it in and lets go of whatever it holds, except that a bolt stuck
+     * in a block is first used to draw the diver to it ({@link HarpoonReel}), and a second use then lets go.
+     */
     void useGun() {
-        if (phase() != HarpoonLine.Phase.RETRACTING) {
+        if (phase() == HarpoonLine.Phase.STUCK) {
+            setPhase(HarpoonLine.Phase.REELING);
+            playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 0.6f, 0.8f);
+        } else if (phase() != HarpoonLine.Phase.RETRACTING) {
             setPhase(HarpoonLine.Phase.RETRACTING);
             playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 0.6f, 1.2f);
         }
@@ -133,8 +140,10 @@ public final class HarpoonBolt extends Projectile {
             case HOOKED -> drag(owner);
             case RETRACTING -> windIn(owner);
             case STUCK -> waitInBlock();
+            case REELING -> holdTheDiver();
         }
-        boolean tethered = phase() == HarpoonLine.Phase.HOOKED || phase() == HarpoonLine.Phase.STUCK;
+        boolean tethered = phase() == HarpoonLine.Phase.HOOKED || phase() == HarpoonLine.Phase.STUCK
+                || phase() == HarpoonLine.Phase.REELING;
         if (!level().isClientSide && tethered && HarpoonLine.snapped(distanceTo(owner))) {
             setPhase(HarpoonLine.Phase.RETRACTING);
         }
@@ -188,6 +197,12 @@ public final class HarpoonBolt extends Projectile {
 
     private void waitInBlock() {
         if (!level().isClientSide && HarpoonLine.stuckTimedOut(++stuckTicks)) {
+            setPhase(HarpoonLine.Phase.RETRACTING);
+        }
+    }
+
+    private void holdTheDiver() {
+        if (!level().isClientSide && HarpoonLine.reelTimedOut(++reelTicks)) {
             setPhase(HarpoonLine.Phase.RETRACTING);
         }
     }
