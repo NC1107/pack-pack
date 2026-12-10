@@ -101,7 +101,10 @@ It needs a server installed once by `python3 tools/boot_server.py --java <path-t
 The title screen's panorama, logo, edition line and splashes are a resource pack in `pack/global_packs/required_resources/pack-pack-menu`, which Global Packs turns on for every player.
 The logo and edition line come from `python3 tools/title_art.py`, and the panorama from the `title-screens` client run (see testing.md).
 The loading screens' navy is set in the tweaks mod (`SeaLoadingScreen`, `LoadingOverlayMixin`).
-NeoForge's early window is drawn before any mod loads, so its first seconds are red, or black with "Monochrome Logo" on, which the pack's `options.txt` turns on for new installs.
+NeoForge's early window is drawn before any mod loads, so its first seconds are red, or black with "Monochrome Logo" on.
+It reads that option from `options.txt` and nothing else (no `fml.toml` setting reaches it), so the pack's `options.txt` turns it on for new installs and the tweaks mod (`EarlyWindowDark`) turns it on once for existing ones, which packwiz leaves their own `options.txt`.
+Past the first seconds it changes nothing in this pack, every later loading screen is navy either way.
+The early window's running fox becomes a swimming fish from the tweaks mod's construction on (`EarlyWindowFish` uploads `python3 tools/loading_fish.py`'s sprite sheet over the fox's texture); before that the fox is drawn from NeoForge's own jar and no pack file can change it.
 
 ### What the ocean's chests hold
 

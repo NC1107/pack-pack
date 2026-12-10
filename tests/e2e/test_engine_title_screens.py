@@ -4,6 +4,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import loading_fish
 import title_art
 from e2e import title_screens
 
@@ -52,3 +53,13 @@ def test_the_edition_line_keeps_a_gap_below_the_logo():
     edition_top = Image.open(TITLE / "edition.png").getchannel("A").getbbox()[1]
     logo_bottom = Image.open(TITLE / "minecraft.png").getchannel("A").getbbox()[3]
     assert (title_art.EDITION_TOP_ROW + edition_top) - logo_bottom >= title_art.EDITION_GAP > 0
+
+
+def test_the_loading_fish_is_a_sheet_of_frames_shaped_like_the_fox_it_replaces():
+    """fmlearlywindow draws the fox's 28 frames, each twice as wide as tall; the fish is drawn into the same box."""
+    sheet = Image.open(loading_fish.SHEET)
+    width, height = loading_fish.FRAME_SIZE
+    assert sheet.size == (width, height * loading_fish.FRAMES) and width == 2 * height
+    frames = [sheet.crop((0, i * height, width, (i + 1) * height)).tobytes() for i in range(loading_fish.FRAMES)]
+    assert len(set(frames)) == loading_fish.FRAMES, "every frame of the loop moves"
+    assert sheet.tobytes() == loading_fish.sheet().tobytes(), "the committed sheet is the script's output"

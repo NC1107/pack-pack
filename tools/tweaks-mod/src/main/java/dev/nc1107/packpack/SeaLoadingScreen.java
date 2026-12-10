@@ -31,6 +31,7 @@ public final class SeaLoadingScreen {
 
     public SeaLoadingScreen() {
         paintEarlyWindow();
+        EarlyWindowFish.swimIn();
     }
 
     private static void paintEarlyWindow() {
