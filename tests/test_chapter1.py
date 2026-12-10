@@ -516,12 +516,13 @@ def test_seabed_gravel_is_deep_enough_to_dig_in_the_built_datapack(tmp_path, mon
 
 
 def test_the_cell_quest_says_where_the_battery_is():
-    # A fitter agent spent three minutes searching both decks: the battery sits beside the computer, behind the lectern.
+    # A fitter agent spent three minutes searching both decks: the battery sits beside the computer, at the back of the bridge.
     import start_sub
     names = start_sub.named_blocks()
-    battery, computer, lectern = names["battery"], names["computer"], names["lectern"]
-    assert sum(abs(a - b) for a, b in zip(battery, computer, strict=True)) == 1 and sum(abs(a - b) for a, b in zip(battery, lectern, strict=True)) == 1
-    assert "beside the relic computer on the bridge, behind the lectern" in text("cell")
+    battery, computer, seat = names["battery"], names["computer"], names["seat"]
+    assert sum(abs(a - b) for a, b in zip(battery, computer, strict=True)) == 1
+    assert battery[2] < 0 and battery[0] < seat[0], "port side, aft of the seat"
+    assert "beside the relic computer at the back of the bridge, on the port side" in text("cell")
 
 
 def test_the_spare_suit_is_the_kit_suit_once_and_open_from_the_start():
@@ -529,11 +530,11 @@ def test_the_spare_suit_is_the_kit_suit_once_and_open_from_the_start():
     quest = QUESTS["lost_at_depth"]
     kit = [item.split("[")[0] for item in start_sub.STARTER_KIT]
     assert quest.optional and not quest.after, "visible and claimable from the first minute"
-    assert [r.split("{")[0] for r in quest.rewards] == [*kit[:4], "create:copper_backtank"]
+    assert [r.split("{")[0] for r in quest.rewards] == [*kit[:4], *kit[4:6], "create:copper_backtank"]
     assert '"create:banktank_air": 900' in quest.rewards[-1], "the backtank comes full, like the kit's"
     assert "armour slots" in text("lost_at_depth") and "once" in text("lost_at_depth")
     written = bq.quest_snbt("chapter_1", quest)
-    assert written.count('type: "item"') == 5 and "repeatable" not in written
+    assert written.count('type: "item"') == 7 and "repeatable" not in written
     assert 'item: { components: {"create:banktank_air": 900}, count: 1, id: "create:copper_backtank" }' in written
 
 

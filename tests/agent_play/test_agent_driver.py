@@ -37,4 +37,4 @@ def test_a_cabin_step_goes_to_a_block_centre_in_world_coordinates_through_the_ha
     session = Recorder()
     driver.CabinPlayer(driver.DirectHarness(session)).go_to("lectern")
     name, args = session.calls[0]
-    assert name == "goto" and args["x"] % 1 == 0.5 and args["z"] % 1 == 0.5 and args["x"] >= 100
+    assert name == "goto" and args["x"] % 1 == 0.5 and args["z"] % 1 == 0.5 and args["x"] >= 50

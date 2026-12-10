@@ -1003,7 +1003,7 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
 3. `launch`: the battery repaired and the thruster and screw in place, the test probe makes the launch read its assembly as failed after Sable really made a ship out of the sub with the player in it (`/packpack probe assembly ship`), and the player right-clicks the helm.
    The chat says she would not come free, the helm is not launched, no ship is left, the player is where they stood, every one of the box's 6426 cells is as the world had saved it before (`sub.box_states`), the cabin is dry and the helm is ready; with the assembly working again a second right-click launches her.
 4. `newcomer`: the first client is closed and a second one, with another name, joins the launched world.
-   They must come to in the escape pod, carry the suit and a full backtank, be told the sub has launched with a distance and a bearing, and be alive, unhurt and breathing six seconds later.
+   They must come to in the escape pod, carry the suit and a half-full backtank, be told the sub has launched with a distance and a bearing, and be alive, unhurt and breathing six seconds later.
    Before the fix they were put in the open water where the sub had been (0.5 and 0.5, the pod is at -19 0), with no suit and no message.
    The server JVM can crash on the inventory change this makes for a new player, which is the known issue below: the run is given `--server-jvm-flag=-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate` until the pack protects every JVM itself.
 5. `rescue`: the agent rescue, which runs on the launched sub before `newcomer` (see "The agent rescue" below).

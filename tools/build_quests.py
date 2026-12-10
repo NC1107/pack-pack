@@ -119,6 +119,8 @@ HARPOON_COPPER, HARPOON_NUGGETS = 3, 2
 SUIT = ("create:copper_diving_helmet", "create_submarine:diving_chestplate", "create_submarine:diving_leggings",
         "create:copper_diving_boots")
 FULL_BACKTANK = 'create:copper_backtank{"create:banktank_air": 900}'
+# The kit's harpoon gun and wrench (tools/start_sub.py STARTER_KIT), which the spare kit hands out again.
+KIT_TOOLS = ("packpack_tweaks:harpoon_gun", "create:wrench")
 
 WRECK_NAMES = {
     "create:propeller": ("propeller", "propellers"),
@@ -265,10 +267,10 @@ def build_chapter() -> tuple[Quest, ...]:
     return (
         Quest("wake", "Wake Up", (
             "You came to on a bunk in your own sub, dead on the sea floor 200 m down.",
-            "Read the expedition log on the lectern on the bridge: it tells how you got here and how to find the nearest dome.",
+            "Read the expedition log on the lectern just aft of the door: it tells how you got here and how to find the nearest dome.",
         ), 0, 0, "minecraft:written_book", (checkmark(),), shape="hexagon"),
         Quest("suit", "Suit Up", (
-            "Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank.",
+            "Your diving suit and a half-full backtank are already in your pack, and the chest by the bunks has a spare tank.",
             "Put the suit on before you go out: open your inventory and move the helmet, chestplate, leggings and boots into the armour slots beside you. "
             "In the hotbar or the pack it does nothing, and the water crushes anyone without the suit on this deep. This quest ticks itself once all four are worn.",
             "Carry the tank anywhere in your pack: the helmet breathes from it.",
@@ -278,16 +280,17 @@ def build_chapter() -> tuple[Quest, ...]:
         Quest("lost_at_depth", "Lost at Depth", (
             "One spare suit, and only one.",
             "Die out there with the suit in your pack instead of on you and your grave lies on the floor, where nobody gets to it without a suit. "
-            "Tick the box and claim a full copper diving suit and a full backtank. Each player can claim it once.",
+            "Tick the box and claim a full copper diving suit, a full backtank, a harpoon gun and a wrench: the kit you woke with. "
+            "Each player can claim it once.",
             "Put it on before you open the door: the helmet, chestplate, leggings and boots go in the armour slots, not the hotbar.",
         ), 0, -2, "create_submarine:diving_chestplate", (checkmark("I need the spare suit"),), optional=True, xp=0,
-            rewards=(*SUIT, FULL_BACKTANK)),
+            rewards=(*SUIT, *KIT_TOOLS, FULL_BACKTANK)),
         Quest("air", "Air", (
-            "The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
+            "The air station beside the door still works. Hold the crank and it fills the spare tank standing under it, a couple of minutes for a full one.",
             "Above the waterline the air burns, so there is no breathing up there.",
         ), 4, 0, "create:hand_crank", (checkmark(),), after=("suit",)),
         Quest("kelp", "Fuel in the Barrel", (
-            f"The furnace by the crafting table holds {START_FUEL_BLOCKS} dried kelp block as fuel, and the barrel by the bunks has {BARREL_KELP_BLOCKS} more blocks, "
+            f"The furnace by the crafting table holds {START_FUEL_BLOCKS} dried kelp block as fuel, and the barrel beside it has {BARREL_KELP_BLOCKS} more blocks, "
             f"{BARREL_DRIED_KELP} dried kelp and {BARREL_COD} cooked cod: your fuel and food for the first hours.",
             "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks.",
             "A placed dried kelp block also stands in for a stripped log when you make Create casings.",
@@ -337,7 +340,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "The sifter is an andesite casing over a cogwheel, with a stick either side of the cog, a plank either side of the casing and a stone under it. "
             "The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says, and the survey sub's barrel holds cogwheels. "
             "The mesh is 8 sticks around a string, and 3 kelp twist into a string.",
-            "It is turned from below. A good spot is the floor against the wall just west of the crafting table. "
+            "It is turned from below. A good spot is the free floor just west of the crafting table, at the end of the workbench. "
             "Set a block there, put the sifter on top and take the block away, then place the hand crank in the gap: it turns to face up into the sifter. "
             "Use the mesh on the sifter to fit it.",
             PAGEBREAK,
@@ -365,7 +368,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "Raw iron comes up in the same sifts, so one long campaign pays for the screw's iron too.",
         ), 8, 4, "create:zinc_ingot", (item("create:zinc_ingot", CELL_ZINC_INGOTS),), after=("dredge",)),
         Quest("cell", "Relic Power Cell", (
-            "The sub's relic battery is flat: it is the block beside the relic computer on the bridge, behind the lectern. Around noon a little light reaches the floor and it wakes, but the charge won't hold.",
+            "The sub's relic battery is flat: it is the block beside the relic computer at the back of the bridge, on the port side. Around noon a little light reaches the floor and it wakes, but the charge won't hold.",
             f"Copper above and below, zinc either side of an andesite alloy core ({CELL_ZINC_INGOTS} copper ingots, {CELL_ZINC_INGOTS} zinc ingots and 1 alloy) make a new cell. "
             "Use it on the battery and it holds a charge day and night.",
         ), 10, 4, "packpack_tweaks:relic_power_cell", (item("packpack_tweaks:relic_power_cell"),), after=("zinc",), xp=50),

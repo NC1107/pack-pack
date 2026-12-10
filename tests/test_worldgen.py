@@ -30,7 +30,7 @@ def test_start_refresh_touches_every_section_of_the_wreck(tmp_path):
     lines = (tmp_path / "refresh_start.mcfunction").read_text().splitlines()
     done = (tmp_path / "refresh_start_done.mcfunction").read_text().splitlines()
     cells = [tuple(map(int, re.search(r"setblock (-?\d+) (-?\d+) (-?\d+)", line).groups())) for line in lines[:-1]]
-    sections = {(x >> 4, (wg.START_FLOOR_Y + y) >> 4, z >> 4) for x, y, z in start_sub.blocks()}
+    sections = {(x >> 4, (wg.START_ORIGIN_Y + y) >> 4, z >> 4) for x, y, z in start_sub.blocks()}
     assert sections <= {(x >> 4, y >> 4, z >> 4) for x, y, z in cells}
     assert lines[-1].startswith("schedule function packpack:refresh_start_done")
     assert len(done) == len(cells) and all("minecraft:water" in line for line in done)

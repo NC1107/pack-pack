@@ -1,8 +1,8 @@
 """The start sub players wake up in, as a map of block positions.
 
 A relic cigar from the civilisation that built the domes: 25 blocks long with a round section, a dark
-hull, ribbed glass over the whole upper half and a glass sail over the cabin. Positions are relative to
-the build origin: y=0 is the first layer above the sea floor and the bow points east (+x). The hull is
+hull and ribbed glass over the whole upper half. Positions are relative to the build origin: y=0 is the keel
+layer, CRASH_SINK blocks under the sea floor the hull settled into, and the bow points east (+x). The hull is
 at most two blocks thick everywhere, so no block is Interior-state to Sable (mass but no lift, see
 tools/hull_model.py). The way in and out is one relic pressure door in the starboard side at deck level, with a
 ladder under it from the sea floor: no lock and no hatch to climb through.
@@ -36,10 +36,9 @@ LIFE_SUPPORT = "create_submarine:creative_oxygenator"
 RELIC_DOOR = "packpack_tweaks:relic_door"
 SHAFT_SEAL = "packpack_tweaks:relic_shaft_seal"
 PROPELLER = "create_submarine:submarine_propeller"
-# Each cell of the screw starts with a glowing propeller mark on the transom, which a propeller placed there replaces,
-# and a sign above the marks says what they are for: nothing else showed where the nine went.
+# Each cell of the screw starts with a glowing propeller mark on the transom, which a propeller placed there replaces:
+# nothing else showed where the nine went.
 PROPELLER_MARK = "packpack_tweaks:propeller_mark[facing=west,waterlogged=true]"
-SCREW_SIGN = ("SCREW", "A propeller on", "each glowing", "mark below")
 
 # The sable:mass of relic_hull and relic_glass (data/packpack_tweaks/physics_block_properties). Sable lifts 10.5 per
 # solid block against 11 times its mass. Measured in game on the launched sub with its side airlock (the tanks' neutral
@@ -48,11 +47,16 @@ SCREW_SIGN = ("SCREW", "A propeller on", "each glowing", "mark below")
 # heavy plates of that airlock away, and tools/hull_model.py, which matched those readings within 0.2 percent, puts the
 # sub without them neutral at 0.966 and 2.8 percent heavy at 0.995. The side door that replaced the hatches took the lock's
 # glass floor and the ladders' struts away, plating that lifted more than it weighed: the model puts her neutral at 0.955
-# and 2.9 percent heavy at 0.985, the mass measured with the airlock. Below neutral a diving sub cannot start from rest,
-# because Deep Seas cuts the tank's downward force tenfold under 0.01 m/s.
-HULL_MASS = 0.985
+# and 2.9 percent heavy at 0.985, the mass measured with the airlock. The redesigned interior (the sail gone, the deck
+# opened over the bow, light furniture and consoles in place of heavy fittings) lifts a little more than it weighs again:
+# the model puts her neutral at 0.961 and 2.9 percent heavy at 0.991, the same heaviness the tanks' neutral fill of 0.4844
+# was measured at. Below neutral a diving sub cannot start from rest, because Deep Seas cuts the tank's downward force
+# tenfold under 0.01 m/s.
+HULL_MASS = 0.991
 
 XMIN, XMAX = -10, 14
+# How deep the keel lies under the sea floor, where she came down (see crater()).
+CRASH_SINK = 2
 RADIUS = 5.5
 CY = 5
 DECK_Y = 3
@@ -61,7 +65,6 @@ BOW = 7
 STERN = 8
 STERN_RADIUS = 4.0
 TRANSOM_THICKNESS = 2
-SAIL = dict(x0=1, x1=5, z0=-2, z1=2, y0=9, y1=13)
 RIB_X = (0, 4, 8)
 CHIN_X = 11
 GLASS_FROM_X = -6
@@ -81,16 +84,30 @@ BANK_FORWARD_SIDE = "right"
 
 # GLFW key codes the typewriter is preloaded with: W, S, A, D, space and left shift.
 TYPEWRITER_KEYS = {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
-# The sub is driven with the linked typewriter. Two levers stand by the seat, on the hull of the typewriter's alcove:
-# FOLLOW (keel over the floor) and GOVERNOR (slows her near terrain). Each has its transmitter on the floor next to it and
-# a sign by that, and none of the transmitters touches the relic computer or battery, whose signals they would read.
-# Per lever: the lever's cell and facing, the transmitter's cell, the sign's cell and its rotation (12 faces east, 8 north).
+# The bridge is a row across the hull at the forward end of the upper deck, looking over an open well down to the bow
+# glass: the seat on the middle line with the typewriter at its right hand and the helm at its left, and a console of
+# plating either side of those. Nothing stands between the seat and the bow.
+SEAT = (7, STAND_Y, 0)
+TYPEWRITER = (SEAT[0], STAND_Y, SEAT[2] + 1)
+HELM = (SEAT[0], STAND_Y, SEAT[2] - 1)
+# The deck in front of the bridge is open down to the floor of the lower deck: the pilot looks over it through the
+# chin glass, and the passengers below look up through it at the bow.
+WELL = frozenset((x, DECK_Y, z) for x in range(SEAT[0] + 1, SEAT[0] + 4) for z in (-1, 0, 1))
+# A ladder down the well's port side, from the walkway beside it to the lower deck.
+WELL_LADDER_X, WELL_LADDER_Z = SEAT[0] + 2, -1
+# Either side of the helm and the typewriter is a console of plating, one block high so the pilot sees out over it:
+# FOLLOW (keel over the floor) to starboard and GOVERNOR (slows her near terrain) to port. The lever lies on top of the
+# console next to the seat, its transmitter on top of the outboard one, and its sign on the console's aft face. Neither
+# transmitter touches the relic computer or battery, whose signals they would read.
+# Per lever: the lever's cell and the transmitter's cell.
 TELEGRAPH = {
-    "FOLLOW": ((10, STAND_Y, 2), "south", (10, STAND_Y, 3), (9, STAND_Y, 3), 8),
-    "GOVERNOR": ((9, STAND_Y, -1), "west", (8, STAND_Y, -1), (7, STAND_Y, -1), 12),
+    "FOLLOW": ((SEAT[0], STAND_Y + 1, 2), (SEAT[0], STAND_Y + 1, 3)),
+    "GOVERNOR": ((SEAT[0], STAND_Y + 1, -2), (SEAT[0], STAND_Y + 1, -3)),
 }
+# The way the levers' handles point: away from the seat's back, toward the bow.
+LEVER_FACING = "east"
 LEVERS_ON = ("FOLLOW", "GOVERNOR")
-# What each lever does, as the lines of the sign beside it (a sign line holds about fifteen characters).
+# What each lever does, as the lines of the sign above it (a sign line holds about fifteen characters).
 LEVER_SIGNS = {
     "FOLLOW": ("FOLLOW", "Holds depth", "over the floor"),
     "GOVERNOR": ("GOVERNOR", "Slows her near", "terrain"),
@@ -98,12 +115,15 @@ LEVER_SIGNS = {
 
 # An escape pod beside the sub: where you wake up if the sub is flooded or gone before you've reached a
 # dome (tweaks mod LostSub, which reads the pod from storage()), so breaking your own sub isn't a free trip to the domes.
-# A separate sealed room with one door out to sea and a light, five blocks of open water behind the screw so that
-# nothing at the stern can reach it.
+# A separate sealed room with one door out to sea, a light and a sofa, five blocks of open water behind the screw so
+# that nothing at the stern can reach it. A sign over the door and one inside say what it is.
 POD_X = range(-21, -16)
-POD_Y = range(0, 5)
+POD_Y = range(CRASH_SINK - 1, CRASH_SINK + 4)
 POD_Z = range(-2, 3)
 POD_DOOR = "minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false"
+POD_SOFA = "another_furniture:gray_sofa[facing=west,type=single]"
+POD_OUTSIDE_SIGN = ("ESCAPE POD", "", "Shelter if the", "sub is lost")
+POD_INSIDE_SIGN = ("You wake here", "if the sub is", "lost before you", "reach a dome")
 
 # The only air supply there is at the start: a spare backtank standing under a hand crank.
 # A placed backtank takes rotation from above and fills from it.
@@ -112,7 +132,7 @@ AIR_PUMP_CRANK = "create:hand_crank[facing=up]"
 
 # Deep Seas crushes players swimming past 120 m (dead at 180 m) unless they wear the full
 # Copper Diving Suit, good to 220 m. The sea floor here is 200 m down, so every player is handed a suit and a
-# full backtank to breathe from the first time they are placed (the tweaks mod's LostSub kit, which a death in
+# half-full backtank to breathe from the first time they are placed (the tweaks mod's LostSub kit, which a death in
 # the sea also hands out): suiting up is how anyone gets outside.
 STARTER_KIT = [
     "create:copper_diving_helmet",
@@ -121,11 +141,11 @@ STARTER_KIT = [
     "create:copper_diving_boots",
     "packpack_tweaks:harpoon_gun",
     "create:wrench",
-    "create:copper_backtank[create:banktank_air=900]",
+    "create:copper_backtank[create:banktank_air=450]",
 ]
 
-# What the chest by the bunks keeps: one spare full backtank, for whoever's own tank runs low.
-CHEST_STORES = ["create:copper_backtank[create:banktank_air=900]"]
+# What the chest by the bunks keeps: one spare half-full backtank, for whoever's own tank runs low.
+CHEST_STORES = ["create:copper_backtank[create:banktank_air=450]"]
 
 # What the furnace and the barrel start with: kelp that burns, so the first meal and the first smelt
 # need nothing from outside.
@@ -159,33 +179,16 @@ def _hull_volume() -> tuple[set[Cell], set[Cell]]:
                 d2 = (y - CY) ** 2 + z * z
                 if d2 <= r * r:
                     outer.add((x, y, z))
-                if x >= XMIN + TRANSOM_THICKNESS and r - 1 > 0.3 and d2 <= (r - 1) ** 2 and y != DECK_Y and y >= 1:
+                if (x >= XMIN + TRANSOM_THICKNESS and r - 1 > 0.3 and d2 <= (r - 1) ** 2 and y >= 1
+                        and (y != DECK_Y or (x, y, z) in WELL)):
                     inner.add((x, y, z))
-    s = SAIL
-    outer |= {(x, y, z) for x in range(s["x0"], s["x1"] + 1) for z in range(s["z0"], s["z1"] + 1)
-              for y in range(s["y0"], s["y1"] + 1)}
-    inner |= {(x, y, z) for x in range(s["x0"] + 1, s["x1"]) for z in range(s["z0"] + 1, s["z1"])
-              for y in range(s["y0"], s["y1"])}
     return outer, inner
 
 
-@functools.cache
-def backing_cells() -> frozenset[Cell]:
-    """Hull behind the levers and around the door: a lever pops off glass, and the door stands in a frame of plating."""
-    backing = set()
-    for lever, _, facing in telegraph().values():
-        dx, _, dz = FACING[facing]
-        backing.add((lever[0] - dx, lever[1], lever[2] - dz))
-    return frozenset(backing | door_frame())
-
-
 def _is_glass(cell: Cell) -> bool:
-    if cell in backing_cells():
+    if cell in door_frame():
         return False
     x, y, z = cell
-    s = SAIL
-    if s["x0"] <= x <= s["x1"] and s["z0"] <= z <= s["z1"] and y >= s["y0"]:
-        return s["y0"] < y < s["y1"]
     if x >= CHIN_X and y >= 2:
         return True
     if x in RIB_X:
@@ -230,6 +233,7 @@ def door_cells() -> tuple[Cell, Cell]:
     return (DOOR_X, STAND_Y, door_z()), (DOOR_X, STAND_Y + 1, door_z())
 
 
+@functools.cache
 def door_frame() -> frozenset[Cell]:
     """Plating either side of the door and over it, where the skin would otherwise be glass."""
     sides = {(DOOR_X + dx, y, door_z()) for dx in (-1, 1) for y in range(STAND_Y, STAND_Y + 3)}
@@ -255,16 +259,8 @@ def screw_cells() -> list[Cell]:
     return [(XMIN - 1, y, z) for y in (CY - 1, CY, CY + 1) for z in (-1, 0, 1)]
 
 
-def screw_sign_cell() -> Cell:
-    """Above the marks, clear of the ring around the screw, on the transom's stern face."""
-    return XMIN - 1, CY + 3, 0
-
-
 def screw_marks() -> dict[Cell, str]:
-    lines = ",".join(f"'\"{line}\"'" for line in SCREW_SIGN)
-    sign = (f"minecraft:dark_oak_wall_sign[facing=west,waterlogged=true]"
-            f"{{is_waxed:1b,front_text:{{has_glowing_text:1b,color:\"light_blue\",messages:[{lines}]}}}}")
-    return {**dict.fromkeys(screw_cells(), PROPELLER_MARK), screw_sign_cell(): sign}
+    return dict.fromkeys(screw_cells(), PROPELLER_MARK)
 
 
 # Create's LinkBehaviour saves a link's two frequency slots as item stacks named FrequencyFirst and FrequencyLast,
@@ -283,12 +279,6 @@ def _typewriter_keys() -> str:
         first, last = FREQUENCIES[name]
         entries.append(f'{{FirstItem:{{id:"{first}",count:1}},SecondItem:{{id:"{last}",count:1}},GLFWKey:{key}}}')
     return f"Keys:[{','.join(entries)}]"
-
-
-@functools.cache
-def telegraph() -> dict[str, tuple[Cell, Cell, str]]:
-    """Lever cell, transmitter cell and the lever's facing for each lever by the seat."""
-    return {name: (lever, transmitter, facing) for name, (lever, facing, transmitter, _, _) in TELEGRAPH.items()}
 
 
 def _drive_line() -> dict[Cell, str]:
@@ -343,16 +333,15 @@ TANK = f'create_submarine:ballast_tank{{Tank:{{Fluid:{{id:"minecraft:water",amou
 # The deck behind the stern transom is a grating: a solid plate there would make the two-thick transom a
 # three-thick slab of Interior-state blocks (mass but no lift, see hull_model.interior_state).
 ENGINE_GRATE = "minecraft:iron_bars"
-DECK_LIGHTS = [(-3, DECK_Y, 0), (1, DECK_Y, 0), (5, DECK_Y, 0), (9, DECK_Y, 0), (-4, DECK_Y, 2), (-4, DECK_Y, -2)]
+DECK_LIGHTS = [(-3, DECK_Y, 0), (1, DECK_Y, 0), (5, DECK_Y, 0), (9, DECK_Y, -2), (-4, DECK_Y, 2), (-4, DECK_Y, -2)]
 # Lamps hanging from the ribs and the glass overhead: the deck lights alone left the walls and the ceiling at block
 # light 5 to 8, darker than the sea looks from the water at night. They light the plating from above (median 10).
 CABIN_LAMP = "minecraft:lantern[hanging=true,waterlogged=false]"
-CABIN_LAMPS = [(-5, 9, 0), (0, 9, 0), (8, 9, 0), (11, 8, 0), (3, SAIL["y1"] - 1, 0)]
+CABIN_LAMPS = [(-5, 9, 0), (0, 9, 0), (3, 9, 0), (8, 9, 0), (11, 8, 0)]
 LIGHT_BLOCKS = (CEILING_LIGHT, CABIN_LAMP)
 # The hatch drops into the engine bay, whose floor is three blocks under the deck: a ladder under it, on hull behind,
-# is the only way back up.
+# climbs back up.
 HATCH = (-2, DECK_Y, 1)
-BACKTANK = (-3, STAND_Y, 3)
 # The way in and out: a relic pressure door in the starboard skin midship, opening straight into the cabin. Deep Seas
 # floods the compartment an open door joins to the sea, and the water's weight then crushes what is in it (the two
 # breakups of the 2026-12-05 playtest), so a relic door counts as hull to Deep Seas' seal whether it is open or shut
@@ -360,63 +349,106 @@ BACKTANK = (-3, STAND_Y, 3)
 # like the plating around it.
 DOOR_X = 2
 DOOR_SHUT = f"{RELIC_DOOR}[facing=south,hinge=left,open=false,powered=false"
-OUTER_LADDER = "minecraft:ladder[facing=south]"
+OUTER_LADDER = "minecraft:ladder[facing=south,waterlogged=true]"
 # At 200 m the water overhead only dims and brightens, so the bridge has a clock: Supplementaries' clock block, which
-# shows the time of day on its face, standing on the command console beside the typewriter and facing the seat.
-CLOCK = "supplementaries:clock_block[facing=west,two_faced=false]"
-BRIDGE_CLOCK = (10, CY + 1, 1)
+# shows the time of day on its face, on the port catwalk beside the seat and facing the cabin.
+CLOCK = "supplementaries:clock_block[facing=south,two_faced=false]"
+BRIDGE_CLOCK = (SEAT[0] + 1, STAND_Y, -3)
+
+# The cabin aft of the bridge, each wall grouped by what it is for. Along the port wall: the workshop (a free spot for
+# the sifter, the crafting table, the furnace and the barrel) and the berth (chest, bunk and drawer), then the relic
+# computer and its battery at the back of the bridge. Along the starboard wall: life support and the air pump aft, the
+# expedition log, the door, then the sonar and the command console at the back of the bridge.
+SIFTER_SPOT = (-5, STAND_Y, -3)
+CRAFTING_TABLE, FURNACE, BARREL = (-4, STAND_Y, -3), (-3, STAND_Y, -3), (-2, STAND_Y, -3)
+WORKSHOP = {
+    CRAFTING_TABLE: "minecraft:crafting_table",
+    FURNACE: "minecraft:furnace[facing=south]",
+    BARREL: "minecraft:barrel[facing=up]",
+}
+CHEST, BED = (0, STAND_Y, -3), (1, STAND_Y, -3)
+BERTH = {
+    CHEST: "minecraft:chest[facing=south]",
+    BED: "minecraft:red_bed[facing=north,part=head]",
+    (BED[0], STAND_Y, BED[2] + 1): "minecraft:red_bed[facing=north,part=foot]",
+    (2, STAND_Y, -3): "another_furniture:dark_oak_drawer[facing=south,open=false]",
+}
+OXYGENATOR = (-5, STAND_Y, 3)
+LECTERN = (-3, STAND_Y, 3)
+# The air station beside the door: the spare backtank under its hand crank in an alcove of plating against the starboard
+# wall, whose rib is the plating behind the sign above it.
+BACKTANK = (0, STAND_Y, 4)
+CRANK = (BACKTANK[0], BACKTANK[1] + 1, BACKTANK[2])
+AIR_STATION_POSTS = [(BACKTANK[0] + dx, STAND_Y + dy, BACKTANK[2] - 1) for dx in (-1, 1) for dy in (0, 1)]
+AIR_STATION_SIGN = ("AIR STATION", "Hold the crank", "to fill the tank")
+AIR_STATION_SIGN_CELL = (BACKTANK[0], BACKTANK[1] + 2, BACKTANK[2])
+COMPUTER, BATTERY = (4, STAND_Y, -3), (5, STAND_Y, -3)
+COMMAND_SUB, SONAR = (4, STAND_Y, 3), (5, STAND_Y, 3)
+# The passenger deck under the bridge: two rows of four chairs either side of the middle line, facing the bow, where
+# the well opens up in front of them.
+PASSENGER_CHAIR = "another_furniture:dark_oak_chair[facing=east,tucked=false,variant=1]"
+PASSENGER_SEATS = [(x, 1, z) for x in (4, 6) for z in (-2, -1, 1, 2)]
 
 
 def _bridge_and_telegraph() -> dict[Cell, str]:
-    _, air = hull_cells()
     parts: dict[Cell, str] = {
-        (9, STAND_Y, 0): "create:black_seat",
-        (10, STAND_Y, 0): f"simulated:linked_typewriter[facing=west]{{{_typewriter_keys()}}}",
-        (10, STAND_Y, 1): HULL,
+        SEAT: "create:black_seat",
+        TYPEWRITER: f"simulated:linked_typewriter[facing=north]{{{_typewriter_keys()}}}",
+        HELM: RELIC_HELM,
         # Deep Seas' CommandSubBlockEntity defaults TargetDepth to 20 m, which would float her to the toxic surface the moment
         # a pump reports; 194 holds her where she lies, and Autopilot stays off so the helm is the one setting the depth.
-        (10, CY, 1): "create_submarine:command_sub[facing=west]{TargetDepth:194,SpeedMode:2,Autopilot:0b}",
-        (10, STAND_Y, -1): HULL,
-        (10, CY, -1): "create_submarine:sonar[face=floor,facing=west]",
-        (9, STAND_Y, -2): RELIC_HELM,
-        (8, STAND_Y, 2): RELIC_COMPUTER,
-        (8, STAND_Y, 3): f"{RELIC_BATTERY}[repaired=false,powered=false]",
-        (7, STAND_Y, 3): "minecraft:lectern[facing=north]",
+        COMMAND_SUB: "create_submarine:command_sub[facing=north]{TargetDepth:194,SpeedMode:2,Autopilot:0b}",
+        SONAR: "create_submarine:sonar[face=floor,facing=north]",
+        COMPUTER: RELIC_COMPUTER,
+        BATTERY: f"{RELIC_BATTERY}[repaired=false,powered=false]",
         BRIDGE_CLOCK: CLOCK,
     }
-    for name, (lever, transmitter, facing) in telegraph().items():
+    for name, (lever, transmitter) in TELEGRAPH.items():
+        for fitting in (lever, transmitter):
+            parts[below(fitting)] = HULL
         powered = str(name in LEVERS_ON).lower()
-        parts[lever] = f"minecraft:lever[face=wall,facing={facing},powered={powered}]"
+        parts[lever] = f"minecraft:lever[face=floor,facing={LEVER_FACING},powered={powered}]"
         parts[transmitter] = _link("up", False, FREQUENCIES[name])
-        parts[TELEGRAPH[name][3]] = _lever_sign(name, TELEGRAPH[name][4])
+        parts[lever_sign_cell(name)] = wall_sign(LEVER_SIGNS[name], "west", "white", waterlogged=False)
+    for y in range(1, DECK_Y + 1):
+        parts[(WELL_LADDER_X, y, WELL_LADDER_Z)] = "minecraft:ladder[facing=south]"
     return parts
 
 
-def _lever_sign(name: str, rotation: int) -> str:
-    """A waxed dark oak sign with glowing text, standing on the floor and turned toward the seat."""
-    lines = [*LEVER_SIGNS[name], "", "", ""][:4]
-    messages = ",".join(f"'\"{line}\"'" for line in lines)
-    return (f"minecraft:dark_oak_sign[rotation={rotation},waterlogged=false]"
-            f"{{is_waxed:1b,front_text:{{has_glowing_text:1b,color:\"white\",messages:[{messages}]}}}}")
+def below(cell: Cell) -> Cell:
+    return cell[0], cell[1] - 1, cell[2]
 
 
-def _utility_and_midship() -> dict[Cell, str]:
+def lever_sign_cell(name: str) -> Cell:
+    """Each lever's sign hangs on the aft face of the console its lever lies on."""
+    x, y, z = below(TELEGRAPH[name][0])
+    return x - 1, y, z
+
+
+def wall_sign(lines: tuple[str, ...], facing: str, color: str, waterlogged: bool) -> str:
+    """A waxed dark oak wall sign with glowing text: the one kind of sign the sub and the pod use."""
+    messages = ",".join(f"'\"{line}\"'" for line in [*lines, "", "", ""][:4])
+    return (f"minecraft:dark_oak_wall_sign[facing={facing},waterlogged={str(waterlogged).lower()}]"
+            f"{{is_waxed:1b,front_text:{{has_glowing_text:1b,color:\"{color}\",messages:[{messages}]}}}}")
+
+
+def _cabin() -> dict[Cell, str]:
     parts: dict[Cell, str] = {
-        (-3, STAND_Y, -3): "minecraft:crafting_table",
-        (-2, STAND_Y, -3): "minecraft:furnace[facing=south]",
-        (-1, STAND_Y, -3): "minecraft:barrel[facing=up]",
-        (0, STAND_Y, -3): "minecraft:chest[facing=south]",
-        (1, STAND_Y, -3): "minecraft:red_bed[facing=west,part=head]",
-        (2, STAND_Y, -3): "minecraft:red_bed[facing=west,part=foot]",
+        **WORKSHOP,
+        **BERTH,
         BACKTANK: AIR_PUMP_TANK,
-        (BACKTANK[0], BACKTANK[1] + 1, BACKTANK[2]): AIR_PUMP_CRANK,
-        (-1, STAND_Y, 3): LIFE_SUPPORT,
+        CRANK: AIR_PUMP_CRANK,
+        AIR_STATION_SIGN_CELL: wall_sign(AIR_STATION_SIGN, "north", "white", waterlogged=False),
+        **dict.fromkeys(AIR_STATION_POSTS, HULL),
+        OXYGENATOR: LIFE_SUPPORT,
+        LECTERN: "minecraft:lectern[facing=north]",
         HATCH: "minecraft:oak_trapdoor[facing=north,half=top,open=false,powered=false]",
     }
     hx, hy, hz = HATCH
     for y in range(1, hy):
         parts[(hx, y, hz)] = "minecraft:ladder[facing=north]"
         parts[(hx, y, hz + 1)] = HULL
+    parts.update(dict.fromkeys(PASSENGER_SEATS, PASSENGER_CHAIR))
     return parts
 
 
@@ -429,7 +461,7 @@ def blocks() -> dict[Cell, str]:
     placed.update(door_ladder())
     placed.update(door())
     placed.update(_drive_line())
-    placed.update(_utility_and_midship())
+    placed.update(_cabin())
     placed.update(_bridge_and_telegraph())
     placed.update(screw_marks())
     for cell in DECK_LIGHTS:
@@ -464,10 +496,17 @@ def escape_pod() -> dict[Cell, str]:
     pod[(POD_X[0] + 2, POD_Y[-1], 0)] = CEILING_LIGHT
     pod[(POD_X[0], POD_Y[0] + 1, 0)] = f"{POD_DOOR},half=lower]"
     pod[(POD_X[0], POD_Y[0] + 2, 0)] = f"{POD_DOOR},half=upper]"
-    fx, fy, fz = pod_feet()
-    pod[(fx + 1, fy, fz + 1)] = RELIC_COMPUTER
-    pod[(fx + 1, fy, fz - 1)] = f"{RELIC_BATTERY}[repaired=false,powered=false]"
+    pod[(POD_X[0] - 1, POD_Y[0] + 3, 0)] = wall_sign(POD_OUTSIDE_SIGN, "west", "light_blue", waterlogged=True)
+    pod[pod_sofa()] = POD_SOFA
+    sx, sy, sz = pod_sofa()
+    pod[(sx, sy + 1, sz)] = wall_sign(POD_INSIDE_SIGN, "west", "white", waterlogged=False)
     return pod
+
+
+def pod_sofa() -> Cell:
+    """Against the back wall, facing the door across the spot where a player wakes."""
+    fx, fy, fz = pod_feet()
+    return fx + 1, fy, fz
 
 
 def pod_feet() -> Cell:
@@ -489,20 +528,19 @@ def container_contents() -> dict[Cell, list[tuple[int, str, int]]]:
 def named_blocks() -> dict[str, Cell]:
     """The cells other code looks up by name: the tests, the helm's storage and the e2e harness."""
     named = {
-        "helm": (9, STAND_Y, -2), "seat": (9, STAND_Y, 0), "typewriter": (10, STAND_Y, 0),
-        "command_sub": (10, CY, 1), "sonar": (10, CY, -1), "computer": (8, STAND_Y, 2),
-        "battery": (8, STAND_Y, 3), "lectern": (7, STAND_Y, 3), "clock": BRIDGE_CLOCK,
+        "helm": HELM, "seat": SEAT, "typewriter": TYPEWRITER,
+        "command_sub": COMMAND_SUB, "sonar": SONAR, "computer": COMPUTER,
+        "battery": BATTERY, "lectern": LECTERN, "clock": BRIDGE_CLOCK,
         "gearshift": (GEARSHIFT_X, CY, 0), "gearbox": (PUMP_X, CY, 0), "cradle": (PUMP_X + 1, CY, 0),
         "seal_outer": (XMIN, CY, 0), "seal_inner": (XMIN + 1, CY, 0),
         "screw_centre": (XMIN - 1, CY, 0), "pump": (PUMP_X, 1, 0), "vent": (PUMP_X, 0, 0),
-        "oxygenator": (-1, STAND_Y, 3), "backtank": BACKTANK, "crank": (BACKTANK[0], BACKTANK[1] + 1, BACKTANK[2]),
-        "furnace": (-2, STAND_Y, -3), "barrel": (-1, STAND_Y, -3), "chest": (0, STAND_Y, -3),
-        "crafting_table": (-3, STAND_Y, -3), "bed": (1, STAND_Y, -3), "hatch": HATCH,
+        "oxygenator": OXYGENATOR, "backtank": BACKTANK, "crank": CRANK,
+        "furnace": FURNACE, "barrel": BARREL, "chest": CHEST, "crafting_table": CRAFTING_TABLE, "sifter_spot": SIFTER_SPOT, "bed": BED, "hatch": HATCH,
+        "well_ladder": (WELL_LADDER_X, 1, WELL_LADDER_Z), "passenger_seat": PASSENGER_SEATS[0],
         "door": door_cells()[0], "door_ladder": (DOOR_X, 0, door_z() + 1),
-        "pod_terminal": (pod_feet()[0] + 1, pod_feet()[1], pod_feet()[2] + 1),
-        "pod_battery": (pod_feet()[0] + 1, pod_feet()[1], pod_feet()[2] - 1),
+        "pod_sofa": pod_sofa(),
     }
-    for name, (lever, transmitter, _) in telegraph().items():
+    for name, (lever, transmitter) in TELEGRAPH.items():
         named[f"lever_{name.lower()}"] = lever
         named[f"transmitter_{name.lower()}"] = transmitter
     forward, reverse = (CY + 1, CY - 1) if BANK_FORWARD_SIDE == "left" else (CY - 1, CY + 1)
@@ -517,6 +555,45 @@ def launch_box() -> tuple[Cell, Cell]:
     lo = (min(c[0] for c in cells) - 1, max(min(c[1] for c in cells), 0), min(c[2] for c in cells) - 1)
     hi = (max(c[0] for c in cells) + 1, max(c[1] for c in cells), max(c[2] for c in cells) + 1)
     return lo, hi
+
+
+# She came down stern first and slid: the keel lies CRASH_SINK blocks under the sea floor in a pit that is open water
+# over the whole launch box (sand there would be assembled into the ship), stepped up one block around it, with the
+# floor she pushed aside mounded along her flanks and piled up at the bow, and a gouge behind the stern where she slid.
+# Relative to the build origin the untouched floor is every cell below CRASH_SINK; the escape pod lies in the gouge.
+SKID_LENGTH = 34
+MOUND_BLOCKS = ("minecraft:sand", "minecraft:gravel")
+
+
+def crater() -> dict[Cell, str]:
+    """The sea floor the crash moved: water where it was dug out, sand and gravel where it was piled up."""
+    (x0, _, z0), (x1, _, z1) = launch_box()
+    floor = CRASH_SINK - 1
+    cells: dict[Cell, str] = {}
+
+    def mound(x: int, z: int, height: int) -> None:
+        for y in range(CRASH_SINK, CRASH_SINK + height):
+            cells[(x, y, z)] = MOUND_BLOCKS[(x * 7 + z * 3 + y) % 5 == 0]
+
+    for x in range(x0 - 4, x1 + 9):
+        for z in range(z0 - 4, z1 + 5):
+            out = max(x0 - x, x - x1, z0 - z, z - z1, 0)
+            if out == 0:
+                cells.update({(x, y, z): "minecraft:water" for y in range(0, CRASH_SINK)})
+            elif out == 1:
+                cells[(x, floor, z)] = "minecraft:water"
+            elif x > x1:
+                mound(x, z, max(0, 3 - (x - x1) // 2 - (out - (x - x1))))
+            elif out <= 3:
+                mound(x, z, 1)
+    for x in range(x0 - SKID_LENGTH, x0 - 1):
+        half = 2 if x > x0 - SKID_LENGTH // 2 else 1
+        for z in range(-half - 1, half + 2):
+            if abs(z) <= half:
+                cells[(x, floor, z)] = "minecraft:water"
+            elif x > x0 - SKID_LENGTH + 6:
+                mound(x, z, 1)
+    return cells
 
 
 # The cabin water check: every cell is cabin air or hull, none is open sea, so water in it means a flooded cabin.
@@ -563,8 +640,8 @@ LOG_PAGES = [
     "Your diving suit is in your pack. Put it on before you open the door: helmet, chestplate, leggings and boots "
     "in the armour slots, not the hotbar. Carry the backtank, the helmet breathes from it. "
     "Without the suit the water crushes you this deep.",
-    "The tank holds about fifteen minutes of air, and the chest by the bunks has a spare. "
-    "The hand pump holds another: hold the crank and it fills, a couple of minutes for a full one.",
+    "Your tank starts half full, about seven minutes of air, and the chest by the bunks has a spare. "
+    "The air station by the door tops tanks up: hold the crank and it fills, a couple of minutes for a full one.",
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. "
     "In the forest, break kelp at its base and the whole column comes down.",
     "The engine bay is empty, the thruster gone. The screw on the stern needs nine propellers, "

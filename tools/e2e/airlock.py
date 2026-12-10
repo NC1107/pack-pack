@@ -154,7 +154,7 @@ def storage_int(server: ServerInstance, key: str) -> int:
 
 def lectern_cell() -> Cell:
     (x, y, z), _ = start_sub.lectern()
-    return x, build_worldgen.START_FLOOR_Y + y, z
+    return x, build_worldgen.START_ORIGIN_Y + y, z
 
 
 def wait_built(server: ServerInstance) -> bool:

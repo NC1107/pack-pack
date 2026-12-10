@@ -9,7 +9,7 @@
 	quest_links: [ ]
 	quests: [
 		{
-			description: ["You came to on a bunk in your own sub, dead on the sea floor 200 m down." "Read the expedition log on the lectern on the bridge: it tells how you got here and how to find the nearest dome."]
+			description: ["You came to on a bunk in your own sub, dead on the sea floor 200 m down." "Read the expedition log on the lectern just aft of the door: it tells how you got here and how to find the nearest dome."]
 			icon: { count: 1, id: "minecraft:written_book" }
 			id: "35045DFCA6A842A6"
 			rewards: [{
@@ -28,7 +28,7 @@
 		}
 		{
 			dependencies: ["35045DFCA6A842A6"]
-			description: ["Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank." "Put the suit on before you go out: open your inventory and move the helmet, chestplate, leggings and boots into the armour slots beside you. In the hotbar or the pack it does nothing, and the water crushes anyone without the suit on this deep. This quest ticks itself once all four are worn." "Carry the tank anywhere in your pack: the helmet breathes from it." "The way out is the pressure door in the starboard side, across from the bunks. It holds the sea back open or shut, so the cabin stays dry while you step through." "The boots are too heavy to swim in. To get back in, climb the ladder under the door, step in and shut it behind you."]
+			description: ["Your diving suit and a half-full backtank are already in your pack, and the chest by the bunks has a spare tank." "Put the suit on before you go out: open your inventory and move the helmet, chestplate, leggings and boots into the armour slots beside you. In the hotbar or the pack it does nothing, and the water crushes anyone without the suit on this deep. This quest ticks itself once all four are worn." "Carry the tank anywhere in your pack: the helmet breathes from it." "The way out is the pressure door in the starboard side, across from the bunks. It holds the sea back open or shut, so the cabin stays dry while you step through." "The boots are too heavy to swim in. To get back in, climb the ladder under the door, step in and shut it behind you."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "2D402DF8A770B8BE"
 			rewards: [{
@@ -47,7 +47,7 @@
 			y: 0.0d
 		}
 		{
-			description: ["One spare suit, and only one." "Die out there with the suit in your pack instead of on you and your grave lies on the floor, where nobody gets to it without a suit. Tick the box and claim a full copper diving suit and a full backtank. Each player can claim it once." "Put it on before you open the door: the helmet, chestplate, leggings and boots go in the armour slots, not the hotbar."]
+			description: ["One spare suit, and only one." "Die out there with the suit in your pack instead of on you and your grave lies on the floor, where nobody gets to it without a suit. Tick the box and claim a full copper diving suit, a full backtank, a harpoon gun and a wrench: the kit you woke with. Each player can claim it once." "Put it on before you open the door: the helmet, chestplate, leggings and boots go in the armour slots, not the hotbar."]
 			icon: { count: 1, id: "create_submarine:diving_chestplate" }
 			id: "48579EF522E89C84"
 			optional: true
@@ -69,6 +69,14 @@
 				type: "item"
 			}, {
 				id: "6D5D7232A9830F99"
+				item: { count: 1, id: "packpack_tweaks:harpoon_gun" }
+				type: "item"
+			}, {
+				id: "4F15519620B53CEA"
+				item: { count: 1, id: "create:wrench" }
+				type: "item"
+			}, {
+				id: "7FF3E25D659116E1"
 				item: { components: {"create:banktank_air": 900}, count: 1, id: "create:copper_backtank" }
 				type: "item"
 			}]
@@ -83,7 +91,7 @@
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one." "Above the waterline the air burns, so there is no breathing up there."]
+			description: ["The air station beside the door still works. Hold the crank and it fills the spare tank standing under it, a couple of minutes for a full one." "Above the waterline the air burns, so there is no breathing up there."]
 			icon: { count: 1, id: "create:hand_crank" }
 			id: "03F5F725C00E8CA5"
 			rewards: [{
@@ -101,7 +109,7 @@
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["The furnace by the crafting table holds 1 dried kelp block as fuel, and the barrel by the bunks has 2 more blocks, 16 dried kelp and 4 cooked cod: your fuel and food for the first hours." "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks." "A placed dried kelp block also stands in for a stripped log when you make Create casings." "The sea is full of fish, and the suit cannot swim after them: the chest holds a harpoon gun. Use it to fire a line at a fish, which the line drags into your inventory, and cook it in the furnace. A drowned or a shark is hooked too, but it fights the line and comes in slowly, angry: use the gun again or put it away to let go. A shot that finds nothing winds itself back." "Copper ingots repair the gun on an anvil, and 3 copper ingots, 2 iron nuggets and a redstone make another."]
+			description: ["The furnace by the crafting table holds 1 dried kelp block as fuel, and the barrel beside it has 2 more blocks, 16 dried kelp and 4 cooked cod: your fuel and food for the first hours." "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks." "A placed dried kelp block also stands in for a stripped log when you make Create casings." "The sea is full of fish, and the suit cannot swim after them: the chest holds a harpoon gun. Use it to fire a line at a fish, which the line drags into your inventory, and cook it in the furnace. A drowned or a shark is hooked too, but it fights the line and comes in slowly, angry: use the gun again or put it away to let go. A shot that finds nothing winds itself back." "Copper ingots repair the gun on an anvil, and 3 copper ingots, 2 iron nuggets and a redstone make another."]
 			icon: { count: 1, id: "minecraft:dried_kelp_block" }
 			id: "40BC90ED63EB9E60"
 			rewards: [{
@@ -242,7 +250,7 @@
 		}
 		{
 			dependencies: ["2FD9EC30CB840A15"]
-			description: ["A sifter shakes sea sediment through a mesh and keeps the metal that stays on top. It works dry, so it stands inside the sub, where you can work it without the suit." "The sifter is an andesite casing over a cogwheel, with a stick either side of the cog, a plank either side of the casing and a stone under it. The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says, and the survey sub's barrel holds cogwheels. The mesh is 8 sticks around a string, and 3 kelp twist into a string." "It is turned from below. A good spot is the floor against the wall just west of the crafting table. Set a block there, put the sifter on top and take the block away, then place the hand crank in the gap: it turns to face up into the sifter. Use the mesh on the sifter to fit it." "{@pagebreak}" "Drop a stack of sediment on top of the sifter, or use it on the sifter, and hold use on the crank: it sifts one at a time, about 32 seconds for 64, and keeps what it sifts inside. Use it with an empty hand to take everything out, so wait until the stack is gone. Shift and use it with an empty hand to take the mesh back." "Each sift with the string mesh gives iron nuggets (50%), raw iron (20%), copper nuggets (40%, 2 at a time), zinc nuggets (12%), clay (25%) and flint (10%)." "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. Raw iron is what smelts into an ingot in the furnace." "{@pagebreak}" "Before the relic thruster goes into its cradle it can turn the sifter instead of the crank: place it in the gap under the sifter and put a lever on it. It turns faster, about 26 seconds a stack, and later any motor's shaft into the sifter's underside does the same." "Better meshes come with brass. A brass mesh raises raw iron to 30% and zinc to 20% and finds some gold, and an advanced brass mesh, which only fits the brass sifter, raises them again and finds redstone too."]
+			description: ["A sifter shakes sea sediment through a mesh and keeps the metal that stays on top. It works dry, so it stands inside the sub, where you can work it without the suit." "The sifter is an andesite casing over a cogwheel, with a stick either side of the cog, a plank either side of the casing and a stone under it. The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says, and the survey sub's barrel holds cogwheels. The mesh is 8 sticks around a string, and 3 kelp twist into a string." "It is turned from below. A good spot is the free floor just west of the crafting table, at the end of the workbench. Set a block there, put the sifter on top and take the block away, then place the hand crank in the gap: it turns to face up into the sifter. Use the mesh on the sifter to fit it." "{@pagebreak}" "Drop a stack of sediment on top of the sifter, or use it on the sifter, and hold use on the crank: it sifts one at a time, about 32 seconds for 64, and keeps what it sifts inside. Use it with an empty hand to take everything out, so wait until the stack is gone. Shift and use it with an empty hand to take the mesh back." "Each sift with the string mesh gives iron nuggets (50%), raw iron (20%), copper nuggets (40%, 2 at a time), zinc nuggets (12%), clay (25%) and flint (10%)." "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. Raw iron is what smelts into an ingot in the furnace." "{@pagebreak}" "Before the relic thruster goes into its cradle it can turn the sifter instead of the crank: place it in the gap under the sifter and put a lever on it. It turns faster, about 26 seconds a stack, and later any motor's shaft into the sifter's underside does the same." "Better meshes come with brass. A brass mesh raises raw iron to 30% and zinc to 20% and finds some gold, and an advanced brass mesh, which only fits the brass sifter, raises them again and finds redstone too."]
 			icon: { count: 1, id: "createsifter:sifter" }
 			id: "34A963B56FDB52AD"
 			rewards: [{
@@ -281,7 +289,7 @@
 		}
 		{
 			dependencies: ["1F145AF68BEBADC8"]
-			description: ["The sub's relic battery is flat: it is the block beside the relic computer on the bridge, behind the lectern. Around noon a little light reaches the floor and it wakes, but the charge won't hold." "Copper above and below, zinc either side of an andesite alloy core (2 copper ingots, 2 zinc ingots and 1 alloy) make a new cell. Use it on the battery and it holds a charge day and night."]
+			description: ["The sub's relic battery is flat: it is the block beside the relic computer at the back of the bridge, on the port side. Around noon a little light reaches the floor and it wakes, but the charge won't hold." "Copper above and below, zinc either side of an andesite alloy core (2 copper ingots, 2 zinc ingots and 1 alloy) make a new cell. Use it on the battery and it holds a charge day and night."]
 			icon: { count: 1, id: "packpack_tweaks:relic_power_cell" }
 			id: "292561B7223B918E"
 			rewards: [{

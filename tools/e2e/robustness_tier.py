@@ -52,9 +52,9 @@ SECOND_PLAYER = "Deckhand"
 # which is the relic helm, battery, computer and shaft seal; the thruster and the other mods' parts take a few seconds.
 HAND_LIMIT_S = 110.0
 ORIGIN_TEST = (40, -35)
-# The rescue phase: how far above the build's origin the unsuited player is put (the sail tops out 13 above it, so this is open
-# water 177 m down), how deep the suited player floats, and the free run along the cabin's centre line (build x, z 0) that the
-# walking test uses; start_sub.blocks() has air at both heights from x -4 to 8.
+# The rescue phase: how far above the build's origin the unsuited player is put (the hull tops out 10 above it, so this is open
+# water 179 m down), how deep the suited player floats, and the free run along the cabin's centre line (build x, z 0) that the
+# walking test uses; start_sub.blocks() has air at both heights from x -4 to 6, where the bridge seat stands.
 RESCUE_ABOVE_ORIGIN = 22
 SAFE_DEPTH = 100
 # How long the respawned agent is watched for any rescue line.
@@ -266,7 +266,7 @@ class Robustness:
     def launch_fails_then_works(self) -> None:
         tier = self.tier
         assert tier.world and tier.game
-        tier.rcon(f"tp {PLAYER} {ORIGIN[0] + 7.5} {ORIGIN[1] + start_sub.STAND_Y} {ORIGIN[2] + 0.5}")
+        tier.rcon(f"tp {PLAYER} {ORIGIN[0] + start_sub.SEAT[0] - 1.5} {ORIGIN[1] + start_sub.STAND_Y} {ORIGIN[2] + 0.5}")
         tier.world.prepare_launch()
         self.set_up.append("the battery repaired, the thruster seated and the screw mounted (world.prepare_launch), "
                            "the launch made to read its assembly as failed by the test probe, after Sable really made a ship out of the sub")
@@ -279,7 +279,7 @@ class Robustness:
         tier.rcon("packpack probe assembly ship")
         helm = world_cell(start_sub.named_blocks()["helm"])
         centre = (helm[0] + 0.5, helm[1] + 0.5, helm[2] + 0.5)
-        stand = (ORIGIN[0] + 7.5, ORIGIN[1] + start_sub.STAND_Y, ORIGIN[2] + 0.5)
+        stand = (ORIGIN[0] + start_sub.SEAT[0] - 1.5, ORIGIN[1] + start_sub.STAND_Y, ORIGIN[2] + 0.5)
         self.stand_and_aim(stand, centre)
         stood = self.position_of(PLAYER)
         seen = len(tier.chat_lines())
@@ -795,7 +795,7 @@ class Robustness:
         self.run.check("they carry the diving suit and the backtank", len(carried) == len(KIT), f"carrying {carried}")
         inventory = self.entity_of(SECOND_PLAYER, "Inventory")
         air = re.search(r"banktank_air\"?: (\d+)", inventory)
-        self.run.check("the backtank is full", bool(air) and int(air[1]) == 900, f"air {air[1] if air else None}")
+        self.run.check("the backtank is half full", bool(air) and int(air[1]) == 450, f"air {air[1] if air else None}")
         lines = re.findall(r"\[CHAT\] (.*)", game.log_text())
         told = [line for line in lines if "already launched" in line]
         self.run.notes["newcomer_message"] = told

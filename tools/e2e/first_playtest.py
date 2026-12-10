@@ -2,7 +2,7 @@
 
 What two people found in the first hours, each checked the way a player meets it:
 
-1. the kit: a new player holds their own suit and a full backtank from the first join, and the chest keeps one spare tank;
+1. the kit: a new player holds their own suit and a half-full backtank from the first join, and the chest keeps one spare tank;
 2. the pump: the backtank under the hand crank breaks by hand and drops itself with the air it held;
 3. the ceiling: the sub's glass and hull are impermeable, so vanilla spawns no dripping water under the cabin ceiling
    (the client's particle count in the debug screen, and a frame looking up, are saved as evidence);
@@ -88,9 +88,9 @@ class FirstPlaytest:
     def kit(self) -> None:
         held = self.inventory_air()
         missing = [item for item in KIT_ITEMS if item not in held]
-        self.run.check("a new player holds their own suit and a full backtank from the first join", not missing,
+        self.run.check("a new player holds their own suit and a half-full backtank from the first join", not missing,
                        f"missing {missing}; holds {sorted(held)}")
-        self.run.check("the player's backtank is full", held.get("create:copper_backtank") == "900",
+        self.run.check("the player's backtank is half full", held.get("create:copper_backtank") == "450",
                        f"air {held.get('create:copper_backtank')!r}")
         chest = self.chest_items()
         self.run.notes["chest"] = chest
