@@ -1,19 +1,15 @@
 package dev.nc1107.packpack;
 
 import com.mojang.logging.LogUtils;
-import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
-import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -73,28 +69,21 @@ public final class RamDamage {
                 pos -> DeepSeas.outerHull(level, hit.ship(), pos));
         int cracked = 0;
         int atLast = 0;
+        List<BlockPos> damaged = new ArrayList<>();
         for (BlockPos cell : cells) {
             if (RamRule.crackedThrough(DeepSeas.crackLevel(hit.ship(), cell))) {
                 atLast++;
-            } else {
-                cracked += DeepSeas.impact(level, hit.ship(), cell) ? 1 : 0;
+                damaged.add(cell);
+            } else if (DeepSeas.impact(level, hit.ship(), cell)) {
+                cracked++;
+                damaged.add(cell);
             }
         }
         LOGGER.info("Ram: ship {} hit at {} m/s at {}: {} hull block(s) cracked, {} already at the last crack", hit.ship(),
                 String.format(Locale.ROOT, "%.2f", hit.speed()), hit.cell().toShortString(), cracked, atLast);
-        if (cracked + atLast > 0) {
-            tellCrew(level, hit.ship(), Component.translatable("message.packpack_tweaks.ram.cracked"));
-        }
-    }
-
-    private static void tellCrew(ServerLevel level, UUID id, Component message) {
-        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
-        if (container != null && container.getSubLevel(id) instanceof ServerSubLevel ship) {
-            for (ServerPlayer player : level.players()) {
-                if (LaunchGuard.aboard(ship, player)) {
-                    player.displayClientMessage(message, true);
-                }
-            }
+        if (!damaged.isEmpty()) {
+            boolean lastCrack = damaged.stream().anyMatch(cell -> RamRule.crackedThrough(DeepSeas.crackLevel(hit.ship(), cell)));
+            HullAlarm.sound(level, hit.ship(), damaged.getFirst(), damaged, lastCrack);
         }
     }
 
