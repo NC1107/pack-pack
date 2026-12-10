@@ -183,7 +183,7 @@ def test_the_field_guide_never_blocks_the_story():
     for name in ("field_guide_fish", "field_guide_trophies", "field_guide_recipes"):
         quests = chapter(name).quests
         keys = {q.key for q in quests}
-        assert all(q.optional for q in quests)
+        assert not any(q.optional for q in quests), "an all-optional chapter completes with its first quest"
         assert all(set(q.after) <= keys for q in quests)
         assert not any(set(q.after) & story for q in quests)
     assert not any(q.key.startswith(("fish/", "trophy/", "dish/")) for q in bq.CHAPTER1)
@@ -361,10 +361,22 @@ def test_facts_read_plainly():
         for name, fact in kind.items():
             text = fact["text"]
             assert "—" not in text and "–" not in text, name
-            assert 1 <= len(re.findall(r"[.!?](?:\s|$)", text)) <= 2, name
+            assert len(re.findall(r"[.!?](?:\s|$)", text)) == 1, name
 
 
 def test_the_fish_quests_open_with_their_fact(book):
     facts = guide.facts()["fish"]
     for quest in entries("field_guide_fish", "fish/"):
         assert quest.description[0] == facts[quest.tasks[0][1]]["text"]
+
+
+def test_a_chapter_is_only_complete_when_its_required_quests_are():
+    """FTB Quests counts a chapter as 100% when it has no required quest, so a chapter of nothing but optional quests
+    announced "chapter complete" after its first fish."""
+    for each in bq.chapters():
+        required = [q for q in each.quests if not q.optional]
+        assert required, f"{each.name} is complete from the start"
+    for name in ("field_guide_fish", "field_guide_trophies", "field_guide_recipes"):
+        quests = chapter(name).quests
+        bonus = next(q for q in quests if q.key == "complete")
+        assert set(bonus.after) == {q.key for q in quests if q is not bonus}, "the bonus waits for every other quest"

@@ -29,7 +29,7 @@
 		}
 		{
 			height: 1.4d
-			hover: ["Sea Mammals" "Whales and sea cows. They breathe air, so they come up to the surface now and then."]
+			hover: ["Sea Mammals" "Whales and sea cows. They come up to the surface to breathe."]
 			image: "minecraft:textures/item/leather.png"
 			rotation: 0.0d
 			width: 1.4d
@@ -92,7 +92,7 @@
 		}
 		{
 			height: 1.4d
-			hover: ["Lair Bosses" "Each keeps to a lair deep in a trench. Bring friends."]
+			hover: ["Lair Bosses" "Each keeps to a lair deep in a trench."]
 			image: "hybrid_aquatic:textures/item/karkinos_claw.png"
 			rotation: 0.0d
 			width: 1.4d
@@ -129,11 +129,10 @@
 	quests: [
 		{
 			dependencies: ["4BEAB0C81DFED639", "6B704DF93B9F306A", "02BB91380C5819E3", "5DA6A8B5F7E3CFD6", "61E541DBA12B7703", "7AC10C2BFAB5E35E", "481581C78EDABF36", "1948161CA179C49E", "5D858EEFFC942454", "1D662939CD94DE71", "254A5638E1174EF0", "0927E3A654A45FCE", "10C7FA6BE2C191E6", "134EE29C7330D5D6", "3CCA5DE80CC73805", "6253A34D49FBCE3E", "1D8990E28106233C", "07022D9C7510A7B7", "04FF1E22D09E4F87", "03CACD91BBDD0116", "36A9FD9B7AA68101", "3073466D24F80380", "1A1C7794669B6411"]
-			description: ["Every trophy in this tab, done. The Council pays a bonus for a full record."]
+			description: ["Every trophy in this tab is logged. Hand in the record for the Council's bonus."]
 			hide_dependency_lines: true
 			icon: { count: 1, id: "packpack_tweaks:pp_coin" }
 			id: "118A997B6495CAEF"
-			optional: true
 			rewards: [{
 				id: "104FC3B0A477CFA6"
 				item: { count: 20, id: "packpack_tweaks:pp_coin" }
@@ -150,10 +149,9 @@
 			y: -8.5d
 		}
 		{
-			description: ["The basking shark is the second largest fish alive. It swims with its huge mouth open to strain plankton from the water." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["The basking shark is the second largest fish alive." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:basking_shark_spawn_egg" }
 			id: "4BEAB0C81DFED639"
-			optional: true
 			rewards: [{
 				id: "52562AC6B8F8558A"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -170,10 +168,9 @@
 			y: 0.1d
 		}
 		{
-			description: ["Bull sharks can live in fresh water as well as the sea. They have been found far up rivers like the Mississippi." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["Bull sharks can live in fresh water as well as the sea." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:bull_shark_spawn_egg" }
 			id: "6B704DF93B9F306A"
-			optional: true
 			rewards: [{
 				id: "3468817E7A3BA707"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -190,10 +187,9 @@
 			y: 1.3d
 		}
 		{
-			description: ["The frilled shark has rows of three-pointed teeth and an eel-like body. Its family is very old." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["The frilled shark has rows of three-pointed teeth and an eel-like body." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:frilled_shark_spawn_egg" }
 			id: "02BB91380C5819E3"
-			optional: true
 			rewards: [{
 				id: "6EFC117318B15949"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -213,7 +209,6 @@
 			description: ["A goblin shark's jaws shoot forward out of its mouth to grab prey." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:goblin_shark_spawn_egg" }
 			id: "5DA6A8B5F7E3CFD6"
-			optional: true
 			rewards: [{
 				id: "604AD2E43D8E03BB"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -233,7 +228,6 @@
 			description: ["Great white sharks can sense the tiny electric fields that the muscles of their prey give off." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:great_white_shark_spawn_egg" }
 			id: "61E541DBA12B7703"
-			optional: true
 			rewards: [{
 				id: "781A5482CDA9DFCE"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -250,10 +244,9 @@
 			y: -0.4d
 		}
 		{
-			description: ["The wide head of a hammerhead spreads its eyes and senses apart. It sweeps the sand like a metal detector for buried rays." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["A hammerhead's wide head sweeps the sand like a metal detector for buried rays." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:hammerhead_shark_spawn_egg" }
 			id: "7AC10C2BFAB5E35E"
-			optional: true
 			rewards: [{
 				id: "7E4AA5FD20F751DF"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -270,10 +263,9 @@
 			y: -1.4d
 		}
 		{
-			description: ["Hound sharks are small, slender sharks of shallow coasts. Many eat crabs and other small animals from the sea floor." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["Hound sharks are small, slender sharks of shallow coasts." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:hound_shark_spawn_egg" }
 			id: "481581C78EDABF36"
-			optional: true
 			rewards: [{
 				id: "7B51A04A1C859B13"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -290,10 +282,9 @@
 			y: 2.7d
 		}
 		{
-			description: ["Lantern sharks glow. Their light helps hide their outline from below against the faint light from above." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["Lantern sharks glow to hide their outline from below." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:lantern_shark_spawn_egg" }
 			id: "1948161CA179C49E"
-			optional: true
 			rewards: [{
 				id: "37984E7F6F6ED996"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -313,7 +304,6 @@
 			description: ["Sand tiger sharks gulp air at the surface and hold it in their stomach, so they can hover without sinking." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:sand_tiger_shark_spawn_egg" }
 			id: "5D858EEFFC942454"
-			optional: true
 			rewards: [{
 				id: "2BD37AFE761CA926"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -330,10 +320,9 @@
 			y: 1.2d
 		}
 		{
-			description: ["Most sharks have five gill slits. The sixgill shark has six, a sign of how old its family is." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["The sixgill shark has six gill slits where most sharks have five." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:sixgill_shark_spawn_egg" }
 			id: "1D662939CD94DE71"
-			optional: true
 			rewards: [{
 				id: "60AEEE88AAE1FF1E"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -353,7 +342,6 @@
 			description: ["The Greenland shark, a sleeper shark, may live for more than two hundred and fifty years." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:sleeper_shark_spawn_egg" }
 			id: "254A5638E1174EF0"
-			optional: true
 			rewards: [{
 				id: "0B3A1C132BB21341"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -373,7 +361,6 @@
 			description: ["A thresher shark stuns small fish with a whip of its very long tail." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:thresher_shark_spawn_egg" }
 			id: "0927E3A654A45FCE"
-			optional: true
 			rewards: [{
 				id: "3C803E3F9063BC0B"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -390,10 +377,9 @@
 			y: 3.5d
 		}
 		{
-			description: ["The whale shark is the largest fish alive. It feeds on plankton and is harmless to divers." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["The whale shark is the largest fish alive." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:whale_shark_spawn_egg" }
 			id: "10C7FA6BE2C191E6"
-			optional: true
 			rewards: [{
 				id: "1E1C0C82B402D565"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -410,10 +396,9 @@
 			y: -1.8d
 		}
 		{
-			description: ["Dugongs graze on seagrass meadows. They are related to elephants, not to whales or seals." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["Dugongs graze on seagrass meadows." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:dugong_spawn_egg" }
 			id: "134EE29C7330D5D6"
-			optional: true
 			rewards: [{
 				id: "0CFFDD240531DCA4"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -430,10 +415,9 @@
 			y: -3.9d
 		}
 		{
-			description: ["Manatees can spend most of the day eating plants. Like dugongs, they are related to elephants." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["Manatees can spend most of the day eating plants." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:manatee_spawn_egg" }
 			id: "3CCA5DE80CC73805"
-			optional: true
 			rewards: [{
 				id: "4F64C3BD6CD00008"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -450,10 +434,9 @@
 			y: -2.5d
 		}
 		{
-			description: ["Orcas are the largest members of the dolphin family. Each pod has its own calls and hunting habits." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["Orcas are the largest members of the dolphin family." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:orca_spawn_egg" }
 			id: "6253A34D49FBCE3E"
-			optional: true
 			rewards: [{
 				id: "6916264AB6A1DC2C"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -473,7 +456,6 @@
 			description: ["The colossal squid has the largest eyes of any known animal, each about the size of a football." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:colossal_squid_spawn_egg" }
 			id: "1D8990E28106233C"
-			optional: true
 			rewards: [{
 				id: "325231A82B4330F5"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -493,7 +475,6 @@
 			description: ["Giant squid were only filmed alive in their deep home for the first time in 2012." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:giant_squid_spawn_egg" }
 			id: "07022D9C7510A7B7"
-			optional: true
 			rewards: [{
 				id: "6DAB68C190981A5B"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -510,10 +491,9 @@
 			y: 3.9d
 		}
 		{
-			description: ["Barracudas hunt by sight with sudden bursts of speed. They are drawn to anything shiny." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["Barracudas hunt by sight with sudden bursts of speed." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:barracuda_spawn_egg" }
 			id: "04FF1E22D09E4F87"
-			optional: true
 			rewards: [{
 				id: "50EB9D62BA7DB4EA"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -530,10 +510,9 @@
 			y: -1.8d
 		}
 		{
-			description: ["Manta rays have the largest brains of any fish. Some can span about seven metres from fin tip to fin tip." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["Manta rays have the largest brains of any fish." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:manta_ray_spawn_egg" }
 			id: "03CACD91BBDD0116"
-			optional: true
 			rewards: [{
 				id: "1C0C66AD8F94F079"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -550,10 +529,9 @@
 			y: -0.6d
 		}
 		{
-			description: ["The ocean sunfish is the heaviest bony fish. A big one can weigh as much as a car." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			description: ["The ocean sunfish is the heaviest bony fish." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
 			icon: { count: 1, id: "hybrid_aquatic:ocean_sunfish_spawn_egg" }
 			id: "36A9FD9B7AA68101"
-			optional: true
 			rewards: [{
 				id: "4491F4CC2FF4192B"
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
@@ -570,10 +548,9 @@
 			y: -4.0d
 		}
 		{
-			description: ["A crab the size of a sub, named for the crab of the old Greek story. The Council marked its lair and left it alone." "It keeps to its lair deep in a trench. Bring friends."]
+			description: ["A crab the size of a sub, named for the crab of the old Greek story." "It keeps to its lair deep in a trench. Bring friends."]
 			icon: { count: 1, id: "hybrid_aquatic:karkinos_spawn_egg" }
 			id: "3073466D24F80380"
-			optional: true
 			rewards: [{
 				id: "1F4248740F85FE01"
 				item: { count: 10, id: "packpack_tweaks:pp_coin" }
@@ -590,10 +567,9 @@
 			y: 3.2d
 		}
 		{
-			description: ["Something old that lives in a shell on the trench floor. Nobody who saw it up close wrote down much else." "It keeps to its lair deep in a trench. Bring friends."]
+			description: ["Something old that lives in a shell on the trench floor." "It keeps to its lair deep in a trench. Bring friends."]
 			icon: { count: 1, id: "hybrid_aquatic:shell_beast_spawn_egg" }
 			id: "1A1C7794669B6411"
-			optional: true
 			rewards: [{
 				id: "09F5E72B4697D604"
 				item: { count: 10, id: "packpack_tweaks:pp_coin" }

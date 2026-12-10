@@ -26,19 +26,19 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "470d65f9977d1ff7437bfb46ef1470d65c21eeb54565b09e0bd3e8d4dd229542"
+hash = "b29250acff8f7c6b57e0368514462c9022c696c31cc4fda52acd11051cb7bef0"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
-hash = "249757e945ccdc40a2459b4714edc690e994b9a54280994ec4e75c12a862da42"
+hash = "0312b92cb617ccc4d00eaa4a677493b5b8eb50c0348f2d7dc914e3e524689c9c"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_recipes.snbt"
-hash = "a2cbf8af7d1d6d016b8823aa7195f50c841d909215d81270ebff511340de0541"
+hash = "11199ce199c3b0c422cf114856b5f084a96cb0622f2ed153aaa636fcb8be9cc0"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_trophies.snbt"
-hash = "b1383bdfaf160f52359f4fd23a95c252087190344e7a6805afac4af0a4cd8280"
+hash = "8129f70cf34458031de727a1fed7bd164326e3aa103e54c947e513aabe729b40"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"

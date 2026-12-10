@@ -265,187 +265,137 @@ def build_chapter() -> tuple[Quest, ...]:
     return (
         Quest("wake", "Wake Up", (
             "You came to on a bunk in your own sub, dead on the sea floor 200 m down.",
-            "Read the expedition log on the lectern on the bridge: it tells how you got here and how to find the nearest dome.",
+            "The expedition log on the bridge lectern tells how you got here and where the nearest dome is.",
         ), 0, 0, "minecraft:written_book", (checkmark(),), shape="hexagon"),
         Quest("suit", "Suit Up", (
-            "Your diving suit and a full backtank are already in your pack, and the chest by the bunks has a spare tank.",
-            "Put the suit on before you go out: open your inventory and move the helmet, chestplate, leggings and boots into the armour slots beside you. "
-            "In the hotbar or the pack it does nothing, and the water crushes anyone without the suit on this deep. This quest ticks itself once all four are worn.",
-            "Carry the tank anywhere in your pack: the helmet breathes from it.",
-            "The way out is the pressure door in the starboard side, across from the bunks. It holds the sea back open or shut, so the cabin stays dry while you step through.",
-            "The boots are too heavy to swim in. To get back in, climb the ladder under the door, step in and shut it behind you.",
+            "Your diving suit and a full backtank are in your pack, with a spare tank in the chest by the bunks.",
+            "Wear all four pieces: move them into the armour slots, or the water crushes you. The tank only needs to be somewhere in your pack.",
+            "The way out is the pressure door in the starboard side. The boots can't swim, so climb the ladder under the door to get back in.",
         ), 2, 0, "create:copper_diving_helmet", (advancement("packpack:chapter1/suited"),), after=("wake",)),
         Quest("lost_at_depth", "Lost at Depth", (
             "One spare suit, and only one.",
-            "Die out there with the suit in your pack instead of on you and your grave lies on the floor, where nobody gets to it without a suit. "
-            "Tick the box and claim a full copper diving suit and a full backtank. Each player can claim it once.",
-            "Put it on before you open the door: the helmet, chestplate, leggings and boots go in the armour slots, not the hotbar.",
+            "Die out there with the suit in your pack and your grave lies where nobody gets to it without one. "
+            "Tick the box to claim a full suit and backtank, once per player, and wear it in the armour slots before you open the door.",
         ), 0, -2, "create_submarine:diving_chestplate", (checkmark("I need the spare suit"),), optional=True, xp=0,
             rewards=(*SUIT, FULL_BACKTANK)),
         Quest("air", "Air", (
-            "The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one.",
+            "The hand pump across from the bunks still works: hold its crank to fill the spare tank standing on it.",
             "Above the waterline the air burns, so there is no breathing up there.",
         ), 4, 0, "create:hand_crank", (checkmark(),), after=("suit",)),
         Quest("kelp", "Fuel in the Barrel", (
-            f"The furnace by the crafting table holds {START_FUEL_BLOCKS} dried kelp block as fuel, and the barrel by the bunks has {BARREL_KELP_BLOCKS} more blocks, "
-            f"{BARREL_DRIED_KELP} dried kelp and {BARREL_COD} cooked cod: your fuel and food for the first hours.",
-            "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks.",
-            "A placed dried kelp block also stands in for a stripped log when you make Create casings.",
-            "The sea is full of fish, and the suit cannot swim after them: the chest holds a harpoon gun. Use it to fire a line at a fish, which the line drags "
-            "into your inventory, and cook it in the furnace. A drowned or a shark is hooked too, but it fights the line and comes in slowly, angry: "
-            "use the gun again or put it away to let go. A shot that finds nothing winds itself back.",
-            f"Copper ingots repair the gun on an anvil, and {HARPOON_COPPER} copper ingots, {HARPOON_NUGGETS} iron nuggets and a redstone make another.",
+            f"The furnace holds {START_FUEL_BLOCKS} dried kelp block as fuel, and the barrel by the bunks {BARREL_KELP_BLOCKS} more, "
+            f"{BARREL_DRIED_KELP} dried kelp and {BARREL_COD} cooked cod: your first hours.",
+            "No trees grow down here. Dried kelp blocks burn, and craft into planks.",
+            "The chest holds a harpoon gun: fire a line at a fish to drag it in, then cook it. Sharks and drowned fight the line, so let go if one gets angry.",
         ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", 4),), after=("suit",)),
         Quest("fish_trap", "Fish Trap", (
-            "The suit's boots won't swim, so fish come to a trap. 4 kelp, 4 planks and an iron nugget make one: kelp in the corners, planks in the edges, the nugget in the middle.",
-            "Set it down in the water. It does nothing in air, in a cabin or in a dome.",
-            f"Right-click it to open it. Kelp or dried kelp in the first slot is bait: with it the trap lands a fish about every {trap_minutes_per_fish(FISH_TRAP['baited_one_in'])} minutes and uses up one each time, "
-            f"without it about every {trap_minutes_per_fish(FISH_TRAP['unbaited_one_in'])}. The fish pile up in the other {FISH_TRAP['catch_slots']} slots, and a hopper can empty it.",
-            f"Traps within {FISH_TRAP['crowd_radius']} blocks of each other share the fish, so space them out.",
+            "The boots can't swim, so fish come to a trap. Set it in the water: it does nothing in air or in a dome.",
+            f"Kelp in the first slot is bait: a baited trap lands a fish about every {trap_minutes_per_fish(FISH_TRAP['baited_one_in'])} minutes, "
+            f"an unbaited one every {trap_minutes_per_fish(FISH_TRAP['unbaited_one_in'])}. "
+            f"Traps within {FISH_TRAP['crowd_radius']} blocks of each other share their fish, so space them out.",
         ), 0, 2, "packpack_tweaks:fish_trap", (item("packpack_tweaks:fish_trap"),), after=("kelp",), optional=True),
         Quest("salvage", "Salvage", (
             "Three subs went down near yours, each with a sea lantern still burning: "
             f"{wreck_blurb(skiff)}, {wreck_blurb(survey)} and {wreck_blurb(courier)}.",
-            "Each hull was crushed and split by the pressure, and its barrel lies wedged in a gap at the foot of the wreck, beside the lantern.",
+            "Each hull was crushed and split by the pressure, and its barrel lies wedged in a gap at the foot of the wreck.",
             f"The skiff's barrel holds {barrel_blurb('supply_skiff')}. The survey sub's holds {barrel_blurb('survey_sub')}. "
             f"The courier's holds {barrel_blurb('council_courier')}, and its stern still holds its drive.",
         ), 4, 2, "minecraft:barrel", (item("create:propeller"),), after=("suit",)),
         Quest("lamp", "Light in the Deep", (
-            "No light reaches the floor. A diving lamp lights the water around you while it is in either hand, so it works in the off hand next to the helmet.",
-            "Break a wreck's sea lantern for its prismarine crystals (2 to 3). One crystal is the light core: set it between 2 copper ingots with a redstone above it and you have a lamp.",
+            "No light reaches the floor. A diving lamp lights the water around you from either hand, so it works in the off hand beside the helmet.",
+            "A wreck's sea lantern drops the prismarine crystals it needs. Check its recipe.",
         ), 6, 0, "packpack_tweaks:diving_lamp", (item("packpack_tweaks:diving_lamp"),), after=("salvage",), optional=True),
         Quest("sediment", "Sea Sediment", (
-            "There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone.",
-            "The floor near the sub is sand with patches of gravel a few blocks deep.",
-            "Small patches of rich sea sediment lie on the floor around wrecks and ruins, these three wrecks included, and now and then on the open floor. "
-            "It is rust-brown and flecked with orange and blue-white, so it stands out from the sand and gravel around it. "
-            "Mine it by hand or with a shovel: it sifts for about a quarter more metal than packed sediment, but it is a find, not a supply, and the sifter stays the way to get more.",
-            "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of.",
+            "There is no stone on the sea floor. Sea sediment packs from sand and gravel and smelts into stone.",
+            "Small rust-brown patches of rich sea sediment lie around wrecks and ruins. Mine them with a shovel: it sifts for about a quarter more metal.",
+            "The boots don't swim, so dig down in steps rather than straight down.",
         ), 2, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",), optional=True),
         Quest("andesite", "Andesite", (
-            "Stone, gravel and a clay ball make 2 andesite: the start of everything Create.",
+            "The start of everything Create. The clay it needs comes out of the sifter.",
         ), 2, 6, "minecraft:andesite", (item("minecraft:andesite", 4),), after=("sediment",), optional=True),
         Quest("alloy", "Andesite Alloy", (
-            "Andesite alloy is 2 andesite and 2 iron nuggets (2 zinc nuggets work too) set diagonally in the crafting grid. Shafts, cogwheels and the hand crank all start here.",
-            "The salvage barrels already hold alloy and nuggets, and the stone branch below makes the andesite for more.",
-            "For a casing, place a dried kelp block and use the alloy on it. To pick a casing up, break it with an axe: by hand it barely cracks.",
+            "Andesite alloy is where Create's shafts, cogwheels and hand crank start. The salvage barrels already hold some.",
+            "Use the alloy on a placed dried kelp block to make a casing. Break a casing with an axe to pick it up: by hand it barely cracks.",
         ), 4, 4, "create:andesite_alloy", (item("create:andesite_alloy", 4),), after=("salvage",)),
         # The key is still the fan dredge's, so worlds that finished that quest keep their progress.
         Quest("dredge", "The Sifter", (
-            "A sifter shakes sea sediment through a mesh and keeps the metal that stays on top. It works dry, "
-            "so it stands inside the sub, where you can work it without the suit.",
-            "The sifter is an andesite casing over a cogwheel, with a stick either side of the cog, a plank either side of the casing and a stone under it. "
-            "The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says, and the survey sub's barrel holds cogwheels. "
-            "The mesh is 8 sticks around a string, and 3 kelp twist into a string.",
-            "It is turned from below. A good spot is the floor against the wall just west of the crafting table. "
-            "Set a block there, put the sifter on top and take the block away, then place the hand crank in the gap: it turns to face up into the sifter. "
-            "Use the mesh on the sifter to fit it.",
-            PAGEBREAK,
-            f"Drop a stack of sediment on top of the sifter, or use it on the sifter, and hold use on the crank: "
-            f"it sifts one at a time, about {stack_sift_seconds()} seconds for {STACK}, and keeps what it sifts inside. "
-            "Use it with an empty hand to take everything out, so wait until the stack is gone. "
-            "Shift and use it with an empty hand to take the mesh back.",
+            "A sifter shakes sea sediment through a mesh and keeps the metal. It works dry, so it stands inside the sub.",
+            "It is turned from below. A good spot is the floor against the wall just west of the crafting table: "
+            "set a block there, put the sifter on top and take the block away, then place the hand crank in the gap.",
+            f"Use the mesh on the sifter to fit it, drop a stack of sediment in and hold use on the crank: about {stack_sift_seconds()} seconds for {STACK}. "
+            "Use it with an empty hand to take everything out once the stack is gone.",
             f"Each sift with the string mesh gives {sift_odds('iron nuggets', 'minecraft:iron_nugget')}, {sift_odds('raw iron', 'minecraft:raw_iron')}, "
             f"{sift_odds('copper nuggets', 'create:copper_nugget')}, {sift_odds('zinc nuggets', 'create:zinc_nugget')}, "
             f"{sift_odds('clay', 'minecraft:clay_ball')} and {sift_odds('flint', 'minecraft:flint')}.",
-            "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. "
-            "Raw iron is what smelts into an ingot in the furnace.",
+            "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots, and raw iron smelts into one.",
             PAGEBREAK,
-            f"Before the relic thruster goes into its cradle it can turn the sifter instead of the crank: place it in the gap under the sifter and put a lever on it. "
-            f"It turns faster, about {stack_sift_seconds(THRUSTER_RPM)} seconds a stack, and later any motor's shaft into the sifter's underside does the same.",
-            f"Better meshes come with brass. A brass mesh raises raw iron to {percent('minecraft:raw_iron', 'sift_sediment_brass')}% "
-            f"and zinc to {percent('create:zinc_nugget', 'sift_sediment_brass')}% and finds some gold, "
-            f"and an advanced brass mesh, which only fits the brass sifter, raises them again and finds redstone too.",
+            "The relic thruster can turn the sifter instead of the crank: place it in the gap under the sifter and put a lever on it.",
+            f"A brass mesh raises raw iron to {percent('minecraft:raw_iron', 'sift_sediment_brass')}% "
+            f"and zinc to {percent('create:zinc_nugget', 'sift_sediment_brass')}% and finds some gold. "
+            "An advanced brass mesh, which only fits the brass sifter, raises them again and finds redstone too.",
         ), 6, 4, "createsifter:sifter", (item("createsifter:sifter"),), after=("alloy",), xp=50),
         Quest("zinc", "Zinc", (
-            f"Zinc only turns up in about {percent('create:zinc_nugget')} sifts in 100, and {NUGGETS_PER_INGOT} nuggets make an ingot. "
-            f"The battery needs {CELL_ZINC_INGOTS} ingots, so expect about {zinc_sifts}-{sifts_upper(zinc_sifts)} sifts.",
-            f"A sift is one sediment, so that is {stacks(zinc_sifts)} or {stacks(sifts_upper(zinc_sifts))} stacks through the sifter. "
-            "Each sediment is a sand and a gravel, and the digging is the real work: a shovel helps.",
-            "Raw iron comes up in the same sifts, so one long campaign pays for the screw's iron too.",
+            f"Zinc is rare: about {percent('create:zinc_nugget')} sifts in 100, and {NUGGETS_PER_INGOT} nuggets make an ingot. "
+            f"The battery needs {CELL_ZINC_INGOTS} ingots, so expect about {zinc_sifts}-{sifts_upper(zinc_sifts)} sifts, "
+            f"{stacks(zinc_sifts)} or {stacks(sifts_upper(zinc_sifts))} stacks.",
+            "Raw iron comes up in the same sifts, so one long campaign pays for the screw's iron too. Digging the sediment is the real work: bring a shovel.",
         ), 8, 4, "create:zinc_ingot", (item("create:zinc_ingot", CELL_ZINC_INGOTS),), after=("dredge",)),
         Quest("cell", "Relic Power Cell", (
             "The sub's relic battery is flat: it is the block beside the relic computer on the bridge, behind the lectern. Around noon a little light reaches the floor and it wakes, but the charge won't hold.",
-            f"Copper above and below, zinc either side of an andesite alloy core ({CELL_ZINC_INGOTS} copper ingots, {CELL_ZINC_INGOTS} zinc ingots and 1 alloy) make a new cell. "
-            "Use it on the battery and it holds a charge day and night.",
+            "Craft a new power cell and use it on the battery, and it holds a charge day and night.",
         ), 10, 4, "packpack_tweaks:relic_power_cell", (item("packpack_tweaks:relic_power_cell"),), after=("zinc",), xp=50),
         Quest("keycard", "Council Records", (
             "With steady power the relic computer on the bridge can finish decrypting the council records.",
-            "It prints a keycard for the dome to the east, and a Council Bearing: a compass that points at the dome's airlock.",
-            f"If you lose them, use the computer again and it prints more after {KEYCARD_COOLDOWN_TICKS // 20} seconds.",
+            "It prints a keycard for the dome to the east and a Council Bearing, a compass that points at the dome's airlock.",
+            f"Lost them? Use the computer again and it prints more after {KEYCARD_COOLDOWN_TICKS // 20} seconds.",
         ), 12, 4, "packpack_tweaks:council_keycard", (advancement("packpack:chapter1/keycard"),), after=("cell",), xp=100),
         Quest("dome", "Under Glass", (
             "The nearest dome's airlock faces your sub, under a sea lantern.",
-            f"The dome stands on the bottom of a basin about {DOME_DEPTH} m down, deeper than the suit holds ({SUIT_DEPTH} m), "
-            "so a walker is stopped by the depth long before the glass. Take the sub down and moor right in front of the airlock: "
-            "out of the sub the pressure starts to hurt at once, so have the keycard in hand and key in quickly.",
+            f"The dome stands on the bottom of a basin about {DOME_DEPTH} m down, deeper than the suit holds ({SUIT_DEPTH} m), so go by sub. "
+            "Moor right in front of the airlock and key in quickly: out of the sub the pressure starts to hurt at once.",
             "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in.",
-            f"Aboard the sub, follow mode clears the ridges and follows the floor down into the basin; in hold mode stay at {HOLD_SAFE_DEPTH} m or shallower "
-            f"over the ridges, then set the depth to dive.",
+            f"Follow mode clears the ridges and follows the floor down into the basin; in hold mode stay at {HOLD_SAFE_DEPTH} m or shallower over the ridges, then dive.",
         ), 14, 4, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dome"),), after=("keycard",), xp=200, shape="hexagon"),
         Quest("plating", "Hull Plating", (
             "Every dome's airlock tube holds a cache of relic plating, glass and a door: the plating your sub is made of, and the way to make her bigger.",
         ), 16, 4, "packpack_tweaks:relic_hull", (item("packpack_tweaks:relic_hull", 8),), after=("dome",)),
         Quest("thruster", "The Courier's Drive", (
             "The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home.",
-            "It turns a shaft while it gets a redstone signal. Until it goes into its cradle, a lever on it lets it turn the sifter.",
-            "It is the sub's drive, and it does nothing on its own or on the outside of the hull. Take the hatch in the deck near the stern down into the engine bay. "
-            "The cradle is the pedestal on the bow side of the gearbox, in line with the drive shaft. Place the thruster there and it seats itself against the gearbox.",
-            "Seated, it runs while the repaired relic battery is within 16 blocks, or on a redstone signal. You do not steer it: the relic helm and the typewriter do.",
+            "Take the hatch in the deck near the stern down into the engine bay and place it on the pedestal on the bow side of the gearbox: it seats itself.",
+            "It runs while the repaired relic battery is within 16 blocks, or on a redstone signal. Until it is seated, a lever on it lets it turn the sifter.",
         ), 6, 2, "packpack_tweaks:relic_thruster", (item("packpack_tweaks:relic_thruster"),), after=("salvage",)),
         Quest("iron", "Iron from the Deep", (
-            f"The screw takes {SCREW_PROPELLERS} submarine propellers, each built round a propeller. The skiff's {skiff_propellers} propellers go in "
-            f"the screw, so craft {iron['crafted']} more: {SHEETS_PER_PROPELLER} iron sheets and 1 andesite alloy each, {iron['sheets']} sheets.",
-            f"Each submarine propeller also takes an industrial iron block, which a stonecutter cuts from an ingot ({INDUSTRIAL_BLOCKS_PER_INGOT} per ingot), "
-            f"and a shaft: {iron['block_ingots']} more ingots. A stonecutter is 3 stone over an ingot, and the stone is smelted sea sediment.",
-            f"In all that is {iron['ingots']} ingots, {iron['salvaged']} of them in the survey sub's barrel, "
-            f"so smelt about {iron['raw']} raw iron from the sifter, which is about {iron['sifts']} sifts.",
-            "The survey sub's mechanical press turns an ingot into a sheet on a depot (a casing and an alloy) under it, with one empty block between them. "
-            "Put the ingot on the depot and hold use on a hand crank on one of the press's two sides that show a shaft end.",
-            PAGEBREAK,
-            f"With no press, GregTech's way works by hand: an iron hammer ({HAMMER_INGOTS} ingots and a stick), then {INGOTS_PER_PLATE_BY_HAND} ingots hammered into 1 plate. "
-            f"That is {iron['by_hand']} ingots, about twice the iron.",
-            f"The screw needs andesite alloy too: {iron['alloy']} in all, one per crafted propeller and the rest for the {iron['shafts_short']} shafts "
-            f"the survey sub does not hold. {alloy_before_text(iron['alloy_before'])} "
-            f"The wrecks hold {iron['alloy_salvaged']}, so make at least {iron['alloy_to_make']} more from "
-            f"{iron['andesite']} andesite and {iron['alloy_nuggets']} iron nuggets. That andesite comes from the stone branch: sea sediment, then andesite.",
-            "Tick the first box once you have the press, and the second once you have every sheet or plate the propellers need. "
-            "Pressing and crafting use them up as you go, so the book cannot count them for you.",
+            f"The screw takes {SCREW_PROPELLERS} submarine propellers, and the skiff's {skiff_propellers} spare propellers go in them. "
+            f"Craft {iron['crafted']} more, which is {iron['sheets']} iron sheets.",
+            f"With the rest that is about {iron['ingots']} ingots, {iron['salvaged']} of them in the survey sub's barrel, "
+            f"so smelt about {iron['raw']} raw iron: about {iron['sifts']} sifts.",
+            "The survey sub's mechanical press makes sheets: put an ingot on a depot under it and crank it from a side that shows a shaft end.",
+            f"Without a press GregTech's way works by hand, but it takes twice the iron: {iron['by_hand']} ingots.",
+            f"The screw also takes {iron['alloy']} andesite alloy and the wrecks hold {iron['alloy_salvaged']}, so make at least {iron['alloy_to_make']} more from the stone branch.",
+            "Tick the first box once you have the press, and the second once you have every sheet or plate: pressing uses them up, so the book cannot count them.",
         ), 8, 2, "create:iron_sheet", (checkmark("I have the mechanical press"), checkmark(f"I have pressed {iron['sheets']} iron sheets (or hammered the plates)")),
             after=("thruster", "dredge")),
         Quest("screw", "The Screw", (
             f"{SCREW_PROPELLERS} submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about {cruise} blocks a second.",
-            "A submarine propeller is a propeller on top, an industrial iron block and a shaft below, in a column.",
-            "Mount the screw on the transom from outside, at the stern end of the sub, the west end. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it. "
-            "Nine glowing propeller marks on the transom show the 3 by 3: the outer shaft seal is the middle one, with one propeller above, below and to each side of it and the four corners filled in.",
-            "Stand astern, face the transom and place a propeller on each mark, on the stern face so it points away from the sub. A sign above the marks says the same.",
-            PAGEBREAK,
-            "A propeller does nothing on its own and you cannot drive it directly. The thruster turns the shaft, the shaft the seals and the blades. "
-            "Right-click the relic helm on the bridge to see how many of the nine are on: it lists every part she still lacks. "
-            "With all nine on, the thruster seated and the battery repaired, the relic helm launches her, and then the typewriter drives her.",
-            "Tick the box when all of them are on the transom: each one leaves your pack as you mount it, so the book cannot count them.",
+            "Mount them from outside, at the stern end of the sub, on the nine glowing marks on the transom. "
+            "The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it.",
+            "Right-click the relic helm on the bridge to see how many are on and what else she lacks.",
+            "Tick the box when all of them are on the transom: each leaves your pack as you mount it, so the book cannot count them.",
         ), 10, 2, "create_submarine:submarine_propeller", (checkmark(f"I have mounted all {SCREW_PROPELLERS} propellers on the transom"),), after=("iron",)),
         Quest("launch", "Under Way", (
-            "The relic helm on the bridge is where you check she is ready. Right-click it: until she is, it lists every part she still lacks, "
-            "the battery, the thruster, the propellers out of nine, and any door left open to the sea.",
-            "Shut the side door before you launch: the helm will not launch while it or any other door stands open to the sea.",
-            "With the battery repaired, the thruster in its cradle, the screw complete and the side door shut, right-click the helm again: it frees her from the bottom.",
-            "Once she is under way the relic door still holds the sea back while you step through it, so you can leave her at depth. Shut it behind you.",
-            "The escape pod stays behind as your respawn until you reach a dome. The dome itself lies too deep to walk to, so the sub is the only way down.",
-            PAGEBREAK,
-            "A hard hit cracks her plating where she struck, and every crack makes her give out shallower until it is mended. "
+            "Right-click the relic helm on the bridge: it lists every part she still lacks, from the battery to any door left open to the sea. "
+            "Shut the side door before you launch.",
+            "When nothing is lacking, right-click the helm again to free her from the bottom. The relic door still holds the sea back while you step through it, so you can leave her at depth.",
+            "The escape pod stays your respawn until you reach a dome.",
+            "A hard hit cracks her plating, and every crack makes her give out shallower until it is mended. "
             "Right-click a crack with the wrench from your kit, once for each crack level. "
-            "If a plate is ever lost, place relic hull plating in the hole: the skiff's and the survey sub's barrels keep spares.",
+            "A lost plate is replaced with relic hull plating: the skiff's and the survey sub's barrels keep spares.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (
-            "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go.",
-            "Two levers beside the seat start on, each with a sign. "
-            f"FOLLOW keeps her keel about {clearance} blocks over the floor, and Space and Left Shift change that.",
-            PAGEBREAK,
-            "GOVERNOR is on: it slows her down for rising ground and walls, and stops her short of them, before the hull finds them. You can switch it off at your own risk, and the readout then warns Governor off.",
-            f"The helm never takes the sail within {surface_gap} m of the surface, the air up there burns.",
-            "Right-click the helm once she's under way for the readout: depth, heading, keel clearance and the dome bearing.",
-            f"Take her {HELMSMAN_BLOCKS} blocks to finish.",
+            "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn, Space rises and Left Shift dives. Esc lets go.",
+            f"Two levers beside the seat start on. FOLLOW keeps her keel about {clearance} blocks over the floor. "
+            "GOVERNOR is on: it slows her for rising ground and walls and stops her short of them. Switch it off at your own risk.",
+            f"The helm never takes the sail within {surface_gap} m of the surface, where the air burns. Take her {HELMSMAN_BLOCKS} blocks to finish.",
         ), 14, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/helmsman"),), after=("launch",), optional=True),
         Quest("voyage", "Voyage", (
             "Sail her to the dome's airlock: the Council Bearing compass points at it.",
@@ -629,8 +579,8 @@ MARGIN = 0.6
 LABEL_WIDTH, LABEL_HEIGHT = 6.0, 0.7
 WHERE_IT_BITES = {
     guide.OPEN: "Bites on a line anywhere in open water.",
-    guide.DEEP: "Bites on a line sunk deep, near the sea floor or down in a trench.",
-    guide.RARE: "Bites on a line only when the moon, the hour, the weather or the place is right.",
+    guide.DEEP: "Bites on a line sunk deep, near the floor or in a trench.",
+    guide.RARE: "Bites on a line only when the moon, hour, weather and place are right.",
 }
 GROUP_SHAPES = {guide.OPEN: "circle", guide.DEEP: "diamond", guide.RARE: "hexagon", guide.HARPOONED: "square"}
 
@@ -656,21 +606,20 @@ TROPHY_CLUSTERS = {
     "hybrid_aquatic:shark": Cluster("sharks", "Sharks", "hybrid_aquatic:shark_tooth",
                                     "Sharks of every depth, from the lantern shark to the whale shark."),
     "hybrid_aquatic:mammal": Cluster("mammals", "Sea Mammals", "minecraft:leather",
-                                     "Whales and sea cows. They breathe air, so they come up to the surface now and then."),
+                                     "Whales and sea cows. They come up to the surface to breathe."),
     "hybrid_aquatic:cephalopod": Cluster("squid", "Giant Squid", "hybrid_aquatic:raw_tentacle",
                                          "Squid of the deep, the size of the sub."),
     "hybrid_aquatic:fish": Cluster("big_fish", "Big Fish", "hybrid_aquatic:raw_fish_steak",
                                    "Fish too big and too strong for the harpoon line."),
     "hybrid_aquatic:miniboss": Cluster("lairs", "Lair Bosses", "hybrid_aquatic:karkinos_claw",
-                                       "Each keeps to a lair deep in a trench. Bring friends."),
+                                       "Each keeps to a lair deep in a trench."),
 }
 SEA, GARDEN = "sea", "garden"
 DISH_CLUSTERS = {
     SEA: Cluster("sea", "From the Sea", "minecraft:kelp", "Dishes made from what the sea and the wrecks give."),
     GARDEN: Cluster("garden", "From the Dome Garden", "minecraft:wheat",
-                    "Every dome's airlock cache holds the Council's seed bank. Till the dome's grass floor with a hoe "
-                    "and plant it: wheat, carrots, potatoes, beetroot, pumpkins, melons, sugar cane, cabbage, tomatoes, "
-                    "onions and rice. These dishes need its harvest."),
+                    "Every dome's airlock cache holds the Council's seed bank. Till the dome's grass floor and plant it: "
+                    "these dishes need its harvest."),
 }
 
 
@@ -745,8 +694,8 @@ def headed(own: list[Quest], quests: list[Quest], images: list[Image]) -> Tab:
 
 
 def tab_bonus(tab: str, title: str, quests: list[Quest], what: str) -> Quest:
-    return Quest("complete", title, (f"Every {what} in this tab, done. The Council pays a bonus for a full record.",),
-                 0, 0, COIN, (checkmark("Hand in the record"),), after=tuple(q.key for q in quests), optional=True,
+    return Quest("complete", title, (f"Every {what} in this tab is logged. Hand in the record for the Council's bonus.",),
+                 0, 0, COIN, (checkmark("Hand in the record"),), after=tuple(q.key for q in quests),
                  xp=0, shape="gear", coins=TAB_BONUS[tab], hide_lines=True)
 
 
@@ -755,7 +704,7 @@ def fish_chapter(guide_data: FieldGuide) -> Tab:
     groups = []
     for group in guide.GROUPS:
         members = [Quest(f"fish/{fish.item}", "", (facts[fish.item]["text"], how_to_land(fish)), 0, 0, fish.item,
-                         (item(fish.item),), optional=True, xp=0, shape=GROUP_SHAPES[group], coins=FISH_COINS)
+                         (item(fish.item),), xp=0, shape=GROUP_SHAPES[group], coins=FISH_COINS)
                    for fish in guide_data.fish if fish.group == group]
         if members:
             groups.append((FISH_CLUSTERS[group], members))
@@ -777,7 +726,7 @@ def trophy_chapter(guide_data: FieldGuide) -> Tab:
             how = ("It keeps to its lair deep in a trench. Bring friends." if boss
                    else "Too big to land on the harpoon line: drag it in and fight it until it stops.")
             members.append(Quest(f"trophy/{trophy.entity}", "", (facts[trophy.entity]["text"], how), 0, 0, trophy.icon,
-                                 (kill(trophy.entity),), optional=True, xp=0, shape="hexagon" if boss else "square",
+                                 (kill(trophy.entity),), xp=0, shape="hexagon" if boss else "square",
                                  coins=BOSS_COINS if boss else TROPHY_COINS))
         if members:
             groups.append((cluster, members))
@@ -787,15 +736,15 @@ def trophy_chapter(guide_data: FieldGuide) -> Tab:
 
 def heart_text(food_count: int) -> str:
     marks = guide.milestones(food_count)
-    return (f"Spice of Life counts the different foods among the last {guide.TRACK_COUNT} you ate. At "
+    return (f"Spice of Life counts the different foods among your last {guide.TRACK_COUNT}. At "
             f"{', '.join(map(str, marks[:-1]))} and {marks[-1]} different foods you gain an extra heart each.")
 
 
 def recipe_chapter(guide_data: FieldGuide) -> Tab:
     groups = []
     for kind, cluster in DISH_CLUSTERS.items():
-        members = [Quest(f"dish/{dish}", "", ("Make one, then eat it: a food you have not had lately counts towards "
-                                              "the next heart.",), 0, 0, dish, (item(dish),), optional=True, xp=0,
+        members = [Quest(f"dish/{dish}", "", ("Make one and eat it: a food you have not had lately counts towards the next heart.",),
+                         0, 0, dish, (item(dish),), xp=0,
                          coins=DISH_COINS)
                    for dish in guide_data.dishes if (dish in guide_data.sea_dishes) == (kind == SEA)]
         if members:
@@ -803,8 +752,8 @@ def recipe_chapter(guide_data: FieldGuide) -> Tab:
     quests, images = chart(groups)
     book = Quest("food_book", "Spice of Life", (
         "New foods give hearts. " + heart_text(guide_data.food_count),
-        "The food book keeps the count: three sheets of dried kelp, leather and a cod.",
-    ), 0, 0, guide.FOOD_BOOK, (item(guide.FOOD_BOOK),), optional=True, xp=0, shape="hexagon",
+        "The food book keeps the count.",
+    ), 0, 0, guide.FOOD_BOOK, (item(guide.FOOD_BOOK),), xp=0, shape="hexagon",
         coins=DISH_COINS)
     return headed([tab_bonus("recipes", "Full Galley", [book, *quests], "dish"), book], quests, images)
 
