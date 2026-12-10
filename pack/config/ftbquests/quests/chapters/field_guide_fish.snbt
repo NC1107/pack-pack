@@ -29,7 +29,7 @@
 		}
 		{
 			height: 1.4d
-			hover: ["Deep Floor" "Bites on a line sunk deep, near the sea floor or down in a trench."]
+			hover: ["Deep Floor" "Bites on a line sunk deep, near the floor or in a trench."]
 			image: "minecraft:textures/item/nautilus_shell.png"
 			rotation: 0.0d
 			width: 1.4d
@@ -50,7 +50,7 @@
 		}
 		{
 			height: 1.4d
-			hover: ["The Right Moment" "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			hover: ["The Right Moment" "Bites on a line only when the moon, hour, weather and place are right."]
 			image: "minecraft:textures/item/clock_00.png"
 			rotation: 0.0d
 			width: 1.4d
@@ -96,11 +96,10 @@
 	quests: [
 		{
 			dependencies: ["48D36B6C99D4DF45", "7DC7E0227937443C", "541B13B0763ED746", "42744AD3A6BB5420", "1B98F211675B0701", "2CF6AA89DB7EB3F2", "3AC51499A494DD17", "734E7CF3D46E39AE", "78AF5798B41430BE", "67314DF0B86CF83E", "7C8E56E0B8EF6A3C", "5FB72730EF0285BF", "5042757A4B28DCE6", "3129363F00A472EE", "1B7C476AA8E5B901", "0552FF941003FE71", "65F3AEB20E9C795A", "517677C25CBB67E8", "1023E92D08347746", "39A487ACCE8012B9", "7E6939D59FA357B8", "7A139AF0268D238A", "241143E980482020", "077590DE3559B618", "0BA7F38C9B18E0B8", "5B1CF20CC8486FC6", "226C784502AF6882", "0553B10A46D6E828", "5236B7E48447B5CB", "76101A3E69735670", "5B5973D3EDC0D1E0", "3CBD652B990D7A08", "1D27DEEBEE5EAF2F", "6A75ACC4BDEF5F49", "7B734633BB23A215", "611BE81914746663", "740E465F8F484314", "2B5E72D7CA60D80C", "33F8F62AA65834E2", "3B1AEFEAB19FF418", "2A94443AA0C922B8", "3ADF42A385D98012", "725961558910EDF9", "482BAE0588C490BA", "3EAA76BE10878977", "4850FE4E2B02E658", "51CE3F084AD6DF5E", "32FE03BA7803396E", "79C570FF15B67370", "6DDA935F477FA96D", "750E3175D367D086", "5D986912ED29E390", "14EB7B5E2180BE83", "11F9D3E4216139E4", "294A0095EABDE608", "3F6ECEAD8ED3CB72", "147301101D4F0381", "6C921A5DE2D1575C", "65B967D5C69CF4BC", "2267FF4843304832", "18F20CF2CFDC5E2C", "5DFECE92B3D45687", "3BB5A769FD5CCFB2", "1D3C06EDCEDE41AA", "76E8950E8F5DAB7A", "5DB67E81CEFA4AA0", "333A8BA2BCE45ACA", "4FCC9554580FB450", "11764450B3B3C132", "725998F2F7744541", "74D658DF976A311A", "612A100F9B5EA8CB", "33DA43B0A0524430", "6CC8927E5CA82D93", "30F82390F42E0A1B", "42AA78AC514E31D4", "68B9AAD4EF41B55A", "4D3689B405524445", "6EE3EDBBFDC8F815", "1C0044FEB6F4A530", "077EB3BB55832A44", "2D78E73A49A6963B", "2A73C79575167A58", "1DB89483DE802EB5", "1B2BEEC74745F7C8", "27A829BF5BD9F6F6", "759D08A8D05E08D5"]
-			description: ["Every fish in this tab, done. The Council pays a bonus for a full record."]
+			description: ["Every fish in this tab is logged. Hand in the record for the Council's bonus."]
 			hide_dependency_lines: true
 			icon: { count: 1, id: "packpack_tweaks:pp_coin" }
 			id: "421E2FEB8C165960"
-			optional: true
 			rewards: [{
 				id: "23379675085C261E"
 				item: { count: 20, id: "packpack_tweaks:pp_coin" }
@@ -117,10 +116,9 @@
 			y: -10.7d
 		}
 		{
-			description: ["The Atlantic halibut is the largest flatfish in the world. Both of its eyes end up on one side of its head as it grows." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["The Atlantic halibut is the largest flatfish in the world." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "aquaculture:atlantic_halibut" }
 			id: "48D36B6C99D4DF45"
-			optional: true
 			rewards: [{
 				id: "0B93AAFA3E9E403E"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -136,10 +134,9 @@
 			y: -0.0d
 		}
 		{
-			description: ["Blackfish, or tautog, live around rocks and wrecks. Their strong teeth crush mussels and crabs." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Blackfish, or tautog, live around rocks and wrecks." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "aquaculture:blackfish" }
 			id: "7DC7E0227937443C"
-			optional: true
 			rewards: [{
 				id: "5D3A93E4315F3867"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -155,10 +152,9 @@
 			y: 1.3d
 		}
 		{
-			description: ["Pacific halibut are flatfish that lie on the sea floor. They are born with an eye on each side, and one eye moves over as they grow." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Pacific halibut are flatfish that lie on the sea floor." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "aquaculture:pacific_halibut" }
 			id: "541B13B0763ED746"
-			optional: true
 			rewards: [{
 				id: "23C2E65131D692C9"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -174,10 +170,9 @@
 			y: -2.2d
 		}
 		{
-			description: ["Pollock is a relative of cod. It is one of the most fished species in the world and ends up in a lot of fish sticks." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Pollock is a relative of cod." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "aquaculture:pollock" }
 			id: "42744AD3A6BB5420"
-			optional: true
 			rewards: [{
 				id: "4A8389886DF5C3F8"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -193,10 +188,9 @@
 			y: 1.8d
 		}
 		{
-			description: ["Rainbow trout that run out to sea and back are called steelhead. The sea-run fish grow much larger." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Rainbow trout that run out to sea and back are called steelhead." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "aquaculture:rainbow_trout" }
 			id: "1B98F211675B0701"
-			optional: true
 			rewards: [{
 				id: "2BD74F4AF515259F"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -212,10 +206,9 @@
 			y: -0.5d
 		}
 		{
-			description: ["Red groupers dig pits in the sea floor by fanning sand away. Other fish use these pits as shelter." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Red groupers dig pits in the sea floor by fanning sand away." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "aquaculture:red_grouper" }
 			id: "2CF6AA89DB7EB3F2"
-			optional: true
 			rewards: [{
 				id: "77ADA32D6265EFD0"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -231,10 +224,9 @@
 			y: -1.5d
 		}
 		{
-			description: ["A blowfish puffs itself up by gulping water. Most of them also carry a strong poison." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["A blowfish puffs itself up by gulping water." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:blowfish" }
 			id: "3AC51499A494DD17"
-			optional: true
 			rewards: [{
 				id: "061F0E684F83F540"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -250,10 +242,9 @@
 			y: 2.8d
 		}
 		{
-			description: ["A boxfish is covered in fused bony plates like a box. Only its fins, eyes and mouth can move." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["A boxfish is covered in fused bony plates like a box." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:boxfish" }
 			id: "734E7CF3D46E39AE"
-			optional: true
 			rewards: [{
 				id: "3AC66D8B1615CAF2"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -269,10 +260,9 @@
 			y: -2.5d
 		}
 		{
-			description: ["Carp can live for decades. They have teeth in their throats instead of in their mouths." "The fish trap brings it in."]
+			description: ["Carp can live for decades." "The fish trap brings it in."]
 			icon: { count: 1, id: "hybrid_aquatic:carp" }
 			id: "78AF5798B41430BE"
-			optional: true
 			rewards: [{
 				id: "22236E0CFF9A4112"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -288,10 +278,9 @@
 			y: 1.2d
 		}
 		{
-			description: ["Clownfish live among the stinging tentacles of sea anemones. A layer of mucus keeps them from being stung." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Clownfish live among the stinging tentacles of sea anemones." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:clownfish" }
 			id: "67314DF0B86CF83E"
-			optional: true
 			rewards: [{
 				id: "175564D92CD672FC"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -307,10 +296,9 @@
 			y: 1.1d
 		}
 		{
-			description: ["Damselfish are small but fierce. Many species guard a patch of reef and chase off fish much bigger than themselves." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Damselfish are small but fierce, and chase off fish much bigger than themselves." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:damselfish" }
 			id: "7C8E56E0B8EF6A3C"
-			optional: true
 			rewards: [{
 				id: "1C82BB8DCEA85CE5"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -326,10 +314,9 @@
 			y: -3.0d
 		}
 		{
-			description: ["Flashlight fish have glowing patches under their eyes. They can cover them to blink the light on and off." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Flashlight fish have glowing patches under their eyes." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:flashlight_fish" }
 			id: "5FB72730EF0285BF"
-			optional: true
 			rewards: [{
 				id: "5C383F33CE82C939"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -345,10 +332,9 @@
 			y: 3.4d
 		}
 		{
-			description: ["Flying fish leap out of the water and glide on wide fins. A single glide can carry them for hundreds of feet." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Flying fish leap out of the water and glide on wide fins." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:flying_fish" }
 			id: "5042757A4B28DCE6"
-			optional: true
 			rewards: [{
 				id: "777E75B8E5D28F00"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -364,10 +350,9 @@
 			y: -1.8d
 		}
 		{
-			description: ["Atlantic herring swim in schools that can hold millions of fish. They have been an important food in Europe for centuries." "Bites on a line anywhere in open water. The fish trap brings it in. The harpoon gun reels it in too."]
+			description: ["Atlantic herring swim in schools that can hold millions of fish." "Bites on a line anywhere in open water. The fish trap brings it in. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:herring" }
 			id: "3129363F00A472EE"
-			optional: true
 			rewards: [{
 				id: "3E94FE429B919076"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -383,10 +368,9 @@
 			y: -0.9d
 		}
 		{
-			description: ["Lionfish have long spines that carry venom. They are native to the Pacific and Indian Oceans and have spread through the Caribbean." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Lionfish have long spines that carry venom." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:lionfish" }
 			id: "1B7C476AA8E5B901"
-			optional: true
 			rewards: [{
 				id: "06211CF20C1FCF93"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -402,10 +386,9 @@
 			y: 3.3d
 		}
 		{
-			description: ["Mackerel hardly ever stop. Atlantic mackerel have no swim bladder, so they keep swimming to stay up." "The fish trap brings it in. The harpoon gun reels it in too."]
+			description: ["Mackerel hardly ever stop." "The fish trap brings it in. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:mackerel" }
 			id: "0552FF941003FE71"
-			optional: true
 			rewards: [{
 				id: "11097FC1B00DC891"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -421,10 +404,9 @@
 			y: -4.1d
 		}
 		{
-			description: ["Moray eels have a second set of jaws in their throat. It reaches forward to pull prey down." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Moray eels have a second set of jaws in their throat." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:moray_eel" }
 			id: "65F3AEB20E9C795A"
-			optional: true
 			rewards: [{
 				id: "0409DA478108600C"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -440,10 +422,9 @@
 			y: 2.6d
 		}
 		{
-			description: ["Needlefish are long and thin with beak-like jaws full of teeth. They often leap out of the water." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Needlefish are long and thin with beak-like jaws full of teeth." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:needlefish" }
 			id: "517677C25CBB67E8"
-			optional: true
 			rewards: [{
 				id: "147CA957BCE9ED87"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -459,10 +440,9 @@
 			y: 0.2d
 		}
 		{
-			description: ["The ocean sunfish is the heaviest bony fish. It often lies at the surface, which may be how it warms up after deep dives." "Bites on a line anywhere in open water."]
+			description: ["The ocean sunfish is the heaviest bony fish." "Bites on a line anywhere in open water."]
 			icon: { count: 1, id: "hybrid_aquatic:ocean_sunfish" }
 			id: "1023E92D08347746"
-			optional: true
 			rewards: [{
 				id: "4B9E8A7859F36A27"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -478,10 +458,9 @@
 			y: -3.1d
 		}
 		{
-			description: ["The opah is the first fish known to be fully warm-blooded. It keeps its body warmer than the cold water it hunts in." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["The opah is the first fish known to be fully warm-blooded." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:opah" }
 			id: "39A487ACCE8012B9"
-			optional: true
 			rewards: [{
 				id: "12647FD64598FFB4"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -497,10 +476,9 @@
 			y: 4.5d
 		}
 		{
-			description: ["Parrotfish grind up coral as they feed. Much of the white sand on tropical beaches passed through a parrotfish." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Parrotfish grind up coral as they feed." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:parrotfish" }
 			id: "7E6939D59FA357B8"
-			optional: true
 			rewards: [{
 				id: "06D9AF4F7C110F89"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -516,10 +494,9 @@
 			y: -3.5d
 		}
 		{
-			description: ["Pearlfish hide inside sea cucumbers. They slip in through the sea cucumber's back end." "Bites on a line anywhere in open water."]
+			description: ["Pearlfish hide inside sea cucumbers." "Bites on a line anywhere in open water."]
 			icon: { count: 1, id: "hybrid_aquatic:pearlfish" }
 			id: "7A139AF0268D238A"
-			optional: true
 			rewards: [{
 				id: "41DA55DA12246FB6"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -535,10 +512,9 @@
 			y: 0.6d
 		}
 		{
-			description: ["Some rockfish live for more than two hundred years. They are among the longest-lived fish known." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Some rockfish live for more than two hundred years." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:rockfish" }
 			id: "241143E980482020"
-			optional: true
 			rewards: [{
 				id: "1D5F4FBF1FCB4AC8"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -557,7 +533,6 @@
 			description: ["Many sea bass start life as females and later change into males." "Bites on a line anywhere in open water. The fish trap brings it in. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:sea_bass" }
 			id: "077590DE3559B618"
-			optional: true
 			rewards: [{
 				id: "1608CE6CCE67B1BB"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -573,10 +548,9 @@
 			y: -4.8d
 		}
 		{
-			description: ["Among seahorses it is the male that carries the eggs. He keeps them in a pouch until they hatch." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Among seahorses it is the male that carries the eggs." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:seahorse" }
 			id: "0BA7F38C9B18E0B8"
-			optional: true
 			rewards: [{
 				id: "50B339A06BE62794"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -592,10 +566,9 @@
 			y: 4.2d
 		}
 		{
-			description: ["The California sheephead is a wrasse that starts life as a female. The biggest ones turn male and grow a bumpy forehead." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["The California sheephead is a wrasse that starts life as a female." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:sheepshead_wrasse" }
 			id: "5B1CF20CC8486FC6"
-			optional: true
 			rewards: [{
 				id: "4AEE41B19CC4811F"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -611,10 +584,9 @@
 			y: -1.6d
 		}
 		{
-			description: ["Squirrelfish have big eyes for hunting at night. They hide in reef caves during the day." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Squirrelfish have big eyes for hunting at night." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:squirrelfish" }
 			id: "226C784502AF6882"
-			optional: true
 			rewards: [{
 				id: "6C877A7462D57CC3"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -630,10 +602,9 @@
 			y: -2.2d
 		}
 		{
-			description: ["Stingrays bury themselves in sand with only their eyes showing. Waders shuffle their feet so a ray swims off instead of stinging." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Stingrays bury themselves in sand with only their eyes showing." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:stingray" }
 			id: "0553B10A46D6E828"
-			optional: true
 			rewards: [{
 				id: "4E22D733FB1951B3"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -649,10 +620,9 @@
 			y: 4.8d
 		}
 		{
-			description: ["The stonefish is one of the most venomous fish in the world. It looks just like a rock on the sea floor." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["The stonefish is one of the most venomous fish in the world." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:stonefish" }
 			id: "5236B7E48447B5CB"
-			optional: true
 			rewards: [{
 				id: "781EBEF362921719"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -668,10 +638,9 @@
 			y: -5.0d
 		}
 		{
-			description: ["Surgeonfish have a sharp spine on each side of the tail, as sharp as a scalpel. That is where the name comes from." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Surgeonfish have a sharp spine on each side of the tail, as sharp as a scalpel." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:surgeonfish" }
 			id: "76101A3E69735670"
-			optional: true
 			rewards: [{
 				id: "407990AD764CE94C"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -687,10 +656,9 @@
 			y: 2.5d
 		}
 		{
-			description: ["Giant trevally are strong hunters. Some have been filmed leaping out of the water to catch birds." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Giant trevally are strong enough to leap out of the water and snatch birds." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:trevally" }
 			id: "5B5973D3EDC0D1E0"
-			optional: true
 			rewards: [{
 				id: "4C4AF2D30AC027A0"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -709,7 +677,6 @@
 			description: ["A triggerfish can lock its first back spine upright, wedging itself into a crevice so nothing can pull it out." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:triggerfish" }
 			id: "3CBD652B990D7A08"
-			optional: true
 			rewards: [{
 				id: "21A4DA3C8D2B94F9"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -725,10 +692,9 @@
 			y: -4.6d
 		}
 		{
-			description: ["Trout need cold, clean water. Anglers have used them as a sign of a healthy stream for a long time." "The fish trap brings it in."]
+			description: ["Trout need cold, clean water." "The fish trap brings it in."]
 			icon: { count: 1, id: "hybrid_aquatic:trout" }
 			id: "1D27DEEBEE5EAF2F"
-			optional: true
 			rewards: [{
 				id: "03D5ECB7511C9BDA"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -744,10 +710,9 @@
 			y: 5.7d
 		}
 		{
-			description: ["Bluefin tuna can keep their bodies warmer than the water around them. They cross whole oceans in their migrations." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Bluefin tuna can keep their bodies warmer than the water around them." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:tuna" }
 			id: "6A75ACC4BDEF5F49"
-			optional: true
 			rewards: [{
 				id: "0257094AE82D9A83"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -763,10 +728,9 @@
 			y: -3.4d
 		}
 		{
-			description: ["Atlantic cod fed sailors and fishing towns for centuries. Dried and salted cod kept for months without spoiling." "Bites on a line anywhere in open water. The fish trap brings it in. The harpoon gun reels it in too."]
+			description: ["Atlantic cod fed sailors and fishing towns for centuries." "Bites on a line anywhere in open water. The fish trap brings it in. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "minecraft:cod" }
 			id: "7B734633BB23A215"
-			optional: true
 			rewards: [{
 				id: "71AC87CA8970C31F"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -782,10 +746,9 @@
 			y: -0.4d
 		}
 		{
-			description: ["Pufferfish carry tetrodotoxin, a strong poison. In Japan only specially licensed chefs may prepare them as fugu." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Pufferfish carry tetrodotoxin, a strong poison." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "minecraft:pufferfish" }
 			id: "611BE81914746663"
-			optional: true
 			rewards: [{
 				id: "50F1C58D3808B7FB"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -804,7 +767,6 @@
 			description: ["Salmon hatch in rivers, grow up at sea, and swim back up the river they were born in to spawn." "Bites on a line anywhere in open water. The fish trap brings it in. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "minecraft:salmon" }
 			id: "740E465F8F484314"
-			optional: true
 			rewards: [{
 				id: "0C407E9F615CDAEC"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -823,7 +785,6 @@
 			description: ["Coral reefs cover a tiny part of the sea floor but are home to about a quarter of all ocean species." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "minecraft:tropical_fish" }
 			id: "2B5E72D7CA60D80C"
-			optional: true
 			rewards: [{
 				id: "251330ECCF0F25C1"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -839,10 +800,9 @@
 			y: 4.5d
 		}
 		{
-			description: ["Anchovies are small fish that swim in huge schools. Whales, seabirds and bigger fish all depend on them." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Anchovies are small fish that swim in huge schools." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:anchovy" }
 			id: "33F8F62AA65834E2"
-			optional: true
 			rewards: [{
 				id: "61239487EB1B4A92"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -858,10 +818,9 @@
 			y: -0.5d
 		}
 		{
-			description: ["Marine angelfish have a sharp spine on each gill cover. Many species change colour completely as they grow up." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Marine angelfish have a sharp spine on each gill cover." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:angelfish" }
 			id: "3B1AEFEAB19FF418"
-			optional: true
 			rewards: [{
 				id: "0BE67452E33EBF49"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -880,7 +839,6 @@
 			description: ["A flounder lies flat on the sea floor and changes its colour to match the sand under it." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:flounder" }
 			id: "2A94443AA0C922B8"
-			optional: true
 			rewards: [{
 				id: "11D1D1A6053C7560"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -899,7 +857,6 @@
 			description: ["A flounder of the frozen seas, cold to the touch even after a day in your pack." "Bites on a line anywhere in open water."]
 			icon: { count: 1, id: "tide:frostbite_flounder" }
 			id: "3ADF42A385D98012"
-			optional: true
 			rewards: [{
 				id: "75ED3B4D070D3A0A"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -915,10 +872,9 @@
 			y: -5.4d
 		}
 		{
-			description: ["Atlantic mackerel have wavy dark stripes on their backs. They swim in fast schools near the surface." "Bites on a line anywhere in open water."]
+			description: ["Atlantic mackerel have wavy dark stripes on their backs." "Bites on a line anywhere in open water."]
 			icon: { count: 1, id: "tide:mackerel" }
 			id: "725961558910EDF9"
-			optional: true
 			rewards: [{
 				id: "20592996D81917AB"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -937,7 +893,6 @@
 			description: ["Mahi-mahi like to gather under floating objects, from driftwood to drifting boats." "Bites on a line anywhere in open water."]
 			icon: { count: 1, id: "tide:mahi_mahi" }
 			id: "482BAE0588C490BA"
-			optional: true
 			rewards: [{
 				id: "2612552EAC786045"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -953,10 +908,9 @@
 			y: 2.9d
 		}
 		{
-			description: ["Manta rays have the largest brains of any fish. Some can span about seven metres from fin tip to fin tip." "Bites on a line anywhere in open water."]
+			description: ["Manta rays have the largest brains of any fish." "Bites on a line anywhere in open water."]
 			icon: { count: 1, id: "tide:manta_ray" }
 			id: "3EAA76BE10878977"
-			optional: true
 			rewards: [{
 				id: "396CB2F359202052"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -972,10 +926,9 @@
 			y: -6.1d
 		}
 		{
-			description: ["Ocean perch, or redfish, grow slowly in cold deep water. Some live to be more than fifty years old." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Ocean perch, or redfish, grow slowly in cold deep water." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:ocean_perch" }
 			id: "4850FE4E2B02E658"
-			optional: true
 			rewards: [{
 				id: "0BA3183A2D338F97"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -991,10 +944,9 @@
 			y: 6.0d
 		}
 		{
-			description: ["Red snapper gather around reefs and wrecks. They can live for more than fifty years." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Red snapper gather around reefs and wrecks." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:red_snapper" }
 			id: "51CE3F084AD6DF5E"
-			optional: true
 			rewards: [{
 				id: "66A467DDC3112D44"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1010,10 +962,9 @@
 			y: -2.8d
 		}
 		{
-			description: ["Sailfish are among the fastest fish in the sea. They raise their tall back fin like a sail to herd schools of small fish." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
+			description: ["Sailfish are among the fastest fish in the sea." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:sailfish" }
 			id: "32FE03BA7803396E"
-			optional: true
 			rewards: [{
 				id: "64CC7B9C5A89C83E"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1032,7 +983,6 @@
 			description: ["Swordfish warm their eyes and brain with a special organ, which helps them see in cold, deep water." "Bites on a line anywhere in open water. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:swordfish" }
 			id: "79C570FF15B67370"
-			optional: true
 			rewards: [{
 				id: "188F22CCF55094C4"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1048,10 +998,9 @@
 			y: 5.8d
 		}
 		{
-			description: ["Tuna swim with their mouths open to push water over their gills. They have to keep moving to breathe." "Bites on a line anywhere in open water."]
+			description: ["Tuna swim with their mouths open to push water over their gills." "Bites on a line anywhere in open water."]
 			icon: { count: 1, id: "tide:tuna" }
 			id: "6DDA935F477FA96D"
-			optional: true
 			rewards: [{
 				id: "60278668CF00536C"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1067,10 +1016,9 @@
 			y: -6.7d
 		}
 		{
-			description: ["The barreleye has a see-through head. Its tube-shaped eyes look up through it to spot prey above." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["The barreleye has a see-through head." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:barreleye" }
 			id: "750E3175D367D086"
-			optional: true
 			rewards: [{
 				id: "33CF72FDB25C8FE8"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1086,10 +1034,9 @@
 			y: -7.1d
 		}
 		{
-			description: ["The blobfish only looks like a blob out of water. In the deep sea, its body holds a normal fish shape under the pressure." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["The blobfish only looks like a blob out of water." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:blobfish" }
 			id: "5D986912ED29E390"
-			optional: true
 			rewards: [{
 				id: "2FE8C79FCDBE54B2"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1105,10 +1052,9 @@
 			y: -5.9d
 		}
 		{
-			description: ["Deep sea dragonfish make their own light. Some species can see and shine red light, which most deep sea animals cannot see." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["Deep sea dragonfish make their own light." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:dragonfish" }
 			id: "14EB7B5E2180BE83"
-			optional: true
 			rewards: [{
 				id: "0BB5E7A661D2A137"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1124,10 +1070,9 @@
 			y: -9.2d
 		}
 		{
-			description: ["The John Dory has a dark spot on each side that looks like a big eye. It shoots its jaws forward to snatch smaller fish." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["The John Dory has a dark spot on each side that looks like a big eye." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:john_dory" }
 			id: "11F9D3E4216139E4"
-			optional: true
 			rewards: [{
 				id: "1B5873A0C35B1AFA"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1143,10 +1088,9 @@
 			y: -5.2d
 		}
 		{
-			description: ["The giant oarfish is the longest bony fish in the world. It can grow longer than eight metres." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["The giant oarfish is the longest bony fish in the world." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:oarfish" }
 			id: "294A0095EABDE608"
-			optional: true
 			rewards: [{
 				id: "004EDF4388D8C782"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1162,10 +1106,9 @@
 			y: -7.5d
 		}
 		{
-			description: ["Ratfish are cousins of sharks with skeletons made of cartilage. They are named for their long, thin tails." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["Ratfish are cousins of sharks with skeletons made of cartilage." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:ratfish" }
 			id: "3F6ECEAD8ED3CB72"
-			optional: true
 			rewards: [{
 				id: "600417678F3FA36F"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1181,10 +1124,9 @@
 			y: -8.5d
 		}
 		{
-			description: ["Snailfish hold the record for the deepest fish ever filmed, more than eight kilometres down." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["Snailfish hold the record for the deepest fish ever filmed, more than eight kilometres down." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "hybrid_aquatic:snailfish" }
 			id: "147301101D4F0381"
-			optional: true
 			rewards: [{
 				id: "664B9736901350DD"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1200,10 +1142,9 @@
 			y: -4.4d
 		}
 		{
-			description: ["An angler from the very bottom of the trenches, its lure dimmed to almost nothing." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["An angler from the very bottom of the trenches, its lure dimmed to almost nothing." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:abyss_angler" }
 			id: "6C921A5DE2D1575C"
-			optional: true
 			rewards: [{
 				id: "320433240E2421A0"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1219,10 +1160,9 @@
 			y: -9.8d
 		}
 		{
-			description: ["In some anglerfish species the tiny male fuses onto the much bigger female and stays attached for life." "Bites on a line sunk deep, near the sea floor or down in a trench."]
+			description: ["In some anglerfish species the tiny male fuses onto the much bigger female and stays attached for life." "Bites on a line sunk deep, near the floor or in a trench."]
 			icon: { count: 1, id: "tide:anglerfish" }
 			id: "65B967D5C69CF4BC"
-			optional: true
 			rewards: [{
 				id: "5055784D4F27675E"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1238,10 +1178,9 @@
 			y: -6.0d
 		}
 		{
-			description: ["A tetra that lives so deep its scales have gone as hard as the floor it hides in." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["A tetra that lives so deep its scales have gone as hard as the floor it hides in." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:bedrock_tetra" }
 			id: "2267FF4843304832"
-			optional: true
 			rewards: [{
 				id: "1812C4A72B210849"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1257,10 +1196,9 @@
 			y: -5.9d
 		}
 		{
-			description: ["It walks along the floor on stiff fins more than it swims. The surveyors filed it under crawlers." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["It walks along the floor on stiff fins more than it swims." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:cave_crawler" }
 			id: "18F20CF2CFDC5E2C"
-			optional: true
 			rewards: [{
 				id: "042220EDF0A53CE7"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1276,10 +1214,9 @@
 			y: -10.3d
 		}
 		{
-			description: ["A pale eel of the deep water near the floor, used to dark rock all round it." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["A pale eel of the deep water near the floor, used to dark rock all round it." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:cave_eel" }
 			id: "5DFECE92B3D45687"
-			optional: true
 			rewards: [{
 				id: "07736E875E88D8EF"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1295,10 +1232,9 @@
 			y: -3.6d
 		}
 		{
-			description: ["An eel from the bottom of the trenches. It has never seen the light of a lamp before yours." "Bites on a line sunk deep, near the sea floor or down in a trench."]
+			description: ["An eel from the bottom of the trenches that had never seen a lamp before yours." "Bites on a line sunk deep, near the floor or in a trench."]
 			icon: { count: 1, id: "tide:chasm_eel" }
 			id: "3BB5A769FD5CCFB2"
-			optional: true
 			rewards: [{
 				id: "13FD4E89C4B49877"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1314,10 +1250,9 @@
 			y: -8.8d
 		}
 		{
-			description: ["Its shell grows clear facets, like a small piece of quartz with legs." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["Its shell grows clear facets, like a small piece of quartz with legs." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:crystal_shrimp" }
 			id: "1D3C06EDCEDE41AA"
-			optional: true
 			rewards: [{
 				id: "678EBF8EBDA10522"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1333,10 +1268,9 @@
 			y: -7.8d
 		}
 		{
-			description: ["A carp whose scales catch the lamp light like cut glass." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["A carp whose scales catch the lamp light like cut glass." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:crystalline_carp" }
 			id: "76E8950E8F5DAB7A"
-			optional: true
 			rewards: [{
 				id: "3E4483C7C0EC0103"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1352,10 +1286,9 @@
 			y: -3.8d
 		}
 		{
-			description: ["A heavy grouper of the deep water. The old crews said a big one could swallow a diver's boot." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["A heavy deep-water grouper that old crews said could swallow a diver's boot." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:deep_grouper" }
 			id: "5DB67E81CEFA4AA0"
-			optional: true
 			rewards: [{
 				id: "2F2334FB8672379D"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1371,10 +1304,9 @@
 			y: -11.2d
 		}
 		{
-			description: ["The Devils Hole pupfish lives in a single water-filled cave in Nevada. It is one of the rarest fish on Earth." "Bites on a line sunk deep, near the sea floor or down in a trench."]
+			description: ["The Devils Hole pupfish lives in a single water-filled cave in Nevada." "Bites on a line sunk deep, near the floor or in a trench."]
 			icon: { count: 1, id: "tide:devils_hole_pupfish" }
 			id: "333A8BA2BCE45ACA"
-			optional: true
 			rewards: [{
 				id: "4D339B04B8A789AD"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1390,10 +1322,9 @@
 			y: -4.4d
 		}
 		{
-			description: ["Its scales are flecked with gold. Smelting one gives a few nuggets, which is why divers chase them." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["Its scales are flecked with gold, and smelting one gives a few nuggets." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:gilded_minnow" }
 			id: "4FCC9554580FB450"
-			optional: true
 			rewards: [{
 				id: "69E39EA54D2D9455"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1409,10 +1340,9 @@
 			y: -7.0d
 		}
 		{
-			description: ["A small fish that glows a soft green. A few of them light up a dark cabin." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["A small fish that glows soft green, and a few light a dark cabin." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:glowfish" }
 			id: "11764450B3B3C132"
-			optional: true
 			rewards: [{
 				id: "2CC17DF5DA3146CA"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1428,10 +1358,9 @@
 			y: -10.1d
 		}
 		{
-			description: ["A tetra with a grey, metallic sheen. Smelting one gives iron nuggets." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["A grey, metallic tetra that smelts into iron nuggets." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:iron_tetra" }
 			id: "725998F2F7744541"
-			optional: true
 			rewards: [{
 				id: "73CFA5C4320C85BB"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1447,10 +1376,9 @@
 			y: -2.7d
 		}
 		{
-			description: ["A lanternfish that shines a deep blue, the colour of lapis." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["A lanternfish that shines a deep blue, the colour of lapis." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:lapis_lanternfish" }
 			id: "74D658DF976A311A"
-			optional: true
 			rewards: [{
 				id: "1761145F2CF8BDA6"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1466,10 +1394,9 @@
 			y: -10.6d
 		}
 		{
-			description: ["A soft glowing jellyfish of the deep. It drifts towards lamp light." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["A soft glowing jellyfish of the deep that drifts towards lamp light." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:luminescent_jellyfish" }
 			id: "612A100F9B5EA8CB"
-			optional: true
 			rewards: [{
 				id: "4ACFBA41B33B47BB"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1485,10 +1412,9 @@
 			y: -6.5d
 		}
 		{
-			description: ["A dark snapper that hunts by the floor. It is hard to see even with a lamp." "Bites on a line sunk deep, near the sea floor or down in a trench. The harpoon gun reels it in too."]
+			description: ["A dark snapper that hunts by the floor and is hard to see even with a lamp." "Bites on a line sunk deep, near the floor or in a trench. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:shadow_snapper" }
 			id: "33DA43B0A0524430"
-			optional: true
 			rewards: [{
 				id: "78469596C9DF566B"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1504,10 +1430,9 @@
 			y: -4.3d
 		}
 		{
-			description: ["A spiny fish that only bites near the old ocean monuments. The Council never learned what it guards." "Bites on a line only when the moon, the hour, the weather or the place is right. The harpoon gun reels it in too."]
+			description: ["A spiny fish that only bites near the old ocean monuments." "Bites on a line only when the moon, hour, weather and place are right. The harpoon gun reels it in too."]
 			icon: { count: 1, id: "tide:aquathorn" }
 			id: "6CC8927E5CA82D93"
-			optional: true
 			rewards: [{
 				id: "7CECE2361D98C618"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1523,10 +1448,9 @@
 			y: 4.6d
 		}
 		{
-			description: ["Coelacanths have fleshy, lobed fins that move a little like legs. They are more closely related to us than to most fish." "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			description: ["Coelacanths have fleshy, lobed fins that move a little like legs." "Bites on a line only when the moon, hour, weather and place are right."]
 			icon: { count: 1, id: "tide:coelacanth" }
 			id: "30F82390F42E0A1B"
-			optional: true
 			rewards: [{
 				id: "12863B53B84806CE"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1542,10 +1466,9 @@
 			y: 6.0d
 		}
 		{
-			description: ["Great white sharks can sense the tiny electric fields that the muscles of their prey give off." "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			description: ["Great white sharks can sense the tiny electric fields that the muscles of their prey give off." "Bites on a line only when the moon, hour, weather and place are right."]
 			icon: { count: 1, id: "tide:great_white_shark" }
 			id: "42AA78AC514E31D4"
-			optional: true
 			rewards: [{
 				id: "52CEE0EB1FF97157"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1561,10 +1484,9 @@
 			y: 2.5d
 		}
 		{
-			description: ["A rust-red fish that bites only under certain moons. The Council's notes call it the Mars fish." "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			description: ["A rust-red fish the Council called the Mars fish, which bites only under certain moons." "Bites on a line only when the moon, hour, weather and place are right."]
 			icon: { count: 1, id: "tide:marstilus" }
 			id: "68B9AAD4EF41B55A"
-			optional: true
 			rewards: [{
 				id: "4BC20DC2AC7B76B0"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1580,10 +1502,9 @@
 			y: 6.5d
 		}
 		{
-			description: ["A blue koi that only bites on the night of the new moon. It is named for the old god of the sea." "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			description: ["A blue koi that only bites on the night of the new moon." "Bites on a line only when the moon, hour, weather and place are right."]
 			icon: { count: 1, id: "tide:neptune_koi" }
 			id: "4D3689B405524445"
-			optional: true
 			rewards: [{
 				id: "599D8ECD74AD4B28"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1599,10 +1520,9 @@
 			y: 4.3d
 		}
 		{
-			description: ["A small, cold snail that only shows itself on dim moons." "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			description: ["A small, cold snail that only shows itself on dim moons." "Bites on a line only when the moon, hour, weather and place are right."]
 			icon: { count: 1, id: "tide:pluto_snail" }
 			id: "6EE3EDBBFDC8F815"
-			optional: true
 			rewards: [{
 				id: "478C9C441F561FED"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1618,10 +1538,9 @@
 			y: 3.2d
 		}
 		{
-			description: ["A cuttlefish with a ring of colour round its body, seen only under one phase of the moon." "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			description: ["A cuttlefish with a ring of colour round its body, seen only under one phase of the moon." "Bites on a line only when the moon, hour, weather and place are right."]
 			icon: { count: 1, id: "tide:saturn_cuttlefish" }
 			id: "1C0044FEB6F4A530"
-			optional: true
 			rewards: [{
 				id: "5569613DD45A03B0"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1637,10 +1556,9 @@
 			y: 7.4d
 		}
 		{
-			description: ["It falls from the sky on new moon nights, the stories say, and lands in the deep ocean." "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			description: ["It falls from the sky on new moon nights, the stories say, and lands in the deep ocean." "Bites on a line only when the moon, hour, weather and place are right."]
 			icon: { count: 1, id: "tide:shooting_starfish" }
 			id: "077EB3BB55832A44"
-			optional: true
 			rewards: [{
 				id: "27E725E3E21E8E10"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1656,10 +1574,9 @@
 			y: 2.0d
 		}
 		{
-			description: ["A golden fish shaped like a sun. It only bites at dawn and by day on new moons." "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			description: ["A golden fish shaped like a sun that only bites at dawn and by day on new moons." "Bites on a line only when the moon, hour, weather and place are right."]
 			icon: { count: 1, id: "tide:sun_emblem" }
 			id: "2D78E73A49A6963B"
-			optional: true
 			rewards: [{
 				id: "40E588D5FA3BF010"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1675,10 +1592,9 @@
 			y: 5.7d
 		}
 		{
-			description: ["Named for the muse of the stars. It only bites on one night of the moon's cycle." "Bites on a line only when the moon, the hour, the weather or the place is right."]
+			description: ["Named for the muse of the stars, it only bites on one night of the moon's cycle." "Bites on a line only when the moon, hour, weather and place are right."]
 			icon: { count: 1, id: "tide:uranias_pisces" }
 			id: "2A73C79575167A58"
-			optional: true
 			rewards: [{
 				id: "1EA84DC5043F647E"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1694,10 +1610,9 @@
 			y: 6.0d
 		}
 		{
-			description: ["A deep sea anglerfish dangles a glowing lure from its head. The light comes from bacteria living inside it." "It never takes a hook: harpoon one."]
+			description: ["A deep sea anglerfish dangles a glowing lure from its head." "It never takes a hook: harpoon one."]
 			icon: { count: 1, id: "hybrid_aquatic:anglerfish" }
 			id: "1DB89483DE802EB5"
-			optional: true
 			rewards: [{
 				id: "3131446F81AD2022"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1716,7 +1631,6 @@
 			description: ["The coelacanth was thought to have died out with the dinosaurs until a fisherman caught one in 1938." "It never takes a hook: harpoon one."]
 			icon: { count: 1, id: "hybrid_aquatic:coelacanth" }
 			id: "1B2BEEC74745F7C8"
-			optional: true
 			rewards: [{
 				id: "5433D6B44664E180"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1732,10 +1646,9 @@
 			y: -1.1d
 		}
 		{
-			description: ["Mahi-mahi grow very fast. Their colours flash and fade quickly once they are out of the water." "It never takes a hook: harpoon one."]
+			description: ["Mahi-mahi grow very fast." "It never takes a hook: harpoon one."]
 			icon: { count: 1, id: "hybrid_aquatic:mahi" }
 			id: "27A829BF5BD9F6F6"
-			optional: true
 			rewards: [{
 				id: "1EDC2F2724A87F40"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -1751,10 +1664,9 @@
 			y: -4.6d
 		}
 		{
-			description: ["Snook have a black line along their sides. They cannot stand cold water and stay in warm coasts." "It never takes a hook: harpoon one."]
+			description: ["Snook have a black line along their sides." "It never takes a hook: harpoon one."]
 			icon: { count: 1, id: "tide:snook" }
 			id: "759D08A8D05E08D5"
-			optional: true
 			rewards: [{
 				id: "22166F63FD978383"
 				item: { count: 1, id: "packpack_tweaks:pp_coin" }
