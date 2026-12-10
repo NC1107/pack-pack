@@ -4,6 +4,7 @@ import re
 
 import build_worldgen as wg
 import check_worldgen
+import lc_villages
 import start_sub
 import wrecks
 
@@ -229,8 +230,8 @@ def test_a_walker_held_to_the_suit_stops_short_of_the_basin_floor_unless_a_shelf
 
 
 def test_nothing_between_the_sea_and_a_domes_air_gives_to_a_chapter_1_tool():
-    """The dome shell above and below the street, the airlock's frame and the tubes between domes are all dome glass,
-    which only a netherite-grade pickaxe breaks, so the airlock is the only way in."""
+    """The dome shell above and below the street and the airlock's frame are dome glass, the tubes between domes dome
+    glass over a solid dome hull, which only a netherite-grade pickaxe breaks, so the airlock is the only way in."""
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     lc = root / "pack/datapacks/pack-pack-worldgen/data/lostcities/lostcities"
@@ -243,7 +244,11 @@ def test_nothing_between_the_sea_and_a_domes_air_gives_to_a_chapter_1_tool():
     for key in ("both", "vertical"):
         part = json.loads((lc / f"parts/{monorails[key]}.json").read_text(encoding="utf-8"))
         chars = {e["char"]: e["block"] for e in part["palette"]["palette"]}
-        assert all(chars[c] == glass for c in "YyQ"), key
+        used = {c: [y for y, rows in enumerate(part["slices"]) if any(c in row for row in rows)] for c in chars}
+        assert not set("YyQ") & {c for c in used if used[c]}, key
+        assert chars[lc_villages.DOME_GLASS] == glass and chars[lc_villages.DOME_HULL] == "packpack_tweaks:dome_hull", key
+        assert min(used[lc_villages.DOME_GLASS]) == lc_villages.TUBE_ROOF_FROM, key
+        assert max(used[lc_villages.DOME_HULL]) < lc_villages.TUBE_ROOF_FROM and min(used[lc_villages.DOME_HULL]) == 0, key
     domes = json.loads((root / "pack/config/lostcities/profiles/waterworld_domes.json").read_text(encoding="utf-8"))
     assert domes["cityspheres"]["airlockFrame"] == glass
 

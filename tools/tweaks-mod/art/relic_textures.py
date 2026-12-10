@@ -243,6 +243,21 @@ def dome_glass() -> Image.Image:
     return img
 
 
+def dome_hull() -> Image.Image:
+    """The tubes' walls: the hull's plates in the dome glass's teal, so a wall reads as the same make as the roof."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            base = 40 + ((x * 5 + y * 11) % 5)
+            r, g, b = base - 14, base + 10, base + 14
+            if x in (0, 15) or y in (0, 15):
+                r, g, b = 52, 104, 112
+            img.putpixel((x, y), (r, g, b, 255))
+    for i in range(3, 7):
+        img.putpixel((i, i - 1), (120, 180, 190, 255))
+    return img
+
+
 def airlock() -> Image.Image:
     """The hull plating with a sealed hatch and a teal keycard slot."""
     img = hull()
@@ -450,6 +465,7 @@ if __name__ == "__main__":
     battery(True).save(OUT / "relic_battery_on.png")
     computer().save(OUT / "relic_computer.png")
     dome_glass().save(OUT / "dome_glass.png")
+    dome_hull().save(OUT / "dome_hull.png")
     airlock().save(OUT / "dome_airlock.png")
     thruster_front(False).save(OUT / "relic_thruster_front.png")
     thruster_front(True).save(OUT / "relic_thruster_front_on.png")
