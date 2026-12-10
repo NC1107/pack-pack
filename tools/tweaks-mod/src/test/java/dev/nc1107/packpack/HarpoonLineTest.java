@@ -30,10 +30,41 @@ class HarpoonLineTest {
     }
 
     @Test
-    void aBoltInABlockWindsItselfBackWithinASecond() {
+    void aBoltInABlockWindsItselfBackWithinTwoSeconds() {
         assertFalse(HarpoonLine.stuckTimedOut(HarpoonLine.STUCK_TICKS - 1));
         assertTrue(HarpoonLine.stuckTimedOut(HarpoonLine.STUCK_TICKS));
-        assertTrue(HarpoonLine.STUCK_TICKS <= 20);
+        assertTrue(HarpoonLine.STUCK_TICKS <= 40);
+        assertTrue(HarpoonLine.STUCK_TICKS > HarpoonLine.RECOIL_TICKS, "the diver must have time to use the gun again");
+    }
+
+    @Test
+    void aDiverFarFromTheBlockIsDrawnStraightToItAtTheReelSpeedIgnoringTheSinking() {
+        Vec3 body = new Vec3(0, -10, 0);
+        Vec3 block = new Vec3(0, 0, 6);
+        Vec3 motion = HarpoonLine.reelMotion(new Vec3(0, -0.2, 0), body, block);
+        assertEquals(HarpoonLine.PULL_SPEED, motion.length(), 1.0e-9);
+        assertTrue(motion.y > 0, "the pull has to beat the heavy boots, which sink at 0.2 a tick");
+        assertTrue(motion.y > 0.2);
+    }
+
+    @Test
+    void aDiverAtTheBlockIsHeldUpButFreeToSwimSideways() {
+        Vec3 block = new Vec3(5, 3, 5);
+        Vec3 body = block.add(1.0, 0, 0);
+        Vec3 motion = HarpoonLine.reelMotion(new Vec3(0.1, -0.2, -0.05), body, block);
+        assertEquals(new Vec3(0.1, 0.0, -0.05), motion);
+        assertEquals(new Vec3(0.1, 0.07, 0.0), HarpoonLine.reelMotion(new Vec3(0.1, 0.07, 0.0), body, block));
+    }
+
+    @Test
+    void theHoldDistanceIsFurtherThanOneTickOfPull() {
+        assertTrue(HarpoonLine.HELD_AT > HarpoonLine.PULL_SPEED, "or a diver would be drawn through the block");
+    }
+
+    @Test
+    void aReelEndsByItselfAfterAWhile() {
+        assertFalse(HarpoonLine.reelTimedOut(HarpoonLine.REEL_TICKS - 1));
+        assertTrue(HarpoonLine.reelTimedOut(HarpoonLine.REEL_TICKS));
     }
 
     @Test

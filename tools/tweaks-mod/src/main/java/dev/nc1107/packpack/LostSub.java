@@ -3,6 +3,7 @@ package dev.nc1107.packpack;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -10,9 +11,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import mcjty.lostcities.api.ILostCities;
 import mcjty.lostcities.api.ILostCityInformation;
 import mcjty.lostcities.api.ILostSphere;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,6 +42,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import org.joml.Vector3d;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
@@ -46,10 +50,12 @@ import com.mojang.logging.LogUtils;
  * Players respawn at the world spawn, which is inside the start sub on the sea floor. If the sub
  * has been flooded or taken apart, or has launched and left, that spot is under 200 metres of water and the
  * player would die again at once, forever. After a launch the message says so and gives the distance and bearing
- * to the sub ({@link LaunchedSub}). Until they have reached a dome they wake up in the escape pod beside the
- * sub instead, so wrecking it isn't a free trip to the domes; after that, or if the pod is flooded
- * too, somewhere random in one of the nearest few domes, which becomes their spawn. Either way
- * with a diving suit and a full backtank.
+ * to the sub ({@link LaunchedSub}). A player whose sub is loaded and has a dry cabin comes to in the cabin: she holds
+ * the sea back at any depth she is rated for, which neither the pod nor a dome does for a diver in the copper suit. If
+ * not, until they have reached a dome they wake up in the escape pod beside the start instead, so wrecking the sub isn't
+ * a free trip to the domes; after that, or if the pod is flooded too, somewhere random in the dome nearest the sub's last
+ * known place (or nearest where they died when there is no sub on record), which becomes their spawn, with a minute of
+ * {@link PressureMargin} for the way out. Always with a diving suit and a full backtank.
  */
 public final class LostSub {
 
@@ -85,6 +91,15 @@ public final class LostSub {
                             Optional<LaunchedSub.Launched> launched) {
     }
 
+    /** Where in a loaded ship a respawning player is put: the cabin floor next to her helm. */
+    private record Cabin(Vec3 spot) {
+    }
+
+    private static final int CABIN_REACH = 4;
+
+    /** Set by the e2e harness's probe command only: the launched sub is taken to have no room for a respawning player. */
+    static volatile boolean cabinClosedForTest;
+
     private static final Map<UUID, Decision> DECIDED = new ConcurrentHashMap<>();
 
     private LostSub() {
@@ -102,10 +117,23 @@ public final class LostSub {
     public static void registerCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("packpack").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("arrive").executes(context -> arrive(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("cabin").executes(context -> reportCabin(context.getSource())))
                 .then(Commands.literal("kit").executes(context -> {
                     giveKit(context.getSource().getPlayerOrException());
                     return 1;
                 })));
+    }
+
+    /** Where a respawn would put a player in the launched sub's cabin now, for the end to end run: "cabin x y z". */
+    private static int reportCabin(CommandSourceStack source) {
+        Optional<Cabin> cabin = cabin(source.getLevel(), LaunchedSub.locate(source.getLevel()));
+        if (cabin.isEmpty()) {
+            source.sendFailure(Component.literal("no cabin"));
+            return 0;
+        }
+        Vec3 spot = cabin.get().spot();
+        source.sendSuccess(() -> Component.literal(String.format("cabin %.3f %.3f %.3f", spot.x, spot.y, spot.z)), false);
+        return 1;
     }
 
     /**
@@ -137,7 +165,7 @@ public final class LostSub {
             player.sendSystemMessage(Component.literal(RespawnText.arrival(launched, pod.getX() + 0.5, pod.getZ() + 0.5)));
             return 1;
         }
-        BlockPos spot = domeSpot(level, player.getRandom());
+        BlockPos spot = domeSpot(level, player.getRandom(), launchedAt(launched).orElse(Vec3.ZERO));
         if (spot == null) {
             LOGGER.warn("{} joined after the launch and neither the pod nor a dome could take them", player.getName().getString());
             return 0;
@@ -145,6 +173,7 @@ public final class LostSub {
         LOGGER.info("{} joined after the launch with the pod flooded: moved to a dome at {}", player.getName().getString(), spot);
         player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), player.getYRot(), 0);
         giveKit(player);
+        PressureMargin.grant(player);
         player.sendSystemMessage(Component.literal(RespawnText.dome(false, launched, spot.getX() + 0.5, spot.getZ() + 0.5)));
         return 1;
     }
@@ -168,29 +197,36 @@ public final class LostSub {
         }
         BlockPos eyes = BlockPos.containing(at.x, at.y + old.getEyeHeight(Pose.STANDING), at.z);
         BlockPos pod = StartStorage.origin(level).offset(StartStorage.current(level.getServer()).pod());
-        RespawnPlan.Choice choice = RespawnPlan.choose(event.isFromEndFight(), level.getFluidState(eyes).is(FluidTags.WATER),
+        boolean wet = !event.isFromEndFight() && level.getFluidState(eyes).is(FluidTags.WATER);
+        Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
+        Optional<Cabin> cabin = wet ? cabin(level, launched) : Optional.empty();
+        RespawnPlan.Choice choice = RespawnPlan.choose(event.isFromEndFight(), wet, cabin.isPresent(),
                 old.getTags().contains(REACHED_DOME), isDry(level, pod));
         if (choice == RespawnPlan.Choice.STAY) {
             return;
         }
         boolean ownSpawn = RespawnPlan.ownSpawn(old.getRespawnPosition() != null, old.isRespawnForced(), transition.missingRespawnBlock());
-        Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
         String name = old.getName().getString();
         BlockPos spot = pod;
-        if (choice == RespawnPlan.Choice.POD) {
+        Vec3 landing = Vec3.atBottomCenterOf(pod);
+        if (choice == RespawnPlan.Choice.SUB) {
+            landing = cabin.get().spot();
+            spot = BlockPos.containing(landing);
+            LOGGER.info("{} respawned in the sea: moved into the cabin of the launched sub at {}", name, landing);
+        } else if (choice == RespawnPlan.Choice.POD) {
             LOGGER.info("{} respawned in the sea before reaching a dome: moved to the escape pod at {} ({})", name, pod,
                     launched.isPresent() ? "the sub has launched" : "the sub is still here");
         } else {
-            spot = domeSpot(level, old.getRandom());
+            spot = domeSpot(level, old.getRandom(), launchedAt(launched).orElse(at));
             if (spot == null) {
                 LOGGER.warn("{} respawned in the sea and no dome was found to move them to (Lost Cities API {})", name,
                         lostCities == null ? "missing" : "present");
                 return;
             }
             LOGGER.info("{} respawned in the sea ({}): moved to a dome at {}", name,
-                    ownSpawn ? "their bed is under water" : launched.isPresent() ? "the sub has launched" : "the start sub is gone", spot);
+                    ownSpawn ? "their bed is under water" : launched.isPresent() ? "the sub cannot take them in" : "the start sub is gone", spot);
+            landing = Vec3.atBottomCenterOf(spot);
         }
-        Vec3 landing = new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
         event.setDimensionTransition(new DimensionTransition(level, landing, transition.speed(), transition.yRot(), transition.xRot(),
                 transition.missingRespawnBlock(), transition.postDimensionTransition()));
         DECIDED.put(old.getUUID(), new Decision(choice, level.dimension(), spot, landing, ownSpawn, launched));
@@ -213,7 +249,8 @@ public final class LostSub {
         }
         ServerLevel level = player.getServer().getLevel(decision.level());
         Vec3 now = player.position();
-        Vec3 landing = decision.landing();
+        Vec3 landing = decision.choice() == RespawnPlan.Choice.SUB
+                ? cabin(level, LaunchedSub.locate(level)).map(Cabin::spot).orElse(decision.landing()) : decision.landing();
         if (!RespawnPlan.landedAt(player.serverLevel() == level, new double[]{landing.x, landing.y, landing.z}, new double[]{now.x, now.y, now.z})) {
             LOGGER.warn("{} was decided to wake at {} but is at {} in {}: another mod moved the respawn, moving them there instead",
                     player.getName().getString(), landing, now, player.serverLevel().dimension().location());
@@ -222,14 +259,18 @@ public final class LostSub {
         BlockPos spot = decision.spot();
         if (decision.choice() == RespawnPlan.Choice.DOME) {
             player.setRespawnPosition(level.dimension(), spot, 0, true, false);
+            PressureMargin.grant(player);
         }
         if (!decision.ownSpawn()) {
             giveKit(player);
         }
         double x = spot.getX() + 0.5;
         double z = spot.getZ() + 0.5;
-        String text = decision.choice() == RespawnPlan.Choice.POD ? RespawnText.pod(decision.ownSpawn(), decision.launched(), x, z)
-                : RespawnText.dome(decision.ownSpawn(), decision.launched(), x, z);
+        String text = switch (decision.choice()) {
+            case SUB -> RespawnText.sub(decision.ownSpawn());
+            case POD -> RespawnText.pod(decision.ownSpawn(), decision.launched(), x, z);
+            default -> RespawnText.dome(decision.ownSpawn(), decision.launched(), x, z);
+        };
         player.sendSystemMessage(Component.literal(text));
     }
 
@@ -317,15 +358,51 @@ public final class LostSub {
         return stack;
     }
 
-    /** A random place to stand inside one of the domes nearest the world origin. */
-    private static BlockPos domeSpot(ServerLevel level, RandomSource random) {
+    /** Where the launched ship was last known to be, if anywhere. */
+    private static Optional<Vec3> launchedAt(Optional<LaunchedSub.Launched> launched) {
+        return launched.flatMap(LaunchedSub.Launched::position);
+    }
+
+    /** The cabin of the launched ship if she is loaded and has dry standing room by her helm. */
+    private static Optional<Cabin> cabin(ServerLevel level, Optional<LaunchedSub.Launched> launched) {
+        if (launched.isEmpty() || !launched.get().live() || cabinClosedForTest) {
+            return Optional.empty();
+        }
+        return ShipSense.select(level, Vec3.ZERO, launched.get().ship().toString()).stream().findFirst()
+                .flatMap(ship -> cabinSpot(level, ship)).map(Cabin::new);
+    }
+
+    private static Optional<Vec3> cabinSpot(ServerLevel level, ServerSubLevel ship) {
+        BlockPos helm = ShipSense.helmPos(level, ship);
+        if (helm == null) {
+            return Optional.empty();
+        }
+        BlockPos best = null;
+        for (int dx = -CABIN_REACH; dx <= CABIN_REACH; dx++) {
+            for (int dy = -2; dy <= 1; dy++) {
+                for (int dz = -CABIN_REACH; dz <= CABIN_REACH; dz++) {
+                    BlockPos feet = helm.offset(dx, dy, dz);
+                    if (isDry(level, feet) && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)
+                            && (best == null || feet.distSqr(helm) < best.distSqr(helm))) {
+                        best = feet;
+                    }
+                }
+            }
+        }
+        if (best == null) {
+            return Optional.empty();
+        }
+        Vector3d world = ship.logicalPose().transformPosition(new Vector3d(best.getX() + 0.5, best.getY(), best.getZ() + 0.5));
+        return Optional.of(new Vec3(world.x, world.y, world.z));
+    }
+
+    /** A random place to stand inside the dome nearest a point, or the next nearest when that one has no room. */
+    private static BlockPos domeSpot(ServerLevel level, RandomSource random, Vec3 near) {
         ILostCityInformation info = lostCities == null ? null : lostCities.getLostInfo(level);
         if (info == null) {
             return null;
         }
-        List<ILostSphere> domes = nearestDomes(info);
-        while (!domes.isEmpty()) {
-            ILostSphere dome = domes.remove(random.nextInt(domes.size()));
+        for (ILostSphere dome : nearestDomes(info, near)) {
             BlockPos spot = standingSpot(level, dome, random);
             if (spot != null) {
                 return spot;
@@ -334,19 +411,23 @@ public final class LostSub {
         return null;
     }
 
-    private static List<ILostSphere> nearestDomes(ILostCityInformation info) {
+    private static List<ILostSphere> nearestDomes(ILostCityInformation info, Vec3 near) {
         List<ILostSphere> domes = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
-        for (int ring = 1; ring <= SEARCH_RINGS && domes.size() < DOMES_TO_PICK_FROM; ring++) {
+        int centreX = Math.floorDiv((int) near.x - SEARCH_OFFSET, SEARCH_STEP);
+        int centreZ = Math.floorDiv((int) near.z - SEARCH_OFFSET, SEARCH_STEP);
+        for (int ring = 0; ring <= SEARCH_RINGS && domes.size() < DOMES_TO_PICK_FROM; ring++) {
             for (int i = -ring; i <= ring; i++) {
                 for (int[] cell : new int[][]{{i, -ring}, {i, ring}, {-ring, i}, {ring, i}}) {
-                    ILostSphere sphere = info.getSphere(cell[0] * SEARCH_STEP + SEARCH_OFFSET, cell[1] * SEARCH_STEP + SEARCH_OFFSET);
+                    ILostSphere sphere = info.getSphere((centreX + cell[0]) * SEARCH_STEP + SEARCH_OFFSET,
+                            (centreZ + cell[1]) * SEARCH_STEP + SEARCH_OFFSET);
                     if (sphere != null && sphere.isEnabled() && sphere.getCenterPos() != null && seen.add(sphere.getCenterPos())) {
                         domes.add(sphere);
                     }
                 }
             }
         }
+        domes.sort(Comparator.comparingDouble(dome -> dome.getCenterPos().distToCenterSqr(near.x, near.y, near.z)));
         return domes;
     }
 

@@ -587,6 +587,45 @@ class Robustness:
         self.run.notes["rescue_status"] = self.agent("status")
         self.settle_in_a_sealed_cell()
 
+    def respawned_in_the_sub(self) -> None:
+        """A player who has reached a dome dies in the sea beside the launched sub and wakes in her cabin, not in a dome.
+
+        The 0.34.0 playtest: the player sailed to the first dome, died outside it, and was sent to a dome 1049 blocks away
+        with the sub moored at the first one."""
+        tier = self.tier
+        self.agent("mode act")
+        self.rcon(f"clear {PLAYER}", setup="the agent's inventory cleared, so it wears no suit")
+        self.rcon(f"tag {PLAYER} add {DOME_TAG}", setup="the agent tagged as having reached a dome, which sent it to a dome before")
+        self.settle_in_a_sealed_cell()
+        time.sleep(2.0)
+        if not self.precondition("the respawn in the sub", "act", suited=False, sealed=True):
+            return
+        self.rcon("packpack probe cabin open")
+        self.put_outside_at_depth()
+        self.rcon(f"kill {PLAYER}", setup="the agent killed in the open sea beside the launched sub")
+        time.sleep(1.0)
+        self.run.check("the agent is dead in the sea before the respawn", not tier.alive(), "")
+        mark = tier.server.mark()
+        tier.press_respawn_until_alive()
+        time.sleep(RESPAWN_QUIET_S)
+        log = tier.server.log_since(mark)
+        events = rescue.parse_events(log, PLAYER)
+        tier.snapshot("rescue-respawn-sub")
+        spot = rescue.cabin_spot(log)
+        self.run.check("the mod put the respawn in the launched sub's cabin, not in a dome", spot is not None and rescue.dome_spot(log) is None,
+                       "no 'moved into the cabin' line" if spot is None else "")
+        if spot is not None:
+            ok, why = rescue.judge_respawned_at(events, {"the sub's cabin": spot}, reach=3.0)
+            self.run.check("the server has the respawned agent in the cabin at once, with no stop in the sea first", ok, why)
+        ok, why = rescue.judge_no_depth_after_respawn(events)
+        self.run.check("and no depth trigger follows the respawn", ok, why)
+        self.run.check("the agent is alive and unhurt in the sub", tier.alive() and tier.health() >= 20.0, f"at {self.position_of(PLAYER)}")
+        self.run.check("and they got the kit", all(self.holds(PLAYER, item) or self.wears(item) for item in KIT), "")
+        self.rcon("packpack probe cabin closed")
+        self.rcon(f"tag {PLAYER} remove {DOME_TAG}")
+        self.rcon(f"clear {PLAYER}")
+        self.settle_in_a_sealed_cell()
+
     def respawned_in_a_dome(self) -> None:
         """A player who has reached a dome dies in the sea after the launch and wakes inside a dome, with no stop in the sea first."""
         tier = self.tier
@@ -634,12 +673,15 @@ class Robustness:
         self.rcon(f"tag {PLAYER} add {rescue.TAG}", setup="the player tagged packpack_agent, which the agent rescue needs to act for them")
         self.agent("reset")
         mark = tier.server.mark()
+        self.rcon("packpack probe cabin closed", setup="the launched sub's cabin closed to a respawn by the test probe, so a death "
+                  "reaches the pod and the dome the scenarios below are about; respawned_in_the_sub opens it")
         self.rescued_to_a_sealed_cell()
         self.respawned_in_the_pod()
         self.observed_and_died()
         self.leased_stuck_and_walking()
         self.suited_at_a_safe_depth()
         self.respawned_in_a_dome()
+        self.respawned_in_the_sub()
         self.rcon(f"tag {PLAYER} remove {rescue.TAG}")
         lines = [line for line in tier.server.log_since(mark).splitlines() if "PPRESCUE" in line]
         Path(self.run.artifacts / "rescue.log").write_text("".join(line + "\n" for line in lines), "utf-8")
