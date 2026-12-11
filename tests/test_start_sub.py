@@ -280,7 +280,7 @@ EXPECTED = {
     "door": sub.RELIC_DOOR, "door_ladder": "minecraft:ladder",
     "pod_sofa": "another_furniture:gray_sofa", "stove": "farmersdelight:stove", "nightstand": "handcrafted:dark_oak_nightstand",
     "wardrobe": "handcrafted:dark_oak_cupboard", "dinette_table": "handcrafted:dark_oak_table", "bench": "handcrafted:dark_oak_dining_bench",
-    "guest_seat": "handcrafted:dark_oak_chair", "step": sub.STAIR.split("[")[0], "clock": "supplementaries:clock_block",
+    "step": sub.STAIR.split("[")[0], "clock": "supplementaries:clock_block",
     "receiver_ahead": "create:redstone_link", "receiver_astern": "create:redstone_link",
     "receiver_brake_forward": "create:redstone_link", "receiver_brake_reverse": "create:redstone_link",
 }

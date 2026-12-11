@@ -253,10 +253,6 @@ file = "datapacks/pack-pack-worldgen/data/handcrafted/loot_table/blocks/dark_oak
 hash = "8152f5bfb522ff756e9ef5aebe3ecee6092da0b4dc3e071fcfc26145dbf5dd1e"
 
 [[files]]
-file = "datapacks/pack-pack-worldgen/data/handcrafted/loot_table/blocks/dark_oak_shelf.json"
-hash = "f4f097bcaf3a197ac6d8e27d6d984bb21d6e78f2cb0e49e6022482a7127b1cac"
-
-[[files]]
 file = "datapacks/pack-pack-worldgen/data/handcrafted/loot_table/blocks/dark_oak_table.json"
 hash = "c69dee3c310014396c7bb87084938fb64e2bb14db2d5cefcb66c056e8c380c3d"
 
@@ -1754,7 +1750,7 @@ hash = "102d42a045d47879e75b2f617c36bd25b54533bf36dc95e6ca9d317464c771aa"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_31.mcfunction"
-hash = "4e17bac6a364004a9313968f9fd38de84b45e621483d0ba990f69f201d6f6c40"
+hash = "ab794499c2c5fcd67d251344e83e8ea036d996ee045b86bdd169914c207dacde"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_31_entry.mcfunction"
@@ -3426,7 +3422,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "418be9b2aad524ae2e01c54190aee4e02360de829eb237aa3bf7f5bc72704153"
+hash = "3a2043fc52a6c72e63356d14f65c9538bf797571e06e02f748358ce38a675733"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

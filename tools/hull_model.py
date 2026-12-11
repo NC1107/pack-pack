@@ -91,7 +91,7 @@ LIGHT_MASS = {
 }
 # Handcrafted's furniture and fittings, which the tweaks mod's sable:light tag (mass 0.5) lists.
 HANDCRAFTED_FURNITURE = tuple(f"handcrafted:{name}" for name in (
-    "dark_oak_counter", "dark_oak_cupboard", "dark_oak_shelf", "dark_oak_drawer", "dark_oak_nightstand", "dark_oak_fancy_bed",
+    "dark_oak_counter", "dark_oak_cupboard", "dark_oak_drawer", "dark_oak_nightstand", "dark_oak_fancy_bed",
     "dark_oak_table", "dark_oak_chair", "dark_oak_dining_bench", "kitchen_hood", "stackable_book", "white_crockery_combo"))
 LIGHT_MASS.update(dict.fromkeys(HANDCRAFTED_FURNITURE, 0.5))
 LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25, "packpack_tweaks:relic_hatch": 0.25, "another_furniture:gray_sofa": 0.5}
