@@ -3219,6 +3219,11 @@ file = "mods/gtceu-1.21.1-8.0.0-snapshot-20261128-4b71606.jar"
 hash = "25cfb2b740d1596a5511a96d92cabc59976da663be98d0b579745bfdcee8f131"
 
 [[files]]
+file = "mods/handcrafted.pw.toml"
+hash = "0004feab868f7b873c12db05aae0d0dac6c87b497490b48bb66480e7c8d0f340"
+metafile = true
+
+[[files]]
 file = "mods/hide-experimental-warning.pw.toml"
 hash = "34ef1114d0ccd97d1f518abe0522e7d195a2ad40108654b6513f247724df2e0a"
 metafile = true
@@ -3363,6 +3368,11 @@ metafile = true
 [[files]]
 file = "mods/resourceful-config.pw.toml"
 hash = "cdb72abea9d80a5229354e9118338bf47b97759b5b911276c4f772917fda8417"
+metafile = true
+
+[[files]]
+file = "mods/resourceful-lib.pw.toml"
+hash = "c0b066684294c33972d562e0cb08ea17b2d31bcf86cd1d6c63b8e968f0eac7a2"
 metafile = true
 
 [[files]]
