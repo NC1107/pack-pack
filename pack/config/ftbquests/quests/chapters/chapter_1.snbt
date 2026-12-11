@@ -450,7 +450,7 @@
 		}
 		{
 			dependencies: ["69C256244DE84789"]
-			description: ["Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn, Space rises and Left Shift dives. Esc lets go." "Two levers beside the seat start on. FOLLOW keeps her keel about 5 blocks over the floor. GOVERNOR is on: it slows her for rising ground and walls and stops her short of them. Switch it off at your own risk." "The helm never takes the sail within 10 m of the surface, where the air burns. Take her 256 blocks to finish."]
+			description: ["Right-click the ship's wheel in front of the seat to take it and drive: W and S go ahead and astern, A and D turn, Space rises and Left Shift dives. Esc lets go." "Two levers beside the seat start on. FOLLOW keeps her keel about 5 blocks over the floor. GOVERNOR is on: it slows her for rising ground and walls and stops her short of them. Switch it off at your own risk." "The helm never takes the sail within 10 m of the surface, where the air burns. Take her 256 blocks to finish."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "78AE596B5E6A2FAF"
 			optional: true

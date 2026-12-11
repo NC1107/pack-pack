@@ -12,6 +12,9 @@ final class DriveTooltip {
             "item.packpack_tweaks.relic_helm.tooltip.check",
             "item.packpack_tweaks.relic_helm.tooltip.parts",
             "item.packpack_tweaks.relic_helm.tooltip.doors");
+    static final List<String> WHEEL_LINES = List.of(
+            "item.packpack_tweaks.ship_wheel.tooltip.use",
+            "item.packpack_tweaks.ship_wheel.tooltip.leave");
 
     private DriveTooltip() {
     }

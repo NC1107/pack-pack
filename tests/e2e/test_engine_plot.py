@@ -36,11 +36,11 @@ def test_a_lever_is_set_in_plot_space_with_its_own_block_state():
     assert plot.order_command("follow", False).endswith("powered=false]")
 
 
-def test_a_movement_order_presses_the_typewriters_key():
+def test_a_movement_order_presses_the_wheels_key():
     plot = PlotMap.from_sample(CIGAR)
     assert plot.order_command("AHEAD", True) == "packpack helm key press W"
     assert plot.order_command("dive", False) == "packpack helm key release LSHIFT"
-    assert set(ORDER_KEYS) == set(start_sub.TYPEWRITER_KEYS)
+    assert set(ORDER_KEYS) == set(start_sub.WHEEL_KEYS)
 
 
 def test_every_lever_has_a_powered_state_to_flip():

@@ -11,6 +11,7 @@ import start_sub
 
 ROOT = Path(__file__).resolve().parents[1]
 SAUCER = ROOT / "tests" / "fixtures" / "saucer_blocks.json"
+WHEEL_MASS = ROOT / "tools/tweaks-mod/src/main/resources/data/packpack_tweaks/physics_block_properties/ship_wheel.json"
 PLATING = ROOT / "tools/tweaks-mod/src/main/resources/data/packpack_tweaks/physics_block_properties/relic_plating.json"
 HULL_CONFIG = ROOT / "pack/config/submarine_hull.json"
 OAK_DOOR = "minecraft:dark_oak_door"
@@ -64,6 +65,17 @@ def test_the_plating_mass_in_the_mod_is_the_hull_mass_the_model_uses():
     assert definition["properties"]["sable:mass"] == start_sub.HULL_MASS
     blocks = start_sub.sub_blocks()
     assert hull_model.buoyancy(blocks) == hull_model.buoyancy(blocks, start_sub.HULL_MASS)
+
+
+def test_the_wheel_weighs_what_keeps_the_ship_as_heavy_as_it_was_with_the_typewriter():
+    wheel = json.loads(WHEEL_MASS.read_text())
+    assert wheel["selector"] == "packpack_tweaks:ship_wheel"
+    assert wheel["properties"]["sable:mass"] == hull_model.LIGHT_MASS["packpack_tweaks:ship_wheel"]
+    blocks = start_sub.sub_blocks()
+    typewriter_cell = (start_sub.SEAT[0], start_sub.STAND_Y, start_sub.SEAT[2] + 1)
+    plate_cell = (start_sub.WHEEL[0], start_sub.DECK_Y, start_sub.WHEEL[2])
+    old = {**blocks, start_sub.WHEEL: "minecraft:air", typewriter_cell: "simulated:linked_typewriter[facing=north]", plate_cell: "minecraft:air"}
+    assert hull_model.buoyancy(blocks).weight == pytest.approx(hull_model.buoyancy(old).weight, abs=0.5)
 
 
 def test_every_400_m_block_the_model_assumes_has_its_row_in_the_hull_config():

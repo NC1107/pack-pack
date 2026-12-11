@@ -24,7 +24,7 @@ class PlotError(RuntimeError):
     pass
 
 
-# The movement orders have no lever on the sub; they are the typewriter's keys, and a test presses the same keys.
+# The movement orders have no lever on the sub; they are the wheel's keys, and a test presses the same keys.
 ORDER_KEYS = {"AHEAD": "W", "ASTERN": "S", "PORT": "A", "STBD": "D", "RISE": "SPACE", "DIVE": "LSHIFT"}
 
 
@@ -62,7 +62,7 @@ class PlotMap:
         return POWERED.sub(f"powered={str(on).lower()}", base)
 
     def order_command(self, name: str, on: bool) -> str:
-        """The command that gives an order: FOLLOW and GOVERNOR set their lever, every other order presses its typewriter key."""
+        """The command that gives an order: FOLLOW and GOVERNOR set their lever, every other order presses its wheel key."""
         order = name.upper()
         if order in ORDER_KEYS:
             return f"packpack helm key {'press' if on else 'release'} {ORDER_KEYS[order]}"

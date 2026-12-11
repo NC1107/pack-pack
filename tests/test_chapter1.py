@@ -388,9 +388,9 @@ def test_the_helmsman_text_names_every_control():
     assert str(round(HELM["plant"]["cruise_mps"])) in text("screw")
 
 
-def test_the_typewriter_text_says_to_use_an_empty_hand():
-    """Anything in the hand, not only the quest book, stops the right-click taking control (client tier, tested with a stick)."""
-    assert "typewriter with an empty hand" in text("helmsman")
+def test_the_helmsman_text_names_the_wheel_and_not_the_typewriter():
+    assert "ship's wheel in front of the seat" in text("helmsman")
+    assert "typewriter" not in text("helmsman").lower()
 
 
 def test_the_screw_text_has_no_hull_cutting_advice():

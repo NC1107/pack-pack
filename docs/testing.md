@@ -338,7 +338,7 @@ A frozen game loads chunks only as it ticks, so waiting nudges the clock by two 
 ### Plot space
 
 A launch moves the build into the ship's plot without rotating it, so a named block's plot position is its build cell plus one offset.
-`tools/e2e/plot.py` reads the offset from the telemetry's helm position, checks it against the onboard computer's, and sets the FOLLOW and GOVERNOR levers with `setblock`, the same neighbour updates a player's click causes, and presses the typewriter's keys with `packpack helm key` for the movement orders.
+`tools/e2e/plot.py` reads the offset from the telemetry's helm position, checks it against the onboard computer's, and sets the FOLLOW and GOVERNOR levers with `setblock`, the same neighbour updates a player's click causes, and presses the wheel's keys with `packpack helm key` for the movement orders.
 It also writes `data get` and `data merge` commands for named blocks, which is how the harness reads a receiver and writes `TargetDepth` for HOLD.
 
 ### The sampler
@@ -497,13 +497,13 @@ What it checks:
 0. A join, with nothing set back for the player: the launch checks look where the build is, the start's origin and the world spawn are where the build put them, and the starter quest book is in a hotbar slot that is not the selected one.
 1. A real death before the launch: the player is killed in the water outside the cabin, presses Respawn, and must come to in the cabin at the spawn the build set, with 20 health and no chat line about a flooded sub (`respawn_at_the_spawn`).
 2. The launch with the player standing in the cabin in survival: the helm launches, and the player must live through it with 20 health, on the ship, on the cabin deck.
-3. A real right-click on the pilot's seat sits the player on the launched ship, a real right-click on the linked typewriter starts controlling it, and holding W puts the AHEAD link at 15 on the receiver, read over RCON, with 0 before and after.
+3. A real right-click on the pilot's seat sits the player on the launched ship, a real right-click on the ship's wheel starts controlling it, and holding W puts the AHEAD link at 15 on the receiver, read over RCON, with 0 before and after.
 4. A real right-click on the helm switches the action bar readout on.
    The frames are grabbed from the display, the text is found by its white pixels and cropped to `crops/readout.png` (and `readout-x3.png`, enlarged), and the run checks that it is centred, not clipped and as wide as the server's own `packpack helm readout` text for its length (a raw lang key would be far narrower).
    Whether it is legible is a judgement of the crop, which no check makes.
 5. A real death after the launch: the player is killed in the water outside, presses Respawn, comes to in the launched sub's cabin (not in the escape pod and not in a dome, which the 0.34.0 playtest was sent to after sailing to the first dome and dying beside the sub moored there), and the chat line the client prints is "You came to in your sub."
    The pod and the domes are for a sub that is not loaded or has no dry floor by her helm; the robustness tier closes her cabin with `packpack probe cabin closed` to reach them.
-   The player is then put back in the cabin, sits with a real click, and a right-click on the typewriter must still take control with what the respawn left in the hand.
+   The player is then put back in the cabin, sits with a real click, and a right-click on the wheel must still take control with what the respawn left in the hand.
 6. The voyage: from the launch, FOLLOW and GOVERNOR on and AHEAD latched, with the PORT and STBD levers steering as in `ch1.voyage_*`, to within 20 blocks of the first airlock.
    The whole run is recorded from the launch, repaired, and cut to `voyage.mp4` (1280x720, 25 fps, H.264, 60 to 120 s) from the launch, the typewriter, the readout, every stretch where the governor slows the ship and the arrival.
    The cuts and what they show are in `result.json` under `video`.
@@ -869,7 +869,9 @@ python3 tools/e2e_run.py robustness-tier --java /path/to/java21 --phases agent_l
 
 ### What the first runs found
 
-- Typewriter: with the held item empty, a right-click on the linked typewriter says "Now controlling Linked Typewriter", and holding W reads 15 on the AHEAD receiver (0 before and after).
+- Wheel: a right-click on the ship's wheel, whatever the hand holds, says "At the wheel", and holding W reads 15 on the AHEAD receiver (0 before and after).
+  The wheel (`ShipWheelBlockEntity`) is a set of redstone link transmitters at the helm's frequencies, so the headless scenarios drive it with `packpack helm key press|release` and the client tier with real keys; `WheelKeysTest` and `tests/test_start_sub.py` hold the key mapping and the placement.
+  Its rim turns on the client, drawn by a block entity renderer from the rudder the server syncs: starboard turns it clockwise as the captain sees it.
   With the starter quest book in the selected slot the same right-click opened the quest book instead, so the book now goes in hotbar slot 8 and the tier no longer clears the inventory: the hand a new player spawns with is empty.
 - Readout: `STOP 0.0 m/s | HDG 090 | DEPTH 189>189 | KEEL 5.4 | FOLLOW | Governor clear` reads cleanly at GUI scale 2, centred, 770 px of 1280 wide, with no raw lang keys.
   Under way it reads for example `AHEAD 1.9 m/s | HDG 105 | DEPTH 153>132 | KEEL 41.0 | FOLLOW | Rising ground ahead: slowing`, about 925 px, so it still fits at GUI scale 2.
@@ -998,10 +1000,10 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
    They must stand at the stored x and z (before the fix: 0.5 and 0.5 whatever the build stored).
    The join is in creative mode, since the stored origin is open sea 200 m down, where the pressure kills a player who has no suit.
    The storage and the spawn are put back.
-2. `hand`: each of the relic thruster, helm, battery, computer and shaft seal, and each kept part of the start sub (the typewriter, the sonar, the ballast vent, the pump controller, the seat, the command unit), is placed in the cabin as the sub places it and the player holds the mouse button on it until it is gone, in survival with nothing in hand and nothing else on.
+2. `hand`: each of the relic thruster, helm, battery, computer and shaft seal, and each kept part of the start sub (the sonar, the ballast vent, the pump controller, the seat, the command unit), is placed in the cabin as the sub places it and the player holds the mouse button on it until it is gone, in survival with nothing in hand and nothing else on.
    The relic helm, battery, computer and shaft seal have hardness 50, which takes 75 s by hand each, so the phase takes about six minutes.
    Before the fix the thruster took 25.2 s and dropped nothing, because it needed a pickaxe to drop anything (after: 7.6 s and the item), and none of the others dropped anything either (the helm, battery and computer had no loot table, the shaft seal needed a tool).
-   Each must leave its item on the ground or in the player's pack, the battery keeps its repaired state, and the typewriter and the command unit keep the data they carry (six bound keys, the depth).
+   Each must leave its item on the ground or in the player's pack, the battery keeps its repaired state, and the command unit keeps the data it carries (the depth).
    Deep Seas only lets a sneaking player remove its command unit ("Sneak + break to remove the Onboard Computer", the first run held the button on it for 110 s without sneaking), so shift is held for that one.
 3. `launch`: the battery repaired and the thruster and screw in place, the test probe makes the launch read its assembly as failed after Sable really made a ship out of the sub with the player in it (`/packpack probe assembly ship`), and the player right-clicks the helm.
    The chat says she would not come free, the helm is not launched, no ship is left, the player is where they stood, every one of the box's 6426 cells is as the world had saved it before (`sub.box_states`), the cabin is dry and the helm is ready; with the assembly working again a second right-click launches her.
@@ -1022,7 +1024,7 @@ The server scenarios that stand behind it need no client: `sub.launch_failure`, 
   A launch that then works is the last check.
   It fails against a build that does not read the ship or the helm, and against one that does not remove the ship it made.
 - `world.unique_blocks_drop` reads the live recipes: every mod block the start sub and the wrecks place that a player cannot craft in chapter 1 (by the closure of "Chapter 1 closure") must be a relic block or on the tag `packpack_tweaks:kept_blocks`, and each of those must give itself to a bare hand and to 300 of 300 blasts.
-  The typewriter and the command unit are broken in the world with the loot command, and the item must hold their data.
+  The command unit is broken in the world with the loot command, and the item must hold its data.
 - `world.fishing_crates` also rolls a real hook in open water 20000 times (`packpack probe fish`): all ten crates come up from fishing, and nothing early tier does.
 
 ### The agent rescue

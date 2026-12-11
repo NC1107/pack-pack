@@ -375,7 +375,7 @@ CHAPTER1_ADVANCEMENTS = {
                                   "conditions": {"items": [{"items": "packpack_tweaks:council_keycard"}]}}}),
     "launch": ("packpack_tweaks:relic_helm", "Under Way", "Free the sub from the bottom with the relic helm",
                "root", {"done": {"trigger": "minecraft:impossible"}}),
-    "helmsman": ("packpack_tweaks:relic_helm", "Helmsman", "Take her 256 blocks under way with the typewriter",
+    "helmsman": ("packpack_tweaks:relic_helm", "Helmsman", "Take her 256 blocks under way with the ship's wheel",
                  "launch", {"done": {"trigger": "minecraft:impossible"}}),
     "voyage": ("packpack_tweaks:dome_airlock", "Voyage", "Reach a dome aboard your own sub",
                "helmsman", {"done": {"trigger": "minecraft:impossible"}}),
@@ -541,7 +541,7 @@ def write_start_functions() -> list[str]:
         f"execute {unbuilt} run function packpack:build_start_now",
     ]) + "\n")
     # The quest book goes in the last hotbar slot: in the selected one it would open the book instead of
-    # letting the first right-click on the typewriter take control. The kit (the tweaks mod's LostSub) is handed out
+    # letting the first right-click on the wheel take control. The kit (the tweaks mod's LostSub) is handed out
     # after the tag is set: this function never runs twice for a player, so it never repeats.
     (functions / "place_new_player.mcfunction").write_text("\n".join([
         "effect clear @s minecraft:blindness",

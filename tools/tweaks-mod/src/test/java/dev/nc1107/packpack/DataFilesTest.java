@@ -40,7 +40,7 @@ class DataFilesTest {
     @Test
     void theKeptBlocksAreOptionalSoAModUpdateCannotDropTheTag() throws IOException {
         var values = resource("/data/packpack_tweaks/tags/block/kept_blocks.json").getAsJsonArray("values");
-        assertEquals(6, values.size());
+        assertEquals(5, values.size());
         for (var value : values) {
             assertEquals(false, value.getAsJsonObject().get("required").getAsBoolean(), value.toString());
         }
@@ -53,7 +53,7 @@ class DataFilesTest {
                 "relic_shaft_seal", "relic_helm", "relic_battery", "relic_computer"}) {
             assertTrue(values.contains(new com.google.gson.JsonPrimitive("packpack_tweaks:" + id)), id);
         }
-        assertEquals(11, values.size());
+        assertEquals(12, values.size());
     }
 
     @Test

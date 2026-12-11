@@ -17,9 +17,9 @@ JAVA = MOD / "java/dev/nc1107/packpack"
 LOOT = MOD / "resources/data/packpack_tweaks/loot_table/blocks"
 
 # The blocks nobody can make again. The thruster is in a wreck, the rest are the start sub's own.
-UNIQUE = ("relic_thruster", "relic_helm", "relic_battery", "relic_computer", "relic_shaft_seal")
+UNIQUE = ("relic_thruster", "relic_helm", "ship_wheel", "relic_battery", "relic_computer", "relic_shaft_seal")
 # The files that register only these.
-UNIQUE_SOURCES = ("RelicThruster.java", "RelicHelm.java", "RelicSystems.java", "RelicShaftSeal.java")
+UNIQUE_SOURCES = ("RelicThruster.java", "RelicHelm.java", "ShipWheel.java", "RelicSystems.java", "RelicShaftSeal.java")
 
 
 @pytest.mark.parametrize("name", UNIQUE)
@@ -85,7 +85,6 @@ def test_the_life_support_is_the_one_part_of_the_sub_that_gives_nothing():
 def test_the_data_a_kept_block_must_hold_is_what_the_sub_puts_in_it():
     from e2e.scenarios import world
     assert set(world.KEPT_DATA) <= set(wg.kept_blocks())
-    assert world.KEPT_DATA["simulated:linked_typewriter"][1] == len(start_sub.TYPEWRITER_KEYS)
     assert world.KEPT_DATA["create_submarine:command_sub"] == ("TargetDepth: 194", 1)
     assert any(state.startswith("create_submarine:command_sub") and "TargetDepth:194" in state for state in start_sub.launched_blocks().values())
 

@@ -490,7 +490,7 @@ def build_parser() -> argparse.ArgumentParser:
         sub.add_argument("--ignore-requires", action="store_true",
                          help="run scenarios that need helm commands this build lacks, to see how far they get")
         sub.set_defaults(handler=handler)
-    tier = commands.add_parser("client-tier", help="the real client on an invisible display: typewriter, readout, voyage video")
+    tier = commands.add_parser("client-tier", help="the real client on an invisible display: wheel, readout, voyage video")
     tier.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     tier.add_argument("--memory", default="3G", help="server heap")
     tier.add_argument("--seed", help="world seed")
@@ -500,7 +500,7 @@ def build_parser() -> argparse.ArgumentParser:
                       help="the voyage's route: a name from tests/e2e/routes.toml or waypoints")
     tier.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     tier.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
-    tier.add_argument("--skip-voyage", action="store_true", help="stop after the typewriter and the readout")
+    tier.add_argument("--skip-voyage", action="store_true", help="stop after the wheel and the readout")
     tier.add_argument("--skip-crew", action="store_true", help="leave the standing crew check out of the voyage")
     tier.add_argument("--copy-to", help="copy the video and the best frames to this directory")
     tier.add_argument("--server-jvm-flag", action="append",

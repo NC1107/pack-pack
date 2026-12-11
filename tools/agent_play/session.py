@@ -808,7 +808,7 @@ class Session:
     def hold_real_keys(self, keys: list[str], ticks: int) -> None:
         """Press the keys on the game window like a player and release them after the ticks, whatever happens.
 
-        Control blocks such as the typewriter helm read real key events and ignore the KeyMapping state
+        Control blocks such as the ship's wheel read real key events and ignore the KeyMapping state
         that control.sequence sets, so `act` goes through the keyboard."""
         game = self.tier.game
         game.focus()
@@ -852,7 +852,7 @@ class Session:
         held = [k for k in keys if k in MOVE_KEYS]
         if held:
             # No motion lease: an act is the agent's own short input, often one that should not move the player
-            # (the typewriter helm, a jump in place), and the stuck rescue would read standing still as trapped.
+            # (the ship's wheel, a jump in place), and the stuck rescue would read standing still as trapped.
             self.hold_real_keys(held, ticks)
         if use:
             self.bridge.call("interact.useItem", {})

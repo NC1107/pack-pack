@@ -230,13 +230,13 @@ BLAST_SAMPLES = 300
 # the tweaks mod's tag and the loot tables tools/build_worldgen.py writes from it. The plating (hull, glass and door)
 # is found in the domes' caches and gives nothing when broken, and the life support gives nothing on purpose: both are
 # Nick's to decide, and are only reported.
-RELIC_BLOCKS = ("packpack_tweaks:relic_thruster", "packpack_tweaks:relic_helm", "packpack_tweaks:relic_battery",
+RELIC_BLOCKS = ("packpack_tweaks:relic_thruster", "packpack_tweaks:relic_helm", "packpack_tweaks:ship_wheel", "packpack_tweaks:relic_battery",
                 "packpack_tweaks:relic_computer", "packpack_tweaks:relic_shaft_seal")
 UNIQUE_BLOCKS = {block: block for block in (*RELIC_BLOCKS, *build_worldgen.kept_blocks())}
 LOST_ON_PURPOSE = (start_sub.LIFE_SUPPORT,)
-# What a kept block's own data holds that a player cannot set again by looking at the block: how many bound keys the
-# typewriter has, the depth the command unit was set to.
-KEPT_DATA = {"simulated:linked_typewriter": ("GLFWKey", len(start_sub.TYPEWRITER_KEYS)), "create_submarine:command_sub": ("TargetDepth: 194", 1)}
+# What a kept block's own data holds that a player cannot set again by looking at the block: the depth the command unit
+# was set to.
+KEPT_DATA = {"create_submarine:command_sub": ("TargetDepth: 194", 1)}
 
 
 def placed_block_ids() -> list[str]:

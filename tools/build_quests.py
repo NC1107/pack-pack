@@ -394,7 +394,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "A lost plate is replaced with relic hull plating: the skiff's and the survey sub's barrels keep spares.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (
-            "Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn, Space rises and Left Shift dives. Esc lets go.",
+            "Right-click the ship's wheel in front of the seat to take it and drive: W and S go ahead and astern, A and D turn, Space rises and Left Shift dives. Esc lets go.",
             f"Two levers beside the seat start on. FOLLOW keeps her keel about {clearance} blocks over the floor. "
             "GOVERNOR is on: it slows her for rising ground and walls and stops her short of them. Switch it off at your own risk.",
             f"The helm never takes the sail within {surface_gap} m of the surface, where the air burns. Take her {HELMSMAN_BLOCKS} blocks to finish.",

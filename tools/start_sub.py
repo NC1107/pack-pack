@@ -28,6 +28,7 @@ RELIC_COMPUTER = "packpack_tweaks:relic_computer"
 # The launch: once the battery is repaired, the thruster is seated and the screw is whole, the helm frees
 # the sub from the bottom as a Sable ship (tweaks mod RelicHelm, which reads the launch box from storage()).
 RELIC_HELM = "packpack_tweaks:relic_helm[facing=south]"
+SHIP_WHEEL = "packpack_tweaks:ship_wheel[facing=west]"
 # Once launched, the sub only stays dry inside while something keeps its sealed rooms full of air,
 # and Deep Seas' oxygen diffusers need Nether quartz. Its relic life support is Deep Seas' creative
 # oxygenator, renamed (pack/kubejs/assets) and dropping nothing (worldgen datapack), so it can't be
@@ -71,7 +72,7 @@ GLASS_FROM_X = -6
 
 SPAWN_REL = (0, STAND_Y, 0)
 
-# The same constants file the helm reads, so the frequencies on the levers, links and typewriter keys
+# The same constants file the helm reads, so the frequencies on the levers, links and the wheel's keys
 # are the ones the code listens for.
 _CONSTANTS = Path(__file__).resolve().parent / "tweaks-mod/src/main/resources/packpack/helm_constants.json"
 FREQUENCIES: dict[str, tuple[str, str]] = {
@@ -82,20 +83,20 @@ FREQUENCIES: dict[str, tuple[str, str]] = {
 # Flipping it swaps the AHEAD and ASTERN conductors.
 BANK_FORWARD_SIDE = "right"
 
-# GLFW key codes the typewriter is preloaded with: W, S, A, D, space and left shift.
-TYPEWRITER_KEYS = {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
+# GLFW key codes the ship's wheel reads: W, S, A, D, space and left shift (WheelKeys.java).
+WHEEL_KEYS = {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
 # The bridge is a row across the hull at the forward end of the upper deck, looking over an open well down to the bow
-# glass: the seat on the middle line with the typewriter at its right hand and the helm at its left, and a console of
-# plating either side of those. Nothing stands between the seat and the bow.
+# glass: the seat on the middle line with the ship's wheel on a pedestal of deck right in front of it and the helm at its
+# left hand, and a console of plating either side of those. The wheel is low, so the pilot sees over it to the bow.
 SEAT = (7, STAND_Y, 0)
-TYPEWRITER = (SEAT[0], STAND_Y, SEAT[2] + 1)
+WHEEL = (SEAT[0] + 1, STAND_Y, SEAT[2])
 HELM = (SEAT[0], STAND_Y, SEAT[2] - 1)
-# The deck in front of the bridge is open down to the floor of the lower deck: the pilot looks over it through the
+# The deck in front of the wheel is open down to the floor of the lower deck: the pilot looks over it through the
 # chin glass, and the passengers below look up through it at the bow.
-WELL = frozenset((x, DECK_Y, z) for x in range(SEAT[0] + 1, SEAT[0] + 4) for z in (-1, 0, 1))
+WELL = frozenset((x, DECK_Y, z) for x in range(SEAT[0] + 1, SEAT[0] + 4) for z in (-1, 0, 1)) - {(WHEEL[0], DECK_Y, WHEEL[2])}
 # A ladder down the well's port side, from the walkway beside it to the lower deck.
 WELL_LADDER_X, WELL_LADDER_Z = SEAT[0] + 2, -1
-# Either side of the helm and the typewriter is a console of plating, one block high so the pilot sees out over it:
+# Either side of the helm and the wheel is a console of plating, one block high so the pilot sees out over it:
 # FOLLOW (keel over the floor) to starboard and GOVERNOR (slows her near terrain) to port. The lever lies on top of the
 # console next to the seat, its transmitter on top of the outboard one, and its sign on the console's aft face. Neither
 # transmitter touches the relic computer or battery, whose signals they would read.
@@ -271,16 +272,6 @@ def _link(facing: str, receiver: bool, frequency: tuple[str, str]) -> str:
             f"{{FrequencyFirst:{{id:\"{first}\",count:1}},FrequencyLast:{{id:\"{last}\",count:1}}}}")
 
 
-# Simulated's LinkedTypewriterEntries.KeyboardEntry codec: Keys is a list of {FirstItem, SecondItem, GLFWKey}, one per
-# bound key, so the typewriter drives the helm's frequencies before the player binds anything.
-def _typewriter_keys() -> str:
-    entries = []
-    for name, key in TYPEWRITER_KEYS.items():
-        first, last = FREQUENCIES[name]
-        entries.append(f'{{FirstItem:{{id:"{first}",count:1}},SecondItem:{{id:"{last}",count:1}},GLFWKey:{key}}}')
-    return f"Keys:[{','.join(entries)}]"
-
-
 def _drive_line() -> dict[Cell, str]:
     """Stern to bow along y 5: seals and a shaft, gearshift with its conductors and receivers, gearbox, the cradle pedestal and the pump branch."""
     forward, reverse = (CY + 1, CY - 1) if BANK_FORWARD_SIDE == "left" else (CY - 1, CY + 1)
@@ -393,7 +384,7 @@ PASSENGER_SEATS = [(x, 1, z) for x in (4, 6) for z in (-2, -1, 1, 2)]
 def _bridge_and_telegraph() -> dict[Cell, str]:
     parts: dict[Cell, str] = {
         SEAT: "create:black_seat",
-        TYPEWRITER: f"simulated:linked_typewriter[facing=north]{{{_typewriter_keys()}}}",
+        WHEEL: SHIP_WHEEL,
         HELM: RELIC_HELM,
         # Deep Seas' CommandSubBlockEntity defaults TargetDepth to 20 m, which would float her to the toxic surface the moment
         # a pump reports; 194 holds her where she lies, and Autopilot stays off so the helm is the one setting the depth.
@@ -528,7 +519,7 @@ def container_contents() -> dict[Cell, list[tuple[int, str, int]]]:
 def named_blocks() -> dict[str, Cell]:
     """The cells other code looks up by name: the tests, the helm's storage and the e2e harness."""
     named = {
-        "helm": HELM, "seat": SEAT, "typewriter": TYPEWRITER,
+        "helm": HELM, "seat": SEAT, "wheel": WHEEL,
         "command_sub": COMMAND_SUB, "sonar": SONAR, "computer": COMPUTER,
         "battery": BATTERY, "lectern": LECTERN, "clock": BRIDGE_CLOCK,
         "gearshift": (GEARSHIFT_X, CY, 0), "gearbox": (PUMP_X, CY, 0), "cradle": (PUMP_X + 1, CY, 0),
@@ -646,10 +637,10 @@ LOG_PAGES = [
     "In the forest, break kelp at its base and the whole column comes down.",
     "The engine bay is empty, the thruster gone. The screw on the stern needs nine propellers, "
     "and iron for them is in the sediment. With the thruster seated, the screw whole and the battery "
-    "repaired, the helm frees her, and the typewriter drives her.",
-    "Drive with the typewriter by the seat: hold W, S, A, D, space or shift. It does nothing until the helm "
-    "launches her. The levers beside the seat, FOLLOW and GOVERNOR, start on. The dye on the link by each "
-    "is its channel, so leave the links be.",
+    "repaired, the helm frees her, and the wheel drives her.",
+    "Drive with the wheel ahead of the seat: right-click it, hold W, S, A, D, space or shift, Esc lets go. "
+    "It does nothing until the helm launches her. The levers by the seat, FOLLOW and GOVERNOR, start on. "
+    "Leave the links by them be.",
     "The onboard computer and the sonar only wake once she lifts off. Until then they say Not aboard a vessel "
     "and No sonar on board, which is normal. Press the computer page buttons with a left click, right click does nothing there.",
     f"$({DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock. "

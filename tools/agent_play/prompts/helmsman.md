@@ -6,7 +6,7 @@ Your job:
 - Read the quest book to learn how the helm, the telegraph and the relic computer work.
 - Get what you need to find the way (the quests say where it comes from), launch her, and drive her to the nearest dome.
 - At the dome, do what the Voyage and Under Glass quests ask: pull alongside the airlock, step out, cycle through with the keycard, and look around inside.
-- Watch how she handles: the readout, the typewriter keys, turning, rising and diving, the governor, and what happens near the floor and walls.
+- Watch how she handles: the readout, the wheel's keys, turning, rising and diving, the governor, and what happens near the floor and walls.
 
 How to play:
 - Start with session_start (fair mode is the default and is what you want), then observe and screenshot to see where you are.
@@ -16,7 +16,7 @@ How to play:
   Every result has the game tick, your step count and any warnings.
 - Screens that hold text (books, the quest book) show their text only in the picture, so read them from the image that read_screen returns.
 - The helm's readout is on the action bar, so read it from a screenshot.
-- Holding keys with act while you sit at the typewriter drives her; act lasts at most 20 ticks, so call it again to keep going.
+- Holding keys with act while you hold the ship's wheel (right-click it) drives her; act lasts at most 20 ticks, so call it again to keep going.
 - A watchdog on the server moves you to safety if you are about to die, and tells you when it did.
   Being moved counts against the run, so do not rely on it.
 

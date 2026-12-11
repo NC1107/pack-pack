@@ -25,7 +25,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -43,18 +42,18 @@ import java.util.UUID;
  * launch the launch checks, after it the state of the ship's own parts);</li>
  * <li>readout prints what the action bar would show;</li>
  * <li>set governor|mode|clearance|hold overrides what the telegraph levers say, for the negative control and the tests;</li>
- * <li>key presses or releases a key of the ship's typewriter and lever sets a telegraph lever, so a test drives the same
+ * <li>key presses or releases a key of the ship's wheel and lever sets a telegraph lever, so a test drives the same
  * redstone link networks a player does.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
 public final class HelmCommands {
-    private static final ResourceLocation TYPEWRITER = ResourceLocation.parse("simulated:linked_typewriter");
+    private static final ResourceLocation WHEEL = ResourceLocation.parse("packpack_tweaks:ship_wheel");
     private static final ResourceLocation REDSTONE_LINK = ResourceLocation.parse("create:redstone_link");
     private static final ResourceLocation PROPELLER = ResourceLocation.parse("create_submarine:submarine_propeller");
-    /** GLFW key codes of the typewriter's six keys. */
+    /** GLFW key codes of the wheel's six keys. */
     private static final Map<String, Integer> KEYS = Map.of("W", 87, "S", 83, "A", 65, "D", 68, "SPACE", 32, "LSHIFT", 340);
-    /** The typewriter adds a key to its list on every press, so a press that is already down is refused until it is released. */
+    /** A press that is already down is refused until it is released, so a test that forgets a release finds out. */
     private static final Set<String> PRESSED = new HashSet<>();
 
     /** A helm in the world, and the ship it is on if it has been launched. */
@@ -89,6 +88,7 @@ public final class HelmCommands {
                         .then(Commands.literal("launch").executes(HelmCommands::launch))
                         .then(Commands.literal("status").executes(HelmCommands::status))
                         .then(Commands.literal("readout").executes(HelmCommands::readout))
+                        .then(Commands.literal("wheel").executes(HelmCommands::wheel))
                         .then(set)
                         .then(Commands.literal("key")
                                 .then(Commands.literal("press").then(Commands.argument("key", StringArgumentType.word())
@@ -217,6 +217,20 @@ public final class HelmCommands {
         return 1;
     }
 
+    /** The orders the wheel is holding now: "wheel holds PORT AHEAD, steering -1". */
+    private static int wheel(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        ServerSubLevel ship = nearestShip(source);
+        BlockEntity found = ship == null ? null : ShipParts.first(source.getLevel(), ship, WHEEL);
+        if (!(found instanceof ShipWheelBlockEntity wheel)) {
+            source.sendFailure(Component.literal("no ship's wheel on a ship near here"));
+            return 0;
+        }
+        String held = String.join(" ", wheel.held());
+        source.sendSuccess(() -> Component.literal("wheel holds " + held + ", steering " + WheelKeys.steer(wheel.mask())), false);
+        return 1;
+    }
+
     private static int key(CommandContext<CommandSourceStack> context, boolean press) {
         CommandSourceStack source = context.getSource();
         String name = StringArgumentType.getString(context, "key").toUpperCase(Locale.ROOT);
@@ -227,12 +241,12 @@ public final class HelmCommands {
         }
         ServerLevel level = source.getLevel();
         ServerSubLevel ship = nearestShip(source);
-        BlockEntity typewriter = ship == null ? null : ShipParts.first(level, ship, TYPEWRITER);
-        if (typewriter == null) {
-            source.sendFailure(Component.literal("no typewriter on a ship near here"));
+        BlockEntity found = ship == null ? null : ShipParts.first(level, ship, WHEEL);
+        if (!(found instanceof ShipWheelBlockEntity wheel)) {
+            source.sendFailure(Component.literal("no ship's wheel on a ship near here"));
             return 0;
         }
-        String id = typewriter.getBlockPos().asLong() + ":" + name;
+        String id = wheel.getBlockPos().asLong() + ":" + name;
         if (press && !PRESSED.add(id)) {
             source.sendFailure(Component.literal(name + " is already pressed; release it first"));
             return 0;
@@ -240,13 +254,10 @@ public final class HelmCommands {
         if (!press) {
             PRESSED.remove(id);
         }
-        try {
-            Method method = typewriter.getClass().getMethod(press ? "pressKey" : "releaseKey", int.class);
-            method.invoke(typewriter, glfw);
-        } catch (ReflectiveOperationException e) {
-            PRESSED.remove(id);
-            source.sendFailure(Component.literal("the typewriter has no " + (press ? "pressKey" : "releaseKey") + ": " + e));
-            return 0;
+        if (press) {
+            wheel.pressKey(glfw);
+        } else {
+            wheel.releaseKey(glfw);
         }
         source.sendSuccess(() -> Component.literal((press ? "pressed " : "released ") + name), false);
         return 1;
