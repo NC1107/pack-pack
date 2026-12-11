@@ -3,7 +3,7 @@
 One run boots a dedicated server and the real client, joins it, launches the start sub and then, with real clicks and
 keys (xdotool on the invisible display, never the person's desktop):
 
-1. sits on the pilot's seat, right-clicks the linked typewriter and holds W: the AHEAD link must read 15 on the
+1. sits on the pilot's seat, right-clicks the ship's wheel and holds W: the AHEAD link must read 15 on the
    receiver (over RCON) while it is held and 0 before and after;
 2. right-clicks the helm: the action bar readout is captured, cropped and checked for where it sits on the screen;
 3. flies from the launch over the floor and the ridge to the first dome with FOLLOW and GOVERNOR on and AHEAD latched,
@@ -50,8 +50,8 @@ WALK_REAIM_DEGREES = 12.0
 WALK_POLL_S = 0.3
 WALK_STALL_S = 3.0
 SEAT_YAW, SEAT_PITCH = -90.0, 25.0
-# Seated, the typewriter is at the right hand (south) and the helm at the left (north), each one block away.
-TYPEWRITER_YAW, TYPEWRITER_PITCH = 0.0, 59.5
+# Seated, the wheel is one block ahead on the middle line, below the line of sight, and the helm at the left hand (north).
+WHEEL_YAW, WHEEL_PITCH = -90.0, 38.0
 HELM_YAW, HELM_PITCH = 180.0, 47.0
 # Where a player is put to board: on the middle line two blocks aft of the seat, looking at it.
 BOARD_CELL = (start_sub.SEAT[0] - 2, start_sub.STAND_Y, 0)
@@ -405,7 +405,7 @@ class Tier:
         launch checks used to look for the cradle, the screw and the cabin at that spawn. The start now stores where
         it was built and puts the spawn back for each new player, so the launch checks must look where the build is and
         the spawn must still be there. The quest book must not be in the hand the player spawns with, since a
-        right-click with it opens the book instead of the typewriter."""
+        right-click with it opens the book instead of the wheel."""
         assert self.world
         deadline = time.monotonic() + 30
         while "packpack_started" not in self.entity("Tags") and time.monotonic() < deadline:
@@ -599,15 +599,15 @@ class Tier:
                        f"riding {vehicle}")
         self.snapshot("boarded")
 
-    def typewriter(self) -> None:
+    def wheel(self) -> None:
         assert self.game and self.plot
-        self.look(TYPEWRITER_YAW, TYPEWRITER_PITCH)
-        self.run.check("before the typewriter is used the AHEAD link reads 0", self.receive("receiver_ahead") == 0,
+        self.look(WHEEL_YAW, WHEEL_PITCH)
+        self.run.check("before the wheel is used the AHEAD link reads 0", self.receive("receiver_ahead") == 0,
                        f"{self.receive('receiver_ahead')}")
         started = self.stamp()
         self.game.click(3)
         time.sleep(1.2)
-        self.snapshot("typewriter-controlling")
+        self.snapshot("wheel-controlling")
         self.game.key_down("w")
         held: list[int | None] = []
         try:
@@ -615,16 +615,27 @@ class Tier:
             for _ in range(6):
                 held.append(self.receive("receiver_ahead"))
                 time.sleep(0.25)
-            self.snapshot("typewriter-w-held")
+            self.snapshot("wheel-w-held")
         finally:
             self.game.key_up("w")
         time.sleep(0.6)
         released = self.receive("receiver_ahead")
-        self.note_event(started, "the typewriter's W drives her ahead", keep=10.0)
-        self.run.check("holding W on the typewriter puts the AHEAD link at 15", held and all(v == 15 for v in held),
+        self.note_event(started, "the wheel's W drives her ahead", keep=10.0)
+        self.run.check("holding W on the wheel puts the AHEAD link at 15", held and all(v == 15 for v in held),
                        f"read {held} while held")
         self.run.check("releasing W puts the AHEAD link back to 0", released == 0, f"read {released}")
-        self.run.notes["typewriter"] = {"held": held, "released": released}
+        self.run.notes["wheel"] = {"held": held, "released": released}
+        for key, side in (("a", "port"), ("d", "starboard")):
+            self.game.key_down(key)
+            try:
+                time.sleep(1.2)
+                self.snapshot(f"wheel-{side}-held")
+                steering = self.rcon("packpack helm wheel", resend=True)
+            finally:
+                self.game.key_up(key)
+            self.run.check(f"holding {key.upper()} at the wheel turns it to {side}",
+                           f"steering {-1 if side == 'port' else 1}" in steering, steering)
+            time.sleep(1.2)
         self.game.tap("Escape")
         time.sleep(2.0)
         self.rcon("packpack helm readout", resend=True)
@@ -730,20 +741,19 @@ class Tier:
         time.sleep(2.0)
         self.sit()
 
-    def typewriter_in_hand(self, label: str, put: str | None = None, expect_control: bool = True) -> None:
-        """A right-click on the typewriter with whatever the hand holds: `put` is placed there, else it is left as it is.
+    def wheel_in_hand(self, label: str, put: str | None = None) -> None:
+        """A right-click on the wheel with whatever the hand holds: `put` is placed there, else it is left as it is.
 
-        Anything in the hand stops it taking control (measured with a stick), which is why the quest text and the README
-        say to use an empty hand; with `expect_control` false the outcome is only noted."""
+        The wheel takes control whatever the hand holds, the quest book and a stick included."""
         assert self.game and self.plot
         if put:
             self.rcon(f"item replace entity {PLAYER} weapon.mainhand with {put}")
             time.sleep(0.5)
         item = re.search(r'id: "([^"]+)"', self.entity("SelectedItem"))
-        self.look(TYPEWRITER_YAW, TYPEWRITER_PITCH)
+        self.look(WHEEL_YAW, WHEEL_PITCH)
         self.game.click(3)
         time.sleep(1.2)
-        self.snapshot(f"typewriter-{label.replace(' ', '-')}")
+        self.snapshot(f"wheel-{label.replace(' ', '-')}")
         self.game.key_down("w")
         try:
             time.sleep(0.8)
@@ -756,10 +766,9 @@ class Tier:
             # of the voyage (the crew's shift, W and S) and held the client's input for the whole run.
             self.game.tap("Escape")
             time.sleep(1.5)
-        self.run.notes.setdefault("typewriter_in_hand", {})[label] = {"held": item[1] if item else None, "ahead": ahead}
-        if expect_control:
-            self.run.check(f"a right-click on the typewriter takes control {label}", ahead == 15,
-                           f"holding {item[1] if item else 'nothing'}, AHEAD read {ahead}")
+        self.run.notes.setdefault("wheel_in_hand", {})[label] = {"held": item[1] if item else None, "ahead": ahead}
+        self.run.check(f"a right-click on the wheel takes control {label}", ahead == 15,
+                       f"holding {item[1] if item else 'nothing'}, AHEAD read {ahead}")
 
     # ---- the voyage -------------------------------------------------------------------------------------------------
 
@@ -1030,12 +1039,12 @@ class Tier:
         self.launch()
         self.check_carried(self.wait_for_liftoff())
         self.sit()
-        self.typewriter()
+        self.wheel()
         self.readout()
         self.die_and_respawn()
         self.board_again()
-        self.typewriter_in_hand("with what the respawn left in the hand")
-        self.typewriter_in_hand("with a stick in the hand", "minecraft:stick", expect_control=False)
+        self.wheel_in_hand("with what the respawn left in the hand")
+        self.wheel_in_hand("with a stick in the hand", "minecraft:stick")
         if self.options.skip_voyage or not report.ok:
             self.recorder.stop()
             return
@@ -1182,7 +1191,7 @@ def copy_outputs(tier: Tier) -> None:
     assert target
     target.mkdir(parents=True, exist_ok=True)
     wanted = [tier.run.artifacts / "voyage.mp4", tier.crops / "readout.png", tier.crops / "readout-x3.png",
-              tier.frames / "typewriter-w-held.png", tier.frames / "typewriter-controlling.png",
+              tier.frames / "wheel-w-held.png", tier.frames / "wheel-controlling.png",
               tier.frames / "boarded.png", tier.frames / "arrival.png"]
     for path in wanted:
         if path.is_file():

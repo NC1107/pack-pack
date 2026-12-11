@@ -4,7 +4,7 @@ A real client on the invisible display (the client tier's display, server and cl
 
 1. the blocks nobody can make again, broken with the bare hand by holding the real mouse button for as long as it takes:
    the relic thruster, helm, battery, computer and shaft seal, and the other mods' parts of the start sub (the
-   typewriter, the sonar, the ballast vent, the pump controller, the seat and the command unit) must each give themselves
+   sonar, the ballast vent, the pump controller, the seat and the command unit) must each give themselves
    back, with the data they carry (the thruster used to need a pickaxe to drop anything, so a player who broke the only
    one lost the chapter);
 2. the helm's launch with an assembly that fails after Sable really made a ship out of the sub with the player in it (the
@@ -82,6 +82,7 @@ SNEAK_TO_BREAK = ("create_submarine:command_sub",)
 RELIC_CASES = (
     ("the relic thruster", "packpack_tweaks:relic_thruster[facing=west]", "packpack_tweaks:relic_thruster"),
     ("the relic helm", "packpack_tweaks:relic_helm[facing=south]", "packpack_tweaks:relic_helm"),
+    ("the ship's wheel", "packpack_tweaks:ship_wheel[facing=west]", "packpack_tweaks:ship_wheel"),
     ("the relic battery", "packpack_tweaks:relic_battery[repaired=true,powered=true]", "packpack_tweaks:relic_battery"),
     ("the relic computer", "packpack_tweaks:relic_computer", "packpack_tweaks:relic_computer"),
     ("a relic shaft seal", "packpack_tweaks:relic_shaft_seal[axis=x]", "packpack_tweaks:relic_shaft_seal"),

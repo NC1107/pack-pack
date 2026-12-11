@@ -159,6 +159,7 @@ fill ~6 ~9 ~-2 ~6 ~9 ~2 minecraft:air
 fill ~7 ~1 ~-2 ~7 ~1 ~2 minecraft:air
 fill ~7 ~2 ~-3 ~7 ~2 ~3 minecraft:air
 fill ~7 ~4 ~-4 ~7 ~4 ~-4 minecraft:air
+fill ~7 ~4 ~1 ~7 ~4 ~1 minecraft:air
 fill ~7 ~4 ~4 ~7 ~4 ~4 minecraft:air
 fill ~7 ~5 ~-4 ~7 ~5 ~-4 minecraft:air
 fill ~7 ~5 ~-1 ~7 ~5 ~1 minecraft:air
@@ -171,9 +172,11 @@ fill ~8 ~1 ~-1 ~8 ~1 ~1 minecraft:air
 fill ~8 ~2 ~-3 ~8 ~2 ~-3 minecraft:air
 fill ~8 ~2 ~-1 ~8 ~2 ~1 minecraft:air
 fill ~8 ~2 ~3 ~8 ~2 ~3 minecraft:air
-fill ~8 ~3 ~-1 ~8 ~3 ~1 minecraft:air
+fill ~8 ~3 ~-1 ~8 ~3 ~-1 minecraft:air
+fill ~8 ~3 ~1 ~8 ~3 ~1 minecraft:air
 fill ~8 ~4 ~-4 ~8 ~4 ~-4 minecraft:air
-fill ~8 ~4 ~-2 ~8 ~4 ~4 minecraft:air
+fill ~8 ~4 ~-2 ~8 ~4 ~-1 minecraft:air
+fill ~8 ~4 ~1 ~8 ~4 ~4 minecraft:air
 fill ~8 ~5 ~-4 ~8 ~5 ~4 minecraft:air
 fill ~8 ~6 ~-4 ~8 ~6 ~4 minecraft:air
 fill ~8 ~7 ~-3 ~8 ~7 ~3 minecraft:air
@@ -272,8 +275,8 @@ setblock ~2 ~4 ~5 packpack_tweaks:relic_door[facing=south,hinge=left,open=false,
 setblock ~7 ~4 ~-1 packpack_tweaks:relic_helm[facing=south]
 setblock ~-10 ~5 ~0 packpack_tweaks:relic_shaft_seal[axis=x]
 setblock ~-9 ~5 ~0 packpack_tweaks:relic_shaft_seal[axis=x]
+setblock ~8 ~4 ~0 packpack_tweaks:ship_wheel[facing=west]
 setblock ~-7 ~5 ~0 simulated:directional_gearshift[facing=up,axis_along_first=true]
-setblock ~7 ~4 ~1 simulated:linked_typewriter[facing=north]{Keys:[{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:lime_dye",count:1},GLFWKey:87},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:red_dye",count:1},GLFWKey:83},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:yellow_dye",count:1},GLFWKey:65},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:light_blue_dye",count:1},GLFWKey:68},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:white_dye",count:1},GLFWKey:32},{FirstItem:{id:"packpack_tweaks:relic_glass",count:1},SecondItem:{id:"minecraft:black_dye",count:1},GLFWKey:340}]}
 setblock ~8 ~4 ~-3 supplementaries:clock_block[facing=south,two_faced=false]
 setblock ~-2 ~1 ~1 minecraft:ladder[facing=north]
 setblock ~-2 ~2 ~1 minecraft:ladder[facing=north]

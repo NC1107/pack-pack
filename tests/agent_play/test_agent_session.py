@@ -186,7 +186,7 @@ def test_act_validates_keys_and_caps_the_duration(make):
 
 
 def test_act_takes_no_motion_lease_so_keys_that_do_not_walk_are_not_read_as_stuck(make):
-    """Held at the typewriter helm the keys drive the sub and the player stands still; a lease made that a rescue."""
+    """Held at the ship's wheel the keys drive the sub and the player stands still; a lease made that a rescue."""
     session = make()
     _keyboard(session)
     session.act(keys=["forward"], duration_ticks=20)
@@ -204,7 +204,7 @@ def _keyboard(session):
     return presses
 
 
-def test_act_moves_with_real_key_events_so_the_typewriter_helm_hears_them(make):
+def test_act_moves_with_real_key_events_so_the_ships_wheel_hears_them(make):
     session = make()
     presses = _keyboard(session)
     session.act(keys=["forward", "sprint", "jump"], duration_ticks=1)

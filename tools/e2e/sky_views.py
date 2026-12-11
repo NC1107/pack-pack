@@ -26,7 +26,7 @@ NOON, MIDNIGHT = 6000, 18000
 TRAP = "packpack_tweaks:fish_trap"
 # Standing mid-cabin under the glass, looking up and a little forward.
 CABIN_UP = ((0.5, start_sub.STAND_Y, 0.5), 90.0, -75.0)
-# Off the seat, a step back from the console, so the clock and the typewriter are both in frame.
+# Off the seat, a step back from the console, so the clock and the wheel are both in frame.
 BRIDGE = ((5.5, start_sub.STAND_Y, 0.5), -90.0, 0.0)
 # A trap on the deck aft of the bridge, seen from two blocks away; another on the sea floor off the starboard side.
 CABIN_TRAP = (5, start_sub.STAND_Y, 1)

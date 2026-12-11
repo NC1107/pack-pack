@@ -382,7 +382,7 @@ CABIN_THING = "rf_probe"
 
 def box_data(world: World) -> dict[tuple[int, int, int], str]:
     """What every block of the sub holds besides the plating, as the game prints it: the contents of the chest, barrel and
-    furnace, the helm, the battery, the links' frequencies, the typewriter's keys."""
+    furnace, the helm, the battery, the links' frequencies."""
     placed = start_sub.launched_blocks()
     plain = ("minecraft:air", "packpack_tweaks:relic_hull", "packpack_tweaks:relic_glass")
     return {cell: world.server.rcon(f"data get block {cell[0] + ORIGIN[0]} {cell[1] + ORIGIN[1]} {cell[2] + ORIGIN[2]}", resend=True)
@@ -798,11 +798,16 @@ def controls(ctx: Context) -> None:
     for lever, sign, name in (("PORT", -1, "PORT"), ("STBD", 1, "STBD")):
         flight.set_lever(lever, True)
         held = flight.run(6)
+        wheel = world.server.rcon("packpack helm wheel", resend=True)
+        ctx.check(f"the wheel holds {name} and turns to {'port' if sign < 0 else 'starboard'}",
+                  f"holds {name}," in wheel and f"steering {sign}" in wheel, wheel)
         rate = median([s["yaw_rate"] for s in held[-3:]])
         ctx.check(f"{name} pivots at rest at 10 to 14 deg/s", PIVOT_BAND[0] <= sign * rate <= PIVOT_BAND[1],
                   f"median yaw rate {rate:+.1f} deg/s")
         flight.set_lever(lever, False)
         released = flight.run(5)
+        wheel = world.server.rcon("packpack helm wheel", resend=True)
+        ctx.check(f"releasing {name} lets the wheel go back to amidships", "steering 0" in wheel, wheel)
         ctx.check(f"releasing {name} stops the turn within 5 s", abs(released[-1]["yaw_rate"]) < 1.0,
                   f"{released[-1]['yaw_rate']:+.2f} deg/s")
 

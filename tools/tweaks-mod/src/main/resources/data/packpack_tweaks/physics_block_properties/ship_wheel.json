@@ -1,0 +1,6 @@
+{
+  "selector": "packpack_tweaks:ship_wheel",
+  "properties": {
+    "sable:mass": 0.009
+  }
+}

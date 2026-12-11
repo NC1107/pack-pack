@@ -129,7 +129,7 @@ def test_a_recess_is_found_when_there_is_one():
 def test_furniture_stands_on_the_deck():
     placed = sub.sub_blocks()
     names = sub.named_blocks()
-    for key in ("seat", "typewriter", "helm", "computer", "battery", "lectern", "furnace", "barrel", "chest", "crafting_table",
+    for key in ("seat", "wheel", "helm", "computer", "battery", "lectern", "furnace", "barrel", "chest", "crafting_table",
                 "bed", "backtank", "oxygenator", "cradle"):
         x, y, z = names[key]
         floor = placed[(x, y - 1, z)]
@@ -263,7 +263,7 @@ def test_screw_is_an_isolated_3x3_with_a_clear_ring_on_the_transom():
 
 
 EXPECTED = {
-    "helm": "packpack_tweaks:relic_helm", "seat": "create:black_seat", "typewriter": "simulated:linked_typewriter",
+    "helm": "packpack_tweaks:relic_helm", "seat": "create:black_seat", "wheel": "packpack_tweaks:ship_wheel",
     "command_sub": "create_submarine:command_sub", "sonar": "create_submarine:sonar", "computer": sub.RELIC_COMPUTER,
     "battery": sub.RELIC_BATTERY, "lectern": "minecraft:lectern", "gearshift": "simulated:directional_gearshift",
     "gearbox": "create:gearbox", "cradle": AIR, "seal_outer": sub.SHAFT_SEAL, "seal_inner": sub.SHAFT_SEAL,
@@ -304,7 +304,7 @@ def test_the_two_levers_by_the_seat_each_have_one_transmitter_on_its_frequency_a
     placed = sub.blocks()
     panel = sub.TELEGRAPH
     assert set(panel) == {"FOLLOW", "GOVERNOR"}
-    assert not [name for name in sub.TYPEWRITER_KEYS if name in panel], "the movement orders are the typewriter's keys"
+    assert not [name for name in sub.WHEEL_KEYS if name in panel], "the movement orders are the wheel's keys"
     levers = {lever for lever, _ in panel.values()}
     assert len(levers) == 2
     seat = sub.named_blocks()["seat"]
@@ -329,13 +329,22 @@ def test_the_two_levers_by_the_seat_each_have_one_transmitter_on_its_frequency_a
         assert placed[(sign[0] + 1, sign[1], sign[2])] == sub.HULL, f"{name} sign hangs on nothing"
 
 
-def test_typewriter_keys_are_preloaded_with_the_helm_frequencies():
-    block = sub.blocks()[sub.named_blocks()["typewriter"]]
-    assert block.startswith("simulated:linked_typewriter[facing=north]{Keys:[")
-    entries = re.findall(r'\{FirstItem:\{id:"([a-z_:]+)",count:1\},SecondItem:\{id:"([a-z_:]+)",count:1\},GLFWKey:(\d+)\}', block)
-    assert {int(key): (first, second) for first, second, key in entries} == {
-        key: tuple(sub.FREQUENCIES[name]) for name, key in sub.TYPEWRITER_KEYS.items()}
-    assert sub.TYPEWRITER_KEYS == {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
+def test_the_wheel_stands_in_front_of_the_seat_facing_it_on_a_deck_that_holds_it():
+    placed = sub.blocks()
+    wheel = sub.named_blocks()["wheel"]
+    seat = sub.named_blocks()["seat"]
+    assert placed[wheel] == "packpack_tweaks:ship_wheel[facing=west]"
+    assert (wheel[0] - seat[0], wheel[1] - seat[1], wheel[2] - seat[2]) == (1, 0, 0), "one block ahead of the seat, on the middle line"
+    assert (wheel[0], sub.DECK_Y, wheel[2]) not in sub.WELL, "the wheel stands on deck, not over the well"
+    assert not any("typewriter" in block for block in placed.values())
+
+
+def test_the_wheel_reads_the_keys_the_helm_listens_for():
+    from_wheel_java = (Path(__file__).resolve().parents[1] / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/WheelKeys.java").read_text()
+    assert sub.WHEEL_KEYS == {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
+    found = dict(re.findall(r'"([A-Z]+)", (\d+)', from_wheel_java.split("GLFW = Map.of(")[1].split(");")[0]))
+    assert {name: int(key) for name, key in found.items()} == sub.WHEEL_KEYS
+    assert set(sub.WHEEL_KEYS) <= set(sub.FREQUENCIES)
 
 
 def test_command_sub_holds_the_depth_the_sub_is_built_at():
@@ -668,7 +677,7 @@ def test_build_function_places_the_sub_stores_the_contract_and_sets_the_spawn(tm
     assert any(line.startswith("data merge storage packpack:start {version:1,launch_box:[I;") for line in lines)
     assert not any("first_airlock" in line for line in lines), "the mod stores the airlock, from the seed's own dome"
     assert sum(1 for line in lines if line.startswith("item replace block")) == len(sub.CHEST_STORES) + 1 + 3
-    assert any(line.startswith("setblock") and "simulated:linked_typewriter[facing=north]{Keys:[" in line for line in lines)
+    assert any(line.startswith("setblock") and "packpack_tweaks:ship_wheel[facing=west]" in line for line in lines)
     links = [i for i, line in enumerate(lines) if "create:redstone_link" in line]
     levers = [i for i, line in enumerate(lines) if "minecraft:lever" in line]
     walls = [i for i, line in enumerate(lines) if line.startswith("fill") and sub.HULL in line]
@@ -703,7 +712,7 @@ def test_the_saucer_constants_are_only_the_legacy_fallback():
 
 
 def test_new_players_get_the_book_out_of_hand_and_nothing_resets_the_spawn(tmp_path, monkeypatch):
-    """The first right-click on the typewriter must not open the quest book. The patched Lost Cities no longer moves
+    """The first right-click on the wheel must not open the quest book. The patched Lost Cities no longer moves
     the spawn on a first join, so neither a join nor a load sets it, and a spawn an operator set stays."""
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_start_functions()

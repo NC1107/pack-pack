@@ -87,6 +87,9 @@ LIGHT_MASS = {
     "another_furniture:dark_oak_chair": 0.25,
     "another_furniture:gray_sofa": 0.25,
     "another_furniture:dark_oak_drawer": 0.5,
+    # The wheel stands on a deck plate that closes a cell of the well, and the typewriter it replaced is gone: the plate
+    # is a whole hull block heavier, so the wheel weighs what makes up the rest and she floats as she did before.
+    "packpack_tweaks:ship_wheel": 0.009,
 }
 LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25, "packpack_tweaks:relic_hatch": 0.25,
                 "another_furniture:dark_oak_chair": 0.5, "another_furniture:gray_sofa": 0.5}

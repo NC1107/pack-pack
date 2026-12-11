@@ -39,7 +39,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The relic helm of a launched start sub. It listens to the telegraph (the typewriter's keys and the levers are
+ * The relic helm of a launched start sub. It listens to the telegraph (the wheel's keys and the levers are
  * Create redstone links, and the helm is one more member of those networks), and from them it runs three things:
  * <ul>
  * <li>the council gyro, a yaw servo that turns the ship about its up axis every physics step, so the sub pivots at

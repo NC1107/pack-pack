@@ -144,7 +144,7 @@
     },
     "blocks": {
       "type": "object",
-      "description": "Block entities by block id: the onboard computer, the helm, the typewriter, every redstone link and every kinetic one, each with its plot position and a subset of its NBT (NbtSubset); the telegraph levers are listed under minecraft:lever with a Powered flag. The ballast pump controller is a kinetic block entity named on purpose: its Speed is the network's rotation in rpm (the thruster turns at 48 and the 4x large-to-small cog gearing makes the pump turn at about 192), which is what gives the sub its depth authority.",
+      "description": "Block entities by block id: the onboard computer, the helm, every redstone link and every kinetic one, each with its plot position and a subset of its NBT (NbtSubset); the telegraph levers are listed under minecraft:lever with a Powered flag. The ballast pump controller is a kinetic block entity named on purpose: its Speed is the network's rotation in rpm (the thruster turns at 48 and the 4x large-to-small cog gearing makes the pump turn at about 192), which is what gives the sub its depth authority.",
       "properties": {
         "create_submarine:pump_controller": {
           "type": "array",
