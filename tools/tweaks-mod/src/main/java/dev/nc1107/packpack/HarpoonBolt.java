@@ -1,5 +1,6 @@
 package dev.nc1107.packpack;
 
+import dev.ryanhcode.sable.Sable;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -66,7 +67,22 @@ public final class HarpoonBolt extends Projectile {
     }
 
     private void setPhase(HarpoonLine.Phase phase) {
+        if (phase == HarpoonLine.Phase.RETRACTING && !level().isClientSide) {
+            setPos(anchor());
+        }
         entityData.set(DATA_PHASE, phase.ordinal());
+    }
+
+    /**
+     * Where the bolt is in the world. A bolt stuck in a ship's hull is held in the ship's plot, which is nowhere near the
+     * ship, so the reel, the line and the leash all read the position projected out of it.
+     */
+    public Vec3 anchor() {
+        return anchorAt(position());
+    }
+
+    public Vec3 anchorAt(Vec3 where) {
+        return Sable.HELPER.projectOutOfSubLevel(level(), where);
     }
 
     @Nullable
@@ -144,7 +160,7 @@ public final class HarpoonBolt extends Projectile {
         }
         boolean tethered = phase() == HarpoonLine.Phase.HOOKED || phase() == HarpoonLine.Phase.STUCK
                 || phase() == HarpoonLine.Phase.REELING;
-        if (!level().isClientSide && tethered && HarpoonLine.snapped(distanceTo(owner))) {
+        if (!level().isClientSide && tethered && HarpoonLine.snapped(anchor().distanceTo(owner.position()))) {
             setPhase(HarpoonLine.Phase.RETRACTING);
         }
     }

@@ -54,7 +54,7 @@ SEAT_YAW, SEAT_PITCH = -90.0, 25.0
 WHEEL_YAW, WHEEL_PITCH = -90.0, 38.0
 HELM_YAW, HELM_PITCH = 180.0, 47.0
 # Where a player is put to board: on the middle line two blocks aft of the seat, looking at it.
-BOARD_CELL = (start_sub.SEAT[0] - 2, start_sub.STAND_Y, 0)
+BOARD_CELL = (start_sub.SEAT[0] - 2, start_sub.BRIDGE_Y, 0)
 CAMERA_PITCH = 12.0
 DEGREES_PER_PIXEL = 0.15
 READOUT_BAND = (540, 620)
