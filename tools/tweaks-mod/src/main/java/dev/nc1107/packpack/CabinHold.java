@@ -1,0 +1,70 @@
+package dev.nc1107.packpack;
+
+import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Holds the chunks around the launched sub while a dead player's respawn needs her cabin, so that a sub nobody is near
+ * is loaded for that moment and let go again afterwards. The tickets are the pack's own type, so letting them go can
+ * never take a forceload someone else set.
+ */
+final class CabinHold {
+    private static final TicketType<ChunkPos> TICKET = TicketType.create("packpack_cabin", Comparator.comparingLong(ChunkPos::toLong));
+    private static final int TICKET_DISTANCE = 2;
+    private static final int REACH_CHUNKS = 1;
+
+    private record Held(ServerLevel level, List<ChunkPos> chunks) {
+    }
+
+    private static final Map<UUID, Held> HELD = new ConcurrentHashMap<>();
+
+    private CabinHold() {
+    }
+
+    /** Takes the chunks around a point for a player and loads them now, so the ship is there when the respawn looks. */
+    static void take(UUID player, ServerLevel level, Vec3 around) {
+        if (HELD.containsKey(player)) {
+            return;
+        }
+        ChunkPos centre = new ChunkPos(BlockPos.containing(around));
+        List<ChunkPos> chunks = new ArrayList<>();
+        for (int dx = -REACH_CHUNKS; dx <= REACH_CHUNKS; dx++) {
+            for (int dz = -REACH_CHUNKS; dz <= REACH_CHUNKS; dz++) {
+                ChunkPos chunk = new ChunkPos(centre.x + dx, centre.z + dz);
+                level.getChunkSource().addRegionTicket(TICKET, chunk, TICKET_DISTANCE, chunk);
+                chunks.add(chunk);
+            }
+        }
+        HELD.put(player, new Held(level, chunks));
+        for (ChunkPos chunk : chunks) {
+            level.getChunk(chunk.x, chunk.z, ChunkStatus.FULL, true);
+        }
+        ((ServerSubLevelContainer) SubLevelContainer.getContainer(level)).getHoldingChunkMap().processChanges();
+    }
+
+    static void release(UUID player) {
+        Held held = HELD.remove(player);
+        if (held != null) {
+            for (ChunkPos chunk : held.chunks()) {
+                held.level().getChunkSource().removeRegionTicket(TICKET, chunk, TICKET_DISTANCE, chunk);
+            }
+        }
+    }
+
+    static int holding() {
+        return HELD.size();
+    }
+}

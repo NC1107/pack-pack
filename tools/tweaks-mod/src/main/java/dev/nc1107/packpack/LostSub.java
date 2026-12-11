@@ -39,6 +39,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.InterModComms;
 import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -96,6 +97,9 @@ public final class LostSub {
     }
 
     private static final int CABIN_REACH = 4;
+
+    /** Stands in for a dying player when the e2e harness takes and gives back the hold on the sub. */
+    static final UUID PROBE_HOLDER = new UUID(0, 0);
 
     /** Set by the e2e harness's probe command only: the launched sub is taken to have no room for a respawning player. */
     static volatile boolean cabinClosedForTest;
@@ -198,10 +202,13 @@ public final class LostSub {
         BlockPos eyes = BlockPos.containing(at.x, at.y + old.getEyeHeight(Pose.STANDING), at.z);
         BlockPos pod = StartStorage.origin(level).offset(StartStorage.current(level.getServer()).pod());
         boolean wet = !event.isFromEndFight() && level.getFluidState(eyes).is(FluidTags.WATER);
+        Optional<Cabin> cabin = wet ? cabinHolding(old.getUUID(), level) : Optional.empty();
         Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
-        Optional<Cabin> cabin = wet ? cabin(level, launched) : Optional.empty();
         RespawnPlan.Choice choice = RespawnPlan.choose(event.isFromEndFight(), wet, cabin.isPresent(),
                 old.getTags().contains(REACHED_DOME), isDry(level, pod));
+        if (choice != RespawnPlan.Choice.SUB) {
+            CabinHold.release(old.getUUID());
+        }
         if (choice == RespawnPlan.Choice.STAY) {
             return;
         }
@@ -247,6 +254,14 @@ public final class LostSub {
         if (decision == null) {
             return;
         }
+        try {
+            carryOut(player, decision);
+        } finally {
+            CabinHold.release(player.getUUID());
+        }
+    }
+
+    private static void carryOut(ServerPlayer player, Decision decision) {
         ServerLevel level = player.getServer().getLevel(decision.level());
         Vec3 now = player.position();
         Vec3 landing = decision.choice() == RespawnPlan.Choice.SUB
@@ -277,6 +292,7 @@ public final class LostSub {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         DECIDED.remove(event.getEntity().getUUID());
+        CabinHold.release(event.getEntity().getUUID());
     }
 
     /**
@@ -361,6 +377,34 @@ public final class LostSub {
     /** Where the launched ship was last known to be, if anywhere. */
     private static Optional<Vec3> launchedAt(Optional<LaunchedSub.Launched> launched) {
         return launched.flatMap(LaunchedSub.Launched::position);
+    }
+
+    /**
+     * The cabin of the launched sub for a player who is about to respawn: a sub that is not loaded, because nobody is near
+     * her, is loaded and held until the respawn is carried out. Only a sub that has gone missing or is flooded is no cabin.
+     */
+    private static Optional<Cabin> cabinHolding(UUID player, ServerLevel level) {
+        holdSub(player, level);
+        return cabin(level, LaunchedSub.locate(level));
+    }
+
+    /** Loads the launched sub and keeps her loaded for a player, if she exists and nobody is near enough to hold her. */
+    static void holdSub(UUID player, ServerLevel level) {
+        Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
+        if (launched.isPresent() && !launched.get().live() && !cabinClosedForTest) {
+            launched.flatMap(LaunchedSub.Launched::position).ifPresent(at -> CabinHold.take(player, level, at));
+        }
+    }
+
+    /**
+     * The respawn comes a second or more after the death, and Sable brings a ship back only a tick after her chunks are
+     * up, so the sub is asked for at the death and is there when the player chooses to respawn.
+     */
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && OuterSea.level(player.serverLevel()) != null) {
+            holdSub(player.getUUID(), player.serverLevel());
+        }
     }
 
     /** The cabin of the launched ship if she is loaded and has dry standing room by her helm. */

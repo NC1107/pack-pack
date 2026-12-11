@@ -14,6 +14,7 @@ from e2e import diagnose, helmsim, helmsman, ramp
 from e2e.diagnose import computer
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context, rebase_contacts
+from e2e.telemetry import TelemetryError
 from e2e.ship import CHUNK_TICKS, ORIGIN, Flight, World, forward_lever, reverse_lever, world_pos, xyz
 
 HOVER_S = 15.0
@@ -306,6 +307,52 @@ def respawn_cabin(ctx: Context) -> None:
     later = cabin_offset(world, flight.last["pos"])
     ctx.check("after she has moved the spot is still in the same place on her",
               later is not None and math.dist(first, later) <= CABIN_DRIFT, f"before {first}, after {later}")
+
+
+UNLOAD_WAIT_S = 60.0
+UNLOAD_STEP_TICKS = 20
+HOLD_SETTLE_TICKS = 10
+
+
+def let_the_sub_unload(flight: Flight) -> bool:
+    """Gives the harness's forceload window back, as a real player's leaving would, and runs the clock until the server
+    no longer has the ship loaded. True once the telemetry says she is gone."""
+    flight.world.corridor.release()
+    for _ in range(round(UNLOAD_WAIT_S * 20 / UNLOAD_STEP_TICKS)):
+        flight.world.clock.advance(UNLOAD_STEP_TICKS)
+        try:
+            if not flight.sampler.ship_json().get("loaded"):
+                return True
+        except TelemetryError:
+            return True
+    return False
+
+
+@scenario("sub.respawn_unloaded", "a player who dies while the launched sub is unloaded still respawns in her cabin: the respawn loads her "
+          "for the moment it needs and lets her go again", moving=True)
+def respawn_unloaded(ctx: Context) -> None:
+    """The respawn used to look for the cabin only in a loaded ship, so a player who died far from the sub was put in a dome.
+    `packpack cabin` asks the same question the respawn does, so it is asked while nobody holds the sub's chunks."""
+    world = ctx.boot()
+    flight = ctx.start_flight(world)
+    launch_phase(ctx, flight)
+    flight.set_lever(forward_lever(), True)
+    flight.run(HOVER_S)
+    flight.release_all()
+    flight.run(HOVER_S)
+    ctx.check("the sub has unloaded once nobody holds her chunks", let_the_sub_unload(flight))
+    before = world.server.rcon("packpack cabin", resend=True)
+    ctx.check("without the hold a death at this moment would find no cabin (the bug)", not CABIN_REPLY.search(before), before[:120])
+    world.server.rcon("packpack probe hold", resend=True)
+    world.clock.advance(HOLD_SETTLE_TICKS)
+    reply = world.server.rcon("packpack cabin", resend=True)
+    ctx.note(cabin_reply_held=reply)
+    ctx.check("with the sub held by a death the respawn finds a cabin spot", bool(CABIN_REPLY.search(reply)), reply[:120])
+    world.server.rcon("packpack probe unhold", resend=True)
+    ctx.check("once the respawn is carried out the sub is let go and unloads again", let_the_sub_unload(flight))
+    world.server.rcon("packpack probe cabin closed", resend=True)
+    closed = world.server.rcon("packpack cabin", resend=True)
+    ctx.check("a sub that cannot take her in (control) still sends the player on to a dome", not CABIN_REPLY.search(closed), closed[:120])
 
 
 UNSEALED_CELL = re.compile(r"(-?\d+),(-?\d+),(-?\d+):c(\d)s(\d)a(\d)")
