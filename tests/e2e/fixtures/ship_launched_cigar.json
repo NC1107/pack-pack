@@ -40,9 +40,9 @@
   ],
   "mass": 927.107,
   "com_local": [
-    20481044.7946,
-    133.092,
-    20481038.5249
+    20481045.2679,
+    133.1438,
+    20481038.4856
   ],
   "plot_min": [
     20481033,
@@ -89,8 +89,8 @@
   "unloaded_ahead": false,
   "helm": {
     "pos": [
-      20481051,
-      132,
+      20481052,
+      134,
       20481037
     ],
     "state": {
@@ -306,8 +306,8 @@
       },
       {
         "pos": [
-          20481051,
-          133,
+          20481052,
+          135,
           20481035
         ],
         "nbt": {
@@ -325,8 +325,8 @@
       },
       {
         "pos": [
-          20481051,
-          133,
+          20481052,
+          135,
           20481041
         ],
         "nbt": {
@@ -390,8 +390,8 @@
     "create_submarine:command_sub": [
       {
         "pos": [
-          20481048,
-          132,
+          20481051,
+          134,
           20481041
         ],
         "nbt": {
@@ -520,8 +520,8 @@
     "minecraft:lever": [
       {
         "pos": [
-          20481051,
-          133,
+          20481052,
+          135,
           20481036
         ],
         "nbt": {
@@ -530,8 +530,8 @@
       },
       {
         "pos": [
-          20481051,
-          133,
+          20481052,
+          135,
           20481040
         ],
         "nbt": {
@@ -542,8 +542,8 @@
     "packpack_tweaks:relic_helm": [
       {
         "pos": [
-          20481051,
-          132,
+          20481052,
+          134,
           20481037
         ],
         "nbt": {
@@ -619,85 +619,6 @@
             "Id": 5629785216248766597,
             "Size": 9
           }
-        }
-      }
-    ],
-    "simulated:linked_typewriter": [
-      {
-        "pos": [
-          20481051,
-          132,
-          20481039
-        ],
-        "nbt": {
-          "Keys": [
-            {
-              "FirstItem": {
-                "count": 1,
-                "id": "packpack_tweaks:relic_glass"
-              },
-              "GLFWKey": 87,
-              "SecondItem": {
-                "count": 1,
-                "id": "minecraft:lime_dye"
-              }
-            },
-            {
-              "FirstItem": {
-                "count": 1,
-                "id": "packpack_tweaks:relic_glass"
-              },
-              "GLFWKey": 83,
-              "SecondItem": {
-                "count": 1,
-                "id": "minecraft:red_dye"
-              }
-            },
-            {
-              "FirstItem": {
-                "count": 1,
-                "id": "packpack_tweaks:relic_glass"
-              },
-              "GLFWKey": 65,
-              "SecondItem": {
-                "count": 1,
-                "id": "minecraft:yellow_dye"
-              }
-            },
-            {
-              "FirstItem": {
-                "count": 1,
-                "id": "packpack_tweaks:relic_glass"
-              },
-              "GLFWKey": 68,
-              "SecondItem": {
-                "count": 1,
-                "id": "minecraft:light_blue_dye"
-              }
-            },
-            {
-              "FirstItem": {
-                "count": 1,
-                "id": "packpack_tweaks:relic_glass"
-              },
-              "GLFWKey": 32,
-              "SecondItem": {
-                "count": 1,
-                "id": "minecraft:white_dye"
-              }
-            },
-            {
-              "FirstItem": {
-                "count": 1,
-                "id": "packpack_tweaks:relic_glass"
-              },
-              "GLFWKey": 340,
-              "SecondItem": {
-                "count": 1,
-                "id": "minecraft:black_dye"
-              }
-            }
-          ]
         }
       }
     ]

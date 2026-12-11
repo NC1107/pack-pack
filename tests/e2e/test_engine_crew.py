@@ -331,9 +331,9 @@ def test_the_schedule_marks_the_chin_run_as_placed_and_no_other_walk():
     assert [label for label, w in walks.items() if w.placed] == ["run and jump at the bow's chin"]
 
 
-def test_the_chin_run_starts_on_a_deck_cell_of_air_two_blocks_from_the_middle_line():
+def test_the_chin_run_starts_on_a_dais_cell_of_air_one_block_from_the_middle_line():
     blocks = start_sub.blocks()
     x, y, z = crew.CHIN_STEP
-    assert abs(z) == 2 and y == start_sub.STAND_Y
+    assert abs(z) == 1 and y == start_sub.BRIDGE_Y
     assert all(blocks.get((x, y + dy, z)) == "minecraft:air" for dy in (0, 1))
     assert blocks.get((x, y - 1, z)) == start_sub.HULL

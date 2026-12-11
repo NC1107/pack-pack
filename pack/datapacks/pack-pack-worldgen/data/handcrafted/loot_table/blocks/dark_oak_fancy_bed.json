@@ -13,15 +13,6 @@
             }
           ]
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:block_state_property",
-          "block": "handcrafted:dark_oak_fancy_bed",
-          "properties": {
-            "part": "head"
-          }
-        }
       ]
     }
   ]

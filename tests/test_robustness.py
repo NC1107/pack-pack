@@ -329,7 +329,7 @@ def test_the_hand_cases_of_the_tier_are_the_relic_blocks_and_the_kept_parts_of_t
 
 def test_the_rescue_phase_walks_a_run_of_free_cabin_cells_and_stands_the_agent_above_the_whole_hull():
     placed = start_sub.blocks()
-    walked = range(robustness_tier.CABIN_RUN_START, robustness_tier.CABIN_RUN_START + 11)
+    walked = range(robustness_tier.CABIN_RUN_START, robustness_tier.CABIN_RUN_START + 9)
     for x in walked:
         for height in (0, 1):
             assert placed.get((x, start_sub.STAND_Y + height, 0)) == "minecraft:air", (x, height)

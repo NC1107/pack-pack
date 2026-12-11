@@ -246,7 +246,7 @@ hash = "ba4c19fa81a1cba8b96d8ac3cec94a7137a1a7a9b1871ff25f80fddeb1988007"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/handcrafted/loot_table/blocks/dark_oak_fancy_bed.json"
-hash = "7cd764eee50eb84ca44a43e241544d41e2038c8c9866cfdde104328ad046c68d"
+hash = "d74b036537b8fa229eb465c95fe35b72ff2883152fa8546fd1f8855c20e995a6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/handcrafted/loot_table/blocks/dark_oak_nightstand.json"
@@ -1754,7 +1754,7 @@ hash = "102d42a045d47879e75b2f617c36bd25b54533bf36dc95e6ca9d317464c771aa"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_31.mcfunction"
-hash = "11d17dc536fd6bd071499b8571ee75c7d20f4065643bd953f22734983c53b31a"
+hash = "4e17bac6a364004a9313968f9fd38de84b45e621483d0ba990f69f201d6f6c40"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_31_entry.mcfunction"

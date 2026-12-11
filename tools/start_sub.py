@@ -416,7 +416,7 @@ AIR_STATION_SIGN_CELL = (BACKTANK[0], BACKTANK[1] + 2, BACKTANK[2])
 # console and the sonar to starboard.
 COMPUTER, BATTERY = (SEAT[0] - 1, BRIDGE_Y, -4), (SEAT[0] - 1, BRIDGE_Y, -3)
 COMMAND_SUB, SONAR = (SEAT[0] - 1, BRIDGE_Y, 3), (SEAT[0] - 1, BRIDGE_Y, 4)
-BENCH_CELLS = {(4, STAND_Y, 4): "left", (5, STAND_Y, 4): "right"}
+BENCH_CELLS = {(4, STAND_Y, 4): "right", (5, STAND_Y, 4): "left"}
 GUEST_SEATS = [(SEAT[0] + 2, BRIDGE_Y, z) for z in (-2, 2)]
 GUEST_CHAIR = f"{HANDCRAFTED}chair[color=none,facing=east,waterlogged=false]"
 
