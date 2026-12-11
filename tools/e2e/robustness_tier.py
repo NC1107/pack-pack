@@ -51,6 +51,9 @@ SECOND_PLAYER = "Deckhand"
 # A bare hand takes 75 s to break a block of hardness 50 (30 ticks of damage per unit of hardness once it needs no tool),
 # which is the relic helm, battery, computer and shaft seal; the thruster and the other mods' parts take a few seconds.
 HAND_LIMIT_S = 110.0
+# The thin parts (a cutting board, crockery) are aimed at low in the block, where the rest are aimed at its middle.
+LOW_AIM = 0.05
+THIN_PARTS = ("cutting_board", "white_crockery_combo")
 ORIGIN_TEST = (40, -35)
 # The rescue phase: how far above the build's origin the unsuited player is put (the hull tops out 10 above it, so this is open
 # water 179 m down), how deep the suited player floats, and the free run along the cabin's centre line (build x, z 0) that the
@@ -218,6 +221,7 @@ class Robustness:
         block = world_cell((line + 2, start_sub.STAND_Y, 0))
         stand_at = (stand[0] + 0.5, stand[1], stand[2] + 0.5)
         centre = (block[0] + 0.5, block[1] + 0.5, block[2] + 0.5)
+        low = (block[0] + 0.5, block[1] + LOW_AIM, block[2] + 0.5)
         tier.rcon(f"gamemode survival {PLAYER}")
         self.set_up.append("each block placed in front of the player with setblock, then broken with the bare hand and nothing else (sneaking "
                            "for the command unit, which Deep Seas only lets a sneaking player remove)")
@@ -226,7 +230,7 @@ class Robustness:
             tier.rcon("kill @e[type=item]")
             tier.rcon(f"clear {PLAYER}")
             tier.rcon(f"setblock {block[0]} {block[1]} {block[2]} {state}")
-            self.stand_and_aim(stand_at, centre)
+            self.stand_and_aim(stand_at, low if item.endswith(THIN_PARTS) else centre)
             gone = lambda: passed(tier.rcon(f"execute if block {block[0]} {block[1]} {block[2]} minecraft:air", resend=True))  # noqa: E731
             sneaking = item in SNEAK_TO_BREAK
             if sneaking:
@@ -267,7 +271,7 @@ class Robustness:
     def launch_fails_then_works(self) -> None:
         tier = self.tier
         assert tier.world and tier.game
-        tier.rcon(f"tp {PLAYER} {ORIGIN[0] + start_sub.SEAT[0] - 1.5} {ORIGIN[1] + start_sub.STAND_Y} {ORIGIN[2] + 0.5}")
+        tier.rcon(f"tp {PLAYER} {ORIGIN[0] + start_sub.SEAT[0] - 1.5} {ORIGIN[1] + start_sub.BRIDGE_Y} {ORIGIN[2] + 0.5}")
         tier.world.prepare_launch()
         self.set_up.append("the battery repaired, the thruster seated and the screw mounted (world.prepare_launch), "
                            "the launch made to read its assembly as failed by the test probe, after Sable really made a ship out of the sub")
@@ -280,7 +284,7 @@ class Robustness:
         tier.rcon("packpack probe assembly ship")
         helm = world_cell(start_sub.named_blocks()["helm"])
         centre = (helm[0] + 0.5, helm[1] + 0.5, helm[2] + 0.5)
-        stand = (ORIGIN[0] + start_sub.SEAT[0] - 1.5, ORIGIN[1] + start_sub.STAND_Y, ORIGIN[2] + 0.5)
+        stand = (ORIGIN[0] + start_sub.SEAT[0] - 1.5, ORIGIN[1] + start_sub.BRIDGE_Y, ORIGIN[2] + 0.5)
         self.stand_and_aim(stand, centre)
         stood = self.position_of(PLAYER)
         seen = len(tier.chat_lines())
@@ -407,8 +411,14 @@ class Robustness:
         return not wrong
 
     def put_outside_at_depth(self) -> None:
+        """Above the launched hull in open water: the ship drifts, so it is the ship's own position that counts, not the build origin."""
         x, y, z = world_cell((0, 0, 0))
-        self.rcon(f"tp {PLAYER} {x + 0.5} {y + RESCUE_ABOVE_ORIGIN} {z + 0.5}",
+        x, y, z = x + 0.5, y + RESCUE_ABOVE_ORIGIN, z + 0.5
+        ship = parse_json(self.tier.rcon("packpack ship json", resend=True))
+        if ship.get("pos"):
+            sx, sy, sz = ship["pos"]
+            x, y, z = sx, sy + RESCUE_ABOVE_ORIGIN - start_sub.CY, sz
+        self.rcon(f"tp {PLAYER} {x} {y} {z}",
                   setup="the agent put in the open water above the launched hull with a tp, which an agent could do by swimming out")
 
     def rescue_events(self, mark: int) -> list[rescue.RescueEvent]:
@@ -603,6 +613,7 @@ class Robustness:
             return
         self.rcon("packpack probe cabin open")
         self.put_outside_at_depth()
+        cabin_now = tier.rcon("packpack cabin", resend=True).strip()
         self.rcon(f"kill {PLAYER}", setup="the agent killed in the open sea beside the launched sub")
         time.sleep(1.0)
         self.run.check("the agent is dead in the sea before the respawn", not tier.alive(), "")
@@ -614,7 +625,7 @@ class Robustness:
         tier.snapshot("rescue-respawn-sub")
         spot = rescue.cabin_spot(log)
         self.run.check("the mod put the respawn in the launched sub's cabin, not in a dome", spot is not None and rescue.dome_spot(log) is None,
-                       "no 'moved into the cabin' line" if spot is None else "")
+                       f"no 'moved into the cabin' line, the cabin before the death read: {cabin_now}" if spot is None else "")
         if spot is not None:
             ok, why = rescue.judge_respawned_at(events, {"the sub's cabin": spot}, reach=3.0)
             self.run.check("the server has the respawned agent in the cabin at once, with no stop in the sea first", ok, why)
@@ -681,8 +692,8 @@ class Robustness:
         self.observed_and_died()
         self.leased_stuck_and_walking()
         self.suited_at_a_safe_depth()
-        self.respawned_in_a_dome()
         self.respawned_in_the_sub()
+        self.respawned_in_a_dome()
         self.rcon(f"tag {PLAYER} remove {rescue.TAG}")
         lines = [line for line in tier.server.log_since(mark).splitlines() if "PPRESCUE" in line]
         Path(self.run.artifacts / "rescue.log").write_text("".join(line + "\n" for line in lines), "utf-8")
@@ -840,8 +851,14 @@ class Robustness:
         inventory = self.entity_of(SECOND_PLAYER, "Inventory")
         air = re.search(r"banktank_air\"?: (\d+)", inventory)
         self.run.check("the backtank is half full", bool(air) and int(air[1]) == 450, f"air {air[1] if air else None}")
-        lines = re.findall(r"\[CHAT\] (.*)", game.log_text())
-        told = [line for line in lines if "already launched" in line]
+        told: list[str] = []
+        lines: list[str] = []
+        deadline = time.monotonic() + 20
+        while not told and time.monotonic() < deadline:
+            lines = re.findall(r"\[CHAT\] (.*)", game.log_text())
+            told = [line for line in lines if "already launched" in line]
+            if not told:
+                time.sleep(1.0)
         self.run.notes["newcomer_message"] = told
         self.run.check("they are told the sub has launched, with a distance and a bearing to her",
                        bool(told) and "escape pod" in told[0] and bool(re.search(r"blocks? to the [a-z-]+, bearing \d{3}", told[0])),

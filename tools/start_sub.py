@@ -51,9 +51,10 @@ PROPELLER_MARK = "packpack_tweaks:propeller_mark[facing=west,waterlogged=true]"
 # and 2.9 percent heavy at 0.985, the mass measured with the airlock. The redesigned interior (the sail gone, the deck
 # opened over the bow, light furniture and consoles in place of heavy fittings) lifts a little more than it weighs again:
 # the model puts her neutral at 0.961 and 2.9 percent heavy at 0.991, the same heaviness the tanks' neutral fill of 0.4844
-# was measured at. Below neutral a diving sub cannot start from rest, because Deep Seas cuts the tank's downward force
+# was measured at. The stowage lockers in the bilge and the lab bench without its shelves moved her neutral again: the model
+# puts her at 0.972 neutral, and 2.9 percent heavy at 1.0035. Below neutral a diving sub cannot start from rest, because Deep Seas cuts the tank's downward force
 # tenfold under 0.01 m/s.
-HULL_MASS = 0.997
+HULL_MASS = 1.0035
 
 XMIN, XMAX = -10, 14
 # How deep the keel lies under the sea floor, where she came down (see crater()).
@@ -367,7 +368,6 @@ LAB_Z, GALLEY_Z = -4, -4
 CRAFTING_TABLE, COUNTER_BY_STOVE, STOVE, FURNACE, BARREL = ((x, STAND_Y, GALLEY_Z) for x in range(-2, 3))
 CUTTING_BOARD, POT, HOOD = (COUNTER_BY_STOVE[0], STAND_Y + 1, GALLEY_Z), (STOVE[0], STAND_Y + 1, GALLEY_Z), (STOVE[0], STAND_Y + 2, GALLEY_Z)
 LAB_BENCH = [(x, STAND_Y, LAB_Z) for x in (-5, -4, -3)]
-LAB_SHELVES = {(x, STAND_Y + 2, LAB_Z): shape for x, shape in zip((-5, -4, -3), ("left", "middle", "right"), strict=True)}
 WORKSHOP = {
     CRAFTING_TABLE: "minecraft:crafting_table",
     COUNTER_BY_STOVE: f"{HANDCRAFTED}counter[counter=deepslate,facing=south,type=1]",
@@ -379,12 +379,12 @@ WORKSHOP = {
     HOOD: "handcrafted:kitchen_hood[facing=south]",
     **{cell: f"{HANDCRAFTED}counter[counter=deepslate,facing=south,type=1]" for cell in LAB_BENCH},
     (-5, STAND_Y + 1, LAB_Z): "handcrafted:stackable_book[books=3,facing=south,seed=7]",
+    (-4, STAND_Y + 1, LAB_Z): "supplementaries:jar",
     (-3, STAND_Y + 1, LAB_Z): "supplementaries:jar",
-    **{cell: f"{HANDCRAFTED}shelf[facing=south,shape={shape},type=1]" for cell, shape in LAB_SHELVES.items()},
 }
 BERTH_X = 4
 NIGHTSTAND, BED, WARDROBE = (BERTH_X - 1, STAND_Y, -4), (BERTH_X, STAND_Y, -4), (BERTH_X + 1, STAND_Y, -4)
-CHEST = (BERTH_X, STAND_Y, -2)
+CHEST = (BERTH_X - 1, STAND_Y, -2)
 BERTH = {
     NIGHTSTAND: f"{HANDCRAFTED}nightstand[color=none,facing=south,waterlogged=false]",
     BED: f"{HANDCRAFTED}fancy_bed[color=red,facing=north,occupied=false,part=head,shape=single]",
@@ -417,8 +417,11 @@ AIR_STATION_SIGN_CELL = (BACKTANK[0], BACKTANK[1] + 2, BACKTANK[2])
 COMPUTER, BATTERY = (SEAT[0] - 1, BRIDGE_Y, -4), (SEAT[0] - 1, BRIDGE_Y, -3)
 COMMAND_SUB, SONAR = (SEAT[0] - 1, BRIDGE_Y, 3), (SEAT[0] - 1, BRIDGE_Y, 4)
 BENCH_CELLS = {(4, STAND_Y, 4): "right", (5, STAND_Y, 4): "left"}
-GUEST_SEATS = [(SEAT[0] + 2, BRIDGE_Y, z) for z in (-2, 2)]
-GUEST_CHAIR = f"{HANDCRAFTED}chair[color=none,facing=east,waterlogged=false]"
+# The lower deck's stowage bay: lockers against both flanks of the bilge forward of the hatch, one wall of cupboards and
+# drawers a side with a barrel at the bow end of each, leaving the middle as the aisle. Every one is a real inventory.
+STOWAGE_X = range(1, 10)
+STOWAGE_Y = 1
+STOWAGE_KINDS = ("cupboard[facing={face},type=1]", "drawer[facing={face},shape=single,type=1]")
 
 
 def sifter_spot(step_aft: int = 0) -> Cell:
@@ -463,7 +466,23 @@ def _bridge_and_telegraph() -> dict[Cell, str]:
         parts[lever] = f"minecraft:lever[face=floor,facing={LEVER_FACING},powered={powered}]"
         parts[transmitter] = _link("up", False, FREQUENCIES[name])
         parts[lever_sign_cell(name)] = wall_sign(LEVER_SIGNS[name], "west", "white", waterlogged=False)
-    parts.update(dict.fromkeys(GUEST_SEATS, GUEST_CHAIR))
+    return parts
+
+
+def stowage() -> dict[Cell, str]:
+    """Lockers on the outermost standing cell of each flank of the bilge, facing the aisle."""
+    _, air = hull_cells()
+    parts: dict[Cell, str] = {}
+    for x in STOWAGE_X:
+        for side, face in ((-1, "south"), (1, "north")):
+            flank = [z for (ax, ay, z) in air if ax == x and ay == STOWAGE_Y and z * side > 0]
+            if not flank:
+                continue
+            cell = (x, STOWAGE_Y, max(flank, key=lambda z: z * side))
+            if x == STOWAGE_X[-1]:
+                parts[cell] = "minecraft:barrel[facing=up]"
+            else:
+                parts[cell] = HANDCRAFTED + STOWAGE_KINDS[x % 2].format(face=face)
     return parts
 
 
@@ -518,6 +537,7 @@ def blocks() -> dict[Cell, str]:
     placed.update(dais())
     placed.update(_cabin())
     placed.update(_bridge_and_telegraph())
+    placed.update(stowage())
     placed.update(screw_marks())
     for cell in DECK_LIGHTS:
         placed[cell] = CEILING_LIGHT
@@ -592,7 +612,7 @@ def named_blocks() -> dict[str, Cell]:
         "oxygenator": OXYGENATOR, "backtank": BACKTANK, "crank": CRANK,
         "furnace": FURNACE, "barrel": BARREL, "chest": CHEST, "crafting_table": CRAFTING_TABLE, "sifter_spot": SIFTER_SPOT, "bed": BED, "hatch": HATCH,
         "nightstand": NIGHTSTAND, "wardrobe": WARDROBE, "stove": STOVE, "dinette_table": DINETTE_TABLE, "bench": next(iter(BENCH_CELLS)),
-        "guest_seat": GUEST_SEATS[0], "step": (DAIS_X - 1, STAND_Y, 0),
+        "step": (DAIS_X - 1, STAND_Y, 0),
         "door": door_cells()[0], "door_ladder": (DOOR_X, 0, door_z() + 1),
         "pod_sofa": pod_sofa(),
     }

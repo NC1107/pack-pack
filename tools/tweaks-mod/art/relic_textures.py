@@ -244,17 +244,24 @@ def dome_glass() -> Image.Image:
 
 
 def dome_hull() -> Image.Image:
-    """The tubes' walls: the hull's plates in the dome glass's teal, so a wall reads as the same make as the roof."""
+    """The tubes' walls and floors: relic plating in the dome glass's teal. The lit seam runs along the top and left edge and the
+    shadow along the bottom and right, so a long wall reads as plates with one groove between them, not a grid of boxes, and the
+    rivets sit on the plate and not on the seam, so nothing repeats as a mark on a long run."""
     img = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            base = 40 + ((x * 5 + y * 11) % 5)
-            r, g, b = base - 14, base + 10, base + 14
-            if x in (0, 15) or y in (0, 15):
-                r, g, b = 52, 104, 112
+            base = 36 + ((x * 7 + y * 13) % 5)  # the same faint brushed noise as the sub's hull
+            r, g, b = base - 14, base + 12, base + 17
+            if x == 0 or y == 0:
+                r, g, b = 52, 104, 112  # the dome glass's frame colour
+            elif x == 15 or y == 15:
+                r, g, b = 12, 32, 38
+            elif x == 1 or y == 1:
+                r, g, b = r + 6, g + 12, b + 12  # light catching the plate edge
             img.putpixel((x, y), (r, g, b, 255))
-    for i in range(3, 7):
-        img.putpixel((i, i - 1), (120, 180, 190, 255))
+    for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
+        img.putpixel((x, y), (96, 150, 158, 255))
+        img.putpixel((x + 1, y + 1), (12, 34, 40, 255))
     return img
 
 

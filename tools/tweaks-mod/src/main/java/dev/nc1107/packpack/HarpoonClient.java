@@ -81,10 +81,9 @@ public final class HarpoonClient {
 
         private void drawLine(HarpoonBolt bolt, Player owner, float partialTick, PoseStack stack, MultiBufferSource buffers) {
             Vec3 hand = gunHand(owner, partialTick);
-            double boltX = Mth.lerp(partialTick, bolt.xo, bolt.getX());
-            double boltY = Mth.lerp(partialTick, bolt.yo, bolt.getY());
-            double boltZ = Mth.lerp(partialTick, bolt.zo, bolt.getZ());
-            Vec3 along = hand.subtract(boltX, boltY, boltZ);
+            Vec3 boltAt = new Vec3(Mth.lerp(partialTick, bolt.xo, bolt.getX()), Mth.lerp(partialTick, bolt.yo, bolt.getY()),
+                    Mth.lerp(partialTick, bolt.zo, bolt.getZ()));
+            Vec3 along = hand.subtract(bolt.anchorAt(boltAt));
             VertexConsumer consumer = buffers.getBuffer(RenderType.lineStrip());
             PoseStack.Pose pose = stack.last();
             Vec3 direction = along.normalize();

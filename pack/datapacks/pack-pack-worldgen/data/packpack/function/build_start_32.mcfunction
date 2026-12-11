@@ -1,4 +1,4 @@
-item replace block ~4 ~4 ~-2 container.0 with create:copper_backtank[create:banktank_air=450] 1
+item replace block ~3 ~4 ~-2 container.0 with create:copper_backtank[create:banktank_air=450] 1
 item replace block ~2 ~4 ~-4 container.0 with minecraft:dried_kelp_block 2
 item replace block ~2 ~4 ~-4 container.1 with minecraft:dried_kelp 16
 item replace block ~2 ~4 ~-4 container.2 with minecraft:cooked_cod 4

@@ -23,7 +23,7 @@ public final class HarpoonReel {
         }
         HarpoonBolt bolt = HarpoonBolt.outstanding(player);
         if (bolt != null && bolt.phase() == HarpoonLine.Phase.REELING) {
-            player.setDeltaMovement(HarpoonLine.reelMotion(player.getDeltaMovement(), player.getBoundingBox().getCenter(), bolt.position()));
+            player.setDeltaMovement(HarpoonLine.reelMotion(player.getDeltaMovement(), player.getBoundingBox().getCenter(), bolt.anchor()));
             player.resetFallDistance();
         }
     }

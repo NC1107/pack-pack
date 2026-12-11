@@ -42,7 +42,7 @@ fill ~-5 ~2 ~2 ~-5 ~2 ~3 minecraft:air
 fill ~-5 ~4 ~-3 ~-5 ~4 ~-1 minecraft:air
 fill ~-5 ~4 ~1 ~-5 ~4 ~3 minecraft:air
 fill ~-5 ~5 ~-3 ~-5 ~5 ~4 minecraft:air
-fill ~-5 ~6 ~-3 ~-5 ~6 ~4 minecraft:air
+fill ~-5 ~6 ~-4 ~-5 ~6 ~4 minecraft:air
 fill ~-5 ~7 ~-3 ~-5 ~7 ~3 minecraft:air
 fill ~-5 ~8 ~-3 ~-5 ~8 ~3 minecraft:air
 fill ~-5 ~9 ~-1 ~-5 ~9 ~-1 minecraft:air
@@ -50,8 +50,8 @@ fill ~-5 ~9 ~1 ~-5 ~9 ~1 minecraft:air
 fill ~-4 ~1 ~-1 ~-4 ~1 ~1 minecraft:air
 fill ~-4 ~2 ~-3 ~-4 ~2 ~3 minecraft:air
 fill ~-4 ~4 ~-3 ~-4 ~4 ~3 minecraft:air
-fill ~-4 ~5 ~-4 ~-4 ~5 ~4 minecraft:air
-fill ~-4 ~6 ~-3 ~-4 ~6 ~4 minecraft:air
+fill ~-4 ~5 ~-3 ~-4 ~5 ~4 minecraft:air
+fill ~-4 ~6 ~-4 ~-4 ~6 ~4 minecraft:air
 fill ~-4 ~7 ~-3 ~-4 ~7 ~3 minecraft:air
 fill ~-4 ~8 ~-3 ~-4 ~8 ~3 minecraft:air
 fill ~-4 ~9 ~-1 ~-4 ~9 ~1 minecraft:air
@@ -59,7 +59,7 @@ fill ~-3 ~1 ~-1 ~-3 ~1 ~1 minecraft:air
 fill ~-3 ~2 ~-3 ~-3 ~2 ~3 minecraft:air
 fill ~-3 ~4 ~-3 ~-3 ~4 ~3 minecraft:air
 fill ~-3 ~5 ~-3 ~-3 ~5 ~4 minecraft:air
-fill ~-3 ~6 ~-3 ~-3 ~6 ~4 minecraft:air
+fill ~-3 ~6 ~-4 ~-3 ~6 ~4 minecraft:air
 fill ~-3 ~7 ~-3 ~-3 ~7 ~3 minecraft:air
 fill ~-3 ~8 ~-3 ~-3 ~8 ~3 minecraft:air
 fill ~-3 ~9 ~-1 ~-3 ~9 ~1 minecraft:air
@@ -94,7 +94,7 @@ fill ~0 ~7 ~-4 ~0 ~7 ~4 minecraft:air
 fill ~0 ~8 ~-3 ~0 ~8 ~3 minecraft:air
 fill ~0 ~9 ~-2 ~0 ~9 ~-1 minecraft:air
 fill ~0 ~9 ~1 ~0 ~9 ~2 minecraft:air
-fill ~1 ~1 ~-2 ~1 ~1 ~2 minecraft:air
+fill ~1 ~1 ~-1 ~1 ~1 ~1 minecraft:air
 fill ~1 ~2 ~-3 ~1 ~2 ~3 minecraft:air
 fill ~1 ~4 ~-3 ~1 ~4 ~3 minecraft:air
 fill ~1 ~5 ~-4 ~1 ~5 ~4 minecraft:air
@@ -102,7 +102,7 @@ fill ~1 ~6 ~-4 ~1 ~6 ~4 minecraft:air
 fill ~1 ~7 ~-4 ~1 ~7 ~4 minecraft:air
 fill ~1 ~8 ~-3 ~1 ~8 ~3 minecraft:air
 fill ~1 ~9 ~-2 ~1 ~9 ~2 minecraft:air
-fill ~2 ~1 ~-2 ~2 ~1 ~2 minecraft:air
+fill ~2 ~1 ~-1 ~2 ~1 ~1 minecraft:air
 fill ~2 ~2 ~-3 ~2 ~2 ~3 minecraft:air
 fill ~2 ~4 ~-3 ~2 ~4 ~4 minecraft:air
 fill ~2 ~5 ~-4 ~2 ~5 ~4 minecraft:air
@@ -110,24 +110,25 @@ fill ~2 ~6 ~-4 ~2 ~6 ~4 minecraft:air
 fill ~2 ~7 ~-4 ~2 ~7 ~4 minecraft:air
 fill ~2 ~8 ~-3 ~2 ~8 ~3 minecraft:air
 fill ~2 ~9 ~-2 ~2 ~9 ~2 minecraft:air
-fill ~3 ~1 ~-2 ~3 ~1 ~2 minecraft:air
+fill ~3 ~1 ~-1 ~3 ~1 ~1 minecraft:air
 fill ~3 ~2 ~-3 ~3 ~2 ~3 minecraft:air
-fill ~3 ~4 ~-3 ~3 ~4 ~4 minecraft:air
+fill ~3 ~4 ~-3 ~3 ~4 ~-3 minecraft:air
+fill ~3 ~4 ~-1 ~3 ~4 ~4 minecraft:air
 fill ~3 ~5 ~-4 ~3 ~5 ~4 minecraft:air
 fill ~3 ~6 ~-4 ~3 ~6 ~4 minecraft:air
 fill ~3 ~7 ~-4 ~3 ~7 ~4 minecraft:air
 fill ~3 ~8 ~-3 ~3 ~8 ~3 minecraft:air
 fill ~3 ~9 ~-2 ~3 ~9 ~-1 minecraft:air
 fill ~3 ~9 ~1 ~3 ~9 ~2 minecraft:air
-fill ~4 ~1 ~-2 ~4 ~1 ~2 minecraft:air
+fill ~4 ~1 ~-1 ~4 ~1 ~1 minecraft:air
 fill ~4 ~2 ~-3 ~4 ~2 ~3 minecraft:air
-fill ~4 ~4 ~-1 ~4 ~4 ~3 minecraft:air
+fill ~4 ~4 ~-2 ~4 ~4 ~3 minecraft:air
 fill ~4 ~5 ~-4 ~4 ~5 ~4 minecraft:air
 fill ~4 ~6 ~-4 ~4 ~6 ~4 minecraft:air
 fill ~4 ~7 ~-4 ~4 ~7 ~4 minecraft:air
 fill ~4 ~8 ~-3 ~4 ~8 ~3 minecraft:air
 fill ~4 ~9 ~-2 ~4 ~9 ~2 minecraft:air
-fill ~5 ~1 ~-2 ~5 ~1 ~2 minecraft:air
+fill ~5 ~1 ~-1 ~5 ~1 ~1 minecraft:air
 fill ~5 ~2 ~-3 ~5 ~2 ~3 minecraft:air
 fill ~5 ~4 ~-3 ~5 ~4 ~-3 minecraft:air
 fill ~5 ~4 ~3 ~5 ~4 ~3 minecraft:air
@@ -137,20 +138,20 @@ fill ~5 ~7 ~-4 ~5 ~7 ~4 minecraft:air
 fill ~5 ~8 ~-3 ~5 ~8 ~3 minecraft:air
 fill ~5 ~9 ~-2 ~5 ~9 ~-1 minecraft:air
 fill ~5 ~9 ~1 ~5 ~9 ~2 minecraft:air
-fill ~6 ~1 ~-2 ~6 ~1 ~2 minecraft:air
+fill ~6 ~1 ~-1 ~6 ~1 ~1 minecraft:air
 fill ~6 ~2 ~-3 ~6 ~2 ~3 minecraft:air
 fill ~6 ~6 ~-4 ~6 ~6 ~4 minecraft:air
 fill ~6 ~7 ~-4 ~6 ~7 ~4 minecraft:air
 fill ~6 ~8 ~-3 ~6 ~8 ~3 minecraft:air
 fill ~6 ~9 ~-2 ~6 ~9 ~2 minecraft:air
-fill ~7 ~1 ~-2 ~7 ~1 ~2 minecraft:air
+fill ~7 ~1 ~-1 ~7 ~1 ~1 minecraft:air
 fill ~7 ~2 ~-3 ~7 ~2 ~3 minecraft:air
 fill ~7 ~4 ~-4 ~7 ~4 ~4 minecraft:air
 fill ~7 ~6 ~-1 ~7 ~6 ~1 minecraft:air
 fill ~7 ~7 ~-4 ~7 ~7 ~4 minecraft:air
 fill ~7 ~8 ~-3 ~7 ~8 ~3 minecraft:air
 fill ~7 ~9 ~-2 ~7 ~9 ~2 minecraft:air
-fill ~8 ~1 ~-1 ~8 ~1 ~1 minecraft:air
+fill ~8 ~1 ~0 ~8 ~1 ~0 minecraft:air
 fill ~8 ~2 ~-3 ~8 ~2 ~3 minecraft:air
 fill ~8 ~4 ~-4 ~8 ~4 ~4 minecraft:air
 fill ~8 ~6 ~-4 ~8 ~6 ~-4 minecraft:air
@@ -159,7 +160,7 @@ fill ~8 ~6 ~4 ~8 ~6 ~4 minecraft:air
 fill ~8 ~7 ~-1 ~8 ~7 ~1 minecraft:air
 fill ~8 ~8 ~-3 ~8 ~8 ~3 minecraft:air
 fill ~8 ~9 ~-1 ~8 ~9 ~1 minecraft:air
-fill ~9 ~1 ~-1 ~9 ~1 ~1 minecraft:air
+fill ~9 ~1 ~0 ~9 ~1 ~0 minecraft:air
 fill ~9 ~2 ~-2 ~9 ~2 ~2 minecraft:air
 fill ~9 ~4 ~-4 ~9 ~4 ~4 minecraft:air
 fill ~9 ~6 ~-3 ~9 ~6 ~-1 minecraft:air
@@ -169,9 +170,7 @@ fill ~9 ~8 ~-2 ~9 ~8 ~2 minecraft:air
 fill ~9 ~9 ~-1 ~9 ~9 ~1 minecraft:air
 fill ~10 ~2 ~-2 ~10 ~2 ~2 minecraft:air
 fill ~10 ~4 ~-3 ~10 ~4 ~3 minecraft:air
-fill ~10 ~6 ~-3 ~10 ~6 ~-3 minecraft:air
-fill ~10 ~6 ~-1 ~10 ~6 ~1 minecraft:air
-fill ~10 ~6 ~3 ~10 ~6 ~3 minecraft:air
+fill ~10 ~6 ~-3 ~10 ~6 ~3 minecraft:air
 fill ~10 ~7 ~-3 ~10 ~7 ~3 minecraft:air
 fill ~10 ~8 ~-2 ~10 ~8 ~2 minecraft:air
 fill ~11 ~2 ~-1 ~11 ~2 ~1 minecraft:air
@@ -206,8 +205,6 @@ setblock ~0 ~5 ~-4 farmersdelight:cooking_pot[facing=south,support=none]
 setblock ~-1 ~5 ~-4 farmersdelight:cutting_board[facing=south]
 setblock ~0 ~4 ~-4 farmersdelight:stove[facing=south,lit=false]
 setblock ~-2 ~4 ~-2 handcrafted:dark_oak_chair[color=none,facing=east,waterlogged=false]
-setblock ~10 ~6 ~-2 handcrafted:dark_oak_chair[color=none,facing=east,waterlogged=false]
-setblock ~10 ~6 ~2 handcrafted:dark_oak_chair[color=none,facing=east,waterlogged=false]
 setblock ~-1 ~4 ~-1 handcrafted:dark_oak_chair[color=none,facing=north,waterlogged=false]
 setblock ~0 ~4 ~-2 handcrafted:dark_oak_chair[color=none,facing=west,waterlogged=false]
 setblock ~-5 ~4 ~-4 handcrafted:dark_oak_counter[counter=deepslate,facing=south,type=1]
@@ -216,7 +213,15 @@ setblock ~-3 ~4 ~-4 handcrafted:dark_oak_counter[counter=deepslate,facing=south,
 setblock ~-1 ~4 ~-4 handcrafted:dark_oak_counter[counter=deepslate,facing=south,type=1]
 setblock ~-1 ~4 ~4 handcrafted:dark_oak_cupboard[facing=north,type=1]
 setblock ~1 ~4 ~4 handcrafted:dark_oak_cupboard[facing=north,type=1]
+setblock ~2 ~1 ~2 handcrafted:dark_oak_cupboard[facing=north,type=1]
+setblock ~4 ~1 ~2 handcrafted:dark_oak_cupboard[facing=north,type=1]
+setblock ~6 ~1 ~2 handcrafted:dark_oak_cupboard[facing=north,type=1]
+setblock ~8 ~1 ~1 handcrafted:dark_oak_cupboard[facing=north,type=1]
+setblock ~2 ~1 ~-2 handcrafted:dark_oak_cupboard[facing=south,type=1]
+setblock ~4 ~1 ~-2 handcrafted:dark_oak_cupboard[facing=south,type=1]
 setblock ~5 ~4 ~-4 handcrafted:dark_oak_cupboard[facing=south,type=1]
+setblock ~6 ~1 ~-2 handcrafted:dark_oak_cupboard[facing=south,type=1]
+setblock ~8 ~1 ~-1 handcrafted:dark_oak_cupboard[facing=south,type=1]
 setblock ~6 ~4 ~-4 handcrafted:dark_oak_cupboard[facing=west,type=1]
 setblock ~6 ~4 ~-3 handcrafted:dark_oak_cupboard[facing=west,type=1]
 setblock ~6 ~4 ~3 handcrafted:dark_oak_cupboard[facing=west,type=1]
@@ -224,18 +229,25 @@ setblock ~6 ~4 ~4 handcrafted:dark_oak_cupboard[facing=west,type=1]
 setblock ~5 ~4 ~4 handcrafted:dark_oak_dining_bench[facing=north,shape=left,waterlogged=false]
 setblock ~4 ~4 ~4 handcrafted:dark_oak_dining_bench[facing=north,shape=right,waterlogged=false]
 setblock ~-4 ~4 ~4 handcrafted:dark_oak_drawer[facing=north,shape=single,type=1]
+setblock ~1 ~1 ~2 handcrafted:dark_oak_drawer[facing=north,shape=single,type=1]
+setblock ~3 ~1 ~2 handcrafted:dark_oak_drawer[facing=north,shape=single,type=1]
+setblock ~5 ~1 ~2 handcrafted:dark_oak_drawer[facing=north,shape=single,type=1]
+setblock ~7 ~1 ~2 handcrafted:dark_oak_drawer[facing=north,shape=single,type=1]
 setblock ~-2 ~4 ~4 handcrafted:dark_oak_drawer[facing=north,shape=single,type=2]
+setblock ~1 ~1 ~-2 handcrafted:dark_oak_drawer[facing=south,shape=single,type=1]
+setblock ~3 ~1 ~-2 handcrafted:dark_oak_drawer[facing=south,shape=single,type=1]
+setblock ~5 ~1 ~-2 handcrafted:dark_oak_drawer[facing=south,shape=single,type=1]
+setblock ~7 ~1 ~-2 handcrafted:dark_oak_drawer[facing=south,shape=single,type=1]
 setblock ~4 ~4 ~-4 handcrafted:dark_oak_fancy_bed[color=red,facing=north,occupied=false,part=head,shape=single]
 setblock ~3 ~4 ~-4 handcrafted:dark_oak_nightstand[color=none,facing=south,waterlogged=false]
-setblock ~-5 ~6 ~-4 handcrafted:dark_oak_shelf[facing=south,shape=left,type=1]
-setblock ~-4 ~6 ~-4 handcrafted:dark_oak_shelf[facing=south,shape=middle,type=1]
-setblock ~-3 ~6 ~-4 handcrafted:dark_oak_shelf[facing=south,shape=right,type=1]
 setblock ~-1 ~4 ~-2 handcrafted:dark_oak_table[color=none,shape=single,waterlogged=false]
 setblock ~0 ~6 ~-4 handcrafted:kitchen_hood[facing=south]
 setblock ~-5 ~5 ~-4 handcrafted:stackable_book[books=3,facing=south,seed=7]
 setblock ~-1 ~5 ~-2 handcrafted:white_crockery_combo[facing=south,waterlogged=false]
 setblock ~2 ~4 ~-4 minecraft:barrel[facing=up]
-setblock ~4 ~4 ~-2 minecraft:chest[facing=south]
+setblock ~9 ~1 ~-1 minecraft:barrel[facing=up]
+setblock ~9 ~1 ~1 minecraft:barrel[facing=up]
+setblock ~3 ~4 ~-2 minecraft:chest[facing=south]
 setblock ~-2 ~4 ~-4 minecraft:crafting_table
 setblock ~-21 ~2 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=lower]
 setblock ~0 ~6 ~4 minecraft:dark_oak_wall_sign[facing=north,waterlogged=false]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"white",messages:['"AIR STATION"','"Hold the crank"','"to fill the tank"','""']}}
@@ -283,6 +295,7 @@ setblock ~-9 ~5 ~0 packpack_tweaks:relic_shaft_seal[axis=x]
 setblock ~9 ~6 ~0 packpack_tweaks:ship_wheel[facing=west]
 setblock ~-7 ~5 ~0 simulated:directional_gearshift[facing=up,axis_along_first=true]
 setblock ~9 ~6 ~-4 supplementaries:clock_block[facing=south,two_faced=false]
+setblock ~-4 ~5 ~-4 supplementaries:jar
 setblock ~-3 ~5 ~-4 supplementaries:jar
 setblock ~-2 ~1 ~1 minecraft:ladder[facing=north]
 setblock ~-2 ~2 ~1 minecraft:ladder[facing=north]
