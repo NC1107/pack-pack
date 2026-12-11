@@ -43,10 +43,10 @@ PROPELLER_MARK = "packpack_tweaks:propeller_mark[facing=west,waterlogged=true]"
 
 # The cabin deck and the dais are only floors between compartments, not the pressure boundary, so they are laid like
 # a research sub's: dark oak planking where people live, diamond plate where the lab and the air station get wet and
-# worn, oxidised copper bulbs let into it for light, and a few canvas rugs.
+# worn, and a few canvas rugs. Light comes from hanging lanterns, not floor tiles: a lit copper bulb in the planking
+# reads as another rug.
 FLOOR_PLANKS = "minecraft:dark_oak_planks"
 FLOOR_PLATE = "createdeco:industrial_iron_sheet_metal"
-FLOOR_LIGHT = "minecraft:oxidized_copper_bulb[lit=true,powered=false]"
 RUG = "farmersdelight:canvas_rug"
 
 # The sable:mass of relic_hull and relic_glass (data/packpack_tweaks/physics_block_properties). Sable lifts 10.5 per
@@ -61,10 +61,11 @@ RUG = "farmersdelight:canvas_rug"
 # the model puts her neutral at 0.961 and 2.9 percent heavy at 0.991, the same heaviness the tanks' neutral fill of 0.4844
 # was measured at. The stowage lockers in the bilge and the lab bench without its shelves moved her neutral again: the model
 # puts her at 0.972 neutral, and 2.9 percent heavy at 1.0035. The plank and plate floors (Sable weighs every plank at half a block), the canvas rugs and the tail and bow planes (plating
-# that makes the skin beside it heavier than it lifts) moved her once more: the model puts her at 2.9 percent heavy at 1.0893.
+# that makes the skin beside it heavier than it lifts) moved her once more, and the larger swept fins and lamps instead of floor tiles again after that: the model puts her at
+# 2.9 percent heavy at 1.108.
 # Below neutral a diving sub cannot start from rest, because Deep Seas cuts the tank's downward force
 # tenfold under 0.01 m/s.
-HULL_MASS = 1.0893
+HULL_MASS = 1.108
 
 XMIN, XMAX = -10, 14
 # How deep the keel lies under the sea floor, where she came down (see crater()).
@@ -342,14 +343,14 @@ TANK = f'create_submarine:ballast_tank{{Tank:{{Fluid:{{id:"minecraft:water",amou
 # The deck behind the stern transom is a grating: a solid plate there would make the two-thick transom a
 # three-thick slab of Interior-state blocks (mass but no lift, see hull_model.interior_state).
 ENGINE_GRATE = "minecraft:iron_bars"
-DECK_LIGHTS = [(-3, DECK_Y, 0), (1, DECK_Y, 0), (3, DECK_Y, -2), (9, DECK_Y, -2), (-4, DECK_Y, 2), (-4, DECK_Y, -2)]
-# Bulbs let into the dais plate at its sides, so the bubble itself stays free of lamps overhead.
-DAIS_LIGHTS = [(9, DAIS_Y, -3), (9, DAIS_Y, 3), (7, DAIS_Y, -4), (7, DAIS_Y, 4)]
 # Lamps hanging from the ribs and the glass overhead aft of the bridge: the deck lights alone left the walls and the
 # ceiling at block light 5 to 8, darker than the sea looks from the water at night. They light the plating from above.
 CABIN_LAMP = "minecraft:lantern[hanging=true,waterlogged=false]"
-CABIN_LAMPS = [(-5, 9, 0), (-2, 9, 0), (0, 9, 0), (3, 9, 0), (5, 9, 0)]
-LIGHT_BLOCKS = (CEILING_LIGHT, FLOOR_LIGHT, CABIN_LAMP)
+CABIN_LAMPS = ([(x, 9, 0) for x in (-5, -2, 0, 3, 5)]
+               + [(x, 8, z) for x in (-3, -1, 1, 3, 5) for z in (-3, 3)]
+               + [(x, 9, z) for x in (-3, 1, 5) for z in (-2, 2)]
+               + [(-8, 7, -2), (-8, 7, 2)])
+LIGHT_BLOCKS = (CEILING_LIGHT, CABIN_LAMP)
 # The hatch drops into the engine bay, whose floor is three blocks under the deck: a ladder under it, on hull behind,
 # climbs back up.
 HATCH = (-2, DECK_Y, 1)
@@ -432,6 +433,9 @@ BENCH_CELLS = {(4, STAND_Y, 4): "right", (5, STAND_Y, 4): "left"}
 STOWAGE_X = range(1, 10)
 STOWAGE_Y = 1
 STOWAGE_KINDS = ("cupboard[facing={face},type=1]", "drawer[facing={face},shape=single,type=1]")
+# The lower deck is a closed bay under the cabin floor, so it has its own ship's lanterns hanging from the deck over the
+# lockers, clear of the aisle where a head would meet them.
+LOWER_LAMPS = [(x, STOWAGE_Y + 1, z) for x in (1, 4, 7) for z in (-2, 2)]
 
 
 def sifter_spot(step_aft: int = 0) -> Cell:
@@ -560,19 +564,19 @@ def floors(placed: dict[Cell, str]) -> dict[Cell, str]:
 
 # The control surfaces of a cigar: stern planes either side of the screw and a rudder over it (no ventral rudder: the
 # keel lies in the sea floor, which the launch box clears only down to the keel layer) and a pair of bow planes.
-# Plating one block thick, swept back: each is given by its tip, and by how far forward its leading edge reaches at each
-# block out from the skin. They start two blocks in from the stern face, where the transom is two blocks thick, so that no
-# skin block between a fin and the transom becomes Interior-state (mass without lift). None of it stands where the door,
-# the ladder or the screw are.
-STERN_PLANES_TIP = 7
-RUDDER_TIP = 7
+# Plating one block thick, each a swept triangle: the trailing edge is straight and the leading edge falls back a block
+# for every block out, a 45 degree diagonal whose steps are even. The stern ones start two blocks in from
+# the stern face, where the transom is two blocks thick, so that no skin block between a fin and the transom becomes
+# Interior-state (mass without lift). None of it stands where the door, the ladder or the screw are.
 STERN_TRAIL = XMIN + TRANSOM_THICKNESS
-STERN_LEAD = {5: -3, 6: -4, 7: -6}
-RUDDER_LEAD = {5: -5, 6: -6, 7: -7}
+STERN_ROOT_LEAD = -3
+STERN_TIP = 10
 BOW_PLANES_Y = CY - 1
-BOW_PLANES_TIP = 8
-BOW_TRAIL = {5: 5, 6: 6, 7: 7, 8: 8}
-BOW_LEAD = {5: 10, 6: 10, 7: 10, 8: 9}
+BOW_TRAIL = 4
+BOW_ROOT_LEAD = 9
+BOW_TIP = 9
+SWEPT_BLOCKS_PER_BLOCK_OUT = 1
+SWEPT_ROOT = 6
 
 
 def _reach(x: int, y: int, z: int, along: tuple[int, int, int]) -> int:
@@ -584,23 +588,23 @@ def _reach(x: int, y: int, z: int, along: tuple[int, int, int]) -> int:
     return steps
 
 
+def _swept_plate(trail: int, root_lead: int, tip: int, axis: tuple[int, int, int], origin: Cell) -> dict[Cell, str]:
+    """A fin standing out along `axis` from `origin` as far as `tip`, from where the skin ends."""
+    parts: dict[Cell, str] = {}
+    for k in range(SWEPT_ROOT - 1, tip + 1):
+        lead = root_lead - SWEPT_BLOCKS_PER_BLOCK_OUT * max(0, k - SWEPT_ROOT)
+        for x in range(trail, lead + 1):
+            if k > _reach(x, origin[1], origin[2], axis):
+                parts[(x, origin[1] + axis[1] * k, origin[2] + axis[2] * k)] = HULL
+    return parts
+
+
 def fins() -> dict[Cell, str]:
     parts: dict[Cell, str] = {}
-    for x in range(STERN_TRAIL, STERN_LEAD[5] + 1):
-        for sign in (-1, 1):
-            start = _reach(x, CY, 0, (0, 0, sign)) + 1
-            for k in range(start, STERN_PLANES_TIP + 1):
-                if x <= STERN_LEAD[k]:
-                    parts[(x, CY, sign * k)] = HULL
-        top = _reach(x, CY, 0, (0, 1, 0)) + 1
-        for k in range(top, RUDDER_TIP + 1):
-            if x <= RUDDER_LEAD[k]:
-                parts[(x, CY + k, 0)] = HULL
-    for x in range(BOW_TRAIL[5], BOW_LEAD[5] + 1):
-        for sign in (-1, 1):
-            for k in range(_reach(x, BOW_PLANES_Y, 0, (0, 0, sign)) + 1, BOW_PLANES_TIP + 1):
-                if BOW_TRAIL[k] <= x <= BOW_LEAD[k]:
-                    parts[(x, BOW_PLANES_Y, sign * k)] = HULL
+    for sign in (-1, 1):
+        parts.update(_swept_plate(STERN_TRAIL, STERN_ROOT_LEAD, STERN_TIP, (0, 0, sign), (0, CY, 0)))
+        parts.update(_swept_plate(BOW_TRAIL, BOW_ROOT_LEAD, BOW_TIP, (0, 0, sign), (0, BOW_PLANES_Y, 0)))
+    parts.update(_swept_plate(STERN_TRAIL, STERN_ROOT_LEAD, STERN_TIP, (0, 1, 0), (0, CY, 0)))
     return parts
 
 
@@ -623,8 +627,8 @@ def blocks() -> dict[Cell, str]:
     placed.update(fins())
     placed.update(dict.fromkeys(RUGS, RUG))
     placed.update(floors(placed))
-    for cell in DECK_LIGHTS + DAIS_LIGHTS:
-        placed[cell] = FLOOR_LIGHT
+    for cell in LOWER_LAMPS:
+        placed[cell] = CABIN_LAMP
     placed.update(escape_pod())
     return placed
 

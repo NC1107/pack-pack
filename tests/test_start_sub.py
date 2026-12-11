@@ -827,3 +827,11 @@ def test_the_air_and_the_blocks_in_it_go_in_one_tick_after_the_hull(tmp_path, mo
     assert max(walls) < air[0]
     assert not any("item replace" in line for line in slices[air[0]]), "containers wait for the blocks that hold them"
     assert all(index > air[0] for index, lines in enumerate(slices) if any("item replace" in line for line in lines))
+
+
+def test_the_fins_are_twin_plates_clear_of_the_door_and_the_transom():
+    fins = sub.fins()
+    assert all((x, y, -z) in fins for x, y, z in fins if y != sub.CY + abs(z) and z != 0), "a side fin has no twin"
+    assert not set(sub.door_cells()) & fins.keys()
+    assert min(x for x, _, _ in fins) == sub.STERN_TRAIL
+    assert max(abs(z) for _, _, z in fins) == sub.STERN_TIP
