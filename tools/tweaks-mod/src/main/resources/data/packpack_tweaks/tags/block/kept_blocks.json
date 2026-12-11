@@ -20,6 +20,8 @@
     {"id": "farmersdelight:cooking_pot", "required": false},
     {"id": "farmersdelight:cutting_board", "required": false},
     {"id": "supplementaries:jar", "required": false},
-    {"id": "supplementaries:clock_block", "required": false}
+    {"id": "supplementaries:clock_block", "required": false},
+    {"id": "createdeco:industrial_iron_sheet_metal", "required": false},
+    {"id": "farmersdelight:canvas_rug", "required": false}
   ]
 }

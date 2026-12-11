@@ -336,4 +336,4 @@ def test_the_chin_run_starts_on_a_dais_cell_of_air_one_block_from_the_middle_lin
     x, y, z = crew.CHIN_STEP
     assert abs(z) == 1 and y == start_sub.BRIDGE_Y
     assert all(blocks.get((x, y + dy, z)) == "minecraft:air" for dy in (0, 1))
-    assert blocks.get((x, y - 1, z)) == start_sub.HULL
+    assert blocks.get((x, y - 1, z)) == start_sub.FLOOR_PLANKS

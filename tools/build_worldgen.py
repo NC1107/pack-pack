@@ -419,7 +419,7 @@ def placement_phase(block: str) -> int:
     return 0
 
 
-BULK_BLOCKS = {start_sub.HULL, start_sub.WINDOW, start_sub.CEILING_LIGHT, "minecraft:air"}
+BULK_BLOCKS = {start_sub.HULL, start_sub.WINDOW, start_sub.CEILING_LIGHT, start_sub.FLOOR_PLANKS, start_sub.FLOOR_PLATE, "minecraft:air"}
 
 
 def container_commands() -> list[str]:
