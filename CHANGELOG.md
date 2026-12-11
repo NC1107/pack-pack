@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.35.0](https://github.com/NC1107/pack-pack/compare/v0.34.0...v0.35.0) (2026-12-11)
+
+
+### Features
+
+* a real ship's wheel at the helm in place of the typewriter ([#205](https://github.com/NC1107/pack-pack/issues/205)) ([da132d6](https://github.com/NC1107/pack-pack/commit/da132d63b71c997b0b499a7edd6a04c8ad0e907a))
+* inventory sorting, no ice pillars in frozen-ocean domes, solid tube walls ([#200](https://github.com/NC1107/pack-pack/issues/200)) ([4748a9a](https://github.com/NC1107/pack-pack/commit/4748a9a88ee3f17484978b066b386c6c581d1c12))
+* start sub bridge and passenger deck, crash site, no Realms button and a loading-screen fish ([#204](https://github.com/NC1107/pack-pack/issues/204)) ([4e2b4a4](https://github.com/NC1107/pack-pack/commit/4e2b4a48d82af1f71ffbfce90b1e5ae8c25f780b))
+* **sub:** raised glass bridge and a zoned scientist's cabin from Handcrafted furniture ([#207](https://github.com/NC1107/pack-pack/issues/207)) ([5ea6d27](https://github.com/NC1107/pack-pack/commit/5ea6d271e90cb1fede05e3a90a61e89bff4107e3))
+* **sub:** respawn cabin hold, tube hull texture, stowage lower deck and a clearer interior ([#208](https://github.com/NC1107/pack-pack/issues/208)) ([2a33c7f](https://github.com/NC1107/pack-pack/commit/2a33c7fde091f47de75d681f1ef7ff16b903b93c))
+* **sub:** sound, name and mark the hull block a ram cracks ([#198](https://github.com/NC1107/pack-pack/issues/198)) ([184badb](https://github.com/NC1107/pack-pack/commit/184badb017a9086bbc522150443e4bbd219d41eb))
+
+
+### Bug Fixes
+
+* **quests:** stop the completionist tabs completing after one quest and shorten quest text ([#199](https://github.com/NC1107/pack-pack/issues/199)) ([314793b](https://github.com/NC1107/pack-pack/commit/314793be9186e5aaeb595f0872891e59f976e9b9))
+* respawn in the launched sub's cabin, never strand a dome respawn, and reel a diver to a harpoon hook ([#201](https://github.com/NC1107/pack-pack/issues/201)) ([74de689](https://github.com/NC1107/pack-pack/commit/74de6896230fa990130d9d39c41ddde48e1be6e4))
+
 ## [0.34.0](https://github.com/NC1107/pack-pack/compare/v0.33.0...v0.34.0) (2026-12-08)
 
 
