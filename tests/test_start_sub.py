@@ -42,7 +42,7 @@ def test_walls_are_at_most_two_thick_so_nothing_is_interior_state():
     full = {cell for cell, block in placed.items() if hull_model.is_full_block(block) and block != AIR}
     interior = hull_model.interior_state(full)
     under_fittings = {(x, y - 1, z) for x, y, z in placed if placed[(x, y, z)] in sub.WORKSHOP.values()
-                      and hull_model.is_full_block(placed[(x, y, z)]) and placed[(x, y - 1, z)] == sub.HULL}
+                      and hull_model.is_full_block(placed[(x, y, z)]) and placed[(x, y - 1, z)] in FLOORS}
     nose_glass = {(x, sub.DAIS_Y, z) for x in (sub.XMAX - 2,) for z in (-2, 2)}
     assert interior <= under_fittings | nose_glass, (
         f"a solid block surrounded on every axis adds mass but no lift: {sorted(interior - under_fittings - nose_glass)}")
@@ -88,7 +88,8 @@ def test_pilot_sees_through_the_bow_and_sides():
     assert sides.count(sub.WINDOW) / len(sides) >= 0.7
 
 
-EMBEDDED = ("minecraft:sea_lantern", "create:shaft", "minecraft:oak_trapdoor", "minecraft:iron_bars",
+FLOORS = (sub.HULL, sub.FLOOR_PLANKS, sub.FLOOR_PLATE)
+EMBEDDED = ("minecraft:sea_lantern", "minecraft:oxidized_copper_bulb", "create:shaft", "minecraft:oak_trapdoor", "minecraft:iron_bars",
             "create_submarine:ballast_vent")
 
 
@@ -112,7 +113,7 @@ def support_cells(cell, block):
 def test_every_block_has_something_to_stand_on():
     placed = sub.sub_blocks()
     loose = [(cell, block_id(block)) for cell, block in placed.items()
-             if block not in (AIR, sub.HULL, sub.WINDOW)
+             if block not in (AIR, sub.WINDOW, *FLOORS)
              and all(placed.get(s, AIR) == AIR for s in support_cells(cell, block))]
     assert not loose, f"nothing under or behind {loose[:5]}"
 
@@ -342,7 +343,7 @@ def test_the_wheel_stands_in_front_of_the_seat_facing_it_on_the_dais_plate():
     seat = sub.named_blocks()["seat"]
     assert placed[wheel] == "packpack_tweaks:ship_wheel[facing=west]"
     assert (wheel[0] - seat[0], wheel[1] - seat[1], wheel[2] - seat[2]) == (1, 0, 0), "one block ahead of the seat, on the middle line"
-    assert placed[(wheel[0], sub.DAIS_Y, wheel[2])] == sub.HULL, "the wheel stands on the dais plate"
+    assert placed[(wheel[0], sub.DAIS_Y, wheel[2])] in FLOORS, "the wheel stands on the dais plate"
     assert not any("typewriter" in block for block in placed.values())
 
 

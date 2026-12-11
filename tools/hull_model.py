@@ -83,11 +83,14 @@ LIGHT_MASS = {
     "minecraft:oak_trapdoor": 0.5,
     "minecraft:crafting_table": 0.5,
     "minecraft:lantern": 0.25,
+    "farmersdelight:canvas_rug": 0.5,
+    # Sable's own light tag lists every plank.
+    "minecraft:dark_oak_planks": 0.5,
     # Sable's own tags for Another Furniture: seats are super_light and half_volume, drawers light.
     "another_furniture:gray_sofa": 0.25,
-    # The wheel stands on a deck plate that closes a cell of the well, and the typewriter it replaced is gone: the plate
-    # is a whole hull block heavier, so the wheel weighs what makes up the rest and she floats as she did before.
-    "packpack_tweaks:ship_wheel": 0.009,
+    # The wheel stands on a dais plank that closes a cell of the well, and the typewriter it replaced is gone: the plank
+    # is half a block of mass, so the wheel weighs the other half and she floats as she did before.
+    "packpack_tweaks:ship_wheel": 0.5,
 }
 # Handcrafted's furniture and fittings, which the tweaks mod's sable:light tag (mass 0.5) lists.
 HANDCRAFTED_FURNITURE = tuple(f"handcrafted:{name}" for name in (
@@ -197,7 +200,7 @@ PARTIAL = {
     "create:black_seat", "packpack_tweaks:relic_battery", "create_submarine:sonar", "minecraft:lantern",
     "another_furniture:gray_sofa", "minecraft:deepslate_tile_stairs", *HANDCRAFTED_FURNITURE,
     "farmersdelight:stove", "farmersdelight:cooking_pot", "farmersdelight:cutting_board", "supplementaries:jar",
-    "supplementaries:clock_block",
+    "supplementaries:clock_block", "farmersdelight:canvas_rug",
 }
 
 
