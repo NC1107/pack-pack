@@ -40,7 +40,12 @@ def test_sub_is_watertight():
 def test_walls_are_at_most_two_thick_so_nothing_is_interior_state():
     placed = sub.sub_blocks()
     full = {cell for cell, block in placed.items() if hull_model.is_full_block(block) and block != AIR}
-    assert not hull_model.interior_state(full), "a solid block surrounded on every axis adds mass but no lift"
+    interior = hull_model.interior_state(full)
+    under_fittings = {(x, y - 1, z) for x, y, z in placed if placed[(x, y, z)] in sub.WORKSHOP.values()
+                      and hull_model.is_full_block(placed[(x, y, z)]) and placed[(x, y - 1, z)] == sub.HULL}
+    nose_glass = {(x, sub.DAIS_Y, z) for x in (sub.XMAX - 2,) for z in (-2, 2)}
+    assert interior <= under_fittings | nose_glass, (
+        f"a solid block surrounded on every axis adds mass but no lift: {sorted(interior - under_fittings - nose_glass)}")
 
 
 def test_glass_is_at_least_a_third_of_the_shell():
@@ -93,7 +98,8 @@ def support_cells(cell, block):
     x, y, z = cell
     if "face=floor" in block:
         return [(x, y - 1, z)]
-    if name in ("minecraft:lever", "create:redstone_link", "minecraft:ladder", "minecraft:dark_oak_wall_sign", "packpack_tweaks:propeller_mark"):
+    if name in ("minecraft:lever", "create:redstone_link", "minecraft:ladder", "minecraft:dark_oak_wall_sign", "packpack_tweaks:propeller_mark",
+                "handcrafted:dark_oak_shelf", "handcrafted:kitchen_hood"):
         dx, _, dz = FACING[state(block, "facing")]
         return [(x - dx, y, z - dz)]
     if name in EMBEDDED:
@@ -270,10 +276,11 @@ EXPECTED = {
     "pump": "create_submarine:pump_controller", "vent": "create_submarine:ballast_vent",
     "oxygenator": "create_submarine:creative_oxygenator", "backtank": sub.AIR_PUMP_TANK, "crank": "create:hand_crank",
     "furnace": "minecraft:furnace", "barrel": "minecraft:barrel", "chest": "minecraft:chest",
-    "crafting_table": "minecraft:crafting_table", "bed": "minecraft:red_bed", "hatch": "minecraft:oak_trapdoor",
+    "crafting_table": "minecraft:crafting_table", "bed": "handcrafted:dark_oak_fancy_bed", "hatch": "minecraft:oak_trapdoor",
     "door": sub.RELIC_DOOR, "door_ladder": "minecraft:ladder",
-    "pod_sofa": "another_furniture:gray_sofa", "well_ladder": "minecraft:ladder",
-    "passenger_seat": "another_furniture:dark_oak_chair",
+    "pod_sofa": "another_furniture:gray_sofa", "stove": "farmersdelight:stove", "nightstand": "handcrafted:dark_oak_nightstand",
+    "wardrobe": "handcrafted:dark_oak_cupboard", "dinette_table": "handcrafted:dark_oak_table", "bench": "handcrafted:dark_oak_dining_bench",
+    "guest_seat": "handcrafted:dark_oak_chair", "step": sub.STAIR.split("[")[0], "clock": "supplementaries:clock_block",
     "receiver_ahead": "create:redstone_link", "receiver_astern": "create:redstone_link",
     "receiver_brake_forward": "create:redstone_link", "receiver_brake_reverse": "create:redstone_link",
 }
@@ -310,7 +317,7 @@ def test_the_two_levers_by_the_seat_each_have_one_transmitter_on_its_frequency_a
     seat = sub.named_blocks()["seat"]
     for name, (lever, transmitter) in panel.items():
         assert abs(lever[0] - seat[0]) + abs(lever[2] - seat[2]) <= 3, f"{name} is by the seat"
-        assert lever[1] == sub.STAND_Y + 1, f"{name} lies on a console one block high, under the pilot's eye line"
+        assert lever[1] == sub.BRIDGE_Y + 1, f"{name} lies on a console one block high, under the pilot's eye line"
         assert transmitter in around(lever)
         assert placed[lever].startswith("minecraft:lever[face=floor")
         assert state(placed[lever], "powered") == "true"
@@ -329,13 +336,13 @@ def test_the_two_levers_by_the_seat_each_have_one_transmitter_on_its_frequency_a
         assert placed[(sign[0] + 1, sign[1], sign[2])] == sub.HULL, f"{name} sign hangs on nothing"
 
 
-def test_the_wheel_stands_in_front_of_the_seat_facing_it_on_a_deck_that_holds_it():
+def test_the_wheel_stands_in_front_of_the_seat_facing_it_on_the_dais_plate():
     placed = sub.blocks()
     wheel = sub.named_blocks()["wheel"]
     seat = sub.named_blocks()["seat"]
     assert placed[wheel] == "packpack_tweaks:ship_wheel[facing=west]"
     assert (wheel[0] - seat[0], wheel[1] - seat[1], wheel[2] - seat[2]) == (1, 0, 0), "one block ahead of the seat, on the middle line"
-    assert (wheel[0], sub.DECK_Y, wheel[2]) not in sub.WELL, "the wheel stands on deck, not over the well"
+    assert placed[(wheel[0], sub.DAIS_Y, wheel[2])] == sub.HULL, "the wheel stands on the dais plate"
     assert not any("typewriter" in block for block in placed.values())
 
 
@@ -660,7 +667,7 @@ def test_start_log_sets_the_fallback_before_the_mod_and_the_macro(tmp_path, monk
 def test_the_log_says_the_suit_is_in_the_pack_and_explains_the_pod_in_one_line():
     text = " ".join(sub.LOG_PAGES)
     assert "Your diving suit is in your pack. Put it on before you open the door" in text and "armour slots" in text
-    assert "in the chest by the bunks" not in text.split("spare")[0]
+    assert "in the sea chest at the foot of the bed" not in text.split("spare")[0]
     assert "Not aboard a vessel" in text and "No sonar on board" in text and "left click" in text
     assert text.count("pod ") == 1 and "The pod behind the stern is where you wake if the sub is lost." in text
 

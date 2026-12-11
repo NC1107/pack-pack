@@ -4,6 +4,23 @@
     {"id": "create_submarine:sonar", "required": false},
     {"id": "create_submarine:ballast_vent", "required": false},
     {"id": "create_submarine:pump_controller", "required": false},
-    {"id": "create_submarine:command_sub", "required": false}
+    {"id": "create_submarine:command_sub", "required": false},
+    {"id": "handcrafted:dark_oak_counter", "required": false},
+    {"id": "handcrafted:dark_oak_cupboard", "required": false},
+    {"id": "handcrafted:dark_oak_shelf", "required": false},
+    {"id": "handcrafted:dark_oak_drawer", "required": false},
+    {"id": "handcrafted:dark_oak_nightstand", "required": false},
+    {"id": "handcrafted:dark_oak_fancy_bed", "required": false},
+    {"id": "handcrafted:dark_oak_table", "required": false},
+    {"id": "handcrafted:dark_oak_chair", "required": false},
+    {"id": "handcrafted:dark_oak_dining_bench", "required": false},
+    {"id": "handcrafted:kitchen_hood", "required": false},
+    {"id": "handcrafted:stackable_book", "required": false},
+    {"id": "handcrafted:white_crockery_combo", "required": false},
+    {"id": "farmersdelight:stove", "required": false},
+    {"id": "farmersdelight:cooking_pot", "required": false},
+    {"id": "farmersdelight:cutting_board", "required": false},
+    {"id": "supplementaries:jar", "required": false},
+    {"id": "supplementaries:clock_block", "required": false}
   ]
 }

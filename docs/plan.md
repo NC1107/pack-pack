@@ -32,7 +32,7 @@ Tick things off when they're handled, add new ones when they come up.
   - You start in a dark relic sub on the sea floor under spawn (`tools/start_sub.py`), built from relic hull plating and pressure glass from our mod, with a lock in the sail, a diving suit and the expedition log.
     A relic saucer replaced the first copper wreck on 2026-11-28, and the relic cigar replaced the saucer on 2026-12-01 (see that entry).
     It's built once when the server starts (a storage flag keeps it from ever overwriting changes) and spawn is set inside it.
-    A spare backtank under a hand crank by the bunks is the air supply, about two minutes of cranking for a 15 minute tank.
+    A spare backtank under a hand crank by the door is the air supply, about two minutes of cranking for a 15 minute tank.
     A placed backtank only takes in air where its intake is dry (`BacktankIntake`), so the pump works in the cabin, in domes and on a launched sub but a crank on the open floor fills nothing.
     A tank in a dry pocket at depth is judged like a breathing player, so a tank sealed in an unrated box floods with the box.
     The plan is to swap it for a real create sub later.

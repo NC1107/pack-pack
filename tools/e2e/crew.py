@@ -151,7 +151,7 @@ class Walk:
 
 # Where the chin run starts: the deck cell two blocks off the middle line and a few blocks aft of the glass step, clear of
 # the onboard computer.
-CHIN_STEP: Cell = (9, start_sub.STAND_Y, 2)
+CHIN_STEP: Cell = (9, start_sub.BRIDGE_Y, 1)
 
 # The seconds are after the voyage began (AHEAD latched, FOLLOW and GOVERNOR on), the ship still seated at the start.
 SCHEDULE = (

@@ -53,7 +53,7 @@ PROPELLER_MARK = "packpack_tweaks:propeller_mark[facing=west,waterlogged=true]"
 # the model puts her neutral at 0.961 and 2.9 percent heavy at 0.991, the same heaviness the tanks' neutral fill of 0.4844
 # was measured at. Below neutral a diving sub cannot start from rest, because Deep Seas cuts the tank's downward force
 # tenfold under 0.01 m/s.
-HULL_MASS = 0.991
+HULL_MASS = 0.997
 
 XMIN, XMAX = -10, 14
 # How deep the keel lies under the sea floor, where she came down (see crater()).
@@ -66,7 +66,8 @@ BOW = 7
 STERN = 8
 STERN_RADIUS = 4.0
 TRANSOM_THICKNESS = 2
-RIB_X = (0, 4, 8)
+# No rib over the bridge: the captain's bubble is glass from the first step up to the nose.
+RIB_X = (0, 4)
 CHIN_X = 11
 GLASS_FROM_X = -6
 
@@ -85,25 +86,31 @@ BANK_FORWARD_SIDE = "right"
 
 # GLFW key codes the ship's wheel reads: W, S, A, D, space and left shift (WheelKeys.java).
 WHEEL_KEYS = {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
-# The bridge is a row across the hull at the forward end of the upper deck, looking over an open well down to the bow
-# glass: the seat on the middle line with the ship's wheel on a pedestal of deck right in front of it and the helm at its
-# left hand, and a console of plating either side of those. The wheel is low, so the pilot sees over it to the bow.
-SEAT = (7, STAND_Y, 0)
-WHEEL = (SEAT[0] + 1, STAND_Y, SEAT[2])
-HELM = (SEAT[0], STAND_Y, SEAT[2] - 1)
-# The deck in front of the wheel is open down to the floor of the lower deck: the pilot looks over it through the
-# chin glass, and the passengers below look up through it at the bow.
-WELL = frozenset((x, DECK_Y, z) for x in range(SEAT[0] + 1, SEAT[0] + 4) for z in (-1, 0, 1)) - {(WHEEL[0], DECK_Y, WHEEL[2])}
-# A ladder down the well's port side, from the walkway beside it to the lower deck.
-WELL_LADDER_X, WELL_LADDER_Z = SEAT[0] + 2, -1
+# The bridge is a dais one deck up at the bow (the captain's bubble): the seat on the middle line with the ship's wheel on
+# the plate right in front of it and the helm at its left hand, the instrument consoles aft of them and wide steps up
+# from the cabin. The seated eye sits in the glass with the sea around and overhead. The wheel is low, so the pilot
+# sees over it to the nose.
+DAIS_Y = DECK_Y + 2
+BRIDGE_Y = DAIS_Y + 1
+DAIS_X = 6
+SEAT = (8, BRIDGE_Y, 0)
+WHEEL = (SEAT[0] + 1, BRIDGE_Y, SEAT[2])
+HELM = (SEAT[0], BRIDGE_Y, SEAT[2] - 1)
+# The dais plate ahead of the wheel is glass: looking down from the seat shows the sea floor through the chin.
+GLASS_DAIS_X = 10
+# The steps up are two stairs wide five: the first on the cabin deck, the second on the riser block of the dais.
+STEP_Z = range(-2, 3)
+STAIR = "minecraft:deepslate_tile_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]"
+# Either side of the steps the dais's riser is a bank of cupboards facing the cabin.
+RISER_CUPBOARD = "handcrafted:dark_oak_cupboard[facing=west,type=1]"
 # Either side of the helm and the wheel is a console of plating, one block high so the pilot sees out over it:
 # FOLLOW (keel over the floor) to starboard and GOVERNOR (slows her near terrain) to port. The lever lies on top of the
 # console next to the seat, its transmitter on top of the outboard one, and its sign on the console's aft face. Neither
 # transmitter touches the relic computer or battery, whose signals they would read.
 # Per lever: the lever's cell and the transmitter's cell.
 TELEGRAPH = {
-    "FOLLOW": ((SEAT[0], STAND_Y + 1, 2), (SEAT[0], STAND_Y + 1, 3)),
-    "GOVERNOR": ((SEAT[0], STAND_Y + 1, -2), (SEAT[0], STAND_Y + 1, -3)),
+    "FOLLOW": ((SEAT[0], BRIDGE_Y + 1, 2), (SEAT[0], BRIDGE_Y + 1, 3)),
+    "GOVERNOR": ((SEAT[0], BRIDGE_Y + 1, -2), (SEAT[0], BRIDGE_Y + 1, -3)),
 }
 # The way the levers' handles point: away from the seat's back, toward the bow.
 LEVER_FACING = "east"
@@ -145,7 +152,7 @@ STARTER_KIT = [
     "create:copper_backtank[create:banktank_air=450]",
 ]
 
-# What the chest by the bunks keeps: one spare half-full backtank, for whoever's own tank runs low.
+# What the sea chest at the foot of the bed keeps: one spare half-full backtank, for whoever's own tank runs low.
 CHEST_STORES = ["create:copper_backtank[create:banktank_air=450]"]
 
 # What the furnace and the barrel start with: kelp that burns, so the first meal and the first smelt
@@ -181,7 +188,7 @@ def _hull_volume() -> tuple[set[Cell], set[Cell]]:
                 if d2 <= r * r:
                     outer.add((x, y, z))
                 if (x >= XMIN + TRANSOM_THICKNESS and r - 1 > 0.3 and d2 <= (r - 1) ** 2 and y >= 1
-                        and (y != DECK_Y or (x, y, z) in WELL)):
+                        and y != DECK_Y):
                     inner.add((x, y, z))
     return outer, inner
 
@@ -324,11 +331,13 @@ TANK = f'create_submarine:ballast_tank{{Tank:{{Fluid:{{id:"minecraft:water",amou
 # The deck behind the stern transom is a grating: a solid plate there would make the two-thick transom a
 # three-thick slab of Interior-state blocks (mass but no lift, see hull_model.interior_state).
 ENGINE_GRATE = "minecraft:iron_bars"
-DECK_LIGHTS = [(-3, DECK_Y, 0), (1, DECK_Y, 0), (5, DECK_Y, 0), (9, DECK_Y, -2), (-4, DECK_Y, 2), (-4, DECK_Y, -2)]
-# Lamps hanging from the ribs and the glass overhead: the deck lights alone left the walls and the ceiling at block
-# light 5 to 8, darker than the sea looks from the water at night. They light the plating from above (median 10).
+DECK_LIGHTS = [(-3, DECK_Y, 0), (1, DECK_Y, 0), (3, DECK_Y, -2), (9, DECK_Y, -2), (-4, DECK_Y, 2), (-4, DECK_Y, -2)]
+# Sea lanterns let into the dais plate at its sides, so the bubble itself stays free of lamps overhead.
+DAIS_LIGHTS = [(9, DAIS_Y, -3), (9, DAIS_Y, 3), (7, DAIS_Y, -4), (7, DAIS_Y, 4)]
+# Lamps hanging from the ribs and the glass overhead aft of the bridge: the deck lights alone left the walls and the
+# ceiling at block light 5 to 8, darker than the sea looks from the water at night. They light the plating from above.
 CABIN_LAMP = "minecraft:lantern[hanging=true,waterlogged=false]"
-CABIN_LAMPS = [(-5, 9, 0), (0, 9, 0), (3, 9, 0), (8, 9, 0), (11, 8, 0)]
+CABIN_LAMPS = [(-5, 9, 0), (-2, 9, 0), (0, 9, 0), (3, 9, 0), (5, 9, 0)]
 LIGHT_BLOCKS = (CEILING_LIGHT, CABIN_LAMP)
 # The hatch drops into the engine bay, whose floor is three blocks under the deck: a ladder under it, on hull behind,
 # climbs back up.
@@ -342,43 +351,96 @@ DOOR_X = 2
 DOOR_SHUT = f"{RELIC_DOOR}[facing=south,hinge=left,open=false,powered=false"
 OUTER_LADDER = "minecraft:ladder[facing=south,waterlogged=true]"
 # At 200 m the water overhead only dims and brightens, so the bridge has a clock: Supplementaries' clock block, which
-# shows the time of day on its face, on the port catwalk beside the seat and facing the cabin.
+# shows the time of day on its face, on the dais beside the port console, turned toward the seat.
 CLOCK = "supplementaries:clock_block[facing=south,two_faced=false]"
-BRIDGE_CLOCK = (SEAT[0] + 1, STAND_Y, -3)
+BRIDGE_CLOCK = (SEAT[0] + 1, BRIDGE_Y, -4)
 
-# The cabin aft of the bridge, each wall grouped by what it is for. Along the port wall: the workshop (a free spot for
-# the sifter, the crafting table, the furnace and the barrel) and the berth (chest, bunk and drawer), then the relic
-# computer and its battery at the back of the bridge. Along the starboard wall: life support and the air pump aft, the
-# expedition log, the door, then the sonar and the command console at the back of the bridge.
-SIFTER_SPOT = (-5, STAND_Y, -3)
-CRAFTING_TABLE, FURNACE, BARREL = (-4, STAND_Y, -3), (-3, STAND_Y, -3), (-2, STAND_Y, -3)
+# The cabin is one scientist's home, grouped by what each part is for, every piece against the wall it serves with the
+# middle left as the walkway. Port side, aft to bow: the lab bench (counters under a shelf, with a free floor in front
+# for the sifters), the galley (the crafting bench, a counter, a stove with its pot and hood, the furnace and the
+# stores), and the berth (nightstand, bed, wardrobe, and the sea chest at the foot). A dinette sits in front of the
+# galley. Starboard side: life support and the log desk aft, the air station with a suit locker either side of it, the
+# door, and a bench by the steps up to the bridge.
+HANDCRAFTED = "handcrafted:dark_oak_"
+SIFTER_SPOT = (-4, STAND_Y, -3)
+LAB_Z, GALLEY_Z = -4, -4
+CRAFTING_TABLE, COUNTER_BY_STOVE, STOVE, FURNACE, BARREL = ((x, STAND_Y, GALLEY_Z) for x in range(-2, 3))
+CUTTING_BOARD, POT, HOOD = (COUNTER_BY_STOVE[0], STAND_Y + 1, GALLEY_Z), (STOVE[0], STAND_Y + 1, GALLEY_Z), (STOVE[0], STAND_Y + 2, GALLEY_Z)
+LAB_BENCH = [(x, STAND_Y, LAB_Z) for x in (-5, -4, -3)]
+LAB_SHELVES = {(x, STAND_Y + 2, LAB_Z): shape for x, shape in zip((-5, -4, -3), ("left", "middle", "right"), strict=True)}
 WORKSHOP = {
     CRAFTING_TABLE: "minecraft:crafting_table",
+    COUNTER_BY_STOVE: f"{HANDCRAFTED}counter[counter=deepslate,facing=south,type=1]",
+    STOVE: "farmersdelight:stove[facing=south,lit=false]",
     FURNACE: "minecraft:furnace[facing=south]",
     BARREL: "minecraft:barrel[facing=up]",
+    CUTTING_BOARD: "farmersdelight:cutting_board[facing=south]",
+    POT: "farmersdelight:cooking_pot[facing=south,support=none]",
+    HOOD: "handcrafted:kitchen_hood[facing=south]",
+    **{cell: f"{HANDCRAFTED}counter[counter=deepslate,facing=south,type=1]" for cell in LAB_BENCH},
+    (-5, STAND_Y + 1, LAB_Z): "handcrafted:stackable_book[books=3,facing=south,seed=7]",
+    (-3, STAND_Y + 1, LAB_Z): "supplementaries:jar",
+    **{cell: f"{HANDCRAFTED}shelf[facing=south,shape={shape},type=1]" for cell, shape in LAB_SHELVES.items()},
 }
-CHEST, BED = (0, STAND_Y, -3), (1, STAND_Y, -3)
+BERTH_X = 4
+NIGHTSTAND, BED, WARDROBE = (BERTH_X - 1, STAND_Y, -4), (BERTH_X, STAND_Y, -4), (BERTH_X + 1, STAND_Y, -4)
+CHEST = (BERTH_X, STAND_Y, -2)
 BERTH = {
+    NIGHTSTAND: f"{HANDCRAFTED}nightstand[color=none,facing=south,waterlogged=false]",
+    BED: f"{HANDCRAFTED}fancy_bed[color=red,facing=north,occupied=false,part=head,shape=single]",
+    (BED[0], STAND_Y, BED[2] + 1): f"{HANDCRAFTED}fancy_bed[color=red,facing=north,occupied=false,part=foot,shape=single]",
+    WARDROBE: f"{HANDCRAFTED}cupboard[facing=south,type=1]",
     CHEST: "minecraft:chest[facing=south]",
-    BED: "minecraft:red_bed[facing=north,part=head]",
-    (BED[0], STAND_Y, BED[2] + 1): "minecraft:red_bed[facing=north,part=foot]",
-    (2, STAND_Y, -3): "another_furniture:dark_oak_drawer[facing=south,open=false]",
 }
-OXYGENATOR = (-5, STAND_Y, 3)
-LECTERN = (-3, STAND_Y, 3)
-# The air station beside the door: the spare backtank under its hand crank in an alcove of plating against the starboard
-# wall, whose rib is the plating behind the sign above it.
+DINETTE_TABLE = (-1, STAND_Y, -2)
+DINETTE = {
+    DINETTE_TABLE: f"{HANDCRAFTED}table[color=none,shape=single,waterlogged=false]",
+    (DINETTE_TABLE[0], STAND_Y + 1, DINETTE_TABLE[2]): "handcrafted:white_crockery_combo[facing=south,waterlogged=false]",
+    (DINETTE_TABLE[0] - 1, STAND_Y, DINETTE_TABLE[2]): f"{HANDCRAFTED}chair[color=none,facing=east,waterlogged=false]",
+    (DINETTE_TABLE[0] + 1, STAND_Y, DINETTE_TABLE[2]): f"{HANDCRAFTED}chair[color=none,facing=west,waterlogged=false]",
+    (DINETTE_TABLE[0], STAND_Y, DINETTE_TABLE[2] + 1): f"{HANDCRAFTED}chair[color=none,facing=north,waterlogged=false]",
+}
+OXYGENATOR = (-5, STAND_Y, 4)
+LOG_DESK = {
+    (-4, STAND_Y, 4): f"{HANDCRAFTED}drawer[facing=north,shape=single,type=1]",
+    (-2, STAND_Y, 4): f"{HANDCRAFTED}drawer[facing=north,shape=single,type=2]",
+}
+LECTERN = (-3, STAND_Y, 4)
+# The air station by the door: the spare backtank under its hand crank on the starboard wall, a suit locker either side.
 BACKTANK = (0, STAND_Y, 4)
 CRANK = (BACKTANK[0], BACKTANK[1] + 1, BACKTANK[2])
-AIR_STATION_POSTS = [(BACKTANK[0] + dx, STAND_Y + dy, BACKTANK[2] - 1) for dx in (-1, 1) for dy in (0, 1)]
+LOCKERS = [(BACKTANK[0] + dx, STAND_Y, BACKTANK[2]) for dx in (-1, 1)]
 AIR_STATION_SIGN = ("AIR STATION", "Hold the crank", "to fill the tank")
 AIR_STATION_SIGN_CELL = (BACKTANK[0], BACKTANK[1] + 2, BACKTANK[2])
-COMPUTER, BATTERY = (4, STAND_Y, -3), (5, STAND_Y, -3)
-COMMAND_SUB, SONAR = (4, STAND_Y, 3), (5, STAND_Y, 3)
-# The passenger deck under the bridge: two rows of four chairs either side of the middle line, facing the bow, where
-# the well opens up in front of them.
-PASSENGER_CHAIR = "another_furniture:dark_oak_chair[facing=east,tucked=false,variant=1]"
-PASSENGER_SEATS = [(x, 1, z) for x in (4, 6) for z in (-2, -1, 1, 2)]
+# The bridge consoles stand on the dais behind the seat: the relic computer and its battery to port, the command
+# console and the sonar to starboard.
+COMPUTER, BATTERY = (SEAT[0] - 1, BRIDGE_Y, -4), (SEAT[0] - 1, BRIDGE_Y, -3)
+COMMAND_SUB, SONAR = (SEAT[0] - 1, BRIDGE_Y, 3), (SEAT[0] - 1, BRIDGE_Y, 4)
+BENCH_CELLS = {(4, STAND_Y, 4): "right", (5, STAND_Y, 4): "left"}
+GUEST_SEATS = [(SEAT[0] + 2, BRIDGE_Y, z) for z in (-2, 2)]
+GUEST_CHAIR = f"{HANDCRAFTED}chair[color=none,facing=east,waterlogged=false]"
+
+
+def sifter_spot(step_aft: int = 0) -> Cell:
+    """The free floor in front of the lab bench where a sifter goes, and `step_aft` blocks aft of it."""
+    return SIFTER_SPOT[0] - step_aft, SIFTER_SPOT[1], SIFTER_SPOT[2]
+
+
+def dais() -> dict[Cell, str]:
+    """The plate the bridge stands on over the cavity of the deck below it, and the steps up from the cabin."""
+    _, air = hull_cells()
+    parts: dict[Cell, str] = {}
+    for x, y, z in air:
+        if x >= DAIS_X and y == DAIS_Y and (x, y + 1, z) in air:
+            parts[(x, y, z)] = WINDOW if x >= GLASS_DAIS_X else HULL
+        if x == DAIS_X and y == STAND_Y:
+            parts[(x, y, z)] = HULL if abs(z) in STEP_Z else RISER_CUPBOARD
+    for z in STEP_Z:
+        parts[(DAIS_X - 1, STAND_Y, z)] = STAIR
+        parts[(DAIS_X, DAIS_Y, z)] = STAIR
+    for cell in DAIS_LIGHTS:
+        parts[cell] = CEILING_LIGHT
+    return parts
 
 
 def _bridge_and_telegraph() -> dict[Cell, str]:
@@ -401,8 +463,7 @@ def _bridge_and_telegraph() -> dict[Cell, str]:
         parts[lever] = f"minecraft:lever[face=floor,facing={LEVER_FACING},powered={powered}]"
         parts[transmitter] = _link("up", False, FREQUENCIES[name])
         parts[lever_sign_cell(name)] = wall_sign(LEVER_SIGNS[name], "west", "white", waterlogged=False)
-    for y in range(1, DECK_Y + 1):
-        parts[(WELL_LADDER_X, y, WELL_LADDER_Z)] = "minecraft:ladder[facing=south]"
+    parts.update(dict.fromkeys(GUEST_SEATS, GUEST_CHAIR))
     return parts
 
 
@@ -427,19 +488,21 @@ def _cabin() -> dict[Cell, str]:
     parts: dict[Cell, str] = {
         **WORKSHOP,
         **BERTH,
+        **DINETTE,
+        **LOG_DESK,
         BACKTANK: AIR_PUMP_TANK,
         CRANK: AIR_PUMP_CRANK,
         AIR_STATION_SIGN_CELL: wall_sign(AIR_STATION_SIGN, "north", "white", waterlogged=False),
-        **dict.fromkeys(AIR_STATION_POSTS, HULL),
+        **dict.fromkeys(LOCKERS, f"{HANDCRAFTED}cupboard[facing=north,type=1]"),
         OXYGENATOR: LIFE_SUPPORT,
         LECTERN: "minecraft:lectern[facing=north]",
         HATCH: "minecraft:oak_trapdoor[facing=north,half=top,open=false,powered=false]",
+        **{cell: f"{HANDCRAFTED}dining_bench[facing=north,shape={shape},waterlogged=false]" for cell, shape in BENCH_CELLS.items()},
     }
     hx, hy, hz = HATCH
     for y in range(1, hy):
         parts[(hx, y, hz)] = "minecraft:ladder[facing=north]"
         parts[(hx, y, hz + 1)] = HULL
-    parts.update(dict.fromkeys(PASSENGER_SEATS, PASSENGER_CHAIR))
     return parts
 
 
@@ -452,6 +515,7 @@ def blocks() -> dict[Cell, str]:
     placed.update(door_ladder())
     placed.update(door())
     placed.update(_drive_line())
+    placed.update(dais())
     placed.update(_cabin())
     placed.update(_bridge_and_telegraph())
     placed.update(screw_marks())
@@ -527,7 +591,8 @@ def named_blocks() -> dict[str, Cell]:
         "screw_centre": (XMIN - 1, CY, 0), "pump": (PUMP_X, 1, 0), "vent": (PUMP_X, 0, 0),
         "oxygenator": OXYGENATOR, "backtank": BACKTANK, "crank": CRANK,
         "furnace": FURNACE, "barrel": BARREL, "chest": CHEST, "crafting_table": CRAFTING_TABLE, "sifter_spot": SIFTER_SPOT, "bed": BED, "hatch": HATCH,
-        "well_ladder": (WELL_LADDER_X, 1, WELL_LADDER_Z), "passenger_seat": PASSENGER_SEATS[0],
+        "nightstand": NIGHTSTAND, "wardrobe": WARDROBE, "stove": STOVE, "dinette_table": DINETTE_TABLE, "bench": next(iter(BENCH_CELLS)),
+        "guest_seat": GUEST_SEATS[0], "step": (DAIS_X - 1, STAND_Y, 0),
         "door": door_cells()[0], "door_ladder": (DOOR_X, 0, door_z() + 1),
         "pod_sofa": pod_sofa(),
     }
@@ -588,7 +653,7 @@ def crater() -> dict[Cell, str]:
 
 
 # The cabin water check: every cell is cabin air or hull, none is open sea, so water in it means a flooded cabin.
-CABIN_BOX = ((-8, STAND_Y, -3), (11, STAND_Y + 2, 3))
+CABIN_BOX = ((-8, STAND_Y, -3), (11, STAND_Y + 3, 3))
 
 
 def _rel(cell: Cell) -> list[int]:
@@ -631,7 +696,7 @@ LOG_PAGES = [
     "Your diving suit is in your pack. Put it on before you open the door: helmet, chestplate, leggings and boots "
     "in the armour slots, not the hotbar. Carry the backtank, the helmet breathes from it. "
     "Without the suit the water crushes you this deep.",
-    "Your tank starts half full, about seven minutes of air, and the chest by the bunks has a spare. "
+    "Your tank starts half full, about seven minutes of air, and the sea chest at the foot of the bed has a spare. "
     "The air station by the door tops tanks up: hold the crank and it fills, a couple of minutes for a full one.",
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. "
     "In the forest, break kelp at its base and the whole column comes down.",

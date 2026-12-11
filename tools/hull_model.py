@@ -84,15 +84,17 @@ LIGHT_MASS = {
     "minecraft:crafting_table": 0.5,
     "minecraft:lantern": 0.25,
     # Sable's own tags for Another Furniture: seats are super_light and half_volume, drawers light.
-    "another_furniture:dark_oak_chair": 0.25,
     "another_furniture:gray_sofa": 0.25,
-    "another_furniture:dark_oak_drawer": 0.5,
     # The wheel stands on a deck plate that closes a cell of the well, and the typewriter it replaced is gone: the plate
     # is a whole hull block heavier, so the wheel weighs what makes up the rest and she floats as she did before.
     "packpack_tweaks:ship_wheel": 0.009,
 }
-LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25, "packpack_tweaks:relic_hatch": 0.25,
-                "another_furniture:dark_oak_chair": 0.5, "another_furniture:gray_sofa": 0.5}
+# Handcrafted's furniture and fittings, which the tweaks mod's sable:light tag (mass 0.5) lists.
+HANDCRAFTED_FURNITURE = tuple(f"handcrafted:{name}" for name in (
+    "dark_oak_counter", "dark_oak_cupboard", "dark_oak_shelf", "dark_oak_drawer", "dark_oak_nightstand", "dark_oak_fancy_bed",
+    "dark_oak_table", "dark_oak_chair", "dark_oak_dining_bench", "kitchen_hood", "stackable_book", "white_crockery_combo"))
+LIGHT_MASS.update(dict.fromkeys(HANDCRAFTED_FURNITURE, 0.5))
+LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25, "packpack_tweaks:relic_hatch": 0.25, "another_furniture:gray_sofa": 0.5}
 GRAVITY, LIFT = 11.0, 10.5
 HULL_BLOCKS = ("packpack_tweaks:relic_hull", "packpack_tweaks:relic_glass")
 DOOR_SUFFIX = "_door"
@@ -193,7 +195,9 @@ PARTIAL = {
     "minecraft:ladder", "minecraft:chest", "minecraft:lectern", "minecraft:red_bed", "minecraft:oak_trapdoor", "packpack_tweaks:relic_hatch",
     "minecraft:iron_bars", "create:redstone_link", "create:shaft", "create:cogwheel", "create:large_cogwheel", "create:hand_crank", "create:copper_backtank",
     "create:black_seat", "packpack_tweaks:relic_battery", "create_submarine:sonar", "minecraft:lantern",
-    "another_furniture:dark_oak_chair", "another_furniture:gray_sofa",
+    "another_furniture:gray_sofa", "minecraft:deepslate_tile_stairs", *HANDCRAFTED_FURNITURE,
+    "farmersdelight:stove", "farmersdelight:cooking_pot", "farmersdelight:cutting_board", "supplementaries:jar",
+    "supplementaries:clock_block",
 }
 
 

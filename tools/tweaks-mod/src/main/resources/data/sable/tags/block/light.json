@@ -1,0 +1,16 @@
+{
+  "values": [
+    {"id": "handcrafted:dark_oak_counter", "required": false},
+    {"id": "handcrafted:dark_oak_cupboard", "required": false},
+    {"id": "handcrafted:dark_oak_shelf", "required": false},
+    {"id": "handcrafted:dark_oak_drawer", "required": false},
+    {"id": "handcrafted:dark_oak_nightstand", "required": false},
+    {"id": "handcrafted:dark_oak_fancy_bed", "required": false},
+    {"id": "handcrafted:dark_oak_table", "required": false},
+    {"id": "handcrafted:dark_oak_chair", "required": false},
+    {"id": "handcrafted:dark_oak_dining_bench", "required": false},
+    {"id": "handcrafted:kitchen_hood", "required": false},
+    {"id": "handcrafted:stackable_book", "required": false},
+    {"id": "handcrafted:white_crockery_combo", "required": false}
+  ]
+}
