@@ -40,7 +40,7 @@ class DataFilesTest {
     @Test
     void theKeptBlocksAreOptionalSoAModUpdateCannotDropTheTag() throws IOException {
         var values = resource("/data/packpack_tweaks/tags/block/kept_blocks.json").getAsJsonArray("values");
-        assertEquals(5, values.size());
+        assertEquals(8, values.size());
         for (var value : values) {
             assertEquals(false, value.getAsJsonObject().get("required").getAsBoolean(), value.toString());
         }
