@@ -667,7 +667,7 @@ def test_start_log_sets_the_fallback_before_the_mod_and_the_macro(tmp_path, monk
 def test_the_log_says_the_suit_is_in_the_pack_and_explains_the_pod_in_one_line():
     text = " ".join(sub.LOG_PAGES)
     assert "Your diving suit is in your pack. Put it on before you open the door" in text and "armour slots" in text
-    assert "in the chest by the bunks" not in text.split("spare")[0]
+    assert "in the sea chest at the foot of the bed" not in text.split("spare")[0]
     assert "Not aboard a vessel" in text and "No sonar on board" in text and "left click" in text
     assert text.count("pod ") == 1 and "The pod behind the stern is where you wake if the sub is lost." in text
 

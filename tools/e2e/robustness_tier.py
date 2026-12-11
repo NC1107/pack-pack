@@ -715,10 +715,11 @@ class Robustness:
             self.run.check(f"the look {label} is in the {frame} frame with a whole grid", ok, why)
         ok, why = look.judge_notable(seen, "minecraft:lectern", where(named["lectern"]))
         self.run.check(f"the look {label} lists the lectern at the cell the build put it in", ok, why)
-        beds = [where(named["bed"]), where((named["bed"][0] + 1, named["bed"][1], named["bed"][2]))]
-        found = seen.named("minecraft:red_bed")
+        beds = [where(named["bed"]), where((named["bed"][0], named["bed"][1], named["bed"][2] + 1))]
+        bed_block = start_sub.blocks()[named["bed"]].split("[")[0]
+        found = seen.named(bed_block)
         self.run.check(f"the look {label} lists both halves of the bed at the cells the build put them in", all(b in found for b in beds),
-                       f"red_bed listed at {found}, wanted {beds}")
+                       f"{bed_block} listed at {found}, wanted {beds}")
         air = [where(cell) for cell in self.cabin_air()]
         ok, why = look.judge_cells(seen, air, look.AIR)
         self.run.check(f"the look {label} reads the cabin's air as air", bool(air) and ok, why)

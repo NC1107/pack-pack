@@ -266,11 +266,11 @@ def build_chapter() -> tuple[Quest, ...]:
     skiff, survey, courier = (next(w for w in wrecks.WRECKS if w.name == n) for n in ("supply_skiff", "survey_sub", "council_courier"))
     return (
         Quest("wake", "Wake Up", (
-            "You came to on a bunk in your own sub, dead on the sea floor 200 m down.",
+            "You came to in the bed of your own sub, dead on the sea floor 200 m down.",
             "The expedition log on the lectern just aft of the door tells how you got here and where the nearest dome is.",
         ), 0, 0, "minecraft:written_book", (checkmark(),), shape="hexagon"),
         Quest("suit", "Suit Up", (
-            "Your diving suit and a half-full backtank are in your pack, with a spare tank in the chest by the bunks.",
+            "Your diving suit and a half-full backtank are in your pack, with a spare tank in the sea chest at the foot of the bed.",
             "Wear all four pieces: move them into the armour slots, or the water crushes you. The tank only needs to be somewhere in your pack.",
             "The way out is the pressure door in the starboard side. The boots can't swim, so climb the ladder under the door to get back in.",
         ), 2, 0, "create:copper_diving_helmet", (advancement("packpack:chapter1/suited"),), after=("wake",)),

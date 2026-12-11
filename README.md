@@ -26,11 +26,11 @@ You respawn in it when you die.
 If it's ever flooded or gone you wake up in the escape pod next to it with a fresh diving suit, and once you've made it to a dome, in one of the nearest domes instead.
 After you've launched, the sub is no longer there, so the message says so and gives the distance and bearing to where she is now.
 The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit you start with (and keep the backtank in your inventory) before you go out.
-Every player gets their own suit and a half-full backtank the first time they join, and the chest by the bunks keeps one spare tank.
+Every player gets their own suit and a half-full backtank the first time they join, and the sea chest at the foot of the bed keeps one spare tank.
 The suit cannot swim, so you also start with a harpoon gun for fish: use it to fire a line that drags in what it hooks, and use it again to let go.
 Copper ingots repair it, and a lost one is made again from 3 copper ingots, 2 iron nuggets and a redstone.
 The suit is good to 220 m, so the floor but not the deeper trenches or the basins the domes stand in, and the air above the water is toxic, you run out of breath up there in about 15 seconds.
-A tank is about 15 minutes of air, and the hand pump across from the bunks fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
+A tank is about 15 minutes of air, and the hand pump across from the bed fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
 The tank only takes in air where its intake is dry, so the pump works in the cabin, in a dome and on a launched sub, and a tank cranked on the open sea floor fills nothing.
 A bubble of air in the open sea only stands inside walls rated for the depth: a wooden door, a box of stone or a burrow in the sand gives way and floods, and only relic plating (or whatever Deep Seas rates past 200 m) holds.
 New worlds start on Hard, set once when the world is created (a flag in the world's data), so a difficulty you change later stays, and worlds made before that keep theirs.
@@ -45,7 +45,7 @@ GregTech Modern is in too as the tech backbone, the 8.0 beta for 1.21.1, but not
 To try a different one out, `/function packpack:test_sub` (cheats on) builds a small working sub at the surface above you, not the start sub: its levers at the stern start and reverse the propeller (the start sub is driven with its ship's wheel, and only after the relic helm has launched her), and the relic computer screen sets how deep it goes (good to about 68 m).
 Under the floor it's sand down to bedrock, so there's no mining your way around anything, and gregtech's ore veins are off.
 There are no trees either, wood starts as kelp: smelt it in the sub's furnace, pack the dried kelp into a block, and a block crafts into four oak planks.
-The furnace starts with a dried kelp block for fuel, and the barrel by the bunks holds two more, sixteen dried kelp and four cooked cod.
+The furnace starts with a dried kelp block for fuel, and the barrel beside it holds two more, sixteen dried kelp and four cooked cod.
 A placed dried kelp block also stands in for a stripped log when you make create's casings.
 Three crushed sub wrecks lie within about 150 blocks of the sub, split and half buried in the sea floor, each with a sea lantern still burning: a supply skiff east, a survey sub north and a council courier west.
 Their barrels hold the parts you can't make yet: two propellers, iron, copper and redstone, and a mechanical press (its own recipe needs an iron block nobody can make down here).

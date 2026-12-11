@@ -152,7 +152,7 @@ STARTER_KIT = [
     "create:copper_backtank[create:banktank_air=450]",
 ]
 
-# What the chest by the bunks keeps: one spare half-full backtank, for whoever's own tank runs low.
+# What the sea chest at the foot of the bed keeps: one spare half-full backtank, for whoever's own tank runs low.
 CHEST_STORES = ["create:copper_backtank[create:banktank_air=450]"]
 
 # What the furnace and the barrel start with: kelp that burns, so the first meal and the first smelt
@@ -419,6 +419,11 @@ COMMAND_SUB, SONAR = (SEAT[0] - 1, BRIDGE_Y, 3), (SEAT[0] - 1, BRIDGE_Y, 4)
 BENCH_CELLS = {(4, STAND_Y, 4): "left", (5, STAND_Y, 4): "right"}
 GUEST_SEATS = [(SEAT[0] + 2, BRIDGE_Y, z) for z in (-2, 2)]
 GUEST_CHAIR = f"{HANDCRAFTED}chair[color=none,facing=east,waterlogged=false]"
+
+
+def sifter_spot(step_aft: int = 0) -> Cell:
+    """The free floor in front of the lab bench where a sifter goes, and `step_aft` blocks aft of it."""
+    return SIFTER_SPOT[0] - step_aft, SIFTER_SPOT[1], SIFTER_SPOT[2]
 
 
 def dais() -> dict[Cell, str]:
@@ -691,7 +696,7 @@ LOG_PAGES = [
     "Your diving suit is in your pack. Put it on before you open the door: helmet, chestplate, leggings and boots "
     "in the armour slots, not the hotbar. Carry the backtank, the helmet breathes from it. "
     "Without the suit the water crushes you this deep.",
-    "Your tank starts half full, about seven minutes of air, and the chest by the bunks has a spare. "
+    "Your tank starts half full, about seven minutes of air, and the sea chest at the foot of the bed has a spare. "
     "The air station by the door tops tanks up: hold the crank and it fills, a couple of minutes for a full one.",
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. "
     "In the forest, break kelp at its base and the whole column comes down.",

@@ -103,9 +103,9 @@ SLACK_TICKS = 40
 
 
 def sifter_spot(step_west: int = 0) -> tuple[int, int, int]:
-    """The floor cell west of the start sub's crafting table (and `step_west` more blocks west), in world coordinates."""
-    x, y, z = start_sub.named_blocks()["crafting_table"]
-    return x - 1 - step_west + ORIGIN[0], y + ORIGIN[1], z + ORIGIN[2]
+    """The floor cell in front of the lab bench (and `step_west` more blocks aft), in world coordinates."""
+    x, y, z = start_sub.sifter_spot(step_west)
+    return x + ORIGIN[0], y + ORIGIN[1], z + ORIGIN[2]
 
 
 def build_sifter(world, x: int, y: int, z: int, rpm: int) -> None:
@@ -150,10 +150,10 @@ def sifter_sifts_in_the_sub(ctx: Context) -> None:
     world = ctx.boot()
     x, y, z = sifter_spot()
     rcon = world.server.rcon
-    table = sifter_spot(-1)
-    if "passed" not in rcon(f"execute if block {table[0]} {table[1]} {table[2]} minecraft:crafting_table", resend=True):
-        raise Invalid("the start sub's crafting table is not where start_sub.py puts it, so the sifter spot is not in the sub")
-    ctx.check("the quest's spot west of the crafting table is open floor inside the sub", inside_the_sub(world, x, y, z))
+    bench = (x, y, start_sub.LAB_Z + ORIGIN[2])
+    if "passed" not in rcon(f"execute if block {bench[0]} {bench[1]} {bench[2]} {start_sub.WORKSHOP[start_sub.LAB_BENCH[1]].split('[')[0]}", resend=True):
+        raise Invalid("the start sub's lab bench is not where start_sub.py puts it, so the sifter spot is not in the sub")
+    ctx.check("the lab's sifter spot in front of the bench is open floor inside the sub", inside_the_sub(world, x, y, z))
     build_sifter(world, x, y, z, bq.CRANK_RPM)
     world.clock.advance(20)
     speed = sifter_speed(world, x, y, z)

@@ -669,13 +669,16 @@ def kept_blocks() -> list[str]:
 
 
 def write_kept_loot() -> None:
-    """Each of them drops itself whole, with the data it carries, however it is broken: no tool, no blast takes it. The
+    """Each of them drops itself whole, with the data it carries, however it is broken: no tool, no blast takes it. A bed
+    drops once, from its head, so breaking both halves does not make two. The
     tweaks mod lets a bare hand harvest them (KeptBlocks) and supplies the function that keeps the data."""
     for block in kept_blocks():
         namespace, name = block.split(":")
-        write_json(DATAPACK / f"data/{namespace}/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{
-            "rolls": 1, "entries": [{"type": "minecraft:item", "name": block,
-                                     "functions": [{"function": "packpack_tweaks:keep_block_entity_data"}]}]}]})
+        pool: dict = {"rolls": 1, "entries": [{"type": "minecraft:item", "name": block,
+                                               "functions": [{"function": "packpack_tweaks:keep_block_entity_data"}]}]}
+        if name.endswith("_bed"):
+            pool["conditions"] = [{"condition": "minecraft:block_state_property", "block": block, "properties": {"part": "head"}}]
+        write_json(DATAPACK / f"data/{namespace}/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [pool]})
 
 
 def write_wrecks(functions: Path) -> None:
