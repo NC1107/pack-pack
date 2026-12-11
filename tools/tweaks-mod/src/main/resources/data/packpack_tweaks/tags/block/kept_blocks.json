@@ -4,6 +4,9 @@
     {"id": "create_submarine:sonar", "required": false},
     {"id": "create_submarine:ballast_vent", "required": false},
     {"id": "create_submarine:pump_controller", "required": false},
-    {"id": "create_submarine:command_sub", "required": false}
+    {"id": "create_submarine:command_sub", "required": false},
+    {"id": "supplementaries:clock_block", "required": false},
+    {"id": "another_furniture:dark_oak_chair", "required": false},
+    {"id": "another_furniture:dark_oak_drawer", "required": false}
   ]
 }

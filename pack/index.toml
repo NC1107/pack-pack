@@ -109,6 +109,14 @@ file = "config/warputils_config.json"
 hash = "38c49856e0c70023a1ae62a91883a59bf0c3ce2e0977ced63f1f022d1a390a33"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/another_furniture/loot_table/blocks/dark_oak_chair.json"
+hash = "57e24f27825d2d3524fcee9010adcad29a021f3567792b8416f1bb8c2bf1ec64"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/another_furniture/loot_table/blocks/dark_oak_drawer.json"
+hash = "2b99a2d8d1c4bb3d33a301dd8c522eb45f6fda6ed56584928dc1dd5f77c7d7c7"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/aquaculture/loot_table/box/box.json"
 hash = "27db82facd2abb6e9f1eb1367e08cde3300c31ffb221bc60d09774ae9c3881dc"
 
@@ -2653,6 +2661,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/struc
 hash = "7835760e3874ae6502a96dcf166822b1467eadfc37a6a4f5a6c4c8f57d235b21"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/blocks/clock_block.json"
+hash = "46c9cadeb456b618a238859e847e8e48ed26e289dfc511d7d65ab15733423a44"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/galleon/chest.json"
 hash = "f53446a33cb63006145f290eca62f2c7605737278e94d48548796bb66091cd64"
 
@@ -3353,7 +3365,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "ef870ec531c1292b9b70ba3e20aa3d9df361d2042d228c0baf651f9d365890d0"
+hash = "2b9bc7112dbc519ba7f07fb9702c44813dea5b14ffb745c01596d05b24fa2ad4"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
