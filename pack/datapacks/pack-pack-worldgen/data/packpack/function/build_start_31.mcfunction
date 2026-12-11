@@ -112,7 +112,8 @@ fill ~2 ~8 ~-3 ~2 ~8 ~3 minecraft:air
 fill ~2 ~9 ~-2 ~2 ~9 ~2 minecraft:air
 fill ~3 ~1 ~-1 ~3 ~1 ~1 minecraft:air
 fill ~3 ~2 ~-3 ~3 ~2 ~3 minecraft:air
-fill ~3 ~4 ~-3 ~3 ~4 ~4 minecraft:air
+fill ~3 ~4 ~-3 ~3 ~4 ~-3 minecraft:air
+fill ~3 ~4 ~-1 ~3 ~4 ~4 minecraft:air
 fill ~3 ~5 ~-4 ~3 ~5 ~4 minecraft:air
 fill ~3 ~6 ~-4 ~3 ~6 ~4 minecraft:air
 fill ~3 ~7 ~-4 ~3 ~7 ~4 minecraft:air
@@ -121,7 +122,7 @@ fill ~3 ~9 ~-2 ~3 ~9 ~-1 minecraft:air
 fill ~3 ~9 ~1 ~3 ~9 ~2 minecraft:air
 fill ~4 ~1 ~-1 ~4 ~1 ~1 minecraft:air
 fill ~4 ~2 ~-3 ~4 ~2 ~3 minecraft:air
-fill ~4 ~4 ~-1 ~4 ~4 ~3 minecraft:air
+fill ~4 ~4 ~-2 ~4 ~4 ~3 minecraft:air
 fill ~4 ~5 ~-4 ~4 ~5 ~4 minecraft:air
 fill ~4 ~6 ~-4 ~4 ~6 ~4 minecraft:air
 fill ~4 ~7 ~-4 ~4 ~7 ~4 minecraft:air
@@ -246,7 +247,7 @@ setblock ~-1 ~5 ~-2 handcrafted:white_crockery_combo[facing=south,waterlogged=fa
 setblock ~2 ~4 ~-4 minecraft:barrel[facing=up]
 setblock ~9 ~1 ~-1 minecraft:barrel[facing=up]
 setblock ~9 ~1 ~1 minecraft:barrel[facing=up]
-setblock ~4 ~4 ~-2 minecraft:chest[facing=south]
+setblock ~3 ~4 ~-2 minecraft:chest[facing=south]
 setblock ~-2 ~4 ~-4 minecraft:crafting_table
 setblock ~-21 ~2 ~0 minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false,half=lower]
 setblock ~0 ~6 ~4 minecraft:dark_oak_wall_sign[facing=north,waterlogged=false]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"white",messages:['"AIR STATION"','"Hold the crank"','"to fill the tank"','""']}}

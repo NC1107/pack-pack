@@ -384,7 +384,7 @@ WORKSHOP = {
 }
 BERTH_X = 4
 NIGHTSTAND, BED, WARDROBE = (BERTH_X - 1, STAND_Y, -4), (BERTH_X, STAND_Y, -4), (BERTH_X + 1, STAND_Y, -4)
-CHEST = (BERTH_X, STAND_Y, -2)
+CHEST = (BERTH_X - 1, STAND_Y, -2)
 BERTH = {
     NIGHTSTAND: f"{HANDCRAFTED}nightstand[color=none,facing=south,waterlogged=false]",
     BED: f"{HANDCRAFTED}fancy_bed[color=red,facing=north,occupied=false,part=head,shape=single]",
