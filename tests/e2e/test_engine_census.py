@@ -67,6 +67,14 @@ def test_a_wrong_block_a_missing_chunk_and_a_stray_mod_block_are_each_found():
     assert "stray mod blocks" in found.summary()
 
 
+def test_the_sea_floor_the_crash_lists_is_not_a_stray_but_the_same_block_elsewhere_is():
+    world = FakeWorld({(10, 5, 0): State("packpack_tweaks:relic_hull"), (11, 5, 0): State("minecraft:air"),
+                       (12, 5, 0): State("minecraft:lever", (("powered", "false"),)),
+                       (13, 5, 0): State("packpack_tweaks:sea_sediment"), (14, 5, 0): State("packpack_tweaks:sea_sediment")})
+    found = census.take(world, BUILD, (10, 5, 0), margin=2, terrain={(3, 0, 0): "packpack_tweaks:sea_sediment"})
+    assert found.strays == {"packpack_tweaks:sea_sediment": 1}
+
+
 def test_the_palette_of_a_section_is_unpacked_with_its_properties():
     section = {"block_states": {"palette": [{"Name": "minecraft:water"},
                                            {"Name": "minecraft:lever", "Properties": {"powered": "true"}}],

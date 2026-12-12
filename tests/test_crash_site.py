@@ -11,7 +11,7 @@ import start_sub as sub
 
 REPO = Path(__file__).resolve().parents[1]
 TWEAKS = REPO / "tools/tweaks-mod/src/main"
-FALLING = {crash_site.SAND, crash_site.GRAVEL}
+FALLING = {crash_site.SAND, crash_site.GRAVEL, crash_site.SEA_SEDIMENT}
 WATER = crash_site.WATER
 
 
@@ -70,13 +70,42 @@ def test_berms_stand_along_both_flanks_and_a_larger_wave_at_the_bow(surface, sit
     assert bow >= max(flank.values()) + 1, "the bow wave is the biggest pile"
 
 
-def test_the_sediment_is_mixed_and_darker_where_it_was_disturbed(terrain):
-    blocks = {block for block in terrain.values() if block in crash_site.SEDIMENT}
-    assert blocks == set(crash_site.SEDIMENT)
+def test_berms_are_low_and_only_the_bow_wave_stands_higher(surface, site):
+    (_, _, _), (x1, _, _) = site.box
+    flanks = max(top for (x, _), top in surface.items() if x < x1 - 4)
+    assert flanks - site.sink <= 2, "a mound, not terraces"
+    assert max(surface.values()) - site.sink <= 4
+
+
+def test_the_sediment_is_sea_floor_colours_with_mud_only_against_the_hull(terrain, site):
+    counts = {block: sum(1 for value in terrain.values() if value == block) for block in crash_site.SEDIMENT}
+    assert all(counts.values()), counts
+    assert counts[crash_site.SAND] + counts[crash_site.GRAVEL] > 0.6 * sum(counts.values()), "mostly sand and gravel"
+    hull = set(site.hull)
+    for cell, block in terrain.items():
+        if block == crash_site.MUD:
+            assert any((cell[0] + dx, cell[1] + dy, cell[2] + dz) in hull for dx in range(-2, 3) for dy in range(-2, 3) for dz in range(-2, 3))
+    assert counts[crash_site.SEA_SEDIMENT] <= 150, "a little free sediment near the start, not a mine"
+
+
+def test_the_scar_and_a_ragged_margin_are_clear_of_plants(terrain, surface, site):
+    scar = {column for column, top in surface.items() if top != site.sink}
+    under_hull = {(x, z) for x, _, z in site.occupied}
+    for x, z in scar - under_hull:
+        assert terrain.get((x, site.sink + 6, z)) == WATER, "water above the scar washes the kelp and corals away"
+    stern = site.box[0][0]
+    for x in range(stern - site.skid_length, stern):
+        for z in range(-3, 4):
+            assert terrain.get((x, site.sink + 6, z)) == WATER, "the skid's line is clear end to end"
+    edge = {(x + dx, z + dz) for x, z in scar for dx in (-6, 6) for dz in (-6, 6)} - scar
+    cleared = [terrain.get((x, site.sink + 6, z)) == WATER for x, z in edge if (x, z) in surface]
+    assert not all(cleared), "the margin is ragged, not a rectangle"
 
 
 def test_nothing_the_crash_places_is_relic_or_from_another_mod(terrain):
-    assert {block.split(":")[0] for block in terrain.values()} == {"minecraft"}, "loose relic plating would be free hull"
+    assert {block.split(":")[0] for block in terrain.values()} == {"minecraft", "packpack_tweaks"}
+    assert {block for block in terrain.values() if block.startswith("packpack_tweaks:")} == {crash_site.SEA_SEDIMENT}, \
+        "loose relic plating would be free hull"
 
 
 def test_nothing_falls_when_the_launch_takes_the_hull_away(terrain, site):
