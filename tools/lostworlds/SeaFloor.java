@@ -26,6 +26,14 @@ public final class SeaFloor {
     /** The y of the first water block over a basin's bottom, which is also the domes' ground level. */
     public static final int DOME_FLOOR = -43;
     public static final int SAND_DEPTH = 30;
+    public static final int RAVINE_FLOOR = -214;
+    private static final double RAVINE_FLAT = 14.0;
+    private static final double RAVINE_RIM = 40.0;
+    private static final double RAVINE_SCALE = 1100.0;
+    private static final double RAVINE_FREE_START = 1000.0;
+    private static final double RAVINE_FREE_START_BLEND = 1500.0;
+    private static final double RAVINE_DOME_CLEAR = 440.0;
+    private static final double RAVINE_DOME_BLEND = 520.0;
 
     private static final double GRID = 512.0;
     private static final double GRID_OFFSET = 128.0;
@@ -63,6 +71,7 @@ public final class SeaFloor {
     private static final ImprovedNoise MOUNT = noise(15);
     private static final ImprovedNoise DETAIL = noise(16);
     private static final ImprovedNoise HILL = noise(19);
+    private static final ImprovedNoise RAVINE = noise(21);
     private static final ImprovedNoise WARP_X = noise(17);
     private static final ImprovedNoise WARP_Z = noise(18);
 
@@ -146,7 +155,31 @@ public final class SeaFloor {
     public static int height(int blockX, int blockZ) {
         int plain = plainHeight(blockX, blockZ);
         double hollow = 1.0 - smooth(VENT_FLOOR_RADIUS, VENT_RIM_RADIUS, distanceToVent(blockX, blockZ));
-        return hollow <= 0.0 ? plain : (int) Math.round(plain + (VENT_FLOOR - plain) * hollow);
+        int base = hollow <= 0.0 ? plain : (int) Math.round(plain + (VENT_FLOOR - plain) * hollow);
+        double ravine = ravineWeight(blockX, blockZ);
+        return ravine <= 0.0 ? base : (int) Math.round(base + (RAVINE_FLOOR - base) * ravine);
+    }
+
+    /** 1 on a ravine's flat bottom, 0 beyond its rim: distance to the zero set of a slow noise, which is a long winding line. */
+    private static double ravineWeight(int blockX, int blockZ) {
+        double away = smooth(RAVINE_FREE_START, RAVINE_FREE_START_BLEND, Math.hypot(blockX, blockZ));
+        double basin = distanceToBasin(blockX, blockZ);
+        if (away <= 0.0) {
+            return 0.0;
+        }
+        double clear = Double.isInfinite(basin) ? 1.0 : smooth(RAVINE_DOME_CLEAR, RAVINE_DOME_BLEND, basin);
+        double e = 6.0;
+        double f = ravineField(blockX, blockZ);
+        double gx = (ravineField(blockX + e, blockZ) - f) / e;
+        double gz = (ravineField(blockX, blockZ + e) - f) / e;
+        double distance = Math.abs(f) / Math.max(Math.hypot(gx, gz), 1.0e-6);
+        return (1.0 - smooth(RAVINE_FLAT, RAVINE_RIM, distance)) * away * clear;
+    }
+
+    private static double ravineField(double x, double z) {
+        double wx = x + 220 * fbm(WARP_X, x, z, 500, 2);
+        double wz = z + 220 * fbm(WARP_Z, x, z, 500, 2);
+        return fbm(RAVINE, wx, wz, RAVINE_SCALE, 2);
     }
 
     private static int plainHeight(int blockX, int blockZ) {
