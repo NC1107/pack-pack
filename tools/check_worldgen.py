@@ -729,6 +729,67 @@ def field_floor_y(reader: VentReader, site: tuple[int, int]) -> int:
     return int(np.median(firsts))
 
 
+FLOATING_STALKS = {"kelp", "kelp_plant"}
+NEEDS_GROUND = FLOATING_STALKS | {"seagrass", "tall_seagrass", "sea_pickle"}
+Y_SEA = 62
+
+
+def needs_ground(name: str) -> bool:
+    bare = name.removeprefix("minecraft:")
+    return bare in NEEDS_GROUND or (bare.endswith(("_coral", "_coral_fan")) and not bare.endswith("_wall_fan"))
+
+
+def holds_itself(name: str, below: str) -> bool:
+    """Whether a plant stands on its own kind: a stalk of kelp on kelp, the top of tall seagrass on its bottom."""
+    bare, under = name.removeprefix("minecraft:"), below.removeprefix("minecraft:")
+    return (bare in FLOATING_STALKS and under in FLOATING_STALKS) or (bare == "tall_seagrass" and under == "tall_seagrass")
+
+
+def is_open_water(name: str) -> bool:
+    bare = name.removeprefix("minecraft:")
+    return bare in {"water", "air", "cave_air", "void_air", "bubble_column"} or needs_ground(name)
+
+
+def floating_plants(region: Region, centre: tuple[float, float], radius: float) -> list[tuple[int, int, int]]:
+    """Plants within radius of a point that stand on nothing: kelp, seagrass, sea pickles and coral fans over water, from
+    the sea floor to the surface. A stalk whose base was cleared away leaves the rest of it hanging, so this is how the
+    clearing is held to taking whole columns."""
+    found = []
+    for cx in range(math.floor((centre[0] - radius) / 16), math.floor((centre[0] + radius) / 16) + 1):
+        for cz in range(math.floor((centre[1] - radius) / 16), math.floor((centre[1] + radius) / 16) + 1):
+            chunk = region.chunk(cx, cz)
+            if not chunk:
+                continue
+            names = np.full((16 * 8, 16, 16), "minecraft:water", dtype=object)
+            for section in chunk["sections"]:
+                if -4 <= section["Y"] <= 3:
+                    palette, ids = section_ids(section)
+                    names[(section["Y"] + 4) * 16:(section["Y"] + 5) * 16] = np.array(palette, dtype=object)[ids]
+            for index in range(1, names.shape[0]):
+                y = index - 64
+                if y > Y_SEA:
+                    break
+                row, below = names[index], names[index - 1]
+                for z, x in zip(*np.nonzero(np.vectorize(needs_ground, otypes=[bool])(row)), strict=True):
+                    if is_open_water(below[z, x]) and not holds_itself(row[z, x], below[z, x]):
+                        wx, wz = cx * 16 + int(x), cz * 16 + int(z)
+                        if math.hypot(wx - centre[0], wz - centre[1]) <= radius:
+                            found.append((wx, y, wz))
+    return found
+
+
+def vent_structure_failures(starts: list[worldgen_scan.Start], sites: list[tuple[int, int]]) -> list[str]:
+    """Structures whose pieces reach into a vent field's hollow: they cut through the chimneys and the ore."""
+    failures = []
+    for start in starts:
+        x1, z1, x2, z2 = start.box
+        for sx, sz in sites:
+            gap = math.hypot(min(max(sx, x1), x2 + 1) - sx, min(max(sz, z1), z2 + 1) - sz)
+            if gap <= vent_sites.RIM_RADIUS:
+                failures.append(f"{start.id} started at chunk {start.chunk} and reaches {gap:.0f} blocks from the vent field at {(sx, sz)}")
+    return failures
+
+
 def check_vent(region: Region, site: tuple[int, int], domes: list[tuple[int, int]]) -> dict:
     """One vent field: the hollow's floor at the depth the suit tiers are built for, the core on the central chimney, the
     ore it holds by kind (GregTech's basalt variants), and how far it lies from the start and the domes."""
@@ -770,6 +831,9 @@ def check_vent(region: Region, site: tuple[int, int], domes: list[tuple[int, int
         problems.append(f"{ore_outside} ore blocks beyond the field's radius")
     if plants:
         problems.append(f"{plants} kelp or seagrass blocks on the field's bare floor")
+    hanging = floating_plants(region, site, VENT_REACH)
+    if hanging:
+        problems.append(f"{len(hanging)} kelp, seagrass or coral blocks stand on nothing round the field, the first at {hanging[0]}")
     if dome_gap < MIN_VENT_FROM_DOME:
         problems.append(f"{dome_gap:.0f} blocks from a dome, at least {MIN_VENT_FROM_DOME} expected")
     if from_start < MIN_VENT_FROM_START:
@@ -1068,6 +1132,7 @@ def main() -> int:
     if not vents:
         failures.append("no vent field in the test area")
     failures.extend(f"vent field at {v['site']}: {p}" for v in vents for p in v["problems"])
+    failures.extend(vent_structure_failures(scan.starts, area.vents))
     for d in domes:
         state = "absent" if not d["present"] else (
             f"radius {d['radius']}, shell missing {d['shell_missing']:.1%}, air outside {d['air_outside']}, "

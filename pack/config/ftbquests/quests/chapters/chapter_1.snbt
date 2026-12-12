@@ -635,7 +635,7 @@
 		}
 		{
 			dependencies: ["7CA5358CD9C499D8"]
-			description: ["Hot water rises from cracks in the floor of the hollows between the domes, and the ore around the chimneys is the only ore in the sea." "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field." "Bring back eight raw cassiterite. It smelts to tin, two ingots to a lump, and the vent core puts the ore back a little each day."]
+			description: ["Hot water rises from cracks in the floor of the hollows between the domes, and the ore around the chimneys is the only ore in the sea." "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field." "Bring back eight raw cassiterite. It smelts to tin, two ingots to a lump." "The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every five minutes into the emptied spots."]
 			icon: { count: 1, id: "gtceu:raw_cassiterite" }
 			id: "224465AB08728986"
 			rewards: [{

@@ -6,6 +6,7 @@ import build_worldgen as wg
 import check_worldgen
 import lc_villages
 import start_sub
+import worldgen_scan
 import wrecks
 
 
@@ -471,3 +472,34 @@ def test_ore_is_only_allowed_in_the_vent_fields():
     assert not check_worldgen.vent_free_ores(scan)
     scan.ore_chunks[(0, 0)] = collections.Counter({"gtceu:cassiterite_ore": 1})
     assert check_worldgen.vent_free_ores(scan) == collections.Counter({"gtceu:cassiterite_ore": 1})
+
+
+class FakeRegion:
+    """One chunk at 0,0 whose section 0 (y 0 to 15) holds the given (x, y, z) -> block name cells over water."""
+
+    def __init__(self, cells):
+        palette = ["minecraft:water", *sorted(set(cells.values()))]
+        ids = [0] * 4096
+        for (x, y, z), name in cells.items():
+            ids[(y * 16 + z) * 16 + x] = palette.index(name)
+        bits = 4
+        words = [sum(ids[w * 16 + i] << (bits * i) for i in range(16)) for w in range(256)]
+        self.chunk_data = {"sections": [{"Y": 0, "block_states": {"palette": [{"Name": n} for n in palette], "data": words}}]}
+
+    def chunk(self, cx, cz):
+        return self.chunk_data if (cx, cz) == (0, 0) else None
+
+
+def test_floating_plants_finds_a_stalk_with_its_base_gone_and_leaves_a_whole_one():
+    whole = {(2, 0, 2): "minecraft:sand", (2, 1, 2): "minecraft:kelp_plant", (2, 2, 2): "minecraft:kelp_plant", (2, 3, 2): "minecraft:kelp"}
+    cut = {(8, 4, 8): "minecraft:kelp_plant", (8, 5, 8): "minecraft:kelp", (10, 0, 10): "minecraft:sand", (10, 1, 10): "minecraft:seagrass"}
+    hanging = check_worldgen.floating_plants(FakeRegion({**whole, **cut}), (8, 8), 12)
+    assert [(x, y, z) for x, y, z in hanging] == [(8, 4, 8)]
+    assert check_worldgen.floating_plants(FakeRegion(whole), (8, 8), 12) == []
+
+
+def test_a_structure_reaching_into_a_hollow_is_a_vent_failure():
+    near = worldgen_scan.Start("x:ruin", (0, 0), (60, 60, 80, 80))
+    far = worldgen_scan.Start("x:ruin", (0, 0), (900, 900, 920, 920))
+    failures = check_worldgen.vent_structure_failures([near, far], [(0, 0)])
+    assert len(failures) == 1 and "x:ruin" in failures[0]
