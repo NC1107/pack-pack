@@ -239,6 +239,8 @@ def build_datapack(village_factor: float) -> str:
     write_hapi_spawns()
     write_cold_water_spawns()
     write_entity_tags()
+    write_deep_sea_monsters()
+    write_infinite_drain_biomes()
     return lc_villages.build(DATAPACK, vanilla_jar(), lost_cities_jar(), village_factor, DOME_CITY_FACTOR)
 
 
@@ -873,6 +875,7 @@ AQUACULTURE_SAME_FISH_SPAWNS = ["atlantic_cod_spawn_beach", "atlantic_cod_spawn_
                                 "pink_salmon_spawn_beach", "pink_salmon_spawn_water", "tuna_spawn"]
 TIDE_SAME_FISH_SPAWNS = ["tuna", "mackerel", "mahi_mahi", "manta_ray", "great_white_shark", "anglerfish"]
 DISABLED_MOD_MODIFIERS = [
+    "data/myths_of_the_sea/neoforge/biome_modifier/spawn_bunyip.json",
     "data/hybrid_aquatic/neoforge/biome_modifier/warm_ocean_modifiers.json",
     "data/hybrid_aquatic/neoforge/biome_modifier/deep_ocean_modifier.json",
     "data/gtceu/neoforge/biome_modifier/raw_oil_sprout.json",
@@ -1136,6 +1139,63 @@ def write_vent_fields() -> None:
     })
 
 
+# Myths of the Sea lists its monsters in plain shallow and warm oceans, which here are all around the start. They live
+# in the deep oceans only, one rare group each; the In Control rules below also keep them out of the plain floor's
+# water (above the trenches) and away from the start.
+MYTHS_SPAWNS = {
+    "kraken": (["deep_ocean", "deep_cold_ocean", "deep_lukewarm_ocean"], 1, 1, 1),
+    "leviathan": (["deep_cold_ocean", "deep_frozen_ocean"], 1, 1, 1),
+    "abaia": (["deep_lukewarm_ocean"], 2, 1, 1),
+    "hippocampus": (["deep_lukewarm_ocean"], 3, 1, 2),
+    "bake_kujira": (["deep_ocean"], 2, 1, 1),
+}
+# More Tide Fish's biting fish fill every ocean; the two that fight back keep to the deep ones.
+DEEP_ONLY_TIDE_FISH = ["moretidefish_reaver_shark", "moretidefish_pufferfish_bomb"]
+DEEP_SEA_MONSTERS = [f"myths_of_the_sea:{name}" for name in MYTHS_SPAWNS] + [
+    f"tide:{name}" for name in ("moretidefish_reaver_shark", "moretidefish_electric_eel")]
+MONSTER_START_SAFE_RADIUS = 600
+
+
+def write_deep_sea_monsters() -> None:
+    for name, (biomes, weight, low, high) in MYTHS_SPAWNS.items():
+        write_json(DATAPACK / f"data/myths_of_the_sea/neoforge/biome_modifier/spawn_{name}.json", {
+            "type": "neoforge:add_spawns",
+            "biomes": [f"minecraft:{b}" for b in biomes],
+            "spawners": {"type": f"myths_of_the_sea:{name}", "weight": weight, "minCount": low, "maxCount": high},
+        })
+    for name in DEEP_ONLY_TIDE_FISH:
+        modifier = f"data/moretidefish/neoforge/biome_modifier/add_{name}_spawns.json"
+        write_json(DATAPACK / modifier, {
+            "type": "neoforge:add_spawns",
+            "biomes": "#minecraft:is_deep_ocean",
+            "spawners": {"type": f"tide:{name}", "weight": 1, "minCount": 1, "maxCount": 1},
+        })
+
+
+# Create's hose pulleys drain water without end only in biomes this list names; the mod's default is every ocean, which
+# here is everywhere. Drain water and the brine of a seawater plant comes from the deep sea only.
+INFINITE_DRAIN_BIOMES = HAPI_BIOME_TAGS["all_trenches"]
+INFINITE_DRAIN_TAG = "packpack:infinite_drain"
+# The mod's own file with only the rule changed, so that it does not rewrite the file on every start.
+LIMITED_DRAINING_CONFIG = """\
+#Define infinite draining groups.
+#Format: 'Fluid1, Fluid2... ; Biome1, Biome2...'
+#Logic: If the fluid is in the left list AND the biome is in the right list, it can be drained infinitely.
+#Note that this rule is applied BEFORE the basic Create rule.
+#If a fluid bypassed this mod's rule, it still needs to go through Create's rule. (By default, more than 10000 B and has tag #create:bottomless/allow)
+#Examples:
+#  'minecraft:water, #c:milk ; #minecraft:is_ocean, minecraft:river' (Water and Milk are infinite in Oceans and Rivers)
+#  '#minecraft:lava ; #minecraft:is_nether' (Lava is infinite in Nether)
+drainingRules = ["minecraft:water ; #%s"]
+""" % INFINITE_DRAIN_TAG
+
+
+def write_infinite_drain_biomes() -> None:
+    write_json(DATAPACK / "data/packpack/tags/worldgen/biome/infinite_drain.json",
+               {"values": [f"minecraft:{b}" for b in INFINITE_DRAIN_BIOMES]})
+    (REPO / "pack/config/createlimiteddraining-common.toml").write_text(LIMITED_DRAINING_CONFIG)
+
+
 INCONTROL_SPAWN_RULES =REPO / "pack" / "config" / "incontrol" / "spawn.json"
 DROWNED_SPAWN_REFUSED = 0.75
 
@@ -1145,6 +1205,10 @@ def write_incontrol_spawn_rules() -> None:
     # last people live. In Control's Lost Cities condition keeps hostiles out of every sphere.
     write_json(INCONTROL_SPAWN_RULES, [
         {"dimension": "minecraft:overworld", "hostile": True, "insphere": True, "result": "deny"},
+        {"dimension": "minecraft:overworld", "mob": DEEP_SEA_MONSTERS, "insphere": True, "result": "deny"},
+        {"dimension": "minecraft:overworld", "mob": DEEP_SEA_MONSTERS, "minheight": TRENCH_TOP_Y + 1, "result": "deny"},
+        {"dimension": "minecraft:overworld", "mob": DEEP_SEA_MONSTERS, "maxspawndist": MONSTER_START_SAFE_RADIUS,
+         "result": "deny"},
         # The whole sea floor is dark, so drowned spawn everywhere and pile up around a player
         # (12 to 22 within 64 blocks after a few minutes in testing). Most spawn attempts are
         # refused so despawning keeps it to a handful. A count limit does not work here: it

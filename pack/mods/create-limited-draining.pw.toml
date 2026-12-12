@@ -1,0 +1,13 @@
+name = "Create: Limited Draining"
+filename = "createlimiteddraining-1.21.1-0.3.0.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/FXAyAo0e/versions/Q8R2TNKE/createlimiteddraining-1.21.1-0.3.0.jar"
+hash-format = "sha512"
+hash = "7d4759f14bec9f02e0155d8a81a14274cf504aed9b1f932ea43a7fbc1296d5cbb50a331b52d5ea15a7ffacb8227751f2b327befcf93dec20a4a63f499ceaddf8"
+
+[update]
+[update.modrinth]
+mod-id = "FXAyAo0e"
+version = "Q8R2TNKE"

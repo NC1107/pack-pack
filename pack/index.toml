@@ -21,6 +21,10 @@ file = "config/create_submarine_client_state.json"
 hash = "51b4703e09e929354b3ff5389e18af2cd2ca69c08cde2c2ff2781b61615519a7"
 
 [[files]]
+file = "config/createlimiteddraining-common.toml"
+hash = "d1ae74b6b1876b5c441867dbed9c35f43933e113b97010e9fd118bed9f2c49e3"
+
+[[files]]
 file = "config/ftbquests/quests/chapter_groups.snbt"
 hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
@@ -30,15 +34,15 @@ hash = "beb3a21c253ee96f993b6448cf4fe898a069066118e7de4cb419bce172c6b916"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
-hash = "0312b92cb617ccc4d00eaa4a677493b5b8eb50c0348f2d7dc914e3e524689c9c"
+hash = "8bcc3ab083f3105be98518c3e4a4029a2fe3c357b97a734f4f1b72acc5e61d02"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_recipes.snbt"
-hash = "11199ce199c3b0c422cf114856b5f084a96cb0622f2ed153aaa636fcb8be9cc0"
+hash = "23cb3ed202a20e068565e2a1740cc5822d64bdd317008895edde8eed31184f05"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_trophies.snbt"
-hash = "8129f70cf34458031de727a1fed7bd164326e3aa103e54c947e513aabe729b40"
+hash = "efaaadb2d6b1d0464f5ad876b843d3341f7d71fa283a1e7d04677bd753686206"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -54,7 +58,7 @@ hash = "7c5d7f1871a3d027d01584652e27ed143bdffc2063082f7666c31c5fe3286a4c"
 
 [[files]]
 file = "config/incontrol/spawn.json"
-hash = "570a0cf72f4ef2b8515dc4d39adab174fa93f05ba53cacd14056fe82e2aae4b6"
+hash = "936b622de443db685d1e2c1bc38f823f278c65c97024d00b75f802ce5ef2e927"
 
 [[files]]
 file = "config/incontrol/spawner.json"
@@ -82,7 +86,7 @@ hash = "7aa1ae33b88793cb192e77f047d1c5057e985d3958000ccc75638b10dcf8ab53"
 
 [[files]]
 file = "config/solonion.json"
-hash = "e53e766aaae757e17e7e4c7e5a93c3713964c82f2cd24c6e4a0b86cc1093c07a"
+hash = "8acd025dc9b42b8e78612b2539f481378029e734e0bd4ee09c9d0fc4fd2c3d05"
 
 [[files]]
 file = "config/submarine_hull.json"
@@ -1093,6 +1097,14 @@ file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/world_preset/normal
 hash = "cd3ed2c00abd6ed95d4d90d962fcdc27ffa0f458405d722d9f60360dd18a8dac"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/moretidefish/neoforge/biome_modifier/add_moretidefish_pufferfish_bomb_spawns.json"
+hash = "b96c4ced6c80121e17cb0a4a087960fedd2a6369913ec5aa70b2ca61afeb852d"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/moretidefish/neoforge/biome_modifier/add_moretidefish_reaver_shark_spawns.json"
+hash = "0656564ce0c351022b8fadb608d1c406c54fb6ec9d5e2c9d26e6b2a6c88f3cdf"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/church/church_alms.json"
 hash = "a2982ff54bb4e5eca72b0244eb5e56dd073578b5d192cdb31845e1af04e20eef"
 
@@ -1527,6 +1539,30 @@ hash = "c0cf86783030b10945bb85952e1738e56e962bf86e29c2f7e2f0edc234b46f81"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/template_pool/wanderer_raft_pool.json"
 hash = "838669da8a123924019589feb69c029b045ab65810bf446ea5fd50717f0f2007"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/myths_of_the_sea/neoforge/biome_modifier/spawn_abaia.json"
+hash = "615bc37164a5ad145a25bd2c1cb093dca2f45d56222893371329653b212891eb"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/myths_of_the_sea/neoforge/biome_modifier/spawn_bake_kujira.json"
+hash = "362badb0efeea3b26020d7eabc8865b2ecdc2a0f6871cd8ca4a221618aa10eda"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/myths_of_the_sea/neoforge/biome_modifier/spawn_bunyip.json"
+hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/myths_of_the_sea/neoforge/biome_modifier/spawn_hippocampus.json"
+hash = "d8c341de83c9d468cd8a390be52e4d04f62af8d53fd71b253f9d68a955d60bcd"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/myths_of_the_sea/neoforge/biome_modifier/spawn_kraken.json"
+hash = "4411cf29f4499085cb9c17f59acbe83482f3c58e951bb55ccca7c0e5a2c59f11"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/myths_of_the_sea/neoforge/biome_modifier/spawn_leviathan.json"
+hash = "a32ff195ce13fc17488ca7eb0535a132cf0434e57c0162cc9ca5bdac8dcd1513"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/dome.json"
@@ -2753,6 +2789,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/tags/entity_type/sharks.json"
 hash = "a3b44f7b22992848e67e72480458d336a08720c9a1ae475ce02f824ef18302d4"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/tags/worldgen/biome/infinite_drain.json"
+hash = "8165e304098dc2579b82413f10d6e135c17a4427b5f0338c8306dd4cfa414db4"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/tags/worldgen/structure/sediment_patch_structures.json"
 hash = "8b92a3d80d9602b7e162ef36013001273d2d5d1ef43b62fd08dba62273a983ce"
 
@@ -3239,6 +3279,11 @@ hash = "f928b0bc7f3b3484afcc91cc3f97d577ece43ce6877e3f9df2ea5e07d07f2f98"
 metafile = true
 
 [[files]]
+file = "mods/cerbons-api.pw.toml"
+hash = "479dab388743fb59d3399d2d87a0a7dc0819a4184b74f734fa9cc1eecdd6f6f6"
+metafile = true
+
+[[files]]
 file = "mods/chunky.pw.toml"
 hash = "1d5cc2b6dcfd1fc3adba4566b1c29b57ff1175316678c1f22e63cbc3e28a5ba0"
 metafile = true
@@ -3265,7 +3310,7 @@ metafile = true
 
 [[files]]
 file = "mods/collective.pw.toml"
-hash = "f9201c644ba13546aef9c6cb2885fa205c313ef947cf8ffa9ef5bd88b0da7518"
+hash = "d7e6ba08f546f1af45a43ccd5daa37a7c80313713fe6157018e9820813175b54"
 metafile = true
 
 [[files]]
@@ -3299,6 +3344,11 @@ hash = "f2569168a70cc4adb2a4f8937daa42827eadbcbedaee8002fca1afd9e89fa914"
 metafile = true
 
 [[files]]
+file = "mods/create-limited-draining.pw.toml"
+hash = "7e8e906d7c1c85a39911f40b1e2ef07485206deb460ec21c264097950d7be458"
+metafile = true
+
+[[files]]
 file = "mods/create-sifting.pw.toml"
 hash = "464baff9adb918c7eb8fbfdb2efedeba5f1d3f6eebe87fc3fad5649e8e4ee18e"
 metafile = true
@@ -3311,6 +3361,11 @@ metafile = true
 [[files]]
 file = "mods/creativecore.pw.toml"
 hash = "16d93c68a816d518f37de50ead67d7b9731b0ec8d4f83e4b26dc56f0af97f3b4"
+metafile = true
+
+[[files]]
+file = "mods/curios.pw.toml"
+hash = "9ba9429afe373ac3b955325120adfd18d5cb342db0f7e12fb7774839a05c587d"
 metafile = true
 
 [[files]]
@@ -3331,6 +3386,11 @@ metafile = true
 [[files]]
 file = "mods/ferrite-core.pw.toml"
 hash = "73360e397134d238ee8fd21d33fd7f9275e9441f74f8f1b6ed92278877c0b9f1"
+metafile = true
+
+[[files]]
+file = "mods/fishermens-trap.pw.toml"
+hash = "80d3da8d125dd58618b954632c285d1c310c61059b2193cc1c5a8c3ecf68af0d"
 metafile = true
 
 [[files]]
@@ -3433,6 +3493,11 @@ hash = "ceae33d762a9e4d3fda14f576fec5d00f93983cbfdee6aef27fe24e009937d78"
 metafile = true
 
 [[files]]
+file = "mods/kelp-fertilizer.pw.toml"
+hash = "ee325793c5fa33fde0e8cdaf9a147ff6ea7f02c35d93496eff24e5480ed3ce40"
+metafile = true
+
+[[files]]
 file = "mods/kotlin-for-forge.pw.toml"
 hash = "52be2f8af37fa9a10f817b3a676e56c9cdf33a3632048d8e922312878244b794"
 metafile = true
@@ -3496,6 +3561,11 @@ hash = "bb5f6ca342d78b5ca5a1c1fd0d31f0be6af40c0a9355fd5a75ee275c4b93e1c8"
 metafile = true
 
 [[files]]
+file = "mods/more-tide-fish.pw.toml"
+hash = "fd43c83c049872a7f908363ad0841d982d7c02ac731453de223678c2ba4131ad"
+metafile = true
+
+[[files]]
 file = "mods/moreculling.pw.toml"
 hash = "e484cc8f8f03940addbb053b09e9efd2804785d95240719b81393942eb3883d3"
 metafile = true
@@ -3508,6 +3578,11 @@ metafile = true
 [[files]]
 file = "mods/mouse-tweaks.pw.toml"
 hash = "6bc414cc0f2d4c078fe83f384d786343f701f371d657c5279b5b0df1595804bd"
+metafile = true
+
+[[files]]
+file = "mods/myths-of-the-sea.pw.toml"
+hash = "d7630a76d67b93bfdcfbbff71cdfb0943fe12a6496d8c774aed68a01dae444d7"
 metafile = true
 
 [[files]]

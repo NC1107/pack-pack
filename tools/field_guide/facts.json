@@ -74,6 +74,11 @@
     "tide:mahi_mahi": {"real": true, "text": "Mahi-mahi like to gather under floating objects, from driftwood to drifting boats."},
     "tide:manta_ray": {"real": true, "text": "Manta rays have the largest brains of any fish."},
     "tide:marstilus": {"real": false, "text": "A rust-red fish the Council called the Mars fish, which bites only under certain moons."},
+    "tide:moretidefish_electric_eel": {"real": true, "text": "Electric eels are not true eels, and can shock with up to 800 volts."},
+    "tide:moretidefish_lantern_fish": {"real": true, "text": "Lanternfish are among the most numerous vertebrates on Earth, with light organs along their sides."},
+    "tide:moretidefish_pink_starfish": {"real": false, "text": "A pink starfish that drifts down from somewhere high above, the stories say."},
+    "tide:moretidefish_pufferfish_bomb": {"real": false, "text": "A pufferfish that swells up so hard it goes off."},
+    "tide:moretidefish_reaver_shark": {"real": false, "text": "A shark with a hide of plates that hunts the deep water in the dark."},
     "tide:neptune_koi": {"real": false, "text": "A blue koi that only bites on the night of the new moon."},
     "tide:ocean_perch": {"real": true, "text": "Ocean perch, or redfish, grow slowly in cold deep water."},
     "tide:pluto_snail": {"real": false, "text": "A small, cold snail that only shows itself on dim moons."},
@@ -111,6 +116,8 @@
     "hybrid_aquatic:sixgill_shark": {"real": true, "text": "The sixgill shark has six gill slits where most sharks have five."},
     "hybrid_aquatic:sleeper_shark": {"real": true, "text": "The Greenland shark, a sleeper shark, may live for more than two hundred and fifty years."},
     "hybrid_aquatic:thresher_shark": {"real": true, "text": "A thresher shark stuns small fish with a whip of its very long tail."},
-    "hybrid_aquatic:whale_shark": {"real": true, "text": "The whale shark is the largest fish alive."}
+    "hybrid_aquatic:whale_shark": {"real": true, "text": "The whale shark is the largest fish alive."},
+    "tide:moretidefish_electric_eel": {"real": true, "text": "Electric eels are not true eels, and can shock with up to 800 volts."},
+    "tide:moretidefish_reaver_shark": {"real": false, "text": "A shark with a hide of plates that hunts the deep water in the dark."}
   }
 }

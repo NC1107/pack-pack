@@ -1042,6 +1042,21 @@
    "minecraft:potato",
    "minecraft:rotten_flesh"
   ],
+  "myths_of_the_sea:abaia": [
+   "myths_of_the_sea:abaia_fin"
+  ],
+  "myths_of_the_sea:bake_kujira": [
+   "myths_of_the_sea:bake_kujira_bone"
+  ],
+  "myths_of_the_sea:hippocampus": [
+   "myths_of_the_sea:hippocampus_eye"
+  ],
+  "myths_of_the_sea:kraken": [
+   "myths_of_the_sea:kraken_tentacle"
+  ],
+  "myths_of_the_sea:leviathan": [
+   "myths_of_the_sea:leviathan_heart"
+  ],
   "tide:abyss_angler": [
    "tide:abyss_angler"
   ],
@@ -1230,6 +1245,21 @@
   ],
   "tide:mooneye": [
    "tide:mooneye"
+  ],
+  "tide:moretidefish_electric_eel": [
+   "tide:moretidefish_electric_eel"
+  ],
+  "tide:moretidefish_lantern_fish": [
+   "tide:moretidefish_lantern_fish"
+  ],
+  "tide:moretidefish_pink_starfish": [
+   "tide:moretidefish_pink_starfish"
+  ],
+  "tide:moretidefish_pufferfish_bomb": [
+   "tide:moretidefish_pufferfish_bomb"
+  ],
+  "tide:moretidefish_reaver_shark": [
+   "tide:moretidefish_reaver_shark"
   ],
   "tide:nephrosilu": [
    "tide:nephrosilu"

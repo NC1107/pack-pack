@@ -60,6 +60,9 @@ KNOWN_UPSTREAM_ERRORS = {
     # and skips it. Not reported upstream yet.
     "Invalid path in pack: createdeco:textures/block/palettes/decals/BLANK_decal_dont_use.png":
         "https://github.com/talrey/CreateDeco/issues",
+    # Myths of the Sea ships a leftover test animation whose Molang names a variable ("bodyrot1") that GeckoLib cannot
+    # compile; GeckoLib logs it and skips that animation, which nothing plays. Not reported upstream yet.
+    "[GeckoLib/]: Unable to parse animation: testing": "https://modrinth.com/mod/myths-of-the-sea",
 }
 
 

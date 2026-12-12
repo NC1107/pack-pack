@@ -9,7 +9,7 @@
   "minFoodsToActivate": 0,
   "benefits": [
     {
-      "threshold": 7,
+      "threshold": 8,
       "benefit": "{key:\"minecraft:generic.max_health\",op:0,type:\"att\",val:2.0d}"
     },
     {
@@ -17,7 +17,7 @@
       "benefit": "{key:\"minecraft:generic.max_health\",op:0,type:\"att\",val:2.0d}"
     },
     {
-      "threshold": 22,
+      "threshold": 23,
       "benefit": "{key:\"minecraft:generic.max_health\",op:0,type:\"att\",val:2.0d}"
     },
     {
@@ -25,7 +25,7 @@
       "benefit": "{key:\"minecraft:generic.max_health\",op:0,type:\"att\",val:2.0d}"
     },
     {
-      "threshold": 37,
+      "threshold": 38,
       "benefit": "{key:\"minecraft:generic.max_health\",op:0,type:\"att\",val:2.0d}"
     }
   ],
