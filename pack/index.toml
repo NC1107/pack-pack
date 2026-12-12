@@ -30,7 +30,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "13682ebcbf565051522eb73ebbdf1a35ee8686a0c87d742433fd4d01eba33ead"
+hash = "beb3a21c253ee96f993b6448cf4fe898a069066118e7de4cb419bce172c6b916"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -1750,7 +1750,7 @@ hash = "674838c9933ede982f6000334718013e3316ccc2e5ecfaabe1662298152cb82a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_26.mcfunction"
-hash = "77ec15e6293d574fbd7a12dae36fa99aa489ffae950e72aba1cc6efde641fefc"
+hash = "c428067b82fa97366741ff62a27c1f5da80698bc1460fcb0e59533dc1b53f56c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_26_entry.mcfunction"
@@ -1854,7 +1854,7 @@ hash = "1ae1aec8af72c41cd61819b75e669a3a15faff9bb0d50f3e9f4ecd3e9d90ca3f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_38.mcfunction"
-hash = "5a39bae8272083998826e6d5bcc836bebaebb006d26967f9a4a14e0067cf026b"
+hash = "f849f9686b6588db0f1882110afd19e7fb0d66042e1c7be142a2733d9797f1f6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_38_entry.mcfunction"
@@ -1862,7 +1862,7 @@ hash = "1d022e00944be67a51f01b29aabcffedb85fa4a8aa310b35ec704e29ca9604ab"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_39.mcfunction"
-hash = "03db29a077d61156e1f3b6cdba8c416deec4ee9c3bece3c913d149f6ab11bb2a"
+hash = "98af2a6a556682c19109ca1be8840b10d42b51347221d557a5f653bbb7064e3a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_39_entry.mcfunction"
@@ -1930,7 +1930,7 @@ hash = "121943a24f06fc5c5ce42842e273da7c5a8661f982634cdf7aaaacf8c16d9618"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_log.mcfunction"
-hash = "0b560f2c71ba383d5b3dd398630d145faa1174bc961b11e92a750314be9750b4"
+hash = "be59150483ef1d235ae80e67d73e5cb3648e48b7b52840eea4e2eac8c08386b4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
@@ -1963,6 +1963,18 @@ hash = "74271e192af488fec4995cade6ab442a8309cea4f007577493d8cdbdf9a362d6"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/start_tick.mcfunction"
 hash = "d2db94f9ee519d5574e375348ba1b3d41b7dc0fb16634b58f69354906129a890"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/sub_ready_battery.mcfunction"
+hash = "bc7eec442319445dcedbf9600c361329ad994b8952396945e1f382184333aa10"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/sub_ready_screw.mcfunction"
+hash = "00967865ff2db112fb1a9c1f28de9c87e0c4a5817c2bf8c1586aca97bdfdf90f"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/function/sub_ready_thruster.mcfunction"
+hash = "96092317714c04ce24d518b49f2df49bfc04eb1d4c8095fddf5bf4c8c62a8ca9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/test_sub.mcfunction"
@@ -3585,7 +3597,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "4820a95eed75b65177fc4db94a2c7daa8aa7e474a0ca0c4ff00bab34b7c8fade"
+hash = "15e05efc9516cf10bb01a7108d6bf40bf3825507cf8226dde3f161f24134abd7"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

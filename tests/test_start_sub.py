@@ -100,7 +100,7 @@ def support_cells(cell, block):
     if "face=floor" in block:
         return [(x, y - 1, z)]
     if name in ("minecraft:lever", "create:redstone_link", "minecraft:ladder", "minecraft:dark_oak_wall_sign", "packpack_tweaks:propeller_mark",
-                "handcrafted:dark_oak_shelf", "handcrafted:kitchen_hood"):
+                "handcrafted:dark_oak_shelf", "handcrafted:kitchen_hood", "supplementaries:clock_block"):
         dx, _, dz = FACING[state(block, "facing")]
         return [(x - dx, y, z - dz)]
     if name in EMBEDDED:
@@ -113,7 +113,7 @@ def support_cells(cell, block):
 def test_every_block_has_something_to_stand_on():
     placed = sub.sub_blocks()
     loose = [(cell, block_id(block)) for cell, block in placed.items()
-             if block not in (AIR, sub.WINDOW, *FLOORS)
+             if block not in (AIR, sub.WINDOW, sub.AMBIENT_LIGHT, *FLOORS)
              and all(placed.get(s, AIR) == AIR for s in support_cells(cell, block))]
     assert not loose, f"nothing under or behind {loose[:5]}"
 
@@ -136,7 +136,7 @@ def test_a_recess_is_found_when_there_is_one():
 def test_furniture_stands_on_the_deck():
     placed = sub.sub_blocks()
     names = sub.named_blocks()
-    for key in ("seat", "wheel", "helm", "computer", "battery", "lectern", "furnace", "barrel", "chest", "crafting_table",
+    for key in ("seat", "wheel", "helm", "computer", "battery", "lectern", "furnace", "barrel", "crafting_table",
                 "bed", "backtank", "oxygenator", "cradle"):
         x, y, z = names[key]
         floor = placed[(x, y - 1, z)]
@@ -159,7 +159,7 @@ def test_air_pump_crank_drives_the_tank():
 def lit_cells(placed):
     see_through = {c for c, b in placed.items()
                    if b == AIR or block_id(b) in hull_model.PARTIAL or block_id(b).endswith("_door")}
-    light = {cell: 15 for cell, block in placed.items() if block in sub.LIGHT_BLOCKS}
+    light = {cell: sub.LIGHT_LEVELS[block] for cell, block in placed.items() if block in sub.LIGHT_LEVELS}
     todo = deque(light)
     while todo:
         cell = todo.popleft()
@@ -191,12 +191,31 @@ def test_no_exterior_cell_is_a_light():
             assert not any(n in outside for n in around(cell)), f"light at {cell} faces the sea"
 
 
-def test_the_cabin_lamps_hang_from_the_plating():
+def test_the_cabin_lamps_stand_on_something_and_the_lower_ones_hang_from_the_deck():
     placed = sub.sub_blocks()
     for x, y, z in sub.CABIN_LAMPS:
         assert placed[(x, y, z)] == sub.CABIN_LAMP
-        assert placed[(x, y + 1, z)] in (sub.HULL, sub.WINDOW), f"the lamp at {(x, y, z)} hangs from nothing"
-        assert placed[(x, y - 1, z)] == AIR, f"the lamp at {(x, y, z)} sits on something"
+        assert placed[(x, y - 1, z)] not in (AIR, "minecraft:water"), f"the lamp at {(x, y, z)} stands on nothing"
+        assert placed[(x, y + 1, z)] == AIR, f"the lamp at {(x, y, z)} is under something"
+    for x, y, z in sub.LOWER_LAMPS:
+        assert placed[(x, y, z)] == sub.HANGING_LAMP
+        assert placed[(x, y + 1, z)] != AIR, f"the lamp at {(x, y, z)} hangs from nothing"
+
+
+def test_the_cabin_has_few_lamps_and_nothing_hangs_from_the_glass():
+    placed = sub.sub_blocks()
+    assert len(sub.CABIN_LAMPS) <= 6
+    assert sum(1 for block in placed.values() if block == sub.HANGING_LAMP) == len(sub.LOWER_LAMPS) <= 6
+    assert all(placed[cell] == AIR or placed[cell] == sub.AMBIENT_LIGHT for cell in sub.AMBIENT_LIGHTS)
+    assert all(placed[(x, y + 1, z)] != sub.WINDOW for x, y, z in sub.LOWER_LAMPS)
+    assert all(cell[1] < sub.DECK_Y for cell in sub.LOWER_LAMPS)
+
+
+def test_the_ambient_light_blocks_sit_in_cabin_air_clear_of_everyone_and_everything():
+    placed = sub.sub_blocks()
+    for x, y, z in sub.AMBIENT_LIGHTS:
+        assert placed[(x, y, z)] == sub.AMBIENT_LIGHT
+        assert y >= sub.STAND_Y + 4, "a light block is invisible, but a head must not meet one"
 
 
 def test_the_cabin_plating_is_lit_at_night():
@@ -276,7 +295,7 @@ EXPECTED = {
     "gearbox": "create:gearbox", "cradle": AIR, "seal_outer": sub.SHAFT_SEAL, "seal_inner": sub.SHAFT_SEAL,
     "pump": "create_submarine:pump_controller", "vent": "create_submarine:ballast_vent",
     "oxygenator": "create_submarine:creative_oxygenator", "backtank": sub.AIR_PUMP_TANK, "crank": "create:hand_crank",
-    "furnace": "minecraft:furnace", "barrel": "minecraft:barrel", "chest": "minecraft:chest",
+    "furnace": "minecraft:furnace", "barrel": "minecraft:barrel", "locker": "handcrafted:dark_oak_cupboard",
     "crafting_table": "minecraft:crafting_table", "bed": "handcrafted:dark_oak_fancy_bed", "hatch": "minecraft:oak_trapdoor",
     "door": sub.RELIC_DOOR, "door_ladder": "minecraft:ladder",
     "pod_sofa": "another_furniture:gray_sofa", "stove": "farmersdelight:stove", "nightstand": "handcrafted:dark_oak_nightstand",
@@ -568,8 +587,8 @@ def test_the_pod_is_four_blocks_of_open_water_or_more_behind_the_screw():
 def test_container_contents_cover_the_spare_tank_the_fuel_and_the_food():
     contents = sub.container_contents()
     names = sub.named_blocks()
-    assert contents[names["chest"]] == [(0, "create:copper_backtank[create:banktank_air=450]", 1)]
-    assert not any("diving" in item or "boots" in item for _, item, _ in contents[names["chest"]])
+    assert contents[names["locker"]] == [(0, "create:copper_backtank[create:banktank_air=450]", 1)]
+    assert not any("diving" in item or "boots" in item for _, item, _ in contents[names["locker"]])
     assert contents[names["furnace"]] == [(1, "minecraft:dried_kelp_block", 1)]
     assert contents[names["barrel"]] == [(0, "minecraft:dried_kelp_block", 2), (1, "minecraft:dried_kelp", 16),
                                           (2, "minecraft:cooked_cod", 4)]
@@ -668,7 +687,7 @@ def test_start_log_sets_the_fallback_before_the_mod_and_the_macro(tmp_path, monk
 def test_the_log_says_the_suit_is_in_the_pack_and_explains_the_pod_in_one_line():
     text = " ".join(sub.LOG_PAGES)
     assert "Your diving suit is in your pack. Put it on before you open the door" in text and "armour slots" in text
-    assert "in the sea chest at the foot of the bed" not in text.split("spare")[0]
+    assert "in the suit locker at the air station" not in text.split("spare")[0]
     assert "Not aboard a vessel" in text and "No sonar on board" in text and "left click" in text
     assert text.count("pod ") == 1 and "The pod behind the stern is where you wake if the sub is lost." in text
 
@@ -835,3 +854,21 @@ def test_the_fins_are_twin_plates_clear_of_the_door_and_the_transom():
     assert not set(sub.door_cells()) & fins.keys()
     assert min(x for x, _, _ in fins) == sub.STERN_TRAIL
     assert max(abs(z) for _, _, z in fins) == sub.STERN_TIP
+
+
+def test_the_ready_functions_set_the_cells_the_harness_and_the_helm_check_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_start_functions()
+    functions = tmp_path / "data/packpack/function"
+    sx, sy, sz = sub.SPAWN_REL
+
+    def placed(part):
+        lines = (functions / f"sub_ready_{part}.mcfunction").read_text().splitlines()
+        return {(int(m[1]) + sx, int(m[2]) + sy, int(m[3]) + sz): m[4]
+                for m in (re.fullmatch(r"setblock ~(-?\d+) ~(-?\d+) ~(-?\d+) (.+)", line) for line in lines)}
+
+    cradle = sub.named_blocks()["cradle"]
+    assert placed("thruster") == {cradle: "packpack_tweaks:relic_thruster[facing=west,powered=false]",
+                                  (cradle[0], cradle[1] + 1, cradle[2]): "minecraft:redstone_block"}
+    assert placed("battery") == {sub.named_blocks()["battery"]: f"{sub.RELIC_BATTERY}[repaired=true,powered=true]"}
+    assert set(placed("screw")) == set(sub.screw_cells())

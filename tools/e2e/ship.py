@@ -146,18 +146,21 @@ class World:
 
     def prepare_launch(self, repaired: bool = True, powered: bool = True, seat_thruster: bool = True,
                        mount_screw: bool = True) -> None:
-        """Do what a player does before the helm: seat the relic thruster and power it, mount the nine propellers
-        of the screw, and repair the battery. Each can be left undone to test the helm's checks."""
-        named = start_sub.named_blocks()
+        """Do what a player does before the helm with the op command `packpack sub ready`: seat the relic thruster and
+        power it, mount the nine propellers of the screw, and repair the battery. Each can be left undone to test the
+        helm's checks."""
+        if repaired and powered and seat_thruster and mount_screw:
+            self.server.rcon("packpack sub ready")
+            return
         if seat_thruster:
-            cradle = named["cradle"]
-            self.place(cradle, "packpack_tweaks:relic_thruster[facing=west,powered=false]")
-            self.place((cradle[0], cradle[1] + 1, cradle[2]), "minecraft:redstone_block")
-        self.place(named["battery"],
-                   f"{start_sub.RELIC_BATTERY}[repaired={str(repaired).lower()},powered={str(powered).lower()}]")
+            self.server.rcon("packpack sub ready thruster")
         if mount_screw:
-            for cell in start_sub.screw_cells():
-                self.place(cell, f"{start_sub.PROPELLER}[facing=west,reversed=false]")
+            self.server.rcon("packpack sub ready screw")
+        battery = start_sub.named_blocks()["battery"]
+        if repaired and powered:
+            self.server.rcon("packpack sub ready battery")
+        else:
+            self.place(battery, f"{start_sub.RELIC_BATTERY}[repaired={str(repaired).lower()},powered={str(powered).lower()}]")
 
     def helm_status(self) -> dict:
         return parse_json(self.server.rcon("packpack helm status", resend=True))

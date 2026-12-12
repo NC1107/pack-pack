@@ -479,6 +479,23 @@ def write_build_slices(functions: Path, steps: list[list[str]]) -> None:
         "\n".join(f"function packpack:build_start_{index}" for index in range(len(steps))) + "\n")
 
 
+def ready_functions() -> dict[str, list[str]]:
+    """What a player does before the helm, as commands anchored on the start's origin like the build's: seat the relic
+    thruster and power it, repair and power the battery, mount the nine propellers of the screw."""
+    sx, sy, sz = start_sub.SPAWN_REL
+
+    def at(cell: start_sub.Cell) -> str:
+        return f"~{cell[0] - sx} ~{cell[1] - sy} ~{cell[2] - sz}"
+
+    cradle = start_sub.named_blocks()["cradle"]
+    return {
+        "thruster": [f"setblock {at(cradle)} packpack_tweaks:relic_thruster[facing=west,powered=false]",
+                     f"setblock {at((cradle[0], cradle[1] + 1, cradle[2]))} minecraft:redstone_block"],
+        "battery": [f"setblock {at(start_sub.named_blocks()['battery'])} {start_sub.RELIC_BATTERY}[repaired=true,powered=true]"],
+        "screw": [f"setblock {at(cell)} {start_sub.PROPELLER}[facing=west,reversed=false]" for cell in start_sub.screw_cells()],
+    }
+
+
 def write_start_functions() -> list[str]:
     """Write the start submarine functions and return the function ids the tick tag must run."""
     functions = DATAPACK / "data/packpack/function"
@@ -525,6 +542,8 @@ def write_start_functions() -> list[str]:
     build = [*chunked(sealing), interior, *chunked(contents)]
     write_build_slices(functions, build)
     write_start_refresh(functions, [cell for cell in clear if cell not in sub])
+    for part, lines in ready_functions().items():
+        (functions / f"sub_ready_{part}.mcfunction").write_text("\n".join(lines) + "\n")
     write_place_log(functions)
     # In a new world the load tag runs before the chunks under spawn exist, so the wreck is
     # built from the tick tag instead: force-load the chunks around 0,0, wait until they are

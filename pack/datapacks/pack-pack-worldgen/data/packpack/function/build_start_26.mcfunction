@@ -6,8 +6,8 @@ fill ~-3 ~7 ~-5 ~-3 ~7 ~-4 packpack_tweaks:relic_glass
 fill ~-3 ~7 ~4 ~-3 ~7 ~5 packpack_tweaks:relic_glass
 fill ~-3 ~8 ~-4 ~-3 ~8 ~-4 packpack_tweaks:relic_glass
 fill ~-3 ~8 ~4 ~-3 ~8 ~4 packpack_tweaks:relic_glass
-fill ~-3 ~9 ~-3 ~-3 ~9 ~-3 packpack_tweaks:relic_glass
-fill ~-3 ~9 ~3 ~-3 ~9 ~3 packpack_tweaks:relic_glass
+fill ~-3 ~9 ~-3 ~-3 ~9 ~-2 packpack_tweaks:relic_glass
+fill ~-3 ~9 ~2 ~-3 ~9 ~3 packpack_tweaks:relic_glass
 fill ~-3 ~10 ~-2 ~-3 ~10 ~2 packpack_tweaks:relic_glass
 fill ~-2 ~5 ~-5 ~-2 ~5 ~-5 packpack_tweaks:relic_glass
 fill ~-2 ~5 ~5 ~-2 ~5 ~5 packpack_tweaks:relic_glass

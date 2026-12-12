@@ -26,7 +26,7 @@ You respawn in it when you die.
 If it's ever flooded or gone you wake up in the escape pod next to it with a fresh diving suit, and once you've made it to a dome, in one of the nearest domes instead.
 After you've launched, the sub is no longer there, so the message says so and gives the distance and bearing to where she is now.
 The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit you start with (and keep the backtank in your inventory) before you go out.
-Every player gets their own suit and a half-full backtank the first time they join, and the sea chest at the foot of the bed keeps one spare tank.
+Every player gets their own suit and a half-full backtank the first time they join, and the suit locker at the air station keeps one spare tank.
 The suit cannot swim, so you also start with a harpoon gun for fish: use it to fire a line that drags in what it hooks, and use it again to let go.
 Copper ingots repair it, and a lost one is made again from 3 copper ingots, 2 iron nuggets and a redstone.
 The suit is good to 220 m, so the floor but not the deeper trenches or the basins the domes stand in.
@@ -127,6 +127,9 @@ Two more run on a schedule, and on a pull request that carries the `e2e` label:
 
 - The `e2e` workflow runs the scenario suite from `tools/e2e_run.py` every night: the start sub launched, driven and reloaded on headless servers, with a negative control that has to ground the ship first.
 - The `worldgen soak` workflow checks a 3 by 3 square of dome slots every Wednesday, for the rare things that two slots miss.
+
+To test the sub by hand, an op can run `/packpack sub ready` to seat the thruster, repair and power the battery and mount the screw, and `/packpack sub ready keycard` to also get the council keycard.
+It works from anywhere in the world and refuses once the sub has launched.
 
 How the e2e engine works, how to run a scenario and what the real runs found is in [docs/testing.md](docs/testing.md).
 

@@ -25,7 +25,7 @@ NOON, MIDNIGHT = 6000, 18000
 SETTLE_S = 3.0
 # Eye height of a player standing on the deck, the cells a person in the cabin sees by.
 EYE_Y = start_sub.STAND_Y + 1
-CABIN_SAMPLES = [(-3, EYE_Y, 1), (-2, EYE_Y, 0), (0, EYE_Y, 0), (3, EYE_Y, 1), (6, EYE_Y, 0), (8, EYE_Y, -1),
+CABIN_SAMPLES = [(-3, EYE_Y, 1), (-2, EYE_Y, 0), (0, EYE_Y, 0), (3, EYE_Y, 1), (6, EYE_Y, 0), (8, start_sub.BRIDGE_Y + 1, 1),
                  (0, EYE_Y, -2), (0, EYE_Y, 2)]
 # Open water beside, above and ahead of the hull, a few blocks off it.
 SEA_SAMPLES = [(0, start_sub.CY, 9), (0, start_sub.CY, -9), (6, start_sub.CY, 9), (-4, start_sub.CY, -9),
@@ -37,6 +37,18 @@ INSIDE_VIEW = ((0, start_sub.STAND_Y, 0), 180.0, -10.0)
 OUTSIDE_VIEW = ((2, start_sub.STAND_Y, 12), 180.0, 5.0)
 SEA_VIEW = ((0, start_sub.STAND_Y, 18), 0.0, 0.0)
 WATER_VISION_S = 31.0
+# What the owner looks at: the bridge looking up and aft, the door looking into the cabin, the aft bulkhead with its
+# clock, the air station with its locker, and the lower deck both ways. Yaw 90 looks aft (west), -90 forward, 180 to port.
+TOUR = {
+    "cabin-up": ((3, start_sub.STAND_Y, 0), 90.0, -50.0),
+    "bridge-aft": ((7, start_sub.BRIDGE_Y, 0), 90.0, 0.0),
+    "door": ((3, start_sub.STAND_Y, 3), 135.0, 8.0),
+    "galley": ((0, start_sub.STAND_Y, 1), 180.0, 5.0),
+    "air-station": ((0, start_sub.STAND_Y, -1), 0.0, 5.0),
+    "clock": ((4, start_sub.STAND_Y, 0), 90.0, 12.0),
+    "lower-fore": ((1, start_sub.STOWAGE_Y, 0), -90.0, 5.0),
+    "lower-aft": ((8, start_sub.STOWAGE_Y, 0), 90.0, 5.0),
+}
 # Kelp grows, and the sea floor's plants (vanilla kelp and Hybrid Aquatic's broad ones) twice filled most of the frame
 # right in front of the camera (18.8 and 23.9 against 42 to 44 in the other runs), so the water ahead of the sea view
 # is cleared of them down to the floor: the reference is the open sea, not a leaf.
@@ -120,6 +132,7 @@ def survey(tier: Tier, label: str, cabin_at, stand_at) -> dict:
             "outside": frame(tier, f"{label}-{name}-outside", OUTSIDE_VIEW, stand_at),
             "inside": frame(tier, f"{label}-{name}-inside", INSIDE_VIEW, stand_at),
         }
+        found[name]["tour"] = {view: frame(tier, f"{label}-{name}-{view}", where, stand_at) for view, where in TOUR.items()}
     tier.run.notes[label] = found
     return found
 
