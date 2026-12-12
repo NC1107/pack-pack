@@ -166,4 +166,12 @@ class VentLayoutTest {
     void theCoreStandsOnTheCentralChimneysTop() {
         assertEquals(VentLayout.FLOOR_Y - 1 + VentLayout.CENTRAL_HEIGHT, VentLayout.coreY());
     }
+
+    @Test
+    void structuresAndPatchesAreKeptOffTheHollowAndItsMargin() {
+        assertTrue(VentLayout.crowds(1232 + 100, 630));
+        assertTrue(VentLayout.crowds(1232, 630 - VentLayout.CLEARANCE));
+        assertFalse(VentLayout.crowds(1232, 630 + VentLayout.CLEARANCE + 20));
+        assertFalse(VentLayout.crowds(0, 0));
+    }
 }

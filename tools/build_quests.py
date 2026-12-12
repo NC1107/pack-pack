@@ -476,7 +476,8 @@ def build_steam() -> tuple[Quest, ...]:
         Quest("vent_find", "The Vents", (
             "Hot water rises from cracks in the floor of the hollows between the domes, and the ore around the chimneys is the only ore in the sea.",
             "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field.",
-            f"Bring back {NUMBER_WORDS[VENT_CASSITERITE]} raw cassiterite. It smelts to tin, two ingots to a lump, and the vent core puts the ore back a little each day.",
+            f"Bring back {NUMBER_WORDS[VENT_CASSITERITE]} raw cassiterite. It smelts to tin, two ingots to a lump.",
+            f"The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every {NUMBER_WORDS[vent_sites.GROW_MINUTES]} minutes into the emptied spots.",
         ), 24, 8, "gtceu:raw_cassiterite", (item("gtceu:raw_cassiterite", VENT_CASSITERITE),), after=("vent_suit",), xp=100),
         Quest("vent_diamond", "Deep Heat", (
             "Diamonds are rare in the vents, a few to a field. The steam macerator, the rock breaker and the miner each take two.",

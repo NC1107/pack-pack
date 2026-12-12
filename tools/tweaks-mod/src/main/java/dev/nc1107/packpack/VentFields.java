@@ -72,6 +72,11 @@ public final class VentFields {
     /** A seagrass patch placed by the next chunk reaches this far into this one after it was cleared, so the clearing reaches as far into the neighbours. */
     private static final int PLANT_SPILL = 8;
     private static final int PLANT_HEIGHT = 34;
+    /** Unsupported plants are swept from the columns of the chunks this far from a field's middle, which takes in the whole hollow's rim. */
+    private static final int SWEEP_RADIUS = VentLayout.RIM_RADIUS + 16;
+    /** Kelp grows up to 75 blocks tall from a floor that lies anywhere on the plain, so a column is swept from the lowest floor to the sea's surface. */
+    private static final int SWEEP_FROM = -64;
+    private static final int SWEEP_TO = 62;
     private static final DustParticleOptions SOOT = new DustParticleOptions(new Vector3f(0.16f, 0.14f, 0.13f), 3.5f);
 
     public static final DeferredBlock<VentCore> CORE = BLOCKS.register("vent_core", () -> new VentCore(
@@ -93,7 +98,7 @@ public final class VentFields {
     public static final DeferredItem<BlockItem> CORE_ITEM = PackPackItems.ITEMS.register("vent_core", () -> new BlockItem(CORE.get(), new Item.Properties()) {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-            lines.add(Component.translatable("block.packpack_tweaks.vent_core.tooltip").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("block.packpack_tweaks.vent_core.tooltip", GROW_TICKS / 1200).withStyle(ChatFormatting.GRAY));
         }
     });
 
@@ -318,7 +323,59 @@ public final class VentFields {
                 clearSpilledPlants(level, chunk, site);
                 restoreSpilledOre(level, chunk, VentLayout.plan(site), site);
             }
+            sweepUnsupported(level, chunk, context.origin());
             return placed;
+        }
+
+        /**
+         * Clearing the floor of a field takes the base of a stalk of kelp and leaves the rest of it hanging in the water, and so
+         * does a seagrass patch of a later chunk over a cleared column. Every plant that stands on nothing goes, from the
+         * floor up, so what hangs over a base that went goes with it whatever order the chunks were made in.
+         */
+        private static void sweepUnsupported(WorldGenLevel level, ChunkPos chunk, BlockPos origin) {
+            List<VentLayout.Site> sites = VentLayout.near(origin.getX(), origin.getZ(), SWEEP_RADIUS + 24);
+            if (sites.isEmpty()) {
+                return;
+            }
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int x = chunk.getMinBlockX() - PLANT_SPILL; x <= chunk.getMaxBlockX() + PLANT_SPILL; x++) {
+                for (int z = chunk.getMinBlockZ() - PLANT_SPILL; z <= chunk.getMaxBlockZ() + PLANT_SPILL; z++) {
+                    if (withinSweep(sites, x, z)) {
+                        sweepColumn(level, pos, x, z);
+                    }
+                }
+            }
+        }
+
+        private static boolean withinSweep(List<VentLayout.Site> sites, int x, int z) {
+            for (VentLayout.Site site : sites) {
+                if (Math.hypot(x - site.x(), z - site.z()) <= SWEEP_RADIUS) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static void sweepColumn(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z) {
+            for (int y = SWEEP_FROM; y <= SWEEP_TO; y++) {
+                pos.set(x, y, z);
+                BlockState state = level.getBlockState(pos);
+                if (needsGround(state) && !isHeld(level, pos, state)) {
+                    level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+                }
+            }
+        }
+
+        private static boolean needsGround(BlockState state) {
+            return isWaterPlant(state) || state.is(Blocks.SEA_PICKLE) || state.is(BlockTags.CORALS);
+        }
+
+        private static boolean isHeld(WorldGenLevel level, BlockPos pos, BlockState state) {
+            BlockPos below = pos.below();
+            BlockState under = level.getBlockState(below);
+            boolean stalk = state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT);
+            boolean standsOnItsOwn = stalk ? under.is(Blocks.KELP) || under.is(Blocks.KELP_PLANT) : state.is(Blocks.TALL_SEAGRASS) && under.is(Blocks.TALL_SEAGRASS);
+            return standsOnItsOwn || under.isFaceSturdy(level, below, Direction.UP);
         }
 
         /** The vegetation of this chunk has just been placed, and it can lie over a neighbour's columns that were cleared before it. */

@@ -27,6 +27,10 @@ public final class VentLayout {
     /** Blocks from a site's centre within which its chimneys and ore lie. */
     public static final int FIELD_RADIUS = 36;
     public static final int CENTRAL_HEIGHT = 22;
+    /** Blocks from a site where the hollow's slope ends and the plain begins (SeaFloor's VENT_RIM_RADIUS). */
+    public static final int RIM_RADIUS = 130;
+    /** Blocks from a site inside which no structure starts and no sediment patch is laid: the rim and room for a structure's pieces. */
+    public static final int CLEARANCE = 192;
     private static final long SALT = 0x7e17c0de5eedL;
     private static final int MOUNDS = 14;
     private static final int SEAMS = 6;
@@ -246,6 +250,11 @@ public final class VentLayout {
             }
         }
         return found;
+    }
+
+    /** Whether a point is within {@link #CLEARANCE} blocks of a field's site. */
+    public static boolean crowds(double x, double z) {
+        return !near(x, z, CLEARANCE).isEmpty();
     }
 
     /** The field nearest a point, by looking out ring by ring over the grid. */
