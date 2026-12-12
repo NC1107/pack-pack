@@ -90,7 +90,7 @@ Tick things off when they're handled, add new ones when they come up.
   - Wood comes from kelp pressed into boards.
     A gravestone mod keeps your items findable when you die down there.
   - Metals come from a sediment dredge and extraction line.
-    In chapter 1 it's built on create, and the gregtech version comes in chapter 2.
+    In chapter 1 it's built on create, and the gregtech version is the steam age after the first dome (2026-12-12 below).
     Loot and mob drops are shortcuts.
   - Gregtech ore veins are off on the overworld floor, maybe back later in vents or the abyss.
   - Create stops at andesite and copper in chapter 1, brass needs a gregtech part.
@@ -142,6 +142,18 @@ Tick things off when they're handled, add new ones when they come up.
   Create Sifting's own recipes are removed (they sift plain gravel for zinc), and so is the fan's sediment wash: one way to get metal, and the fan stays for Create's other uses.
   The skiff's 2 propellers now both go to the screw, so 7 are crafted: the screw is 34 ingots, 9 of them salvaged, about 25 raw iron or about 125 sifts.
   Zinc is 2 ingots for the relic power cell, 18 nuggets at 12%, about 150 to 200 sifts, so one campaign of about 200 sifts covers the zinc and the raw iron.
+- **2026-12-12, the steam age is made from the sea.**
+  An audit of the live recipes (`/packpack recipes dump` now carries GregTech's machine recipes with their items) found the steam age shut: no tin, so no bronze, no steam boiler and no steam machine; no coal, charcoal or coke, so no steel; no sticky resin or sulfur, so no rubber.
+  The steam macerator, rock breaker and miner also take diamonds, which nothing gives yet.
+  Carbon is kelp: a dried kelp block smelts into charcoal or cooks into charcoal and creosote in the coke oven, two charcoal cook into a coke gem, and the primitive blast furnace already makes steel from iron and charcoal.
+  A solid boiler burns the block as fuel (4000 ticks), so a kelp farm is both fuel and steel.
+  Rubber is a steam extractor recipe, two kelp blocks to one sticky resin, and the sulfur for the rubber ingot is a sifter grain.
+  Tin has two steps, the first one by hand: every sift leaves grains of tin and sulfur dust (nine to a dust, 15% and 6% with the string mesh), which pays the first boiler's bronze at about 240 sifts.
+  Then a steam forge hammer crushes sediment for 7% tin dust a block (18% from rich sediment, and a macerator, when diamonds come, a third more), about 400 sediment for the first steam kit of boiler, hammer, extractor, alloy smelter, compressor and furnace.
+  A steam machine has one output slot and does not start a recipe whose outputs do not all fit, so the crush gives tin alone.
+  Tin stays the bottleneck, which is the reason to dredge more sediment and, later, to reach the hydrothermal vents (real ore, by sub, a separate later change).
+  Existing GregTech machines carry all of it, with no custom machine yet: a dedicated washer can replace the hammer recipe later.
+  `tools/chapter1/steam.py` holds the numbers to the recipes the game has (`tests/fixtures/steam_age_recipes.json`), and the scenario `ch1.steam_processing` runs the hammer, the extractor and the boiler on a server.
 - **2026-12-01, the relic cigar replaces the saucer.**
   The saucer's flat rims rated badly for pressure, it had no room for a drive, and grounding it on the ridge east of spawn showed nothing could see the floor ahead.
   - The start sub is a 25 block cigar with a round section 11 wide: ribbed relic glass over the upper half, a glass chin and bow so the pilot sees the floor ahead, and a glass sail you climb into by ladder.

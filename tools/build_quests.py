@@ -177,6 +177,18 @@ def sifts_upper(expected: int) -> int:
     return math.ceil(expected * SIFT_SLACK / SIFT_ROUND) * SIFT_ROUND
 
 
+def steam_crush(sediment: str, grain: str) -> int:
+    """The percent of `grain` ("tin", "sulfur", "lead") a steam forge hammer leaves from `sediment`, read from steam_age.js."""
+    script = (SCRIPTS / "steam_age.js").read_text()
+    found = re.search(rf"'packpack_tweaks:{sediment}': \{{ (.*?) \}}", script)
+    return round(int(re.search(rf"{grain}: (\d+)", found[1])[1]) / 100)
+
+
+# What the steam age costs, which tools/chapter1/steam.py holds to the recipes the game really has.
+STEAM_HAND_SIFTS = 240
+STEAM_KIT_SEDIMENT = 400
+
+
 def sifter_ticks_per_item(rpm: int) -> int:
     step = int(1 + (SIFTER_TOP_STEP - 1) * min(rpm / SIFTER_TOP_RPM, 1))
     return math.ceil(sift_ticks() / step) + SIFTER_ITEM_TICKS
@@ -328,8 +340,8 @@ def build_chapter() -> tuple[Quest, ...]:
             "Use it with an empty hand to take everything out once the stack is gone.",
             f"Each sift with the string mesh gives {sift_odds('iron nuggets', 'minecraft:iron_nugget')}, {sift_odds('raw iron', 'minecraft:raw_iron')}, "
             f"{sift_odds('copper nuggets', 'create:copper_nugget')}, {sift_odds('zinc nuggets', 'create:zinc_nugget')}, "
-            f"{sift_odds('clay', 'minecraft:clay_ball')} and {sift_odds('flint', 'minecraft:flint')}.",
-            "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots, and raw iron smelts into one.",
+            f"{sift_odds('clay', 'minecraft:clay_ball')}, {sift_odds('flint', 'minecraft:flint')}, {sift_odds('grains of tin dust', 'gtceu:tiny_tin_dust')} and {sift_odds('grains of sulfur dust', 'gtceu:tiny_sulfur_dust')}.",
+            "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots, and raw iron smelts into one. Tin and sulfur grains are for the steam age.",
             PAGEBREAK,
             "The relic thruster can turn the sifter instead of the crank: place it in the gap under the sifter and put a lever on it.",
             f"A brass mesh raises raw iron to {percent('minecraft:raw_iron', 'sift_sediment_brass')}% "
@@ -407,6 +419,45 @@ def build_chapter() -> tuple[Quest, ...]:
 
 
 CHAPTER1 = build_chapter()
+
+
+def build_steam() -> tuple[Quest, ...]:
+    """The line after arrival: kelp for fuel, tin from the sediment, a boiler, steel and rubber. Its items are
+    GregTech's, so chapter 1's closure (tools/chapter1/analysis.py) leaves it out and the steam age's checks read it."""
+    tin, rich_tin = steam_crush("sea_sediment", "tin"), steam_crush("rich_sea_sediment", "tin")
+    grains = percent("gtceu:tiny_tin_dust")
+    return (
+        Quest("steam_fuel", "Kelp Fire", (
+            "GregTech's steam age starts under the glass, and the sea floor has no coal. A dried kelp block burns for 4000 ticks, the same as coal, so a steam boiler runs on kelp.",
+            "A kelp block smelts into charcoal in a furnace, or in a coke oven that keeps the creosote. Two charcoal cook into a coke gem.",
+            "A kelp farm is the steam age's coal mine: the fuel and the steel both come out of it.",
+        ), 14, 6, "minecraft:charcoal", (item("minecraft:charcoal", 4),), after=("dome",)),
+        Quest("steam_tin", "Grains of Tin", (
+            f"Bronze is copper and tin, and there is no tin ore. Each sift leaves a grain of tin dust, {grains} in 100 with the string mesh.",
+            f"Nine grains pack into a dust, and a dust with three copper dust makes four bronze. The first boiler's tin is about {STEAM_HAND_SIFTS} sifts.",
+            "Mix the dusts and smelt them by hand, then hammer plates from the ingots.",
+        ), 16, 6, "gtceu:tin_dust", (item("gtceu:bronze_ingot", 10),), after=("steam_fuel",)),
+        Quest("steam_boiler", "First Steam", (
+            "A bronze solid boiler burns kelp blocks into steam. Fill it with water, feed it kelp and put the steam machines against it.",
+            "Its bronze is paid for in sifts. After that the tin comes from crushing the sediment itself.",
+        ), 18, 6, "gtceu:lp_steam_solid_boiler", (item("gtceu:lp_steam_solid_boiler"),), after=("steam_tin",), xp=50),
+        Quest("steam_crush", "The Sediment Line", (
+            f"A steam forge hammer cracks sea sediment and leaves {tin}% tin dust a block, {rich_tin}% from rich sediment.",
+            f"The first steam kit, a boiler with a hammer, extractor, alloy smelter, compressor and furnace, takes about {STEAM_KIT_SEDIMENT} sediment crushed.",
+            "Tin is what the steam age runs short of, and the reason to dredge more sediment.",
+        ), 20, 6, "gtceu:lp_steam_forge_hammer", (item("gtceu:lp_steam_forge_hammer"), item("gtceu:tin_dust", 16)),
+            after=("steam_boiler",)),
+        Quest("steam_steel", "Kelp Steel", (
+            "A primitive blast furnace turns an iron ingot and two charcoal, or one coke gem, into steel. Its firebricks are pressed in the steam compressor.",
+        ), 18, 8, "gtceu:steel_ingot", (item("gtceu:steel_ingot", 4),), after=("steam_boiler",)),
+        Quest("steam_rubber", "Resin and Rubber", (
+            "A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber.",
+            f"Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The sulfur is the sifter's grains: {percent('gtceu:tiny_sulfur_dust')} in 100 sifts, nine to a dust.",
+        ), 20, 8, "gtceu:rubber_ingot", (item("gtceu:rubber_ingot", 2),), after=("steam_crush", "steam_steel")),
+    )
+
+
+STEAM = build_steam()
 
 
 # FTB Quests only keeps an object id below 2^63: it gives any other a new random one every time the quest file is loaded
@@ -767,7 +818,7 @@ def field_guide_chapter(name: str, title: str, icon: str, tab: Tab, subtitle: st
 def chapters() -> tuple[Chapter, ...]:
     data = field_guide()
     return (
-        Chapter("chapter_1", "Chapter 1: Lost Below", "packpack_tweaks:relic_computer", CHAPTER1, STORYLINE),
+        Chapter("chapter_1", "Chapter 1: Lost Below", "packpack_tweaks:relic_computer", CHAPTER1 + STEAM, STORYLINE),
         field_guide_chapter("field_guide_fish", "Fish Catalogue", "minecraft:cod", fish_chapter(data),
                             "Land one of every fish in this sea."),
         field_guide_chapter("field_guide_trophies", "Harpoon Trophies", "packpack_tweaks:harpoon_gun",

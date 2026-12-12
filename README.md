@@ -1,7 +1,7 @@
 # pack-pack
 
 A long, hard tech modpack for minecraft 1.21.1 on neoforge.
-It's early: the world, the start sub and chapter 1 (from the sub to the first dome) are there, and nothing past the first dome is.
+It's early: the world, the start sub, chapter 1 (from the sub to the first dome) and the first steam age under the glass are there, and nothing past that is.
 
 ## Playing it
 
@@ -78,6 +78,10 @@ Right-click the helm once she's under way for a readout of speed, heading, depth
 The Council Bearing compass the relic computer prints points at the first dome's airlock, wherever the seed put it, and the helm's readout gives the bearing and the distance once you hold the keycard.
 A walker is stopped by the depth before the dome, so the sub is the only way to its airlock, and the escape pod stays behind as your respawn until you reach a dome.
 The quest book (chapter 1, lost below) walks through all of it.
+Past the airlock, GregTech's steam age is built from the sea, since the floor has no ore, coal or rubber tree.
+A dried kelp block burns for 4000 ticks in a steam boiler, smelts into charcoal, and two charcoal cook into coke, so a kelp farm is the coal mine and steel is iron and kelp.
+A steam extractor presses two kelp blocks into sticky resin, which GregTech's own recipes take to rubber with a sulfur dust.
+Tin is the limit: every sift leaves grains of it, about 240 sifts for the first boiler, and a steam forge hammer then crushes sediment for a little more, about 400 sediment for the first steam kit.
 If you die down there your stuff goes into a gravestone you can find again.
 Cod, salmon, tropical fish and the schooling Hybrid Aquatic fish gather in schools of dozens that flock and swim in the open water around you, not only over the floor.
 The sea life spawns by biome, reef fish over the warm reefs, deep species down in the trenches, dolphins and orcas up at the surface, and now and then a boss in a trench that stays near where you found it.

@@ -250,7 +250,7 @@
 		}
 		{
 			dependencies: ["2FD9EC30CB840A15"]
-			description: ["A sifter shakes sea sediment through a mesh and keeps the metal. It works dry, so it stands inside the sub." "It is turned from below. A good spot is the floor against the wall just west of the crafting table, at the end of the workbench: set a block there, put the sifter on top and take the block away, then place the hand crank in the gap." "Use the mesh on the sifter to fit it, drop a stack of sediment in and hold use on the crank: about 32 seconds for 64. Use it with an empty hand to take everything out once the stack is gone." "Each sift with the string mesh gives iron nuggets (50%), raw iron (20%), copper nuggets (40%, 2 at a time), zinc nuggets (12%), clay (25%) and flint (10%)." "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots, and raw iron smelts into one." "{@pagebreak}" "The relic thruster can turn the sifter instead of the crank: place it in the gap under the sifter and put a lever on it." "A brass mesh raises raw iron to 30% and zinc to 20% and finds some gold. An advanced brass mesh, which only fits the brass sifter, raises them again and finds redstone too."]
+			description: ["A sifter shakes sea sediment through a mesh and keeps the metal. It works dry, so it stands inside the sub." "It is turned from below. A good spot is the floor against the wall just west of the crafting table, at the end of the workbench: set a block there, put the sifter on top and take the block away, then place the hand crank in the gap." "Use the mesh on the sifter to fit it, drop a stack of sediment in and hold use on the crank: about 32 seconds for 64. Use it with an empty hand to take everything out once the stack is gone." "Each sift with the string mesh gives iron nuggets (50%), raw iron (20%), copper nuggets (40%, 2 at a time), zinc nuggets (12%), clay (25%), flint (10%), grains of tin dust (15%) and grains of sulfur dust (6%)." "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots, and raw iron smelts into one. Tin and sulfur grains are for the steam age." "{@pagebreak}" "The relic thruster can turn the sifter instead of the crank: place it in the gap under the sifter and put a lever on it." "A brass mesh raises raw iron to 30% and zinc to 20% and finds some gold. An advanced brass mesh, which only fits the brass sifter, raises them again and finds redstone too."]
 			icon: { count: 1, id: "createsifter:sifter" }
 			id: "34A963B56FDB52AD"
 			rewards: [{
@@ -489,6 +489,129 @@
 			title: "Voyage"
 			x: 16.0d
 			y: 2.0d
+		}
+		{
+			dependencies: ["1D67DAADD871F608"]
+			description: ["GregTech's steam age starts under the glass, and the sea floor has no coal. A dried kelp block burns for 4000 ticks, the same as coal, so a steam boiler runs on kelp." "A kelp block smelts into charcoal in a furnace, or in a coke oven that keeps the creosote. Two charcoal cook into a coke gem." "A kelp farm is the steam age's coal mine: the fuel and the steel both come out of it."]
+			icon: { count: 1, id: "minecraft:charcoal" }
+			id: "7DA88211AE0577FE"
+			rewards: [{
+				id: "18DF79B8E9DC09D0"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "0ADDDA83CF0F5D24"
+				item: { count: 1, id: "minecraft:charcoal" }
+				count: 4L
+				type: "item"
+			}]
+			title: "Kelp Fire"
+			x: 14.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["7DA88211AE0577FE"]
+			description: ["Bronze is copper and tin, and there is no tin ore. Each sift leaves a grain of tin dust, 15 in 100 with the string mesh." "Nine grains pack into a dust, and a dust with three copper dust makes four bronze. The first boiler's tin is about 240 sifts." "Mix the dusts and smelt them by hand, then hammer plates from the ingots."]
+			icon: { count: 1, id: "gtceu:tin_dust" }
+			id: "1CB2958D1E0AC92A"
+			rewards: [{
+				id: "60FC82B2953A1EEE"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "76683C8ED94EEEFE"
+				item: { count: 1, id: "gtceu:bronze_ingot" }
+				count: 10L
+				type: "item"
+			}]
+			title: "Grains of Tin"
+			x: 16.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["1CB2958D1E0AC92A"]
+			description: ["A bronze solid boiler burns kelp blocks into steam. Fill it with water, feed it kelp and put the steam machines against it." "Its bronze is paid for in sifts. After that the tin comes from crushing the sediment itself."]
+			icon: { count: 1, id: "gtceu:lp_steam_solid_boiler" }
+			id: "4B9D0B25B05B84FD"
+			rewards: [{
+				id: "27D3C7B8E3D49DBD"
+				type: "xp"
+				xp: 50
+			}]
+			tasks: [{
+				id: "565E74FE5FDF1F22"
+				item: { count: 1, id: "gtceu:lp_steam_solid_boiler" }
+				type: "item"
+			}]
+			title: "First Steam"
+			x: 18.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["4B9D0B25B05B84FD"]
+			description: ["A steam forge hammer cracks sea sediment and leaves 7% tin dust a block, 18% from rich sediment." "The first steam kit, a boiler with a hammer, extractor, alloy smelter, compressor and furnace, takes about 400 sediment crushed." "Tin is what the steam age runs short of, and the reason to dredge more sediment."]
+			icon: { count: 1, id: "gtceu:lp_steam_forge_hammer" }
+			id: "2AD1913D8E117AF6"
+			rewards: [{
+				id: "0F3A57BDE26F4FCE"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "492ADA9CFA9F82D6"
+				item: { count: 1, id: "gtceu:lp_steam_forge_hammer" }
+				type: "item"
+			}, {
+				id: "0406012232C07B41"
+				item: { count: 1, id: "gtceu:tin_dust" }
+				count: 16L
+				type: "item"
+			}]
+			title: "The Sediment Line"
+			x: 20.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["4B9D0B25B05B84FD"]
+			description: ["A primitive blast furnace turns an iron ingot and two charcoal, or one coke gem, into steel. Its firebricks are pressed in the steam compressor."]
+			icon: { count: 1, id: "gtceu:steel_ingot" }
+			id: "49B4C50102DC8ACF"
+			rewards: [{
+				id: "59F01C83D10C32AA"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "02D78EB6A2EF4F91"
+				item: { count: 1, id: "gtceu:steel_ingot" }
+				count: 4L
+				type: "item"
+			}]
+			title: "Kelp Steel"
+			x: 18.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["2AD1913D8E117AF6", "49B4C50102DC8ACF"]
+			description: ["A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber." "Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The sulfur is the sifter's grains: 6 in 100 sifts, nine to a dust."]
+			icon: { count: 1, id: "gtceu:rubber_ingot" }
+			id: "21F8E084D190803B"
+			rewards: [{
+				id: "4A0CB4802DCFA6F3"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "1946DF225A2D42BE"
+				item: { count: 1, id: "gtceu:rubber_ingot" }
+				count: 2L
+				type: "item"
+			}]
+			title: "Resin and Rubber"
+			x: 20.0d
+			y: 8.0d
 		}
 	]
 	title: "Chapter 1: Lost Below"

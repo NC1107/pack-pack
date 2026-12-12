@@ -2,6 +2,10 @@
 // into stone, stone with gravel and clay makes andesite (for Create's andesite alloy), and sifting
 // sediment is chapter 1's first renewable iron, copper and zinc. The sifter (Create Sifting) is a
 // shaft-driven block that works dry, so it stands inside the start sub on the hand crank.
+// Every sift also leaves a few grains of tin and sulfur dust. Tin is the only tin there is until a
+// steam boiler and a hammer can crush the sediment themselves (steam_age.js): nine grains make the
+// dust bronze needs, so the first boiler is paid for in sifts and the steam age in sediment. Sulfur
+// is what turns raw rubber into rubber.
 // Rich sediment is found in patches near wrecks and ruins and can't be crafted: it sifts for about a
 // quarter more metal, so a patch is worth a detour while dug sand and gravel stay the supply.
 //
@@ -45,6 +49,8 @@ ServerEvents.recipes(event => {
     { id: 'minecraft:raw_iron', count: 1, chance: 0.2 },
     { id: 'create:copper_nugget', count: 2, chance: 0.4 },
     { id: 'create:zinc_nugget', chance: 0.12 },
+    { id: 'gtceu:tiny_tin_dust', chance: 0.15 },
+    { id: 'gtceu:tiny_sulfur_dust', chance: 0.06 },
     { id: 'minecraft:clay_ball', chance: 0.25 },
     { id: 'minecraft:flint', chance: 0.1 }
   ])
@@ -54,6 +60,8 @@ ServerEvents.recipes(event => {
     { id: 'minecraft:raw_iron', count: 1, chance: 0.25 },
     { id: 'create:copper_nugget', count: 2, chance: 0.5 },
     { id: 'create:zinc_nugget', chance: 0.15 },
+    { id: 'gtceu:tiny_tin_dust', chance: 0.2 },
+    { id: 'gtceu:tiny_sulfur_dust', chance: 0.08 },
     { id: 'minecraft:clay_ball', chance: 0.25 },
     { id: 'minecraft:flint', chance: 0.1 }
   ])
@@ -64,6 +72,8 @@ ServerEvents.recipes(event => {
     { id: 'create:copper_nugget', count: 2, chance: 0.5 },
     { id: 'create:zinc_nugget', chance: 0.2 },
     { id: 'minecraft:gold_nugget', chance: 0.05 },
+    { id: 'gtceu:tiny_tin_dust', chance: 0.18 },
+    { id: 'gtceu:tiny_sulfur_dust', chance: 0.07 },
     { id: 'minecraft:clay_ball', chance: 0.25 },
     { id: 'minecraft:flint', chance: 0.1 }
   ])
@@ -74,6 +84,8 @@ ServerEvents.recipes(event => {
     { id: 'create:copper_nugget', count: 2, chance: 0.6 },
     { id: 'create:zinc_nugget', chance: 0.25 },
     { id: 'minecraft:gold_nugget', chance: 0.08 },
+    { id: 'gtceu:tiny_tin_dust', chance: 0.24 },
+    { id: 'gtceu:tiny_sulfur_dust', chance: 0.09 },
     { id: 'minecraft:clay_ball', chance: 0.25 },
     { id: 'minecraft:flint', chance: 0.1 }
   ])
@@ -85,6 +97,8 @@ ServerEvents.recipes(event => {
     { id: 'create:zinc_nugget', chance: 0.3 },
     { id: 'minecraft:gold_nugget', chance: 0.1 },
     { id: 'minecraft:redstone', chance: 0.05 },
+    { id: 'gtceu:tiny_tin_dust', chance: 0.21 },
+    { id: 'gtceu:tiny_sulfur_dust', chance: 0.08 },
     { id: 'minecraft:clay_ball', chance: 0.25 },
     { id: 'minecraft:flint', chance: 0.1 }
   ])
@@ -96,6 +110,8 @@ ServerEvents.recipes(event => {
     { id: 'create:zinc_nugget', chance: 0.38 },
     { id: 'minecraft:gold_nugget', chance: 0.13 },
     { id: 'minecraft:redstone', chance: 0.08 },
+    { id: 'gtceu:tiny_tin_dust', chance: 0.28 },
+    { id: 'gtceu:tiny_sulfur_dust', chance: 0.1 },
     { id: 'minecraft:clay_ball', chance: 0.25 },
     { id: 'minecraft:flint', chance: 0.1 }
   ])

@@ -3,12 +3,13 @@ recipes and the seabed still close the chapter."""
 
 from __future__ import annotations
 
+import math
 import re
 
 import build_quests as bq
 import start_sub
 
-from chapter1 import analysis, seabed
+from chapter1 import analysis, seabed, steam
 from chapter1 import recipes as rc
 from e2e import recipelist
 from e2e.forceload import chunk_of
@@ -196,6 +197,12 @@ def recipe_closure(ctx: Context) -> None:
     chapter = analysis.Analysis(live)
     for finding in chapter.findings():
         ctx.check(f"live recipes: {finding.name}", finding.ok, finding.detail)
+    age = steam.SteamAge(live)
+    steam_drift = rc.report(*rc.difference(age.relevant(), recipelist.committed(steam.SNAPSHOT)))
+    ctx.check("the recipes the steam age depends on are the committed snapshot's", not steam_drift,
+              steam_drift + REFRESH if steam_drift else f"{len(age.relevant())} recipes")
+    for finding in age.findings():
+        ctx.check(f"live recipes: {finding.name}", finding.ok, finding.detail)
     world.server.rcon("save-all flush", resend=True)
     counts, kelp, chunks = seabed.census(world.server.region_dir, is_soft)
     if chunks < MIN_CHUNKS:
@@ -323,3 +330,81 @@ def fish_trap(ctx: Context) -> None:
               0 < crowd < CROWD_CEILING, f"{crowd} fish, ceiling {CROWD_CEILING}")
     ctx.note(crowd_traps=len(cells), crowd_fish=crowd)
     rcon("packpack probe fishtrap interval 0")
+
+
+STEAM_TANK = 64000
+HAMMER_BLOCK = "gtceu:lp_steam_forge_hammer"
+EXTRACTOR_BLOCK = "gtceu:lp_steam_extractor"
+BOILER_BLOCK = "gtceu:lp_steam_solid_boiler"
+# A hammer run takes 80 ticks and gives a tin dust 7 times in 100, so 128 runs all missing tin has chance 0.93^128, about
+# 1e-4. The runs are given twice their time, since the machine waits a tick or two between them.
+HAMMER_STACKS = 2
+STEAM_REFILL_TICKS = 1000
+HAMMER_TICKS = 160
+EXTRACT_TICKS = 600
+KELP_BLOCKS = 16
+BOILER_TICKS = 1200
+
+
+def fill_steam(world, x: int, y: int, z: int) -> None:
+    world.server.rcon(f'data merge block {x} {y} {z} {{steamTank:{{storages:[{{Fluid:{{id:"gtceu:steam",amount:{STEAM_TANK}}},'
+                      f"Capacity:{STEAM_TANK}}}]}}}}", resend=True)
+
+
+def run_on_steam(world, machines: list[tuple[int, int, int]], ticks: int) -> None:
+    """Let the machines work for `ticks`, topping up their steam every so often: a low pressure machine burns it at several
+    times its recipe's EU a tick, and a tank of it lasts only a few thousand."""
+    for _ in range(0, ticks, STEAM_REFILL_TICKS):
+        for machine in machines:
+            fill_steam(world, *machine)
+        world.clock.advance(STEAM_REFILL_TICKS)
+
+
+def machine_items(world, x: int, y: int, z: int, inventory: str) -> dict[str, int]:
+    """item -> count of a GregTech machine's import or export inventory, or of the chest beside it (inventory "Items")."""
+    path = f"{inventory}.storage.Items" if inventory != "Items" else "Items"
+    reply = world.server.rcon(f"data get block {x} {y} {z} {path}", resend=True)
+    held: dict[str, int] = {}
+    for stack in re.findall(r"\{[^{}]*\}", reply):
+        item, count = re.search(r'id: "([^"]+)"', stack), re.search(r"count: (\d+)", stack)
+        if item and count:
+            held[item[1]] = held.get(item[1], 0) + int(count[1])
+    return held
+
+
+def feed(world, x: int, y: int, z: int, item: str, count: int) -> None:
+    """A hopper over the machine at (x, y, z) with `count` of `item` in it: the machine's own insert wakes its recipe logic,
+    which a data merge into its inventory does not."""
+    slots = ",".join(f'{{Slot:{slot},id:"{item}",count:{min(count - slot * 64, 64)}}}' for slot in range(math.ceil(count / 64)))
+    world.server.rcon(f"setblock {x} {y + 1} {z} minecraft:hopper[facing=down]{{Items:[{slots}]}}", resend=True)
+
+
+@scenario("ch1.steam_processing", "steam machines turn sea sediment into tin dust and kelp blocks into resin, and a boiler burns kelp")
+def steam_processing(ctx: Context) -> None:
+    world = ctx.boot()
+    rcon = world.server.rcon
+    x, y, z = sifter_spot()
+    hammer, extractor, boiler = (x, y + 1, z), (x + 2, y + 1, z), (x + 4, y + 1, z)
+    rcon(f"setblock {x} {y + 1} {z} {HAMMER_BLOCK}", resend=True)
+    rcon(f"setblock {x + 2} {y + 1} {z} {EXTRACTOR_BLOCK}", resend=True)
+    rcon(f"setblock {x + 4} {y + 1} {z} {BOILER_BLOCK}", resend=True)
+    world.clock.advance(20)
+    fill_steam(world, *hammer)
+    fill_steam(world, *extractor)
+    feed(world, *hammer, SEDIMENT, HAMMER_STACKS * bq.STACK)
+    run_on_steam(world, [hammer], HAMMER_TICKS * HAMMER_STACKS * bq.STACK)
+    held = machine_items(world, *hammer, "exportItems")
+    ctx.check("the steam forge hammer crushed the sediment into tin dust", held.get("gtceu:tin_dust", 0) > 0, str(held))
+    ctx.check("and left only tin dust", set(held) <= {"gtceu:tin_dust"}, str(held))
+    feed(world, *extractor, "minecraft:dried_kelp_block", KELP_BLOCKS)
+    run_on_steam(world, [extractor], EXTRACT_TICKS * (KELP_BLOCKS // 2))
+    resin = machine_items(world, *extractor, "exportItems").get("gtceu:sticky_resin", 0)
+    ctx.check(f"the steam extractor pressed {KELP_BLOCKS} kelp blocks into {KELP_BLOCKS // 2} sticky resin", resin == KELP_BLOCKS // 2, f"{resin} resin")
+    rcon(f'data merge block {boiler[0]} {boiler[1]} {boiler[2]} {{waterTank:{{storages:[{{Fluid:{{id:"minecraft:water",amount:16000}},'
+         f"Capacity:16000}}]}}}}", resend=True)
+    feed(world, *boiler, "minecraft:dried_kelp_block", 4)
+    world.clock.advance(BOILER_TICKS)
+    reply = rcon(f"data get block {boiler[0]} {boiler[1]} {boiler[2]}", resend=True)
+    burning = "isActive: 1b" in reply and 'item: "minecraft:dried_kelp_block"' in reply
+    ctx.check("a solid boiler takes a dried kelp block as fuel and burns it", burning, reply[:400])
+    ctx.note(held=held, resin=resin)

@@ -46,6 +46,8 @@ public final class RecipeCommands {
     static final String FILE = "recipes.json";
     static final String ENCODED_INPUT = "input";
     static final String ENCODED_KEPT = "mesh";
+    static final String GREGTECH_ITEMS = "gtceu:item";
+    static final int GREGTECH_FULL_CHANCE = 10000;
 
     private RecipeCommands() {
     }
@@ -56,9 +58,13 @@ public final class RecipeCommands {
                 .then(Commands.literal("recipes").then(Commands.literal("dump").executes(RecipeCommands::dump))));
     }
 
-    /** The results of a recipe's encoded JSON as {item, count, chance} objects, from "result" or "results". */
+    /**
+     * The results of a recipe's encoded JSON as {item, count, chance} objects, from "result" or "results", or from the
+     * item outputs of a GregTech machine recipe, whose chances are out of the entry's "maxChance" (10000 by default).
+     */
     static JsonArray results(JsonObject encoded) {
         JsonArray out = new JsonArray();
+        gregTechEntries(encoded, "outputs").forEach(entry -> addGregTechResult(out, entry));
         for (String key : List.of("result", "results")) {
             JsonElement element = encoded.get(key);
             if (element == null) {
@@ -71,6 +77,40 @@ public final class RecipeCommands {
             }
         }
         return out;
+    }
+
+    /** The entries of a GregTech recipe's item inputs or outputs ("inputs" or "outputs"), each {content, chance, maxChance}. */
+    static List<JsonObject> gregTechEntries(JsonObject encoded, String side) {
+        List<JsonObject> entries = new ArrayList<>();
+        JsonElement capabilities = encoded.get(side);
+        if (capabilities == null || !capabilities.isJsonObject()) {
+            return entries;
+        }
+        JsonElement items = capabilities.getAsJsonObject().get(GREGTECH_ITEMS);
+        if (items != null && items.isJsonArray()) {
+            items.getAsJsonArray().forEach(entry -> {
+                if (entry.isJsonObject() && entry.getAsJsonObject().get("content") instanceof JsonObject) {
+                    entries.add(entry.getAsJsonObject());
+                }
+            });
+        }
+        return entries;
+    }
+
+    private static void addGregTechResult(JsonArray out, JsonObject entry) {
+        JsonObject content = entry.getAsJsonObject("content");
+        JsonElement ingredient = content.get("ingredient");
+        if (ingredient == null || !ingredient.isJsonObject() || !ingredient.getAsJsonObject().has("item")) {
+            return;
+        }
+        JsonObject result = new JsonObject();
+        result.addProperty("item", ingredient.getAsJsonObject().get("item").getAsString());
+        result.addProperty("count", content.has("count") ? content.get("count").getAsInt() : 1);
+        if (entry.has("chance")) {
+            int full = entry.has("maxChance") ? entry.get("maxChance").getAsInt() : GREGTECH_FULL_CHANCE;
+            result.addProperty("chance", entry.get("chance").getAsDouble() / full);
+        }
+        out.add(result);
     }
 
     private static void addResult(JsonArray out, JsonElement entry) {
@@ -143,6 +183,7 @@ public final class RecipeCommands {
         }
         if (ingredients.isEmpty() && encoded != null) {
             addEncodedSlots(ingredients, encoded, ops);
+            addGregTechSlots(ingredients, encoded, ops);
         }
         json.add("ingredients", ingredients);
         JsonArray results = encoded != null ? results(encoded) : new JsonArray();
@@ -196,6 +237,29 @@ public final class RecipeCommands {
         JsonElement mesh = encoded.get(ENCODED_KEPT);
         if (mesh != null) {
             ItemStack.CODEC.parse(ops, mesh).result().ifPresent(stack -> addSlot(ingredients, new ItemStack[] {stack}, true));
+        }
+    }
+
+    /**
+     * A GregTech machine recipe keeps its items outside getIngredients too. An input with chance 0 is one the machine
+     * does not use up, a mold or a lens. The programmed circuit has no ingredient codec and is no material, so it is left out.
+     */
+    private static void addGregTechSlots(JsonArray ingredients, JsonObject encoded, RegistryOps<JsonElement> ops) {
+        for (JsonObject entry : gregTechEntries(encoded, "inputs")) {
+            JsonObject content = entry.getAsJsonObject("content");
+            JsonElement ingredient = content.get("ingredient");
+            if (ingredient == null) {
+                continue;
+            }
+            boolean keptInput = entry.has("chance") && entry.get("chance").getAsInt() == 0;
+            int count = content.has("count") ? content.get("count").getAsInt() : 1;
+            Ingredient.CODEC.parse(ops, ingredient).result().ifPresent(parsed -> {
+                ItemStack[] stacks = parsed.getItems();
+                for (ItemStack stack : stacks) {
+                    stack.setCount(count);
+                }
+                addSlot(ingredients, stacks, keptInput);
+            });
         }
     }
 
