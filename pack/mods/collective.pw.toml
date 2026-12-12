@@ -1,13 +1,13 @@
 name = "Collective"
-filename = "collective-1.21.1-8.88.jar"
-side = "client"
+filename = "collective-1.21.1-8.96.jar"
+side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/e0M1UDsY/versions/MOZ0Ulou/collective-1.21.1-8.88.jar"
+url = "https://cdn.modrinth.com/data/e0M1UDsY/versions/TraaOMnY/collective-1.21.1-8.96.jar"
 hash-format = "sha512"
-hash = "8be9df9717972973dbb1e70701b747067ca028094050f756c749d86f6da2f4befbb0dbdd8d3cfc6699d7f4a35f4018fcc03e9f7b571cb9e6196baf4d6f88fefa"
+hash = "fdc391c7424cc7d77f7799ab8beaf5f1324aadb8ca6e2a24a2a4e25d04f7efc18b264113117dd19481ac5a3c89f7a929822757aa681b6220bd6339e4b18adf1d"
 
 [update]
 [update.modrinth]
 mod-id = "e0M1UDsY"
-version = "MOZ0Ulou"
+version = "TraaOMnY"

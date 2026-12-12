@@ -310,6 +310,18 @@
       "weight": 2
      },
      {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_lantern_fish",
+      "weight": 4
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pink_starfish",
+      "weight": 5
+     },
+     {
       "max": 5,
       "min": 3,
       "type": "tide:ocean_perch",
@@ -404,6 +416,7 @@
     "c:is_ocean",
     "c:is_overworld",
     "c:is_shallow_ocean",
+    "fishermens_trap:can_fishtrap_fish",
     "hapi:bottle_spawn_biomes",
     "hapi:cold_oceans",
     "hapi:shallow_cold_oceans",
@@ -773,6 +786,18 @@
       "min": 1,
       "type": "minecraft:drowned",
       "weight": 5
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "myths_of_the_sea:kraken",
+      "weight": 1
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "myths_of_the_sea:leviathan",
+      "weight": 1
      }
     ],
     "underground_water_creature": [
@@ -893,6 +918,36 @@
       "weight": 2
      },
      {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_electric_eel",
+      "weight": 1
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_lantern_fish",
+      "weight": 4
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pink_starfish",
+      "weight": 5
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pufferfish_bomb",
+      "weight": 1
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_reaver_shark",
+      "weight": 1
+     },
+     {
       "max": 5,
       "min": 3,
       "type": "tide:ocean_perch",
@@ -988,6 +1043,7 @@
     "c:is_deep_ocean",
     "c:is_ocean",
     "c:is_overworld",
+    "fishermens_trap:can_fishtrap_fish",
     "hapi:bottle_spawn_biomes",
     "hapi:can_summon_shell_beast",
     "hapi:cold_oceans",
@@ -1012,6 +1068,7 @@
     "mos:is_cold_ocean",
     "mos:is_deep_ocean",
     "mos:is_ocean",
+    "packpack:infinite_drain",
     "supplementaries:has_barnacles",
     "tide:can_catch_starfish",
     "tide:has_structure/fishing_boat",
@@ -1307,6 +1364,12 @@
       "min": 1,
       "type": "minecraft:drowned",
       "weight": 5
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "myths_of_the_sea:leviathan",
+      "weight": 1
      }
     ],
     "underground_water_creature": [
@@ -1421,6 +1484,36 @@
       "weight": 2
      },
      {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_electric_eel",
+      "weight": 1
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_lantern_fish",
+      "weight": 4
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pink_starfish",
+      "weight": 5
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pufferfish_bomb",
+      "weight": 1
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_reaver_shark",
+      "weight": 1
+     },
+     {
       "max": 5,
       "min": 3,
       "type": "tide:ocean_perch",
@@ -1517,6 +1610,7 @@
     "c:is_deep_ocean",
     "c:is_ocean",
     "c:is_overworld",
+    "fishermens_trap:can_fishtrap_fish",
     "hapi:bottle_spawn_biomes",
     "hapi:can_summon_shell_beast",
     "hapi:deep_frozen_oceans",
@@ -1543,6 +1637,7 @@
     "mos:is_cold_ocean",
     "mos:is_deep_ocean",
     "mos:is_ocean",
+    "packpack:infinite_drain",
     "supplementaries:has_barnacles",
     "tide:can_catch_starfish",
     "tide:has_structure/fishing_boat",
@@ -2214,6 +2309,12 @@
       "min": 1,
       "type": "minecraft:drowned",
       "weight": 5
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "myths_of_the_sea:kraken",
+      "weight": 1
      }
     ],
     "underground_water_creature": [
@@ -2340,6 +2441,36 @@
       "weight": 2
      },
      {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_electric_eel",
+      "weight": 1
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_lantern_fish",
+      "weight": 4
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pink_starfish",
+      "weight": 5
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pufferfish_bomb",
+      "weight": 1
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_reaver_shark",
+      "weight": 1
+     },
+     {
       "max": 5,
       "min": 3,
       "type": "tide:ocean_perch",
@@ -2406,6 +2537,18 @@
       "min": 1,
       "type": "minecraft:dolphin",
       "weight": 2
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "myths_of_the_sea:abaia",
+      "weight": 2
+     },
+     {
+      "max": 2,
+      "min": 1,
+      "type": "myths_of_the_sea:hippocampus",
+      "weight": 3
      }
     ]
    },
@@ -2415,6 +2558,7 @@
     "c:is_deep_ocean",
     "c:is_ocean",
     "c:is_overworld",
+    "fishermens_trap:can_fishtrap_fish",
     "hapi:bottle_spawn_biomes",
     "hapi:can_summon_shell_beast",
     "hapi:deep_lukewarm_oceans",
@@ -2439,6 +2583,7 @@
     "mos:is_deep_ocean",
     "mos:is_ocean",
     "mos:is_warm_ocean",
+    "packpack:infinite_drain",
     "supplementaries:has_barnacles",
     "tide:can_catch_starfish",
     "tide:has_structure/fishing_boat",
@@ -2869,6 +3014,12 @@
       "min": 1,
       "type": "minecraft:drowned",
       "weight": 5
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "myths_of_the_sea:kraken",
+      "weight": 1
      }
     ],
     "underground_water_creature": [
@@ -2983,6 +3134,36 @@
       "weight": 2
      },
      {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_electric_eel",
+      "weight": 1
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_lantern_fish",
+      "weight": 4
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pink_starfish",
+      "weight": 5
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pufferfish_bomb",
+      "weight": 1
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_reaver_shark",
+      "weight": 1
+     },
+     {
       "max": 5,
       "min": 3,
       "type": "tide:ocean_perch",
@@ -3049,6 +3230,12 @@
       "min": 1,
       "type": "minecraft:dolphin",
       "weight": 1
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "myths_of_the_sea:bake_kujira",
+      "weight": 2
      }
     ]
    },
@@ -3060,6 +3247,7 @@
     "c:is_overworld",
     "c:is_temperate",
     "c:is_temperate/overworld",
+    "fishermens_trap:can_fishtrap_fish",
     "hapi:bottle_spawn_biomes",
     "hapi:can_summon_shell_beast",
     "hapi:deep_temperate_oceans",
@@ -3083,6 +3271,7 @@
     "minecraft:water_on_map_outlines",
     "mos:is_deep_ocean",
     "mos:is_ocean",
+    "packpack:infinite_drain",
     "supplementaries:has_barnacles",
     "tide:can_catch_starfish",
     "tide:has_structure/fishing_boat",
@@ -3337,6 +3526,18 @@
       "weight": 2
      },
      {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_lantern_fish",
+      "weight": 4
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pink_starfish",
+      "weight": 5
+     },
+     {
       "max": 5,
       "min": 3,
       "type": "tide:ocean_perch",
@@ -3432,6 +3633,7 @@
     "c:is_ocean",
     "c:is_overworld",
     "c:is_shallow_ocean",
+    "fishermens_trap:can_fishtrap_fish",
     "hapi:bottle_spawn_biomes",
     "hapi:frozen_oceans",
     "hapi:shallow_frozen_oceans",
@@ -4085,6 +4287,18 @@
       "weight": 2
      },
      {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_lantern_fish",
+      "weight": 4
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pink_starfish",
+      "weight": 5
+     },
+     {
       "max": 5,
       "min": 3,
       "type": "tide:ocean_perch",
@@ -4159,6 +4373,7 @@
     "c:is_ocean",
     "c:is_overworld",
     "c:is_shallow_ocean",
+    "fishermens_trap:can_fishtrap_fish",
     "hapi:bottle_spawn_biomes",
     "hapi:lukewarm_oceans",
     "hapi:shallow_lukewarm_oceans",
@@ -4678,6 +4893,18 @@
       "weight": 2
      },
      {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_lantern_fish",
+      "weight": 4
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pink_starfish",
+      "weight": 5
+     },
+     {
       "max": 5,
       "min": 3,
       "type": "tide:ocean_perch",
@@ -4754,6 +4981,7 @@
     "c:is_shallow_ocean",
     "c:is_temperate",
     "c:is_temperate/overworld",
+    "fishermens_trap:can_fishtrap_fish",
     "hapi:bottle_spawn_biomes",
     "hapi:shallow_temperate_oceans",
     "hapi:temperate_oceans",
@@ -5306,6 +5534,18 @@
       "weight": 2
      },
      {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_lantern_fish",
+      "weight": 4
+     },
+     {
+      "max": 1,
+      "min": 1,
+      "type": "tide:moretidefish_pink_starfish",
+      "weight": 5
+     },
+     {
       "max": 5,
       "min": 3,
       "type": "tide:ocean_perch",
@@ -5376,6 +5616,7 @@
     "c:is_ocean",
     "c:is_overworld",
     "c:is_shallow_ocean",
+    "fishermens_trap:can_fishtrap_fish",
     "hapi:bottle_spawn_biomes",
     "hapi:shallow_warm_oceans",
     "hapi:warm_oceans",
@@ -6350,6 +6591,31 @@
    "max_health": 20.0,
    "spawn_egg": "minecraft:zombie_villager_spawn_egg"
   },
+  "myths_of_the_sea:abaia": {
+   "category": "water_creature",
+   "huntable": false,
+   "max_health": 15.0
+  },
+  "myths_of_the_sea:bake_kujira": {
+   "category": "water_creature",
+   "huntable": false,
+   "max_health": 50.0
+  },
+  "myths_of_the_sea:hippocampus": {
+   "category": "water_creature",
+   "huntable": false,
+   "max_health": 45.0
+  },
+  "myths_of_the_sea:kraken": {
+   "category": "monster",
+   "huntable": false,
+   "max_health": 200.0
+  },
+  "myths_of_the_sea:leviathan": {
+   "category": "monster",
+   "huntable": false,
+   "max_health": 150.0
+  },
   "tide:abyss_angler": {
    "category": "water_ambient",
    "huntable": true,
@@ -6736,6 +7002,36 @@
    "huntable": true,
    "max_health": 2.0,
    "spawn_egg": "tide:mooneye_spawn_egg"
+  },
+  "tide:moretidefish_electric_eel": {
+   "category": "water_ambient",
+   "huntable": false,
+   "max_health": 25.0,
+   "spawn_egg": "tide:moretidefish_electric_eel_spawn_egg"
+  },
+  "tide:moretidefish_lantern_fish": {
+   "category": "water_ambient",
+   "huntable": true,
+   "max_health": 3.0,
+   "spawn_egg": "tide:moretidefish_lantern_fish_spawn_egg"
+  },
+  "tide:moretidefish_pink_starfish": {
+   "category": "water_ambient",
+   "huntable": true,
+   "max_health": 10.0,
+   "spawn_egg": "tide:moretidefish_pink_starfish_spawn_egg"
+  },
+  "tide:moretidefish_pufferfish_bomb": {
+   "category": "water_ambient",
+   "huntable": true,
+   "max_health": 6.0,
+   "spawn_egg": "tide:moretidefish_pufferfish_bomb_spawn_egg"
+  },
+  "tide:moretidefish_reaver_shark": {
+   "category": "water_ambient",
+   "huntable": false,
+   "max_health": 25.0,
+   "spawn_egg": "tide:moretidefish_reaver_shark_spawn_egg"
   },
   "tide:nephrosilu": {
    "category": "water_ambient",
@@ -7916,6 +8212,10 @@
    "nutrition": 1,
    "saturation": 0.2
   },
+  "myths_of_the_sea:leviathan_heart": {
+   "nutrition": 4,
+   "saturation": 9.6
+  },
   "oceansdelight:baked_tentacle_on_a_stick": {
    "nutrition": 6,
    "saturation": 7.2000003
@@ -8311,6 +8611,22 @@
   "tide:mooneye": {
    "nutrition": 2,
    "saturation": 0.4
+  },
+  "tide:moretidefish_electric_eel": {
+   "nutrition": 6,
+   "saturation": 3.6000001
+  },
+  "tide:moretidefish_lantern_fish": {
+   "nutrition": 2,
+   "saturation": 0.4
+  },
+  "tide:moretidefish_pufferfish_bomb": {
+   "nutrition": 6,
+   "saturation": 3.6000001
+  },
+  "tide:moretidefish_reaver_shark": {
+   "nutrition": 6,
+   "saturation": 3.6000001
   },
   "tide:nephrosilu": {
    "nutrition": 2,
@@ -8776,6 +9092,11 @@
    "tide:midas_fish",
    "tide:mirage_catfish",
    "tide:mooneye",
+   "tide:moretidefish_electric_eel",
+   "tide:moretidefish_lantern_fish",
+   "tide:moretidefish_pink_starfish",
+   "tide:moretidefish_pufferfish_bomb",
+   "tide:moretidefish_reaver_shark",
    "tide:nephrosilu",
    "tide:neptune_koi",
    "tide:ocean_perch",
@@ -9135,6 +9456,11 @@
    "tide:midas_fish",
    "tide:mirage_catfish",
    "tide:mooneye",
+   "tide:moretidefish_electric_eel",
+   "tide:moretidefish_lantern_fish",
+   "tide:moretidefish_pink_starfish",
+   "tide:moretidefish_pufferfish_bomb",
+   "tide:moretidefish_reaver_shark",
    "tide:nephrosilu",
    "tide:neptune_koi",
    "tide:ocean_perch",
@@ -9396,6 +9722,11 @@
    "tide:midas_fish",
    "tide:mirage_catfish",
    "tide:mooneye",
+   "tide:moretidefish_electric_eel",
+   "tide:moretidefish_lantern_fish",
+   "tide:moretidefish_pink_starfish",
+   "tide:moretidefish_pufferfish_bomb",
+   "tide:moretidefish_reaver_shark",
    "tide:nephrosilu",
    "tide:neptune_koi",
    "tide:ocean_perch",
@@ -9474,6 +9805,14 @@
    "tide:stone_fishing_rod",
    "tide:sunflower_fishing_rod",
    "tide:village_fishing_rod"
+  ],
+  "fishermens_trap:fish_baits": [
+   "minecraft:air",
+   "minecraft:beetroot",
+   "minecraft:bread",
+   "minecraft:golden_carrot",
+   "minecraft:melon_slice",
+   "minecraft:sweet_berries"
   ],
   "forge:tools/fishing_rods": [
    "minecraft:fishing_rod",
@@ -9724,6 +10063,11 @@
    "tide:midas_fish",
    "tide:mirage_catfish",
    "tide:mooneye",
+   "tide:moretidefish_electric_eel",
+   "tide:moretidefish_lantern_fish",
+   "tide:moretidefish_pink_starfish",
+   "tide:moretidefish_pufferfish_bomb",
+   "tide:moretidefish_reaver_shark",
    "tide:nephrosilu",
    "tide:neptune_koi",
    "tide:obsidian_pike",
@@ -9764,6 +10108,13 @@
    "tide:witherfin",
    "tide:yellow_perch"
   ],
+  "moretidefish:moretidefish": [
+   "tide:moretidefish_electric_eel",
+   "tide:moretidefish_lantern_fish",
+   "tide:moretidefish_pink_starfish",
+   "tide:moretidefish_pufferfish_bomb",
+   "tide:moretidefish_reaver_shark"
+  ],
   "packpack_tweaks:fish_trap_bait": [
    "minecraft:dried_kelp",
    "minecraft:kelp"
@@ -9774,6 +10125,7 @@
    "tide:devils_hole_pupfish",
    "tide:dragon_fish",
    "tide:midas_fish",
+   "tide:moretidefish_electric_eel",
    "tide:shooting_starfish",
    "tide:voidseeker"
   ],
@@ -9925,6 +10277,11 @@
    "tide:midas_fish",
    "tide:mirage_catfish",
    "tide:mooneye",
+   "tide:moretidefish_electric_eel",
+   "tide:moretidefish_lantern_fish",
+   "tide:moretidefish_pink_starfish",
+   "tide:moretidefish_pufferfish_bomb",
+   "tide:moretidefish_reaver_shark",
    "tide:nephrosilu",
    "tide:neptune_koi",
    "tide:ocean_perch",
@@ -10034,6 +10391,11 @@
    "tide:midas_fish",
    "tide:mirage_catfish",
    "tide:mooneye",
+   "tide:moretidefish_electric_eel",
+   "tide:moretidefish_lantern_fish",
+   "tide:moretidefish_pink_starfish",
+   "tide:moretidefish_pufferfish_bomb",
+   "tide:moretidefish_reaver_shark",
    "tide:nephrosilu",
    "tide:neptune_koi",
    "tide:obsidian_pike",
@@ -10100,6 +10462,7 @@
    "tide:devils_hole_pupfish",
    "tide:dragon_fish",
    "tide:midas_fish",
+   "tide:moretidefish_electric_eel",
    "tide:shooting_starfish",
    "tide:voidseeker"
   ],

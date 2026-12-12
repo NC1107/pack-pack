@@ -269,6 +269,12 @@ Tick things off when they're handled, add new ones when they come up.
   Kelp twists into string, rotten flesh cures into leather, and a campfire takes dried kelp blocks for logs, so backpacks, rods and the cooking pot can be made in the sea.
   Tide's ocean fish bite at every depth, Aquaculture's copies of the sea's fish come up as the sea's own fish, and their fished crates and boxes are salvaged like the ruins.
   Land generation is off: wild crops and flax, road signs, cave urns and Supplementaries' galleon.
+- [x] **Sea monsters, deep fish, a second trap and limited draining (2026-12-12).**
+  Myths of the Sea, More Tide Fish, Fishermen's Trap, Kelp Fertilizer and Create: Limited Draining (with Cerbon's API, and Collective on the server too).
+  Myths of the Sea's monsters spawn one rare group each in the deep oceans (`MYTHS_SPAWNS` in `tools/build_worldgen.py`), and In Control denies them and the two fish of More Tide Fish that fight back inside a dome, within 600 blocks of the start and above the trenches (y -36).
+  More Tide Fish's reaver shark and pufferfish bomb keep to the deep oceans, and the five fish are in the field guide, the electric eel and reaver shark on the Trophy Wall as Deep Fish.
+  Fishermen's Trap is a second, simpler trap beside our own fish trap; its canvas recipe works from kelp twine.
+  Hose pulleys drain water without end only in the deep oceans (`#packpack:infinite_drain`, `pack/config/createlimiteddraining-common.toml`); nothing in chapter 1 or the sub uses a hose pulley.
 - [x] **Completionist field guide and Spice of Life (2026-12-08).**
   The quest book has two folders: Storyline holds chapter 1, Completionist holds a fish catalogue, harpoon trophies and recipes, all optional and never in the story's way.
   The lists come from the live server's biomes, spawns and recipes and the mods' fishing data (`tools/field_guide/`), each fish and trophy opens with a fact about the real species.
