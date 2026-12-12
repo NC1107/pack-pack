@@ -316,6 +316,7 @@ public final class VentFields {
             for (VentLayout.Site site : VentLayout.near(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), PLACE_RADIUS + 12)) {
                 placed |= placeIn(level, chunk, site, VentLayout.plan(site));
                 clearSpilledPlants(level, chunk, site);
+                restoreSpilledOre(level, chunk, VentLayout.plan(site), site);
             }
             return placed;
         }
@@ -336,6 +337,21 @@ public final class VentFields {
                             level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
                         }
                     }
+                }
+            }
+        }
+
+        /** Reef decoration of a later chunk can also lie over ore this field placed in a neighbour, so each chunk puts back the ore round its edge. */
+        private static void restoreSpilledOre(WorldGenLevel level, ChunkPos chunk, VentLayout.Plan plan, VentLayout.Site site) {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (VentLayout.OreSpot spot : plan.ores()) {
+                int x = site.x() + spot.dx();
+                int z = site.z() + spot.dz();
+                boolean near = Math.abs((x >> 4) - chunk.x) <= 1 && Math.abs((z >> 4) - chunk.z) <= 1;
+                Block ore = oreBlock(spot.ore());
+                pos.set(x, floorTop() + spot.dy(), z);
+                if (near && ore != null && !level.getBlockState(pos).is(ore) && takesOre(level.getBlockState(pos))) {
+                    level.setBlock(pos, ore.defaultBlockState(), 2);
                 }
             }
         }
@@ -389,7 +405,7 @@ public final class VentFields {
                 if (spot.dx() == dx && spot.dz() == dz) {
                     Block ore = oreBlock(spot.ore());
                     pos.setY(floor + spot.dy());
-                    if (ore != null && (canReplace(level.getBlockState(pos)) || level.getBlockState(pos).is(Blocks.MAGMA_BLOCK))) {
+                    if (ore != null && takesOre(level.getBlockState(pos))) {
                         level.setBlock(pos, ore.defaultBlockState(), 2);
                     }
                 }
@@ -514,6 +530,17 @@ public final class VentFields {
 
         private static boolean canReplace(BlockState state) {
             return isLooseGround(state) || isScorched(state) || state.is(SeaSediment.RICH_BLOCK.get()) || state.is(BlockTags.BASE_STONE_OVERWORLD);
+        }
+
+        private static boolean takesOre(BlockState state) {
+            return canReplace(state) || state.is(Blocks.MAGMA_BLOCK) || isReefGrowth(state);
+        }
+
+        /** A coral or sponge block the reef decoration left in a spot of the plan: the ore takes its place. */
+        private static boolean isReefGrowth(BlockState state) {
+            String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+            return state.is(BlockTags.CORAL_BLOCKS) || state.is(BlockTags.CORALS) || state.is(BlockTags.WALL_CORALS)
+                    || path.contains("coral") || path.contains("sponge");
         }
 
         private static boolean isScorched(BlockState state) {
