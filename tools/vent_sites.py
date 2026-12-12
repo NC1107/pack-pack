@@ -13,9 +13,9 @@ LAYOUT_SOURCE = REPO / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentL
 MASK = (1 << 64) - 1
 
 
-def constant(name: str) -> int:
-    """A constant of VentLayout.java by name, read from the source so there is one place for the number."""
-    match = re.search(rf"\b{name} = (-?(?:0x)?[0-9a-fA-F]+)L?;", LAYOUT_SOURCE.read_text())
+def constant(name: str, source: Path = LAYOUT_SOURCE) -> int:
+    """A constant of a Java source by name (VentLayout.java unless told otherwise), read from the source so there is one place for the number."""
+    match = re.search(rf"\b{name} = (-?(?:0x)?[0-9a-fA-F]+)L?;", source.read_text())
     return int(match.group(1), 0)
 
 
@@ -28,6 +28,9 @@ FLAT_RADIUS = constant("FLAT_RADIUS")
 FIELD_RADIUS = constant("FIELD_RADIUS")
 CENTRAL_HEIGHT = constant("CENTRAL_HEIGHT")
 SALT = constant("SALT")
+RIM_RADIUS = constant("RIM_RADIUS")
+CLEARANCE = constant("CLEARANCE")
+GROW_MINUTES = constant("GROW_TICKS", REPO / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentFields.java") // 1200
 
 
 def mix(z: int) -> int:

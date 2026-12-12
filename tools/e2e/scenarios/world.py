@@ -621,6 +621,7 @@ VENT_ORE_BLOCKS = ("basalt_cassiterite", "basalt_galena", "basalt_sphalerite", "
 # A field's spots that a placed ore did not take (a building, a plant on the floor) are few.
 VENT_MIN_FILLED = 0.75
 VENT_ORE_HEIGHT = 6
+GROW_TICKS_FOR_TEST = 6000
 
 
 @scenario("world.vent_field", "a vent field generates in a pregenerated hollow of the floor at the depth between the copper and the steel suit, with its core, "
@@ -638,6 +639,8 @@ def vent_field(ctx: Context) -> None:
               "; ".join(found["problems"]))
     chunks = {(cx, cz) for cx in range(bounds[0] >> 4, (bounds[2] >> 4) + 1) for cz in range(bounds[1] >> 4, (bounds[3] >> 4) + 1)}
     scan = scan_chunks(region, chunks)
+    ctx.check("no structure reaches into the field's hollow", not check_worldgen.vent_structure_failures(scan.starts, [site]),
+              "; ".join(check_worldgen.vent_structure_failures(scan.starts, [site])))
     ctx.check("no ore lies outside the field in the chunks round it", not check_worldgen.vent_free_ores(scan),
               str(dict(check_worldgen.vent_free_ores(scan))))
     ctx.check("the field is a trip from the first dome and clear of the start", found["from_first_dome"] > check_worldgen.MIN_VENT_FROM_DOME
@@ -689,6 +692,18 @@ def vent_regrows(ctx: Context) -> None:
     ctx.check("and does make up for it", regrown > days + 1, f"{regrown} in all")
     ctx.check("ore only comes back in kinds the field has", all(after_long["grown"].get(k, 0) <= n for k, n in after_long["spots"].items()), str(after_long))
     ctx.note(after_days=after_days, after_long=after_long)
+    core_y = vent_sites.FLOOR_Y - 1 + vent_sites.CENTRAL_HEIGHT
+    world.server.rcon(f"fill {site[0] - VENT_BOX} {y} {site[1] - VENT_BOX} {site[0] + VENT_BOX} {y + VENT_ORE_HEIGHT} {site[1] + VENT_BOX} minecraft:water replace gtceu:basalt_cassiterite_ore",
+                      resend=True)
+    world.server.rcon(f"setblock {site[0]} {core_y} {site[1]} minecraft:water", resend=True)
+    world.server.rcon(f"setblock {site[0]} {core_y} {site[1]} packpack_tweaks:vent_core", resend=True)
+    world.clock.advance(200)
+    replaced = vent_status(world, site)
+    vent_command(world, site, f"packpack vents age {GROW_TICKS_FOR_TEST * 2 + 1000}")
+    world.clock.advance(200)
+    grown_again = sum(vent_status(world, site)["grown"].values()) - sum(replaced["grown"].values())
+    ctx.check("a core broken in creative and placed back at its own place grows ore again", replaced["core"] and grown_again >= 1,
+              f"{sum(replaced['grown'].values())} -> +{grown_again}")
 
 
 @scenario("world.vent_locator", "the commands name the nearest vent field the way the layout puts it, and the helm's readout would give the same")
