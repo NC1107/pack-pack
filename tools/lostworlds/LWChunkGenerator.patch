@@ -33,11 +33,11 @@
  
      private double[] sampleGroundNoise(ChunkPos chunkPos) {
 +        if (lwSettings.type() == LostWorldType.SPHERES && lwSettings.hasCustomSea()) {
-+            // getGroundLevel computes -15 + value / GROUND_SCALE, so store the encoded height
++            // getGroundLevel computes Layers.GROUND_BASE + value / GROUND_SCALE, so store the encoded height
 +            double[] heights = new double[256];
 +            for (int x = 0; x < 16; x++) {
 +                for (int z = 0; z < 16; z++) {
-+                    heights[x + z * 16] = (SeaFloor.height(chunkPos.getMinBlockX() + x, chunkPos.getMinBlockZ() + z) + 15) * (double) GROUND_SCALE;
++                    heights[x + z * 16] = (SeaFloor.height(chunkPos.getMinBlockX() + x, chunkPos.getMinBlockZ() + z) - Layers.GROUND_BASE) * (double) GROUND_SCALE;
 +                }
 +            }
 +            return heights;
@@ -129,7 +129,7 @@
 +     * pack-pack: players start in a small dome at 0,0 under the outer sea, and ruins, wrecks and
 +     * mod structures generated right through it. None may start this many chunks from spawn.
 +     */
-+    private static final int SPAWN_CLEAR_CHUNKS = 10;
++    private static final int SPAWN_CLEAR_CHUNKS = Layers.SPAWN_CLEAR_CHUNKS;
 +
 +    /**
 +     * pack-pack: Lost Cities lays the sealed glass tubes between domes after everything else, along the 16 block
@@ -137,10 +137,10 @@
 +     * there, leaving air in the middle of a water temple or a ruin. Domes are on a 1024 block grid from
 +     * TUBE_ORIGIN_X, TUBE_ORIGIN_Z (the pack's gridChunks and gridOffset), as SeaFloor assumes too.
 +     */
-+    private static final int TUBE_GRID = 1024;
-+    private static final int TUBE_ORIGIN_X = 640;
-+    private static final int TUBE_ORIGIN_Z = 128;
-+    private static final int TUBE_WIDTH = 16;
++    private static final int TUBE_GRID = Layers.DOME_GRID;
++    private static final int TUBE_ORIGIN_X = Layers.DOME_X;
++    private static final int TUBE_ORIGIN_Z = Layers.DOME_Z;
++    private static final int TUBE_WIDTH = Layers.TUBE_WIDTH;
 +
 +    private static boolean crossesTubeCorridor(BoundingBox box) {
 +        return overlapsCorridor(box.minX(), box.maxX(), TUBE_ORIGIN_X) || overlapsCorridor(box.minZ(), box.maxZ(), TUBE_ORIGIN_Z);

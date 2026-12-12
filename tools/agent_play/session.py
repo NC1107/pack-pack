@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import start_sub
+import world_layers
 from agent_play import bridge as bridge_mod
 from agent_play import fair, procs, report, untrusted
 from agent_play.bridge import Bridge, BridgeError, ConfigError
@@ -33,7 +34,7 @@ from agent_play.steer import Look, Steering, SteerError, ship_to_world_direction
 from e2e import client, rescue, telemetry
 
 PLAYER = client.USERNAME
-SEA_SURFACE_Y = 186
+SEA_SURFACE_Y = world_layers.SEA_LEVEL
 MOVE_KEYS = {"forward": "forward", "back": "back", "left": "left", "right": "right", "jump": "jump",
              "sneak": "sneak", "sprint": "sprint"}
 # Keys a player presses that are not movement: the game window gets them as real key presses.

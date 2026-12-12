@@ -1,8 +1,8 @@
 # Depth: a deeper world with the vents at the bottom of ravines
 
 This is a design study with a throwaway prototype, written after the owner's direction of 2026-12-12: "it would be cooler if the vents were in the bottom of a ravine really deep, so let's work on that along with the world restructuring to give us more depth, since we don't really need the air region that much anyway."
-Nothing here is built in the pack.
-The numbers are proposals until they are ticked in [docs/plan.md](plan.md).
+Phase 1 (centralising the layers, no change in the world) is built, see "One source of truth" and the phase list below.
+The rest is not built, and its numbers are proposals until they are ticked in [docs/plan.md](plan.md).
 The prototype (a lowered world and a crude ravine) was only generated headless on a throwaway branch, `proto/depth-ravine`, which is never merged.
 
 ## Summary
@@ -232,6 +232,17 @@ The existing precedent is `vent_sites.py`, which parses `VentLayout.java` for it
 
 A moved layer then fails in one of three places, in order: `regen.py --check` (a generated file is stale), the lint (a literal is left behind) or `check_worldgen.py` (the world disagrees).
 
+### How to move a layer now
+
+1. Change the number in `tools/world_layers.py`: a layer (`SEA_LEVEL`, `SEABED_Y`, `DOME_FLOOR_Y`, `VENT_FLOOR_Y`, `MIN_Y`, `HEIGHT`), a rating (`SUIT_DEPTH_METRES`, `HULL_RATING_METRES`) or a placement rule (the dome and vent grids, the basin and hollow radii, the keep-away radii).
+2. Run `python3 tools/regen.py`.
+   The `layers` step rewrites `Layers.java` for both patched mods, `WorldLayers.java`, the depth keys of `helm_constants.json`, the ratings of `submarine_hull.json` and the README table; the next steps rebuild the datapack, the Lost Cities profiles, the In Control rules, the quest text, the tweaks jar and the two patched jars from them.
+3. Run `pytest` (`tests/test_layers_lint.py` names any consumer that still has the old number written down), `check_worldgen.py`, and Gradle's tests.
+4. A new consumer of a height goes in `CONSUMERS` of `tools/world_layers.py` and reads the module (Python) or `WorldLayers` and `Layers` (Java); a literal that is not a layer takes `layers: ok <why>` on its line.
+
+Not centralised, on purpose: the vanilla dimension type, which phase 2 adds when `MIN_Y` and `HEIGHT` move (the noise settings already take both from the module), the 280 m constant of Create Deep Seas' diver (a mixin swaps it), and the noise scales and relief amplitudes inside `SeaFloor`, which shape the plain and are not layers.
+The pack's own copies of the hash that places the vent sites are now one: `Layers.ventJitter` in each patched mod, `WorldLayers.ventJitter` in the tweaks mod and `world_layers.vent_jitter` in Python, all written from one template and one salt.
+
 ## Measurements
 
 Prototype: the pack's own server (`run/server` cloned, so identical mods and config), seed `pack-pack-benchmark`, Chunky pre-generating a rectangle headless with 4 GB heap on a 32 thread host (other agents' servers were running, so absolute numbers are noisy and only the pairs are comparable).
@@ -298,6 +309,12 @@ Not measured and still open:
 - Add the `layers` step to `regen.py`, the lint test, and the computed README block.
 - Done when `regen.py --check` and `pytest` are green, `check_worldgen.py` passes, **and a pregenerated area is byte-identical** (region files equal, or equal after hashing the block states) to main's.
   Effort: L (about two days), mostly the Java generation and the lint's allowlist.
+- **Done.**
+  `tools/world_layers.py` and its consumers are in, with `tests/test_layers_lint.py`.
+  The datapack, the Lost Cities profiles, the In Control rules and the quest book regenerate byte for byte as before.
+  A pregenerated area (start, the first dome, a vent hollow and the tubes: x -160 to 1280, z -160 to 780, 5551 chunks, seed `pack-pack-benchmark`) was compared against main's jars.
+  The comparison is block by block, not by file bytes, because two runs of the *same* build already differ: kelp, seagrass, tuff against stone, sand against gravel and the cracked or mossy variants of structure bricks change from run to run (about 1200 of the 5551 chunks, with or without C2ME, and the new build against itself differs as much as the new build against main).
+  Between main and the new build, the floor, the sand, the bedrock, the dome blocks and every block outside those noise classes are identical (0 differences), as are the biomes and the structure starts of every chunk.
 
 ### Phase 2: move the world
 

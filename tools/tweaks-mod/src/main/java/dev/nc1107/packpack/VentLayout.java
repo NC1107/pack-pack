@@ -16,22 +16,22 @@ import java.util.Set;
  * site, so a field stands on level ground and every ore spot is at one height from its core.
  */
 public final class VentLayout {
-    public static final int CELL = 1024;
-    public static final int ORIGIN_X = 1152;
-    public static final int ORIGIN_Z = 640;
-    public static final int FREE_RADIUS = 1000;
-    public static final int JITTER = 80;
+    public static final int CELL = WorldLayers.VENT_CELL;
+    public static final int ORIGIN_X = WorldLayers.VENT_ORIGIN_X;
+    public static final int ORIGIN_Z = WorldLayers.VENT_ORIGIN_Z;
+    public static final int FREE_RADIUS = WorldLayers.VENT_FREE_RADIUS;
+    public static final int JITTER = WorldLayers.VENT_JITTER;
     /** The y of the first water block over a hollow's bottom, 236 m down at the eyes. */
-    public static final int FLOOR_Y = -52;
-    public static final int FLAT_RADIUS = 44;
+    public static final int FLOOR_Y = WorldLayers.VENT_FLOOR_Y;
+    public static final int FLAT_RADIUS = WorldLayers.VENT_FLAT_RADIUS;
     /** Blocks from a site's centre within which its chimneys and ore lie. */
-    public static final int FIELD_RADIUS = 36;
-    public static final int CENTRAL_HEIGHT = 22;
+    public static final int FIELD_RADIUS = WorldLayers.VENT_FIELD_RADIUS;
+    public static final int CENTRAL_HEIGHT = WorldLayers.VENT_CENTRAL_HEIGHT;
     /** Blocks from a site where the hollow's slope ends and the plain begins (SeaFloor's VENT_RIM_RADIUS). */
-    public static final int RIM_RADIUS = 130;
+    public static final int RIM_RADIUS = WorldLayers.VENT_RIM_RADIUS;
     /** Blocks from a site inside which no structure starts and no sediment patch is laid: the rim and room for a structure's pieces. */
-    public static final int CLEARANCE = 192;
-    private static final long SALT = 0x7e17c0de5eedL;
+    public static final int CLEARANCE = WorldLayers.VENT_CLEARANCE;
+    private static final long SALT = WorldLayers.VENT_SALT;
     private static final int MOUNDS = 14;
     private static final int SEAMS = 6;
     private static final int MAX_SMOKERS = 5;
@@ -218,14 +218,11 @@ public final class VentLayout {
     }
 
     static long mix(long z) {
-        z = (z ^ (z >>> 30)) * 0xbf58476d1ce4e5b9L;
-        z = (z ^ (z >>> 27)) * 0x94d049bb133111ebL;
-        return z ^ (z >>> 31);
+        return WorldLayers.mix(z);
     }
 
     static int jitter(long cellX, long cellZ, int axis) {
-        long h = mix(mix(cellX * 0x9e3779b97f4a7c15L + SALT) ^ (cellZ * 0xc2b2ae3d27d4eb4fL + axis));
-        return (int) Math.floorMod(h, 2L * JITTER + 1) - JITTER;
+        return WorldLayers.ventJitter(cellX, cellZ, axis);
     }
 
     /** The site of a cell of the grid, or empty for a cell too near the start to have one. */

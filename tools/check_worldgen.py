@@ -43,6 +43,7 @@ import lc_villages
 import salvage
 import vent_sites
 import worldgen_integrity
+import world_layers
 import worldgen_scan
 import wrecks
 from downloads import cached_download
@@ -50,15 +51,15 @@ from e2e import airlock, census, terrain
 from early_tier import is_ore_block
 from region import Region, section_ids
 
-WRECK_SEARCH = range(-64, 120)
+WRECK_SEARCH = range(world_layers.MIN_Y, world_layers.WRECK_SEARCH_TOP_Y)
 WRECK_BARRELS = ("minecraft:barrel", "lootr:lootr_barrel")
 CHUNKY_URL = "https://cdn.modrinth.com/data/fALzjamp/versions/LuFhm4eU/Chunky-NeoForge-1.4.23.jar"
 CHUNKY_SHA256 = "d72f235cf1f56f2c374f52c00bdda5034524b28142305a84cfc123a3f92ad274"
 # Each slot has a dome about 80% of the time, except the first, which always has one.
 # Dome slots on the patched Lost Cities' 64 chunk grid (build_worldgen.DOME_GRID_*): the first is at
 # chunk (40, 8), the one nearest spawn, and they repeat every 1024 blocks.
-FIRST_SLOT = (640, 128)
-SLOT_SPACING = 1024
+FIRST_SLOT = world_layers.DOME_ORIGIN
+SLOT_SPACING = world_layers.DOME_GRID
 # Around the outermost slots, room for a dome's whole basin.
 MARGIN = wg.BASIN_RIM_RADIUS + 40
 # The patch also reaches back to the spawn, so the wrecks and the route to the first dome are read too: the leaks
@@ -67,7 +68,7 @@ SPAWN_REACH = 160
 # A vent field's ore and chimneys reach this far from its core, and the chunks round them must be generated too.
 VENT_REACH = vent_sites.FIELD_RADIUS + 28
 WINDOW = 135
-Y_MIN, Y_MAX = -70, 125
+Y_MIN, Y_MAX = world_layers.MIN_Y - world_layers.SCAN_MARGIN_BELOW, world_layers.SCAN_TOP_Y
 GROUND = {"sand", "gravel", "dirt", "grass_block", "clay"}
 # What counts as a pass. A few air blocks hug a shell where its voxels meet the water.
 MAX_SHELL_MISSING = 0.01
