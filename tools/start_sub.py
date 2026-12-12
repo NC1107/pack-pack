@@ -23,6 +23,7 @@ Cell = tuple[int, int, int]
 HULL = "packpack_tweaks:relic_hull"
 WINDOW = "packpack_tweaks:relic_glass"
 CEILING_LIGHT = "minecraft:sea_lantern"
+HANGING_LAMP = "minecraft:lantern[hanging=true,waterlogged=false]"
 RELIC_BATTERY = "packpack_tweaks:relic_battery"
 RELIC_COMPUTER = "packpack_tweaks:relic_computer"
 # The launch: once the battery is repaired, the thruster is seated and the screw is whole, the helm frees
@@ -65,7 +66,7 @@ RUG = "farmersdelight:canvas_rug"
 # 2.9 percent heavy at 1.108.
 # Below neutral a diving sub cannot start from rest, because Deep Seas cuts the tank's downward force
 # tenfold under 0.01 m/s.
-HULL_MASS = 1.108
+HULL_MASS = 1.0918
 
 XMIN, XMAX = -10, 14
 # How deep the keel lies under the sea floor, where she came down (see crater()).
@@ -164,7 +165,7 @@ STARTER_KIT = [
     "create:copper_backtank[create:banktank_air=450]",
 ]
 
-# What the sea chest at the foot of the bed keeps: one spare half-full backtank, for whoever's own tank runs low.
+# What the suit locker at the air station keeps: one spare half-full backtank, for whoever's own tank runs low.
 CHEST_STORES = ["create:copper_backtank[create:banktank_air=450]"]
 
 # What the furnace and the barrel start with: kelp that burns, so the first meal and the first smelt
@@ -343,14 +344,6 @@ TANK = f'create_submarine:ballast_tank{{Tank:{{Fluid:{{id:"minecraft:water",amou
 # The deck behind the stern transom is a grating: a solid plate there would make the two-thick transom a
 # three-thick slab of Interior-state blocks (mass but no lift, see hull_model.interior_state).
 ENGINE_GRATE = "minecraft:iron_bars"
-# Lamps hanging from the ribs and the glass overhead aft of the bridge: the deck lights alone left the walls and the
-# ceiling at block light 5 to 8, darker than the sea looks from the water at night. They light the plating from above.
-CABIN_LAMP = "minecraft:lantern[hanging=true,waterlogged=false]"
-CABIN_LAMPS = ([(x, 9, 0) for x in (-5, -2, 0, 3, 5)]
-               + [(x, 8, z) for x in (-3, -1, 1, 3, 5) for z in (-3, 3)]
-               + [(x, 9, z) for x in (-3, 1, 5) for z in (-2, 2)]
-               + [(-8, 7, -2), (-8, 7, 2)])
-LIGHT_BLOCKS = (CEILING_LIGHT, CABIN_LAMP)
 # The hatch drops into the engine bay, whose floor is three blocks under the deck: a ladder under it, on hull behind,
 # climbs back up.
 HATCH = (-2, DECK_Y, 1)
@@ -363,14 +356,15 @@ DOOR_X = 2
 DOOR_SHUT = f"{RELIC_DOOR}[facing=south,hinge=left,open=false,powered=false"
 OUTER_LADDER = "minecraft:ladder[facing=south,waterlogged=true]"
 # At 200 m the water overhead only dims and brightens, so the bridge has a clock: Supplementaries' clock block, which
-# shows the time of day on its face, on the dais beside the port console, turned toward the seat.
-CLOCK = "supplementaries:clock_block[facing=south,two_faced=false]"
-BRIDGE_CLOCK = (SEAT[0] + 1, BRIDGE_Y, -4)
+# shows the time of day on its face, on the aft bulkhead over the drive line, facing the length of the cabin so that it is read from the bridge, the
+# galley and the door alike.
+CLOCK = "supplementaries:clock_block[facing=east,two_faced=false]"
+BRIDGE_CLOCK = (XMIN + 2, STAND_Y + 3, 0)
 
 # The cabin is one scientist's home, grouped by what each part is for, every piece against the wall it serves with the
 # middle left as the walkway. Port side, aft to bow: the lab bench (counters under a shelf, with a free floor in front
 # for the sifters), the galley (the crafting bench, a counter, a stove with its pot and hood, the furnace and the
-# stores), and the berth (nightstand, bed, wardrobe, and the sea chest at the foot). A dinette sits in front of the
+# stores), and the berth (nightstand, bed, wardrobe). A dinette sits in front of the
 # galley. Starboard side: life support and the log desk aft, the air station with a suit locker either side of it, the
 # door, and a bench by the steps up to the bridge.
 HANDCRAFTED = "handcrafted:dark_oak_"
@@ -395,13 +389,11 @@ WORKSHOP = {
 }
 BERTH_X = 4
 NIGHTSTAND, BED, WARDROBE = (BERTH_X - 1, STAND_Y, -4), (BERTH_X, STAND_Y, -4), (BERTH_X + 1, STAND_Y, -4)
-CHEST = (BERTH_X - 1, STAND_Y, -2)
 BERTH = {
     NIGHTSTAND: f"{HANDCRAFTED}nightstand[color=none,facing=south,waterlogged=false]",
     BED: f"{HANDCRAFTED}fancy_bed[color=red,facing=north,occupied=false,part=head,shape=single]",
     (BED[0], STAND_Y, BED[2] + 1): f"{HANDCRAFTED}fancy_bed[color=red,facing=north,occupied=false,part=foot,shape=single]",
     WARDROBE: f"{HANDCRAFTED}cupboard[facing=south,type=1]",
-    CHEST: "minecraft:chest[facing=south]",
 }
 DINETTE_TABLE = (-1, STAND_Y, -2)
 DINETTE = {
@@ -436,6 +428,19 @@ STOWAGE_KINDS = ("cupboard[facing={face},type=1]", "drawer[facing={face},shape=s
 # The lower deck is a closed bay under the cabin floor, so it has its own ship's lanterns hanging from the deck over the
 # lockers, clear of the aisle where a head would meet them.
 LOWER_LAMPS = [(x, STOWAGE_Y + 1, z) for x in (1, 4, 7) for z in (-2, 2)]
+
+# Block light at 200 m comes only from the sub itself, and the sea seen from the water is as bright at midnight as at
+# noon, so the cabin walls and ceiling must not sit at the 5 to 8 the deck lights alone gave them. A few lanterns stand
+# where the scientist works (the lab and galley bench, the berth, the air station, the bridge), and light blocks in the
+# air under the glass, which nobody sees, carry the rest in place of the lamps that once hung from every rib.
+CABIN_LAMP = "minecraft:lantern[hanging=false,waterlogged=false]"
+CABIN_LAMPS = [(-2, STAND_Y + 1, LAB_Z), (BERTH_X - 1, STAND_Y + 1, -4), (BACKTANK[0] + 1, STAND_Y + 1, BACKTANK[2]),
+               (SEAT[0] + 1, BRIDGE_Y, 3)]
+AMBIENT_LIGHT_LEVEL = 14
+AMBIENT_LIGHT = f"minecraft:light[level={AMBIENT_LIGHT_LEVEL},waterlogged=false]"
+AMBIENT_LIGHTS = [(x, 8, z) for x in (-5, 0, 5) for z in (-2, 2)] + [(9, 8, 0)]
+LIGHT_BLOCKS = (CEILING_LIGHT, CABIN_LAMP, HANGING_LAMP, AMBIENT_LIGHT)
+LIGHT_LEVELS = {CEILING_LIGHT: 15, CABIN_LAMP: 15, HANGING_LAMP: 15, AMBIENT_LIGHT: AMBIENT_LIGHT_LEVEL}
 
 
 def sifter_spot(step_aft: int = 0) -> Cell:
@@ -622,13 +627,12 @@ def blocks() -> dict[Cell, str]:
     placed.update(_bridge_and_telegraph())
     placed.update(stowage())
     placed.update(screw_marks())
-    for cell in CABIN_LAMPS:
-        placed[cell] = CABIN_LAMP
+    placed.update(dict.fromkeys(CABIN_LAMPS, CABIN_LAMP))
+    placed.update(dict.fromkeys(AMBIENT_LIGHTS, AMBIENT_LIGHT))
     placed.update(fins())
     placed.update(dict.fromkeys(RUGS, RUG))
     placed.update(floors(placed))
-    for cell in LOWER_LAMPS:
-        placed[cell] = CABIN_LAMP
+    placed.update(dict.fromkeys(LOWER_LAMPS, HANGING_LAMP))
     placed.update(escape_pod())
     return placed
 
@@ -680,7 +684,7 @@ def container_contents() -> dict[Cell, list[tuple[int, str, int]]]:
     spare = [(slot, item, 1) for slot, item in enumerate(CHEST_STORES)]
     stores = [(slot, item, count) for slot, (item, count) in enumerate(BARREL_STORES)]
     return {
-        named_blocks()["chest"]: spare,
+        named_blocks()["locker"]: spare,
         named_blocks()["barrel"]: stores,
         named_blocks()["furnace"]: [(1, *FURNACE_FUEL)],
     }
@@ -696,7 +700,7 @@ def named_blocks() -> dict[str, Cell]:
         "seal_outer": (XMIN, CY, 0), "seal_inner": (XMIN + 1, CY, 0),
         "screw_centre": (XMIN - 1, CY, 0), "pump": (PUMP_X, 1, 0), "vent": (PUMP_X, 0, 0),
         "oxygenator": OXYGENATOR, "backtank": BACKTANK, "crank": CRANK,
-        "furnace": FURNACE, "barrel": BARREL, "chest": CHEST, "crafting_table": CRAFTING_TABLE, "sifter_spot": SIFTER_SPOT, "bed": BED, "hatch": HATCH,
+        "furnace": FURNACE, "barrel": BARREL, "locker": LOCKERS[0], "crafting_table": CRAFTING_TABLE, "sifter_spot": SIFTER_SPOT, "bed": BED, "hatch": HATCH,
         "nightstand": NIGHTSTAND, "wardrobe": WARDROBE, "stove": STOVE, "dinette_table": DINETTE_TABLE, "bench": next(iter(BENCH_CELLS)),
         "step": (DAIS_X - 1, STAND_Y, 0),
         "door": door_cells()[0], "door_ladder": (DOOR_X, 0, door_z() + 1),
@@ -802,7 +806,7 @@ LOG_PAGES = [
     "Your diving suit is in your pack. Put it on before you open the door: helmet, chestplate, leggings and boots "
     "in the armour slots, not the hotbar. Carry the backtank, the helmet breathes from it. "
     "Without the suit the water crushes you this deep.",
-    "Your tank starts half full, about seven minutes of air, and the sea chest at the foot of the bed has a spare. "
+    "Your tank starts half full, about seven minutes of air, and the suit locker at the air station has a spare. "
     "The air station by the door tops tanks up: hold the crank and it fills, a couple of minutes for a full one.",
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. "
     "In the forest, break kelp at its base and the whole column comes down.",
@@ -826,5 +830,5 @@ def lectern() -> tuple[Cell, str]:
 
 
 def starter_chest() -> Cell:
-    """The chest that keeps the spare backtank."""
-    return named_blocks()["chest"]
+    """The locker that keeps the spare backtank."""
+    return named_blocks()["locker"]

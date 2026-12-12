@@ -270,6 +270,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.launch_record` | the world spawn moved three blocks down (what Lost Cities does on a join) and the launch still passes every check from the stored origin; the storage names the launched ship, follows her while she drives, and keeps her through a restart | yes |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
 | `sub.cabin_sealed_everywhere` | `packpack probe sealed` asks Deep Seas about every air block in the band of cells above the deck where a walking player's eye can be (the deck, a step, the top of a jump), at the launch and after 15 s under way: every air block the build placed there counts as sealed, and the cells it leaves out are only the open sea in the box's corners, which is also the control that the scan can see an unsealed cell | no |
+| `sub.ready_command` | on a fresh start sub the helm is not ready, `packpack sub ready` makes it ready, the helm launches her, and the command then refuses because she has launched; the keycard variant is refused to a console | no |
 | `sub.launch_failure` | the test probe makes Sable's assembly do nothing: the launch says she would not come free, the helm is not marked launched, every cell of the launch box (water around the hull, plants, the dry cabin) is as it was, the helm is ready again, and once the assembly works it launches her. Before the fix the same run launched, flooded 1026 cells of the cabin and engine bay and answered "already under way" to a second try | no |
 | `sub.launch_door_open` | with the side door open the helm's status and launch refuse and name "the side door"; shut, she launches sealed and lifts with the thruster aboard. Then at depth, the door opened leaves the cabin air inside it sealed and dry (`packpack probe sealed`), the bed, furnace, chest, lectern and life support where they were, and no crack or breach; shut again, still sealed. A control at the end puts air where the door was, and Deep Seas must then count the cabin open to the sea | no |
 | `sub.respawn_cabin` | `/packpack cabin`, the spot a player who dies at sea is respawned at in the launched sub, is within 12 blocks of her position and stays at the same place on her after she has moved 15 s: the dry floor by her helm, taken through her pose (the real respawn is the robustness tier's `respawned_in_the_sub`) | yes |
@@ -303,6 +304,17 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `world.seabed_gravel` | on a fresh pregen of nine by nine chunks around spawn, gravel tops 15% to 50% of the ocean floor and sand more of it, the floors carry 1 to 3 gravel patches a chunk (build_worldgen places two disks, and overlapping ones join), every gravel column is a column's top block with open water above it, and at least half of them hold 3 or more blocks of gravel (the patches are `SEABED_GRAVEL_DEPTH` deep) | no |
 
 Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while `start_sub.BANK_FORWARD_SIDE` is `left` (AHEAD then drives the stern first) and AHEAD once it is `right`.
+
+### Making the start sub launch-ready by hand
+
+`/packpack sub ready` is an op-only command that does what a player does before the helm, from anywhere in the world.
+It seats the relic thruster in the cradle with a redstone block above it, repairs and powers the relic battery, and mounts the nine propellers of the screw.
+`/packpack sub ready keycard` does all of that and puts the council keycard in the inventory of the player who ran it.
+`/packpack sub ready thruster`, `battery` or `screw` does only that part.
+It refuses with a message once the sub has launched, or in a world that has no start sub.
+The cells come from `start_sub.py` as the generated functions `packpack:sub_ready_thruster`, `packpack:sub_ready_battery` and `packpack:sub_ready_screw`, anchored on the start's origin the way the build is.
+`World.prepare_launch` in `tools/e2e/ship.py` runs the same command, so the harness and a tester cannot drift apart.
+Its flags for leaving a part undone (for the helm's own checks) run only the parts that are wanted, and a battery that must stay unrepaired or unpowered is placed by hand.
 
 ### The launch crush, with a real client
 
