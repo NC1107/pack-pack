@@ -3352,6 +3352,11 @@ hash = "16d93c68a816d518f37de50ead67d7b9731b0ec8d4f83e4b26dc56f0af97f3b4"
 metafile = true
 
 [[files]]
+file = "mods/curios.pw.toml"
+hash = "9ba9429afe373ac3b955325120adfd18d5cb342db0f7e12fb7774839a05c587d"
+metafile = true
+
+[[files]]
 file = "mods/dynamic-fps.pw.toml"
 hash = "ae6fd52d8bdcbeca5bbe6db840f22f92c1928fe0fda22017b19612b9b00a245a"
 metafile = true
