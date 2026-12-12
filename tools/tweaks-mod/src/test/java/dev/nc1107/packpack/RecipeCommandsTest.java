@@ -2,6 +2,7 @@ package dev.nc1107.packpack;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -51,6 +52,34 @@ class RecipeCommandsTest {
         assertEquals(0.07, results.get(0).getAsJsonObject().get("chance").getAsDouble(), 1e-9);
         assertEquals(1111.0 / 9999, results.get(1).getAsJsonObject().get("chance").getAsDouble(), 1e-9);
         assertFalse(results.get(2).getAsJsonObject().has("chance"));
+    }
+
+    @Test
+    void gregTechFluidsDurationPowerAndConditionsAreKept() {
+        JsonObject json = new JsonObject();
+        RecipeCommands.addMachineDetails(json, parse("{\"duration\":500,\"inputs\":{\"gtceu:fluid\":["
+                + "{\"content\":{\"ingredient\":{\"fluid\":\"gtceu:chlorine\"},\"amount\":4000}},"
+                + "{\"content\":{\"ingredient\":{\"fluid\":\"gtceu:lubricant\"},\"amount\":10},\"chance\":0}]},"
+                + "\"outputs\":{\"gtceu:fluid\":[{\"content\":{\"ingredient\":{\"fluid\":\"gtceu:water\"},\"amount\":900},"
+                + "\"chance\":5000}]},\"tickInputs\":{\"gtceu:eu\":[{\"content\":120}]},"
+                + "\"recipeConditions\":[{\"type\":\"gtceu:dimension\",\"dimension\":\"minecraft:overworld\"}],\"data\":{\"ebf_temp\":1800}}"));
+        JsonArray in = json.getAsJsonArray("fluids");
+        assertEquals(2, in.size());
+        assertEquals("gtceu:chlorine", in.get(0).getAsJsonObject().getAsJsonArray("fluids").get(0).getAsString());
+        assertEquals(4000, in.get(0).getAsJsonObject().get("amount").getAsInt());
+        assertTrue(in.get(1).getAsJsonObject().get("kept").getAsBoolean());
+        assertEquals(0.5, json.getAsJsonArray("fluidResults").get(0).getAsJsonObject().get("chance").getAsDouble());
+        assertEquals(500, json.get("duration").getAsInt());
+        assertEquals(120, json.get("eut").getAsInt());
+        assertEquals(1800, json.getAsJsonObject("data").get("ebf_temp").getAsInt());
+        assertEquals(1, json.getAsJsonArray("conditions").size());
+    }
+
+    @Test
+    void aRecipeOfAnotherModGetsNoMachineDetails() {
+        JsonObject json = new JsonObject();
+        RecipeCommands.addMachineDetails(json, parse("{\"type\":\"minecraft:crafting_shaped\",\"result\":{\"id\":\"minecraft:stone\"}}"));
+        assertEquals(0, json.size());
     }
 
     @Test
