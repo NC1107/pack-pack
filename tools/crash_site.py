@@ -16,17 +16,23 @@ Cell = tuple[int, int, int]
 WATER = "minecraft:water"
 SAND = "minecraft:sand"
 GRAVEL = "minecraft:gravel"
-COARSE_DIRT = "minecraft:coarse_dirt"
+SEA_SEDIMENT = "packpack_tweaks:sea_sediment"
+TUFF = "minecraft:tuff"
+CLAY = "minecraft:clay"
 MUD = "minecraft:mud"
-# What the crash moved, and so what the launch lifts out of the box and puts back (the tag packpack_tweaks:crash_sediment).
-SEDIMENT = (SAND, GRAVEL, COARSE_DIRT, MUD)
+# What the crash moved, and so what the launch lifts out of the box and puts back (the tag packpack_tweaks:left_behind).
+SEDIMENT = (SAND, GRAVEL, SEA_SEDIMENT, TUFF, CLAY, MUD)
+# What grows on the sea floor and is cleared out of the scar and a ragged margin around it: the build puts water there.
+WASH_MARGIN = (2, 6)
+# The whole length of the skid is washed this far either side of its line, even where the floor is barely scratched.
+SKID_CORRIDOR = 3
 
 DEPTH = 2.3
 HULL_WIDTH = 7.0
 SKID_END_WIDTH = 2.2
-BERM_HEIGHT = 1.2
+BERM_HEIGHT = 0.95
 PORT_LIST = 0.8
-BOW_WAVE = 3.9
+BOW_WAVE = 3.6
 NOISE = 0.5
 HALO = 9
 WASH_HEIGHT = 34
@@ -102,8 +108,8 @@ def heights(site: Site) -> dict[tuple[int, int], int]:
             level += PORT_LIST * hullzone * (1 - trough) * (1 - _smooth(abs(u) - 1))
         berm = BERM_HEIGHT * _smooth((x - (x0 - site.skid_length + 4)) / (site.skid_length - 8)) * fore
         berm *= (1.1 if u < 0 else 0.8) * (0.7 + 0.6 * _noise(x, z, 5.0, 23))
-        level += berm * math.exp(-(((abs(u) - 1.2) / 0.42) ** 2))
-        level += BOW_WAVE * math.exp(-(((x - (x1 + 2.5)) / 5.5) ** 2 + (z / 9.0) ** 2)) * (0.75 + 0.5 * _noise(x, z, 4.0, 31))
+        level += berm * math.exp(-(((abs(u) - 1.5) / 0.8) ** 2))
+        level += BOW_WAVE * math.exp(-(((x - (x1 + 2.5)) / 6.5) ** 2 + (z / 10.0) ** 2)) * (0.75 + 0.5 * _noise(x, z, 4.0, 31))
         approach = math.hypot(x - ladder_x, z - ladder_z)
         if approach <= SCOUR_CORE:
             return 0.0
@@ -132,11 +138,11 @@ def _mix(x: int, y: int, z: int, kind: str) -> str:
     patch = _noise(x, z + y * 3, 4.0, 53)
     value = 0.85 * patch + 0.15 * _hash(x, z + y * 7, 59)
     cuts = {
-        "hull": (MUD, 0.35, COARSE_DIRT, 0.6, SAND, 0.85, GRAVEL),
-        "floor": (COARSE_DIRT, 0.22, SAND, 0.6, GRAVEL, 0.88, MUD),
-        "berm": (SAND, 0.5, GRAVEL, 0.85, COARSE_DIRT, 0.96, MUD),
-        "fill": (SAND, 0.72, GRAVEL, 0.92, COARSE_DIRT, 1.1, MUD),
-        "halo": (COARSE_DIRT, 0.12, GRAVEL, 0.62, SAND, 1.1, SAND),
+        "hull": (MUD, 0.16, TUFF, 0.4, SEA_SEDIMENT, 0.5, CLAY, 0.62, GRAVEL, 0.85, SAND),
+        "floor": (SAND, 0.42, GRAVEL, 0.64, CLAY, 0.76, TUFF, 0.86, SEA_SEDIMENT, 0.9, GRAVEL),
+        "berm": (SAND, 0.58, GRAVEL, 0.8, CLAY, 0.9, TUFF, 1.1, SEA_SEDIMENT),
+        "fill": (SAND, 0.75, GRAVEL, 1.1, TUFF),
+        "halo": (TUFF, 0.1, GRAVEL, 0.6, SAND, 1.1, SAND),
     }[kind]
     for block, limit in zip(cuts[0::2], cuts[1::2], strict=False):
         if value < limit:
@@ -179,7 +185,16 @@ def crater(site: Site) -> dict[Cell, str]:
                 column = (x + dx, z + dz)
                 if column in surface:
                     near_scar[column] = min(near_scar.get(column, HALO + 1), math.hypot(dx, dz))
-    washed = {(x + dx, z + dz) for (x, z) in scarred for dx in range(-2, 3) for dz in range(-2, 3)}
+    reach_in, reach_out = WASH_MARGIN
+    skid = {(x, z) for x in range(bx0 - site.skid_length, bx0) for z in range(-SKID_CORRIDOR, SKID_CORRIDOR + 1) if (x, z) in surface}
+    washed = set()
+    for (x, z) in scarred | skid:
+        for dx in range(-reach_out, reach_out + 1):
+            for dz in range(-reach_out, reach_out + 1):
+                column = (x + dx, z + dz)
+                margin = reach_in + (reach_out - reach_in) * _noise(column[0], column[1], 4.0, 71)
+                if column in surface and math.hypot(dx, dz) <= margin:
+                    washed.add(column)
 
     clearance = {(x + dx, y + dy, z + dz) for x, y, z in site.screw for dx in range(-SCREW_CLEARANCE, SCREW_CLEARANCE + 1)
                  for dy in range(-SCREW_CLEARANCE, SCREW_CLEARANCE + 1) for dz in range(-SCREW_CLEARANCE, SCREW_CLEARANCE + 1)}

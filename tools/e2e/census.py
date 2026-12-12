@@ -136,10 +136,12 @@ def is_mod_block(name: str) -> bool:
     return name.split(":", 1)[0] in MOD_NAMESPACES
 
 
-def take(world: WorldBlocks, build: dict[Cell, str], origin: Cell, margin: int = 1) -> Census:
+def take(world: WorldBlocks, build: dict[Cell, str], origin: Cell, margin: int = 1, terrain: dict[Cell, str] | None = None) -> Census:
     """Compare every cell of `build` (cell -> block string, shifted by origin) with the world, and look for mod
-    blocks inside the build's box (grown by margin) that the build does not put there."""
+    blocks inside the build's box (grown by margin) that the build does not put there. `terrain` is the crash site's
+    cells, which may hold the one mod block the sea floor is made of."""
     census = Census(expected=len(build))
+    terrain_world = {(c[0] + origin[0], c[1] + origin[1], c[2] + origin[2]): b for c, b in (terrain or {}).items()}
     expected_world = {(c[0] + origin[0], c[1] + origin[1], c[2] + origin[2]): parse_state(b) for c, b in build.items()}
     for (x, y, z), want in expected_world.items():
         have = world.state(x, y, z)
@@ -154,6 +156,6 @@ def take(world: WorldBlocks, build: dict[Cell, str], origin: Cell, margin: int =
                 if (x, y, z) in expected_world:
                     continue
                 have = world.state(x, y, z)
-                if have is not None and is_mod_block(have.name):
+                if have is not None and is_mod_block(have.name) and terrain_world.get((x, y, z)) != have.name:
                     census.strays[have.name] += 1
     return census

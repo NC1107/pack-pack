@@ -2,7 +2,9 @@
   "values": [
     "minecraft:sand",
     "minecraft:gravel",
-    "minecraft:coarse_dirt",
+    "packpack_tweaks:sea_sediment",
+    "minecraft:tuff",
+    "minecraft:clay",
     "minecraft:mud",
     "minecraft:kelp",
     "minecraft:kelp_plant",

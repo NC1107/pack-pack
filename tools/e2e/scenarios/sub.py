@@ -205,8 +205,8 @@ def build_static(ctx: Context) -> None:
     world = ctx.boot()
     flush = lambda: world.server.rcon("save-all flush", resend=True)  # noqa: E731
     blocks = census_mod.read_settled(flush, world.server.region_dir,
-                                     lambda read: not census_mod.take(read, start_sub.blocks(), ORIGIN).unloaded)
-    found = census_mod.take(blocks, start_sub.blocks(), ORIGIN)
+                                     lambda read: not census_mod.take(read, start_sub.blocks(), ORIGIN, terrain=start_sub.crater()).unloaded)
+    found = census_mod.take(blocks, start_sub.blocks(), ORIGIN, terrain=start_sub.crater())
     ctx.check("every cell of the sub and the pod is the block start_sub names", not found.wrong and not found.unloaded,
               found.summary())
     ctx.check("no stray mod blocks inside the build's box", not found.strays, found.summary())
