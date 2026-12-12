@@ -9,6 +9,8 @@ The steps:
 
 - harpoonable: the harpoon's entity tag, from Hybrid Aquatic's jar (tools/harpoonable.py);
 - wrecks: the crushed wreck templates (tools/wreck_templates/generate.py);
+- layers: the files generated from tools/world_layers.py (the Layers.java of both patched mods, the tweaks mod's
+  WorldLayers.java, the depth keys of helm_constants.json and submarine_hull.json, the README's layers block);
 - worldgen: the datapack, the start sub's functions, Lost Cities profiles and In Control rules (tools/build_worldgen.py,
   which reads tools/start_sub.py);
 - quests: the quest book (tools/build_quests.py);
@@ -41,6 +43,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import check_repo
+import world_layers
 from e2e.server import default_base, link_tree, sync_server_mods
 
 REPO = Path(__file__).resolve().parent.parent
@@ -51,7 +54,8 @@ TWEAKS_JAR = "packpack-tweaks-1.0.0.jar"
 PATCHED_STAMP = TOOLS / "patched_jars.json"
 # Everything a step may write, as (folder, glob). --check compares and restores these, so no step may write elsewhere.
 WATCHED = ((PACK, "**/*"), (TWEAKS / "src" / "main" / "resources", "**/*"), (TOOLS / "wreck_templates", "*.nbt"),
-           (TOOLS, PATCHED_STAMP.name))
+           (TOOLS, PATCHED_STAMP.name), (REPO, "README.md"), (TOOLS / "lostworlds", "Layers.java"),
+           (TOOLS / "lostcities", "Layers.java"), (TWEAKS / "src" / "main" / "java" / "dev" / "nc1107" / "packpack", "WorldLayers.java"))
 PACKWIZ_CANDIDATES = ("packwiz", str(Path.home() / "go" / "bin" / "packwiz"))
 JDK21_CANDIDATES = (Path.home() / ".jdk21",)
 OUTPUT_TAIL = 30
@@ -81,11 +85,13 @@ class Patched:
 
 PATCHED = (
     Patched("lostcities", "https://github.com/McJtyMods/LostCities.git", "f51134688e33157c59ac5e8bf534c85c73ffb80d",
-            ("tools/lostcities/lostcities.patch",), {}, "build/libs/lostcities-1.21-8.4.8.jar",
+            ("tools/lostcities/lostcities.patch",),
+            {"tools/lostcities/Layers.java": "src/main/java/mcjty/lostcities/worldgen/lost/Layers.java"}, "build/libs/lostcities-1.21-8.4.8.jar",
             "pack/mods/lostcities-1.21-8.4.8-packpack.jar"),
     Patched("lostworlds", "https://github.com/McJtyMods/LostWorlds.git", "29599061f17cb663591ccfef3b6e7404d2247547",
             ("tools/lostworlds/LWChunkGenerator.patch",),
-            {"tools/lostworlds/SeaFloor.java": "src/main/java/mcjty/lostworlds/worldgen/SeaFloor.java"},
+            {"tools/lostworlds/SeaFloor.java": "src/main/java/mcjty/lostworlds/worldgen/SeaFloor.java",
+             "tools/lostworlds/Layers.java": "src/main/java/mcjty/lostworlds/worldgen/Layers.java"},
             "build/libs/lostworlds-1.21-2.0.0.jar", "pack/mods/lostworlds-1.21-2.0.0-packpack.jar"),
 )
 
@@ -246,6 +252,10 @@ def wrecks(ctx: Context) -> None:
     python("wreck_templates/generate.py")
 
 
+def layers(ctx: Context) -> None:
+    world_layers.write()
+
+
 def worldgen(ctx: Context) -> None:
     assert ctx.server
     python("build_worldgen.py", env={"PACKPACK_SERVER": str(ctx.server)})
@@ -332,6 +342,7 @@ def refresh_packwiz(ctx: Context) -> None:
 STEPS = (
     Step("harpoonable", harpoonable, needs_server=True),
     Step("wrecks", wrecks),
+    Step("layers", layers),
     Step("worldgen", worldgen, needs_server=True),
     Step("quests", quests),
     Step("tweaks", tweaks),

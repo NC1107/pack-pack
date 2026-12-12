@@ -12,11 +12,11 @@ import net.minecraft.world.item.component.CustomData;
  * floor; a copper helmet with the steel lining ({@link #STEEL_LINING}) holds every vent field's hollow too.
  */
 public final class SuitRating {
-    public static final int DEPTH_METRES = 220;
+    public static final int DEPTH_METRES = WorldLayers.SUIT_DEPTH_METRES;
     /** The steel-lined suit: past the deepest vent hollow (about 236 m at the eyes), short of a hull rated for 400 m. */
-    public static final int STEEL_DEPTH_METRES = 300;
+    public static final int STEEL_DEPTH_METRES = WorldLayers.STEEL_SUIT_DEPTH_METRES;
     /** Deep Seas' own limit for a player without the full copper suit ({@code DiverPressure.onPlayerTick}); past it they take pressure damage. */
-    public static final int UNSUITED_DEPTH_METRES = 120;
+    public static final int UNSUITED_DEPTH_METRES = WorldLayers.UNSUITED_DEPTH_METRES;
     /** The flag in a helmet's custom data that the recipe in steel_suit.js sets, which is all the lining is. */
     public static final String STEEL_LINING = "packpack_steel_lined";
 

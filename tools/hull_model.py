@@ -40,6 +40,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
+import world_layers
 from start_sub import HULL_MASS
 
 Cell = tuple[int, int, int]
@@ -52,18 +53,18 @@ SPAN, FACTOR_MIN, FACTOR_MAX = 7, 0.5, 1.3  # pack/config/create_submarine-serve
 # Base maxWaterDepth of the blocks that can face the sea. relic_* rows live in pack/config/submarine_hull.json;
 # the seal, the propellers and the vent need rows there as well, or Deep Seas rates them at its own default.
 RATED = {
-    "packpack_tweaks:relic_hull": 400,
-    "packpack_tweaks:relic_glass": 400,
-    "packpack_tweaks:relic_door": 400,
-    "packpack_tweaks:relic_hatch": 400,
-    "packpack_tweaks:relic_shaft_seal": 400,
-    "packpack_tweaks:relic_thruster": 400,
-    "create_submarine:submarine_propeller": 400,
-    "create_submarine:ballast_vent": 400,
+    "packpack_tweaks:relic_hull": world_layers.HULL_RATING_METRES,
+    "packpack_tweaks:relic_glass": world_layers.HULL_RATING_METRES,
+    "packpack_tweaks:relic_door": world_layers.HULL_RATING_METRES,
+    "packpack_tweaks:relic_hatch": world_layers.HULL_RATING_METRES,
+    "packpack_tweaks:relic_shaft_seal": world_layers.HULL_RATING_METRES,
+    "packpack_tweaks:relic_thruster": world_layers.HULL_RATING_METRES,
+    "create_submarine:submarine_propeller": world_layers.HULL_RATING_METRES,
+    "create_submarine:ballast_vent": world_layers.HULL_RATING_METRES,
     "minecraft:dark_oak_door": 49,
     # A ladder holds no water out, but Deep Seas rates every block in the shell, so without a row the ladders outside
     # the sail (or one a player hangs on their own sub) would cap the whole hull at the default.
-    "minecraft:ladder": 400,
+    "minecraft:ladder": world_layers.HULL_RATING_METRES,
 }
 
 # Blocks with an empty collision shape: no mass, no lift, no part of the hull.

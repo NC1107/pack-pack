@@ -19,6 +19,7 @@ from pathlib import Path
 import build_worldgen
 import quest_layout
 import vent_sites
+import world_layers
 import wrecks
 from field_guide import guide
 
@@ -99,7 +100,7 @@ STACK = 64
 # Create Sifting's sifter adds a step of 1 at standstill up to 60 at 512 RPM to its timer every tick, and sifts one
 # item when the timer reaches the recipe's processingTime. Finishing and starting the next item take 2 more ticks
 # (measured: 61 of a stack in 616 ticks at 32 RPM). The e2e scenario ch1.sifter_sifts_in_the_sub holds the text to it.
-SIFTER_TOP_STEP, SIFTER_TOP_RPM, SIFTER_ITEM_TICKS = 60, 512, 2
+SIFTER_TOP_STEP, SIFTER_TOP_RPM, SIFTER_ITEM_TICKS = 60, 512, 2  # layers: ok a sifter speed
 CRANK_RPM = 32
 THRUSTER_RPM = 48
 HELMSMAN_BLOCKS = HELM["chapter1"]["helmsman_blocks"]
@@ -112,7 +113,7 @@ VOYAGE_WINDOW_MINUTES_TEXT = NUMBER_WORDS[VOYAGE_WINDOW_MINUTES]
 HOLD_SAFE_DEPTH = 120
 SUIT_DEPTH = build_worldgen.suit_depth_metres()
 # The basin's bottom, where the dome and its airlock stand, rounded the way the text says it.
-DOME_DEPTH = round((build_worldgen.SEA_LEVEL - build_worldgen.DOME_FLOOR_Y) / 10) * 10
+DOME_DEPTH = round(world_layers.depth_of(world_layers.DOME_FLOOR_Y) / 10) * 10
 START_FUEL_BLOCKS, BARREL_KELP_BLOCKS, BARREL_DRIED_KELP, BARREL_COD = 1, 2, 16, 4
 # pack/kubejs/server_scripts/harpoon_gun.js, which tests/test_chapter1.py holds these to.
 HARPOON_COPPER, HARPOON_NUGGETS = 3, 2
@@ -194,7 +195,7 @@ STEEL_PLATES = script_constant("steel_suit.js", "STEEL_PLATES")
 STEEL_RUBBER = script_constant("steel_suit.js", "RUBBER_INGOTS")
 STEEL_SUIT_DEPTH = build_worldgen.steel_suit_depth_metres()
 # The vent hollows' bottom at the eyes, rounded the way the text says it.
-VENT_DEPTH = round((build_worldgen.SEA_LEVEL - vent_sites.FLOOR_Y) / 10) * 10
+VENT_DEPTH = round(world_layers.depth_of(world_layers.VENT_FLOOR_Y) / 10) * 10
 VENT_CASSITERITE = 8
 VENT_DIAMONDS = 2
 

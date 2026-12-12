@@ -69,7 +69,7 @@ Work on a branch and open a PR so CI runs before it lands on `main`.
 
 ## Generated files
 
-`python3 tools/regen.py` rewrites every generated file, in order: the harpoon tag, the wreck templates, the world datapack, the quest book, the tweaks jar (Gradle, then copied into `pack/mods`), the patched Lost Cities and Lost Worlds jars, and finally `packwiz refresh`.
+`python3 tools/regen.py` rewrites every generated file, in order: the harpoon tag, the wreck templates, the files generated from `tools/world_layers.py`, the world datapack, the quest book, the tweaks jar (Gradle, then copied into `pack/mods`), the patched Lost Cities and Lost Worlds jars, and finally `packwiz refresh`.
 It prints one line per step with the files it changed, and `--only` or `--skip` take step names.
 The patched jars are only rebuilt when their patches change, since a build clones upstream and takes a minute or two; `tools/patched_jars.json` records the inputs and jar each was built from, and `--rebuild lostcities` forces one.
 `python3 tools/regen.py --check` fails if anything is stale and leaves the tree as it was; CI runs it in the `worldgen` job.
@@ -92,6 +92,9 @@ Running it again changes nothing, it never replaces a real directory, and `--che
 
 The datapack in `pack/datapacks/pack-pack-worldgen` and the lost cities profiles in `pack/config/lostcities/profiles` are generated, don't edit them by hand.
 Change `tools/build_worldgen.py` or `tools/lc_villages.py`, then run `python3 tools/regen.py` (see "Generated files" below).
+Every height, depth, grid step and keep-away radius of the world is in `tools/world_layers.py`, nowhere else.
+Its `layers` step of regen writes `Layers.java` for the patched Lost Worlds and Lost Cities, `WorldLayers.java` for the tweaks mod, the depth keys of `helm_constants.json`, the ratings of `submarine_hull.json` and the layers table of the README.
+`tests/test_layers_lint.py` fails when a consumer writes one of those numbers again, and [depth.md](depth.md) says how to move a layer.
 It needs a server installed once by `python3 tools/boot_server.py --java <path-to-java-21>`, for the jars the generator reads from.
 
 `python3 tools/build_worldgen.py --preview-villages` makes every city a village and allows them near spawn, handy for looking at villages, just don't commit that build.
@@ -122,7 +125,7 @@ Chapter 1 gets its first iron from the wrecks near spawn and the sifter, so noth
 - A pregenerated world never ticks, so nothing falls or flows in it.
   Sand that only falls once a player is near (like the sand under domes that drained into the void) only shows up in a live game, flying through fresh chunks while counting `falling_block` entities.
 - Look at the whole height.
-  The worldgen check reads y -70 to 125, and the bottom layer at y -64 has its own bedrock check because a hole there drains everything above it.
+  The worldgen check reads from six blocks under the world's bottom to y 125 (`SCAN_TOP_Y` in `tools/world_layers.py`), and the bottom layer at y -64 has its own bedrock check because a hole there drains everything above it.
 - A chunk that fails to generate is left out of the world, and its crash report used to end the pregeneration early.
   The check now fails on any `Error generating chunk` line, look for it in the server log whenever a dome looks broken.
 - `tools/region.py` only returns fully generated block chunks, so it reads nothing from `world/entities`.

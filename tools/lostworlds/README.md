@@ -16,12 +16,14 @@ There is no basin where Lost Cities builds no dome (within its `citySpawnDistanc
 
 Between the domes the floor dips into vent hollows (`VENT_FLOOR`, -52: 236 m down at the eyes, past the copper suit and inside the steel-lined one), one in the middle of every four domes except within 1000 blocks of the origin, jittered a little by their cell.
 The bottom is flat for `VENT_FLOOR_RADIUS` and rises to the plain by `VENT_RIM_RADIUS`.
-The tweaks mod's `VentLayout` and the patched Lost Cities' `VentHollows` have the same grid, jitter and hash, and `tests/test_worldgen.py` holds them to it.
+The tweaks mod's `VentLayout` and the patched Lost Cities' `VentHollows` read the same grid, jitter and hash from the `Layers.java` and `WorldLayers.java` that `tools/world_layers.py` generates.
 
 `SeaFloor` keeps the floor flat around every 512 block step offset by 128, and the pack's domes (every 1024 blocks from 640, 128, `DOME_GRID_CHUNKS` and `DOME_GRID_OFFSET` in `tools/build_worldgen.py`) are a subset of those.
 Move the dome grid onto other positions and `SeaFloor` has to follow.
 
-To rebuild: clone upstream at the commit above, copy `SeaFloor.java` into `src/main/java/mcjty/lostworlds/worldgen/`, apply `LWChunkGenerator.patch` with `patch -p1`, run `./gradlew build` with Java 21, and copy the jar from `build/libs` over the one in `pack/mods`.
+`Layers.java` here is generated from `tools/world_layers.py` by `tools/regen.py`: every height and grid number of `SeaFloor` and of the patch comes from it, so move a layer there, not here.
+
+To rebuild: clone upstream at the commit above, copy `SeaFloor.java` and `Layers.java` into `src/main/java/mcjty/lostworlds/worldgen/`, apply `LWChunkGenerator.patch` with `patch -p1`, run `./gradlew build` with Java 21, and copy the jar from `build/libs` over the one in `pack/mods`.
 
 No structure may start within 10 chunks of 0,0 under the outer sea (in `LWChunkGenerator.tryGenerateStructure`, Lost Worlds' own copy of the vanilla method), so nothing generates through the start dome.
 No structure may reach into a tube corridor either, the 16 block wide chunk row and column of the 1024 block dome grid, on a 640, 128 origin like the pack's dome grid (the same place in `tryGenerateStructure`, which drops a start whose pieces' box touches one).

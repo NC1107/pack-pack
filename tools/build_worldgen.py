@@ -23,6 +23,21 @@ import lc_villages
 import salvage
 import start_sub
 import wrecks
+import world_layers
+from world_layers import (
+    BASIN_FLOOR_RADIUS as BASIN_FLOOR_RADIUS,
+    BASIN_RIM_RADIUS as BASIN_RIM_RADIUS,
+    BASIN_SEABED_Y as BASIN_SEABED_Y,
+    DOME_RAISE as DOME_RAISE,
+    DOME_FLOOR_Y,
+    DOME_GRID_CHUNKS,
+    DOME_GRID_OFFSET,
+    SEA_FLOOR_MIN_Y,
+    SEA_LEVEL,
+    SEABED_Y,
+    START_FLOOR_Y,
+    TRENCH_TOP_Y,
+)
 
 REPO = Path(__file__).resolve().parent.parent
 # The installed server whose jars and Lost Cities profiles the generator reads; tools/regen.py points it at a view of
@@ -34,14 +49,7 @@ DATAPACK = REPO / "pack" / "datapacks" / "pack-pack-worldgen"
 PROFILES_OUT = REPO / "pack" / "config" / "lostcities" / "profiles"
 DATA_PACK_FORMAT = 48  # Minecraft 1.21.1
 
-# Everything is placed relative to the sea floor. Lost Worlds puts its ocean floor at
-# y=-15 plus a little noise (hardcoded), so that is the reference: dome floors, Lost
-# Cities' ground level and city levels all sit on it. The sea surface at 186 puts the floor
-# 200 blocks down, an easy number to remember, with ~50 blocks of rock below it.
-SEABED_Y = -14
-# The deepest trenches of the sea floor (Lost Worlds SeaFloor.MIN)
-SEA_FLOOR_MIN_Y = -56
-SEA_LEVEL = 186
+# Every height and depth of the world (the sea surface, the plain, the basins, the hollows) is in tools/world_layers.py.
 
 # Ocean variant per temperature band. Low continentalness is where vanilla puts its
 # ocean basins, so those get the deep variants and former land gets the shallow ones.
@@ -64,55 +72,31 @@ SEABED_COVER = {
 DEEP_BELOW_CONTINENTALNESS = -0.3
 
 # No cities within this many blocks of spawn, full city chance again past the second.
-CITY_FREE_RADIUS = 500
+CITY_FREE_RADIUS = world_layers.DOME_FREE_RADIUS
 CITY_FULL_RADIUS = 600
 
 # Every new player starts in a wrecked submarine on the sea floor at 0,0 (tools/start_sub.py).
 # It is built by a function once the chunks under it exist.
 
-# Domes sit this far above the sea floor, so their glass base is not buried in it. Lost
-# Cities centres every dome on one ground level, so this raises all domes, not just the start.
-DOME_RAISE = 1
-
-# The start sub and the plain's drowned cities stand on the plain's sea floor.
-START_FLOOR_Y = SEABED_Y + DOME_RAISE
+# The start sub and the plain's drowned cities stand on the plain's sea floor (START_FLOOR_Y).
 # The start sub's build origin: her keel lies in a crater under the floor (start_sub.crater).
 START_ORIGIN_Y = START_FLOOR_Y - start_sub.CRASH_SINK
-
-# Every dome stands on the flat bottom of a basin (SeaFloor.java in the patched Lost Worlds, which has the same numbers).
-# The bottom is past the diving suit's rating: the airlock door is 226 m down at the eyes, a few metres past it, so a
-# diver who steps out of a sub moored at the door takes Deep Seas' pressure for the moment it takes to key in, and a
-# walker coming down the long slope from the plain meets the suit's limit some 90 blocks short of the glass. The sub is
-# the way to the door. The bottom's floor is the first water block over it.
-BASIN_SEABED_Y = -44
-# The bottom is flat out to this radius, wide enough for the dome (62 to 74 blocks plus the centre's jitter) and a sub
-# moored in front of its airlock, and the slope reaches the plain at BASIN_RIM_RADIUS.
-BASIN_FLOOR_RADIUS = 104
-BASIN_RIM_RADIUS = 336
-
-SUIT_RATING_SOURCE = REPO / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/SuitRating.java"
 
 
 def suit_depth_metres() -> int:
     """How deep the copper diving suit holds, as the tweaks mod enforces it."""
-    return int(re.search(r"DEPTH_METRES = (\d+);", SUIT_RATING_SOURCE.read_text()).group(1))
+    return world_layers.SUIT_DEPTH_METRES
 
 
 def steel_suit_depth_metres() -> int:
     """How deep the steel-lined copper suit holds, as the tweaks mod enforces it."""
-    return int(re.search(r"STEEL_DEPTH_METRES = (\d+);", SUIT_RATING_SOURCE.read_text()).group(1))
+    return world_layers.STEEL_SUIT_DEPTH_METRES
 
 
 # Terrain only exists inside domes (Lost Worlds makes its own seabed outside them). Inside
 # a dome it is a flat floor level with the basin's bottom around it, so domes sit on the bottom like a
-# city that survived the water rising.
-DOME_FLOOR_Y = BASIN_SEABED_Y + DOME_RAISE
-# A dome every 64 chunks (1024 blocks), with the patched Lost Cities' gridChunks: fewer domes, each
-# one worth the trip. The grid sits on chunk (40, 8), so the nearest dome is ~660 blocks east of
-# spawn (648, 136) and always there; the one at chunk x -24 falls inside the empty ring around spawn.
+# city that survived the water rising. The dome grid (DOME_GRID_CHUNKS, DOME_GRID_OFFSET) is in world_layers.
 # Sphere centres must be 8 mod 16 chunks, Lost Cities looks spheres up by 16 chunk cells.
-DOME_GRID_CHUNKS = 64
-DOME_GRID_OFFSET = (40, 8)
 # City radius in blocks and the fraction of it that becomes the dome radius (62 to 74 with the
 # patched Lost Cities; upstream only scaled the random part, which made domes 100+ blocks wide).
 DOME_CITY_RADIUS = (100, 120)
@@ -192,7 +176,9 @@ def build_datapack(village_factor: float) -> str:
     noise["aquifers_enabled"] = False
     # This sea level only fills air inside domes (Lost Worlds fills the ocean itself), so
     # keep it below every dome floor.
-    noise["sea_level"] = -64
+    noise["sea_level"] = world_layers.NOISE_SEA_LEVEL
+    noise["noise"]["min_y"] = world_layers.MIN_Y
+    noise["noise"]["height"] = world_layers.HEIGHT
     # Nothing to mine: the ground is sand (Lost Worlds puts 30 blocks of it under the sea floor,
     # then bedrock), so there is no ore and nothing to carve into around domes. The deepslate
     # rule would turn dome ground back into rock.
@@ -1014,7 +1000,6 @@ SHARKS = ["basking_shark", "bull_shark", "frilled_shark", "goblin_shark", "great
           "hound_shark", "lantern_shark", "sand_tiger_shark", "sixgill_shark", "sleeper_shark", "thresher_shark",
           "whale_shark"]
 SHARK_HUNTERS = ["bull_shark", "great_white_shark", "sand_tiger_shark"]
-TRENCH_TOP_Y = -36
 
 
 # The fish that school, and how much bigger than the mods' own their schools and spawn groups get. The tweaks mod
