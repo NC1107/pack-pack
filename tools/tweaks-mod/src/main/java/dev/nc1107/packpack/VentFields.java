@@ -69,6 +69,8 @@ public final class VentFields {
     /** Plants are cleared from the floor this far from a field's middle, thinning out over the last {@link #PLANT_FADE} blocks. */
     private static final int PLACE_RADIUS = VentLayout.FLAT_RADIUS + 12;
     private static final int PLANT_FADE = 12;
+    /** A seagrass patch placed by the next chunk reaches this far into this one after it was cleared, so the clearing reaches as far into the neighbours. */
+    private static final int PLANT_SPILL = 8;
     private static final int PLANT_HEIGHT = 34;
     private static final DustParticleOptions SOOT = new DustParticleOptions(new Vector3f(0.16f, 0.14f, 0.13f), 3.5f);
 
@@ -313,8 +315,42 @@ public final class VentFields {
             boolean placed = false;
             for (VentLayout.Site site : VentLayout.near(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), PLACE_RADIUS + 12)) {
                 placed |= placeIn(level, chunk, site, VentLayout.plan(site));
+                clearSpilledPlants(level, chunk, site);
             }
             return placed;
+        }
+
+        /** The vegetation of this chunk has just been placed, and it can lie over a neighbour's columns that were cleared before it. */
+        private static void clearSpilledPlants(WorldGenLevel level, ChunkPos chunk, VentLayout.Site site) {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int x = chunk.getMinBlockX() - PLANT_SPILL; x <= chunk.getMaxBlockX() + PLANT_SPILL; x++) {
+                for (int z = chunk.getMinBlockZ() - PLANT_SPILL; z <= chunk.getMaxBlockZ() + PLANT_SPILL; z++) {
+                    double away = Math.hypot(x - site.x(), z - site.z());
+                    boolean inChunk = x >> 4 == chunk.x && z >> 4 == chunk.z;
+                    if (inChunk || away > PLACE_RADIUS || keepsPlants(away, columnRandom(x, z))) {
+                        continue;
+                    }
+                    for (int y = VentLayout.FLOOR_Y - 2; y <= VentLayout.FLOOR_Y + PLANT_HEIGHT; y++) {
+                        pos.set(x, y, z);
+                        if (isWaterPlant(level.getBlockState(pos))) {
+                            level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+                        }
+                    }
+                }
+            }
+        }
+
+        private static boolean isWaterPlant(BlockState state) {
+            return state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT) || state.is(Blocks.SEAGRASS) || state.is(Blocks.TALL_SEAGRASS);
+        }
+
+        /** Plants stay on the floor where the clearing has thinned out, the more of them the farther from the field's middle. */
+        private static boolean keepsPlants(double away, RandomSource random) {
+            return away > PLACE_RADIUS - PLANT_FADE && random.nextDouble() > (PLACE_RADIUS - away) / PLANT_FADE;
+        }
+
+        private static RandomSource columnRandom(int x, int z) {
+            return RandomSource.create(VentLayout.mix(((long) x << 32) ^ (z & 0xffffffffL)));
         }
 
         private static boolean placeIn(WorldGenLevel level, ChunkPos chunk, VentLayout.Site site, VentLayout.Plan plan) {
@@ -338,7 +374,7 @@ public final class VentFields {
                 return false;
             }
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, floor, z);
-            RandomSource random = RandomSource.create(VentLayout.mix(((long) x << 32) ^ (z & 0xffffffffL)));
+            RandomSource random = columnRandom(x, z);
             clearPlants(level, pos, away, random);
             if (away <= VentLayout.FLAT_RADIUS) {
                 floor = levelFloor(level, pos, floor);
@@ -378,7 +414,7 @@ public final class VentFields {
 
         /** A vent floor is bare: kelp, seagrass and coral go from the hollow, thinning out toward its slope. */
         private static void clearPlants(WorldGenLevel level, BlockPos.MutableBlockPos pos, double away, RandomSource random) {
-            if (away > PLACE_RADIUS - PLANT_FADE && random.nextDouble() > (PLACE_RADIUS - away) / PLANT_FADE) {
+            if (keepsPlants(away, random)) {
                 return;
             }
             int floor = pos.getY();
