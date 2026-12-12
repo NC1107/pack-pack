@@ -109,7 +109,7 @@ public final class SedimentPatches {
         public boolean place(FeaturePlaceContext<PatchConfig> context) {
             BlockPos at = context.origin();
             ChunkPos chunk = new ChunkPos(at);
-            if (PatchLayout.nearStart(chunk) || DomeClearance.reaches(chunk)) {
+            if (PatchLayout.nearStart(chunk) || DomeClearance.reaches(chunk) || VentLayout.crowds(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())) {
                 return false;
             }
             return placePatch(context.level(), at.getX(), at.getY(), at.getZ(), context.config().radius(), context.random()) > 0;
@@ -126,7 +126,7 @@ public final class SedimentPatches {
             WorldGenLevel level = context.level();
             ChunkPos chunk = new ChunkPos(context.origin());
             AroundStructuresConfig config = context.config();
-            if (PatchLayout.nearStart(chunk) || DomeClearance.reaches(chunk)) {
+            if (PatchLayout.nearStart(chunk) || DomeClearance.reaches(chunk) || VentLayout.crowds(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ())) {
                 return false;
             }
             var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
