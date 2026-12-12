@@ -19,8 +19,11 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
 public final class StartBuild {
     private static final Logger LOGGER = LogUtils.getLogger();
-    /** The chunks around 0, 0 the datapack's build and its forceload square (-17..17) lie in. */
-    private static final int CHUNK_RADIUS = 2;
+    /** The chunks the datapack's build and its forceload area (the crash site, x -47..29 and z -19..19) lie in. */
+    private static final int CHUNK_MIN_X = -3;
+    private static final int CHUNK_MAX_X = 2;
+    private static final int CHUNK_MIN_Z = -2;
+    private static final int CHUNK_MAX_Z = 2;
     private static final ResourceLocation FUNCTION = ResourceLocation.fromNamespaceAndPath("packpack", "build_start_at_boot");
 
     private StartBuild() {
@@ -34,8 +37,8 @@ public final class StartBuild {
         }
         ServerLevel overworld = server.overworld();
         long started = System.nanoTime();
-        for (int x = -CHUNK_RADIUS; x <= CHUNK_RADIUS; x++) {
-            for (int z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; z++) {
+        for (int x = CHUNK_MIN_X; x <= CHUNK_MAX_X; x++) {
+            for (int z = CHUNK_MIN_Z; z <= CHUNK_MAX_Z; z++) {
                 overworld.getChunk(x, z);
             }
         }

@@ -18,6 +18,8 @@ import json
 import math
 from pathlib import Path
 
+import crash_site as crash_site_model
+
 Cell = tuple[int, int, int]
 
 HULL = "packpack_tweaks:relic_hull"
@@ -723,43 +725,29 @@ def launch_box() -> tuple[Cell, Cell]:
     return lo, hi
 
 
-# She came down stern first and slid: the keel lies CRASH_SINK blocks under the sea floor in a pit that is open water
-# over the whole launch box (sand there would be assembled into the ship), stepped up one block around it, with the
-# floor she pushed aside mounded along her flanks and piled up at the bow, and a gouge behind the stern where she slid.
-# Relative to the build origin the untouched floor is every cell below CRASH_SINK; the escape pod lies in the gouge.
+# She slid in from aft, and the keel lies CRASH_SINK blocks under the sea floor: a furrow that deepens toward where she
+# stopped, berms pushed up along it and a wave of sediment at the bow (tools/crash_site.py). Relative to the build origin
+# the untouched floor is every cell below CRASH_SINK; the escape pod lies in the furrow.
 SKID_LENGTH = 34
-MOUND_BLOCKS = ("minecraft:sand", "minecraft:gravel")
+
+
+def crash_site() -> crash_site_model.Site:
+    shell = blocks()
+    return crash_site_model.Site(
+        sink=CRASH_SINK, occupied=shell, hull=[cell for cell, block in shell.items() if block != "minecraft:air"],
+        box=launch_box(), skid_length=SKID_LENGTH, pod_x=POD_X, pod_z=POD_Z,
+        door_front=(POD_X[0] - 1, CRASH_SINK, 0), ladder_column=(DOOR_X, door_z() + 1), screw=screw_cells())
 
 
 def crater() -> dict[Cell, str]:
-    """The sea floor the crash moved: water where it was dug out, sand and gravel where it was piled up."""
-    (x0, _, z0), (x1, _, z1) = launch_box()
-    floor = CRASH_SINK - 1
-    cells: dict[Cell, str] = {}
+    """The sea floor the crash moved: water where it was dug out, sediment where it was piled up, debris along the skid."""
+    return crash_site_model.crater(crash_site())
 
-    def mound(x: int, z: int, height: int) -> None:
-        for y in range(CRASH_SINK, CRASH_SINK + height):
-            cells[(x, y, z)] = MOUND_BLOCKS[(x * 7 + z * 3 + y) % 5 == 0]
 
-    for x in range(x0 - 4, x1 + 9):
-        for z in range(z0 - 4, z1 + 5):
-            out = max(x0 - x, x - x1, z0 - z, z - z1, 0)
-            if out == 0:
-                cells.update({(x, y, z): "minecraft:water" for y in range(0, CRASH_SINK)})
-            elif out == 1:
-                cells[(x, floor, z)] = "minecraft:water"
-            elif x > x1:
-                mound(x, z, max(0, 3 - (x - x1) // 2 - (out - (x - x1))))
-            elif out <= 3:
-                mound(x, z, 1)
-    for x in range(x0 - SKID_LENGTH, x0 - 1):
-        half = 2 if x > x0 - SKID_LENGTH // 2 else 1
-        for z in range(-half - 1, half + 2):
-            if abs(z) <= half:
-                cells[(x, floor, z)] = "minecraft:water"
-            elif x > x0 - SKID_LENGTH + 6:
-                mound(x, z, 1)
-    return cells
+def build_area() -> tuple[tuple[int, int], tuple[int, int]]:
+    """The x and z span, in blocks from the origin, the start build touches: the crash site, which covers the sub."""
+    x0, x1, z0, z1 = crash_site_model.reach_of(crash_site())
+    return (x0 - 1, x1 + 1), (z0 - 1, z1 + 1)
 
 
 # The cabin water check: every cell is cabin air or hull, none is open sea, so water in it means a flooded cabin.

@@ -1,0 +1,12 @@
+{
+  "values": [
+    "minecraft:sand",
+    "minecraft:gravel",
+    "minecraft:coarse_dirt",
+    "minecraft:mud",
+    "minecraft:kelp",
+    "minecraft:kelp_plant",
+    "minecraft:seagrass",
+    "minecraft:tall_seagrass"
+  ]
+}

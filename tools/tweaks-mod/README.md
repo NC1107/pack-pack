@@ -115,6 +115,7 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   The launch is a transaction: `LaunchSnapshot` keeps every block of the box with the data it holds (water and sea plants included) before anything is taken out, and the box is only refilled, the launch awarded and the helm left marked launched once the assembly command worked, a ship is new in the level and the helm has left its place.
   Otherwise the ships the assembly made are removed (Sable puts back the item frames it carried into them), every block that is not as it was is put back with its data, the helm is as it was and the player is told she would not come free, so the helm can be used again.
   That holds for an assembly that did nothing and for one that threw after moving some of the blocks.
+  The sediment and sea plants of the crash site that lie in the box (the tag `packpack_tweaks:left_behind`) are lifted out for the assembly by `LeftBehind` and put back afterwards, so the scar she leaves is shaped like her hull and not like the box.
   The commands run through the dispatcher and not the command queue, which holds one back until the command that is running has finished.
   `Chapter1` completes the chapter's advancements it knows about (the launch, and reaching a dome).
   The footprint, the cabin box, the thruster's cradle and the centre of the screw come from the command storage `packpack:start` (`StartStorage`, written by `tools/build_worldgen.py`): `version`, `launch_box`, `cabin`, `cradle`, `screw` and `pod`.

@@ -245,6 +245,35 @@ def fill_runs(cells: list, block: str) -> list[str]:
     return lines
 
 
+def fill_cuboids(cells: list, block: str) -> list[str]:
+    """One fill command per box of cells: runs along z, runs of equal runs stacked in y, and those stacked in x."""
+    runs: dict[tuple[int, int], list[list[int]]] = {}
+    for x, y, z in sorted(cells):
+        row = runs.setdefault((x, y), [])
+        if row and row[-1][1] == z - 1:
+            row[-1][1] = z
+        else:
+            row.append([z, z])
+    columns: dict[tuple[int, int, int, int], list[int]] = {}
+    for (x, y), row in sorted(runs.items()):
+        for z0, z1 in row:
+            spans = columns.setdefault((x, z0, z1, 0), [])
+            if spans and spans[-1][1] == y - 1:
+                spans[-1][1] = y
+            else:
+                spans.append([y, y])
+    boxes: dict[tuple[int, int, int, int], list[list[int]]] = {}
+    for (x, z0, z1, _), spans in sorted(columns.items()):
+        for y0, y1 in spans:
+            slabs = boxes.setdefault((y0, y1, z0, z1), [])
+            if slabs and slabs[-1][1] == x - 1:
+                slabs[-1][1] = x
+            else:
+                slabs.append([x, x])
+    found = [(x0, y0, z0, x1, y1, z1) for (y0, y1, z0, z1), slabs in boxes.items() for x0, x1 in slabs]
+    return [f"fill ~{x0} ~{y0} ~{z0} ~{x1} ~{y1} ~{z1} {block}" for x0, y0, z0, x1, y1, z1 in sorted(found)]
+
+
 # A small working submarine for learning how Create, Aeronautics and Deep Seas fit together,
 # built near the surface (hulls implode deep down) and assembled into a ship by Sable.
 # Run with /function packpack:test_sub (needs cheats). Levers sit on top of the clutch and
@@ -438,6 +467,12 @@ BUILD_SLICE_LINES = 40
 HOLD_BLIND_SECONDS = 2
 
 
+# The columns the build touches: the sub, the pod, the whole crash site around them. Forceloaded while it is built, and
+# the tweaks mod (StartBuild.java) loads the chunks that hold them while the server starts.
+BUILD_AREA_X, BUILD_AREA_Z = start_sub.build_area()
+BUILD_AREA = f"{BUILD_AREA_X[0]} {BUILD_AREA_Z[0]} {BUILD_AREA_X[1]} {BUILD_AREA_Z[1]}"
+
+
 def chunked(lines: list[str]) -> list[list[str]]:
     return [lines[i:i + BUILD_SLICE_LINES] for i in range(0, len(lines), BUILD_SLICE_LINES)]
 
@@ -453,7 +488,7 @@ def write_build_slices(functions: Path, steps: list[list[str]]) -> None:
                 "data modify storage packpack:start building set value 1b"] if index == 0 else []
         tail = ["data remove storage packpack:start building",
                 "data modify storage packpack:start built set value 1b",
-                "forceload remove -17 -17 17 17"] if index == last else []
+                f"forceload remove {BUILD_AREA}"] if index == last else []
         (functions / f"build_start_{index}.mcfunction").write_text("\n".join([*head, *lines, *tail]) + "\n")
         if index:
             chain = [f"schedule function packpack:build_start_{index + 1}_entry 1t"] if index < last else []
@@ -488,11 +523,8 @@ def write_start_functions() -> list[str]:
     functions.mkdir(parents=True, exist_ok=True)
     sub = start_sub.blocks()
     # Anything already there is washed out first, then the floor is dug and piled the way the crash left it.
-    xs, ys, zs = (sorted({c[i] for c in sub}) for i in range(3))
     terrain = start_sub.crater()
-    washed = [(x, y, z) for x in range(xs[0] - 2, xs[-1] + 3) for y in range(start_sub.CRASH_SINK, ys[-1] + 3)
-              for z in range(zs[0] - 2, zs[-1] + 3)]
-    clear = [cell for cell in dict.fromkeys([*washed, *terrain]) if terrain.get(cell, "minecraft:water") == "minecraft:water"]
+    clear = [cell for cell, block in terrain.items() if block == "minecraft:water"]
     mounds: dict[str, list] = {}
     for cell, block in terrain.items():
         if block != "minecraft:water" and cell not in sub:
@@ -512,7 +544,7 @@ def write_start_functions() -> list[str]:
     # air before the levers and the like are placed, which pops them. Placed together, as they were when the whole
     # build was one tick, nothing flows before they are all there. The cells are disjoint, so the finished blocks
     # do not depend on the order.
-    sealing = [*fill_runs(clear, "minecraft:water"), *[line for block, cells in mounds.items() for line in fill_runs(cells, block)], *solids]
+    sealing = [*fill_cuboids(clear, "minecraft:water"), *[line for block, cells in mounds.items() for line in fill_cuboids(cells, block)], *solids]
     interior = [*fill_runs(bulk.get("minecraft:air", []), "minecraft:air"),
                 *[f"setblock ~{x} ~{y} ~{z} {block}" for (x, y, z), block in detail]]
     contents = [
@@ -535,7 +567,7 @@ def write_start_functions() -> list[str]:
     # built from the tick tag instead: force-load the chunks around 0,0, wait until they are
     # loaded, then build once at the sea floor (a storage flag keeps it from ever overwriting
     # player changes) and move anyone who already joined into it.
-    corners = " ".join(f"if loaded {x} 0 {z}" for x in (-17, 17) for z in (-17, 17))
+    corners = " ".join(f"if loaded {x} 0 {z}" for x in BUILD_AREA_X for z in BUILD_AREA_Z)
     unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {START_ORIGIN_Y} 0 {corners}"
     (functions / "settle_difficulty.mcfunction").write_text("\n".join([
         # A world that already has its start is one that was played before this existed: its difficulty stays.
@@ -546,7 +578,7 @@ def write_start_functions() -> list[str]:
     (functions / "start_tick.mcfunction").write_text("\n".join([
         # Before the build, so a start built within the world's first tick cannot pass for an old world's.
         "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
-        "execute unless data storage packpack:start built run forceload add -17 -17 17 17",
+        f"execute unless data storage packpack:start built run forceload add {BUILD_AREA}",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
         f"execute {unbuilt} run function packpack:build_start",
         # Normally the tweaks mod has built the start before anyone joins (build_start_at_boot); if it could not, a new
