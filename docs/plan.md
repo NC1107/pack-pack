@@ -184,6 +184,8 @@ Tick things off when they're handled, add new ones when they come up.
 - [ ] **(critical) No progression design yet.**
   We need a tier map, which mods show up at which tier, what each tier's challenge is, and what the end goal is.
   Pretty much every check in the pipeline needs this to know what "too early" means.
+  A first analysis of the GregTech tiers against this world is in [docs/progression.md](progression.md): what each tier's core kit and next metal cost in base resources, computed from the pack's real recipe dump, which of those the world supplies today, and proposed ocean sources for the gaps.
+  It maps the problem and proposes sources, none of it is decided.
 - [x] **(critical) Pick the backbone.**
   Gregtech's voltage tiers, like gtnh, nomifactory and monifactory (2026-11-27), with create alongside.
   Early power should feel like the ocean, a kelp boiler or gregtech's solar boiler.

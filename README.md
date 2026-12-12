@@ -145,3 +145,4 @@ Stable instances read from that branch, so merging the release PR is basically t
 ## Plan
 
 Decisions, open questions and known gaps are in [docs/plan.md](docs/plan.md).
+What each GregTech tier costs against what the world gives, and where the gaps are, is in [docs/progression.md](docs/progression.md).

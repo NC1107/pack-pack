@@ -9,6 +9,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
@@ -47,6 +49,8 @@ public final class RecipeCommands {
     static final String ENCODED_INPUT = "input";
     static final String ENCODED_KEPT = "mesh";
     static final String GREGTECH_ITEMS = "gtceu:item";
+    static final String GREGTECH_FLUIDS = "gtceu:fluid";
+    static final String GREGTECH_EU = "gtceu:eu";
     static final int GREGTECH_FULL_CHANCE = 10000;
 
     private RecipeCommands() {
@@ -197,7 +201,119 @@ public final class RecipeCommands {
             }
         }
         json.add("results", results);
+        if (encoded != null) {
+            addMachineDetails(json, encoded);
+        }
         return json;
+    }
+
+    /**
+     * What a GregTech machine recipe adds beyond its items: the fluids it takes and gives (the alternatives of each
+     * slot, tags resolved), its duration in ticks, its power in EU/t and its recipe conditions as GregTech wrote them
+     * and its data (the blast furnace's "ebf_temp" is in it). Recipes of other mods get none of these keys.
+     */
+    static void addMachineDetails(JsonObject json, JsonObject encoded) {
+        if (!encoded.has("inputs") && !encoded.has("outputs")) {
+            return;
+        }
+        JsonArray fluidsIn = fluidSlots(encoded, "inputs");
+        JsonArray fluidsOut = fluidSlots(encoded, "outputs");
+        if (!fluidsIn.isEmpty()) {
+            json.add("fluids", fluidsIn);
+        }
+        if (!fluidsOut.isEmpty()) {
+            json.add("fluidResults", fluidsOut);
+        }
+        if (encoded.has("duration")) {
+            json.add("duration", encoded.get("duration"));
+        }
+        int eut = euPerTick(encoded);
+        if (eut > 0) {
+            json.addProperty("eut", eut);
+        }
+        JsonElement conditions = encoded.get("recipeConditions");
+        if (conditions != null && conditions.isJsonArray() && !conditions.getAsJsonArray().isEmpty()) {
+            json.add("conditions", conditions);
+        }
+        JsonElement data = encoded.get("data");
+        if (data != null && data.isJsonObject() && !data.getAsJsonObject().isEmpty()) {
+            json.add("data", data);
+        }
+    }
+
+    static JsonArray fluidSlots(JsonObject encoded, String side) {
+        JsonArray slots = new JsonArray();
+        JsonElement capabilities = encoded.get(side);
+        if (capabilities == null || !capabilities.isJsonObject()) {
+            return slots;
+        }
+        JsonElement fluids = capabilities.getAsJsonObject().get(GREGTECH_FLUIDS);
+        if (fluids == null || !fluids.isJsonArray()) {
+            return slots;
+        }
+        for (JsonElement element : fluids.getAsJsonArray()) {
+            if (!element.isJsonObject() || !(element.getAsJsonObject().get("content") instanceof JsonObject content)) {
+                continue;
+            }
+            JsonObject entry = element.getAsJsonObject();
+            TreeSet<String> ids = new TreeSet<>();
+            collectFluids(content.get("ingredient"), ids);
+            if (ids.isEmpty()) {
+                continue;
+            }
+            JsonObject slot = new JsonObject();
+            JsonArray names = new JsonArray();
+            ids.forEach(names::add);
+            slot.add("fluids", names);
+            slot.addProperty("amount", content.has("amount") ? content.get("amount").getAsInt() : 0);
+            if (entry.has("chance")) {
+                int full = entry.has("maxChance") ? entry.get("maxChance").getAsInt() : GREGTECH_FULL_CHANCE;
+                double chance = entry.get("chance").getAsDouble() / full;
+                if (side.equals("inputs") && chance == 0) {
+                    slot.addProperty("kept", true);
+                } else if (chance != 1.0) {
+                    slot.addProperty("chance", chance);
+                }
+            }
+            slots.add(slot);
+        }
+        return slots;
+    }
+
+    /** Every fluid id an ingredient accepts: plain "fluid" ids, and the members of "tag" ids. */
+    static void collectFluids(JsonElement ingredient, TreeSet<String> ids) {
+        if (ingredient == null) {
+            return;
+        }
+        if (ingredient.isJsonArray()) {
+            ingredient.getAsJsonArray().forEach(inner -> collectFluids(inner, ids));
+        } else if (ingredient.isJsonObject()) {
+            JsonObject object = ingredient.getAsJsonObject();
+            if (object.has("fluid") && object.get("fluid").isJsonPrimitive()) {
+                ids.add(object.get("fluid").getAsString());
+            }
+            if (object.has("tag") && object.get("tag").isJsonPrimitive()) {
+                ResourceLocation tag = ResourceLocation.tryParse(object.get("tag").getAsString());
+                if (tag != null) {
+                    BuiltInRegistries.FLUID.getTag(TagKey.create(Registries.FLUID, tag)).ifPresent(set -> set.forEach(holder ->
+                            holder.unwrapKey().ifPresent(key -> ids.add(key.location().toString()))));
+                }
+            }
+            for (String key : List.of("value", "values", "ingredient", "children")) {
+                collectFluids(object.get(key), ids);
+            }
+        }
+    }
+
+    /** The EU/t a recipe draws, from its tick inputs; 0 when it names none. */
+    static int euPerTick(JsonObject encoded) {
+        JsonElement ticks = encoded.get("tickInputs");
+        if (ticks == null || !ticks.isJsonObject() || !(ticks.getAsJsonObject().get(GREGTECH_EU) instanceof JsonArray eu) || eu.isEmpty()) {
+            return 0;
+        }
+        JsonElement entry = eu.get(0);
+        JsonElement content = entry.isJsonObject() ? entry.getAsJsonObject().get("content") : entry;
+        return content != null && content.isJsonPrimitive() ? content.getAsInt() : 0;
     }
 
     /**
