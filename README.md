@@ -40,7 +40,7 @@ You go in and out through one relic pressure door in her side, with a ladder und
 There's nothing else close by on purpose.
 It's your own sub, the log on the bridge lectern tells how you ended up down there.
 You respawn in it when you die.
-If it's ever flooded or gone you wake up in the escape pod next to it with a fresh diving suit, and once you've made it to a dome, in one of the nearest domes instead.
+If it's ever flooded or gone you wake on the sea floor where she crashed, in a fresh diving suit with a full backtank, and once you've made it to a dome, in one of the nearest domes instead.
 After you've launched, the sub is no longer there, so the message says so and gives the distance and bearing to where she is now.
 The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit you start with (and keep the backtank in your inventory) before you go out.
 Every player gets their own suit and a half-full backtank the first time they join, and the suit locker at the air station keeps one spare tank.
@@ -105,7 +105,7 @@ The depth itself is Deep Seas' onboard computer, pump and ballast tanks in the b
 The helm turns her with a council gyro and holds her heading when you let go, and with FOLLOW off she holds the depth she had, which RISE and DIVE nudge.
 Right-click the helm once she's under way for a readout of speed, heading, depth and clearance, and the dome's bearing once you have the keycard.
 The Council Bearing compass the relic computer prints points at the first dome's airlock, wherever the seed put it, and the helm's readout gives the bearing and the distance once you hold the keycard.
-A walker is stopped by the depth before the dome, so the sub is the only way to its airlock, and the escape pod stays behind as your respawn until you reach a dome.
+A walker is stopped by the depth before the dome, so the sub is the only way to its airlock, and the crash scar behind her is where you wake until you reach a dome if she is lost.
 The quest book (chapter 1, lost below) walks through all of it.
 Past the airlock, GregTech's steam age is built from the sea, since the floor has no ore, coal or rubber tree.
 A dried kelp block burns for 4000 ticks in a steam boiler, smelts into charcoal, and two charcoal cook into coke, so a kelp farm is the coal mine and steel is iron and kelp.

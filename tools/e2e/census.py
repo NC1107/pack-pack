@@ -1,6 +1,6 @@
 """The blocks a world really holds, read from its region files, against the blocks the start sub is built from.
 
-tools/start_sub.py says which block belongs in every cell of the sub and its escape pod. The world datapack
+tools/start_sub.py says which block belongs in every cell of the sub. The world datapack
 places them, and a mismatch (a block that did not take its state, a cell left as water, a stray mod block in
 the box) is what this finds, without a client and without asking the server about thousands of cells.
 Block states are compared as the build wrote them: every property the build names must match, and a property it

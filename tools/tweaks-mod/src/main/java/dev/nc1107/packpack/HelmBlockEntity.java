@@ -535,8 +535,8 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     }
 
     /**
-     * Sends the readout to the readers who are aboard. A reader who left the ship (stepped out, or died and came to in
-     * the escape pod) is not sent it, since the line is about a ship they are no longer on, but stays a reader and
+     * Sends the readout to the readers who are aboard. A reader who left the ship (stepped out, or died and came to on
+     * the sea floor) is not sent it, since the line is about a ship they are no longer on, but stays a reader and
      * gets it again when they are back aboard.
      */
     private void refreshReaders(ServerLevel server, ServerSubLevel ship) {

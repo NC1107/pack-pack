@@ -415,7 +415,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "Right-click the relic helm on the bridge: it lists every part she still lacks, from the battery to any door left open to the sea. "
             "Shut the side door before you launch.",
             "When nothing is lacking, right-click the helm again to free her from the bottom. The relic door still holds the sea back while you step through it, so you can leave her at depth.",
-            "The escape pod stays your respawn until you reach a dome.",
+            "If the sub is lost before you reach a dome, you wake on the sea floor where she crashed, in a fresh suit.",
             "A hard hit cracks her plating, and every crack makes her give out shallower until it is mended. "
             "Right-click a crack with the wrench from your kit, once for each crack level. "
             "A lost plate is replaced with relic hull plating: the skiff's and the survey sub's barrels keep spares.",

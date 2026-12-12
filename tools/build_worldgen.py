@@ -432,7 +432,7 @@ def int_array(values: list[int]) -> str:
 
 
 def start_storage_command() -> str:
-    """The packpack:start storage the tweaks mod reads to find the launch box, cradle, screw and pod."""
+    """The packpack:start storage the tweaks mod reads to find the launch box, cradle, screw and the crash scar."""
     stored = start_sub.storage()
     fields = ",".join(f"{key}:{int_array(value) if isinstance(value, list) else value}" for key, value in stored.items())
     return f"data merge storage packpack:start {{{fields}}}"
@@ -467,7 +467,7 @@ BUILD_SLICE_LINES = 40
 HOLD_BLIND_SECONDS = 2
 
 
-# The columns the build touches: the sub, the pod, the whole crash site around them. Forceloaded while it is built, and
+# The columns the build touches: the sub, the whole crash site around them. Forceloaded while it is built, and
 # the tweaks mod (StartBuild.java) loads the chunks that hold them while the server starts.
 BUILD_AREA_X, BUILD_AREA_Z = start_sub.build_area()
 BUILD_AREA = f"{BUILD_AREA_X[0]} {BUILD_AREA_Z[0]} {BUILD_AREA_X[1]} {BUILD_AREA_Z[1]}"
@@ -605,8 +605,8 @@ def write_start_functions() -> list[str]:
         "packpack kit",
         f"schedule function packpack:refresh_start {REFRESH_DELAY_TICKS}t",
     ]) + "\n")
-    # Where the start was is open water once the sub has left, so a player who joins after the launch comes to in the
-    # escape pod with the kit (the tweaks mod's /packpack arrive) and is told so.
+    # Where the start was is open water once the sub has left, so a player who joins after the launch comes to on the
+    # sea floor at the crash scar with the kit (the tweaks mod's /packpack arrive) and is told so.
     (functions / "arrive_after_launch.mcfunction").write_text("\n".join([
         f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
         "tag @s add packpack_started",

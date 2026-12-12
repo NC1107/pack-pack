@@ -136,17 +136,9 @@ LEVER_SIGNS = {
     "GOVERNOR": ("GOVERNOR", "Slows her near", "terrain"),
 }
 
-# An escape pod beside the sub: where you wake up if the sub is flooded or gone before you've reached a
-# dome (tweaks mod LostSub, which reads the pod from storage()), so breaking your own sub isn't a free trip to the domes.
-# A separate sealed room with one door out to sea, a light and a sofa, five blocks of open water behind the screw so
-# that nothing at the stern can reach it. A sign over the door and one inside say what it is.
-POD_X = range(-21, -16)
-POD_Y = range(CRASH_SINK - 1, CRASH_SINK + 4)
-POD_Z = range(-2, 3)
-POD_DOOR = "minecraft:dark_oak_door[facing=west,hinge=left,open=false,powered=false"
-POD_SOFA = "another_furniture:gray_sofa[facing=west,type=single]"
-POD_OUTSIDE_SIGN = ("ESCAPE POD", "", "Shelter if the", "sub is lost")
-POD_INSIDE_SIGN = ("You wake here", "if the sub is", "lost before you", "reach a dome")
+# Where a player wakes on the sea floor if the sub is flooded or gone before they have reached a dome (tweaks mod
+# LostSub, which reads it from storage()): in the crash furrow behind the screw, clear of anything the screw does at launch.
+WAKE_FEET = (-19, CRASH_SINK, 0)
 
 # The only air supply there is at the start: a spare backtank standing under a hand crank.
 # A placed backtank takes rotation from above and fills from it.
@@ -516,7 +508,7 @@ def lever_sign_cell(name: str) -> Cell:
 
 
 def wall_sign(lines: tuple[str, ...], facing: str, color: str, waterlogged: bool) -> str:
-    """A waxed dark oak wall sign with glowing text: the one kind of sign the sub and the pod use."""
+    """A waxed dark oak wall sign with glowing text: the one kind of sign the sub uses."""
     messages = ",".join(f"'\"{line}\"'" for line in [*lines, "", "", ""][:4])
     return (f"minecraft:dark_oak_wall_sign[facing={facing},waterlogged={str(waterlogged).lower()}]"
             f"{{is_waxed:1b,front_text:{{has_glowing_text:1b,color:\"{color}\",messages:[{messages}]}}}}")
@@ -616,7 +608,7 @@ def fins() -> dict[Cell, str]:
 
 
 def blocks() -> dict[Cell, str]:
-    """Every block the sub and the pod place, air included."""
+    """Every block the sub places, air included."""
     shell, air = hull_cells()
     placed: dict[Cell, str] = dict.fromkeys(air, "minecraft:air")
     for cell in shell:
@@ -635,50 +627,15 @@ def blocks() -> dict[Cell, str]:
     placed.update(dict.fromkeys(RUGS, RUG))
     placed.update(floors(placed))
     placed.update(dict.fromkeys(LOWER_LAMPS, HANGING_LAMP))
-    placed.update(escape_pod())
     return placed
-
-
-def sub_blocks() -> dict[Cell, str]:
-    """The sub without the escape pod."""
-    pod = escape_pod()
-    return {cell: block for cell, block in blocks().items() if cell not in pod}
 
 
 def launched_blocks() -> dict[Cell, str]:
     """What the launch assembles once the player has done their part: the sub, the seated thruster and the screw."""
-    placed = sub_blocks()
+    placed = blocks()
     placed[named_blocks()["cradle"]] = "packpack_tweaks:relic_thruster[facing=west]"
     placed.update({cell: f"{PROPELLER}[facing=west,reversed=false]" for cell in screw_cells()})
     return placed
-
-
-def escape_pod() -> dict[Cell, str]:
-    pod: dict[Cell, str] = {}
-    for x in POD_X:
-        for y in POD_Y:
-            for z in POD_Z:
-                edge = x in (POD_X[0], POD_X[-1]) or y in (POD_Y[0], POD_Y[-1]) or z in (POD_Z[0], POD_Z[-1])
-                pod[(x, y, z)] = HULL if edge else "minecraft:air"
-    pod[(POD_X[0] + 2, POD_Y[-1], 0)] = CEILING_LIGHT
-    pod[(POD_X[0], POD_Y[0] + 1, 0)] = f"{POD_DOOR},half=lower]"
-    pod[(POD_X[0], POD_Y[0] + 2, 0)] = f"{POD_DOOR},half=upper]"
-    pod[(POD_X[0] - 1, POD_Y[0] + 3, 0)] = wall_sign(POD_OUTSIDE_SIGN, "west", "light_blue", waterlogged=True)
-    pod[pod_sofa()] = POD_SOFA
-    sx, sy, sz = pod_sofa()
-    pod[(sx, sy + 1, sz)] = wall_sign(POD_INSIDE_SIGN, "west", "white", waterlogged=False)
-    return pod
-
-
-def pod_sofa() -> Cell:
-    """Against the back wall, facing the door across the spot where a player wakes."""
-    fx, fy, fz = pod_feet()
-    return fx + 1, fy, fz
-
-
-def pod_feet() -> Cell:
-    """Where a player stands in the escape pod, relative to the build origin."""
-    return (POD_X[0] + 2, POD_Y[0] + 1, 0)
 
 
 def container_contents() -> dict[Cell, list[tuple[int, str, int]]]:
@@ -706,7 +663,6 @@ def named_blocks() -> dict[str, Cell]:
         "nightstand": NIGHTSTAND, "wardrobe": WARDROBE, "stove": STOVE, "dinette_table": DINETTE_TABLE, "bench": next(iter(BENCH_CELLS)),
         "step": (DAIS_X - 1, STAND_Y, 0),
         "door": door_cells()[0], "door_ladder": (DOOR_X, 0, door_z() + 1),
-        "pod_sofa": pod_sofa(),
     }
     for name, (lever, transmitter) in TELEGRAPH.items():
         named[f"lever_{name.lower()}"] = lever
@@ -719,7 +675,7 @@ def named_blocks() -> dict[str, Cell]:
 
 def launch_box() -> tuple[Cell, Cell]:
     """Corners of the box the launch assembles into a ship: the sub and the screw, padded by one around."""
-    cells = list(sub_blocks()) + screw_cells()
+    cells = list(blocks()) + screw_cells()
     lo = (min(c[0] for c in cells) - 1, max(min(c[1] for c in cells), 0), min(c[2] for c in cells) - 1)
     hi = (max(c[0] for c in cells) + 1, max(c[1] for c in cells), max(c[2] for c in cells) + 1)
     return lo, hi
@@ -727,7 +683,7 @@ def launch_box() -> tuple[Cell, Cell]:
 
 # She slid in from aft, and the keel lies CRASH_SINK blocks under the sea floor: a furrow that deepens toward where she
 # stopped, berms pushed up along it and a wave of sediment at the bow (tools/crash_site.py). Relative to the build origin
-# the untouched floor is every cell below CRASH_SINK; the escape pod lies in the furrow.
+# the untouched floor is every cell below CRASH_SINK.
 SKID_LENGTH = 34
 
 
@@ -735,8 +691,8 @@ def crash_site() -> crash_site_model.Site:
     shell = blocks()
     return crash_site_model.Site(
         sink=CRASH_SINK, occupied=shell, hull=[cell for cell, block in shell.items() if block != "minecraft:air"],
-        box=launch_box(), skid_length=SKID_LENGTH, pod_x=POD_X, pod_z=POD_Z,
-        door_front=(POD_X[0] - 1, CRASH_SINK, 0), ladder_column=(DOOR_X, door_z() + 1), screw=screw_cells())
+        box=launch_box(), skid_length=SKID_LENGTH,
+        ladder_column=(DOOR_X, door_z() + 1), screw=screw_cells())
 
 
 def crater() -> dict[Cell, str]:
@@ -768,7 +724,7 @@ def storage() -> dict:
         "cabin": _rel(CABIN_BOX[0]) + _rel(CABIN_BOX[1]),
         "cradle": _rel(named_blocks()["cradle"]),
         "screw": _rel(named_blocks()["screw_centre"]),
-        "pod": _rel(pod_feet()),
+        "wake": _rel(WAKE_FEET),
         "door": _rel(door_cells()[0]),
     }
 
@@ -789,8 +745,7 @@ LOG_PAGES = [
     "Day 7. Out of fuel, drifting. Then a bang from the stern and water in the engine bay. "
     "The thruster tore loose and she would not hold her trim. Going down.",
     "Day 7, later. On the bottom, two hundred metres down. The hull held. "
-    "The lights are gone and the motor with them. The pressure door in the side still holds. "
-    "The pod behind the stern is where you wake if the sub is lost.",
+    "The lights are gone and the motor with them. The pressure door in the side still holds.",
     "Your diving suit is in your pack. Put it on before you open the door: helmet, chestplate, leggings and boots "
     "in the armour slots, not the hotbar. Carry the backtank, the helmet breathes from it. "
     "Without the suit the water crushes you this deep.",

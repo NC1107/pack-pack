@@ -60,8 +60,7 @@ import java.util.UUID;
  * aboard and the cabin is dry, it frees the saucer from the bottom: everything in its footprint
  * becomes one Sable ship, which the thruster can drive. The footprint, the cabin, the thruster's
  * cradle and the screw come from the command storage packpack:start ({@link StartStorage}); a world
- * made before that has the saucer's fixed box ({@link Start#LEGACY}). The escape pod stays behind,
- * outside the box, as the respawn until a dome is reached.
+ * made before that has the saucer's fixed box ({@link Start#LEGACY}).
  */
 public final class RelicHelm {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);

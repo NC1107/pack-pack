@@ -7,7 +7,7 @@
 # standoff from that door (route.to_airlock), and steers to the door.
 # Terrain figures are from a corridor of the boot test seed pregenerated and read by tools/e2e/terrain.py.
 
-# The floor the start sub stands on, and the columns its blocks and the escape pod cover in a
+# The floor the start sub stands on, and the columns its blocks covers in a
 # heightfield that was recorded with them in place (floor_top.npy was).
 [start]
 floor = -14

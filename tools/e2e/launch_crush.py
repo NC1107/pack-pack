@@ -34,7 +34,7 @@ LAUNCH_ADVANCEMENT = "packpack:chapter1/launch"
 # Where the player stands for the launch, relative to the world spawn the datapack sets, and what they look at.
 STAND = (9.5, -9.0, 0.5)
 HELM_AIM = (9.5, -8.5, -1.5)
-POD = (-18.5, -12.0, 0.5)
+BEHIND_STERN = (-18.5, -12.0, 0.5)
 # The button that respawns, as a fraction of the window; the death screen is centred.
 RESPAWN_BUTTON = (0.5, 0.40)
 WATCH_S = 12.0
@@ -123,10 +123,10 @@ def respawn(game) -> None:
 
 
 def reset_start(server) -> None:
-    """Take the launched ship away and let the datapack build the start sub again, with the player at the pod.
+    """Take the launched ship away and let the datapack build the start sub again, with the player behind the stern.
 
     The grave a death leaves in the world is cleared too: it sits inside the hull's old place and would hold the next ship."""
-    rcon(server, f"tp {PLAYER} {POD[0]} {POD[1]} {POD[2]}")
+    rcon(server, f"tp {PLAYER} {BEHIND_STERN[0]} {BEHIND_STERN[1]} {BEHIND_STERN[2]}")
     rcon(server, "sable remove @e")
     time.sleep(1)
     rcon(server, "fill 8 -11 -1 10 -9 1 minecraft:water")
