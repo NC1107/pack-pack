@@ -1160,3 +1160,67 @@ def negative_control(ctx: Context) -> None:
     ctx.check("the first contact is on the ramp and not on the floor before it",
               where is not None and where[0] >= made.x0 - BOW_REACH, f"first contact at {where}, the ramp starts at x {made.x0}")
     ctx.terrain_budget(flight, window=window, expect=diagnose.TERRAIN_CONTACT)
+
+
+DEEP_KEEL_Y = -150
+DEEP_SHALLOW_KEEL_Y = -10
+DEEP_POCKET = (40, 100, -14, 14)
+DEEP_POCKET_SLICE = 12
+DEEP_DESCENT_S = 240.0
+DEEP_HOLD_S = 30.0
+DEEP_ARRIVE_BAND = 3.0
+
+
+def carve_pocket(world: World, floor_y: int, x0: int, x1: int, z0: int, z1: int) -> int:
+    """Open water from floor_y up through the sea floor: a flooded shaft in the world's rock, in `fill` slices the
+    command's block limit allows. Returns the number of commands."""
+    world.server.rcon("save-all flush", resend=True)
+    commands = [f"fill {x0} {y} {z0} {x1} {min(y + DEEP_POCKET_SLICE - 1, 30)} {z1} minecraft:water"
+                for y in range(floor_y, 31, DEEP_POCKET_SLICE)]
+    for command in commands:
+        world.server.rcon(command, resend=True)
+    return len(commands)
+
+
+@scenario("sub.deep_pocket", "a launched ship dives into a flooded shaft cut 130 m below the old world floor: Sable, Create "
+          "Aeronautics and Deep Seas keep one rated, sealed ship with no cracks and a true depth reading", moving=True)
+def deep_pocket(ctx: Context) -> None:
+    """Under the sea floor the world is solid rock down to min_y, so the only way for a ship to be there is a pocket
+    the test carves itself: this one reaches DEEP_KEEL_Y - 20, far below the -64 the world used to end at."""
+    world = ctx.boot()
+    x0, x1, z0, z1 = DEEP_POCKET
+    carve_pocket(world, DEEP_KEEL_Y - 20, x0, x1, z0, z1)
+    flight = ctx.start_flight(world)
+    launch_phase(ctx, flight)
+    flight.set_lever("GOVERNOR", False)
+    flight.set_lever("FOLLOW", False)
+    hover_at_keel(ctx, flight, DEEP_SHALLOW_KEEL_Y)
+    flight.set_lever(forward_lever(), True)
+    flight.run(40, until=lambda s: s["pos"][0] >= (x0 + x1) / 2)
+    flight.set_lever(forward_lever(), False)
+    flight.run(10, until=lambda s: s["hspeed"] < RESTED_MPS)
+    over = flight.last["pos"]
+    ctx.check("the ship stopped over the shaft", x0 + 12 <= over[0] <= x1 - 12 and z0 <= over[2] <= z1, f"at {over}")
+
+    flight.hold_keel(DEEP_KEEL_Y)
+    dive = flight.run(DEEP_DESCENT_S, until=lambda s: s["keel_min_y"] <= DEEP_KEEL_Y + DEEP_ARRIVE_BAND)
+    reached = dive[-1]["keel_min_y"]
+    ctx.check(f"the ship reaches keel {DEEP_KEEL_Y}, below the old world's floor of -64", reached <= DEEP_KEEL_Y + DEEP_ARRIVE_BAND,
+              f"keel {reached:.1f}")
+    held = flight.run(DEEP_HOLD_S)
+    ctx.check("the ship stays at that depth", all(abs(s["keel_min_y"] - DEEP_KEEL_Y) <= HOVER_BAND * 2 for s in held[-5:]),
+              f"keels {[round(s['keel_min_y'], 1) for s in held[-5:]]}")
+    ctx.check("the ship stays one ship, loaded, all the way down", len({s["uuid"] for s in flight.samples}) == 1
+              and all(s["loaded"] for s in flight.samples))
+    hull_gate(ctx, held, label="at depth")
+    depth = computer(flight.last).get("Depth")
+    expected = helmsim.load_constants().depth.surface_y - flight.last["pos"][1]
+    ctx.check("the onboard depth reading is the sea level minus the ship's y", depth is not None and abs(depth - expected) <= 12,
+              f"reads {depth}, ship at y {flight.last['pos'][1]:.1f} is {expected:.1f} down")
+    ctx.note(deepest_keel=min(s["keel_min_y"] for s in flight.samples), hull_limit=flight.last["hull"]["limit"])
+
+    flight.hold_keel(DEEP_SHALLOW_KEEL_Y)
+    up = flight.run(DEEP_DESCENT_S, until=lambda s: s["keel_min_y"] >= DEEP_SHALLOW_KEEL_Y - DEEP_ARRIVE_BAND)
+    ctx.check("the ship rises out of the shaft again", up[-1]["keel_min_y"] >= DEEP_SHALLOW_KEEL_Y - DEEP_ARRIVE_BAND, f"keel {up[-1]['keel_min_y']:.1f}")
+    ctx.check("no cracks and no breach after the round trip", flight.last["hull"]["cracks"] == 0 and not flight.last["hull"]["breached"],
+              str(flight.last["hull"]))

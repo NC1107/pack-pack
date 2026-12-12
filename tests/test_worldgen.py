@@ -496,3 +496,36 @@ def test_a_structure_reaching_into_a_hollow_is_a_vent_failure():
     far = worldgen_scan.Start("x:ruin", (0, 0), (900, 900, 920, 920))
     failures = check_worldgen.vent_structure_failures([near, far], [(0, 0)])
     assert len(failures) == 1 and "x:ruin" in failures[0]
+
+
+class _Rock:
+    """A region whose one chunk has a section for every y from the world's bottom, each one block, or a given block."""
+
+    def __init__(self, sections: dict[int, str]):
+        self.sections = sections
+
+    def chunk(self, cx, cz):
+        return {"sections": [{"Y": y, "block_states": {"palette": [{"Name": name}]}} for y, name in self.sections.items()]}
+
+
+class _OneChunk:
+    def chunks(self):
+        return [(0, 0)]
+
+
+def _solid_world(**overrides: str) -> _Rock:
+    from world_layers import MIN_Y, SAND_DEPTH, SEA_FLOOR_MIN_Y
+    top = (SEA_FLOOR_MIN_Y - SAND_DEPTH - 16) >> 4
+    return _Rock({y: overrides.get(str(y), "minecraft:bedrock") for y in range(MIN_Y >> 4, top + 1)})
+
+
+def test_a_world_that_is_rock_to_the_bottom_has_no_hollows_under_the_floor():
+    assert check_worldgen.hollows_under_floor(_solid_world(), _OneChunk()) == {}
+
+
+def test_water_or_a_missing_section_under_the_floor_is_a_hollow():
+    wet = check_worldgen.hollows_under_floor(_solid_world(**{"-10": "minecraft:water"}), _OneChunk())
+    assert wet == {(0, 0): 4096}
+    world = _solid_world()
+    del world.sections[-26]
+    assert check_worldgen.hollows_under_floor(world, _OneChunk()) == {(0, 0): 4096}

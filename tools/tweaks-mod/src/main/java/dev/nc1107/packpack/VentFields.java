@@ -75,7 +75,7 @@ public final class VentFields {
     /** Unsupported plants are swept from the columns of the chunks this far from a field's middle, which takes in the whole hollow's rim. */
     private static final int SWEEP_RADIUS = VentLayout.RIM_RADIUS + 16;
     /** Kelp grows up to 75 blocks tall from a floor that lies anywhere on the plain, so a column is swept from the lowest floor to the sea's surface. */
-    private static final int SWEEP_FROM = WorldLayers.MIN_Y;
+    private static final int SWEEP_FROM = WorldLayers.SEA_FLOOR_MIN_Y;
     private static final int SWEEP_TO = 62;
     private static final DustParticleOptions SOOT = new DustParticleOptions(new Vector3f(0.16f, 0.14f, 0.13f), 3.5f);
 
