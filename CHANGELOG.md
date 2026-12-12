@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.38.0](https://github.com/NC1107/pack-pack/compare/v0.37.0...v0.38.0) (2026-12-12)
+
+
+### Features
+
+* **mods:** sea monsters, deep fish, a second trap, kelp fertilizer and limited draining ([#220](https://github.com/NC1107/pack-pack/issues/220)) ([224646b](https://github.com/NC1107/pack-pack/commit/224646b8a819f89c86c4ca8817cdc2da988fbf21))
+* **progression:** gregtech tier analysis from the real recipe dump ([#218](https://github.com/NC1107/pack-pack/issues/218)) ([1290a5e](https://github.com/NC1107/pack-pack/commit/1290a5e713d6759e345242b99998a5364a9222f6))
+* **sub:** a few purposeful cabin lights, a sub ready command, the spare tank in the air station locker, clock on the aft bulkhead ([#222](https://github.com/NC1107/pack-pack/issues/222)) ([89adfb3](https://github.com/NC1107/pack-pack/commit/89adfb311450cef2773ef043f3cbc8a23f0bc2fb))
+* **worldgen:** one source for the world's layers and placement rules, no change in the world ([#224](https://github.com/NC1107/pack-pack/issues/224)) ([0570e54](https://github.com/NC1107/pack-pack/commit/0570e5470a1154b66fb77f77e06b169499b88090))
+
+
+### Bug Fixes
+
+* **sub:** make the crash site look like an impact ([#225](https://github.com/NC1107/pack-pack/issues/225)) ([3e3d7e4](https://github.com/NC1107/pack-pack/commit/3e3d7e46daf8a29be780daa6add7eba395c9781c))
+* **vents:** sweep floating kelp, keep structures and sediment off the fields, plain core text ([#221](https://github.com/NC1107/pack-pack/issues/221)) ([b9c0b8d](https://github.com/NC1107/pack-pack/commit/b9c0b8d16d201f3291b40f106c514fe49fceb85f))
+
 ## [0.37.0](https://github.com/NC1107/pack-pack/compare/v0.36.0...v0.37.0) (2026-12-12)
 
 
