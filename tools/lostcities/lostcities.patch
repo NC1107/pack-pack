@@ -1106,7 +1106,7 @@ new file mode 100644
 index 00000000..9f2929e7
 --- /dev/null
 +++ b/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,38 @@
 +package mcjty.lostcities.worldgen.lost;
 +
 +import mcjty.lostcities.varia.ChunkCoord;
@@ -1117,27 +1117,14 @@ index 00000000..9f2929e7
 + * buried the field in streets and buildings, so no chunk within the hollow's rim is a city.
 + */
 +public final class VentHollows {
-+    private static final long GRID = 1024;
-+    private static final long X = 1152;
-+    private static final long Z = 640;
-+    private static final double FREE_RADIUS = 1000.0;
-+    private static final int JITTER = 80;
-+    private static final long SALT = 0x7e17c0de5eedL;
++    private static final long GRID = Layers.VENT_GRID;
++    private static final long X = Layers.VENT_X;
++    private static final long Z = Layers.VENT_Z;
++    private static final double FREE_RADIUS = Layers.VENT_FREE_RADIUS;
 +    /** The hollow's rim radius, and a chunk's half diagonal so every chunk the rim touches counts. */
-+    private static final double REACH = 130.0 + 12.0;
++    private static final double REACH = Layers.VENT_RIM_RADIUS + Layers.CHUNK_REACH;
 +
 +    private VentHollows() {
-+    }
-+
-+    private static long mix(long z) {
-+        z = (z ^ (z >>> 30)) * 0xbf58476d1ce4e5b9L;
-+        z = (z ^ (z >>> 27)) * 0x94d049bb133111ebL;
-+        return z ^ (z >>> 31);
-+    }
-+
-+    private static int jitter(long cellX, long cellZ, int axis) {
-+        long h = mix(mix(cellX * 0x9e3779b97f4a7c15L + SALT) ^ (cellZ * 0xc2b2ae3d27d4eb4fL + axis));
-+        return (int) Math.floorMod(h, 2L * JITTER + 1) - JITTER;
 +    }
 +
 +    public static boolean reaches(ChunkCoord coord) {
@@ -1150,7 +1137,7 @@ index 00000000..9f2929e7
 +                double baseX = X + GRID * i;
 +                double baseZ = Z + GRID * j;
 +                if (Math.hypot(baseX, baseZ) >= FREE_RADIUS
-+                        && Math.hypot(x - baseX - jitter(i, j, 0), z - baseZ - jitter(i, j, 1)) <= REACH) {
++                        && Math.hypot(x - baseX - Layers.ventJitter(i, j, 0), z - baseZ - Layers.ventJitter(i, j, 1)) <= REACH) {
 +                    return true;
 +                }
 +            }

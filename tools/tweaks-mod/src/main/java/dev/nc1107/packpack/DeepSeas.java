@@ -34,7 +34,7 @@ final class DeepSeas {
     private static final Logger LOGGER = LogUtils.getLogger();
     static final ResourceLocation COMPUTER = ResourceLocation.parse("create_submarine:command_sub");
     /** The rated depth assumed when Deep Seas cannot say. */
-    static final int DEFAULT_HULL_LIMIT = 400;
+    static final int DEFAULT_HULL_LIMIT = WorldLayers.HULL_RATING_METRES;
 
     private static final String COMPARTMENT_TRACKER = "com.maxenonyme.createsubmarine.submarine.compartment.CompartmentTracker";
     private static final String PRESSURE_SYSTEM = "com.maxenonyme.createsubmarine.submarine.system.SubmarinePressureSystem";

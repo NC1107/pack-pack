@@ -20,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
+import world_layers
 from e2e.terrain import Heightfield
 from e2e.result import REPO
 
@@ -38,8 +39,8 @@ class Depth:
     clearance_max: float = 16
     nudge_m: float = 1
     nudge_every_ticks: int = 10
-    ceiling_y: float = 176
-    surface_y: float = 186
+    ceiling_y: float = world_layers.HELM_CEILING_Y
+    surface_y: float = world_layers.HELM_SURFACE_Y
     hull_margin: float = 10
     keel_to_depth_ref: float = 0.0
     write_every_ticks: int = 10
@@ -82,7 +83,7 @@ class Plant:
     trim_speed: float = 0.6
     trim_gain: float = 0.6
     trim_accel: float = 1.5
-    surface_top: float = 187.0
+    surface_top: float = world_layers.HELM_SURFACE_TOP
     pose_above_keel: float = 5.56
     settle_below: float = 0.02
     cruise_mps: float = 4.2
@@ -98,7 +99,7 @@ class Hull:
     beam: float = 11.0
     sail_top: float = 14.0
     sail_ray: float = 11.0
-    hull_limit: float = 400.0
+    hull_limit: float = float(world_layers.HULL_RATING_METRES)
 
 
 @dataclass(frozen=True)

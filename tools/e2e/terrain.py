@@ -26,6 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
+import world_layers
 from e2e.result import REPO
 from region import Region, section_ids
 
@@ -34,7 +35,7 @@ SOFT_FILE = Path(__file__).with_name("soft_blocks.json")
 DEFAULT_Y_MAX = 150
 CACHE_DIR = REPO / "run" / "e2e" / "cache"
 # The origin the committed floor_top.npy was written with: x -64..704, z -192..256.
-LEGACY_ORIGIN = (-64, -192)
+LEGACY_ORIGIN = (-64, -192)  # layers: ok an x and z, not a height
 
 
 
@@ -263,7 +264,7 @@ class Occupancy:
         return out
 
 
-def occupancy(region_dir: Path, bounds: tuple[int, int, int, int], y_range: tuple[int, int] = (-64, DEFAULT_Y_MAX),
+def occupancy(region_dir: Path, bounds: tuple[int, int, int, int], y_range: tuple[int, int] = (world_layers.MIN_Y, DEFAULT_Y_MAX),
               mask: Iterable[tuple[int, int, int]] = ()) -> Occupancy:
     """The 3D hard blocks of the box (min x, min z, max x, max z, max exclusive) between y_range's two heights,
     inclusive, read from region files. Blocks in mask (world x, y, z) count as open."""

@@ -168,7 +168,7 @@ def java_constants(path: str) -> dict[str, float]:
 
 def test_the_sea_floor_basin_matches_the_domes_ground_and_the_grid():
     """SeaFloor.java in the patched Lost Worlds builds the bottom and slope the profile's ground level and the domes sit in."""
-    floor = java_constants("tools/lostworlds/SeaFloor.java")
+    floor = java_constants("tools/lostworlds/Layers.java")
     assert floor["DOME_FLOOR"] == wg.DOME_FLOOR_Y
     for name in ("BASIN_FLOOR_RADIUS", "BASIN_RIM_RADIUS"):
         assert floor[name] == getattr(wg, name), name
@@ -179,7 +179,7 @@ def test_the_sea_floor_basin_matches_the_domes_ground_and_the_grid():
 
 
 def test_the_basin_clearance_for_structures_covers_its_rim():
-    clearance = java_constants("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/DomeClearance.java")["CLEARANCE"]
+    clearance = java_constants("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/WorldLayers.java")["DOME_CLEARANCE"]
     assert clearance > wg.BASIN_RIM_RADIUS
 
 
@@ -393,26 +393,21 @@ def source_of(path: str) -> str:
     return (Path(__file__).resolve().parents[1] / path).read_text()
 
 
-def function_body(source: str, name: str) -> str:
-    start = source.index(f" {name}(")
-    return re.sub(r"\s+", "", source[start:source.index("\n    }\n", start)].split("{", 1)[1])
-
-
 def test_the_vent_hollows_in_the_sea_floor_are_the_fields_the_tweaks_mod_places():
-    """SeaFloor digs a hollow at each site VentLayout puts a field at, from the same grid, jitter and hash."""
+    """SeaFloor digs a hollow at each site VentLayout puts a field at: both read the grid, jitter and hash that tools/world_layers.py generates."""
     import vent_sites
-    floor = java_constants("tools/lostworlds/SeaFloor.java")
+    floor = java_constants("tools/lostworlds/Layers.java")
     assert floor["VENT_FLOOR"] == vent_sites.FLOOR_Y
     assert (floor["VENT_GRID"], floor["VENT_X"], floor["VENT_Z"]) == (vent_sites.CELL, *vent_sites.ORIGIN)
     assert floor["VENT_FREE_RADIUS"] == vent_sites.FREE_RADIUS
     assert floor["VENT_JITTER"] == vent_sites.JITTER
     assert floor["VENT_FLOOR_RADIUS"] == vent_sites.FLAT_RADIUS
+    assert floor["VENT_RIM_RADIUS"] == vent_sites.RIM_RADIUS
     floor_source = source_of("tools/lostworlds/SeaFloor.java")
     layout_source = source_of("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentLayout.java")
-    assert re.search(r"VENT_SALT = 0x7e17c0de5eedL;", floor_source) and re.search(r"SALT = 0x7e17c0de5eedL;", layout_source)
-    assert function_body(floor_source, "mix") == function_body(layout_source, "mix")
-    assert function_body(floor_source, "ventJitter").replace("VENT_JITTER", "JITTER").replace("VENT_SALT", "SALT") == \
-        function_body(layout_source, "jitter")
+    assert "0x9e3779b97f4a7c15L" not in floor_source, "the hash lives in the generated Layers and WorldLayers only"
+    assert "mix(mix(" not in layout_source
+    assert "Layers.ventJitter" in floor_source and "WorldLayers.ventJitter" in layout_source
 
 
 def test_the_patched_lost_cities_keeps_cities_off_the_hollows_the_sea_floor_digs():
@@ -420,13 +415,11 @@ def test_the_patched_lost_cities_keeps_cities_off_the_hollows_the_sea_floor_digs
     patch = source_of("tools/lostcities/lostcities.patch")
     added = patch[patch.index("+++ b/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java"):]
     hollows = "\n".join(line[1:] for line in added.splitlines() if line.startswith("+"))
-    layout = source_of("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentLayout.java")
-    for name, value in (("GRID", vent_sites.CELL), ("X", vent_sites.ORIGIN[0]), ("Z", vent_sites.ORIGIN[1]), ("JITTER", vent_sites.JITTER)):
-        assert re.search(rf"private static final \w+ {name} = {value};", hollows), name
-    assert f"FREE_RADIUS = {vent_sites.FREE_RADIUS}.0;" in hollows
-    assert "SALT = 0x7e17c0de5eedL;" in hollows and "SALT = 0x7e17c0de5eedL;" in layout
-    for name in ("mix", "jitter"):
-        assert function_body(hollows, name) == function_body(layout, name), name
+    layers = java_constants("tools/lostcities/Layers.java")
+    assert (layers["VENT_GRID"], layers["VENT_X"], layers["VENT_Z"]) == (vent_sites.CELL, *vent_sites.ORIGIN)
+    assert layers["VENT_FREE_RADIUS"] == vent_sites.FREE_RADIUS and layers["VENT_JITTER"] == vent_sites.JITTER
+    assert layers["VENT_RIM_RADIUS"] == vent_sites.RIM_RADIUS
+    assert "Layers.ventJitter" in hollows and "0x9e3779b97f4a7c15L" not in hollows
 
 
 def test_the_vent_hollows_lie_between_the_suits_and_clear_of_the_basins_and_the_start():
@@ -435,7 +428,7 @@ def test_the_vent_hollows_lie_between_the_suits_and_clear_of_the_basins_and_the_
     import vent_sites
     rating, steel = wg.suit_depth_metres(), wg.steel_suit_depth_metres()
     assert rating < check_worldgen.eye_depth_m(vent_sites.FLOOR_Y + 1) < steel
-    assert vent_sites.FLOOR_Y >= java_constants("tools/lostworlds/SeaFloor.java")["MIN"]
+    assert vent_sites.FLOOR_Y >= java_constants("tools/lostworlds/Layers.java")["MIN"]
     assert vent_sites.FLAT_RADIUS > vent_sites.FIELD_RADIUS
     domes = [(wg.DOME_GRID_OFFSET[0] * 16 + wg.DOME_GRID_CHUNKS * 16 * i, wg.DOME_GRID_OFFSET[1] * 16 + wg.DOME_GRID_CHUNKS * 16 * j)
              for i in range(-4, 6) for j in range(-4, 6)]
