@@ -673,6 +673,98 @@
 			x: 26.0d
 			y: 8.0d
 		}
+		{
+			dependencies: ["1D67DAADD871F608"]
+			description: ["Set into the wall of every airlock tube, over the cache barrel, a Council terminal posts what the dome needs." "It lists four requests a day, each filled up to two times: kelp blocks, cooked fish, tin dust, plates, vent ore. Each pays PP Coins." "Use the terminal, pick a request and hand in the goods. The list turns over with the day."]
+			icon: { count: 1, id: "packpack_tweaks:council_terminal" }
+			id: "780EA72AC9867E17"
+			rewards: [{
+				id: "43D97BA5279C9497"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "0A932EE84132400F"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "0A64A6241D49A871"
+				title: "Fill a request"
+				type: "checkmark"
+			}]
+			title: "Requisitions"
+			x: 14.0d
+			y: 10.0d
+		}
+		{
+			dependencies: ["780EA72AC9867E17"]
+			description: ["Coins buy at the same terminal. The cache is no longer the only plating: 8 relic hull for 2 coins, 4 relic glass for 2, a relic door for 3." "The sub can grow as far as you can pay. Seeds for the dome's soil are sold there too."]
+			icon: { count: 1, id: "packpack_tweaks:relic_hull" }
+			id: "55C134F0C5D2958C"
+			rewards: [{
+				id: "5E87C564B4C660ED"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "18DCAC6FFAB6C126"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "2C87678BD63F5D75"
+				title: "Buy plating"
+				type: "checkmark"
+			}]
+			title: "Council Stores"
+			x: 16.0d
+			y: 10.0d
+		}
+		{
+			dependencies: ["780EA72AC9867E17"]
+			description: ["A full backtank costs 10 coins, one a day. Pay for it with the fish and kelp a dome's board asks for."]
+			icon: { count: 1, id: "create:copper_backtank" }
+			id: "2A7E75FFD09E9384"
+			rewards: [{
+				id: "493D579CEC48D3C2"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "766EDE322B985C99"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "5F8CBD0A42E3656F"
+				title: "Buy a full backtank"
+				type: "checkmark"
+			}]
+			title: "A Spare Tank"
+			x: 18.0d
+			y: 10.0d
+		}
+		{
+			dependencies: ["55C134F0C5D2958C"]
+			description: ["For 6 coins the terminal sells a chart whose needle points at the vent field nearest to the dome." "Villagers in the village domes take coins too: fishermen buy fish, farmers buy grain and smiths sell tools."]
+			icon: { count: 1, id: "minecraft:compass" }
+			id: "151B46BBC7E56797"
+			rewards: [{
+				id: "7E9E3F5C9AAB95A6"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "214E153D415ADB62"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "20B326828F8D8563"
+				title: "Buy a vent chart"
+				type: "checkmark"
+			}]
+			title: "Vent Chart"
+			x: 20.0d
+			y: 10.0d
+		}
 	]
 	title: "Chapter 1: Lost Below"
 }

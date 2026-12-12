@@ -70,6 +70,8 @@ def stored(server: ServerInstance) -> Cell:
 # The patched Lost Cities sets every airlock door this many blocks to the side of the middle of the dome's chunk row
 # (CitySphere.AIRLOCK_TUBE_CLEARANCE), clear of the glass tube to the next dome that runs along it.
 AIRLOCK_TUBE_CLEARANCE = 22
+# How far a dome's centre moves from the middle of its chunk.
+CENTRE_JITTER = 8
 
 
 def door_cell(centre: tuple[int, int], radius: int) -> tuple[int, int]:
@@ -252,7 +254,8 @@ def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: boo
               f"reported {airlock}, door {door}")
     first = found.get("first dome")
     run.check("`packpack find dome` reports the first dome's centre on the side of the door away from the origin",
-              door is not None and first is not None and first.cell[2] == door[2] and 0 < first.cell[0] - door[0] <= build_worldgen.DOME_CITY_RADIUS[1] * build_worldgen.DOME_SPHERE_FACTOR,
+              door is not None and first is not None and abs(first.cell[2] - door[2]) <= AIRLOCK_TUBE_CLEARANCE + CENTRE_JITTER
+              and 0 < first.cell[0] - door[0] <= build_worldgen.DOME_CITY_RADIUS[1] * build_worldgen.DOME_SPHERE_FACTOR,
               f"first dome {first}, door {door}")
     run.check("the Council Bearing compass points at the door block", door is not None and reading.compass == door,
               f"compass {reading.compass}, door {door}")

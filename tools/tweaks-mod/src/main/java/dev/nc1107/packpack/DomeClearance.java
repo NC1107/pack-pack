@@ -98,6 +98,17 @@ public final class DomeClearance {
         return sphere.getCenterPos().distSqr(pos) <= radius * radius;
     }
 
+    /** The sphere of the cell a chunk lies in, if the overworld has Lost Cities' domes; null otherwise. */
+    static ILostSphere sphereOfCell(ServerLevel level, ChunkPos chunk) {
+        ILostCityInformation lost = level == overworld ? information() : null;
+        if (lost == null) {
+            return null;
+        }
+        int cellX = Math.floorDiv(chunk.getMinBlockX() + CHUNK_CENTRE, FirstAirlock.CELL);
+        int cellZ = Math.floorDiv(chunk.getMinBlockZ() + CHUNK_CENTRE, FirstAirlock.CELL);
+        return lost.getSphere(cellX * FirstAirlock.CELL + FirstAirlock.CELL_MIDDLE, cellZ * FirstAirlock.CELL + FirstAirlock.CELL_MIDDLE);
+    }
+
     private static ILostCityInformation information() {
         ILostCityInformation known = information;
         if (known == null) {

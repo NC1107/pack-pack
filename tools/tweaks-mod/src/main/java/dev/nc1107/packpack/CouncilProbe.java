@@ -1,0 +1,226 @@
+package dev.nc1107.packpack;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.TreeMap;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * Test only, op level 4, under "/packpack probe council", all about the first dome's terminal (or the one at the
+ * position given by the command's origin when there is no dome): "status" is the board as the screen would list it,
+ * "trade &lt;index&gt;" takes one offer through a real merchant menu as the fake angler (a fake player cannot open a screen), "give" fills the angler's
+ * pockets, "skip &lt;days&gt;" moves the clock the board turns by, "catalog" names the goods that are no item,
+ * "villager &lt;profession&gt;" lists what a villager of that trade offers, and "spot" says where the terminal is
+ * and what stands there.
+ */
+@EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
+public final class CouncilProbe {
+    private CouncilProbe() {
+    }
+
+    @SubscribeEvent
+    public static void register(RegisterCommandsEvent event) {
+        if (!Boolean.getBoolean(LaunchProbe.PROPERTY)) {
+            return;
+        }
+        event.getDispatcher().register(Commands.literal("packpack").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("probe").requires(source -> source.hasPermission(4))
+                        .then(Commands.literal("council")
+                                .then(Commands.literal("status").executes(CouncilProbe::status))
+                                .then(Commands.literal("spot").executes(CouncilProbe::spot))
+                                .then(Commands.literal("catalog").executes(CouncilProbe::catalog))
+                                .then(Commands.literal("skip")
+                                        .then(Commands.argument("days", IntegerArgumentType.integer(0, 10000)).executes(CouncilProbe::skip)))
+                                .then(Commands.literal("trade")
+                                        .then(Commands.argument("index", IntegerArgumentType.integer(0, 64)).executes(CouncilProbe::trade)))
+                                .then(Commands.literal("give")
+                                        .then(Commands.argument("item", ResourceLocationArgument.id())
+                                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 4096)).executes(CouncilProbe::give))))
+                                .then(Commands.literal("villager")
+                                        .then(Commands.argument("profession", StringArgumentType.word()).executes(CouncilProbe::villager))))));
+    }
+
+    private static Optional<CouncilSite.Spot> firstSpot(ServerLevel level) {
+        return FirstAirlock.locateDome(level, 0, 0).map(dome -> CouncilSite.of(dome.centre(), dome.door()));
+    }
+
+    private static int say(CommandSourceStack source, JsonObject json) {
+        com.mojang.logging.LogUtils.getLogger().info("council probe: {}", json);
+        source.sendSuccess(() -> Component.literal(json.toString()), false);
+        return 1;
+    }
+
+    private static int status(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        JsonObject json = new JsonObject();
+        Optional<CouncilSite.Spot> spot = firstSpot(level);
+        if (spot.isEmpty()) {
+            return say(context.getSource(), json);
+        }
+        BlockPos pos = spot.get().pos();
+        CouncilTrader trader = new CouncilTrader(level, pos);
+        json.addProperty("epoch", CouncilBoard.of(level).today(level));
+        json.add("terminal", cell(pos));
+        JsonArray offers = new JsonArray();
+        for (MerchantOffer offer : trader.offers()) {
+            JsonObject entry = new JsonObject();
+            entry.addProperty("cost", describe(offer.getBaseCostA()));
+            entry.addProperty("result", describe(offer.getResult()));
+            entry.addProperty("uses", offer.getUses());
+            entry.addProperty("max", offer.getMaxUses());
+            offers.add(entry);
+        }
+        json.add("offers", offers);
+        return say(context.getSource(), json);
+    }
+
+    private static JsonArray cell(BlockPos pos) {
+        JsonArray array = new JsonArray();
+        array.add(pos.getX());
+        array.add(pos.getY());
+        array.add(pos.getZ());
+        return array;
+    }
+
+    private static String describe(ItemStack stack) {
+        return stack.getCount() + " " + BuiltInRegistries.ITEM.getKey(stack.getItem());
+    }
+
+    private static int spot(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        JsonObject json = new JsonObject();
+        firstSpot(level).ifPresent(spot -> {
+            json.add("terminal", cell(spot.pos()));
+            json.addProperty("facing", spot.facing().getName());
+            json.addProperty("block", BuiltInRegistries.BLOCK.getKey(level.getBlockState(spot.pos()).getBlock()).toString());
+            json.addProperty("below", BuiltInRegistries.BLOCK.getKey(level.getBlockState(spot.barrel()).getBlock()).toString());
+        });
+        return say(context.getSource(), json);
+    }
+
+    private static int catalog(CommandContext<CommandSourceStack> context) {
+        List<String> ids = new ArrayList<>();
+        CouncilRules.TIERS.forEach(tier -> tier.forEach(request -> ids.add(request.item())));
+        CouncilRules.WARES.forEach(ware -> ids.add(ware.item()));
+        CouncilRules.VILLAGER_TRADES.values().forEach(levels -> levels.forEach(trades -> trades.forEach(trade -> {
+            ids.add(trade.give());
+            ids.add(trade.get());
+        })));
+        CouncilRules.OTHER_TRADES.forEach(trades -> trades.forEach(trade -> {
+            ids.add(trade.give());
+            ids.add(trade.get());
+        }));
+        JsonArray missing = new JsonArray();
+        ids.stream().distinct().filter(id -> !BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id))).forEach(missing::add);
+        JsonObject json = new JsonObject();
+        json.addProperty("checked", ids.stream().distinct().count());
+        json.add("missing", missing);
+        return say(context.getSource(), json);
+    }
+
+    private static int skip(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        CouncilBoard.of(level).skipDays(IntegerArgumentType.getInteger(context, "days"));
+        return say(context.getSource(), new JsonObject());
+    }
+
+    private static int give(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        FakePlayer angler = AnglerProbe.angler(level);
+        ResourceLocation id = ResourceLocationArgument.getId(context, "item");
+        int left = IntegerArgumentType.getInteger(context, "count");
+        while (left > 0) {
+            ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(id), 1);
+            stack.setCount(Math.min(left, stack.getMaxStackSize()));
+            left -= stack.getCount();
+            angler.getInventory().add(stack);
+        }
+        return say(context.getSource(), inventory(angler));
+    }
+
+    private static JsonObject inventory(FakePlayer angler) {
+        TreeMap<String, Integer> counts = new TreeMap<>();
+        for (ItemStack stack : angler.getInventory().items) {
+            if (!stack.isEmpty()) {
+                counts.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), Integer::sum);
+            }
+        }
+        JsonObject json = new JsonObject();
+        counts.forEach(json::addProperty);
+        return json;
+    }
+
+    /** One offer through the menu's own paths: the selection fills the pay slots, and the result is taken as a shift click does. */
+    private static int trade(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        FakePlayer angler = AnglerProbe.angler(level);
+        JsonObject json = new JsonObject();
+        Optional<CouncilSite.Spot> spot = firstSpot(level);
+        int index = IntegerArgumentType.getInteger(context, "index");
+        if (spot.isEmpty()) {
+            return say(context.getSource(), json);
+        }
+        try {
+            return trade(context.getSource(), level, angler, spot.get().pos(), index, json);
+        } catch (RuntimeException e) {
+            com.mojang.logging.LogUtils.getLogger().error("council trade probe", e);
+            throw e;
+        }
+    }
+
+    private static int trade(CommandSourceStack source, ServerLevel level, FakePlayer angler, BlockPos pos, int index, JsonObject json) {
+        CouncilTrader trader = new CouncilTrader(level, pos);
+        trader.setTradingPlayer(angler);
+        MerchantMenu menu = new MerchantMenu(1, angler.getInventory(), trader);
+        boolean ready = false;
+        if (index < menu.getOffers().size()) {
+            menu.setSelectionHint(index);
+            menu.tryMoveItems(index);
+            ready = menu.getSlot(2).hasItem();
+            if (ready) {
+                menu.quickMoveStack(angler, 2);
+            }
+        }
+        json.addProperty("ready", ready);
+        menu.removed(angler);
+        json.add("inventory", inventory(angler));
+        return say(source, json);
+    }
+
+    private static int villager(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        VillagerProfession profession = BuiltInRegistries.VILLAGER_PROFESSION.get(ResourceLocation.withDefaultNamespace(StringArgumentType.getString(context, "profession")));
+        Villager villager = EntityType.VILLAGER.create(level);
+        villager.setVillagerData(villager.getVillagerData().setProfession(profession).setLevel(1));
+        JsonArray offers = new JsonArray();
+        for (MerchantOffer offer : villager.getOffers()) {
+            offers.add(describe(offer.getBaseCostA()) + " -> " + describe(offer.getResult()));
+        }
+        JsonObject json = new JsonObject();
+        json.add("offers", offers);
+        return say(context.getSource(), json);
+    }
+}
