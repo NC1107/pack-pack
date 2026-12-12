@@ -171,6 +171,7 @@ def soft_blocks_command(args: argparse.Namespace) -> str:
 def recipes_command(args: argparse.Namespace) -> str:
     """Boot a server, dump its recipes and compare the ones the quest book and the steam age depend on with the committed snapshots (or rewrite them)."""
     from chapter1 import analysis, steam
+    from progression import analysis as progression
     from chapter1 import recipes as rc
     from e2e import recipelist
     from e2e.scenarios.context import prune
@@ -183,20 +184,27 @@ def recipes_command(args: argparse.Namespace) -> str:
     steam_relevant = steam.SteamAge(live).relevant()
     added, removed, changed = recipelist.compare(live)
     steam_diff = rc.difference(steam_relevant, recipelist.committed(steam.SNAPSHOT))
+    progression_relevant = progression.snapshot(live)
+    progression_diff = rc.difference(progression_relevant, recipelist.committed(progression.FIXTURE))
     run.notes.update({"recipes": len(live), "chapter1_recipes": len(relevant), "added": added, "removed": removed,
-                      "changed": changed, "steam_recipes": len(steam_relevant), "steam_difference": steam_diff})
+                      "changed": changed, "steam_recipes": len(steam_relevant), "steam_difference": steam_diff,
+                      "progression_recipes": len(progression_relevant), "progression_difference": progression_diff})
     if args.update:
         analysis.SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
         analysis.SNAPSHOT.write_text(rc.render(relevant), encoding="utf-8")
         steam.SNAPSHOT.write_text(rc.render(steam_relevant), encoding="utf-8")
+        progression.FIXTURE.write_text(rc.render(progression_relevant), encoding="utf-8")
         print(f"wrote {analysis.SNAPSHOT} with {len(relevant)} and {steam.SNAPSHOT} with {len(steam_relevant)} of {len(live)} recipes"
               + (f" ({rc.report(added, removed, changed)})" if added or removed or changed else ""))
         added, removed, changed = recipelist.compare(live)
         steam_diff = ([], [], [])
+        progression_diff = ([], [], [])
     run.check("the committed quest book recipes are the server's", not (added or removed or changed),
               rc.report(added, removed, changed) or f"{len(relevant)} of {len(live)} recipes")
     run.check("the committed steam age recipes are the server's", not any(steam_diff),
               rc.report(*steam_diff) or f"{len(steam_relevant)} of {len(live)} recipes")
+    run.check("the committed progression recipes are the server's", not any(progression_diff),
+              rc.report(*progression_diff) or f"{len(progression_relevant)} of {len(live)} recipes")
     verdict = run.finish()
     if verdict == "PASS":
         prune(server_dir)
