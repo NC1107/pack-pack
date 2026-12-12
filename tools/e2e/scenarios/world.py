@@ -7,7 +7,9 @@ import time
 import numpy as np
 
 import build_worldgen
+import check_worldgen
 import start_sub
+import vent_sites
 import wrecks
 from chapter1 import analysis
 from e2e import census as census_mod
@@ -21,6 +23,7 @@ from e2e.ship import ORIGIN, world_pos
 from e2e.telemetry import parse_json
 from e2e.terrain import is_soft, start_sub_mask
 from region import Region
+from worldgen_scan import scan_chunks
 
 BUILT_TIMEOUT_S = 180.0
 BARRELS = ("minecraft:barrel", "lootr:lootr_barrel")
@@ -611,3 +614,113 @@ def harpoon_drag(ctx: Context) -> None:
     ctx.check("the line drags a dolphin faster than a turtle, which has more health",
               speeds["minecraft:dolphin held"] > 2 * speeds["minecraft:turtle held"], str(speeds))
     ctx.note(harpoon_drag=traces)
+
+
+VENT_BOX = vent_sites.FIELD_RADIUS + 4
+VENT_ORE_BLOCKS = ("basalt_cassiterite", "basalt_galena", "basalt_sphalerite", "basalt_pyrite", "basalt_diamond")
+# A field's spots that a placed ore did not take (a building, a plant on the floor) are few.
+VENT_MIN_FILLED = 0.75
+
+
+@scenario("world.vent_field", "a vent field generates in a pregenerated hollow of the floor at the depth between the copper and the steel suit, with its core, "
+          "chimneys and ore in clusters, and no ore anywhere else around it")
+def vent_field(ctx: Context) -> None:
+    site = vent_sites.site(0, 0)
+    reach = check_worldgen.VENT_REACH
+    bounds = (site[0] - reach, site[1] - reach, site[0] + reach, site[1] + reach)
+    region_dir, failed = pregen.pregenerate(bounds, ctx.options.java, ctx.options.seed, scenario="vent-field")
+    ctx.check("the chunks round the field generated without chunk errors", not failed, pregen.describe(failed))
+    region = Region(region_dir)
+    found = check_worldgen.check_vent(region, site, [check_worldgen.FIRST_SLOT])
+    ctx.note(vent=found)
+    ctx.check(f"the field at {site} has its core, its floor {found['depth_m']} m down and its ore: {found['ores']}", not found["problems"],
+              "; ".join(found["problems"]))
+    chunks = {(cx, cz) for cx in range(bounds[0] >> 4, (bounds[2] >> 4) + 1) for cz in range(bounds[1] >> 4, (bounds[3] >> 4) + 1)}
+    scan = scan_chunks(region, chunks)
+    ctx.check("no ore lies outside the field in the chunks round it", not check_worldgen.vent_free_ores(scan),
+              str(dict(check_worldgen.vent_free_ores(scan))))
+    ctx.check("the field is a trip from the first dome and clear of the start", found["from_first_dome"] > check_worldgen.MIN_VENT_FROM_DOME
+              and found["from_start"] > check_worldgen.MIN_VENT_FROM_START, f"{found['from_first_dome']} from the first dome, {found['from_start']} from the start")
+
+
+def vent_command(world, site: tuple[int, int], command: str) -> str:
+    return world.server.rcon(f"execute in minecraft:overworld positioned {site[0]} -52 {site[1]} run {command}", resend=True)
+
+
+def vent_status(world, site: tuple[int, int]) -> dict:
+    return parse_json(vent_command(world, site, "packpack vents status"))
+
+
+@scenario("world.vent_regrows", "a vent core puts mined-out ore back one a day, a few days of it after a long absence at most, and only into the field's own spots")
+def vent_regrows(ctx: Context) -> None:
+    site = vent_sites.site(0, 0)
+    world = ctx.boot()
+    reach = vent_sites.FIELD_RADIUS + 6
+    chunks = {(cx, cz) for cx in range((site[0] - reach) >> 4, ((site[0] + reach) >> 4) + 1)
+              for cz in range((site[1] - reach) >> 4, ((site[1] + reach) >> 4) + 1)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    before = vent_status(world, site)
+    spots = sum(before["spots"].values())
+    filled = sum(before["grown"].values())
+    ctx.note(before=before)
+    ctx.check("the field's core stands and every chunk of its ore is loaded", before["core"] and before["unloaded"] == 0, str(before))
+    ctx.check(f"the field starts with its ore in {VENT_MIN_FILLED:.0%} or more of its {spots} spots", filled >= VENT_MIN_FILLED * spots, f"{filled} of {spots}")
+    y = vent_sites.FLOOR_Y - 1
+    for ore in VENT_ORE_BLOCKS:
+        world.server.rcon(f"fill {site[0] - VENT_BOX} {y} {site[1] - VENT_BOX} {site[0] + VENT_BOX} {y} {site[1] + VENT_BOX} minecraft:water replace gtceu:{ore}_ore",
+                          resend=True)
+    mined = vent_status(world, site)
+    ctx.check("mining it all out leaves no ore in its spots", sum(mined["grown"].values()) == 0, str(mined["grown"]))
+    world.clock.advance(300)
+    ctx.check("a few minutes of play put none back", sum(vent_status(world, site)["grown"].values()) == 0, "")
+    days = 3
+    vent_command(world, site, f"packpack vents age {days * 6000 + 1000}")
+    world.clock.advance(200)
+    after_days = vent_status(world, site)
+    ctx.check(f"{days} days away put back {days} ore", sum(after_days["grown"].values()) == days, str(after_days["grown"]))
+    vent_command(world, site, "packpack vents age 2000000")
+    world.clock.advance(200)
+    after_long = vent_status(world, site)
+    regrown = sum(after_long["grown"].values())
+    ctx.check(f"a long absence is made up for by at most {16} more ore", regrown <= days + 16, f"{regrown} in all")
+    ctx.check("and does make up for it", regrown > days + 1, f"{regrown} in all")
+    ctx.check("ore only comes back in kinds the field has", all(after_long["grown"].get(k, 0) <= n for k, n in after_long["spots"].items()), str(after_long))
+    ctx.note(after_days=after_days, after_long=after_long)
+
+
+@scenario("world.vent_locator", "the commands name the nearest vent field the way the layout puts it, and the helm's readout would give the same")
+def vent_locator(ctx: Context) -> None:
+    world = ctx.boot()
+    for origin in ((0, 0), (700, 200), (-3000, 2500)):
+        nearest = min((s for i in range(-8, 9) for j in range(-8, 9) if (s := vent_sites.site(i, j))),
+                      key=lambda s: (s[0] - origin[0]) ** 2 + (s[1] - origin[1]) ** 2)
+        reply = world.server.rcon(f"execute in minecraft:overworld positioned {origin[0]} 0 {origin[1]} run packpack find vents", resend=True)
+        ctx.check(f"from {origin} the nearest field is {nearest}", f"nearest vent field: {nearest[0]} " in reply and f" {nearest[1]}," in reply, reply[:200])
+
+
+@scenario("world.steel_suit", "the steel-lined helmet makes the copper suit hold the vent hollows and the plain copper suit does not")
+def steel_suit(ctx: Context) -> None:
+    site = vent_sites.site(0, 0)
+    world = ctx.boot()
+    recipe = parse_json(world.server.rcon("packpack probe suit recipe", resend=True))
+    ctx.check("the helmet's recipe hands back a copper helmet with the lining", recipe["item"] == "create:copper_diving_helmet" and recipe["lined"],
+              str(recipe))
+    ctx.check("and it takes the helmet, steel plates and rubber", recipe["ingredients"] == 1 + 4 + 1, str(recipe))
+    chunks = {(cx, cz) for cx in range((site[0] - 24) >> 4, ((site[0] + 24) >> 4) + 1) for cz in range((site[1] - 24) >> 4, ((site[1] + 24) >> 4) + 1)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    cases = {"the 200 m floor": (site[0] + 40, -13, site[1]), "the vent hollow": (site[0] + 40, vent_sites.FLOOR_Y, site[1])}
+    results = {}
+    for name, (x, y, z) in cases.items():
+        for lined in (False, True):
+            reply = world.server.rcon(f"execute in minecraft:overworld positioned {x} {y} {z} run packpack probe suit {str(lined).lower()}", resend=True)
+            results[name, lined] = parse_json(reply)
+    ctx.note(suit={f"{n}/{'lined' if lined else 'plain'}": r for (n, lined), r in results.items()})
+    for lined in (False, True):
+        floor = results["the 200 m floor", lined]
+        ctx.check(f"the {'lined' if lined else 'plain'} suit takes no harm on the 200 m floor", floor["in_water"] and floor["health"] == 20.0 and not floor["slowed"], str(floor))
+    plain, lined = results["the vent hollow", False], results["the vent hollow", True]
+    ctx.check("the plain copper suit is crushed in the vent hollow (a fake diver cannot be hurt, so the slowness stands for the damage)",
+              plain["in_water"] and plain["slowed"], str(plain))
+    ctx.check("the lined suit holds there", lined["in_water"] and not lined["slowed"], str(lined))

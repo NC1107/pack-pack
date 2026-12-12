@@ -41,11 +41,13 @@ import boot_server
 import build_worldgen as wg
 import lc_villages
 import salvage
+import vent_sites
 import worldgen_integrity
 import worldgen_scan
 import wrecks
 from downloads import cached_download
 from e2e import airlock, census, terrain
+from early_tier import is_ore_block
 from region import Region, section_ids
 
 WRECK_SEARCH = range(-64, 120)
@@ -62,6 +64,8 @@ MARGIN = wg.BASIN_RIM_RADIUS + 40
 # The patch also reaches back to the spawn, so the wrecks and the route to the first dome are read too: the leaks
 # that matter most are the ones a player passes in chapter 1.
 SPAWN_REACH = 160
+# A vent field's ore and chimneys reach this far from its core, and the chunks round them must be generated too.
+VENT_REACH = vent_sites.FIELD_RADIUS + 28
 WINDOW = 135
 Y_MIN, Y_MAX = -70, 125
 GROUND = {"sand", "gravel", "dirt", "grass_block", "clay"}
@@ -115,10 +119,18 @@ class Area:
 
     @property
     def bounds(self) -> tuple[int, int, int, int]:
-        """min x, min z, max x, max z in blocks."""
+        """min x, min z, max x, max z in blocks: the dome slots with their basins, the start, and the nearest vent field."""
         x0, z0 = FIRST_SLOT
-        return (min(x0 - MARGIN, -SPAWN_REACH), min(z0 - MARGIN, -SPAWN_REACH),
-                x0 + SLOT_SPACING * (self.across - 1) + MARGIN, z0 + SLOT_SPACING * (self.down - 1) + MARGIN)
+        vent_x, vent_z = vent_sites.site(0, 0)
+        return (min(x0 - MARGIN, -SPAWN_REACH, vent_x - VENT_REACH), min(z0 - MARGIN, -SPAWN_REACH, vent_z - VENT_REACH),
+                max(x0 + SLOT_SPACING * (self.across - 1) + MARGIN, vent_x + VENT_REACH),
+                max(z0 + SLOT_SPACING * (self.down - 1) + MARGIN, vent_z + VENT_REACH))
+
+    @property
+    def vents(self) -> list[tuple[int, int]]:
+        """The vent fields that lie whole in the area."""
+        min_x, min_z, max_x, max_z = self.bounds
+        return vent_sites.sites(min_x + VENT_REACH, min_z + VENT_REACH, max_x - VENT_REACH, max_z - VENT_REACH)
 
     @property
     def domes(self) -> list[tuple[int, int]]:
@@ -672,6 +684,102 @@ def structure_patch_share(scan: worldgen_scan.Scan, counts: dict[tuple[int, int]
     return len(with_patch), len(mine)
 
 
+VENT_CORE = "packpack_tweaks:vent_core"
+VENT_ORES = {"cassiterite": 12, "galena": 4, "sphalerite": 2, "pyrite": 2, "diamond": 1}
+MIN_VENT_ORE = 30
+# A field is a real trip from the first dome and from the start: the dome basins' relief ends 432 blocks from their centres.
+MIN_VENT_FROM_DOME, MAX_VENT_FROM_FIRST_DOME, MIN_VENT_FROM_START = 520, 1000, 1000
+VENT_FLOOR_RING = 40
+# What the floor of a field is made of, under whatever a reef or kelp puts on it.
+VENT_GROUND = {*GROUND, "basalt", "blackstone", "packpack_tweaks:rich_sea_sediment"}
+
+
+class VentReader:
+    """Block names by position, over the region files, one chunk read at a time."""
+
+    def __init__(self, region: Region):
+        self.region = region
+        self.chunks: dict[tuple[int, int], dict[int, tuple[list[str], np.ndarray]]] = {}
+
+    def sections(self, cx: int, cz: int) -> dict[int, tuple[list[str], np.ndarray]]:
+        if (cx, cz) not in self.chunks:
+            chunk = self.region.chunk(cx, cz) or {"sections": []}
+            self.chunks[cx, cz] = {s["Y"]: section_ids(s) for s in chunk["sections"]}
+        return self.chunks[cx, cz]
+
+    def block(self, x: int, y: int, z: int) -> str:
+        found = self.sections(x >> 4, z >> 4).get(y >> 4)
+        if found is None:
+            return "minecraft:air"
+        palette, ids = found
+        return palette[int(ids[y & 15, z & 15, x & 15])]
+
+
+def field_floor_y(reader: VentReader, site: tuple[int, int]) -> int:
+    """The y of the first water block over the floor on the ring round a field, where the hollow is flat and bare."""
+    firsts = []
+    for k in range(8):
+        x = round(site[0] + VENT_FLOOR_RING * math.cos(k * math.pi / 4))
+        z = round(site[1] + VENT_FLOOR_RING * math.sin(k * math.pi / 4))
+        y = vent_sites.FLOOR_Y + 12
+        while y > Y_MIN and reader.block(x, y, z).removeprefix("minecraft:") not in VENT_GROUND:
+            y -= 1
+        firsts.append(y + 1)
+    return int(np.median(firsts))
+
+
+def check_vent(region: Region, site: tuple[int, int], domes: list[tuple[int, int]]) -> dict:
+    """One vent field: the hollow's floor at the depth the suit tiers are built for, the core on the central chimney, the
+    ore it holds by kind (GregTech's basalt variants), and how far it lies from the start and the domes."""
+    reader = VentReader(region)
+    ores: collections.Counter = collections.Counter()
+    radius = vent_sites.FIELD_RADIUS + 6
+    ore_outside = 0
+    for x in range(site[0] - radius, site[0] + radius + 1):
+        for z in range(site[1] - radius, site[1] + radius + 1):
+            if math.hypot(x - site[0], z - site[1]) > radius:
+                continue
+            for y in range(vent_sites.FLOOR_Y - 6, vent_sites.FLOOR_Y + 4):
+                name = reader.block(x, y, z)
+                if is_ore_block(name):
+                    kind = name.split(":", 1)[1].removeprefix("basalt_").removesuffix("_ore")
+                    ores[kind] += 1
+                    ore_outside += math.hypot(x - site[0], z - site[1]) > vent_sites.FIELD_RADIUS
+    core_y = vent_sites.FLOOR_Y - 1 + vent_sites.CENTRAL_HEIGHT
+    floor = field_floor_y(reader, site)
+    dome_gap = min((math.hypot(site[0] - dx, site[1] - dz) for dx, dz in domes), default=math.inf)
+    first_dome = math.hypot(site[0] - FIRST_SLOT[0], site[1] - FIRST_SLOT[1])
+    from_start = math.hypot(*site)
+    depth = eye_depth_m(floor)
+    problems = []
+    if reader.block(site[0], core_y, site[1]) != VENT_CORE:
+        problems.append(f"no vent core at {site[0]}, {core_y}, {site[1]}: {reader.block(site[0], core_y, site[1])}")
+    if abs(floor - vent_sites.FLOOR_Y) > 1:
+        problems.append(f"the hollow's floor is at {floor}, it should be at {vent_sites.FLOOR_Y}")
+    if not suit_depth_metres() < depth < steel_suit_depth_metres():
+        problems.append(f"the floor is {depth:.0f} m down at the eyes, it should be past the copper suit's {suit_depth_metres()} m "
+                        f"and inside the steel suit's {steel_suit_depth_metres()} m")
+    problems += [f"{ores[kind]} {kind} ore blocks, at least {least} expected" for kind, least in VENT_ORES.items() if ores[kind] < least]
+    if sum(ores.values()) < MIN_VENT_ORE:
+        problems.append(f"{sum(ores.values())} ore blocks in all, at least {MIN_VENT_ORE} expected")
+    if ore_outside:
+        problems.append(f"{ore_outside} ore blocks beyond the field's radius")
+    if dome_gap < MIN_VENT_FROM_DOME:
+        problems.append(f"{dome_gap:.0f} blocks from a dome, at least {MIN_VENT_FROM_DOME} expected")
+    if from_start < MIN_VENT_FROM_START:
+        problems.append(f"{from_start:.0f} blocks from the start, at least {MIN_VENT_FROM_START} expected")
+    return {"site": list(site), "floor_y": floor, "depth_m": round(depth, 1), "ores": dict(ores), "core": reader.block(site[0], core_y, site[1]) == VENT_CORE,
+            "from_start": round(from_start), "from_first_dome": round(first_dome), "nearest_dome": round(dome_gap), "problems": problems}
+
+
+def suit_depth_metres() -> int:
+    return wg.suit_depth_metres()
+
+
+def steel_suit_depth_metres() -> int:
+    return wg.steel_suit_depth_metres()
+
+
 def in_dome(domes: list[dict], x: float, z: float, margin: float = 0.0) -> bool:
     return any(d["present"] and np.hypot(x - d["centre"][0], z - d["centre"][1]) <= d["radius"] + margin for d in domes)
 
@@ -785,13 +893,29 @@ def sapling_failures(sources: salvage.DataSources) -> list[str]:
     return failures
 
 
+def in_vent_field(cx: int, cz: int) -> bool:
+    """Whether a chunk lies within reach of a vent field's ore, whichever field it is of."""
+    x, z = cx * 16 + 8, cz * 16 + 8
+    return any(math.hypot(x - sx, z - sz) <= vent_sites.FIELD_RADIUS + 12 for sx, sz in vent_sites.sites(x - 64, z - 64, x + 64, z + 64))
+
+
+def vent_free_ores(scan: worldgen_scan.Scan) -> collections.Counter:
+    """The ore blocks the scan found in chunks that no vent field reaches."""
+    bare: collections.Counter = collections.Counter()
+    for chunk, ores in scan.ore_chunks.items():
+        if not in_vent_field(*chunk):
+            bare.update(ores)
+    return bare
+
+
 def leak_failures(scan: worldgen_scan.Scan, domes: list[dict], sources: salvage.DataSources,
                   gregtech_config: str = "") -> list[str]:
     failures = [*gregtech_failures(scan, sources, gregtech_config), *fishing_failures(sources),
                 *log_failures(sources), *sapling_failures(sources)]
-    if scan.ores:
-        failures.append(f"{sum(scan.ores.values())} ore blocks were generated, there is no ore in this world: "
-                        f"{dict(scan.ores.most_common(5))}")
+    bare = vent_free_ores(scan)
+    if bare:
+        failures.append(f"{sum(bare.values())} ore blocks were generated outside the vent fields, the only ore in this world is theirs: "
+                        f"{dict(bare.most_common(5))}")
     return [*failures, *structure_failures(scan, domes), *loot_failures(scan, domes, sources)]
 
 
@@ -894,6 +1018,8 @@ def main() -> int:
     broken_wrecks = wreck_failures(census.WorldBlocks(boot_server.SERVER / "world" / "region"))
     integrity = integrity_failures(region, domes)
     rich = rich_sediment_by_chunk(region, area.chunks())
+    vents = [check_vent(region, site, [tuple(d["centre"]) for d in domes if d["present"]])
+             for site in area.vents]
     patched, patchable = structure_patch_share(scan, rich)
     share, commonest = scan.biome_monoculture()
     hybrid = hybrid_aquatic_report(sources, scan)
@@ -901,7 +1027,7 @@ def main() -> int:
               "holes_in_bedrock": sum(holes.values()),
               "scan": {"chunks": scan.chunks, "loot_tables": dict(scan.containers.most_common()),
                        "ores": dict(scan.ores), "structure_starts": len(scan.starts),
-                       "rich_sediment_blocks": sum(rich.values()),
+                       "rich_sediment_blocks": sum(rich.values()), "vents": vents,
                        "structures_with_rich_sediment": [patched, patchable], "biome_monoculture": round(share, 3), "commonest_biome": commonest,
                        "biomes": dict(scan.biomes.most_common()), "hybrid_aquatic": hybrid},
               "chunks_per_second": round(speed, 1) if speed else None}
@@ -933,6 +1059,9 @@ def main() -> int:
     failures.extend(broken_wrecks)
     failures.extend(integrity)
     failures.extend(rich_sediment_failures(rich, domes))
+    if not vents:
+        failures.append("no vent field in the test area")
+    failures.extend(f"vent field at {v['site']}: {p}" for v in vents for p in v["problems"])
     for d in domes:
         state = "absent" if not d["present"] else (
             f"radius {d['radius']}, shell missing {d['shell_missing']:.1%}, air outside {d['air_outside']}, "
@@ -952,6 +1081,10 @@ def main() -> int:
     print(f"[worldgen] early tier: {leaky_containers(scan, domes, sources)} containers outside the domes can give out "
           f"metal, diamonds, a trident or TNT, {len(structure_failures(scan, domes))} structures reach into a dome")
     print(f"[worldgen] structures and tubes: {len(integrity)} problems")
+    for v in vents:
+        print(f"[worldgen] vent field {v['site']}: floor {v['depth_m']} m down at the eyes (suit {suit_depth_metres()} m, steel {steel_suit_depth_metres()} m), "
+              f"core {v['core']}, ore {v['ores']}, {v['from_start']} blocks from the start, {v['from_first_dome']} from the first dome, "
+              f"{v['nearest_dome']} from the nearest dome")
     print(f"[worldgen] rich sediment: {sum(rich.values())} blocks, {patched} of {patchable} wrecks and ruins have a patch beside them")
     print(f"[worldgen] biome monoculture: {share:.1%} of the sampled sea floor is {commonest}, "
           f"{len(scan.biomes)} biomes in all")

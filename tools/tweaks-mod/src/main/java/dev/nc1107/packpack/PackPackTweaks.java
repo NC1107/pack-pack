@@ -14,6 +14,7 @@ public class PackPackTweaks {
         RelicBlocks.register(modBus);
         SeaSediment.register(modBus);
         SedimentPatches.register(modBus);
+        VentFields.register(modBus);
         FishTrap.register(modBus);
         Toxicity.register(modBus);
         RelicSystems.register(modBus);

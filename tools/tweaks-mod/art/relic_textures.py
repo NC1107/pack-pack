@@ -456,6 +456,21 @@ def fish_trap_funnel() -> Image.Image:
     return img
 
 
+def vent_core() -> Image.Image:
+    """Black basalt cracked by a glowing seam: the heart of a hydrothermal vent."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            base = 28 + ((x * 11 + y * 7) % 6)
+            img.putpixel((x, y), (base + 6, base, base - 2, 255))
+    for i in range(16):
+        x = (i + (3 if i % 5 < 2 else 0) + (i // 6)) % 16
+        for dx, shade in ((0, (255, 168, 48)), (1, (170, 70, 20)), (-1, (170, 70, 20))):
+            if 0 <= x + dx < 16:
+                img.putpixel((x + dx, i), (*shade, 255))
+    return img
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     hull().save(OUT / "relic_hull.png")
@@ -465,6 +480,7 @@ if __name__ == "__main__":
     propeller_mark().save(OUT / "propeller_mark.png")
     sediment().save(OUT / "sea_sediment.png")
     rich_sediment().save(OUT / "rich_sea_sediment.png")
+    vent_core().save(OUT / "vent_core.png")
     fish_trap().save(OUT / "fish_trap.png")
     fish_trap_net().save(OUT / "fish_trap_net.png")
     fish_trap_funnel().save(OUT / "fish_trap_funnel.png")

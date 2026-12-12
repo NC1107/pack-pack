@@ -613,6 +613,66 @@
 			x: 20.0d
 			y: 8.0d
 		}
+		{
+			dependencies: ["21F8E084D190803B"]
+			description: ["The copper suit holds 220 m. The hollows between the domes lie about 240 m down, past it." "Craft a copper helmet with four steel plates and one rubber ingot, and the whole suit holds 300 m." "The lining only counts on the helmet of the full copper suit."]
+			icon: { count: 1, id: "create:copper_diving_helmet" }
+			id: "7CA5358CD9C499D8"
+			rewards: [{
+				id: "6FC77C4825E29F0E"
+				type: "xp"
+				xp: 50
+			}]
+			tasks: [{
+				advancement: "packpack:chapter1/steel_suit"
+				criterion: ""
+				id: "25FBCC54CE028203"
+				type: "advancement"
+			}]
+			title: "Steel Lining"
+			x: 22.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["7CA5358CD9C499D8"]
+			description: ["Hot water rises from cracks in the floor of the hollows between the domes, and the ore around the chimneys is the only ore in the sea." "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field." "Bring back eight raw cassiterite. It smelts to tin, two ingots to a lump, and the vent core puts the ore back a little each day."]
+			icon: { count: 1, id: "gtceu:raw_cassiterite" }
+			id: "224465AB08728986"
+			rewards: [{
+				id: "55D1F091737D9297"
+				type: "xp"
+				xp: 100
+			}]
+			tasks: [{
+				id: "4FFC35593D751CB8"
+				item: { count: 1, id: "gtceu:raw_cassiterite" }
+				count: 8L
+				type: "item"
+			}]
+			title: "The Vents"
+			x: 24.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["224465AB08728986"]
+			description: ["Diamonds are rare in the vents, a few to a field. The steam macerator, the rock breaker and the miner each take two." "Smelt raw diamond in a furnace and bring two diamonds. Galena in the same fields gives the lead."]
+			icon: { count: 1, id: "minecraft:diamond" }
+			id: "7CEF0C9DCD5ACC06"
+			rewards: [{
+				id: "7276AB8BF0F8F271"
+				type: "xp"
+				xp: 100
+			}]
+			tasks: [{
+				id: "5F4C72F0F6778224"
+				item: { count: 1, id: "minecraft:diamond" }
+				count: 2L
+				type: "item"
+			}]
+			title: "Deep Heat"
+			x: 26.0d
+			y: 8.0d
+		}
 	]
 	title: "Chapter 1: Lost Below"
 }

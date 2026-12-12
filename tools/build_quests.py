@@ -18,6 +18,7 @@ from pathlib import Path
 
 import build_worldgen
 import quest_layout
+import vent_sites
 import wrecks
 from field_guide import guide
 
@@ -183,6 +184,19 @@ def steam_crush(sediment: str, grain: str) -> int:
     found = re.search(rf"'packpack_tweaks:{sediment}': \{{ (.*?) \}}", script)
     return round(int(re.search(rf"{grain}: (\d+)", found[1])[1]) / 100)
 
+
+def script_constant(script: str, name: str) -> int:
+    """A number a KubeJS script names at its top, so a quest's text follows the recipe."""
+    return int(re.search(rf"const {name} = (\d+)", (SCRIPTS / script).read_text())[1])
+
+
+STEEL_PLATES = script_constant("steel_suit.js", "STEEL_PLATES")
+STEEL_RUBBER = script_constant("steel_suit.js", "RUBBER_INGOTS")
+STEEL_SUIT_DEPTH = build_worldgen.steel_suit_depth_metres()
+# The vent hollows' bottom at the eyes, rounded the way the text says it.
+VENT_DEPTH = round((build_worldgen.SEA_LEVEL - vent_sites.FLOOR_Y) / 10) * 10
+VENT_CASSITERITE = 8
+VENT_DIAMONDS = 2
 
 # What the steam age costs, which tools/chapter1/steam.py holds to the recipes the game really has.
 STEAM_HAND_SIFTS = 240
@@ -454,6 +468,20 @@ def build_steam() -> tuple[Quest, ...]:
             "A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber.",
             f"Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The sulfur is the sifter's grains: {percent('gtceu:tiny_sulfur_dust')} in 100 sifts, nine to a dust.",
         ), 20, 8, "gtceu:rubber_ingot", (item("gtceu:rubber_ingot", 2),), after=("steam_crush", "steam_steel")),
+        Quest("vent_suit", "Steel Lining", (
+            f"The copper suit holds {SUIT_DEPTH} m. The hollows between the domes lie about {VENT_DEPTH} m down, past it.",
+            f"Craft a copper helmet with {NUMBER_WORDS[STEEL_PLATES]} steel plates and {NUMBER_WORDS[STEEL_RUBBER]} rubber ingot, and the whole suit holds {STEEL_SUIT_DEPTH} m.",
+            "The lining only counts on the helmet of the full copper suit.",
+        ), 22, 8, "create:copper_diving_helmet", (advancement("packpack:chapter1/steel_suit"),), after=("steam_rubber",), xp=50),
+        Quest("vent_find", "The Vents", (
+            "Hot water rises from cracks in the floor of the hollows between the domes, and the ore around the chimneys is the only ore in the sea.",
+            "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field.",
+            f"Bring back {NUMBER_WORDS[VENT_CASSITERITE]} raw cassiterite. It smelts to tin, two ingots to a lump, and the vent core puts the ore back a little each day.",
+        ), 24, 8, "gtceu:raw_cassiterite", (item("gtceu:raw_cassiterite", VENT_CASSITERITE),), after=("vent_suit",), xp=100),
+        Quest("vent_diamond", "Deep Heat", (
+            "Diamonds are rare in the vents, a few to a field. The steam macerator, the rock breaker and the miner each take two.",
+            f"Smelt raw diamond in a furnace and bring {NUMBER_WORDS[VENT_DIAMONDS]} diamonds. Galena in the same fields gives the lead.",
+        ), 26, 8, "minecraft:diamond", (item("minecraft:diamond", VENT_DIAMONDS),), after=("vent_find",), xp=100),
     )
 
 

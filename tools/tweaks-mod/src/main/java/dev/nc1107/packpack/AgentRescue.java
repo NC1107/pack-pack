@@ -76,11 +76,11 @@ public final class AgentRescue {
     private static final int CANDIDATES_TRIED = 8;
     private static final double EYE_HEIGHT = 1.62;
 
-    private static final ResourceLocation[] SUIT = {
+    static final ResourceLocation[] SUIT = {
             ResourceLocation.parse("create:copper_diving_helmet"), ResourceLocation.parse("create_submarine:diving_chestplate"),
             ResourceLocation.parse("create_submarine:diving_leggings"), ResourceLocation.parse("create:copper_diving_boots"),
     };
-    private static final EquipmentSlot[] SUIT_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    static final EquipmentSlot[] SUIT_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     enum Mode {
         ACT("act"), OBSERVE_ONLY("observe_only");
@@ -339,7 +339,7 @@ public final class AgentRescue {
         }
         double falling = watch.descentPerTick(now);
         double descent = RescueRules.descentOverFloor(depth, falling, floorDepth(level, player, depth, falling));
-        RescueRules.Reading reading = new RescueRules.Reading(pos.y, level.getMinBuildHeight(), depth, descent, SuitRating.metres(wearsSuit(player)),
+        RescueRules.Reading reading = new RescueRules.Reading(pos.y, level.getMinBuildHeight(), depth, descent, SuitRating.metres(wearsSuit(player), player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)),
                 player.getAirSupply(), player.getHealth(), sealed, submerged, watch.pressureTick == NEVER ? Long.MAX_VALUE : now - watch.pressureTick,
                 watch.leaseActive(now), now - watch.leaseFrom, watch.displacement(now));
         RescueTracker.Decision decision = watch.tracker.decide(now, reading, mode == Mode.ACT);

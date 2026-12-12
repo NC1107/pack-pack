@@ -51,10 +51,28 @@ def test_what_gregtech_leaves_out_is_what_the_sea_has_to_give(age):
         assert all(age.closure.can_make(i) for i in items), need
 
 
-def test_the_steam_macerator_is_the_one_machine_still_out_of_reach(age):
-    """It takes two diamonds. If a source of diamonds comes, this fails and the sediment line gets its macerator."""
+def test_the_steam_macerator_waits_for_the_vents(age):
+    """It takes two diamonds, which nothing but a vent field's ore gives."""
     assert not age.closure.can_make("minecraft:diamond")
     assert not age.closure.can_make("gtceu:lp_steam_macerator")
+    assert age.vent_closure.can_make("minecraft:diamond")
+    assert age.vent_closure.can_make("gtceu:lp_steam_macerator")
+    assert age.vent_closure.can_make(steam.LEAD) and not age.closure.can_make(steam.LEAD)
+
+
+def test_the_vent_ore_is_what_the_tweaks_mod_places():
+    """The closure digs the raw ore each of VentLayout's ore blocks drops."""
+    layout = (ROOT / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentLayout.java").read_text()
+    placed = re.findall(r'\w+\("gtceu:basalt_(\w+)_ore"', layout)
+    assert sorted(f"gtceu:raw_{ore}" for ore in placed) == sorted(steam.VENT_ORES)
+
+
+def test_the_steel_lining_is_a_helmet_with_plates_and_rubber(age):
+    lining = next(r for r in age.recipes if r.id == steam.LINED_HELMET)
+    assert [(s.items, s.count) for s in lining.slots] == [(("create:copper_diving_helmet",), 1), (("gtceu:steel_plate",), 1),
+                                                         (("gtceu:steel_plate",), 1), (("gtceu:steel_plate",), 1),
+                                                         (("gtceu:steel_plate",), 1), (("gtceu:rubber_ingot",), 1)]
+    assert (bq.STEEL_PLATES, bq.STEEL_RUBBER) == (4, 1)
 
 
 def test_a_kelp_block_is_a_log_for_charcoal_and_two_charcoal_a_coke():

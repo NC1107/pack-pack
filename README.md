@@ -29,7 +29,9 @@ The floor is 200 m down and the water crushes you past 120 m, so put on the copp
 Every player gets their own suit and a half-full backtank the first time they join, and the sea chest at the foot of the bed keeps one spare tank.
 The suit cannot swim, so you also start with a harpoon gun for fish: use it to fire a line that drags in what it hooks, and use it again to let go.
 Copper ingots repair it, and a lost one is made again from 3 copper ingots, 2 iron nuggets and a redstone.
-The suit is good to 220 m, so the floor but not the deeper trenches or the basins the domes stand in, and the air above the water is toxic, you run out of breath up there in about 15 seconds.
+The suit is good to 220 m, so the floor but not the deeper trenches or the basins the domes stand in.
+A copper diving helmet with four steel plates and a rubber ingot makes a steel-lined one, and the suit with it is good to 300 m.
+The air above the water is toxic, you run out of breath up there in about 15 seconds.
 A tank is about 15 minutes of air, and the hand pump across from the bed fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
 The tank only takes in air where its intake is dry, so the pump works in the cabin, in a dome and on a launched sub, and a tank cranked on the open sea floor fills nothing.
 A bubble of air in the open sea only stands inside walls rated for the depth: a wooden door, a box of stone or a burrow in the sand gives way and floods, and only relic plating (or whatever Deep Seas rates past 200 m) holds.
@@ -38,6 +40,11 @@ Sharks fight: every shark bites back at a player who hit it, and bull, great whi
 Hammerheads, whale sharks and basking sharks only fight back, and creative and spectator players are left alone.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.
 Every dome stands on the bottom of a basin about 227 m down, past what the suit holds, and the bottom slopes back up to the plain over 230 blocks or so, so a walker is stopped by the depth about 90 blocks short of the glass.
+Between the domes, a trip from the first one, the floor sinks into hydrothermal vent fields about 236 m down, about a thousand blocks apart.
+A field is a ring of dark chimneys round a vent core, with the world's only ore on its floor: tin (cassiterite), lead (galena), zinc (sphalerite), pyrite and a few diamonds.
+Steam-age tin is scarce everywhere else, and the diamonds are what the steam macerator needs.
+The ore does not run out: the unbreakable vent core grows it back slowly, one ore a quarter of an in-game day, so a field is worth coming back to after a few days.
+The helm's readout points to the nearest field once you have found a dome, and `/packpack find vents` does for the lost.
 The way to a dome is down in the sub, moored right in front of its airlock: out of the sub the pressure hurts at once, so have the keycard in hand and key in quickly.
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
 Create and create deep seas are in, so submarines with pressure and oxygen are a thing.

@@ -28,7 +28,7 @@ import java.util.TreeSet;
 import java.util.function.Function;
 
 /**
- * {@code /packpack find <wrecks|dome|airlock|start|all>}: where the places the quests send a player are, for a tester who
+ * {@code /packpack find <wrecks|dome|vents|airlock|start|all>}: where the places the quests send a player are, for a tester who
  * would rather not read them out of the world. Every position is read from what the pack already keeps (the wreck
  * storages, the stored first airlock, the start storage) or worked out from the seed by Lost Cities, so nothing here
  * generates or loads a chunk. A wreck that is queued but not built yet is said to be so, not guessed at.
@@ -151,6 +151,7 @@ public final class Find {
                 .then(Commands.literal("find")
                         .then(group("wrecks", source -> wrecks(source.getServer())))
                         .then(group("dome", Find::domes))
+                        .then(group("vents", Find::vents))
                         .then(group("airlock", source -> List.of(airlock(FirstAirlock.of(source.getServer())))))
                         .then(group("start", source -> start(source.getServer())))
                         .then(group("all", Find::all))));
@@ -181,6 +182,17 @@ public final class Find {
                 dome("nearest dome", FirstAirlock.locateDome(overworld, from.x, from.z)));
     }
 
+    static Place vent(String name, Optional<VentLayout.Site> site) {
+        return site.map(found -> Place.at(name, new BlockPos(found.x(), VentLayout.coreY(), found.z()),
+                        new BlockPos(found.x(), VentLayout.coreY() + 3, found.z()), "click goes above its core"))
+                .orElseGet(() -> Place.unknown(name, "none found"));
+    }
+
+    private static List<Place> vents(CommandSourceStack source) {
+        Vec3 from = source.getPosition();
+        return List.of(vent("first vent field", VentLayout.nearest(0, 0)), vent("nearest vent field", VentLayout.nearest(from.x, from.z)));
+    }
+
     private static List<Place> start(MinecraftServer server) {
         ServerLevel level = server.overworld();
         BlockPos origin = StartStorage.origin(level);
@@ -191,6 +203,7 @@ public final class Find {
         MinecraftServer server = source.getServer();
         List<Place> places = new ArrayList<>(wrecks(server));
         places.addAll(domes(source));
+        places.addAll(vents(source));
         places.add(airlock(FirstAirlock.of(server)));
         places.addAll(start(server));
         return places;

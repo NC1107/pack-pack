@@ -26,7 +26,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "fef9519a75505027dfcab8f35f13408509dda0c6a485ee2fcb8e11c5612f5b93"
+hash = "58e0aa372648298e80bcf9f75a6728fcd1dcc82b25170495d386c061ba3699b5"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -1549,6 +1549,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/root.jso
 hash = "376f0e2db7d1f8b8a46f92c90bbf23255a221774a40a42ddcaf1f843875711a8"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/steel_suit.json"
+hash = "0c34d2592fa9902e3e00336a54f2b10a4aedf5e149e19255c3c6e74a3625a1e3"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/suited.json"
 hash = "c3f551df09e7450b50438156a9dba088acbfb8ea824093c56fa2affb556e435c"
 
@@ -2697,6 +2701,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/struc
 hash = "475542689d8895b64b3cd351118d61607ddd10ce719c08cc29157662ea408c3d"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/vent_field.json"
+hash = "77ba08865b3f5c1fffe9e8b9dcdd79e20dd5550be281e05214e626e7de8f1feb"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/structure/wreck_council_courier.nbt"
 hash = "cbf53a2e42cbde5a792dd77a3bf9102653de333bfebd7e7932f0c0416164bfcb"
 
@@ -2757,6 +2765,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/s
 hash = "a27073feae61c651425519fbdc54f494ed90a7575f687d35593f768fc580413b"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/vent_field.json"
+hash = "d38de82ae8ba8586c803398048d0de22345f3d38555ae8a087823eb037439644"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/open_sea_sediment.json"
 hash = "3900c55c820d4a18e40d93f75f8fff39a5200de0281717940825e1117a425646"
 
@@ -2771,6 +2783,10 @@ hash = "9aad253b50aa762825587120214a2c0ca66330fcef14487efbe6ce7c05c3f8d6"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/structure_sediment.json"
 hash = "7835760e3874ae6502a96dcf166822b1467eadfc37a6a4f5a6c4c8f57d235b21"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/vent_field.json"
+hash = "3f08f771c1fc2fda09595cf1fe9d39f8e44604f125c3cb463c60ffba07942ec8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/blocks/clock_block.json"
@@ -3157,6 +3173,10 @@ file = "kubejs/server_scripts/steam_age.js"
 hash = "33998ce7563bc85dc1e040b01970c095772d04d6ea86ba1085167f9c843758b6"
 
 [[files]]
+file = "kubejs/server_scripts/steel_suit.js"
+hash = "67de64dcce04fca59d3e501867fce371a37bda45420f7b15915aed8866d00b6e"
+
+[[files]]
 file = "mods/ambientsounds.pw.toml"
 hash = "1801f6f6bf0bd7eaf33544c0ad137f9162aa35239a030efe29a899f5c28bddfa"
 metafile = true
@@ -3432,11 +3452,11 @@ metafile = true
 
 [[files]]
 file = "mods/lostcities-1.21-8.4.8-packpack.jar"
-hash = "3ba0affdab6b5aa255fe44a7581bd209f539e19eebb44da76b45535097b14e67"
+hash = "a36c8bac867f16b24823484fc740aed66e63a12ffd84600914f76bf18d749591"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
-hash = "9300d97b45747928d2fe7a99c20ef6da35596eda2d0304dd9813d6a5c7754603"
+hash = "03fba37907879927f6f5d8cf0534ed25f625594629a4e4b4848a3b9dbba8f52c"
 
 [[files]]
 file = "mods/mechanicals-lib.pw.toml"
@@ -3490,7 +3510,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "fc1d1107b585aa004cf5d89359148dff2506eab86e9f52856e3e1c257243d3ce"
+hash = "926038004614e57c26fefab56fc3ba75bfbf5e1c7e6192601ce0895aa21647f8"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

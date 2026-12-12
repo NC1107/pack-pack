@@ -19,6 +19,11 @@ public final class Chapter1 {
     private Chapter1() {
     }
 
+    static boolean reached(ServerPlayer player, String id) {
+        AdvancementHolder advancement = player.server.getAdvancements().get(ResourceLocation.parse(id));
+        return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
+    }
+
     static void award(ServerPlayer player, String id) {
         AdvancementHolder advancement = player.server.getAdvancements().get(ResourceLocation.parse(id));
         if (advancement != null) {

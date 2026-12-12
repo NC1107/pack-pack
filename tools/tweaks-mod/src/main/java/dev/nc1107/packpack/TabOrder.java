@@ -8,7 +8,7 @@ final class TabOrder {
             "relic_hull", "relic_glass", "relic_door", "relic_hatch", "relic_shaft_seal",
             "propeller_mark", "relic_thruster", "relic_helm", "ship_wheel",
             "relic_battery", "relic_computer", "relic_power_cell", "council_keycard", "pp_coin", "diving_lamp", "harpoon_gun", "fish_trap",
-            "dome_glass", "dome_hull", "dome_airlock", "sea_sediment", "rich_sea_sediment");
+            "dome_glass", "dome_hull", "dome_airlock", "sea_sediment", "rich_sea_sediment", "vent_core");
 
     private TabOrder() {
     }

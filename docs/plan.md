@@ -151,7 +151,7 @@ Tick things off when they're handled, add new ones when they come up.
   Tin has two steps, the first one by hand: every sift leaves grains of tin and sulfur dust (nine to a dust, 15% and 6% with the string mesh), which pays the first boiler's bronze at about 240 sifts.
   Then a steam forge hammer crushes sediment for 7% tin dust a block (18% from rich sediment, and a macerator, when diamonds come, a third more), about 400 sediment for the first steam kit of boiler, hammer, extractor, alloy smelter, compressor and furnace.
   A steam machine has one output slot and does not start a recipe whose outputs do not all fit, so the crush gives tin alone.
-  Tin stays the bottleneck, which is the reason to dredge more sediment and, later, to reach the hydrothermal vents (real ore, by sub, a separate later change).
+  Sediment tin stays scarce, which is the reason to reach the hydrothermal vents, where cassiterite, galena, sphalerite, pyrite and diamond are real ore and diamonds open the steam macerator.
   Existing GregTech machines carry all of it, with no custom machine yet: a dedicated washer can replace the hammer recipe later.
   `tools/chapter1/steam.py` holds the numbers to the recipes the game has (`tests/fixtures/steam_age_recipes.json`), and the scenario `ch1.steam_processing` runs the hammer, the extractor and the boiler on a server.
 - **2026-12-01, the relic cigar replaces the saucer.**
@@ -189,7 +189,7 @@ Tick things off when they're handled, add new ones when they come up.
   Early power should feel like the ocean, a kelp boiler or gregtech's solar boiler.
   Where we need a machine gregtech doesn't have (like filling backtanks with oxygen), we make our own on gregtech's machine api, from kubejs or our mod.
   Metals come from mob drops and city loot, plus some way of our own to pull elements out of the minerals around you.
-  Gregtech's ore veins are off on the overworld floor (2026-11-27 direction), maybe back later in vents or the abyss.
+  Gregtech's ore veins are off on the overworld floor (2026-11-27 direction), and the vent fields are the one place real ore is (2026-12-12).
   Its raw oil sprouts are off, in open water they were oil columns 175 blocks tall (sea level 160 then), oil comes from its underground fluid veins instead.
   The tier map and the open questions are on the pack-pack canvas board for now.
 - [ ] **(critical) Why play this over monifactory, star technology, gregtech odyssey or atm.**
@@ -573,3 +573,15 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [x] `fix/sharks-fight`: every shark fights back, big predators hunt, new worlds default to Hard.
 - [x] `feat/fish-schools`: more and bigger fish schools.
 - [x] `fix/night-light-gravel`: the cabin is darker than the sea at night, and gravel patches are one block deep.
+
+## Vent fields (2026-12-12)
+
+- Sites: one per 1024 block cell of a grid shifted 512 from the domes', jittered up to 80 blocks by a hash, none within 1000 blocks of the origin, so the nearest to a dome is about 770 blocks away and a sub trip.
+  The same arithmetic is in `SeaFloor` (patched Lost Worlds), `VentHollows` (patched Lost Cities), `VentLayout` (tweaks mod) and `tools/vent_sites.py`, held together by `tests/test_worldgen.py`.
+- The floor is dug into a hollow flat at y -52 (236 m at the eyes, 16 m under the copper suit's rating and 64 inside the steel one), rising to the plain by 130 blocks, and no drowned city is built within the rim.
+- A field has a core block on a 10 high chimney, five to seven satellites, a scorched floor and 14 ore clusters of GregTech's basalt ore (cassiterite most, then galena, sphalerite, pyrite, and one cluster of diamond).
+  `check_worldgen` allows ore nowhere else.
+- The unbreakable vent core regrows one ore into an emptied spot every 6000 ticks (a quarter of a day), at most 16 at once after an absence, only in the spots the layout names.
+- The steel lining reads a flag on the helmet and the depth mixin takes the limit from `SuitRating`.
+- The helm readout shows the vent bearing in place of the dome's after the first dome, and `/packpack find vents` finds the nearest field.
+- Quests: the steel suit, the first cassiterite, and two diamonds for the macerator, after the steam age.

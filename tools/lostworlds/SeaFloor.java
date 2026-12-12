@@ -14,6 +14,10 @@ import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
  * dome), which is past what the pack's diving suit survives, and the bottom rises on all sides to the plain through a
  * long smooth slope. A walker meets the suit's limit on that slope, a long way short of the glass, so the dome is
  * reached by diving a sub in.
+ * <p>
+ * Between the domes lie vent hollows: a bowl a little deeper than a basin (VENT_FLOOR), flat at the bottom and rising
+ * to the plain all round, one in the middle of every four domes except near the start. The tweaks mod's VentLayout
+ * puts the hydrothermal vent fields in them and finds the same sites from the same arithmetic, so the two must agree.
  */
 public final class SeaFloor {
     public static final int BASE = -13;
@@ -39,6 +43,18 @@ public final class SeaFloor {
     private static final double BASIN_RIM_RADIUS = 336.0;
     /** Plain relief only comes back past the rim, so the slope into a basin is one smooth ramp. */
     private static final double BASIN_RELIEF_RADIUS = 432.0;
+
+    /** The y of the first water block over a vent hollow's bottom: past the copper suit's 220 m, inside the steel suit's 300 m. */
+    public static final int VENT_FLOOR = -52;
+    private static final double VENT_GRID = 1024.0;
+    private static final double VENT_X = 1152.0;
+    private static final double VENT_Z = 640.0;
+    /** Blocks from the world origin within which no hollow is dug, so none lies near the start. */
+    private static final double VENT_FREE_RADIUS = 1000.0;
+    private static final int VENT_JITTER = 80;
+    private static final double VENT_FLOOR_RADIUS = 44.0;
+    private static final double VENT_RIM_RADIUS = 130.0;
+    private static final long VENT_SALT = 0x7e17c0de5eedL;
 
     private static final ImprovedNoise PLATE = noise(11);
     private static final ImprovedNoise RIDGE = noise(12);
@@ -97,8 +113,43 @@ public final class SeaFloor {
         return DOME_FLOOR + (BASE - DOME_FLOOR) * smooth(BASIN_FLOOR_RADIUS, BASIN_RIM_RADIUS, distance);
     }
 
+    private static long mix(long z) {
+        z = (z ^ (z >>> 30)) * 0xbf58476d1ce4e5b9L;
+        z = (z ^ (z >>> 27)) * 0x94d049bb133111ebL;
+        return z ^ (z >>> 31);
+    }
+
+    /** The jitter, in -VENT_JITTER..VENT_JITTER, of a vent site's cell along one axis (0 for x, 1 for z). */
+    private static int ventJitter(long cellX, long cellZ, int axis) {
+        long h = mix(mix(cellX * 0x9e3779b97f4a7c15L + VENT_SALT) ^ (cellZ * 0xc2b2ae3d27d4eb4fL + axis));
+        return (int) Math.floorMod(h, 2L * VENT_JITTER + 1) - VENT_JITTER;
+    }
+
+    /** Blocks to the middle of the nearest vent hollow within reach, infinite where none is near. */
+    private static double distanceToVent(double blockX, double blockZ) {
+        long cellX = Math.round((blockX - VENT_X) / VENT_GRID);
+        long cellZ = Math.round((blockZ - VENT_Z) / VENT_GRID);
+        double nearest = Double.POSITIVE_INFINITY;
+        for (long i = cellX - 1; i <= cellX + 1; i++) {
+            for (long j = cellZ - 1; j <= cellZ + 1; j++) {
+                double baseX = VENT_X + VENT_GRID * i;
+                double baseZ = VENT_Z + VENT_GRID * j;
+                if (Math.hypot(baseX, baseZ) >= VENT_FREE_RADIUS) {
+                    nearest = Math.min(nearest, Math.hypot(blockX - baseX - ventJitter(i, j, 0), blockZ - baseZ - ventJitter(i, j, 1)));
+                }
+            }
+        }
+        return nearest;
+    }
+
     /** The y of the first water block above the sea floor at this column (the floor's top block is one below). */
     public static int height(int blockX, int blockZ) {
+        int plain = plainHeight(blockX, blockZ);
+        double hollow = 1.0 - smooth(VENT_FLOOR_RADIUS, VENT_RIM_RADIUS, distanceToVent(blockX, blockZ));
+        return hollow <= 0.0 ? plain : (int) Math.round(plain + (VENT_FLOOR - plain) * hollow);
+    }
+
+    private static int plainHeight(int blockX, int blockZ) {
         double basinDistance = distanceToBasin(blockX, blockZ);
         double flat = smooth(DOME_FLAT, DOME_BLEND, distanceToGridPoint(blockX, blockZ))
                 * smooth(SPAWN_FLAT, SPAWN_BLEND, Math.sqrt((double) blockX * blockX + (double) blockZ * blockZ))

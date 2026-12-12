@@ -14,6 +14,10 @@ The bottom is past the diving suit's rating and a walker meets the rating on the
 There is no basin where Lost Cities builds no dome (within its `citySpawnDistance1` of the origin), and the dome profile has `citySphereChance` 1 so every other slot has one.
 `tests/test_worldgen.py` checks the numbers against `build_worldgen.py`.
 
+Between the domes the floor dips into vent hollows (`VENT_FLOOR`, -52: 236 m down at the eyes, past the copper suit and inside the steel-lined one), one in the middle of every four domes except within 1000 blocks of the origin, jittered a little by their cell.
+The bottom is flat for `VENT_FLOOR_RADIUS` and rises to the plain by `VENT_RIM_RADIUS`.
+The tweaks mod's `VentLayout` and the patched Lost Cities' `VentHollows` have the same grid, jitter and hash, and `tests/test_worldgen.py` holds them to it.
+
 `SeaFloor` keeps the floor flat around every 512 block step offset by 128, and the pack's domes (every 1024 blocks from 640, 128, `DOME_GRID_CHUNKS` and `DOME_GRID_OFFSET` in `tools/build_worldgen.py`) are a subset of those.
 Move the dome grid onto other positions and `SeaFloor` has to follow.
 

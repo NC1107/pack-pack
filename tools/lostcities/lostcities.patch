@@ -743,10 +743,20 @@ index 02cf8bcd..e93a598d 100644
      }
  }
 diff --git a/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java b/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java
-index beead5c7..55ac1a7d 100644
+index beead5c7..58272dc2 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java
-@@ -873,7 +873,10 @@ public class BuildingInfo implements ILostChunkInfo {
+@@ -494,6 +494,9 @@ public class BuildingInfo implements ILostChunkInfo {
+         if (isVoidChunk(coord, provider)) {
+             // If we have a void chunk then no city here
+             return false;
++        } else if (provider.getProfile().isSpheres() && VentHollows.reaches(coord)) {
++            // pack-pack: the hollow of a hydrothermal vent field stays bare sea floor
++            return false;
+         } else if (provider.getProfile().isSpace() || provider.getProfile().isSpheres()) {
+             if (CitySphere.onCitySphereBorder(coord, provider)) {
+                 return false;
+@@ -873,7 +876,10 @@ public class BuildingInfo implements ILostChunkInfo {
              fountainType = topleft.fountainType;
              parkType = topleft.parkType;
              floors = topleft.floors;
@@ -758,7 +768,7 @@ index beead5c7..55ac1a7d 100644
              doorBlock = topleft.doorBlock;
              bridgeType = topleft.bridgeType;
              largeBridgeType = topleft.largeBridgeType;
-@@ -1239,6 +1242,12 @@ public class BuildingInfo implements ILostChunkInfo {
+@@ -1239,6 +1245,12 @@ public class BuildingInfo implements ILostChunkInfo {
  
  
      private static int getCityLevelSpace(ChunkCoord coord, IDimensionInfo provider) {
@@ -1091,3 +1101,60 @@ index 7f166401..d19ecb6b 100644
              }
          }
      }
+diff --git a/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java b/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java
+new file mode 100644
+index 00000000..9f2929e7
+--- /dev/null
++++ b/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java
+@@ -0,0 +1,51 @@
++package mcjty.lostcities.worldgen.lost;
++
++import mcjty.lostcities.varia.ChunkCoord;
++
++/**
++ * pack-pack: the hollows the patched Lost Worlds digs in the sea floor for the hydrothermal vent fields (SeaFloor there,
++ * and VentLayout in the pack's tweaks mod, have the same grid, jitter and hash). A drowned city built over a hollow
++ * buried the field in streets and buildings, so no chunk within the hollow's rim is a city.
++ */
++public final class VentHollows {
++    private static final long GRID = 1024;
++    private static final long X = 1152;
++    private static final long Z = 640;
++    private static final double FREE_RADIUS = 1000.0;
++    private static final int JITTER = 80;
++    private static final long SALT = 0x7e17c0de5eedL;
++    /** The hollow's rim radius, and a chunk's half diagonal so every chunk the rim touches counts. */
++    private static final double REACH = 130.0 + 12.0;
++
++    private VentHollows() {
++    }
++
++    private static long mix(long z) {
++        z = (z ^ (z >>> 30)) * 0xbf58476d1ce4e5b9L;
++        z = (z ^ (z >>> 27)) * 0x94d049bb133111ebL;
++        return z ^ (z >>> 31);
++    }
++
++    private static int jitter(long cellX, long cellZ, int axis) {
++        long h = mix(mix(cellX * 0x9e3779b97f4a7c15L + SALT) ^ (cellZ * 0xc2b2ae3d27d4eb4fL + axis));
++        return (int) Math.floorMod(h, 2L * JITTER + 1) - JITTER;
++    }
++
++    public static boolean reaches(ChunkCoord coord) {
++        double x = coord.chunkX() * 16 + 8;
++        double z = coord.chunkZ() * 16 + 8;
++        long cellX = Math.round((x - X) / GRID);
++        long cellZ = Math.round((z - Z) / GRID);
++        for (long i = cellX - 1; i <= cellX + 1; i++) {
++            for (long j = cellZ - 1; j <= cellZ + 1; j++) {
++                double baseX = X + GRID * i;
++                double baseZ = Z + GRID * j;
++                if (Math.hypot(baseX, baseZ) >= FREE_RADIUS
++                        && Math.hypot(x - baseX - jitter(i, j, 0), z - baseZ - jitter(i, j, 1)) <= REACH) {
++                    return true;
++                }
++            }
++        }
++        return false;
++    }
++}

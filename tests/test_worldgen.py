@@ -385,3 +385,89 @@ def test_the_start_check_reads_inside_the_disc_the_mod_keeps_unfrozen():
     radius = int(re.search(r"RADIUS = (\d+);", source).group(1))
     assert check_worldgen.SPAWN_REACH <= radius
     assert max(math.hypot(w.x, w.z) for w in wrecks.WRECKS) < radius, "every quest wreck is in the thawed disc"
+
+
+def source_of(path: str) -> str:
+    from pathlib import Path
+    return (Path(__file__).resolve().parents[1] / path).read_text()
+
+
+def function_body(source: str, name: str) -> str:
+    start = source.index(f" {name}(")
+    return re.sub(r"\s+", "", source[start:source.index("\n    }\n", start)].split("{", 1)[1])
+
+
+def test_the_vent_hollows_in_the_sea_floor_are_the_fields_the_tweaks_mod_places():
+    """SeaFloor digs a hollow at each site VentLayout puts a field at, from the same grid, jitter and hash."""
+    import vent_sites
+    floor = java_constants("tools/lostworlds/SeaFloor.java")
+    assert floor["VENT_FLOOR"] == vent_sites.FLOOR_Y
+    assert (floor["VENT_GRID"], floor["VENT_X"], floor["VENT_Z"]) == (vent_sites.CELL, *vent_sites.ORIGIN)
+    assert floor["VENT_FREE_RADIUS"] == vent_sites.FREE_RADIUS
+    assert floor["VENT_JITTER"] == vent_sites.JITTER
+    assert floor["VENT_FLOOR_RADIUS"] == vent_sites.FLAT_RADIUS
+    floor_source = source_of("tools/lostworlds/SeaFloor.java")
+    layout_source = source_of("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentLayout.java")
+    assert re.search(r"VENT_SALT = 0x7e17c0de5eedL;", floor_source) and re.search(r"SALT = 0x7e17c0de5eedL;", layout_source)
+    assert function_body(floor_source, "mix") == function_body(layout_source, "mix")
+    assert function_body(floor_source, "ventJitter").replace("VENT_JITTER", "JITTER").replace("VENT_SALT", "SALT") == \
+        function_body(layout_source, "jitter")
+
+
+def test_the_patched_lost_cities_keeps_cities_off_the_hollows_the_sea_floor_digs():
+    import vent_sites
+    patch = source_of("tools/lostcities/lostcities.patch")
+    added = patch[patch.index("+++ b/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java"):]
+    hollows = "\n".join(line[1:] for line in added.splitlines() if line.startswith("+"))
+    layout = source_of("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentLayout.java")
+    for name, value in (("GRID", vent_sites.CELL), ("X", vent_sites.ORIGIN[0]), ("Z", vent_sites.ORIGIN[1]), ("JITTER", vent_sites.JITTER)):
+        assert re.search(rf"private static final \w+ {name} = {value};", hollows), name
+    assert f"FREE_RADIUS = {vent_sites.FREE_RADIUS}.0;" in hollows
+    assert "SALT = 0x7e17c0de5eedL;" in hollows and "SALT = 0x7e17c0de5eedL;" in layout
+    for name in ("mix", "jitter"):
+        assert function_body(hollows, name) == function_body(layout, name), name
+
+
+def test_the_vent_hollows_lie_between_the_suits_and_clear_of_the_basins_and_the_start():
+    import math
+
+    import vent_sites
+    rating, steel = wg.suit_depth_metres(), wg.steel_suit_depth_metres()
+    assert rating < check_worldgen.eye_depth_m(vent_sites.FLOOR_Y + 1) < steel
+    assert vent_sites.FLOOR_Y >= java_constants("tools/lostworlds/SeaFloor.java")["MIN"]
+    assert vent_sites.FLAT_RADIUS > vent_sites.FIELD_RADIUS
+    domes = [(wg.DOME_GRID_OFFSET[0] * 16 + wg.DOME_GRID_CHUNKS * 16 * i, wg.DOME_GRID_OFFSET[1] * 16 + wg.DOME_GRID_CHUNKS * 16 * j)
+             for i in range(-4, 6) for j in range(-4, 6)]
+    found = [vent_sites.site(i, j) for i in range(-4, 5) for j in range(-4, 5)]
+    found = [s for s in found if s]
+    assert len(found) > 60
+    for x, z in found:
+        assert math.hypot(x, z) >= vent_sites.FREE_RADIUS - 2 * vent_sites.JITTER
+        nearest = min(math.hypot(x - dx, z - dz) for dx, dz in domes)
+        assert nearest - wg.BASIN_RIM_RADIUS - 96 > vent_sites.FLAT_RADIUS + 60, (x, z, nearest)
+
+
+def test_the_test_area_holds_a_vent_field_a_trip_from_the_first_dome():
+    import math
+
+    import vent_sites
+    area = check_worldgen.Area()
+    assert area.vents
+    for site in area.vents:
+        assert site in vent_sites.sites(*area.bounds)
+    first = vent_sites.site(0, 0)
+    assert check_worldgen.MIN_VENT_FROM_DOME < math.hypot(first[0] - check_worldgen.FIRST_SLOT[0], first[1] - check_worldgen.FIRST_SLOT[1]) \
+        < check_worldgen.MAX_VENT_FROM_FIRST_DOME
+
+
+def test_ore_is_only_allowed_in_the_vent_fields():
+    import collections
+
+    import vent_sites
+    import worldgen_scan
+    x, z = vent_sites.site(0, 0)
+    scan = worldgen_scan.Scan()
+    scan.ore_chunks[(x >> 4, z >> 4)] = collections.Counter({"gtceu:basalt_cassiterite_ore": 5})
+    assert not check_worldgen.vent_free_ores(scan)
+    scan.ore_chunks[(0, 0)] = collections.Counter({"gtceu:cassiterite_ore": 1})
+    assert check_worldgen.vent_free_ores(scan) == collections.Counter({"gtceu:cassiterite_ore": 1})
