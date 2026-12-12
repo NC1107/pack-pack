@@ -92,12 +92,33 @@
 		}
 		{
 			height: 1.4d
-			hover: ["Lair Bosses" "Each keeps to a lair deep in a trench."]
-			image: "hybrid_aquatic:textures/item/karkinos_claw.png"
+			hover: ["Deep Fish" "Fish of the deep water that fight too hard for the harpoon line."]
+			image: "tide:textures/item/moretidefish_reaver_shark.png"
 			rotation: 0.0d
 			width: 1.4d
 			x: 18.2d
 			y: 3.2d
+		}
+		{
+			height: 0.7d
+			hover: ["Deep Fish"]
+			image: "tide:textures/item/moretidefish_reaver_shark.png"
+			rotation: 0.0d
+			alpha: 0
+			text_on_image: true
+			text_shadow: true
+			width: 6.0d
+			x: 18.2d
+			y: 2.2d
+		}
+		{
+			height: 1.4d
+			hover: ["Lair Bosses" "Each keeps to a lair deep in a trench."]
+			image: "hybrid_aquatic:textures/item/karkinos_claw.png"
+			rotation: 0.0d
+			width: 1.4d
+			x: 23.8d
+			y: 0.0d
 		}
 		{
 			height: 0.7d
@@ -108,8 +129,8 @@
 			text_on_image: true
 			text_shadow: true
 			width: 6.0d
-			x: 18.2d
-			y: 2.2d
+			x: 23.8d
+			y: -0.9d
 		}
 		{
 			height: 0.7d
@@ -120,7 +141,7 @@
 			text_on_image: true
 			text_shadow: true
 			width: 6.0d
-			x: 8.8d
+			x: 11.6d
 			y: -9.5d
 		}
 	]
@@ -128,7 +149,7 @@
 	quest_links: [ ]
 	quests: [
 		{
-			dependencies: ["4BEAB0C81DFED639", "6B704DF93B9F306A", "02BB91380C5819E3", "5DA6A8B5F7E3CFD6", "61E541DBA12B7703", "7AC10C2BFAB5E35E", "481581C78EDABF36", "1948161CA179C49E", "5D858EEFFC942454", "1D662939CD94DE71", "254A5638E1174EF0", "0927E3A654A45FCE", "10C7FA6BE2C191E6", "134EE29C7330D5D6", "3CCA5DE80CC73805", "6253A34D49FBCE3E", "1D8990E28106233C", "07022D9C7510A7B7", "04FF1E22D09E4F87", "03CACD91BBDD0116", "36A9FD9B7AA68101", "3073466D24F80380", "1A1C7794669B6411"]
+			dependencies: ["4BEAB0C81DFED639", "6B704DF93B9F306A", "02BB91380C5819E3", "5DA6A8B5F7E3CFD6", "61E541DBA12B7703", "7AC10C2BFAB5E35E", "481581C78EDABF36", "1948161CA179C49E", "5D858EEFFC942454", "1D662939CD94DE71", "254A5638E1174EF0", "0927E3A654A45FCE", "10C7FA6BE2C191E6", "134EE29C7330D5D6", "3CCA5DE80CC73805", "6253A34D49FBCE3E", "1D8990E28106233C", "07022D9C7510A7B7", "04FF1E22D09E4F87", "03CACD91BBDD0116", "36A9FD9B7AA68101", "4B8A61BC7E5F4841", "334387D6A06999B7", "3073466D24F80380", "1A1C7794669B6411"]
 			description: ["Every trophy in this tab is logged. Hand in the record for the Council's bonus."]
 			hide_dependency_lines: true
 			icon: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -145,7 +166,7 @@
 				type: "checkmark"
 			}]
 			title: "Trophy Wall"
-			x: 8.8d
+			x: 11.6d
 			y: -8.5d
 		}
 		{
@@ -548,6 +569,44 @@
 			y: -4.0d
 		}
 		{
+			description: ["Electric eels are not true eels, and can shock with up to 800 volts." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			icon: { count: 1, id: "tide:moretidefish_electric_eel_spawn_egg" }
+			id: "4B8A61BC7E5F4841"
+			rewards: [{
+				id: "0CE4E381DCD4962E"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "tide:moretidefish_electric_eel"
+				id: "0D6C47D38EBA056B"
+				type: "kill"
+				value: 1L
+			}]
+			x: 19.9d
+			y: 3.1d
+		}
+		{
+			description: ["A shark with a hide of plates that hunts the deep water in the dark." "Too big to land on the harpoon line: drag it in and fight it until it stops."]
+			icon: { count: 1, id: "tide:moretidefish_reaver_shark_spawn_egg" }
+			id: "334387D6A06999B7"
+			rewards: [{
+				id: "1244EF755DCAC397"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				entity: "tide:moretidefish_reaver_shark"
+				id: "43FC9906829CFD6C"
+				type: "kill"
+				value: 1L
+			}]
+			x: 16.9d
+			y: 4.5d
+		}
+		{
 			description: ["A crab the size of a sub, named for the crab of the old Greek story." "It keeps to its lair deep in a trench. Bring friends."]
 			icon: { count: 1, id: "hybrid_aquatic:karkinos_spawn_egg" }
 			id: "3073466D24F80380"
@@ -563,8 +622,8 @@
 				type: "kill"
 				value: 1L
 			}]
-			x: 19.8d
-			y: 3.2d
+			x: 25.3d
+			y: 0.0d
 		}
 		{
 			description: ["Something old that lives in a shell on the trench floor." "It keeps to its lair deep in a trench. Bring friends."]
@@ -582,8 +641,8 @@
 				type: "kill"
 				value: 1L
 			}]
-			x: 16.8d
-			y: 4.5d
+			x: 22.3d
+			y: 1.4d
 		}
 	]
 	subtitle: ["The creatures too big to reel in."]

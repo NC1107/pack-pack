@@ -734,6 +734,8 @@ TROPHY_CLUSTERS = {
                                          "Squid of the deep, the size of the sub."),
     "hybrid_aquatic:fish": Cluster("big_fish", "Big Fish", "hybrid_aquatic:raw_fish_steak",
                                    "Fish too big and too strong for the harpoon line."),
+    "water_ambient": Cluster("deep_fish", "Deep Fish", "tide:moretidefish_reaver_shark",
+                             "Fish of the deep water that fight too hard for the harpoon line."),
     "hybrid_aquatic:miniboss": Cluster("lairs", "Lair Bosses", "hybrid_aquatic:karkinos_claw",
                                        "Each keeps to a lair deep in a trench."),
 }

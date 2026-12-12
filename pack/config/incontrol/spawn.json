@@ -7,6 +7,48 @@
   },
   {
     "dimension": "minecraft:overworld",
+    "mob": [
+      "myths_of_the_sea:kraken",
+      "myths_of_the_sea:leviathan",
+      "myths_of_the_sea:abaia",
+      "myths_of_the_sea:hippocampus",
+      "myths_of_the_sea:bake_kujira",
+      "tide:moretidefish_reaver_shark",
+      "tide:moretidefish_electric_eel"
+    ],
+    "insphere": true,
+    "result": "deny"
+  },
+  {
+    "dimension": "minecraft:overworld",
+    "mob": [
+      "myths_of_the_sea:kraken",
+      "myths_of_the_sea:leviathan",
+      "myths_of_the_sea:abaia",
+      "myths_of_the_sea:hippocampus",
+      "myths_of_the_sea:bake_kujira",
+      "tide:moretidefish_reaver_shark",
+      "tide:moretidefish_electric_eel"
+    ],
+    "minheight": -35,
+    "result": "deny"
+  },
+  {
+    "dimension": "minecraft:overworld",
+    "mob": [
+      "myths_of_the_sea:kraken",
+      "myths_of_the_sea:leviathan",
+      "myths_of_the_sea:abaia",
+      "myths_of_the_sea:hippocampus",
+      "myths_of_the_sea:bake_kujira",
+      "tide:moretidefish_reaver_shark",
+      "tide:moretidefish_electric_eel"
+    ],
+    "maxspawndist": 600,
+    "result": "deny"
+  },
+  {
+    "dimension": "minecraft:overworld",
     "mob": "minecraft:drowned",
     "random": 0.75,
     "result": "deny"

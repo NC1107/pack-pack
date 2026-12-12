@@ -75,8 +75,8 @@
 			image: "packpack_tweaks:textures/item/harpoon_gun.png"
 			rotation: 0.0d
 			width: 1.4d
-			x: 20.8d
-			y: -2.4d
+			x: 21.2d
+			y: -2.6d
 		}
 		{
 			height: 0.7d
@@ -87,8 +87,8 @@
 			text_on_image: true
 			text_shadow: true
 			width: 6.0d
-			x: 20.8d
-			y: -5.6d
+			x: 21.2d
+			y: -5.8d
 		}
 		{
 			height: 0.7d
@@ -99,7 +99,7 @@
 			text_on_image: true
 			text_shadow: true
 			width: 6.0d
-			x: 8.6d
+			x: 8.8d
 			y: -14.5d
 		}
 	]
@@ -107,7 +107,7 @@
 	quest_links: [ ]
 	quests: [
 		{
-			dependencies: ["48D36B6C99D4DF45", "7DC7E0227937443C", "541B13B0763ED746", "42744AD3A6BB5420", "1B98F211675B0701", "2CF6AA89DB7EB3F2", "3AC51499A494DD17", "734E7CF3D46E39AE", "78AF5798B41430BE", "67314DF0B86CF83E", "7C8E56E0B8EF6A3C", "5FB72730EF0285BF", "5042757A4B28DCE6", "3129363F00A472EE", "1B7C476AA8E5B901", "0552FF941003FE71", "65F3AEB20E9C795A", "517677C25CBB67E8", "1023E92D08347746", "39A487ACCE8012B9", "7E6939D59FA357B8", "7A139AF0268D238A", "241143E980482020", "077590DE3559B618", "0BA7F38C9B18E0B8", "5B1CF20CC8486FC6", "226C784502AF6882", "0553B10A46D6E828", "5236B7E48447B5CB", "76101A3E69735670", "5B5973D3EDC0D1E0", "3CBD652B990D7A08", "1D27DEEBEE5EAF2F", "6A75ACC4BDEF5F49", "7B734633BB23A215", "611BE81914746663", "740E465F8F484314", "2B5E72D7CA60D80C", "33F8F62AA65834E2", "3B1AEFEAB19FF418", "2A94443AA0C922B8", "3ADF42A385D98012", "725961558910EDF9", "482BAE0588C490BA", "3EAA76BE10878977", "4850FE4E2B02E658", "51CE3F084AD6DF5E", "32FE03BA7803396E", "79C570FF15B67370", "6DDA935F477FA96D", "750E3175D367D086", "5D986912ED29E390", "14EB7B5E2180BE83", "11F9D3E4216139E4", "294A0095EABDE608", "3F6ECEAD8ED3CB72", "147301101D4F0381", "6C921A5DE2D1575C", "65B967D5C69CF4BC", "2267FF4843304832", "18F20CF2CFDC5E2C", "5DFECE92B3D45687", "3BB5A769FD5CCFB2", "1D3C06EDCEDE41AA", "76E8950E8F5DAB7A", "5DB67E81CEFA4AA0", "333A8BA2BCE45ACA", "4FCC9554580FB450", "11764450B3B3C132", "725998F2F7744541", "74D658DF976A311A", "612A100F9B5EA8CB", "33DA43B0A0524430", "6CC8927E5CA82D93", "30F82390F42E0A1B", "42AA78AC514E31D4", "68B9AAD4EF41B55A", "4D3689B405524445", "6EE3EDBBFDC8F815", "1C0044FEB6F4A530", "077EB3BB55832A44", "2D78E73A49A6963B", "2A73C79575167A58", "1DB89483DE802EB5", "1B2BEEC74745F7C8", "27A829BF5BD9F6F6", "759D08A8D05E08D5"]
+			dependencies: ["48D36B6C99D4DF45", "7DC7E0227937443C", "541B13B0763ED746", "42744AD3A6BB5420", "1B98F211675B0701", "2CF6AA89DB7EB3F2", "3AC51499A494DD17", "734E7CF3D46E39AE", "78AF5798B41430BE", "67314DF0B86CF83E", "7C8E56E0B8EF6A3C", "5FB72730EF0285BF", "5042757A4B28DCE6", "3129363F00A472EE", "1B7C476AA8E5B901", "0552FF941003FE71", "65F3AEB20E9C795A", "517677C25CBB67E8", "1023E92D08347746", "39A487ACCE8012B9", "7E6939D59FA357B8", "7A139AF0268D238A", "241143E980482020", "077590DE3559B618", "0BA7F38C9B18E0B8", "5B1CF20CC8486FC6", "226C784502AF6882", "0553B10A46D6E828", "5236B7E48447B5CB", "76101A3E69735670", "5B5973D3EDC0D1E0", "3CBD652B990D7A08", "1D27DEEBEE5EAF2F", "6A75ACC4BDEF5F49", "7B734633BB23A215", "611BE81914746663", "740E465F8F484314", "2B5E72D7CA60D80C", "33F8F62AA65834E2", "3B1AEFEAB19FF418", "2A94443AA0C922B8", "3ADF42A385D98012", "725961558910EDF9", "482BAE0588C490BA", "3EAA76BE10878977", "4850FE4E2B02E658", "51CE3F084AD6DF5E", "32FE03BA7803396E", "79C570FF15B67370", "6DDA935F477FA96D", "750E3175D367D086", "5D986912ED29E390", "14EB7B5E2180BE83", "11F9D3E4216139E4", "294A0095EABDE608", "3F6ECEAD8ED3CB72", "147301101D4F0381", "6C921A5DE2D1575C", "65B967D5C69CF4BC", "2267FF4843304832", "18F20CF2CFDC5E2C", "5DFECE92B3D45687", "3BB5A769FD5CCFB2", "1D3C06EDCEDE41AA", "76E8950E8F5DAB7A", "5DB67E81CEFA4AA0", "333A8BA2BCE45ACA", "4FCC9554580FB450", "11764450B3B3C132", "725998F2F7744541", "74D658DF976A311A", "612A100F9B5EA8CB", "33DA43B0A0524430", "6CC8927E5CA82D93", "30F82390F42E0A1B", "42AA78AC514E31D4", "68B9AAD4EF41B55A", "4D3689B405524445", "6EE3EDBBFDC8F815", "1C0044FEB6F4A530", "077EB3BB55832A44", "2D78E73A49A6963B", "2A73C79575167A58", "1DB89483DE802EB5", "1B2BEEC74745F7C8", "27A829BF5BD9F6F6", "07B5ADF087161624", "3F33325BCDC17242", "4813FB84B9CC26F9", "759D08A8D05E08D5"]
 			description: ["Every fish in this tab is logged. Hand in the record for the Council's bonus."]
 			hide_dependency_lines: true
 			icon: { count: 1, id: "packpack_tweaks:pp_coin" }
@@ -124,7 +124,7 @@
 				type: "checkmark"
 			}]
 			title: "Catalogue Complete"
-			x: 8.6d
+			x: 8.8d
 			y: -13.6d
 		}
 		{
@@ -1636,8 +1636,8 @@
 				item: { count: 1, id: "hybrid_aquatic:anglerfish" }
 				type: "item"
 			}]
-			x: 22.5d
-			y: -2.3d
+			x: 23.0d
+			y: -2.5d
 		}
 		{
 			description: ["The coelacanth was thought to have died out with the dinosaurs until a fisherman caught one in 1938." "It never takes a hook: harpoon one."]
@@ -1654,8 +1654,8 @@
 				item: { count: 1, id: "hybrid_aquatic:coelacanth" }
 				type: "item"
 			}]
-			x: 19.5d
-			y: -1.1d
+			x: 20.0d
+			y: -1.3d
 		}
 		{
 			description: ["Mahi-mahi grow very fast." "It never takes a hook: harpoon one."]
@@ -1672,8 +1672,62 @@
 				item: { count: 1, id: "hybrid_aquatic:mahi" }
 				type: "item"
 			}]
-			x: 21.0d
-			y: -4.6d
+			x: 21.5d
+			y: -4.8d
+		}
+		{
+			description: ["Lanternfish are among the most numerous vertebrates on Earth, with light organs along their sides." "It never takes a hook: harpoon one."]
+			icon: { count: 1, id: "tide:moretidefish_lantern_fish" }
+			id: "07B5ADF087161624"
+			rewards: [{
+				id: "13DDD22033C421D1"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				id: "1D6A9619B1F3C8AE"
+				item: { count: 1, id: "tide:moretidefish_lantern_fish" }
+				type: "item"
+			}]
+			x: 22.6d
+			y: -0.8d
+		}
+		{
+			description: ["A pink starfish that drifts down from somewhere high above, the stories say." "It never takes a hook: harpoon one."]
+			icon: { count: 1, id: "tide:moretidefish_pink_starfish" }
+			id: "3F33325BCDC17242"
+			rewards: [{
+				id: "73B3E6C477090E9D"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				id: "4B69894BEC3267CA"
+				item: { count: 1, id: "tide:moretidefish_pink_starfish" }
+				type: "item"
+			}]
+			x: 18.9d
+			y: -3.0d
+		}
+		{
+			description: ["A pufferfish that swells up so hard it goes off." "It never takes a hook: harpoon one."]
+			icon: { count: 1, id: "tide:moretidefish_pufferfish_bomb" }
+			id: "4813FB84B9CC26F9"
+			rewards: [{
+				id: "7F94FC8CF37C0F76"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			shape: "square"
+			tasks: [{
+				id: "7966C0FD258453BD"
+				item: { count: 1, id: "tide:moretidefish_pufferfish_bomb" }
+				type: "item"
+			}]
+			x: 23.4d
+			y: -4.0d
 		}
 		{
 			description: ["Snook have a black line along their sides." "It never takes a hook: harpoon one."]
@@ -1690,8 +1744,8 @@
 				item: { count: 1, id: "tide:snook" }
 				type: "item"
 			}]
-			x: 22.2d
-			y: -0.6d
+			x: 20.5d
+			y: 0.2d
 		}
 	]
 	subtitle: ["Land one of every fish in this sea."]
