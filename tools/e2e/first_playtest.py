@@ -2,7 +2,7 @@
 
 What two people found in the first hours, each checked the way a player meets it:
 
-1. the kit: a new player holds their own suit and a half-full backtank from the first join, and the chest keeps one spare tank;
+1. the kit: a new player holds their own suit and a half-full backtank from the first join, and the suit locker keeps one spare tank;
 2. the pump: the backtank under the hand crank breaks by hand and drops itself with the air it held;
 3. the ceiling: the sub's glass and hull are impermeable, so vanilla spawns no dripping water under the cabin ceiling
    (the client's particle count in the debug screen, and a frame looking up, are saved as evidence);
@@ -69,7 +69,7 @@ class FirstPlaytest:
         return self.tier.rcon(command, resend=command.startswith(("data get", "execute if")))
 
     def chest_items(self) -> list[str]:
-        x, y, z = self.tier.cell_world(start_sub.named_blocks()["chest"])
+        x, y, z = self.tier.cell_world(start_sub.named_blocks()["locker"])
         reply = self.rcon(f"data get block {x} {y} {z} Items")
         return re.findall(r'id: "([^"]+)"', reply)
 
@@ -94,7 +94,7 @@ class FirstPlaytest:
                        f"air {held.get('create:copper_backtank')!r}")
         chest = self.chest_items()
         self.run.notes["chest"] = chest
-        self.run.check("the chest keeps one spare backtank and no suit", chest == ["create:copper_backtank"], f"holds {chest}")
+        self.run.check("the suit locker keeps one spare backtank and no suit", chest == ["create:copper_backtank"], f"holds {chest}")
 
     # ---- 2. the pump ---------------------------------------------------------------------------------------------------
 

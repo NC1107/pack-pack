@@ -474,6 +474,27 @@ def thing_position(world: World) -> str:
                      for kind, path in (("armor_stand", "Pos"), ("item_frame", "Pos"), ("item_frame", "Item")))
 
 
+@scenario("sub.ready_command", "packpack sub ready makes the fresh start sub launch-ready from nothing, the helm launches her, "
+          "and the command then refuses because she has launched")
+def ready_command(ctx: Context) -> None:
+    world = ctx.boot()
+    before = world.helm_status()
+    ctx.check("a fresh start sub is not launch-ready", not before.get("ready"), str(before.get("checks")))
+    ctx.check("the keycard is refused to a console, which is no player",
+              "only a player" in world.server.rcon("packpack sub ready keycard", resend=True), "")
+    reply = world.server.rcon("packpack sub ready", resend=True)
+    ctx.note(ready_reply=reply)
+    world.clock.advance(40)
+    status = world.helm_status()
+    ctx.check("after the command the helm is ready", bool(status.get("ready")), str([c for c in status["checks"] if not c["ok"]]))
+    result = world.launch()
+    ctx.check("the helm launches her", bool(result.get("launched")), str(result))
+    if result.get("launched"):
+        world.flight = Flight.begin(world, run_id=ctx.run.run_id, log=ctx.samples_path)
+    refused = world.server.rcon("packpack sub ready", resend=True)
+    ctx.check("the command refuses once she has launched", "already launched" in refused, refused)
+
+
 @scenario("sub.launch_failure", "an assembly that fails, before or after it made a ship, leaves the sub as it was, tells the player, "
           "and the helm launches her once it works")
 def launch_failure(ctx: Context) -> None:
@@ -532,7 +553,7 @@ SPAWN_SHIFT = (0, -3, 0)
 CONTROL_TICKS = 5
 FLOOD_TICKS = 200
 # What the sea would crush in a flooded cabin: the 2026-12-05 breakups took the lights, the bed and the furnace.
-CABIN_FITTINGS = ("bed", "furnace", "chest", "lectern", "oxygenator")
+CABIN_FITTINGS = ("bed", "furnace", "lectern", "oxygenator")
 
 
 def set_door(world: World, opened: bool, plot=None) -> None:
