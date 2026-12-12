@@ -456,6 +456,21 @@ def fish_trap_funnel() -> Image.Image:
     return img
 
 
+def vent_nozzle() -> Image.Image:
+    """Dark basalt split by wide glowing seams: the mouth of a black smoker."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            base = 24 + ((x * 5 + y * 13) % 7)
+            glow = (x * 3 + y * 5) % 11 < 3 or (x + 2 * y) % 13 == 0
+            img.putpixel((x, y), (230, 110 + (x * y) % 40, 30, 255) if glow else (base + 6, base, base - 2, 255))
+    for y in range(16):
+        for x in range(16):
+            if img.getpixel((x, y))[0] > 200 and (x + y) % 4 == 0:
+                img.putpixel((x, y), (255, 205, 80, 255))
+    return img
+
+
 def vent_core() -> Image.Image:
     """Black basalt cracked by a glowing seam: the heart of a hydrothermal vent."""
     img = Image.new("RGBA", (16, 16))
@@ -481,6 +496,7 @@ if __name__ == "__main__":
     sediment().save(OUT / "sea_sediment.png")
     rich_sediment().save(OUT / "rich_sea_sediment.png")
     vent_core().save(OUT / "vent_core.png")
+    vent_nozzle().save(OUT / "vent_nozzle.png")
     fish_trap().save(OUT / "fish_trap.png")
     fish_trap_net().save(OUT / "fish_trap_net.png")
     fish_trap_funnel().save(OUT / "fish_trap_funnel.png")

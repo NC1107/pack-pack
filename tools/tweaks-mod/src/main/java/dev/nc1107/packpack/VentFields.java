@@ -4,6 +4,7 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -61,11 +63,17 @@ public final class VentFields {
     public static final int GROW_TICKS = 6000;
     public static final int MAX_CATCH_UP = 16;
     private static final int CHECK_TICKS = 100;
-    private static final int STEAM_TICKS = 10;
+    private static final int PLUME_TICKS = 2;
+    private static final int PLUME_RANGE = 48;
     private static final float BLAST_RESISTANCE = 3_600_000.0f;
-    /** How far from the middle the floor is scorched dark, solidly and in patches. */
-    private static final int SCORCH_SOLID = 13;
-    private static final int SCORCH_PATCHY = 22;
+    /** Fraction of the scorched floor's reach that is solid; past it the scorch thins into patches. */
+    private static final double SCORCH_SOLID = 0.8;
+    /** Plants are cleared from the floor this far from a field's middle, thinning out over the last {@link #PLANT_FADE} blocks. */
+    private static final long SCORCH_SALT = 0x5c07c4edL;
+    private static final int PLACE_RADIUS = VentLayout.FLAT_RADIUS + 12;
+    private static final int PLANT_FADE = 12;
+    private static final int PLANT_HEIGHT = 34;
+    private static final DustParticleOptions SOOT = new DustParticleOptions(new Vector3f(0.16f, 0.14f, 0.13f), 3.5f);
 
     public static final DeferredBlock<VentCore> CORE = BLOCKS.register("vent_core", () -> new VentCore(
             BlockBehaviour.Properties.of()
@@ -75,6 +83,14 @@ public final class VentFields {
                     .sound(SoundType.NETHERITE_BLOCK)
                     .noLootTable()));
 
+    public static final DeferredBlock<VentNozzle> NOZZLE = BLOCKS.register("vent_nozzle", () -> new VentNozzle(
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(4.0f, 12.0f)
+                    .lightLevel(state -> 12)
+                    .sound(SoundType.BASALT)
+                    .noLootTable()));
+
     public static final DeferredItem<BlockItem> CORE_ITEM = PackPackItems.ITEMS.register("vent_core", () -> new BlockItem(CORE.get(), new Item.Properties()) {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
@@ -82,8 +98,14 @@ public final class VentFields {
         }
     });
 
+    public static final DeferredItem<BlockItem> NOZZLE_ITEM =
+            PackPackItems.ITEMS.register("vent_nozzle", () -> new BlockItem(NOZZLE.get(), new Item.Properties()));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VentCoreEntity>> CORE_ENTITY =
             BLOCK_ENTITIES.register("vent_core", () -> BlockEntityType.Builder.of(VentCoreEntity::new, CORE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VentNozzleEntity>> NOZZLE_ENTITY =
+            BLOCK_ENTITIES.register("vent_nozzle", () -> BlockEntityType.Builder.of(VentNozzleEntity::new, NOZZLE.get()).build(null));
 
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> FIELD = FEATURES.register("vent_field", FieldFeature::new);
 
@@ -136,8 +158,62 @@ public final class VentFields {
 
         @Override
         public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-            return level.isClientSide || type != CORE_ENTITY.get() ? null
+            if (type != CORE_ENTITY.get()) {
+                return null;
+            }
+            return level.isClientSide ? (world, pos, blockState, entity) -> plume(world, pos)
                     : (world, pos, blockState, entity) -> ((VentCoreEntity) entity).tick((ServerLevel) world);
+        }
+    }
+
+    /** A black smoker's nozzle: the glowing top of a chimney that sends up a column of soot and bubbles. */
+    public static final class VentNozzle extends BaseEntityBlock {
+        public static final MapCodec<VentNozzle> CODEC = simpleCodec(VentNozzle::new);
+
+        public VentNozzle(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected MapCodec<? extends BaseEntityBlock> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected RenderShape getRenderShape(BlockState state) {
+            return RenderShape.MODEL;
+        }
+
+        @Override
+        public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new VentNozzleEntity(pos, state);
+        }
+
+        @Override
+        public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+            return level.isClientSide && type == NOZZLE_ENTITY.get() ? (world, pos, blockState, entity) -> plume(world, pos) : null;
+        }
+    }
+
+    public static final class VentNozzleEntity extends BlockEntity {
+        public VentNozzleEntity(BlockPos pos, BlockState state) {
+            super(NOZZLE_ENTITY.get(), pos, state);
+        }
+    }
+
+    /** Client-side only and only when a player is near, so a field far away costs nothing. */
+    static void plume(Level level, BlockPos pos) {
+        if (level.getGameTime() % PLUME_TICKS != 0 || level.getNearestPlayer(pos.getX(), pos.getY(), pos.getZ(), PLUME_RANGE, false) == null) {
+            return;
+        }
+        RandomSource random = level.random;
+        double x = pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.4;
+        double z = pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.4;
+        level.addParticle(SOOT, x, pos.getY() + 1.1, z, (random.nextDouble() - 0.5) * 0.02, 0.18, (random.nextDouble() - 0.5) * 0.02);
+        level.addParticle(ParticleTypes.SQUID_INK, x, pos.getY() + 1.2, z, 0, 0.07, 0);
+        level.addParticle(ParticleTypes.BUBBLE_COLUMN_UP, x, pos.getY() + 1.0, z, 0, 0.1, 0);
+        if (random.nextInt(3) == 0) {
+            level.addParticle(ParticleTypes.BUBBLE_COLUMN_UP, x, pos.getY() + 1.4, z, 0, 0.1, 0);
         }
     }
 
@@ -164,10 +240,6 @@ public final class VentFields {
 
         void tick(ServerLevel level) {
             long now = level.getGameTime();
-            if (now % STEAM_TICKS == 0) {
-                level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, worldPosition.getX() + 0.5, worldPosition.getY() + 1.2,
-                        worldPosition.getZ() + 0.5, 3, 0.25, 0.4, 0.25, 0.05);
-            }
             if (now % CHECK_TICKS == 0 && isCoreSite(worldPosition)) {
                 grow(level, now);
             }
@@ -208,7 +280,7 @@ public final class VentFields {
         }
 
         private BlockPos spotPos(VentLayout.OreSpot spot) {
-            return new BlockPos(worldPosition.getX() + spot.dx(), floorTop(), worldPosition.getZ() + spot.dz());
+            return new BlockPos(worldPosition.getX() + spot.dx(), floorTop() + spot.dy(), worldPosition.getZ() + spot.dz());
         }
 
         static boolean isEmpty(ServerLevel level, BlockPos pos) {
@@ -242,7 +314,7 @@ public final class VentFields {
             WorldGenLevel level = context.level();
             ChunkPos chunk = new ChunkPos(context.origin());
             boolean placed = false;
-            for (VentLayout.Site site : VentLayout.near(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), VentLayout.FIELD_RADIUS + 12)) {
+            for (VentLayout.Site site : VentLayout.near(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), PLACE_RADIUS + 12)) {
                 placed |= placeIn(level, chunk, site, VentLayout.plan(site));
             }
             return placed;
@@ -255,72 +327,141 @@ public final class VentFields {
                     int dx = x - site.x();
                     int dz = z - site.z();
                     double away = Math.hypot(dx, dz);
-                    if (away <= VentLayout.FIELD_RADIUS + 2) {
-                        placed |= placeColumn(level, site, plan, x, z, dx, dz, away);
+                    if (away <= PLACE_RADIUS) {
+                        placed |= placeColumn(level, plan, x, z, dx, dz, away);
                     }
                 }
             }
             return placed;
         }
 
-        private static boolean placeColumn(WorldGenLevel level, VentLayout.Site site, VentLayout.Plan plan, int x, int z, int dx, int dz, double away) {
+        private static boolean placeColumn(WorldGenLevel level, VentLayout.Plan plan, int x, int z, int dx, int dz, double away) {
             int floor = floorY(level, x, z);
             if (floor == Integer.MIN_VALUE) {
                 return false;
             }
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, floor, z);
             RandomSource random = RandomSource.create(VentLayout.mix(((long) x << 32) ^ (z & 0xffffffffL)));
-            if (isLooseGround(level.getBlockState(pos)) && away <= SCORCH_PATCHY && (away <= SCORCH_SOLID || random.nextInt(3) == 0)) {
-                level.setBlock(pos, (random.nextBoolean() ? Blocks.BLACKSTONE : Blocks.BASALT).defaultBlockState(), 2);
+            clearPlants(level, pos, away, random);
+            if (away <= VentLayout.FLAT_RADIUS) {
+                floor = levelFloor(level, pos, floor);
+            }
+            scorch(level, plan, pos, dx, dz, away, random);
+            int rock = plan.rockHeight(dx, dz);
+            if (rock > 0) {
+                raiseRock(level, plan, pos, floor, dx, dz, rock, random);
             }
             for (VentLayout.OreSpot spot : plan.ores()) {
                 if (spot.dx() == dx && spot.dz() == dz) {
                     Block ore = oreBlock(spot.ore());
-                    if (ore != null && canReplace(level.getBlockState(pos))) {
+                    pos.setY(floor + spot.dy());
+                    if (ore != null && (canReplace(level.getBlockState(pos)) || level.getBlockState(pos).is(Blocks.MAGMA_BLOCK))) {
                         level.setBlock(pos, ore.defaultBlockState(), 2);
                     }
                 }
             }
-            return raiseChimneys(level, plan, pos, floor, dx, dz, random);
+            return true;
         }
 
-        private static boolean raiseChimneys(WorldGenLevel level, VentLayout.Plan plan, BlockPos.MutableBlockPos pos, int floor, int dx, int dz,
-                                             RandomSource random) {
-            int height = 0;
-            boolean top = false;
-            for (VentLayout.Chimney chimney : plan.chimneys()) {
-                for (int k = chimney.height() - 1; k >= height; k--) {
-                    int ring = (int) Math.round(chimney.radius() * (1 - k / (double) chimney.height()));
-                    int ox = dx - chimney.dx();
-                    int oz = dz - chimney.dz();
-                    if (ox * ox + oz * oz <= ring * ring + (ring > 0 ? 1 : 0)) {
-                        height = k + 1;
-                        top = k == chimney.height() - 1;
-                        break;
-                    }
+        /** The hollow is flat at the layout's floor: a hump of stone left on it is levelled off and a dip filled, so every spot is where the plan has it. */
+        private static int levelFloor(WorldGenLevel level, BlockPos.MutableBlockPos pos, int floor) {
+            int top = floorTop();
+            for (int y = floor; y > top; y--) {
+                pos.setY(y);
+                level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+            }
+            for (int y = floor + 1; y <= top; y++) {
+                pos.setY(y);
+                level.setBlock(pos, Blocks.SAND.defaultBlockState(), 2);
+            }
+            pos.setY(top);
+            return top;
+        }
+
+        /** A vent floor is bare: kelp, seagrass and coral go from the hollow, thinning out toward its slope. */
+        private static void clearPlants(WorldGenLevel level, BlockPos.MutableBlockPos pos, double away, RandomSource random) {
+            if (away > PLACE_RADIUS - PLANT_FADE && random.nextDouble() > (PLACE_RADIUS - away) / PLANT_FADE) {
+                return;
+            }
+            int floor = pos.getY();
+            for (int y = floor + 1; y <= floor + PLANT_HEIGHT; y++) {
+                pos.setY(y);
+                BlockState state = level.getBlockState(pos);
+                if (isPlant(level, pos, state)) {
+                    level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
                 }
             }
-            if (height == 0) {
+            pos.setY(floor);
+        }
+
+        private static boolean isPlant(WorldGenLevel level, BlockPos pos, BlockState state) {
+            if (state.isAir() || state.is(Blocks.WATER)) {
                 return false;
             }
-            boolean central = dx == 0 && dz == 0;
-            for (int k = 0; k < height; k++) {
-                pos.setY(floor + 1 + k);
-                if (!isOpen(level.getBlockState(pos))) {
-                    return k > 0;
-                }
-                BlockState block;
-                if (k == height - 1 && top && central) {
-                    block = CORE.get().defaultBlockState();
-                } else if (k == height - 1 && top) {
-                    block = Blocks.MAGMA_BLOCK.defaultBlockState();
-                } else {
-                    int roll = random.nextInt(20);
-                    block = (roll < 8 ? Blocks.SMOOTH_BASALT : roll < 15 ? Blocks.BASALT : Blocks.BLACKSTONE).defaultBlockState();
-                }
-                level.setBlock(pos, block, 2);
+            return state.is(BlockTags.CORAL_BLOCKS) || state.getCollisionShape(level, pos).isEmpty();
+        }
+
+        /** The floor of the field: scorched rock of several kinds well past the chimneys, thinning into patches, with seams of magma. */
+        private static void scorch(WorldGenLevel level, VentLayout.Plan plan, BlockPos pos, int dx, int dz, double away, RandomSource random) {
+            double reach = plan.scorch().reach(dx, dz);
+            if (!(isLooseGround(level.getBlockState(pos)) || level.getBlockState(pos).is(BlockTags.BASE_STONE_OVERWORLD)) || away > reach) {
+                return;
             }
-            return true;
+            double solid = reach * SCORCH_SOLID;
+            double patch = Math.floorMod(VentLayout.mix(((long) (pos.getX() >> 1) << 32) ^ ((pos.getZ() >> 1) & 0xffffffffL) ^ SCORCH_SALT), 100L) / 100.0;
+            if (away > solid && patch > 0.15 + 0.8 * (reach - away) / (reach - solid)) {
+                return;
+            }
+            level.setBlock(pos, plan.scorch().seam(dx, dz) ? Blocks.MAGMA_BLOCK.defaultBlockState() : scorchBlock(pos.getX(), pos.getZ(), random), 2);
+        }
+
+        private static BlockState scorchBlock(int x, int z, RandomSource random) {
+            int patch = (int) Math.floorMod(VentLayout.mix(((long) (x >> 1) << 32) ^ ((z >> 1) & 0xffffffffL)), 100L);
+            int roll = random.nextInt(100) < 18 ? random.nextInt(100) : patch;
+            Block block = roll < 30 ? Blocks.BASALT : roll < 55 ? Blocks.BLACKSTONE : roll < 70 ? Blocks.SMOOTH_BASALT : roll < 82 ? Blocks.TUFF
+                    : roll < 94 ? Blocks.DEEPSLATE : Blocks.POLISHED_BLACKSTONE;
+            return block.defaultBlockState();
+        }
+
+        private static void raiseRock(WorldGenLevel level, VentLayout.Plan plan, BlockPos.MutableBlockPos pos, int floor, int dx, int dz, int rock,
+                                      RandomSource random) {
+            VentLayout.Chimney owner = null;
+            for (VentLayout.Chimney chimney : plan.chimneys()) {
+                if (chimney.rockHeight(dx, dz) == rock && (owner == null || chimney.height() > owner.height())) {
+                    owner = chimney;
+                }
+            }
+            for (int k = 0; k < rock; k++) {
+                pos.setY(floor + 1 + k);
+                if (!isOpen(level, pos)) {
+                    break;
+                }
+                level.setBlock(pos, rockBlock(owner, dx, dz, k, k == rock - 1, random), 2);
+            }
+            pos.setY(floor);
+        }
+
+        private static BlockState rockBlock(@Nullable VentLayout.Chimney owner, int dx, int dz, int layer, boolean top, RandomSource random) {
+            if (top && owner != null && owner.top() != VentLayout.Top.BROKEN && layer == owner.height() - 1) {
+                boolean tip = dx == owner.tipX() && dz == owner.tipZ();
+                if (owner.top() == VentLayout.Top.CORE && dx == 0 && dz == 0) {
+                    return CORE.get().defaultBlockState();
+                }
+                if (owner.top() == VentLayout.Top.SMOKER && tip) {
+                    return NOZZLE.get().defaultBlockState();
+                }
+                return Blocks.MAGMA_BLOCK.defaultBlockState();
+            }
+            boolean tall = owner != null && owner.height() >= 8;
+            int roll = random.nextInt(100);
+            if (tall && layer >= 2 && roll < 5) {
+                return Blocks.MAGMA_BLOCK.defaultBlockState();
+            }
+            if (owner == null) {
+                return (roll < 45 ? Blocks.TUFF : roll < 70 ? Blocks.SMOOTH_BASALT : Blocks.BLACKSTONE).defaultBlockState();
+            }
+            Block block = roll < 30 ? Blocks.SMOOTH_BASALT : roll < 62 ? Blocks.BASALT : roll < 90 ? Blocks.BLACKSTONE : Blocks.DEEPSLATE;
+            return block.defaultBlockState();
         }
 
         /** The y of the floor's top block in a column: the highest ground, whatever grows or lies on it (a reef over the hollow's edge). */
@@ -336,12 +477,18 @@ public final class VentFields {
             return Integer.MIN_VALUE;
         }
 
-        private static boolean isOpen(BlockState state) {
-            return state.is(Blocks.WATER) || state.isAir() || state.canBeReplaced() || state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT);
+        private static boolean isOpen(WorldGenLevel level, BlockPos pos) {
+            BlockState state = level.getBlockState(pos);
+            return state.is(Blocks.WATER) || state.isAir() || state.canBeReplaced() || isPlant(level, pos, state);
         }
 
         private static boolean canReplace(BlockState state) {
-            return isLooseGround(state) || state.is(Blocks.BLACKSTONE) || state.is(Blocks.BASALT) || state.is(SeaSediment.RICH_BLOCK.get());
+            return isLooseGround(state) || isScorched(state) || state.is(SeaSediment.RICH_BLOCK.get()) || state.is(BlockTags.BASE_STONE_OVERWORLD);
+        }
+
+        private static boolean isScorched(BlockState state) {
+            return state.is(Blocks.BLACKSTONE) || state.is(Blocks.BASALT) || state.is(Blocks.SMOOTH_BASALT) || state.is(Blocks.TUFF)
+                    || state.is(Blocks.DEEPSLATE) || state.is(Blocks.POLISHED_BLACKSTONE);
         }
 
         private static boolean isLooseGround(BlockState state) {

@@ -11,6 +11,7 @@
   "block.packpack_tweaks.sea_sediment": "Sea Sediment",
   "block.packpack_tweaks.rich_sea_sediment": "Rich Sea Sediment",
   "block.packpack_tweaks.vent_core": "Vent Core",
+  "block.packpack_tweaks.vent_nozzle": "Vent Nozzle",
   "block.packpack_tweaks.vent_core.tooltip": "The heart of a hydrothermal vent: it grows ore back in the field round it, a little each day",
   "block.packpack_tweaks.rich_sea_sediment.tooltip": "Sifts for more metal than packed sediment",
   "block.packpack_tweaks.relic_battery": "Relic Battery",

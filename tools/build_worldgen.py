@@ -1103,7 +1103,7 @@ def write_sediment_patches() -> None:
 
 
 # Hydrothermal vent fields lie in the hollows the patched Lost Worlds digs between the domes (the tweaks mod's VentLayout
-# has their sites): the feature runs in every chunk and places the part of a field that falls in it.
+# has their sites): the feature runs in every chunk, after the plants, and places the part of a field that falls in it.
 def write_vent_fields() -> None:
     worldgen = DATAPACK / "data/packpack/worldgen"
     write_json(worldgen / "configured_feature/vent_field.json", {"type": "packpack_tweaks:vent_field", "config": {}})
@@ -1113,7 +1113,7 @@ def write_vent_fields() -> None:
         "type": "neoforge:add_features",
         "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
         "features": ["packpack:vent_field"],
-        "step": "underground_decoration",
+        "step": "top_layer_modification",
     })
 
 
