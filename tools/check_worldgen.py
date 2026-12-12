@@ -68,7 +68,7 @@ SPAWN_REACH = 160
 # A vent field's ore and chimneys reach this far from its core, and the chunks round them must be generated too.
 VENT_REACH = vent_sites.FIELD_RADIUS + 28
 WINDOW = 135
-Y_MIN, Y_MAX = world_layers.MIN_Y - world_layers.SCAN_MARGIN_BELOW, world_layers.SCAN_TOP_Y
+Y_MIN, Y_MAX = world_layers.SCAN_BOTTOM_Y, world_layers.SCAN_TOP_Y
 GROUND = {"sand", "gravel", "dirt", "grass_block", "clay"}
 # What counts as a pass. A few air blocks hug a shell where its voxels meet the water.
 MAX_SHELL_MISSING = 0.01
@@ -578,6 +578,32 @@ def holes_in_bedrock(region: Region, area: Area) -> dict[tuple[int, int], int]:
     return holes
 
 
+def hollows_under_floor(region: Region, area: Area) -> dict[tuple[int, int], int]:
+    """Per chunk of the test area, the blocks of the rock under the deepest sand that are air, water or missing from the
+    save. The world is solid from the lowest sea floor's sand down to the world's bottom: a pocket there would be a
+    place a player could dig into or a flood could reach, and a missing section is void."""
+    last_section = (world_layers.SEA_FLOOR_MIN_Y - world_layers.SAND_DEPTH - 16) >> 4
+    wanted = range(world_layers.MIN_Y >> 4, last_section + 1)
+    hollow: dict[tuple[int, int], int] = {}
+    for cx, cz in area.chunks():
+        chunk = region.chunk(cx, cz)
+        if not chunk:
+            continue
+        by_y = {section["Y"]: section for section in chunk["sections"]}
+        open_blocks = 0
+        for sy in wanted:
+            if sy not in by_y:
+                open_blocks += 4096
+                continue
+            palette, ids = section_ids(by_y[sy])
+            fluid_or_air = np.array([b.split("[")[0].removeprefix("minecraft:") in ("air", "cave_air", "void_air", "water")
+                                     for b in palette])
+            open_blocks += int(fluid_or_air[ids].sum())
+        if open_blocks:
+            hollow[(cx, cz)] = open_blocks
+    return hollow
+
+
 def floating_blocks(region: Region) -> int:
     """Solid blocks in the drowned city that do not connect to the sea floor.
 
@@ -1082,6 +1108,7 @@ def main() -> int:
     floating = floating_blocks(region)
     loose = loose_over_water(region)
     holes = holes_in_bedrock(region, area)
+    hollows = hollows_under_floor(region, area)
     scan = worldgen_scan.scan_chunks(region, area.chunks())
     sources = salvage.DataSources(boot_server.SERVER, boot_server.SERVER / "datapacks" / "pack-pack-worldgen")
     gregtech_config = (boot_server.SERVER / "config" / "gtceu.yaml").read_text(encoding="utf-8")
@@ -1095,7 +1122,7 @@ def main() -> int:
     share, commonest = scan.biome_monoculture()
     hybrid = hybrid_aquatic_report(sources, scan)
     report = {"domes": domes, "foreign_biomes": biomes, "start_biomes": at_start, "floating_blocks": floating, "loose_over_water": loose,
-              "holes_in_bedrock": sum(holes.values()),
+              "holes_in_bedrock": sum(holes.values()), "hollows_under_floor": sum(hollows.values()),
               "scan": {"chunks": scan.chunks, "loot_tables": dict(scan.containers.most_common()),
                        "ores": dict(scan.ores), "structure_starts": len(scan.starts),
                        "rich_sediment_blocks": sum(rich.values()), "vents": vents,
@@ -1123,6 +1150,9 @@ def main() -> int:
     if holes:
         failures.append(f"{sum(holes.values())} blocks of the bottom layer are not bedrock, sand there falls out of the "
                         f"world (chunks {sorted(holes)})")
+    if hollows:
+        failures.append(f"{sum(hollows.values())} blocks of air, water or void in the rock under the sea floor, down to the "
+                        f"world's bottom (chunks {sorted(hollows)[:5]})")
     if loose > MAX_LOOSE_OVER_WATER:
         failures.append(f"{loose} sand or gravel blocks rest on water between the domes, they will fall")
     failures.extend(tube_failures(region, domes))

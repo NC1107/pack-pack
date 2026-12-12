@@ -29,10 +29,10 @@ The layers of the world, from `tools/world_layers.py` (generated, do not edit be
 | Dome basin | -43 | 229 |
 | Vent hollow | -52 | 238 |
 | Plain trench minimum | -56 | 242 |
-| World bottom | -64 | 250 |
+| World bottom | -416 | 602 |
 
 The copper suit holds 220 m, the steel-lined one 300 m, unsuited divers 120 m, and relic plating 400 m.
-The world runs from y -64 to 319.
+The world runs from y -416 to 255.
 <!-- /computed:layers -->
 
 You start in your own sub lying dead on the sea floor, a 25 block relic cigar with a dark hull, ribbed pressure glass over the whole upper half, a glass bow and a glass sail you climb into, so you can see out in every direction.

@@ -196,6 +196,12 @@ def build_datapack(village_factor: float) -> str:
     ]
     write_json(DATAPACK / "data/minecraft/worldgen/noise_settings/overworld.json", noise)
 
+    # The noise settings' bounds must lie inside the dimension's, and the dimension type is what the server and the
+    # client really use for the build limit and the section count.
+    dimension = vanilla("data/minecraft/dimension_type/overworld.json")
+    dimension.update({"min_y": world_layers.MIN_Y, "height": world_layers.HEIGHT, "logical_height": world_layers.HEIGHT})
+    write_json(DATAPACK / "data/minecraft/dimension_type/overworld.json", dimension)
+
     # The normal preset is what both new singleplayer worlds and servers use by default.
     # Lost Worlds' spheres generator runs normal terrain only inside Lost Cities' domes and
     # fills everything outside with a seabed and water up to its own sea level. Vanilla's
@@ -1326,7 +1332,7 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     # The domes are the places that survived, so their buildings stand and their streets are clean.
     domes["lostcity"].update({"ruinChance": 0.05, "ruinMinlevelPercent": 0.8, "ruinMaxlevelPercent": 1.0,
                               "rubbleLayer": False})
-    # The basin's bottom is 21 blocks over the world's floor and bedrock takes the last five, so two cellars of six.
+    # Under the basin's bottom there is sand and then bedrock, so cellars are capped here and not by the world's floor.
     domes["lostcity"]["buildingMaxCellars"] = 2
     domes["lostcity"].update({
         # "space" is Lost Cities' floating-domes landscape. It is the only one that links

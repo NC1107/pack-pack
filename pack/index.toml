@@ -985,6 +985,10 @@ file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/worldstyles/pack
 hash = "9ff8426fd5d73092fcfddc8bf78056d8f9336565f9baa4f63e2572ec48ca53a1"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/dimension_type/overworld.json"
+hash = "a58b143e801ef97da6c2c4140cda6c4b9e5042e462ef142a848d52605e32c015"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/fishing/fish/saltwater/cod.json"
 hash = "13f709bdb2103a4dc258aeae56fef00839e14140d849994602154a8b868a6ad4"
 
@@ -1082,7 +1086,7 @@ hash = "c6fec393faa2ae0adb14fc95ce85faf21ce80f0258afe79f818756a65302a55e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/noise_settings/overworld.json"
-hash = "978e47ddea26bb961768a72b8eacc0e88acfc7cae66a60e79ae88d8c930dfec6"
+hash = "fa225931d8e888ebe602013b29c6456d9d2456a3113f7741cf144da188ab4f60"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/worldgen/structure_set/mineshafts.json"
@@ -3669,7 +3673,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "3b50ae1c6a80d688dda12c1b7da246be1266de454d9d1d49feec6f30b7022a59"
+hash = "d81304d8530cf0c683238723acd423af5e38e4bb08210d4c9156e4389933c5d9"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
