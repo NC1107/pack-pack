@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.37.0](https://github.com/NC1107/pack-pack/compare/v0.36.0...v0.37.0) (2026-12-12)
+
+
+### Features
+
+* **council:** requisition terminals in every dome, coin trades and village trades ([#216](https://github.com/NC1107/pack-pack/issues/216)) ([030b34f](https://github.com/NC1107/pack-pack/commit/030b34fd56eb00cefbc5e8e547d04a735200fd9e))
+* **steam:** build the steam age's tin, carbon and rubber from the sea ([#212](https://github.com/NC1107/pack-pack/issues/212)) ([8403cc5](https://github.com/NC1107/pack-pack/commit/8403cc5834f9f006e8fabb296d8c92c987d4a195))
+* **vents:** black smoker spires, scorched apron, ore outcrops, plumes and a bare hollow ([#215](https://github.com/NC1107/pack-pack/issues/215)) ([c00b4d9](https://github.com/NC1107/pack-pack/commit/c00b4d9cd0080fbdd6533ccc35466e87c28eb013))
+* **vents:** hydrothermal vent fields, steel-lined suit and a locator ([#214](https://github.com/NC1107/pack-pack/issues/214)) ([00c4907](https://github.com/NC1107/pack-pack/commit/00c49072bc5c042cc6e86ecd16f136566303a939))
+
+
+### Bug Fixes
+
+* **vents:** blob edge on the scorched apron, magma kept off ore ([#217](https://github.com/NC1107/pack-pack/issues/217)) ([360e688](https://github.com/NC1107/pack-pack/commit/360e6885db26179066035d19e8362c56a908bea9))
+
 ## [0.36.0](https://github.com/NC1107/pack-pack/compare/v0.35.0...v0.36.0) (2026-12-12)
 
 
