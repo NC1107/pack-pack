@@ -146,15 +146,17 @@ def _mix(x: int, y: int, z: int, kind: str) -> str:
 
 def _debris(site: Site, surface: dict[tuple[int, int], int]) -> dict[Cell, str]:
     """A few pieces of her torn off along the skid, on the floor beside the furrow and in it: bent plates and stairs
-    (vanilla slate plating, never her relic hull, which a player would break for free hull), light blue glass shards, a
+    (vanilla deepslate tile plating, never her relic hull, which a player would break for free hull), light blue glass shards, a
     chain and a couple of crates. Sparse on purpose."""
     pieces = [
-        (-27, 3, BENT_PLATE), (-28, 3, BENT_STAIRS.format(facing="east")), (-30, -3, CRATE.format(facing="up")),
-        (-33, 2, SHARD), (-34, 2, SHARD), (-36, -3, BENT_STAIRS.format(facing="north")), (-37, -3, BENT_PLATE),
-        (-39, 1, CHAIN), (-40, 1, CHAIN), (-41, -2, CRATE.format(facing="east")), (-43, 2, SHARD), (-26, -4, SHARD),
+        (15, 3, BENT_PLATE), (16, 3, BENT_STAIRS.format(facing="east")), (18, -3, CRATE.format(facing="up")),
+        (21, 2, SHARD), (22, 2, SHARD), (24, -3, BENT_STAIRS.format(facing="north")), (25, -3, BENT_PLATE),
+        (27, 1, CHAIN), (28, 1, CHAIN), (29, -2, CRATE.format(facing="east")), (31, 2, SHARD), (14, -4, SHARD),
     ]
+    stern = site.box[0][0]
     cells: dict[Cell, str] = {}
-    for x, z, block in pieces:
+    for aft, z, block in pieces:
+        x = stern - aft
         cells[(x, surface[(x, z)], z)] = block
     return cells
 
