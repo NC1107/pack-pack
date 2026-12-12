@@ -34,6 +34,15 @@ public final class VentLayout {
     private static final int MAX_ORE_HEIGHT = 4;
     private static final int CLUSTER_ATTEMPTS = 120;
     private static final double SCORCH_BASE = 33.0;
+    /** Fraction of the scorched floor's reach that is solid; past it the scorch thins into blobs. */
+    private static final double SCORCH_SOLID = 0.8;
+    /** Blocks between the lattice points of the noise that shapes the scorch's edge: its blobs are at least this wide. */
+    private static final int EDGE_BLOB = 4;
+    private static final double EDGE_FLOOR = 0.3;
+    private static final double EDGE_SPAN = 0.45;
+    private static final long EDGE_SALT = 0x5c07c4edL;
+    /** Magma stays this many blocks from an ore, so its top face reads and no bubble column drags at it. */
+    public static final int ORE_CLEARANCE = 2;
 
     private VentLayout() {
     }
@@ -137,6 +146,17 @@ public final class VentLayout {
                     + 1.5 * Math.cos(5 * angle + phases.get(2));
         }
 
+        /** Whether the scorched floor covers a column: solid well past the chimneys, then in smooth blobs that thin to the edge. */
+        public boolean covers(int dx, int dz) {
+            double away = Math.hypot(dx, dz);
+            double reach = reach(dx, dz);
+            if (away > reach) {
+                return false;
+            }
+            double solid = reach * SCORCH_SOLID;
+            return away <= solid || edgeNoise(dx, dz) <= EDGE_FLOOR + EDGE_SPAN * (reach - away) / (reach - solid);
+        }
+
         public boolean seam(int dx, int dz) {
             double away = Math.hypot(dx, dz);
             for (double angle : seams) {
@@ -156,6 +176,11 @@ public final class VentLayout {
         public int rockHeight(int dx, int dz) {
             return VentLayout.rockHeight(chimneys, mounds, dx, dz);
         }
+
+        /** Whether an ore spot lies within {@code margin} blocks of a column, on either axis. */
+        public boolean nearOre(int dx, int dz, int margin) {
+            return ores.stream().anyMatch(o -> Math.abs(o.dx() - dx) <= margin && Math.abs(o.dz() - dz) <= margin);
+        }
     }
 
     private static int rockHeight(List<Chimney> chimneys, List<Mound> mounds, int dx, int dz) {
@@ -167,6 +192,25 @@ public final class VentLayout {
             height = Math.max(height, mound.rockHeight(dx, dz));
         }
         return height;
+    }
+
+    /** Smooth value noise in 0..1, one random value every {@link #EDGE_BLOB} blocks eased between, so it has no single-block cells. */
+    static double edgeNoise(int x, int z) {
+        int x0 = Math.floorDiv(x, EDGE_BLOB);
+        int z0 = Math.floorDiv(z, EDGE_BLOB);
+        double fx = ease((x - x0 * EDGE_BLOB) / (double) EDGE_BLOB);
+        double fz = ease((z - z0 * EDGE_BLOB) / (double) EDGE_BLOB);
+        double near = lattice(x0, z0) + (lattice(x0 + 1, z0) - lattice(x0, z0)) * fx;
+        double far = lattice(x0, z0 + 1) + (lattice(x0 + 1, z0 + 1) - lattice(x0, z0 + 1)) * fx;
+        return near + (far - near) * fz;
+    }
+
+    private static double ease(double t) {
+        return t * t * (3 - 2 * t);
+    }
+
+    private static double lattice(int x, int z) {
+        return (mix(((long) x << 32) ^ (z & 0xffffffffL) ^ EDGE_SALT) >>> 11) / (double) (1L << 53);
     }
 
     static long mix(long z) {

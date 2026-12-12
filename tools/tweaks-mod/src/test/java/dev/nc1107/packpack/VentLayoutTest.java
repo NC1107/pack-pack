@@ -128,6 +128,41 @@ class VentLayoutTest {
     }
 
     @Test
+    void theScorchEdgeThinsInBlobsNotSingleBlocks() {
+        int lone = 0;
+        int blocks = 0;
+        int covered = 0;
+        for (long cell = 0; cell < 6; cell++) {
+            VentLayout.Scorch scorch = VentLayout.plan(VentLayout.site(cell + 3, 1).orElseThrow()).scorch();
+            for (int x = -44; x <= 44; x++) {
+                for (int z = -44; z <= 44; z++) {
+                    double away = Math.hypot(x, z);
+                    if (away < 24 || away > 40) {
+                        continue;
+                    }
+                    boolean here = scorch.covers(x, z);
+                    boolean alone = scorch.covers(x + 1, z) != here && scorch.covers(x - 1, z) != here
+                            && scorch.covers(x, z + 1) != here && scorch.covers(x, z - 1) != here;
+                    lone += alone ? 1 : 0;
+                    blocks++;
+                    covered += here ? 1 : 0;
+                }
+            }
+        }
+        assertTrue(lone * 200 < blocks, lone + " lone blocks in " + blocks);
+        assertTrue(covered > blocks / 5 && covered < blocks * 3 / 5, "the edge is patchy, not all or nothing: " + covered + " of " + blocks);
+    }
+
+    @Test
+    void nearOreSeesTheSpotsAndNothingFarther() {
+        VentLayout.Plan plan = VentLayout.plan(VentLayout.site(0, 0).orElseThrow());
+        VentLayout.OreSpot spot = plan.ores().get(0);
+        assertTrue(plan.nearOre(spot.dx(), spot.dz(), 0));
+        assertTrue(plan.nearOre(spot.dx() + VentLayout.ORE_CLEARANCE, spot.dz() - VentLayout.ORE_CLEARANCE, VentLayout.ORE_CLEARANCE));
+        assertFalse(plan.nearOre(1000, 1000, VentLayout.ORE_CLEARANCE));
+    }
+
+    @Test
     void theCoreStandsOnTheCentralChimneysTop() {
         assertEquals(VentLayout.FLOOR_Y - 1 + VentLayout.CENTRAL_HEIGHT, VentLayout.coreY());
     }

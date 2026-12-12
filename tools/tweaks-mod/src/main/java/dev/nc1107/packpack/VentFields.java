@@ -66,10 +66,7 @@ public final class VentFields {
     private static final int PLUME_TICKS = 2;
     private static final int PLUME_RANGE = 48;
     private static final float BLAST_RESISTANCE = 3_600_000.0f;
-    /** Fraction of the scorched floor's reach that is solid; past it the scorch thins into patches. */
-    private static final double SCORCH_SOLID = 0.8;
     /** Plants are cleared from the floor this far from a field's middle, thinning out over the last {@link #PLANT_FADE} blocks. */
-    private static final long SCORCH_SALT = 0x5c07c4edL;
     private static final int PLACE_RADIUS = VentLayout.FLAT_RADIUS + 12;
     private static final int PLANT_FADE = 12;
     private static final int PLANT_HEIGHT = 34;
@@ -346,10 +343,11 @@ public final class VentFields {
             if (away <= VentLayout.FLAT_RADIUS) {
                 floor = levelFloor(level, pos, floor);
             }
-            scorch(level, plan, pos, dx, dz, away, random);
+            boolean nearOre = plan.nearOre(dx, dz, VentLayout.ORE_CLEARANCE);
+            scorch(level, plan, pos, dx, dz, nearOre, random);
             int rock = plan.rockHeight(dx, dz);
             if (rock > 0) {
-                raiseRock(level, plan, pos, floor, dx, dz, rock, random);
+                raiseRock(level, plan, pos, floor, dx, dz, rock, nearOre, random);
             }
             for (VentLayout.OreSpot spot : plan.ores()) {
                 if (spot.dx() == dx && spot.dz() == dz) {
@@ -401,18 +399,14 @@ public final class VentFields {
             return state.is(BlockTags.CORAL_BLOCKS) || state.getCollisionShape(level, pos).isEmpty();
         }
 
-        /** The floor of the field: scorched rock of several kinds well past the chimneys, thinning into patches, with seams of magma. */
-        private static void scorch(WorldGenLevel level, VentLayout.Plan plan, BlockPos pos, int dx, int dz, double away, RandomSource random) {
-            double reach = plan.scorch().reach(dx, dz);
-            if (!(isLooseGround(level.getBlockState(pos)) || level.getBlockState(pos).is(BlockTags.BASE_STONE_OVERWORLD)) || away > reach) {
+        /** The floor of the field: scorched rock of several kinds well past the chimneys, thinning into blobs, with seams of magma. */
+        private static void scorch(WorldGenLevel level, VentLayout.Plan plan, BlockPos pos, int dx, int dz, boolean nearOre, RandomSource random) {
+            BlockState ground = level.getBlockState(pos);
+            if (!(isLooseGround(ground) || ground.is(BlockTags.BASE_STONE_OVERWORLD)) || !plan.scorch().covers(dx, dz)) {
                 return;
             }
-            double solid = reach * SCORCH_SOLID;
-            double patch = Math.floorMod(VentLayout.mix(((long) (pos.getX() >> 1) << 32) ^ ((pos.getZ() >> 1) & 0xffffffffL) ^ SCORCH_SALT), 100L) / 100.0;
-            if (away > solid && patch > 0.15 + 0.8 * (reach - away) / (reach - solid)) {
-                return;
-            }
-            level.setBlock(pos, plan.scorch().seam(dx, dz) ? Blocks.MAGMA_BLOCK.defaultBlockState() : scorchBlock(pos.getX(), pos.getZ(), random), 2);
+            boolean magma = plan.scorch().seam(dx, dz) && !nearOre;
+            level.setBlock(pos, magma ? Blocks.MAGMA_BLOCK.defaultBlockState() : scorchBlock(pos.getX(), pos.getZ(), random), 2);
         }
 
         private static BlockState scorchBlock(int x, int z, RandomSource random) {
@@ -424,7 +418,7 @@ public final class VentFields {
         }
 
         private static void raiseRock(WorldGenLevel level, VentLayout.Plan plan, BlockPos.MutableBlockPos pos, int floor, int dx, int dz, int rock,
-                                      RandomSource random) {
+                                      boolean nearOre, RandomSource random) {
             VentLayout.Chimney owner = null;
             for (VentLayout.Chimney chimney : plan.chimneys()) {
                 if (chimney.rockHeight(dx, dz) == rock && (owner == null || chimney.height() > owner.height())) {
@@ -436,12 +430,12 @@ public final class VentFields {
                 if (!isOpen(level, pos)) {
                     break;
                 }
-                level.setBlock(pos, rockBlock(owner, dx, dz, k, k == rock - 1, random), 2);
+                level.setBlock(pos, rockBlock(owner, dx, dz, k, k == rock - 1, nearOre, random), 2);
             }
             pos.setY(floor);
         }
 
-        private static BlockState rockBlock(@Nullable VentLayout.Chimney owner, int dx, int dz, int layer, boolean top, RandomSource random) {
+        private static BlockState rockBlock(@Nullable VentLayout.Chimney owner, int dx, int dz, int layer, boolean top, boolean nearOre, RandomSource random) {
             if (top && owner != null && owner.top() != VentLayout.Top.BROKEN && layer == owner.height() - 1) {
                 boolean tip = dx == owner.tipX() && dz == owner.tipZ();
                 if (owner.top() == VentLayout.Top.CORE && dx == 0 && dz == 0) {
@@ -454,7 +448,7 @@ public final class VentFields {
             }
             boolean tall = owner != null && owner.height() >= 8;
             int roll = random.nextInt(100);
-            if (tall && layer >= 2 && roll < 5) {
+            if (tall && layer >= 2 && roll < 5 && !nearOre) {
                 return Blocks.MAGMA_BLOCK.defaultBlockState();
             }
             if (owner == null) {
