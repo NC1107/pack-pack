@@ -30,7 +30,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "beb3a21c253ee96f993b6448cf4fe898a069066118e7de4cb419bce172c6b916"
+hash = "f7796f0d09066e068fedf2730619678bf71906c88e36be03a61e46e2011f6c78"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -1567,6 +1567,10 @@ hash = "4411cf29f4499085cb9c17f59acbe83482f3c58e951bb55ccca7c0e5a2c59f11"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/myths_of_the_sea/neoforge/biome_modifier/spawn_leviathan.json"
 hash = "a32ff195ce13fc17488ca7eb0535a132cf0434e57c0162cc9ca5bdac8dcd1513"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/dock.json"
+hash = "c54cb28868e516cb2adc5480c4edb5b9b9aeeb2eda0847f0566cd0ddd64586a2"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/dome.json"
@@ -3673,7 +3677,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "d81304d8530cf0c683238723acd423af5e38e4bb08210d4c9156e4389933c5d9"
+hash = "95b5f18fee86ec2e0fb8bd647fff687d9b3b0eadbeac4694248b7fb2c510b744"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

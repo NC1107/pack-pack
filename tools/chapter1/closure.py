@@ -49,7 +49,7 @@ ADVANCEMENT_NEEDS: dict[str, dict[str, int]] = {
     "launch": {"create_submarine:submarine_propeller": 9, "packpack_tweaks:relic_power_cell": 1,
                "packpack_tweaks:relic_thruster": 1},
 }
-ADVANCEMENT_NEEDS["helmsman"] = ADVANCEMENT_NEEDS["voyage"] = ADVANCEMENT_NEEDS["launch"]
+ADVANCEMENT_NEEDS["helmsman"] = ADVANCEMENT_NEEDS["voyage"] = ADVANCEMENT_NEEDS["dock"] = ADVANCEMENT_NEEDS["launch"]
 # Tie breaker for the cheapest way of making something: a crafting grid costs nothing, a furnace a little fuel.
 OPERATION_COST = {"minecraft:crafting": Fraction(1, 100), SMELTING: Fraction(1, 10)}
 DEFAULT_OPERATION_COST = Fraction(5, 100)
