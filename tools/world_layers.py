@@ -35,8 +35,8 @@ README = REPO / "README.md"
 # The sea surface. Depth everywhere in the pack is this minus a y.
 SEA_LEVEL = 186
 # The world's bounds as the noise settings give them.
-MIN_Y = -64
-HEIGHT = 384
+MIN_Y = -416
+HEIGHT = 672
 # The noise settings' own sea level only fills air inside domes (Lost Worlds fills the ocean itself), so it stays under
 # every dome floor.
 NOISE_SEA_LEVEL = -64
@@ -129,8 +129,10 @@ VENT_CLEARANCE = 192
 # Half the diagonal of a chunk, rounded up: every chunk the rim touches counts.
 CHUNK_REACH = 12
 
-# The checks read the world through a window of this many blocks above the floor of the world, to just above the domes.
-SCAN_MARGIN_BELOW = 6
+# The block checks read the world through a window from this far under the plain's lowest floor to just above the domes.
+# Under it the world is sand and then bedrock to MIN_Y, which is checked a section at a time and not block by block:
+# a window the whole height of the world doubled the check's run time.
+SCAN_BOTTOM_Y = SEA_FLOOR_MIN_Y - 14
 SCAN_TOP_Y = 125
 WRECK_SEARCH_TOP_Y = 120
 
@@ -292,6 +294,7 @@ LOSTCITIES = (
 TWEAKS = (
     _c("SEA_LEVEL", SEA_LEVEL, doc="The sea surface; depth is this minus a y."),
     _c("MIN_Y", MIN_Y, doc="The world's lowest y."),
+    _c("SEA_FLOOR_MIN_Y", SEA_FLOOR_MIN_Y, doc="The lowest floor of the plain, under which there is only sand and bedrock."),
     _c("SUIT_DEPTH_METRES", SUIT_DEPTH_METRES), _c("STEEL_SUIT_DEPTH_METRES", STEEL_SUIT_DEPTH_METRES),
     _c("UNSUITED_DEPTH_METRES", UNSUITED_DEPTH_METRES), _c("HULL_RATING_METRES", HULL_RATING_METRES),
     _c("VENT_CELL", VENT_CELL), _c("VENT_ORIGIN_X", VENT_ORIGIN[0]), _c("VENT_ORIGIN_Z", VENT_ORIGIN[1]),
