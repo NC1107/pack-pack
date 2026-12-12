@@ -143,8 +143,8 @@ class Model:
         return sorted((self._byid[i] for i in ids), key=lambda e: e["id"])
 
 
-def load(path: Path = FIXTURE) -> Model:
-    return Model(json.loads(path.read_text(encoding="utf-8")))
+def load() -> Model:
+    return Model(json.loads(FIXTURE.read_text(encoding="utf-8")))
 
 
 def reports(m: Model) -> dict[str, tuple[Report, Report]]:
@@ -165,7 +165,7 @@ def main(argv: list[str]) -> int:
         FIXTURE.write_text(rc.render(chosen), encoding="utf-8")
         print(f"wrote {FIXTURE} with {len(chosen)} recipes")
         return 0
-    m = load(Path(argv[1])) if len(argv) > 1 else load()
+    m = load()
     for name, (kit, metal) in reports(m).items():
         print(f"== {name}: kit up to {kit.top_cap()}, missing {kit.missing}")
         for built in kit.entries:

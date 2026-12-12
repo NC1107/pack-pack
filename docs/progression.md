@@ -499,6 +499,6 @@ All of these are proposals, none exists yet.
 
 ## Regenerating
 
-- `python3 tools/progression/analysis.py [recipes.json]` prints each tier's parts and next metal.
+- `python3 tools/progression/analysis.py` prints each tier's parts and next metal.
 - `python3 tools/progression/report.py --write` rewrites the computed blocks above from the committed fixture; `--check` fails when they are stale.
 - `python3 tools/e2e_run.py recipes --update` re-dumps a live server and rewrites the fixture; the solver then chooses the recipes it needs, so a pack change shows up as a changed bill.
