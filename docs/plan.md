@@ -186,6 +186,7 @@ Tick things off when they're handled, add new ones when they come up.
   Pretty much every check in the pipeline needs this to know what "too early" means.
   A first analysis of the GregTech tiers against this world is in [docs/progression.md](progression.md): what each tier's core kit and next metal cost in base resources, computed from the pack's real recipe dump, which of those the world supplies today, and proposed ocean sources for the gaps.
   It maps the problem and proposes sources, none of it is decided.
+  A deeper world with the vents at the bottom of ravines, the hardcoded heights that a move touches and a single source for the layers is in [docs/depth.md](depth.md).
 - [x] **(critical) Pick the backbone.**
   Gregtech's voltage tiers, like gtnh, nomifactory and monifactory (2026-11-27), with create alongside.
   Early power should feel like the ocean, a kelp boiler or gregtech's solar boiler.
