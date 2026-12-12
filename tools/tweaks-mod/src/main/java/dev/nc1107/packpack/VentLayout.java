@@ -26,9 +26,14 @@ public final class VentLayout {
     public static final int FLAT_RADIUS = 44;
     /** Blocks from a site's centre within which its chimneys and ore lie. */
     public static final int FIELD_RADIUS = 36;
-    public static final int CENTRAL_HEIGHT = 10;
+    public static final int CENTRAL_HEIGHT = 22;
     private static final long SALT = 0x7e17c0de5eedL;
-    private static final int CLUSTERS = 14;
+    private static final int MOUNDS = 14;
+    private static final int SEAMS = 6;
+    private static final int MAX_SMOKERS = 5;
+    private static final int MAX_ORE_HEIGHT = 4;
+    private static final int CLUSTER_ATTEMPTS = 120;
+    private static final double SCORCH_BASE = 33.0;
 
     private VentLayout() {
     }
@@ -59,14 +64,109 @@ public final class VentLayout {
         }
     }
 
-    public record Chimney(int dx, int dz, int height, int radius) {
+    /** What a chimney is capped with: the core, a smoking nozzle, a glowing magma vent, or nothing where it broke off. */
+    public enum Top {
+        CORE, SMOKER, MAGMA, BROKEN
     }
 
-    public record OreSpot(int dx, int dz, Ore ore) {
+    /**
+     * A spire that thins from {@code radius} at the floor to a block or two at its top, whose centre drifts by
+     * ({@code tipDx}, {@code tipDz}) from the bottom to the top, so spires lean and their flanks are ragged.
+     */
+    public record Chimney(int dx, int dz, int height, int radius, int tipDx, int tipDz, Top top) {
+        private static final double TIP_RADIUS = 0.7;
+
+        double centreX(int layer) {
+            return dx + tipDx * layer / (double) Math.max(1, height - 1);
+        }
+
+        double centreZ(int layer) {
+            return dz + tipDz * layer / (double) Math.max(1, height - 1);
+        }
+
+        /** The block column the spire's nozzle or core stands in. */
+        public int tipX() {
+            return dx + tipDx;
+        }
+
+        public int tipZ() {
+            return dz + tipDz;
+        }
+
+        boolean covers(int x, int z, int layer) {
+            double thin = Math.pow(1 - layer / (double) height, 1.3);
+            double reach = TIP_RADIUS + (radius - TIP_RADIUS) * thin + rough(x, z, layer);
+            double ax = x - centreX(layer);
+            double az = z - centreZ(layer);
+            return ax * ax + az * az <= reach * reach;
+        }
+
+        private double rough(int x, int z, int layer) {
+            long h = VentLayout.mix(((long) (dx * 31 + dz) << 40) ^ ((long) x << 24) ^ ((long) z << 8) ^ (layer >> 1));
+            return (h >>> 40 & 255) / 255.0 * 0.7 - 0.3;
+        }
+
+        /** Blocks of rock stacked over the floor in a column: up to the highest layer of the spire that reaches it. */
+        int rockHeight(int x, int z) {
+            for (int layer = height - 1; layer >= 0; layer--) {
+                if (covers(x, z, layer)) {
+                    return layer + 1;
+                }
+            }
+            return 0;
+        }
     }
 
-    /** A field's chimneys and ore spots, offsets from its site's centre. */
-    public record Plan(List<Chimney> chimneys, List<OreSpot> ores) {
+    /** A low outcrop of rock on the scorched floor. */
+    public record Mound(int dx, int dz, int radius, int height) {
+        int rockHeight(int x, int z) {
+            double away = Math.hypot(x - dx, z - dz) / radius;
+            return away >= 1 ? 0 : (int) Math.round(height * (1 - away * away));
+        }
+    }
+
+    /** An ore block {@code dy} over the floor's top block, always on rock that stands over the floor. */
+    public record OreSpot(int dx, int dz, int dy, Ore ore) {
+    }
+
+    /** How far the scorched floor reaches in each direction, and the glowing seams that run out of the central spire. */
+    public record Scorch(double base, List<Double> phases, List<Double> seams) {
+        public double reach(int dx, int dz) {
+            double angle = Math.atan2(dz, dx);
+            return base + 3.0 * Math.cos(2 * angle + phases.get(0)) + 2.5 * Math.cos(3 * angle + phases.get(1))
+                    + 1.5 * Math.cos(5 * angle + phases.get(2));
+        }
+
+        public boolean seam(int dx, int dz) {
+            double away = Math.hypot(dx, dz);
+            for (double angle : seams) {
+                double along = dx * Math.cos(angle) + dz * Math.sin(angle);
+                double across = -dx * Math.sin(angle) + dz * Math.cos(angle) - 1.5 * Math.sin(along * 0.35 + angle * 3);
+                if (along >= 5 && away <= reach(dx, dz) * 0.9 && Math.abs(across) < 0.7) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /** A field's chimneys, outcrops, scorched floor and ore spots, offsets from its site's centre. */
+    public record Plan(List<Chimney> chimneys, List<Mound> mounds, Scorch scorch, List<OreSpot> ores) {
+        /** Blocks of rock over the floor's top block at an offset, whatever raises them. */
+        public int rockHeight(int dx, int dz) {
+            return VentLayout.rockHeight(chimneys, mounds, dx, dz);
+        }
+    }
+
+    private static int rockHeight(List<Chimney> chimneys, List<Mound> mounds, int dx, int dz) {
+        int height = 0;
+        for (Chimney chimney : chimneys) {
+            height = Math.max(height, chimney.rockHeight(dx, dz));
+        }
+        for (Mound mound : mounds) {
+            height = Math.max(height, mound.rockHeight(dx, dz));
+        }
+        return height;
     }
 
     static long mix(long z) {
@@ -127,46 +227,104 @@ public final class VentLayout {
     /** A field is made the same every time from its site, so each chunk of it places its own part. */
     public static Plan plan(Site site) {
         Stream random = new Stream(mix(site.x() * 0x9e3779b97f4a7c15L + site.z() + SALT));
+        List<Chimney> chimneys = chimneys(random);
+        List<Mound> mounds = mounds(random, chimneys);
+        List<Double> phases = List.of(random.next(6283) / 1000.0, random.next(6283) / 1000.0, random.next(6283) / 1000.0);
+        List<Double> seams = new ArrayList<>();
+        for (int i = 0; i < SEAMS; i++) {
+            seams.add((i + random.next(100) / 160.0) * 2 * Math.PI / SEAMS);
+        }
+        Scorch scorch = new Scorch(SCORCH_BASE, phases, seams);
+        return new Plan(List.copyOf(chimneys), List.copyOf(mounds), scorch, ores(random, chimneys, mounds));
+    }
+
+    private static List<Chimney> chimneys(Stream random) {
         List<Chimney> chimneys = new ArrayList<>();
-        chimneys.add(new Chimney(0, 0, CENTRAL_HEIGHT, 3));
-        int satellites = 5 + random.next(3);
+        chimneys.add(new Chimney(0, 0, CENTRAL_HEIGHT, 5, 0, 0, Top.CORE));
+        int smokers = 0;
+        int companions = 2 + random.next(2);
+        for (int i = 0; i < companions; i++) {
+            double angle = (i + random.next(100) / 200.0) * 2 * Math.PI / companions;
+            double away = 5 + random.next(4);
+            chimneys.add(new Chimney(round(Math.cos(angle) * away), round(Math.sin(angle) * away), 12 + random.next(6), 3,
+                    random.next(5) - 2, random.next(5) - 2, Top.SMOKER));
+            smokers++;
+        }
+        int satellites = 4 + random.next(3);
         for (int i = 0; i < satellites; i++) {
             double angle = (i + random.next(100) / 160.0) * 2 * Math.PI / satellites;
-            double away = 11 + random.next(15);
-            chimneys.add(new Chimney((int) Math.round(Math.cos(angle) * away), (int) Math.round(Math.sin(angle) * away),
-                    3 + random.next(5), 1));
+            double away = 14 + random.next(20);
+            int height = 7 + random.next(9);
+            Top top = height >= 11 && smokers < MAX_SMOKERS ? Top.SMOKER : Top.MAGMA;
+            smokers += top == Top.SMOKER ? 1 : 0;
+            chimneys.add(new Chimney(round(Math.cos(angle) * away), round(Math.sin(angle) * away), height, 1 + random.next(2),
+                    random.next(7) - 3, random.next(7) - 3, top));
+        }
+        int stumps = 3 + random.next(2);
+        for (int i = 0; i < stumps; i++) {
+            double angle = random.next(3600) / 3600.0 * 2 * Math.PI;
+            double away = 8 + random.next(28);
+            chimneys.add(new Chimney(round(Math.cos(angle) * away), round(Math.sin(angle) * away), 2 + random.next(2), 1 + random.next(2),
+                    0, 0, Top.BROKEN));
+        }
+        return chimneys;
+    }
+
+    private static List<Mound> mounds(Stream random, List<Chimney> chimneys) {
+        List<Mound> mounds = new ArrayList<>();
+        for (int i = 0; i < MOUNDS; i++) {
+            for (int attempt = 0; attempt < 20; attempt++) {
+                double angle = random.next(3600) / 3600.0 * 2 * Math.PI;
+                double away = 9 + random.next(FIELD_RADIUS - 12);
+                Mound mound = new Mound(round(Math.cos(angle) * away), round(Math.sin(angle) * away), 3 + random.next(3), 2 + random.next(3));
+                if (clearOfChimneys(mound, chimneys)) {
+                    mounds.add(mound);
+                    break;
+                }
+            }
+        }
+        return mounds;
+    }
+
+    private static boolean clearOfChimneys(Mound mound, List<Chimney> chimneys) {
+        return chimneys.stream().noneMatch(c -> Math.hypot(mound.dx() - c.dx(), mound.dz() - c.dz()) < c.radius() + mound.radius() + 2);
+    }
+
+    /** Each cluster is a few ore blocks side by side on one outcrop or chimney foot, on its top surface so it shows. */
+    private static List<OreSpot> ores(Stream random, List<Chimney> chimneys, List<Mound> mounds) {
+        List<int[]> hosts = new ArrayList<>();
+        for (Mound mound : mounds) {
+            hosts.add(new int[]{mound.dx(), mound.dz(), mound.radius()});
+        }
+        for (Chimney chimney : chimneys) {
+            if (chimney.top() != Top.BROKEN) {
+                hosts.add(new int[]{chimney.dx(), chimney.dz(), chimney.radius() + 1});
+            }
         }
         List<OreSpot> ores = new ArrayList<>();
         Set<Long> taken = new HashSet<>();
         for (Ore ore : Ore.values()) {
             for (int c = 0; c < ore.clusters; c++) {
-                int[] centre = clusterCentre(random, chimneys);
-                for (int k = 0; k < ore.perCluster; k++) {
-                    int dx = centre[0] + random.next(5) - 2;
-                    int dz = centre[1] + random.next(5) - 2;
-                    if (Math.hypot(dx, dz) <= FIELD_RADIUS && !nearChimney(dx, dz, chimneys, 1) && taken.add(((long) dx << 32) ^ (dz & 0xffffffffL))) {
-                        ores.add(new OreSpot(dx, dz, ore));
+                int[] centre = null;
+                int placed = 0;
+                for (int attempt = 0; attempt < CLUSTER_ATTEMPTS && placed < ore.perCluster; attempt++) {
+                    int[] host = hosts.get(random.next(hosts.size()));
+                    int dx = centre == null ? host[0] + random.next(2 * host[2] + 1) - host[2] : centre[0] + random.next(5) - 2;
+                    int dz = centre == null ? host[1] + random.next(2 * host[2] + 1) - host[2] : centre[1] + random.next(5) - 2;
+                    int dy = rockHeight(chimneys, mounds, dx, dz);
+                    if (dy >= 1 && dy <= MAX_ORE_HEIGHT && Math.hypot(dx, dz) <= FIELD_RADIUS && taken.add(((long) dx << 32) ^ (dz & 0xffffffffL))) {
+                        centre = centre == null ? new int[]{dx, dz} : centre;
+                        ores.add(new OreSpot(dx, dz, dy, ore));
+                        placed++;
                     }
                 }
             }
         }
-        return new Plan(List.copyOf(chimneys), List.copyOf(ores));
+        return List.copyOf(ores);
     }
 
-    private static int[] clusterCentre(Stream random, List<Chimney> chimneys) {
-        while (true) {
-            double angle = random.next(3600) / 3600.0 * 2 * Math.PI;
-            double away = 7 + random.next(FIELD_RADIUS - 9);
-            int dx = (int) Math.round(Math.cos(angle) * away);
-            int dz = (int) Math.round(Math.sin(angle) * away);
-            if (!nearChimney(dx, dz, chimneys, 4)) {
-                return new int[]{dx, dz};
-            }
-        }
-    }
-
-    private static boolean nearChimney(int dx, int dz, List<Chimney> chimneys, int margin) {
-        return chimneys.stream().anyMatch(c -> Math.hypot(dx - c.dx(), dz - c.dz()) <= c.radius() + margin);
+    private static int round(double value) {
+        return (int) Math.round(value);
     }
 
     /** A tiny deterministic stream, so a plan does not depend on the game's random sources. */

@@ -2702,7 +2702,7 @@ hash = "475542689d8895b64b3cd351118d61607ddd10ce719c08cc29157662ea408c3d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/vent_field.json"
-hash = "77ba08865b3f5c1fffe9e8b9dcdd79e20dd5550be281e05214e626e7de8f1feb"
+hash = "16329fe19bc9ccfb492cca0514dc6a4217a2c74cfe667d403cc085e3706a4a8b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/structure/wreck_council_courier.nbt"
@@ -3510,7 +3510,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "926038004614e57c26fefab56fc3ba75bfbf5e1c7e6192601ce0895aa21647f8"
+hash = "41984555db3632e4070122ce8d9ecb1ae970421aa35d744537022d2c45636fc3"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

@@ -14,5 +14,5 @@
   "features": [
     "packpack:vent_field"
   ],
-  "step": "underground_decoration"
+  "step": "top_layer_modification"
 }

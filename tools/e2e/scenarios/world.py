@@ -620,6 +620,7 @@ VENT_BOX = vent_sites.FIELD_RADIUS + 4
 VENT_ORE_BLOCKS = ("basalt_cassiterite", "basalt_galena", "basalt_sphalerite", "basalt_pyrite", "basalt_diamond")
 # A field's spots that a placed ore did not take (a building, a plant on the floor) are few.
 VENT_MIN_FILLED = 0.75
+VENT_ORE_HEIGHT = 6
 
 
 @scenario("world.vent_field", "a vent field generates in a pregenerated hollow of the floor at the depth between the copper and the steel suit, with its core, "
@@ -668,8 +669,9 @@ def vent_regrows(ctx: Context) -> None:
     ctx.check(f"the field starts with its ore in {VENT_MIN_FILLED:.0%} or more of its {spots} spots", filled >= VENT_MIN_FILLED * spots, f"{filled} of {spots}")
     y = vent_sites.FLOOR_Y - 1
     for ore in VENT_ORE_BLOCKS:
-        world.server.rcon(f"fill {site[0] - VENT_BOX} {y} {site[1] - VENT_BOX} {site[0] + VENT_BOX} {y} {site[1] + VENT_BOX} minecraft:water replace gtceu:{ore}_ore",
-                          resend=True)
+        for z0, z1 in ((site[1] - VENT_BOX, site[1]), (site[1] + 1, site[1] + VENT_BOX)):
+            world.server.rcon(f"fill {site[0] - VENT_BOX} {y} {z0} {site[0] + VENT_BOX} {y + VENT_ORE_HEIGHT} {z1} minecraft:water replace gtceu:{ore}_ore",
+                              resend=True)
     mined = vent_status(world, site)
     ctx.check("mining it all out leaves no ore in its spots", sum(mined["grown"].values()) == 0, str(mined["grown"]))
     world.clock.advance(300)

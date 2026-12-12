@@ -52,7 +52,7 @@ public final class VentCommands {
         int unloaded = 0;
         int empty = 0;
         for (VentLayout.OreSpot spot : VentLayout.plan(site.get()).ores()) {
-            BlockPos pos = new BlockPos(site.get().x() + spot.dx(), VentFields.floorTop(), site.get().z() + spot.dz());
+            BlockPos pos = new BlockPos(site.get().x() + spot.dx(), VentFields.floorTop() + spot.dy(), site.get().z() + spot.dz());
             spots.merge(spot.ore().name(), 1, Integer::sum);
             if (!level.hasChunkAt(pos)) {
                 unloaded++;

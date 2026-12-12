@@ -50,8 +50,8 @@ class VentLayoutTest {
         VentLayout.Site site = VentLayout.site(0, 0).orElseThrow();
         VentLayout.Plan plan = VentLayout.plan(site);
         assertEquals(plan, VentLayout.plan(site));
-        assertEquals(new VentLayout.Chimney(0, 0, VentLayout.CENTRAL_HEIGHT, 3), plan.chimneys().get(0));
-        assertTrue(plan.chimneys().size() >= 6);
+        assertEquals(new VentLayout.Chimney(0, 0, VentLayout.CENTRAL_HEIGHT, 5, 0, 0, VentLayout.Top.CORE), plan.chimneys().get(0));
+        assertTrue(plan.chimneys().size() >= 9);
         Set<VentLayout.Ore> kinds = new HashSet<>();
         long cassiterite = 0;
         for (VentLayout.OreSpot spot : plan.ores()) {
@@ -67,13 +67,64 @@ class VentLayoutTest {
     }
 
     @Test
-    void noOreStandsUnderAChimney() {
-        VentLayout.Plan plan = VentLayout.plan(VentLayout.site(1, 1).orElseThrow());
-        for (VentLayout.OreSpot spot : plan.ores()) {
-            for (VentLayout.Chimney c : plan.chimneys()) {
-                assertTrue(Math.hypot(spot.dx() - c.dx(), spot.dz() - c.dz()) > c.radius() + 1);
+    void everyFieldHasEnoughOreOfEveryKind() {
+        for (long i = -4; i <= 4; i++) {
+            for (long j = -4; j <= 4; j++) {
+                VentLayout.Site site = VentLayout.site(i, j).orElse(null);
+                if (site == null) {
+                    continue;
+                }
+                var counts = new java.util.EnumMap<VentLayout.Ore, Integer>(VentLayout.Ore.class);
+                VentLayout.plan(site).ores().forEach(spot -> counts.merge(spot.ore(), 1, Integer::sum));
+                assertTrue(counts.getOrDefault(VentLayout.Ore.CASSITERITE, 0) >= 12, site + " " + counts);
+                assertTrue(counts.getOrDefault(VentLayout.Ore.GALENA, 0) >= 4, site + " " + counts);
+                assertTrue(counts.getOrDefault(VentLayout.Ore.SPHALERITE, 0) >= 2, site + " " + counts);
+                assertTrue(counts.getOrDefault(VentLayout.Ore.PYRITE, 0) >= 2, site + " " + counts);
+                assertTrue(counts.getOrDefault(VentLayout.Ore.DIAMOND, 0) >= 1, site + " " + counts);
+                assertTrue(counts.values().stream().mapToInt(Integer::intValue).sum() >= 30, site + " " + counts);
             }
         }
+    }
+
+    @Test
+    void everyOreStandsOnRockThatRisesOverTheFloorAndUnderNoChimneyTop() {
+        VentLayout.Plan plan = VentLayout.plan(VentLayout.site(1, 1).orElseThrow());
+        for (VentLayout.OreSpot spot : plan.ores()) {
+            assertEquals(plan.rockHeight(spot.dx(), spot.dz()), spot.dy());
+            assertTrue(spot.dy() >= 1 && spot.dy() <= 4, "" + spot);
+        }
+    }
+
+    @Test
+    void chimneysDifferInHeightAndLeanAndOnlyTheCentralOneCarriesTheCore() {
+        VentLayout.Plan plan = VentLayout.plan(VentLayout.site(0, 0).orElseThrow());
+        assertEquals(1, plan.chimneys().stream().filter(c -> c.top() == VentLayout.Top.CORE).count());
+        assertTrue(plan.chimneys().stream().filter(c -> c.top() == VentLayout.Top.SMOKER).count() >= 3);
+        assertTrue(plan.chimneys().stream().anyMatch(c -> c.top() == VentLayout.Top.BROKEN));
+        assertTrue(plan.chimneys().stream().anyMatch(c -> c.tipDx() != 0 || c.tipDz() != 0));
+        assertTrue(plan.chimneys().stream().mapToInt(VentLayout.Chimney::height).distinct().count() >= 5);
+        assertEquals(VentLayout.CENTRAL_HEIGHT, plan.rockHeight(0, 0));
+    }
+
+    @Test
+    void theScorchedFloorIsLargeAndIrregularAndHasSeams() {
+        VentLayout.Scorch scorch = VentLayout.plan(VentLayout.site(0, 0).orElseThrow()).scorch();
+        double least = Double.MAX_VALUE;
+        double most = 0;
+        for (int degrees = 0; degrees < 360; degrees += 5) {
+            double reach = scorch.reach((int) Math.round(Math.cos(Math.toRadians(degrees)) * 100), (int) Math.round(Math.sin(Math.toRadians(degrees)) * 100));
+            least = Math.min(least, reach);
+            most = Math.max(most, reach);
+        }
+        assertTrue(least > 25 && most < VentLayout.FLAT_RADIUS, least + " " + most);
+        assertTrue(most - least > 3, "the edge wanders");
+        int seamBlocks = 0;
+        for (int x = -36; x <= 36; x++) {
+            for (int z = -36; z <= 36; z++) {
+                seamBlocks += scorch.seam(x, z) ? 1 : 0;
+            }
+        }
+        assertTrue(seamBlocks > 40, "" + seamBlocks);
     }
 
     @Test
