@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.36.0](https://github.com/NC1107/pack-pack/compare/v0.35.0...v0.36.0) (2026-12-12)
+
+
+### Features
+
+* **sub:** light the lower deck and reshape the fins as swept plates ([#211](https://github.com/NC1107/pack-pack/issues/211)) ([7e6033a](https://github.com/NC1107/pack-pack/commit/7e6033adb14c2f314af7f0db5ed1ba47cf4243ad))
+* **sub:** plank and plate floors, canvas rugs, and a cruciform tail with bow planes ([#209](https://github.com/NC1107/pack-pack/issues/209)) ([8314bc7](https://github.com/NC1107/pack-pack/commit/8314bc72a5a575686ad129f317ef088fbc538955))
+
 ## [0.35.0](https://github.com/NC1107/pack-pack/compare/v0.34.0...v0.35.0) (2026-12-11)
 
 
