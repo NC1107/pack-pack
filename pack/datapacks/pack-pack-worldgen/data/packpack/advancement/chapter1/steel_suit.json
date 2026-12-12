@@ -1,0 +1,44 @@
+{
+  "display": {
+    "icon": {
+      "id": "create:copper_diving_helmet"
+    },
+    "title": "Steel Lining",
+    "description": "Wear the copper suit with a steel-lined helmet, good to 300 m",
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:tick",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "equipment": {
+                "head": {
+                  "items": "create:copper_diving_helmet",
+                  "predicates": {
+                    "minecraft:custom_data": "{packpack_steel_lined:1b}"
+                  }
+                },
+                "chest": {
+                  "items": "create_submarine:diving_chestplate"
+                },
+                "legs": {
+                  "items": "create_submarine:diving_leggings"
+                },
+                "feet": {
+                  "items": "create:copper_diving_boots"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "parent": "packpack:chapter1/suited"
+}

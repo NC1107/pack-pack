@@ -53,8 +53,15 @@ KIT = {BOILER: 1, "gtceu:lp_steam_forge_hammer": 1, "gtceu:lp_steam_extractor": 
        "gtceu:lp_steam_compressor": 1, "gtceu:lp_steam_furnace": 1}
 # What the steam age is for: everything the first steam kit makes, and the three things its machines then make.
 TARGETS = (*KIT, "gtceu:coke_oven", "gtceu:primitive_blast_furnace", BRONZE, STEEL, COKE, RUBBER)
-# Still out of reach: the steam macerator takes two diamonds, which nothing here gives yet.
+# Out of reach until the vents: the steam macerator takes two diamonds, which only a vent field gives.
 GAP_TYPES = ("gtceu:macerator",)
+# What a vent field's ore blocks drop (GregTech's basalt ore variants, tweaks mod VentLayout.Ore), the only ore in the world.
+VENT_ORES = ("gtceu:raw_cassiterite", "gtceu:raw_galena", "gtceu:raw_sphalerite", "gtceu:raw_pyrite", "gtceu:raw_diamond")
+STEAM_MACERATOR = "gtceu:lp_steam_macerator"
+LEAD, DIAMOND = "gtceu:lead_ingot", "minecraft:diamond"
+LINED_HELMET = "packpack:steel_lined_helmet"
+# What the vents add on top of the steam age: the machines that need diamonds, lead, and tin that no sediment paid for.
+VENT_TARGETS = (STEAM_MACERATOR, LEAD, DIAMOND, TIN_DUST, "create:copper_diving_helmet")
 # The chapter's own recipes without which each raw need has no source: ids are matched by prefix.
 SEA_SOURCES = {
     "tin": ("packpack:forge_hammer/", "packpack:macerator/"),
@@ -79,6 +86,7 @@ class SteamAge:
         self.costs = closure.price(self.closure, self.stock, DIG)
         self.by_hand_closure = closure.reachable(self.recipes, self.stock, DIG, STEAM_TYPES, MACHINES)
         self.by_hand_costs = closure.price(self.by_hand_closure, self.stock, DIG)
+        self.vent_closure = closure.reachable(self.recipes, self.stock, (*DIG, *VENT_ORES), machines=MACHINES)
 
     def plan(self, targets: dict[str, int]) -> closure.Plan:
         """The cheapest runs for `targets` with every steam machine working."""
@@ -88,7 +96,7 @@ class SteamAge:
         """The runs for `targets` before the first boiler: no steam machine works yet."""
         return closure.solve(self.recipes, targets, self.stock, DIG, self.by_hand_closure, self.by_hand_costs)
 
-    def without(self, prefixes: tuple[str, ...], grains: bool = False) -> closure.Closure:
+    def without(self, prefixes: tuple[str, ...], grains: bool = False, digs: tuple[str, ...] = DIG) -> closure.Closure:
         """What can be made when the recipes whose id starts with one of `prefixes` do not exist, and with the sifter's
         grains of tin left out when `grains` is set: the steam age as GregTech alone would have it."""
         kept = []
@@ -98,7 +106,7 @@ class SteamAge:
             if grains and recipe.type == analysis.SIFTING:
                 recipe = rc.Recipe(recipe.id, recipe.type, recipe.slots, tuple(r for r in recipe.results if r.item != TINY_TIN_DUST))
             kept.append(recipe)
-        return closure.reachable(kept, self.stock, DIG, machines=MACHINES)
+        return closure.reachable(kept, self.stock, digs, machines=MACHINES)
 
     def first_boiler_sifts(self) -> int:
         return math.ceil(self.by_hand({BOILER: 1}).runs.get(SIFT, 0))
@@ -108,35 +116,37 @@ class SteamAge:
 
     def relevant(self) -> list[dict]:
         """The dump entries the steam age depends on: every runnable recipe of a target, of what that is made from, and
-        so on down to the stock and the digs."""
-        producers: dict[str, list[rc.Recipe]] = {}
-        for recipe in self.closure.usable:
-            for item in recipe.outputs():
-                producers.setdefault(item, []).append(recipe)
+        so on down to the stock and the digs, before the vents and with their ore."""
         machines = {item for groups in MACHINES.values() for group in groups for item in group}
-        todo = [i for i in {*TARGETS, *machines, TINY_TIN_DUST} if self.closure.can_make(i)]
-        seen, ids = set(todo), set()
-        while todo:
-            for recipe in producers.get(todo.pop(), ()):
-                if recipe.id in ids:
-                    continue
-                ids.add(recipe.id)
-                for slot in recipe.slots:
-                    for item in slot.items:
-                        if item in self.closure.items and item not in seen:
-                            seen.add(item)
-                            todo.append(item)
+        ids: set[str] = set()
+        for reached, targets in ((self.closure, (*TARGETS, *machines, TINY_TIN_DUST)), (self.vent_closure, (*TARGETS, *machines, *VENT_TARGETS))):
+            producers: dict[str, list[rc.Recipe]] = {}
+            for recipe in reached.usable:
+                for item in recipe.outputs():
+                    producers.setdefault(item, []).append(recipe)
+            todo = [i for i in set(targets) if reached.can_make(i)]
+            seen = set(todo)
+            while todo:
+                for recipe in producers.get(todo.pop(), ()):
+                    if recipe.id in ids:
+                        continue
+                    ids.add(recipe.id)
+                    for slot in recipe.slots:
+                        for item in slot.items:
+                            if item in reached.items and item not in seen:
+                                seen.add(item)
+                                todo.append(item)
         return [e for e in self.entries if e["id"] in ids]
 
     def findings(self) -> list[Finding]:
-        return [*self.reach(), *self.scarcity(), *self.costs_found()]
+        return [*self.reach(), *self.scarcity(), *self.costs_found(), *self.vents()]
 
     def reach(self) -> list[Finding]:
         missing = [item for item in TARGETS if not self.closure.can_make(item)]
         found = [Finding("every item of the first steam kit, and coke, steel and rubber, can be made", not missing,
                          ", ".join(missing) or f"{len(TARGETS)} items")]
         kinds = [kind for kind in STEAM_MACHINES if kind not in self.closure.types and kind not in GAP_TYPES]
-        found.append(Finding("every steam machine and multiblock the pack's recipes use works", not kinds,
+        found.append(Finding("every steam machine and multiblock the pack's recipes use works before the vents", not kinds,
                              ", ".join(kinds) or f"all but {', '.join(GAP_TYPES)}, which takes diamonds"))
         found.append(Finding("the first boiler needs no steam machine", not self.by_hand({BOILER: 1}).shortfall,
                              f"short of {dict(self.by_hand({BOILER: 1}).shortfall)}"))
@@ -153,6 +163,22 @@ class SteamAge:
             found.append(Finding(f"without the sea's {need} none of {', '.join(items)} can be made", not gained,
                                  f"still made: {gained}" if gained else "all out of reach"))
         return found
+
+    def vents(self) -> list[Finding]:
+        """What the vent fields change: diamonds and lead exist only there, the steam macerator follows, tin no longer
+        waits on the sediment, and the steel lining is made from what the steam age already gives."""
+        digs = (*DIG, *VENT_ORES)
+        missing = [item for item in (STEAM_MACERATOR, LEAD, DIAMOND) if not self.vent_closure.can_make(item)]
+        before = [item for item in (STEAM_MACERATOR, LEAD, DIAMOND) if self.closure.can_make(item)]
+        shut = self.without(SEA_SOURCES["tin"], grains=True, digs=digs)
+        tin = [item for item in (TIN_DUST, BRONZE, BOILER) if not shut.can_make(item)]
+        lining = next((r for r in self.recipes if r.id == LINED_HELMET), None)
+        unmade = [i for slot in (lining.slots if lining else ()) for i in slot.items[:1] if not self.closure.can_make(i)]
+        return [Finding("with a vent field's ore the steam macerator, lead and diamonds can be made", not missing, ", ".join(missing) or "all three"),
+                Finding("without the vents none of them can be", not before, f"already made: {before}" if before else "all out of reach"),
+                Finding("with the vents bronze and the boiler need no sediment", not tin, f"still short: {tin}" if tin else "tin comes from cassiterite alone"),
+                Finding("the steel lining takes only what the steam age makes", lining is not None and not unmade,
+                        f"not made: {unmade}" if lining else "no recipe " + LINED_HELMET)]
 
     def costs_found(self) -> list[Finding]:
         sifts, hammered = self.first_boiler_sifts(), self.kit_sediment_hammered()

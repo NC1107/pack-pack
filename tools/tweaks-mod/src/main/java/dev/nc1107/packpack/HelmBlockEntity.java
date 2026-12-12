@@ -566,9 +566,23 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
                 depth, keel,
                 Component.translatable("hud.packpack_tweaks.mode." + mode.toLowerCase(java.util.Locale.ROOT)),
                 governorLine);
-        Optional<Component> dome = player == null ? Optional.empty() : domeBearing(player);
+        Optional<Component> dome = player == null ? Optional.empty() : ventBearing(player).or(() -> domeBearing(player));
         dome.ifPresent(d -> line.append(Component.literal("  ")).append(d));
         return line;
+    }
+
+    /** Once a player has been through the first dome the readout points at the nearest vent field instead, the next place to go. */
+    private Optional<Component> ventBearing(ServerPlayer player) {
+        if (!Chapter1.reached(player, Chapter1.DOME)) {
+            return Optional.empty();
+        }
+        ServerSubLevel ship = ShipParts.shipOf(this);
+        if (ship == null) {
+            return Optional.empty();
+        }
+        Vector3dc at = ship.logicalPose().position();
+        return VentLayout.nearest(at.x(), at.z()).map(site -> Component.translatable("hud.packpack_tweaks.vent_bearing",
+                HelmReadout.bearing(at.x(), at.z(), site.x(), site.z()), Math.round(Math.hypot(site.x() - at.x(), site.z() - at.z()))));
     }
 
     /** Once a player holds the keycard the readout points at the first dome's airlock, wherever the ship is. */

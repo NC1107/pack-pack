@@ -98,6 +98,11 @@ def suit_depth_metres() -> int:
     return int(re.search(r"DEPTH_METRES = (\d+);", SUIT_RATING_SOURCE.read_text()).group(1))
 
 
+def steel_suit_depth_metres() -> int:
+    """How deep the steel-lined copper suit holds, as the tweaks mod enforces it."""
+    return int(re.search(r"STEEL_DEPTH_METRES = (\d+);", SUIT_RATING_SOURCE.read_text()).group(1))
+
+
 # Terrain only exists inside domes (Lost Worlds makes its own seabed outside them). Inside
 # a dome it is a flat floor level with the basin's bottom around it, so domes sit on the bottom like a
 # city that survived the water rising.
@@ -222,6 +227,7 @@ def build_datapack(village_factor: float) -> str:
     write_json(tick, {"values": write_start_functions()})
     write_seabed_cover()
     write_sediment_patches()
+    write_vent_fields()
     write_structure_overrides()
     write_ocean_biomes()
     write_structure_set_filters()
@@ -370,6 +376,14 @@ CHAPTER1_ADVANCEMENTS = {
                                                "chest": {"items": "create_submarine:diving_chestplate"},
                                                "legs": {"items": "create_submarine:diving_leggings"},
                                                "feet": {"items": "create:copper_diving_boots"}}}}]}}}),
+    "steel_suit": ("create:copper_diving_helmet", "Steel Lining", "Wear the copper suit with a steel-lined helmet, good to 300 m", "suited",
+                   {"done": {"trigger": "minecraft:tick", "conditions": {"player": [{
+                       "condition": "minecraft:entity_properties", "entity": "this",
+                       "predicate": {"equipment": {"head": {"items": "create:copper_diving_helmet",
+                                                            "predicates": {"minecraft:custom_data": "{packpack_steel_lined:1b}"}},
+                                                   "chest": {"items": "create_submarine:diving_chestplate"},
+                                                   "legs": {"items": "create_submarine:diving_leggings"},
+                                                   "feet": {"items": "create:copper_diving_boots"}}}}]}}}),
     "keycard": ("packpack_tweaks:council_keycard", "Council Records", "Repair the relic battery and print the council keycard",
                 "root", {"done": {"trigger": "minecraft:inventory_changed",
                                   "conditions": {"items": [{"items": "packpack_tweaks:council_keycard"}]}}}),
@@ -1084,6 +1098,21 @@ def write_sediment_patches() -> None:
         "type": "neoforge:add_features",
         "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
         "features": ["packpack:structure_sediment", "packpack:open_sea_sediment"],
+        "step": "underground_decoration",
+    })
+
+
+# Hydrothermal vent fields lie in the hollows the patched Lost Worlds digs between the domes (the tweaks mod's VentLayout
+# has their sites): the feature runs in every chunk and places the part of a field that falls in it.
+def write_vent_fields() -> None:
+    worldgen = DATAPACK / "data/packpack/worldgen"
+    write_json(worldgen / "configured_feature/vent_field.json", {"type": "packpack_tweaks:vent_field", "config": {}})
+    write_json(worldgen / "placed_feature/vent_field.json",
+               {"feature": "packpack:vent_field", "placement": [{"type": "minecraft:biome"}]})
+    write_json(DATAPACK / "data/packpack/neoforge/biome_modifier/vent_field.json", {
+        "type": "neoforge:add_features",
+        "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
+        "features": ["packpack:vent_field"],
         "step": "underground_decoration",
     })
 
