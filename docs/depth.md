@@ -1,8 +1,8 @@
 # Depth: a deeper world with the vents at the bottom of ravines
 
 This is a design study with a throwaway prototype, written after the owner's direction of 2026-12-12: "it would be cooler if the vents were in the bottom of a ravine really deep, so let's work on that along with the world restructuring to give us more depth, since we don't really need the air region that much anyway."
-Nothing here is built in the pack.
-The numbers are proposals until they are ticked in [docs/plan.md](plan.md).
+Phases 1 (centralising the layers, no change in the world) and 2 (the world is 672 blocks tall, from y -416) are built, see "One source of truth", "Phase 2 as built" and the phase list below.
+Ravines and the deeper bands are not built, and their numbers are proposals until they are ticked in [docs/plan.md](plan.md).
 The prototype (a lowered world and a crude ravine) was only generated headless on a throwaway branch, `proto/depth-ravine`, which is never merged.
 
 ## Summary
@@ -232,6 +232,64 @@ The existing precedent is `vent_sites.py`, which parses `VentLayout.java` for it
 
 A moved layer then fails in one of three places, in order: `regen.py --check` (a generated file is stale), the lint (a literal is left behind) or `check_worldgen.py` (the world disagrees).
 
+### How to move a layer now
+
+1. Change the number in `tools/world_layers.py`: a layer (`SEA_LEVEL`, `SEABED_Y`, `DOME_FLOOR_Y`, `VENT_FLOOR_Y`, `MIN_Y`, `HEIGHT`), a rating (`SUIT_DEPTH_METRES`, `HULL_RATING_METRES`) or a placement rule (the dome and vent grids, the basin and hollow radii, the keep-away radii).
+2. Run `python3 tools/regen.py`.
+   The `layers` step rewrites `Layers.java` for both patched mods, `WorldLayers.java`, the depth keys of `helm_constants.json`, the ratings of `submarine_hull.json` and the README table; the next steps rebuild the datapack, the Lost Cities profiles, the In Control rules, the quest text, the tweaks jar and the two patched jars from them.
+3. Run `pytest` (`tests/test_layers_lint.py` names any consumer that still has the old number written down), `check_worldgen.py`, and Gradle's tests.
+4. A new consumer of a height goes in `CONSUMERS` of `tools/world_layers.py` and reads the module (Python) or `WorldLayers` and `Layers` (Java); a literal that is not a layer takes `layers: ok <why>` on its line.
+
+Not centralised, on purpose: the vanilla dimension type, which phase 2 adds when `MIN_Y` and `HEIGHT` move (the noise settings already take both from the module), the 280 m constant of Create Deep Seas' diver (a mixin swaps it), and the noise scales and relief amplitudes inside `SeaFloor`, which shape the plain and are not layers.
+The pack's own copies of the hash that places the vent sites are now one: `Layers.ventJitter` in each patched mod, `WorldLayers.ventJitter` in the tweaks mod and `world_layers.vent_jitter` in Python, all written from one template and one salt.
+
+## Phase 2 as built
+
+The world is `min_y` -416, `height` 672 (build limit 256, air layer 70) and everything from the plain floor up is where it was.
+The change is the two numbers in `tools/world_layers.py`, a generated `dimension_type/overworld.json` (the vanilla file with `min_y`, `height` and `logical_height` set from the module, next to the noise settings that already took both), and what follows from them.
+
+What the move touched:
+
+- **Under the sea floor.**
+  Lost Worlds' `groundBlock` already puts sand `SAND_DEPTH` deep under the floor and bedrock under that, all the way down, so the 350 new blocks are solid bedrock with no change to the patch.
+  There is no separate bedrock layer left at -64 and none was moved to -416: the old layer was only the last two blocks of a column that is now bedrock from the sand down.
+  `check_worldgen.py` fails on any air, water or missing section under the deepest sand (`hollows_under_floor`, 0 over 8280 chunks), and on a non-bedrock bottom layer (`holes_in_bedrock`, unchanged).
+- **Lost Cities.**
+  The dome shell and the cellar caps (`buildingMaxCellars` 2) need nothing: the patched sphere fill stops where the sphere does and never clears below the dome floor.
+  The comment that counted cellars from the world's floor was stale and now says what really caps them.
+- **Sweeps and scans.**
+  The vent field's plant sweep ran from the world's bottom to the surface and now starts at the plain's lowest floor (`WorldLayers.SEA_FLOOR_MIN_Y`), as its own comment says: 480 blocks a column became 126.
+  The check's block window did follow `MIN_Y` at first and doubled the check's run time (286 s to 562 s on a loaded host), so it now ends at `SCAN_BOTTOM_Y`, 14 under the plain's lowest floor, and the rock under it is checked by section (`hollows_under_floor`), which brings the check to 343 s against main's 286 s on the same host; the wreck search and `terrain.py`'s default range already took the bottom from the module.
+- **Absolute-y rules left alone, on purpose.**
+  In Control's `minheight` and boss band are floors measured from the plain, GregTech's ore veins are off on the overworld floor (nothing under the sand is stone for a vein to replace) and its bedrock fluid veins are keyed to the chunk, not to a y.
+  The structure counts, loot tables, ores and starts of the checked area are identical to main's (73 starts, 54 ore blocks, 8280 chunks).
+- **Toxic air and spawning.**
+  Toxic air, pressure and the spawn mixins read the sea level (`OuterSea.level`), which has not moved, so the 70 block air layer behaves as before: toxic from the surface up, and a surface solar buoy or a mast has room.
+  Nothing new spawns in the rock: it has no air or water in it (`hollows_under_floor`), so there is nothing to spawn in.
+
+### The ship gate (risk 1)
+
+Sable, Create Aeronautics and Deep Seas all work with the deeper world.
+On the phase 2 build the scenarios `sub.launch_hover`, `sub.launch_door_open` and `sub.controls` pass, and so does the new `sub.deep_pocket`: it cuts a flooded shaft 130 m below the old floor (a `fill` of water from y -170 up, 61 by 29 blocks), launches the start sub, drives it over the shaft and dives with the helm's HOLD depth to keel -150.
+At keel -149.8 (330 m down, ship at y -144, far below the old -64) the ship is still one loaded Sable ship, the cabin is sealed (714 internal blocks), Deep Seas rates the hull at 400 with 0 cracks and no breach, the onboard depth reads 331 against 330 true, and the ship rises out of the shaft again to keel -10.
+A second run asking for keel -235 stopped at keel -208.8 (about 389 m): the helm's own depth law keeps the ship inside the hull's rating, so the deepest a launched sub goes is a rating matter and not a world bound.
+That run showed no cracks either, so crack behaviour past the rating was not exercised.
+One thing to look at in phase 3: with the governor on, the ship braked for "rising_ground" and "wall" at the origin while the pocket was 40 blocks ahead, so `TerrainProbe` reads a carved-out column differently from a plain floor.
+`sub.deep_pocket` turns the governor off for that reason.
+
+### Results of the move
+
+| Check | main | phase 2 |
+| --- | --- | --- |
+| Generation of the check's area (8280 chunks, seed `pack-pack-benchmark`, same host, one after the other) | 59.6 chunks per s | 59.9 chunks per s |
+| Region files of that area | 89.6 MB | 89.9 MB (+0.4 percent) |
+| Boot (server) | 3.8 s | 3.6 s, 0 error lines, 82 server mods |
+| Scan: structure starts, ore blocks, containers | 73, 54, 914 | 73, 54, 922 |
+| Holes in the bedrock, hollows under the floor | 0, n/a | 0, 0 |
+
+The structure starts match, and the 8 more containers are not explained (the run to run block noise phase 1 measured is the likely cause).
+Failing the same way on main (a7f23149 for the first), so unrelated: `sub.controls` fails on a sensing mismatch of about 1 m between the mod's clearance and the oracle's since the crash site rework (it passed on this branch before the merge), `ch1.voyage_south` fails with "chunks ahead of the ship are not loaded" and `ch1.voyage_straight` with a sensing mismatch of 0.9 m between the mod's clearance and the oracle's, and `world.steel_suit` needed a retry when the server was slow to start.
+
 ## Measurements
 
 Prototype: the pack's own server (`run/server` cloned, so identical mods and config), seed `pack-pack-benchmark`, Chunky pre-generating a rectangle headless with 4 GB heap on a 32 thread host (other agents' servers were running, so absolute numbers are noisy and only the pairs are comparable).
@@ -298,8 +356,14 @@ Not measured and still open:
 - Add the `layers` step to `regen.py`, the lint test, and the computed README block.
 - Done when `regen.py --check` and `pytest` are green, `check_worldgen.py` passes, **and a pregenerated area is byte-identical** (region files equal, or equal after hashing the block states) to main's.
   Effort: L (about two days), mostly the Java generation and the lint's allowlist.
+- **Done.**
+  `tools/world_layers.py` and its consumers are in, with `tests/test_layers_lint.py`.
+  The datapack, the Lost Cities profiles, the In Control rules and the quest book regenerate byte for byte as before.
+  A pregenerated area (start, the first dome, a vent hollow and the tubes: x -160 to 1280, z -160 to 780, 5551 chunks, seed `pack-pack-benchmark`) was compared against main's jars.
+  The comparison is block by block, not by file bytes, because two runs of the *same* build already differ: kelp, seagrass, tuff against stone, sand against gravel and the cracked or mossy variants of structure bricks change from run to run (about 1200 of the 5551 chunks, with or without C2ME, and the new build against itself differs as much as the new build against main).
+  Between main and the new build, the floor, the sand, the bedrock, the dome blocks and every block outside those noise classes are identical (0 differences), as are the biomes and the structure starts of every chunk.
 
-### Phase 2: move the world
+### Phase 2: move the world (done)
 
 - Set `min_y` -416 and `height` 672 in `world_layers.py`, add the `dimension_type` file, widen `check_worldgen.py` and `terrain.py`'s windows from the layers, and run the e2e engine's start and a sub launch (the Sable and Aeronautics gate, risk 1).
 - Keep the plain, the domes and the hollows as they are: the world looks the same from the sea, with 350 m more bedrock under it.

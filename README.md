@@ -18,6 +18,23 @@ There's a map and minimap (ftb chunks, it also does land claims for multiplayer)
 ## The world
 
 Pretty much the whole overworld is ocean, 200 blocks of water over a sea floor with ridges, trenches and hills.
+
+The layers of the world, from `tools/world_layers.py` (generated, do not edit between the markers):
+
+<!-- computed:layers -->
+| Layer | y | Metres under the surface |
+| --- | ---: | ---: |
+| Sea surface | 186 | 0 |
+| Plain floor | -14 | 200 |
+| Dome basin | -43 | 229 |
+| Vent hollow | -52 | 238 |
+| Plain trench minimum | -56 | 242 |
+| World bottom | -416 | 602 |
+
+The copper suit holds 220 m, the steel-lined one 300 m, unsuited divers 120 m, and relic plating 400 m.
+The world runs from y -416 to 255.
+<!-- /computed:layers -->
+
 You start in your own sub lying dead on the sea floor, a 25 block relic cigar with a dark hull, ribbed pressure glass over the whole upper half, a glass bow and a glass sail you climb into, so you can see out in every direction.
 You go in and out through one relic pressure door in her side, with a ladder under it from the sea floor, and an engine bay at the stern waits for a thruster and a screw.
 There's nothing else close by on purpose.

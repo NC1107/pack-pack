@@ -10,6 +10,7 @@ import build_worldgen
 import check_worldgen
 import start_sub
 import vent_sites
+import world_layers
 import wrecks
 from chapter1 import analysis
 from e2e import census as census_mod
@@ -30,8 +31,8 @@ BARRELS = ("minecraft:barrel", "lootr:lootr_barrel")
 SEARCH = range(-40, 60)
 SEARCH_HIGH = range(90, 130)
 # Nine by nine chunks around spawn, which Chunky is asked for with a margin (it takes partial chunks).
-SPAWN_BOX = (-64, -64, 80, 80)
-SPAWN_PREGEN = (-64, -64, 79, 79)
+SPAWN_BOX = (-64, -64, 80, 80)  # layers: ok x and z, not heights
+SPAWN_PREGEN = (-64, -64, 79, 79)  # layers: ok x and z, not heights
 # build_worldgen places two gravel disks per chunk on every ocean floor. Disks that overlap join into one patch, and one
 # that lands on a floor that is not sand or gravel does not take, so the patches counted are fewer than two a chunk,
 # and never more than the disks placed plus the few a stray block splits.
@@ -735,7 +736,7 @@ def steel_suit(ctx: Context) -> None:
     chunks = {(cx, cz) for cx in range((site[0] - 24) >> 4, ((site[0] + 24) >> 4) + 1) for cz in range((site[1] - 24) >> 4, ((site[1] + 24) >> 4) + 1)}
     world.corridor.change(chunks - world.corridor.held, set())
     world.corridor.wait_loaded(chunks, world.clock)
-    cases = {"the 200 m floor": (site[0] + 40, -13, site[1]), "the vent hollow": (site[0] + 40, vent_sites.FLOOR_Y, site[1])}
+    cases = {"the 200 m floor": (site[0] + 40, world_layers.START_FLOOR_Y, site[1]), "the vent hollow": (site[0] + 40, vent_sites.FLOOR_Y, site[1])}
     results = {}
     for name, (x, y, z) in cases.items():
         for lined in (False, True):

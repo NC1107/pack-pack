@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import nbt
+import world_layers
 
 Cell = tuple[int, int, int]
 
@@ -169,7 +170,7 @@ class Found:
 
 
 def find(wreck: Wreck, state_name: Callable[[int, int, int], str | None], soft: Callable[[str], bool],
-         barrels: tuple[str, ...] = (BARREL_BLOCK, "lootr:lootr_barrel"), search: range = range(-64, 120)) -> Found:
+         barrels: tuple[str, ...] = (BARREL_BLOCK, "lootr:lootr_barrel"), search: range = range(world_layers.MIN_Y, world_layers.WRECK_SEARCH_TOP_Y)) -> Found:
     """Look for a wreck laid column by column: each column of the template must stand whole at one height, the columns
     that reach down to the floor must stand on ground, and the barrel must have open water over it.
     state_name(x, y, z) is the block id there, or None where the world is not read."""

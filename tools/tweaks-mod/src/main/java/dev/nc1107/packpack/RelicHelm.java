@@ -75,9 +75,6 @@ public final class RelicHelm {
 
     public static final BooleanProperty LAUNCHED = BooleanProperty.create("launched");
 
-    /** The sea plants that would come along as loose bits of ship if the launch left them in the box. */
-    private static final String[] PLANTS = {"minecraft:kelp", "minecraft:kelp_plant", "minecraft:seagrass", "minecraft:tall_seagrass"};
-
     /**
      * How the test probe (`/packpack probe assembly`) makes the launch's assembly go wrong. SKIPPED does nothing, as a
      * Sable error before it moved anything would; the others let the assembly run for real and then make the launch
@@ -345,9 +342,7 @@ public final class RelicHelm {
         LaunchSnapshot snapshot = LaunchSnapshot.of(level, from, to);
         level.setBlockAndUpdate(helm, state.setValue(LAUNCHED, true));
         String box = from.getX() + " " + from.getY() + " " + from.getZ() + " " + to.getX() + " " + to.getY() + " " + to.getZ();
-        for (String plant : PLANTS) {
-            run(level, "fill " + box + " minecraft:water replace " + plant);
-        }
+        LeftBehind leftBehind = LeftBehind.lift(level, from, to);
         // Water in the box would come along as part of the ship, so it is drained for the
         // assembly and put back around the saucer straight after.
         run(level, "fill " + box + " minecraft:air replace minecraft:water");
@@ -360,6 +355,7 @@ public final class RelicHelm {
             return new Result("launch_failed");
         }
         run(level, "fill " + box + " minecraft:water replace minecraft:air");
+        leftBehind.putBack(level);
         LaunchGuard.shipsAppeared(level);
         LaunchedSub.record(level, shipsBefore);
         for (ServerPlayer player : level.players()) {

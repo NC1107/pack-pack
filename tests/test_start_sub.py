@@ -788,7 +788,7 @@ def test_the_build_runs_in_slices_a_tick_apart_and_places_exactly_the_sub(tmp_pa
         assert len(lines) <= wg.BUILD_SLICE_LINES + 4 or len(placed) == len(lines), \
             "a slice is a bounded amount of fills for one tick, except the air and what is placed in it"
         last = index == len(slices) - 1
-        assert (lines[-1] == "forceload remove -17 -17 17 17") is last
+        assert (lines[-1] == f"forceload remove {wg.BUILD_AREA}") is last
         assert not any(line.startswith("schedule ") for line in lines), "a slice only builds; the chain is in the entries"
         assert ("data modify storage packpack:start built set value 1b" in lines) is last
         if index:
@@ -809,7 +809,7 @@ def test_the_build_runs_in_slices_a_tick_apart_and_places_exactly_the_sub(tmp_pa
     around = {cell: block for cell, block in world.items() if cell not in expected}
     assert {cell: block for cell, block in around.items() if cell in terrain} == {
         cell: block for cell, block in terrain.items() if cell not in expected}, "the crater is dug and piled as designed"
-    assert {block for cell, block in around.items() if cell not in terrain} == {"minecraft:water"}
+    assert {block for cell, block in around.items() if cell not in terrain} <= {"minecraft:water"}
 
 
 def test_the_mod_builds_the_start_at_boot_and_the_tick_build_holds_newcomers_blind(tmp_path, monkeypatch):

@@ -21,6 +21,7 @@ import re
 import time
 from dataclasses import dataclass
 
+import world_layers
 from e2e import client_tier
 from e2e.client_tier import Options, Tier
 from e2e.result import Run
@@ -63,7 +64,7 @@ def is_block(tier: Tier, x: int, y: int, z: int, block: str) -> bool:
 
 
 def floor_y(tier: Tier, x: int, z: int) -> int:
-    for y in range(FLOOR_SCAN_TOP, -64, -1):
+    for y in range(FLOOR_SCAN_TOP, world_layers.MIN_Y, -1):
         if not any(is_block(tier, x, y, z, block) for block in NOT_FLOOR):
             return y
     raise RuntimeError(f"no floor under {x} {z}")

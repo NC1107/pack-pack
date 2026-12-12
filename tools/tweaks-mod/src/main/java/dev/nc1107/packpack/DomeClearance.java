@@ -28,7 +28,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 public final class DomeClearance {
 
     /** Blocks from a dome's centre inside which no structure starts: the basin's rim radius and room for a structure. */
-    static final int CLEARANCE = 380;
+    static final int CLEARANCE = WorldLayers.DOME_CLEARANCE;
     private static final int CHUNK_CENTRE = 8;
 
     private static volatile ILostCities lostCities;

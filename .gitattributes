@@ -31,3 +31,6 @@
 /tools/tweaks-mod/src/main/resources/data/packpack_tweaks/tags/entity_type/harpoonable.json linguist-generated -merge
 /tools/wreck_templates/*.nbt linguist-generated
 /tools/patched_jars.json linguist-generated -merge
+/tools/lostworlds/Layers.java linguist-generated -merge
+/tools/lostcities/Layers.java linguist-generated -merge
+/tools/tweaks-mod/src/main/java/dev/nc1107/packpack/WorldLayers.java linguist-generated -merge

@@ -19,6 +19,7 @@
     python3 tools/e2e_run.py diving-lamp --java /path/to/java21
     python3 tools/e2e_run.py air-cheeses --java /path/to/java21
     python3 tools/e2e_run.py relic-views --java /path/to/java21 [--copy-to DIR]
+    python3 tools/e2e_run.py crash-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py title-screens --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py sky-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
@@ -330,6 +331,11 @@ def relic_views_command(args: argparse.Namespace) -> str:
     return relic_views.run_views(relic_views.ViewOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
 
 
+def crash_views_command(args: argparse.Namespace) -> str:
+    from e2e import crash_views
+    return crash_views.run_views(crash_views.CrashOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
+
+
 def sky_views_command(args: argparse.Namespace) -> str:
     from e2e import sky_views
     return sky_views.run_views(sky_views.SkyOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
@@ -582,6 +588,12 @@ def build_parser() -> argparse.ArgumentParser:
     views.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     views.add_argument("--copy-to", type=Path, help="copy the frames to this directory")
     views.set_defaults(handler=relic_views_command)
+    crash = commands.add_parser("crash-views", help="a spectator client frames the crash site around the start sub, before the launch and the scar after it")
+    crash.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    crash.add_argument("--memory", default="3G", help="server heap")
+    crash.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    crash.add_argument("--copy-to", type=Path, help="copy the frames to this directory")
+    crash.set_defaults(handler=crash_views_command)
     title = commands.add_parser("title-screens", help="a real client frames the loading screens, the title screen and an F3+T reload, and shoots the title panorama beside the start sub")
     title.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     title.add_argument("--memory", default="3G", help="server heap")

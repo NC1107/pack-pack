@@ -23,6 +23,21 @@ import lc_villages
 import salvage
 import start_sub
 import wrecks
+import world_layers
+from world_layers import (
+    BASIN_FLOOR_RADIUS as BASIN_FLOOR_RADIUS,
+    BASIN_RIM_RADIUS as BASIN_RIM_RADIUS,
+    BASIN_SEABED_Y as BASIN_SEABED_Y,
+    DOME_RAISE as DOME_RAISE,
+    DOME_FLOOR_Y,
+    DOME_GRID_CHUNKS,
+    DOME_GRID_OFFSET,
+    SEA_FLOOR_MIN_Y,
+    SEA_LEVEL,
+    SEABED_Y,
+    START_FLOOR_Y,
+    TRENCH_TOP_Y,
+)
 
 REPO = Path(__file__).resolve().parent.parent
 # The installed server whose jars and Lost Cities profiles the generator reads; tools/regen.py points it at a view of
@@ -34,14 +49,7 @@ DATAPACK = REPO / "pack" / "datapacks" / "pack-pack-worldgen"
 PROFILES_OUT = REPO / "pack" / "config" / "lostcities" / "profiles"
 DATA_PACK_FORMAT = 48  # Minecraft 1.21.1
 
-# Everything is placed relative to the sea floor. Lost Worlds puts its ocean floor at
-# y=-15 plus a little noise (hardcoded), so that is the reference: dome floors, Lost
-# Cities' ground level and city levels all sit on it. The sea surface at 186 puts the floor
-# 200 blocks down, an easy number to remember, with ~50 blocks of rock below it.
-SEABED_Y = -14
-# The deepest trenches of the sea floor (Lost Worlds SeaFloor.MIN)
-SEA_FLOOR_MIN_Y = -56
-SEA_LEVEL = 186
+# Every height and depth of the world (the sea surface, the plain, the basins, the hollows) is in tools/world_layers.py.
 
 # Ocean variant per temperature band. Low continentalness is where vanilla puts its
 # ocean basins, so those get the deep variants and former land gets the shallow ones.
@@ -64,55 +72,31 @@ SEABED_COVER = {
 DEEP_BELOW_CONTINENTALNESS = -0.3
 
 # No cities within this many blocks of spawn, full city chance again past the second.
-CITY_FREE_RADIUS = 500
+CITY_FREE_RADIUS = world_layers.DOME_FREE_RADIUS
 CITY_FULL_RADIUS = 600
 
 # Every new player starts in a wrecked submarine on the sea floor at 0,0 (tools/start_sub.py).
 # It is built by a function once the chunks under it exist.
 
-# Domes sit this far above the sea floor, so their glass base is not buried in it. Lost
-# Cities centres every dome on one ground level, so this raises all domes, not just the start.
-DOME_RAISE = 1
-
-# The start sub and the plain's drowned cities stand on the plain's sea floor.
-START_FLOOR_Y = SEABED_Y + DOME_RAISE
+# The start sub and the plain's drowned cities stand on the plain's sea floor (START_FLOOR_Y).
 # The start sub's build origin: her keel lies in a crater under the floor (start_sub.crater).
 START_ORIGIN_Y = START_FLOOR_Y - start_sub.CRASH_SINK
-
-# Every dome stands on the flat bottom of a basin (SeaFloor.java in the patched Lost Worlds, which has the same numbers).
-# The bottom is past the diving suit's rating: the airlock door is 226 m down at the eyes, a few metres past it, so a
-# diver who steps out of a sub moored at the door takes Deep Seas' pressure for the moment it takes to key in, and a
-# walker coming down the long slope from the plain meets the suit's limit some 90 blocks short of the glass. The sub is
-# the way to the door. The bottom's floor is the first water block over it.
-BASIN_SEABED_Y = -44
-# The bottom is flat out to this radius, wide enough for the dome (62 to 74 blocks plus the centre's jitter) and a sub
-# moored in front of its airlock, and the slope reaches the plain at BASIN_RIM_RADIUS.
-BASIN_FLOOR_RADIUS = 104
-BASIN_RIM_RADIUS = 336
-
-SUIT_RATING_SOURCE = REPO / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/SuitRating.java"
 
 
 def suit_depth_metres() -> int:
     """How deep the copper diving suit holds, as the tweaks mod enforces it."""
-    return int(re.search(r"DEPTH_METRES = (\d+);", SUIT_RATING_SOURCE.read_text()).group(1))
+    return world_layers.SUIT_DEPTH_METRES
 
 
 def steel_suit_depth_metres() -> int:
     """How deep the steel-lined copper suit holds, as the tweaks mod enforces it."""
-    return int(re.search(r"STEEL_DEPTH_METRES = (\d+);", SUIT_RATING_SOURCE.read_text()).group(1))
+    return world_layers.STEEL_SUIT_DEPTH_METRES
 
 
 # Terrain only exists inside domes (Lost Worlds makes its own seabed outside them). Inside
 # a dome it is a flat floor level with the basin's bottom around it, so domes sit on the bottom like a
-# city that survived the water rising.
-DOME_FLOOR_Y = BASIN_SEABED_Y + DOME_RAISE
-# A dome every 64 chunks (1024 blocks), with the patched Lost Cities' gridChunks: fewer domes, each
-# one worth the trip. The grid sits on chunk (40, 8), so the nearest dome is ~660 blocks east of
-# spawn (648, 136) and always there; the one at chunk x -24 falls inside the empty ring around spawn.
+# city that survived the water rising. The dome grid (DOME_GRID_CHUNKS, DOME_GRID_OFFSET) is in world_layers.
 # Sphere centres must be 8 mod 16 chunks, Lost Cities looks spheres up by 16 chunk cells.
-DOME_GRID_CHUNKS = 64
-DOME_GRID_OFFSET = (40, 8)
 # City radius in blocks and the fraction of it that becomes the dome radius (62 to 74 with the
 # patched Lost Cities; upstream only scaled the random part, which made domes 100+ blocks wide).
 DOME_CITY_RADIUS = (100, 120)
@@ -192,7 +176,9 @@ def build_datapack(village_factor: float) -> str:
     noise["aquifers_enabled"] = False
     # This sea level only fills air inside domes (Lost Worlds fills the ocean itself), so
     # keep it below every dome floor.
-    noise["sea_level"] = -64
+    noise["sea_level"] = world_layers.NOISE_SEA_LEVEL
+    noise["noise"]["min_y"] = world_layers.MIN_Y
+    noise["noise"]["height"] = world_layers.HEIGHT
     # Nothing to mine: the ground is sand (Lost Worlds puts 30 blocks of it under the sea floor,
     # then bedrock), so there is no ore and nothing to carve into around domes. The deepslate
     # rule would turn dome ground back into rock.
@@ -209,6 +195,12 @@ def build_datapack(village_factor: float) -> str:
         for rule in noise["surface_rule"]["sequence"]
     ]
     write_json(DATAPACK / "data/minecraft/worldgen/noise_settings/overworld.json", noise)
+
+    # The noise settings' bounds must lie inside the dimension's, and the dimension type is what the server and the
+    # client really use for the build limit and the section count.
+    dimension = vanilla("data/minecraft/dimension_type/overworld.json")
+    dimension.update({"min_y": world_layers.MIN_Y, "height": world_layers.HEIGHT, "logical_height": world_layers.HEIGHT})
+    write_json(DATAPACK / "data/minecraft/dimension_type/overworld.json", dimension)
 
     # The normal preset is what both new singleplayer worlds and servers use by default.
     # Lost Worlds' spheres generator runs normal terrain only inside Lost Cities' domes and
@@ -257,6 +249,35 @@ def fill_runs(cells: list, block: str) -> list[str]:
     if run:
         lines.append(f"fill ~{run[0][0]} ~{run[0][1]} ~{run[1]} ~{run[0][0]} ~{run[0][1]} ~{run[2]} {block}")
     return lines
+
+
+def fill_cuboids(cells: list, block: str) -> list[str]:
+    """One fill command per box of cells: runs along z, runs of equal runs stacked in y, and those stacked in x."""
+    runs: dict[tuple[int, int], list[list[int]]] = {}
+    for x, y, z in sorted(cells):
+        row = runs.setdefault((x, y), [])
+        if row and row[-1][1] == z - 1:
+            row[-1][1] = z
+        else:
+            row.append([z, z])
+    columns: dict[tuple[int, int, int, int], list[int]] = {}
+    for (x, y), row in sorted(runs.items()):
+        for z0, z1 in row:
+            spans = columns.setdefault((x, z0, z1, 0), [])
+            if spans and spans[-1][1] == y - 1:
+                spans[-1][1] = y
+            else:
+                spans.append([y, y])
+    boxes: dict[tuple[int, int, int, int], list[list[int]]] = {}
+    for (x, z0, z1, _), spans in sorted(columns.items()):
+        for y0, y1 in spans:
+            slabs = boxes.setdefault((y0, y1, z0, z1), [])
+            if slabs and slabs[-1][1] == x - 1:
+                slabs[-1][1] = x
+            else:
+                slabs.append([x, x])
+    found = [(x0, y0, z0, x1, y1, z1) for (y0, y1, z0, z1), slabs in boxes.items() for x0, x1 in slabs]
+    return [f"fill ~{x0} ~{y0} ~{z0} ~{x1} ~{y1} ~{z1} {block}" for x0, y0, z0, x1, y1, z1 in sorted(found)]
 
 
 # A small working submarine for learning how Create, Aeronautics and Deep Seas fit together,
@@ -452,6 +473,12 @@ BUILD_SLICE_LINES = 40
 HOLD_BLIND_SECONDS = 2
 
 
+# The columns the build touches: the sub, the pod, the whole crash site around them. Forceloaded while it is built, and
+# the tweaks mod (StartBuild.java) loads the chunks that hold them while the server starts.
+BUILD_AREA_X, BUILD_AREA_Z = start_sub.build_area()
+BUILD_AREA = f"{BUILD_AREA_X[0]} {BUILD_AREA_Z[0]} {BUILD_AREA_X[1]} {BUILD_AREA_Z[1]}"
+
+
 def chunked(lines: list[str]) -> list[list[str]]:
     return [lines[i:i + BUILD_SLICE_LINES] for i in range(0, len(lines), BUILD_SLICE_LINES)]
 
@@ -467,7 +494,7 @@ def write_build_slices(functions: Path, steps: list[list[str]]) -> None:
                 "data modify storage packpack:start building set value 1b"] if index == 0 else []
         tail = ["data remove storage packpack:start building",
                 "data modify storage packpack:start built set value 1b",
-                "forceload remove -17 -17 17 17"] if index == last else []
+                f"forceload remove {BUILD_AREA}"] if index == last else []
         (functions / f"build_start_{index}.mcfunction").write_text("\n".join([*head, *lines, *tail]) + "\n")
         if index:
             chain = [f"schedule function packpack:build_start_{index + 1}_entry 1t"] if index < last else []
@@ -502,11 +529,8 @@ def write_start_functions() -> list[str]:
     functions.mkdir(parents=True, exist_ok=True)
     sub = start_sub.blocks()
     # Anything already there is washed out first, then the floor is dug and piled the way the crash left it.
-    xs, ys, zs = (sorted({c[i] for c in sub}) for i in range(3))
     terrain = start_sub.crater()
-    washed = [(x, y, z) for x in range(xs[0] - 2, xs[-1] + 3) for y in range(start_sub.CRASH_SINK, ys[-1] + 3)
-              for z in range(zs[0] - 2, zs[-1] + 3)]
-    clear = [cell for cell in dict.fromkeys([*washed, *terrain]) if terrain.get(cell, "minecraft:water") == "minecraft:water"]
+    clear = [cell for cell, block in terrain.items() if block == "minecraft:water"]
     mounds: dict[str, list] = {}
     for cell, block in terrain.items():
         if block != "minecraft:water" and cell not in sub:
@@ -526,7 +550,7 @@ def write_start_functions() -> list[str]:
     # air before the levers and the like are placed, which pops them. Placed together, as they were when the whole
     # build was one tick, nothing flows before they are all there. The cells are disjoint, so the finished blocks
     # do not depend on the order.
-    sealing = [*fill_runs(clear, "minecraft:water"), *[line for block, cells in mounds.items() for line in fill_runs(cells, block)], *solids]
+    sealing = [*fill_cuboids(clear, "minecraft:water"), *[line for block, cells in mounds.items() for line in fill_cuboids(cells, block)], *solids]
     interior = [*fill_runs(bulk.get("minecraft:air", []), "minecraft:air"),
                 *[f"setblock ~{x} ~{y} ~{z} {block}" for (x, y, z), block in detail]]
     contents = [
@@ -549,7 +573,7 @@ def write_start_functions() -> list[str]:
     # built from the tick tag instead: force-load the chunks around 0,0, wait until they are
     # loaded, then build once at the sea floor (a storage flag keeps it from ever overwriting
     # player changes) and move anyone who already joined into it.
-    corners = " ".join(f"if loaded {x} 0 {z}" for x in (-17, 17) for z in (-17, 17))
+    corners = " ".join(f"if loaded {x} 0 {z}" for x in BUILD_AREA_X for z in BUILD_AREA_Z)
     unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {START_ORIGIN_Y} 0 {corners}"
     (functions / "settle_difficulty.mcfunction").write_text("\n".join([
         # A world that already has its start is one that was played before this existed: its difficulty stays.
@@ -560,7 +584,7 @@ def write_start_functions() -> list[str]:
     (functions / "start_tick.mcfunction").write_text("\n".join([
         # Before the build, so a start built within the world's first tick cannot pass for an old world's.
         "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
-        "execute unless data storage packpack:start built run forceload add -17 -17 17 17",
+        f"execute unless data storage packpack:start built run forceload add {BUILD_AREA}",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
         f"execute {unbuilt} run function packpack:build_start",
         # Normally the tweaks mod has built the start before anyone joins (build_start_at_boot); if it could not, a new
@@ -982,7 +1006,6 @@ SHARKS = ["basking_shark", "bull_shark", "frilled_shark", "goblin_shark", "great
           "hound_shark", "lantern_shark", "sand_tiger_shark", "sixgill_shark", "sleeper_shark", "thresher_shark",
           "whale_shark"]
 SHARK_HUNTERS = ["bull_shark", "great_white_shark", "sand_tiger_shark"]
-TRENCH_TOP_Y = -36
 
 
 # The fish that school, and how much bigger than the mods' own their schools and spawn groups get. The tweaks mod
@@ -1309,7 +1332,7 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     # The domes are the places that survived, so their buildings stand and their streets are clean.
     domes["lostcity"].update({"ruinChance": 0.05, "ruinMinlevelPercent": 0.8, "ruinMaxlevelPercent": 1.0,
                               "rubbleLayer": False})
-    # The basin's bottom is 21 blocks over the world's floor and bedrock takes the last five, so two cellars of six.
+    # Under the basin's bottom there is sand and then bedrock, so cellars are capped here and not by the world's floor.
     domes["lostcity"]["buildingMaxCellars"] = 2
     domes["lostcity"].update({
         # "space" is Lost Cities' floating-domes landscape. It is the only one that links
