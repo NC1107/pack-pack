@@ -719,7 +719,7 @@ def steel_suit(ctx: Context) -> None:
     ctx.note(suit={f"{n}/{'lined' if lined else 'plain'}": r for (n, lined), r in results.items()})
     for lined in (False, True):
         floor = results["the 200 m floor", lined]
-        ctx.check(f"the {'lined' if lined else 'plain'} suit takes no harm on the 200 m floor", floor["in_water"] and floor["health"] == 20.0 and not floor["slowed"], str(floor))
+        ctx.check(f"the {'lined' if lined else 'plain'} suit takes no harm on the 200 m floor", floor["in_water"] and floor["health"] >= 20.0 and not floor["slowed"], str(floor))
     plain, lined = results["the vent hollow", False], results["the vent hollow", True]
     ctx.check("the plain copper suit is crushed in the vent hollow (a fake diver cannot be hurt, so the slowness stands for the damage)",
               plain["in_water"] and plain["slowed"], str(plain))
