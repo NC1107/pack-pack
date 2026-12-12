@@ -288,7 +288,7 @@ One thing to look at in phase 3: with the governor on, the ship braked for "risi
 | Holes in the bedrock, hollows under the floor | 0, n/a | 0, 0 |
 
 The structure starts match, and the 8 more containers are not explained (the run to run block noise phase 1 measured is the likely cause).
-Passing on both main and the phase 2 build, so unrelated: `ch1.voyage_south` fails with "chunks ahead of the ship are not loaded" and `ch1.voyage_straight` with a sensing mismatch of 0.9 m between the mod's clearance and the oracle's, and `world.steel_suit` needs a retry when the server is slow to start.
+Failing the same way on main (a7f23149 for the first), so unrelated: `sub.controls` fails on a sensing mismatch of about 1 m between the mod's clearance and the oracle's since the crash site rework (it passed on this branch before the merge), `ch1.voyage_south` fails with "chunks ahead of the ship are not loaded" and `ch1.voyage_straight` with a sensing mismatch of 0.9 m between the mod's clearance and the oracle's, and `world.steel_suit` needed a retry when the server was slow to start.
 
 ## Measurements
 
