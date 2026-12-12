@@ -269,7 +269,7 @@ Tick things off when they're handled, add new ones when they come up.
 - [x] **Completionist field guide and Spice of Life (2026-12-08).**
   The quest book has two folders: Storyline holds chapter 1, Completionist holds a fish catalogue, harpoon trophies and recipes, all optional and never in the story's way.
   The lists come from the live server's biomes, spawns and recipes and the mods' fishing data (`tools/field_guide/`), each fish and trophy opens with a fact about the real species.
-  Every quest pays PP Coins, a currency that buys nothing yet, with a bonus for a full tab.
+  Every quest pays PP Coins, which the Council's requisition terminals take (see the Council requisitions section), with a bonus for a full tab.
   Spice of Life Onion gives a heart at each food diversity milestone, and its food book is bound from dried kelp, leather and a cod.
   Each tab is laid out as clusters round a header (open water, deep floor, the right moment, harpoon catches; sharks, mammals, squid, big fish, lair bosses; dishes of the sea and of the dome garden), placed by `tools/quest_layout.py`, and each trophy shows its creature's spawn egg (2026-12-08).
   Crops come from the Council's seed bank in every dome's airlock cache and grow on the dome's grass floor, which took the recipes tab from 8 dishes to 38.
@@ -585,3 +585,23 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - The steel lining reads a flag on the helmet and the depth mixin takes the limit from `SuitRating`.
 - The helm readout shows the vent bearing in place of the dome's after the first dome, and `/packpack find vents` finds the nearest field.
 - Quests: the steel suit, the first cassiterite, and two diamonds for the macerator, after the steam age.
+
+## Council requisitions (2026-12-12)
+
+- Why: once in a dome there was no unique supply and no reason to return.
+  The cache barrel is a one-time pickup, the city chests are finite, and about one dome in four has villagers.
+- A `council_terminal` block (`CouncilTerminal`) is set over the cache barrel in every dome's airlock tube, in the glass the generator lined the tube with.
+  `ChunkEvent.Load` places it when the chunk holding the barrel loads, from the sphere Lost Cities reports (`CouncilSite`), so domes generated before the terminal get one too and the patched Lost Cities did not need to change.
+  Like the airlock door it is unbreakable and gives nothing.
+- Using it opens the vanilla merchant screen (`CouncilTrader`, a `Merchant`), so there is no screen of our own to draw.
+  The first four offers are the day's requests (goods in, coins out), the rest are the wares (coins in, goods out).
+- The board is a function of the terminal's position and the day, `gameTime / 24000` (`CouncilRules.board`): slots 1 and 2 draw from tier 1 (kelp blocks, cooked cod and salmon, bread, kelp), slot 3 from tier 2 (fish stew, baked cod stew, tin dust, charcoal, resin) and slot 4 from tier 3 (bronze and steel plates, rubber, raw cassiterite, galena, pyrite).
+  A request pays 1 coin (tier 1), 2 to 3 (tier 2) or 3 to 5 (tier 3) and is fillable twice a day.
+  What a terminal has paid and sold today is kept per terminal in the overworld's saved data (`CouncilBoard`), so it is shared by everyone in the dome and survives a restart.
+- Wares, per day: relic hull x8 for 2 coins (4 a day), relic glass x4 for 2 (4), a relic door for 3 (2), seeds for 1 each (wheat x8, potato, cabbage, tomato and rice x4, 4 a day), a full backtank for 10 (1) and a vent chart for 6 (2).
+  The chart is a compass whose lodestone tracker points at the vent field nearest to the terminal.
+- Not sold on purpose: any metal, tool or diamond, which stay the sea's and the vents' to give (`tools/early_tier.py`), and sifter meshes, whose brass needs metal.
+  Everything sold is either already in the dome cache (hull, glass, door, seeds) or needs no gated ingredient, so chapter 1's closure is unchanged.
+- Villagers: `CouncilVillagers` replaces every profession's trades through `VillagerTradesEvent` with trades in coins (fishermen buy fish, farmers buy grain and sell seeds, smiths sell stone tools, the rest buy kelp and sell seeds or bread), since the land trades ask for emeralds.
+- Quests: Requisitions, Council Stores, A Spare Tank and Vent Chart, after Under Glass.
+- Test only, `/packpack probe council status|trade|give|skip|catalog|villager|spot`, behind `packpack.testProbes`.

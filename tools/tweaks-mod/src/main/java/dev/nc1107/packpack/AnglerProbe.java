@@ -102,7 +102,7 @@ public final class AnglerProbe {
                                 .then(Commands.literal("census").executes(AnglerProbe::census)))));
     }
 
-    private static FakePlayer angler(ServerLevel level) {
+    static FakePlayer angler(ServerLevel level) {
         return FakePlayerFactory.get(level, PROFILE);
     }
 

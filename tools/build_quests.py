@@ -488,6 +488,48 @@ def build_steam() -> tuple[Quest, ...]:
 STEAM = build_steam()
 
 
+COUNCIL_RULES = ROOT / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/CouncilRules.java"
+
+
+def council_constant(name: str) -> int:
+    """A number the requisition terminal's rules name at their top (CouncilRules.java), so the text follows the terminal."""
+    return int(re.search(rf"static final \w+ {name} = (\d+)", COUNCIL_RULES.read_text())[1])
+
+
+def council_ware(key: str) -> tuple[int, int, int]:
+    """What the terminal sells under this key: the count a purchase gives, its price in coins and the purchases a day."""
+    found = re.search(rf'new Ware\("{key}", "[^"]+", (\d+), (\d+), (\d+),', COUNCIL_RULES.read_text())
+    return int(found[1]), int(found[2]), int(found[3])
+
+
+def build_council() -> tuple[Quest, ...]:
+    """The Council's requisition terminal in every dome: what it asks for and what coins buy there."""
+    slots, fills = council_constant("SLOTS"), council_constant("FILLS")
+    hull, glass, door = council_ware("hull"), council_ware("glass"), council_ware("door")
+    tank, chart = council_ware("tank"), council_ware("chart")
+    return (
+        Quest("council_terminal", "Requisitions", (
+            "Set into the wall of every airlock tube, over the cache barrel, a Council terminal posts what the dome needs.",
+            f"It lists {NUMBER_WORDS[slots]} requests a day, each filled up to {NUMBER_WORDS[fills]} times: kelp blocks, cooked fish, tin dust, plates, vent ore. Each pays PP Coins.",
+            "Use the terminal, pick a request and hand in the goods. The list turns over with the day.",
+        ), 14, 10, "packpack_tweaks:council_terminal", (checkmark("Fill a request"),), after=("dome",), coins=2),
+        Quest("council_stores", "Council Stores", (
+            f"Coins buy at the same terminal. The cache is no longer the only plating: {hull[0]} relic hull for {hull[1]} coins, {glass[0]} relic glass for {glass[1]}, a relic door for {door[1]}.",
+            "The sub can grow as far as you can pay. Seeds for the dome's soil are sold there too.",
+        ), 16, 10, "packpack_tweaks:relic_hull", (checkmark("Buy plating"),), after=("council_terminal",), coins=2),
+        Quest("council_tank", "A Spare Tank", (
+            f"A full backtank costs {tank[1]} coins, {NUMBER_WORDS[tank[2]]} a day. Pay for it with the fish and kelp a dome's board asks for.",
+        ), 18, 10, "create:copper_backtank", (checkmark("Buy a full backtank"),), after=("council_terminal",), coins=2),
+        Quest("council_chart", "Vent Chart", (
+            f"For {chart[1]} coins the terminal sells a chart whose needle points at the vent field nearest to the dome.",
+            "Villagers in the village domes take coins too: fishermen buy fish, farmers buy grain and smiths sell tools.",
+        ), 20, 10, "minecraft:compass", (checkmark("Buy a vent chart"),), after=("council_stores",), coins=3),
+    )
+
+
+COUNCIL = build_council()
+
+
 # FTB Quests only keeps an object id below 2^63: it gives any other a new random one every time the quest file is loaded
 # (and rewrites the file), so a shipped id with the top bit set is never the id a player's progress is stored under.
 ID_MASK = (1 << 63) - 1
@@ -846,7 +888,7 @@ def field_guide_chapter(name: str, title: str, icon: str, tab: Tab, subtitle: st
 def chapters() -> tuple[Chapter, ...]:
     data = field_guide()
     return (
-        Chapter("chapter_1", "Chapter 1: Lost Below", "packpack_tweaks:relic_computer", CHAPTER1 + STEAM, STORYLINE),
+        Chapter("chapter_1", "Chapter 1: Lost Below", "packpack_tweaks:relic_computer", CHAPTER1 + STEAM + COUNCIL, STORYLINE),
         field_guide_chapter("field_guide_fish", "Fish Catalogue", "minecraft:cod", fish_chapter(data),
                             "Land one of every fish in this sea."),
         field_guide_chapter("field_guide_trophies", "Harpoon Trophies", "packpack_tweaks:harpoon_gun",

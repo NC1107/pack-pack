@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "packpack_tweaks:block/council_terminal"
+    },
+    "facing=east": {
+      "model": "packpack_tweaks:block/council_terminal",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "packpack_tweaks:block/council_terminal",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "packpack_tweaks:block/council_terminal",
+      "y": 270
+    }
+  }
+}

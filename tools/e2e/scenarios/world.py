@@ -726,3 +726,111 @@ def steel_suit(ctx: Context) -> None:
     ctx.check("the plain copper suit is crushed in the vent hollow (a fake diver cannot be hurt, so the slowness stands for the damage)",
               plain["in_water"] and plain["slowed"], str(plain))
     ctx.check("the lined suit holds there", lined["in_water"] and not lined["slowed"], str(lined))
+
+
+COUNCIL_COIN = "packpack_tweaks:pp_coin"
+COUNCIL_SLOTS = 4
+COUNCIL_FILLS = 2
+
+
+def council_probe(world, command: str) -> dict:
+    return parse_json(world.server.rcon(f"packpack probe council {command}", resend=True))
+
+
+def council_offer(offer: dict) -> tuple[int, str, int, str]:
+    """An offer's cost and result as (count, item) pairs: the probe prints them as "16 minecraft:dried_kelp_block"."""
+    cost_count, cost_item = offer["cost"].split(" ", 1)
+    result_count, result_item = offer["result"].split(" ", 1)
+    return int(cost_count), cost_item, int(result_count), result_item
+
+
+@scenario("world.council_terminal", "the first dome's airlock tube has a requisition terminal over the cache barrel; handing in a request pays coins, "
+          "coins buy wares, the board turns with the day and a restart keeps what was filled; villagers trade in coins")
+def council_terminal(ctx: Context) -> None:
+    world = ctx.boot()
+    world.clock.freeze()
+    found = council_probe(world, "spot")
+    ctx.check("the probe finds the first dome and works out the terminal's place", "terminal" in found, str(found))
+    x, y, z = found["terminal"]
+    chunks = {(cx, cz) for cx in ((x - 16) >> 4, (x + 16) >> 4) for cz in ((z - 16) >> 4, (z + 16) >> 4)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    found = council_probe(world, "spot")
+    ctx.note(spot=found)
+    ctx.check("the terminal block stands over the cache barrel when the first dome's airlock generates", found["block"] == "packpack_tweaks:council_terminal"
+              and found["below"] in BARRELS, str(found))
+    catalog = council_probe(world, "catalog")
+    ctx.check(f"every item the terminal and the villagers trade in exists ({catalog['checked']} checked)", not catalog["missing"], str(catalog["missing"]))
+
+    status = council_probe(world, "status")
+    offers = status["offers"]
+    requests = [council_offer(o) for o in offers[:COUNCIL_SLOTS]]
+    wares = {council_offer(o)[3]: (i + COUNCIL_SLOTS, council_offer(o)) for i, o in enumerate(offers[COUNCIL_SLOTS:])}
+    ctx.note(board=status)
+    ctx.check(f"the board lists {COUNCIL_SLOTS} different requests, each paying coins", len({r[1] for r in requests}) == COUNCIL_SLOTS
+              and all(r[3] == COUNCIL_COIN and r[1] != COUNCIL_COIN for r in requests), str(requests))
+    ctx.check("hull, glass, a door, seeds, a backtank and a vent chart are for sale",
+              {"packpack_tweaks:relic_hull", "packpack_tweaks:relic_glass", "packpack_tweaks:relic_door", "create:copper_backtank", "minecraft:compass"} <= set(wares),
+              str(sorted(wares)))
+    ctx.check("every ware is paid for in coins", all(w[1][1] == COUNCIL_COIN for w in wares.values()), str(wares))
+
+    count, item, pay, _ = requests[0]
+    inventory = council_probe(world, f"give {item} {count * COUNCIL_FILLS}")
+    ctx.check("the angler holds the goods of the first request twice over", inventory.get(item) == count * COUNCIL_FILLS, str(inventory))
+    for fill in range(1, COUNCIL_FILLS + 1):
+        done = council_probe(world, "trade 0")
+        ctx.check(f"fill {fill} of the first request takes its goods and pays {pay} coin(s)", done["ready"]
+                  and done["inventory"].get(COUNCIL_COIN) == pay * fill and done["inventory"].get(item, 0) == count * (COUNCIL_FILLS - fill), str(done))
+    status = council_probe(world, "status")
+    ctx.check("the board shows the request used up", status["offers"][0]["uses"] == COUNCIL_FILLS == status["offers"][0]["max"], str(status["offers"][0]))
+    council_probe(world, f"give {item} {count}")
+    again = council_probe(world, "trade 0")
+    ctx.check("a third fill is refused and the goods stay", not again["ready"] and again["inventory"].get(item) == count, str(again))
+
+    index, ware = wares["packpack_tweaks:relic_hull"]
+    price, hull = ware[0], ware[2]
+    council_probe(world, f"give {COUNCIL_COIN} {price * 3}")
+    before = council_probe(world, "trade 63")["inventory"]
+    bought = council_probe(world, f"trade {index}")
+    ctx.check(f"{price} coins buy {hull} relic hull", bought["ready"] and bought["inventory"].get("packpack_tweaks:relic_hull") == hull
+              and bought["inventory"].get(COUNCIL_COIN) == before.get(COUNCIL_COIN) - price, f"{before} -> {bought}")
+    for name in ("create:copper_backtank", "minecraft:compass"):
+        index, ware = wares[name]
+        council_probe(world, f"give {COUNCIL_COIN} {ware[0]}")
+        done = council_probe(world, f"trade {index}")
+        ctx.check(f"{ware[0]} coins buy {name}", done["ready"] and done["inventory"].get(name) == 1, str(done))
+    index, ware = wares["packpack_tweaks:relic_door"]
+    limit = council_probe(world, "status")["offers"][index]["max"]
+    council_probe(world, f"give {COUNCIL_COIN} {ware[0] * (limit + 1)}")
+    taken = [council_probe(world, f"trade {index}")["ready"] for _ in range(limit + 1)]
+    ctx.check(f"a ware sells {limit} times a day and no more", taken == [True] * limit + [False], str(taken))
+
+    day_one = council_probe(world, "status")
+    boards = []
+    for _ in range(6):
+        council_probe(world, "skip 1")
+        boards.append([o["cost"] for o in council_probe(world, "status")["offers"][:COUNCIL_SLOTS]])
+    fresh = council_probe(world, "status")
+    ctx.check("a new day empties the ledger", all(o["uses"] == 0 for o in fresh["offers"]), str(fresh["offers"][:6]))
+    ctx.check("and the board is a new one on some of the next days", any(b != [o["cost"] for o in day_one["offers"][:COUNCIL_SLOTS]] for b in boards), str(boards))
+    ctx.check("the day counter moved on", fresh["epoch"] == day_one["epoch"] + 6, f"{day_one['epoch']} -> {fresh['epoch']}")
+
+    count, item, _, _ = council_offer(fresh["offers"][0])
+    council_probe(world, f"give {item} {count}")
+    council_probe(world, "trade 0")
+    filled = council_probe(world, "status")
+    world.server.rcon("save-all flush", resend=True)
+    world.server.restart()
+    after = council_probe(world, "status")
+    ctx.check("a restart keeps the day and the filled request", after["epoch"] >= filled["epoch"]
+              and after["offers"][0]["uses"] == filled["offers"][0]["uses"] == 1 and after["offers"][0]["cost"] == filled["offers"][0]["cost"],
+              f"{filled['offers'][0]} -> {after['offers'][0]}")
+
+    seen = {}
+    for profession, wants in (("fisherman", "minecraft:cod"), ("farmer", "minecraft:wheat"), ("toolsmith", "minecraft:stone_pickaxe"),
+                              ("cleric", "minecraft:dried_kelp_block")):
+        reply = council_probe(world, f"villager {profession}")
+        seen[profession] = reply["offers"]
+        ctx.check(f"a {profession} trades in coins and wants nothing from the land", bool(reply["offers"]) and any(wants in o for o in reply["offers"])
+                  and all(COUNCIL_COIN in o and "emerald" not in o for o in reply["offers"]), str(reply["offers"]))
+    ctx.note(villagers=seen)

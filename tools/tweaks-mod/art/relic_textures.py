@@ -59,6 +59,39 @@ def glass_frame() -> Image.Image:
     return Image.new("RGBA", (16, 16), GLASS_FRAME)
 
 
+def council_terminal() -> Image.Image:
+    """The terminal's face: a teal screen in a hull frame, lines of requests down it and a gold coin at the foot."""
+    img = hull()
+    for y in range(16):
+        for x in range(16):
+            img.putpixel((x, y), (30, 34, 40, 255))
+    for y in range(2, 14):
+        for x in range(2, 14):
+            edge = x in (2, 13) or y in (2, 13)
+            img.putpixel((x, y), (20, 52, 58, 255) if edge else (26, 84, 92, 255))
+    for row, width in ((4, 9), (6, 7), (8, 8)):
+        for x in range(3, 3 + width):
+            img.putpixel((x, row), (120, 214, 220, 255))
+    coin = [(10, 10), (11, 10), (9, 11), (10, 11), (11, 11), (12, 11), (10, 12), (11, 12)]
+    for x, y in coin:
+        img.putpixel((x, y), (230, 190, 70, 255))
+    img.putpixel((10, 11), (255, 232, 140, 255))
+    for x in range(3, 8):
+        img.putpixel((x, 11), (60, 150, 160, 255))
+    return img
+
+
+def council_terminal_side() -> Image.Image:
+    img = hull()
+    for x in range(1, 15):
+        img.putpixel((x, 4), (40, 110, 120, 255))
+    return img
+
+
+def council_terminal_top() -> Image.Image:
+    return dome_hull()
+
+
 def propeller_mark() -> Image.Image:
     """A propeller in a dashed ring, glowing cyan on clear: where one of the screw's propellers goes."""
     size = 256
@@ -506,6 +539,9 @@ if __name__ == "__main__":
     dome_glass().save(OUT / "dome_glass.png")
     dome_hull().save(OUT / "dome_hull.png")
     airlock().save(OUT / "dome_airlock.png")
+    council_terminal().save(OUT / "council_terminal.png")
+    council_terminal_side().save(OUT / "council_terminal_side.png")
+    council_terminal_top().save(OUT / "council_terminal_top.png")
     thruster_front(False).save(OUT / "relic_thruster_front.png")
     thruster_front(True).save(OUT / "relic_thruster_front_on.png")
     thruster_side().save(OUT / "relic_thruster_side.png")
