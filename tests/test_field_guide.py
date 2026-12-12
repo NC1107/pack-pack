@@ -314,7 +314,7 @@ def test_rewards_are_pp_coins_with_a_bonus_per_tab():
 def test_chapter_1_moves_into_the_storyline_folder_with_its_ids():
     """Progress is stored by chapter and quest id: moving the chapter into a group changes neither."""
     chapters = {c.name: c for c in bq.chapters()}
-    assert chapters["chapter_1"].group == bq.STORYLINE and chapters["chapter_1"].quests == bq.CHAPTER1
+    assert chapters["chapter_1"].group == bq.STORYLINE and chapters["chapter_1"].quests == bq.CHAPTER1 + bq.STEAM
     assert {c.group for n, c in chapters.items() if n != "chapter_1"} == {bq.COMPLETIONIST}
     assert bq.object_id("chapter_1") == "0570BE01E562FB30"
     written = (bq.QUESTS / "chapters" / "chapter_1.snbt").read_text()

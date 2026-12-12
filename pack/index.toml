@@ -26,7 +26,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "e139668e1a117c4eb9455767a51f50ea296c89b3397fcc1b5738f7b6367e562d"
+hash = "fef9519a75505027dfcab8f35f13408509dda0c6a485ee2fcb8e11c5612f5b93"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -3150,7 +3150,11 @@ hash = "b384ab6066cfec6460502f13af02b381e1f4eb40fca90ccfaa2fba0298ba1b9b"
 
 [[files]]
 file = "kubejs/server_scripts/sediment.js"
-hash = "dc93ca6e41ee2b2c9be82604e455c691131ebe6a60b8ba4af94f8768521111b5"
+hash = "d3c2d63f68605ad7fa2b1a9175eb0fb5b293656be6a9b4e0ac4cb9ead9bcf9e1"
+
+[[files]]
+file = "kubejs/server_scripts/steam_age.js"
+hash = "33998ce7563bc85dc1e040b01970c095772d04d6ea86ba1085167f9c843758b6"
 
 [[files]]
 file = "mods/ambientsounds.pw.toml"
@@ -3486,7 +3490,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "8ffe51394deea0fa9421fd8fbda3dcd4877f5479c3e97f8935347e403d3feb32"
+hash = "fc1d1107b585aa004cf5d89359148dff2506eab86e9f52856e3e1c257243d3ce"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
