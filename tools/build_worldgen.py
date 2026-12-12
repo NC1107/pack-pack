@@ -410,6 +410,8 @@ CHAPTER1_ADVANCEMENTS = {
                  "launch", {"done": {"trigger": "minecraft:impossible"}}),
     "voyage": ("packpack_tweaks:dome_airlock", "Voyage", "Reach a dome aboard your own sub",
                "helmsman", {"done": {"trigger": "minecraft:impossible"}}),
+    "dock": ("packpack_tweaks:dome_airlock", "Docked", "Berth your sub at a dome's airlock",
+             "helmsman", {"done": {"trigger": "minecraft:impossible"}}),
     "dome": ("packpack_tweaks:dome_airlock", "Under Glass", "Make it inside a dome",
              "root", {"done": {"trigger": "minecraft:impossible"}}),
 }
