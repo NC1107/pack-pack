@@ -205,8 +205,8 @@ def build_static(ctx: Context) -> None:
     world = ctx.boot()
     flush = lambda: world.server.rcon("save-all flush", resend=True)  # noqa: E731
     blocks = census_mod.read_settled(flush, world.server.region_dir,
-                                     lambda read: not census_mod.take(read, start_sub.blocks(), ORIGIN).unloaded)
-    found = census_mod.take(blocks, start_sub.blocks(), ORIGIN)
+                                     lambda read: not census_mod.take(read, start_sub.blocks(), ORIGIN, terrain=start_sub.crater()).unloaded)
+    found = census_mod.take(blocks, start_sub.blocks(), ORIGIN, terrain=start_sub.crater())
     ctx.check("every cell of the sub and the pod is the block start_sub names", not found.wrong and not found.unloaded,
               found.summary())
     ctx.check("no stray mod blocks inside the build's box", not found.strays, found.summary())
@@ -449,12 +449,13 @@ def kinetic_speeds(data: dict[tuple[int, int, int], str]) -> dict[tuple[int, int
 
 
 def frame_spot() -> tuple[int, int, int]:
-    """An air cell of the cabin at head height against the east wall: where a player hangs an item frame, which is the one
-    kind of entity Sable's assembly carries into the ship with the blocks."""
+    """An air cell of the cabin at head height, or the nearest level to it that has a bare east wall: where a player hangs an
+    item frame, which is the one kind of entity Sable's assembly carries into the ship with the blocks."""
     hull, _ = start_sub.hull_cells()
     placed = start_sub.launched_blocks()
-    y = start_sub.STAND_Y + 1
-    return next(cell for cell in sorted(placed) if cell[1] == y and placed[cell] == "minecraft:air" and (cell[0] + 1, y, cell[2]) in hull)
+    levels = (start_sub.STAND_Y + 1, start_sub.STAND_Y + 2, start_sub.STAND_Y)
+    return next(cell for y in levels for cell in sorted(placed)
+                if cell[1] == y and placed[cell] == "minecraft:air" and (cell[0] + 1, y, cell[2]) in hull)
 
 
 def stand_in_cabin(world: World) -> str:

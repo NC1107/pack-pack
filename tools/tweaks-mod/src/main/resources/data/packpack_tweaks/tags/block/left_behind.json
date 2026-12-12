@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:sand",
+    "minecraft:gravel",
+    "packpack_tweaks:sea_sediment",
+    "minecraft:tuff",
+    "minecraft:clay",
+    "minecraft:mud",
+    "minecraft:kelp",
+    "minecraft:kelp_plant",
+    "minecraft:seagrass",
+    "minecraft:tall_seagrass"
+  ]
+}
