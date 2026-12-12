@@ -451,10 +451,14 @@ def kinetic_speeds(data: dict[tuple[int, int, int], str]) -> dict[tuple[int, int
 def frame_spot() -> tuple[int, int, int]:
     """An air cell of the cabin at head height against the east wall: where a player hangs an item frame, which is the one
     kind of entity Sable's assembly carries into the ship with the blocks."""
-    hull, _ = start_sub.hull_cells()
     placed = start_sub.launched_blocks()
     y = start_sub.STAND_Y + 1
-    return next(cell for cell in sorted(placed) if cell[1] == y and placed[cell] == "minecraft:air" and (cell[0] + 1, y, cell[2]) in hull)
+
+    def is_wall(cell: tuple[int, int, int]) -> bool:
+        return placed.get(cell, "minecraft:air") not in ("minecraft:air", "minecraft:water")
+
+    against_a_wall = [cell for cell in placed if cell[1] == y and placed[cell] == "minecraft:air" and is_wall((cell[0] + 1, y, cell[2]))]
+    return min(against_a_wall, key=lambda cell: (-cell[0], cell[2]))
 
 
 def stand_in_cabin(world: World) -> str:
