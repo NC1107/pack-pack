@@ -8,7 +8,9 @@ public final class WorldLayers {
     /** The sea surface; depth is this minus a y. */
     public static final int SEA_LEVEL = 186;
     /** The world's lowest y. */
-    public static final int MIN_Y = -64;
+    public static final int MIN_Y = -416;
+    /** The lowest floor of the plain, under which there is only sand and bedrock. */
+    public static final int SEA_FLOOR_MIN_Y = -56;
     public static final int SUIT_DEPTH_METRES = 220;
     public static final int STEEL_SUIT_DEPTH_METRES = 300;
     public static final int UNSUITED_DEPTH_METRES = 120;
