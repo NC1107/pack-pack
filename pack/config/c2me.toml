@@ -1,0 +1,7 @@
+version = 3
+
+[chunkSystem]
+	# C2ME's fluid post-process filter rewrites a chunk's post-processing lists on a worldgen thread after the chunk
+	# is full, while the server thread's autosave serializes that same list (NoSuchElementException in
+	# ChunkSerializer.packOffsets, a fatal "Failed to save chunk" while the spawn area prepares).
+	filterFluidPostProcessing = false
