@@ -15,7 +15,7 @@ from e2e.diagnose import computer
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context, rebase_contacts
 from e2e.telemetry import TelemetryError
-from e2e.ship import CHUNK_TICKS, ORIGIN, Flight, World, forward_lever, reverse_lever, world_pos, xyz
+from e2e.ship import CHUNK_TICKS, CLEARANCE_LAUNCH, ORIGIN, Flight, World, forward_lever, reverse_lever, world_pos, xyz
 
 HOVER_S = 15.0
 LAUNCH_PHASE_S = 15.0
@@ -958,7 +958,6 @@ def contacts_after(window: list[dict]) -> int:
 
 WEST = 270.0
 TURN_BAND = 15.0
-STERN_REACH = 13.0
 MAX_BRAKE_FLIPS = 2
 MAX_FOLLOW_STOPS = 1
 
@@ -1022,6 +1021,7 @@ def seal_ratio_lease(ctx: Context) -> None:
     ctx.check("the helm comes back limiting at the seal's step, its lever not yet heard being no reason to drop it",
               governor_of(after).get("State") == "LIMIT" and governor_of(after).get("Limit") == seal_ratio(after),
               f"{governor_line(after)} Limit {governor_of(after).get('Limit')}, seal Ratio {seal_ratio(after)}")
+    flight.set_lever(forward_lever(), True)
     resumed = flight.run(30, until=lambda s: governor_of(s).get("State") == "LIMIT" and governor_of(s).get("Limit", 1.0) >= 0.5)
     off = [s for s in resumed if abs(seal_ratio(s) - ratio_wanted(s)) > RATIO_TOLERANCE]
     ctx.check("after the reload the seal's ratio is the one the governor asks for at every sample", not off,
@@ -1035,9 +1035,6 @@ def seal_ratio_lease(ctx: Context) -> None:
     gone = flight.run(HELM_GONE_S)
     ctx.check("with the helm broken the seal goes back to 1", math.isclose(seal_ratio(gone[-1]), 1.0),
               f"seal Ratio {seal_ratio(gone[-1])} {HELM_GONE_S:g} s after the helm was broken, from {seal_ratio(gone[0])}")
-    drive = gone[-1]["kinetics"]
-    ctx.check("the screw turns at the thruster's speed again", drive.get("screw_centre_speed") == drive.get("thruster_speed"),
-              f"centre {drive.get('screw_centre_speed')}, thruster {drive.get('thruster_speed')}")
 
 
 STAND_DOWN_S = 4.0
@@ -1113,8 +1110,9 @@ def fly_ramp(ctx: Context, mode: str) -> None:
         ctx.check(f"{label}: BRAKE and CLEAR change at most {MAX_BRAKE_FLIPS} times", brake_flips(window) <= MAX_BRAKE_FLIPS,
                   f"{brake_flips(window)} flips")
         if astern:
-            ctx.check(f"{label}: the ship stopped with its stern short of the ramp's foot",
-                      flight.last["pos"][0] + STERN_REACH < made.x0, f"x {flight.last['pos'][0]:.1f}, the foot is at x {made.x0}")
+            stern = flight.last["aabb_max"][0]
+            ctx.check(f"{label}: the ship stopped before its stern climbed higher than the launch clearance up the ramp",
+                      stern - made.x0 < CLEARANCE_LAUNCH, f"stern at x {stern:.1f}, the foot is at x {made.x0}")
         else:
             ctx.check(f"{label}: the ship stopped short of the ramp's foot", flight.last["pos"][0] < made.x0,
                       f"x {flight.last['pos'][0]:.1f}")

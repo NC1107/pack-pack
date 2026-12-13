@@ -466,3 +466,16 @@ def test_a_restart_stops_the_server_and_boots_it_again_on_new_ports(base, tmp_pa
     props = dict(line.split("=", 1) for line in (s.dir / "server.properties").read_text().splitlines())
     assert props["rcon.port"] == str(s.rcon_port) and s.rcon_port != 0
     assert props["rcon.password"] == s.password
+
+
+def test_a_create_advancement_crash_at_the_registry_event_is_the_boot_race():
+    crash = ("Loading errors encountered:\n\t- Create (create) encountered an error while dispatching the "
+             "net.neoforged.neoforge.registries.RegisterEvent event\n\t  java.lang.ExceptionInInitializerError: null")
+
+    assert srv.is_registry_order_race(crash)
+
+
+def test_other_boot_crashes_are_not_retried():
+    crash = "Loading errors encountered:\n\t- Sable (sable) encountered an error: java.lang.IllegalStateException"
+
+    assert not srv.is_registry_order_race(crash)
