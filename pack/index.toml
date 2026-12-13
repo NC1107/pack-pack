@@ -5,6 +5,10 @@ file = "config/boids.json5"
 hash = "354e3363539aa35dc8e1324842895840259ea9e9f631a2b6d0a73fe7d9b2bded"
 
 [[files]]
+file = "config/c2me.toml"
+hash = "9b7f2e781a8d63f71672e087da3154737af06ca93ab76406018041429ca219f8"
+
+[[files]]
 file = "config/clearwater.jsonc"
 hash = "378815b273eefd969a562e303621ca53bdc8731c7f1d0c6e75f529273101c405"
 
