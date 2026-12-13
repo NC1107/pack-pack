@@ -8,41 +8,78 @@ import java.util.Map;
 
 /**
  * What the Council's requisition terminals ask for and sell, with no game objects in it so the rotation and the prices
- * are unit tested. A terminal posts {@link #SLOTS} requests a day, drawn from the tiers of {@link #TIERS} by a hash of
- * the terminal's place and the day, so a dome keeps its own board and the same day always gives the same one.
- * Each request pays coins for up to {@link #FILLS} hand-ins; the wares are limited by the day as well.
+ * are unit tested. A terminal posts {@link #SLOTS} requests, drawn from the tiers of {@link #TIERS} by a hash of
+ * the terminal's place and the day, so a dome keeps its own board and the same day always gives the same one. A request
+ * stays up for {@link #HOLD_DAYS} days, each slot turning over on a day of its own, so goods that take a while to make
+ * are still wanted when they are ready. Each request pays coins for up to {@link #FILLS} hand-ins a day; the wares are
+ * limited by the day as well.
+ * <p>
+ * Every request pays {@link #UNITS_PER_COIN} units of {@link #VALUES} to the coin, give or take what rounding to whole
+ * coins costs, and no ware or villager sells an item for less than the board pays for it, so no loop of buying and
+ * handing in makes coins. A ware names the advancement that proves the tier it belongs to, and the GregTech part it
+ * asks for besides coins is never of a higher tier than that.
  */
 final class CouncilRules {
     static final long EPOCH_TICKS = 24_000L;
     static final int SLOTS = 4;
     static final int FILLS = 2;
+    static final int HOLD_DAYS = 3;
+    static final int UNITS_PER_COIN = 80;
 
-    enum Kind { PLAIN, FULL_BACKTANK, VENT_CHART }
+    static final String DOME = "packpack:chapter1/dome";
+    static final String STEAM = "packpack:council/steam";
+    static final String LV = "packpack:council/lv";
+    static final String MV = "packpack:council/mv";
+    /** The tiers' advancements, lowest first: a ware is open to a player who has the one it names. */
+    static final List<String> PROOFS = List.of(DOME, STEAM, LV, MV);
+
+    enum Kind { PLAIN, FULL_BACKTANK, VENT_CHART, DEEP_TANK_I, DEEP_TANK_II, SONAR, KEEL, BAG_STEAM, BAG_LV, BAG_MV }
 
     /** A request: hand in {@code count} of {@code item}, get {@code coins} PP Coins, as often as {@link #FILLS} allows. */
     record Request(String item, int count, int coins) {
     }
 
-    /** A ware: {@code price} coins buy {@code count} of {@code item}, {@code limit} times a day. */
-    record Ware(String key, String item, int count, int price, int limit, Kind kind) {
+    /** A GregTech part a ware asks for besides its coins. */
+    record Part(String item, int count) {
     }
+
+    /**
+     * A ware: {@code price} coins (and the {@code part}, if any) buy {@code count} of {@code item}, {@code limit} times a
+     * day, to a player who has the advancement {@code needs}.
+     */
+    record Ware(String key, String item, int count, int price, int limit, Kind kind, String needs, Part part) {
+        Ware(String key, String item, int count, int price, int limit, Kind kind) {
+            this(key, item, count, price, limit, kind, DOME, null);
+        }
+    }
+
+    /** What a thing is worth, in units of effort where a kelp plant is one: the board pays by it. */
+    static final Map<String, Integer> VALUES = Map.ofEntries(
+            Map.entry("minecraft:kelp", 1), Map.entry("minecraft:dried_kelp_block", 10), Map.entry("minecraft:cooked_cod", 15),
+            Map.entry("minecraft:cooked_salmon", 15), Map.entry("minecraft:bread", 10),
+            Map.entry("farmersdelight:fish_stew", 50), Map.entry("farmersdelight:baked_cod_stew", 50),
+            Map.entry("minecraft:charcoal", 6), Map.entry("gtceu:sticky_resin", 30), Map.entry("gtceu:tin_dust", 80),
+            Map.entry("gtceu:raw_cassiterite", 60), Map.entry("gtceu:raw_galena", 60), Map.entry("gtceu:raw_pyrite", 40),
+            Map.entry("gtceu:bronze_plate", 120), Map.entry("gtceu:steel_plate", 160), Map.entry("gtceu:rubber_ingot", 90));
 
     /** Which tier each slot of the board draws from: the fish and the kelp, then the steam age's first work, then its hard goods. */
     static final int[] SLOT_TIERS = {0, 0, 1, 2};
 
     static final List<List<Request>> TIERS = List.of(
-            List.of(new Request("minecraft:dried_kelp_block", 16, 1), new Request("minecraft:cooked_cod", 8, 1),
-                    new Request("minecraft:cooked_salmon", 8, 1), new Request("minecraft:bread", 6, 1),
-                    new Request("minecraft:kelp", 32, 1)),
+            List.of(new Request("minecraft:dried_kelp_block", 16, 2), new Request("minecraft:cooked_cod", 8, 2),
+                    new Request("minecraft:cooked_salmon", 8, 2), new Request("minecraft:bread", 6, 1),
+                    new Request("minecraft:kelp", 64, 1)),
             List.of(new Request("farmersdelight:fish_stew", 4, 3), new Request("farmersdelight:baked_cod_stew", 4, 3),
-                    new Request("gtceu:tin_dust", 4, 3), new Request("minecraft:charcoal", 16, 2),
+                    new Request("gtceu:tin_dust", 4, 4), new Request("minecraft:charcoal", 16, 1),
                     new Request("gtceu:sticky_resin", 4, 2)),
-            List.of(new Request("gtceu:bronze_plate", 4, 4), new Request("gtceu:steel_plate", 2, 5),
-                    new Request("gtceu:rubber_ingot", 4, 4), new Request("gtceu:raw_cassiterite", 8, 4),
-                    new Request("gtceu:raw_galena", 8, 4), new Request("gtceu:raw_pyrite", 8, 3)));
+            List.of(new Request("gtceu:bronze_plate", 4, 6), new Request("gtceu:steel_plate", 2, 4),
+                    new Request("gtceu:rubber_ingot", 4, 5), new Request("gtceu:raw_cassiterite", 8, 6),
+                    new Request("gtceu:raw_galena", 8, 6), new Request("gtceu:raw_pyrite", 8, 4)));
 
     /**
-     * Plating for the sub to grow, the seed bank's refills, a full spare tank and a chart of the nearest vent field.
+     * Plating for the sub to grow, the seed bank's refills, a full spare tank and a chart of the nearest vent field, then
+     * the fabricator's work, which takes a GregTech part of the tier it needs as well as coins: a sonar for the helm's
+     * readout, tanks that hold more, a keel to lay when the sub is lost, and the supply bags of each tier.
      * No metal, no tool and no diamond is sold: those stay the sea's to give, and the vents' reason to be visited.
      */
     static final List<Ware> WARES = List.of(
@@ -55,7 +92,14 @@ final class CouncilRules {
             new Ware("tomato", "farmersdelight:tomato_seeds", 4, 1, 4, Kind.PLAIN),
             new Ware("rice", "farmersdelight:rice", 4, 1, 4, Kind.PLAIN),
             new Ware("tank", "create:copper_backtank", 1, 10, 1, Kind.FULL_BACKTANK),
-            new Ware("chart", "minecraft:compass", 1, 6, 2, Kind.VENT_CHART));
+            new Ware("chart", "minecraft:compass", 1, 6, 2, Kind.VENT_CHART),
+            new Ware("sonar", "packpack_tweaks:sonar_module", 1, 50, 1, Kind.SONAR, STEAM, new Part("gtceu:vacuum_tube", 2)),
+            new Ware("deep", "create:copper_backtank", 1, 80, 1, Kind.DEEP_TANK_I, STEAM, new Part("gtceu:steel_plate", 4)),
+            new Ware("deeper", "create:copper_backtank", 1, 200, 1, Kind.DEEP_TANK_II, LV, new Part("gtceu:basic_electronic_circuit", 4)),
+            new Ware("keel", "minecraft:compass", 1, 150, 1, Kind.KEEL, STEAM, new Part("gtceu:steel_plate", 8)),
+            new Ware("bag_steam", "packpack_tweaks:supply_bag_steam", 1, 25, 2, Kind.BAG_STEAM, STEAM, null),
+            new Ware("bag_lv", "packpack_tweaks:supply_bag_lv", 1, 60, 2, Kind.BAG_LV, LV, null),
+            new Ware("bag_mv", "packpack_tweaks:supply_bag_mv", 1, 140, 1, Kind.BAG_MV, MV, null));
 
     private CouncilRules() {
     }
@@ -70,21 +114,37 @@ final class CouncilRules {
         return z ^ (z >>> 31);
     }
 
-    /** The day's requests for the terminal at {@code key}: one per slot, and no request twice on a board. */
+    /**
+     * The requests up for the terminal at {@code key} on {@code epoch}: one per slot, and no request twice on a board.
+     * A slot keeps its request for {@link #HOLD_DAYS} days and turns it over on a day of its own, so the four do not
+     * change together. Slots that draw from one tier take every other request of it, so they never meet.
+     */
     static List<Request> board(long key, long epoch) {
         List<Request> board = new ArrayList<>();
         for (int slot = 0; slot < SLOTS; slot++) {
             List<Request> tier = TIERS.get(SLOT_TIERS[slot]);
-            int start = (int) Math.floorMod(mix(mix(key) ^ mix(epoch * 31 + slot)), (long) tier.size());
-            for (int step = 0; step < tier.size(); step++) {
-                Request pick = tier.get((start + step) % tier.size());
-                if (!board.contains(pick)) {
-                    board.add(pick);
-                    break;
+            int lanes = 0;
+            int lane = 0;
+            for (int other = 0; other < SLOTS; other++) {
+                if (SLOT_TIERS[other] == SLOT_TIERS[slot]) {
+                    lane += other < slot ? 1 : 0;
+                    lanes++;
                 }
             }
+            List<Request> pool = new ArrayList<>();
+            for (int i = lane; i < tier.size(); i += lanes) {
+                pool.add(tier.get(i));
+            }
+            long phase = Math.floorMod(mix(key * 31 + slot), (long) HOLD_DAYS);
+            long posted = Math.floorDiv(epoch + phase, HOLD_DAYS);
+            board.add(pool.get((int) Math.floorMod(mix(mix(key) ^ mix(posted * 31 + slot)), (long) pool.size())));
         }
         return board;
+    }
+
+    /** Whether a player with these advancements may buy the ware. */
+    static boolean open(Ware ware, java.util.Set<String> proven) {
+        return proven.contains(ware.needs());
     }
 
     /** What one terminal has paid and sold in the day it last looked at. */

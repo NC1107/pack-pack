@@ -645,7 +645,8 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
                 Component.translatable("hud.packpack_tweaks.mode." + mode.toLowerCase(java.util.Locale.ROOT)),
                 dockSpeaks ? dockText.get() : governorLine);
         if (!dockSpeaks) {
-            Optional<Component> dome = dockText.or(() -> player == null ? Optional.empty() : ventBearing(player).or(() -> domeBearing(player)));
+            Optional<Component> dome = dockText.or(() -> player == null ? Optional.empty()
+                    : sonarBearings(player).or(() -> ventBearing(player)).or(() -> domeBearing(player)));
             dome.ifPresent(d -> line.append(Component.literal("  ")).append(d));
         }
         return line;
@@ -658,6 +659,27 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             return Optional.empty();
         }
         return Optional.of(Component.translatable("hud.packpack_tweaks.dock." + state.phase().key(), Math.round(state.distance())));
+    }
+
+    /** A player with the Council's sonar module fitted reads the nearest vent field and the nearest dome's airlock, from the first day. */
+    private Optional<Component> sonarBearings(ServerPlayer player) {
+        ServerSubLevel ship = ShipParts.shipOf(this);
+        if (ship == null || !CouncilGoods.hasSonar(player) || !(level instanceof ServerLevel server)) {
+            return Optional.empty();
+        }
+        Vector3dc at = ship.logicalPose().position();
+        MutableComponent line = Component.empty();
+        VentLayout.nearest(at.x(), at.z()).ifPresent(site -> line.append(Component.translatable("hud.packpack_tweaks.vent_bearing",
+                HelmReadout.bearing(at.x(), at.z(), site.x(), site.z()), Math.round(Math.hypot(site.x() - at.x(), site.z() - at.z())))));
+        FirstAirlock.locateDome(server, at.x(), at.z()).ifPresent(dome -> {
+            if (!line.getSiblings().isEmpty()) {
+                line.append(Component.literal("  "));
+            }
+            line.append(Component.translatable("hud.packpack_tweaks.sonar_dome",
+                    HelmReadout.bearing(at.x(), at.z(), dome.door().getX(), dome.door().getZ()),
+                    Math.round(Math.hypot(dome.door().getX() - at.x(), dome.door().getZ() - at.z()))));
+        });
+        return line.getSiblings().isEmpty() ? Optional.empty() : Optional.of(line);
     }
 
     /** Once a player has been through the first dome the readout points at the nearest vent field instead, the next place to go. */

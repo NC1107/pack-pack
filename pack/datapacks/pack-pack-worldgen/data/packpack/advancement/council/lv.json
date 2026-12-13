@@ -1,0 +1,24 @@
+{
+  "display": {
+    "icon": {
+      "id": "gtceu:lv_machine_hull"
+    },
+    "title": "Low Voltage",
+    "description": "Hold an LV machine hull: the Council opens its LV wares and supply bags",
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "gtceu:lv_machine_hull"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "packpack:council/steam"
+}
