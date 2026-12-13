@@ -119,13 +119,21 @@ class Area:
     down: int = 1
 
     @property
+    def ravine_sites(self) -> list[tuple[int, int]]:
+        """The nearest vent field and the site whose ravine leads into it: one whole ravine and both its chambers."""
+        first = vent_sites.site(0, 0)
+        sources = [vent_sites.site(*cell) for cell in ((0, -1), (-1, 0)) if world_layers.ravine_target(*cell) == (0, 0)]
+        return [first, *sources]
+
+    @property
     def bounds(self) -> tuple[int, int, int, int]:
-        """min x, min z, max x, max z in blocks: the dome slots with their basins, the start, and the nearest vent field."""
+        """min x, min z, max x, max z in blocks: the dome slots with their basins, the start, and the nearest vent field
+        with the ravine that reaches it from the next site."""
         x0, z0 = FIRST_SLOT
-        vent_x, vent_z = vent_sites.site(0, 0)
-        return (min(x0 - MARGIN, -SPAWN_REACH, vent_x - VENT_REACH), min(z0 - MARGIN, -SPAWN_REACH, vent_z - VENT_REACH),
-                max(x0 + SLOT_SPACING * (self.across - 1) + MARGIN, vent_x + VENT_REACH),
-                max(z0 + SLOT_SPACING * (self.down - 1) + MARGIN, vent_z + VENT_REACH))
+        sites = self.ravine_sites
+        return (min(x0 - MARGIN, -SPAWN_REACH, *(x - VENT_REACH for x, _ in sites)), min(z0 - MARGIN, -SPAWN_REACH, *(z - VENT_REACH for _, z in sites)),
+                max(x0 + SLOT_SPACING * (self.across - 1) + MARGIN, *(x + VENT_REACH for x, _ in sites)),
+                max(z0 + SLOT_SPACING * (self.down - 1) + MARGIN, *(z + VENT_REACH for _, z in sites)))
 
     @property
     def vents(self) -> list[tuple[int, int]]:
@@ -583,7 +591,8 @@ def hollows_under_floor(region: Region, area: Area) -> dict[tuple[int, int], int
     save. The world is solid from the lowest sea floor's sand down to the world's bottom: a pocket there would be a
     place a player could dig into or a flood could reach, and a missing section is void."""
     last_section = (world_layers.SEA_FLOOR_MIN_Y - world_layers.SAND_DEPTH - 16) >> 4
-    wanted = range(world_layers.MIN_Y >> 4, last_section + 1)
+    under_ravine = (world_layers.VENT_FLOOR_Y - 16) >> 4
+    near_ravine = set(ravine_chunks(area))
     hollow: dict[tuple[int, int], int] = {}
     for cx, cz in area.chunks():
         chunk = region.chunk(cx, cz)
@@ -591,6 +600,7 @@ def hollows_under_floor(region: Region, area: Area) -> dict[tuple[int, int], int
             continue
         by_y = {section["Y"]: section for section in chunk["sections"]}
         open_blocks = 0
+        wanted = range(world_layers.MIN_Y >> 4, (under_ravine if (cx, cz) in near_ravine else last_section) + 1)
         for sy in wanted:
             if sy not in by_y:
                 open_blocks += 4096
@@ -717,9 +727,15 @@ MIN_VENT_ORE = 30
 # A field is a real trip from the first dome and from the start: the dome basins' relief ends 432 blocks from their centres.
 MIN_VENT_FROM_DOME, MAX_VENT_FROM_FIRST_DOME, MIN_VENT_FROM_START = 520, 1000, 1000
 VENT_FLOOR_RING = 40
+# Ravines are read through a window of their own, from the bottom of their rock to the plain: the block scan's window
+# (Y_MIN, Y_MAX) is for the domes and stops far above a ravine's floor.
+RAVINE_Y_MIN = world_layers.VENT_FLOOR_Y - world_layers.SAND_DEPTH
+RAVINE_PLANT_HEIGHT = 90
+# The ravine window reaches to the plain's highest hills.
+RAVINE_TOP_Y = world_layers.SEA_FLOOR_MAX_Y
 VENT_PLANTS = {"kelp", "kelp_plant", "seagrass", "tall_seagrass"}
 # What the floor of a field is made of, under whatever a reef or kelp puts on it.
-VENT_GROUND = {*GROUND, "basalt", "blackstone", "packpack_tweaks:rich_sea_sediment"}
+VENT_GROUND = {*GROUND, "basalt", "blackstone", "stone", "deepslate", "tuff", "smooth_basalt", "packpack_tweaks:rich_sea_sediment"}
 
 
 class VentReader:
@@ -744,13 +760,13 @@ class VentReader:
 
 
 def field_floor_y(reader: VentReader, site: tuple[int, int]) -> int:
-    """The y of the first water block over the floor on the ring round a field, where the hollow is flat and bare."""
+    """The y of the first water block over the floor on the ring round a field, where the chamber is flat and bare."""
     firsts = []
     for k in range(8):
         x = round(site[0] + VENT_FLOOR_RING * math.cos(k * math.pi / 4))
         z = round(site[1] + VENT_FLOOR_RING * math.sin(k * math.pi / 4))
         y = vent_sites.FLOOR_Y + 12
-        while y > Y_MIN and reader.block(x, y, z).removeprefix("minecraft:") not in VENT_GROUND:
+        while y > RAVINE_Y_MIN and reader.block(x, y, z).removeprefix("minecraft:") not in VENT_GROUND:
             y -= 1
         firsts.append(y + 1)
     return int(np.median(firsts))
@@ -777,7 +793,8 @@ def is_open_water(name: str) -> bool:
     return bare in {"water", "air", "cave_air", "void_air", "bubble_column"} or needs_ground(name)
 
 
-def floating_plants(region: Region, centre: tuple[float, float], radius: float) -> list[tuple[int, int, int]]:
+def floating_plants(region: Region, centre: tuple[float, float], radius: float, bottom_y: int = -64,
+                    top_y: int = Y_SEA) -> list[tuple[int, int, int]]:
     """Plants within radius of a point that stand on nothing: kelp, seagrass, sea pickles and coral fans over water, from
     the sea floor to the surface. A stalk whose base was cleared away leaves the rest of it hanging, so this is how the
     clearing is held to taking whole columns."""
@@ -787,14 +804,16 @@ def floating_plants(region: Region, centre: tuple[float, float], radius: float) 
             chunk = region.chunk(cx, cz)
             if not chunk:
                 continue
-            names = np.full((16 * 8, 16, 16), "minecraft:water", dtype=object)
+            low = bottom_y >> 4
+            sections = (top_y >> 4) - low + 1
+            names = np.full((16 * sections, 16, 16), "minecraft:water", dtype=object)
             for section in chunk["sections"]:
-                if -4 <= section["Y"] <= 3:
+                if low <= section["Y"] < low + sections:
                     palette, ids = section_ids(section)
-                    names[(section["Y"] + 4) * 16:(section["Y"] + 5) * 16] = np.array(palette, dtype=object)[ids]
+                    names[(section["Y"] - low) * 16:(section["Y"] - low + 1) * 16] = np.array(palette, dtype=object)[ids]
             for index in range(1, names.shape[0]):
-                y = index - 64
-                if y > Y_SEA:
+                y = index + low * 16
+                if y > top_y:
                     break
                 row, below = names[index], names[index - 1]
                 for z, x in zip(*np.nonzero(np.vectorize(needs_ground, otypes=[bool])(row)), strict=True):
@@ -806,7 +825,7 @@ def floating_plants(region: Region, centre: tuple[float, float], radius: float) 
 
 
 def vent_structure_failures(starts: list[worldgen_scan.Start], sites: list[tuple[int, int]]) -> list[str]:
-    """Structures whose pieces reach into a vent field's hollow: they cut through the chimneys and the ore."""
+    """Structures whose pieces reach into a vent field's chamber: they cut through the chimneys and the ore."""
     failures = []
     for start in starts:
         x1, z1, x2, z2 = start.box
@@ -817,8 +836,181 @@ def vent_structure_failures(starts: list[worldgen_scan.Start], sites: list[tuple
     return failures
 
 
+RAVINE_ROCK = {"stone", "basalt", "deepslate", "tuff", "ochre_froglight", "magma_block", "blackstone", "smooth_basalt", "polished_blackstone"}
+RAVINE_OPEN = {"water", "air", "cave_air", "void_air", "bubble_column"}
+LOOSE_GROUND = {"sand", "gravel", "red_sand", "clay"}
+# The columns of a ravine's floor, wall and rock: the profile has taken at least this much off the plain.
+RAVINE_COLUMN = 0.997
+# A column's surface may differ this much from the arithmetic's: the plain it is carved from is estimated from its far side.
+RAVINE_FLOOR_TOLERANCE = 1
+RAVINE_WALL_TOLERANCE = 9
+# A ravine's sampled cross sections, in steps along its path, and how far either side of the path they reach.
+RAVINE_SAMPLES = 40
+RAVINE_REACH = world_layers.RAVINE_RIM_MAX + 30
+MIN_RAVINE_FLOOR_WIDTH = 2 * world_layers.RAVINE_FLOOR_HALF - 2
+RAVINE_TOP_WIDTH = (2 * world_layers.RAVINE_RIM_MIN - 14, 2 * world_layers.RAVINE_RIM_MAX)
+# Where a ravine's wall is within this of the plain beside it, its top.
+RAVINE_TOP_BELOW_PLAIN = 3
+
+
+def ravine_chunks(area: Area) -> list[tuple[int, int]]:
+    """The chunks of the test area a chamber or a ravine reaches into."""
+    return [(cx, cz) for cx, cz in area.chunks() if world_layers.ravine_edge_distance(cx * 16 + 8, cz * 16 + 8) <= 12]
+
+
+def chunk_names(chunk: dict, bottom_y: int, top_y: int) -> np.ndarray:
+    """The block names of a chunk from bottom_y up to top_y (exclusive) as [y][z][x], air where a section is missing."""
+    names = np.full((top_y - bottom_y, 16, 16), "air", dtype=object)
+    for section in chunk["sections"]:
+        base = section["Y"] * 16
+        if base + 16 <= bottom_y or base >= top_y:
+            continue
+        palette, ids = section_ids(section)
+        bare = np.array([b.split("[", 1)[0].removeprefix("minecraft:") for b in palette], dtype=object)[ids]
+        low, high = max(base, bottom_y), min(base + 16, top_y)
+        names[low - bottom_y:high - bottom_y] = bare[low - base:high - base]
+    return names
+
+
+def ravine_columns(region: Region, area: Area) -> dict[str, object]:
+    """What the ravines' rock is made of and whether it holds together: per column in a ravine, the surface block, the
+    holes under it, loose ground with nothing under it, and the plants growing over it."""
+    stats: dict[str, object] = {"columns": 0, "soft_surface": collections.Counter(), "holes": 0, "floating_ground": 0, "plants": 0,
+                                "first_hole": None}
+    top_y = RAVINE_TOP_Y
+    for cx, cz in ravine_chunks(area):
+        chunk = region.chunk(cx, cz)
+        if not chunk:
+            continue
+        names = chunk_names(chunk, RAVINE_Y_MIN, top_y)
+        open_mask = np.vectorize(lambda n: n in RAVINE_OPEN or needs_ground(n) or n.startswith("hybrid_aquatic:") and n != "hybrid_aquatic:oyster_block",
+                                 otypes=[bool])(names)
+        loose = np.vectorize(lambda n: n in LOOSE_GROUND, otypes=[bool])(names)
+        for z in range(16):
+            for x in range(16):
+                wx, wz = cx * 16 + x, cz * 16 + z
+                surface_y = None
+                column = ~open_mask[:, z, x]
+                if column.any():
+                    surface_y = int(len(column) - 1 - column[::-1].argmax()) + RAVINE_Y_MIN
+                if world_layers.ravine_profile(wx, wz) >= RAVINE_COLUMN or surface_y is None:
+                    continue
+                stats["columns"] += 1
+                top = surface_y - RAVINE_Y_MIN
+                name = names[top, z, x]
+                if name not in RAVINE_ROCK and not name.startswith(("gtceu:", "packpack_tweaks:")):
+                    stats["soft_surface"][name] += 1
+                holes = int(open_mask[:top, z, x].sum())
+                if holes and not stats["holes"]:
+                    stats["first_hole"] = [wx, int(np.nonzero(open_mask[:top, z, x])[0][0]) + RAVINE_Y_MIN, wz]
+                stats["holes"] += holes
+                over_open = loose[1:top + 1, z, x] & open_mask[:top, z, x]
+                stats["floating_ground"] += int(over_open.sum())
+                stats["plants"] += int(np.vectorize(needs_ground, otypes=[bool])(names[top + 1:, z, x]).sum())
+    return stats
+
+
+def ravine_sections(region: Region, area: Area) -> list[dict]:
+    """Across each ravine of the area, at steps along its path: how wide its floor is, how wide it is where its wall meets
+    the plain, and how far the world's wall is from the arithmetic's."""
+    cells = [cell for cell in world_layers.ravine_cells(*area.bounds) if world_layers.ravine_target(*cell) is not None]
+    min_x, min_z, max_x, max_z = area.bounds
+    found = []
+    for cell in cells:
+        path = world_layers.ravine_path(*cell, steps=400)
+        ends = [world_layers.vent_site(*cell), world_layers.vent_site(*world_layers.ravine_target(*cell))]
+        if not all(min_x <= x <= max_x and min_z <= z <= max_z for x, z in ends):
+            continue
+        for k in range(1, RAVINE_SAMPLES):
+            index = round(len(path) * k / RAVINE_SAMPLES)
+            index = min(max(index, 1), len(path) - 2)
+            x, z = path[index]
+            tx, tz = path[index + 1][0] - path[index - 1][0], path[index + 1][1] - path[index - 1][1]
+            norm = math.hypot(tx, tz)
+            nx, nz = -tz / norm, tx / norm
+            if min(math.hypot(x - ex, z - ez) for ex, ez in ends) <= world_layers.VENT_RIM_RADIUS + 4:
+                continue
+            tops = {}
+            for off in range(-RAVINE_REACH, RAVINE_REACH + 1):
+                column = (round(x + nx * off), round(z + nz * off))
+                top = column_top(region, *column)
+                if top is not None:
+                    tops[off] = top
+            if len(tops) < 2 * RAVINE_REACH:
+                continue
+            plain = float(np.median([tops[o] for o in tops if abs(o) >= RAVINE_REACH - 4]))
+            floor_cols = [o for o in tops if tops[o] <= world_layers.VENT_FLOOR_Y]
+            floor_width = (max(floor_cols) - min(floor_cols) + 1) if floor_cols else 0
+            high = [o for o in tops if tops[o] < plain - RAVINE_TOP_BELOW_PLAIN]
+            top_width = (max(high) - min(high) + 1) if high else 0
+            worst = 0
+            for off, top in tops.items():
+                column = (round(x + nx * off), round(z + nz * off))
+                expected = world_layers.ravine_floor_y(plain + 1, *column) - 1
+                worst = max(worst, abs(top - expected))
+            found.append({"at": [round(x), round(z)], "floor_width": floor_width, "top_width": top_width,
+                          "deepest": min(tops.values()), "worst_error": int(worst)})
+    return found
+
+
+def column_top(region: Region, x: int, z: int) -> int | None:
+    """The y of a column's highest block that is not water, air or a plant, in the ravine window."""
+    chunk = region.chunk(x >> 4, z >> 4)
+    if not chunk:
+        return None
+    names = chunk_names(chunk, RAVINE_Y_MIN, RAVINE_TOP_Y)[:, z & 15, x & 15]
+    solid = [i for i, n in enumerate(names) if not (n in RAVINE_OPEN or needs_ground(n) or n.startswith("hybrid_aquatic:") and n != "hybrid_aquatic:oyster_block")]
+    return solid[-1] + RAVINE_Y_MIN if solid else None
+
+
+def ravine_structure_failures(starts: list[worldgen_scan.Start]) -> list[str]:
+    """Structures with a piece in a ravine or over its wall, or within the clearance the generator keeps."""
+    failures = []
+    for start in starts:
+        x1, z1, x2, z2 = start.box
+        nearest = min(world_layers.ravine_edge_distance(x, z) for x in [*range(x1, x2 + 1, 8), x2] for z in [*range(z1, z2 + 1, 8), z2])
+        if nearest <= 0:
+            failures.append(f"{start.id} started at chunk {start.chunk} has a piece over a ravine or a chamber ({nearest:.0f} blocks from its rim)")
+    return failures
+
+
+def check_ravines(region: Region, area: Area, starts: list[worldgen_scan.Start]) -> dict:
+    """The ravines of the test area: floors at the depth the bands are built for, 32 wide and flat, a wall of rock that is
+    60 to 90 across at the top and as steep as the arithmetic says, no sand or gravel in it, nothing hanging, no hole in
+    the rock under it and no plant growing in it, and no structure over it."""
+    columns = ravine_columns(region, area)
+    sections = ravine_sections(region, area)
+    problems = []
+    if not sections:
+        problems.append("no ravine lies whole in the test area")
+    if columns["soft_surface"]:
+        problems.append(f"{sum(columns['soft_surface'].values())} ravine columns have sand, gravel or something other than rock on top: "
+                        f"{dict(columns['soft_surface'].most_common(4))}")
+    if columns["holes"]:
+        problems.append(f"{columns['holes']} blocks of water or air in the rock under the ravine's walls and floor, the first at {columns['first_hole']}")
+    if columns["floating_ground"]:
+        problems.append(f"{columns['floating_ground']} sand or gravel blocks hang over water in the ravines")
+    if columns["plants"]:
+        problems.append(f"{columns['plants']} kelp, seagrass or coral blocks grow in the ravines")
+    for section in sections:
+        where = f"at {tuple(section['at'])}"
+        if section["deepest"] != world_layers.VENT_FLOOR_Y - 1:
+            problems.append(f"the floor {where} is at y {section['deepest'] + 1}, it should be at {world_layers.VENT_FLOOR_Y}")
+        if section["floor_width"] < MIN_RAVINE_FLOOR_WIDTH:
+            problems.append(f"the floor {where} is {section['floor_width']} wide, at least {MIN_RAVINE_FLOOR_WIDTH} expected")
+        if not RAVINE_TOP_WIDTH[0] <= section["top_width"] <= RAVINE_TOP_WIDTH[1]:
+            problems.append(f"the ravine {where} is {section['top_width']} wide at its top, {RAVINE_TOP_WIDTH[0]} to {RAVINE_TOP_WIDTH[1]} expected")
+        if section["worst_error"] > RAVINE_WALL_TOLERANCE:
+            problems.append(f"the wall {where} is {section['worst_error']} blocks off the arithmetic's profile, at most {RAVINE_WALL_TOLERANCE} expected")
+    problems += ravine_structure_failures(starts)
+    widths = [s["top_width"] for s in sections]
+    return {"sections": len(sections), "columns": columns["columns"], "top_width": [min(widths), max(widths)] if widths else None,
+            "floor_width": [min(s["floor_width"] for s in sections), max(s["floor_width"] for s in sections)] if sections else None,
+            "deepest_y": min((s["deepest"] for s in sections), default=None), "problems": problems}
+
+
 def check_vent(region: Region, site: tuple[int, int], domes: list[tuple[int, int]]) -> dict:
-    """One vent field: the hollow's floor at the depth the suit tiers are built for, the core on the central chimney, the
+    """One vent field: the chamber's floor at the depth the suit tiers are built for, the core on the central chimney, the
     ore it holds by kind (GregTech's basalt variants), and how far it lies from the start and the domes."""
     reader = VentReader(region)
     ores: collections.Counter = collections.Counter()
@@ -847,7 +1039,7 @@ def check_vent(region: Region, site: tuple[int, int], domes: list[tuple[int, int
     if reader.block(site[0], core_y, site[1]) != VENT_CORE:
         problems.append(f"no vent core at {site[0]}, {core_y}, {site[1]}: {reader.block(site[0], core_y, site[1])}")
     if abs(floor - vent_sites.FLOOR_Y) > 1:
-        problems.append(f"the hollow's floor is at {floor}, it should be at {vent_sites.FLOOR_Y}")
+        problems.append(f"the chamber's floor is at {floor}, it should be at {vent_sites.FLOOR_Y}")
     if not suit_depth_metres() < depth < steel_suit_depth_metres():
         problems.append(f"the floor is {depth:.0f} m down at the eyes, it should be past the copper suit's {suit_depth_metres()} m "
                         f"and inside the steel suit's {steel_suit_depth_metres()} m")
@@ -858,7 +1050,7 @@ def check_vent(region: Region, site: tuple[int, int], domes: list[tuple[int, int
         problems.append(f"{ore_outside} ore blocks beyond the field's radius")
     if plants:
         problems.append(f"{plants} kelp or seagrass blocks on the field's bare floor")
-    hanging = floating_plants(region, site, VENT_REACH)
+    hanging = floating_plants(region, site, VENT_REACH, vent_sites.FLOOR_Y - 16, vent_sites.FLOOR_Y + RAVINE_PLANT_HEIGHT)
     if hanging:
         problems.append(f"{len(hanging)} kelp, seagrass or coral blocks stand on nothing round the field, the first at {hanging[0]}")
     if dome_gap < MIN_VENT_FROM_DOME:
@@ -1118,6 +1310,7 @@ def main() -> int:
     rich = rich_sediment_by_chunk(region, area.chunks())
     vents = [check_vent(region, site, [tuple(d["centre"]) for d in domes if d["present"]])
              for site in area.vents]
+    ravines = check_ravines(region, area, scan.starts)
     patched, patchable = structure_patch_share(scan, rich)
     share, commonest = scan.biome_monoculture()
     hybrid = hybrid_aquatic_report(sources, scan)
@@ -1125,7 +1318,7 @@ def main() -> int:
               "holes_in_bedrock": sum(holes.values()), "hollows_under_floor": sum(hollows.values()),
               "scan": {"chunks": scan.chunks, "loot_tables": dict(scan.containers.most_common()),
                        "ores": dict(scan.ores), "structure_starts": len(scan.starts),
-                       "rich_sediment_blocks": sum(rich.values()), "vents": vents,
+                       "rich_sediment_blocks": sum(rich.values()), "vents": vents, "ravines": ravines,
                        "structures_with_rich_sediment": [patched, patchable], "biome_monoculture": round(share, 3), "commonest_biome": commonest,
                        "biomes": dict(scan.biomes.most_common()), "hybrid_aquatic": hybrid},
               "chunks_per_second": round(speed, 1) if speed else None}
@@ -1164,6 +1357,7 @@ def main() -> int:
         failures.append("no vent field in the test area")
     failures.extend(f"vent field at {v['site']}: {p}" for v in vents for p in v["problems"])
     failures.extend(vent_structure_failures(scan.starts, area.vents))
+    failures.extend(f"ravine: {p}" for p in ravines["problems"])
     for d in domes:
         state = "absent" if not d["present"] else (
             f"radius {d['radius']}, shell missing {d['shell_missing']:.1%}, air outside {d['air_outside']}, "
@@ -1187,6 +1381,8 @@ def main() -> int:
         print(f"[worldgen] vent field {v['site']}: floor {v['depth_m']} m down at the eyes (suit {suit_depth_metres()} m, steel {steel_suit_depth_metres()} m), "
               f"core {v['core']}, ore {v['ores']}, {v['from_start']} blocks from the start, {v['from_first_dome']} from the first dome, "
               f"{v['nearest_dome']} from the nearest dome")
+    print(f"[worldgen] ravines: {ravines['sections']} cross sections over {ravines['columns']} columns, floor {ravines['floor_width']} wide "
+          f"at y {world_layers.VENT_FLOOR_Y}, {ravines['top_width']} wide at the top, {len(ravines['problems'])} problems")
     print(f"[worldgen] rich sediment: {sum(rich.values())} blocks, {patched} of {patchable} wrecks and ruins have a patch beside them")
     print(f"[worldgen] biome monoculture: {share:.1%} of the sampled sea floor is {commonest}, "
           f"{len(scan.biomes)} biomes in all")

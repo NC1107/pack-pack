@@ -168,10 +168,11 @@ class VentLayoutTest {
     }
 
     @Test
-    void structuresAndPatchesAreKeptOffTheHollowAndItsMargin() {
+    void structuresAndPatchesAreKeptOffTheChamberTheRavinesAndTheirMargin() {
         assertTrue(VentLayout.crowds(1232 + 100, 630));
         assertTrue(VentLayout.crowds(1232, 630 - VentLayout.CLEARANCE));
-        assertFalse(VentLayout.crowds(1232, 630 + VentLayout.CLEARANCE + 20));
+        assertTrue(VentLayout.crowds(1191 + 100, 1150), "100 blocks from the middle of the ravine to the south, inside its margin");
+        assertFalse(VentLayout.crowds(1191 + 230, 1150), "past the margin of the ravine's rim");
         assertFalse(VentLayout.crowds(0, 0));
     }
 }

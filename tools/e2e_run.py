@@ -24,6 +24,7 @@
     python3 tools/e2e_run.py sky-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
     python3 tools/e2e_run.py rich-sediment-look --java /path/to/java21
+    python3 tools/e2e_run.py ravine-look --java /path/to/java21
     python3 tools/e2e_run.py cabin-light --java /path/to/java21
     python3 tools/e2e_run.py quest-book-look --java /path/to/java21
     python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...]
@@ -352,6 +353,11 @@ def rich_sediment_look_command(args: argparse.Namespace) -> str:
     return rich_sediment_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
 
 
+def ravine_look_command(args: argparse.Namespace) -> str:
+    from e2e import hatch_climb, ravine_look
+    return ravine_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
 def quest_book_look_command(args: argparse.Namespace) -> str:
     from e2e import hatch_climb, quest_book_look
     return quest_book_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
@@ -617,6 +623,11 @@ def build_parser() -> argparse.ArgumentParser:
     rich.add_argument("--memory", default="3G", help="server heap")
     rich.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     rich.set_defaults(handler=rich_sediment_look_command)
+    ravine = commands.add_parser("ravine-look", help="a real client in creative mode looks into a ravine from the rim, the wall and the vent chamber, at noon and midnight")
+    ravine.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    ravine.add_argument("--memory", default="3G", help="server heap")
+    ravine.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    ravine.set_defaults(handler=ravine_look_command)
     light = commands.add_parser("cabin-light", help="a real client at midnight: the cabin is no darker than the sea outside")
     light.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     light.add_argument("--memory", default="3G", help="server heap")

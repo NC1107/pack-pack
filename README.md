@@ -27,11 +27,11 @@ The layers of the world, from `tools/world_layers.py` (generated, do not edit be
 | Sea surface | 186 | 0 |
 | Plain floor | -14 | 200 |
 | Dome basin | -43 | 229 |
-| Vent hollow | -52 | 238 |
+| Vent chamber and ravine floor | -214 | 400 |
 | Plain trench minimum | -56 | 242 |
 | World bottom | -416 | 602 |
 
-The copper suit holds 220 m, the steel-lined one 300 m, unsuited divers 120 m, and relic plating 400 m.
+The copper suit holds 220 m, the steel-lined one 450 m, unsuited divers 120 m, and relic plating 450 m.
 The world runs from y -416 to 255.
 <!-- /computed:layers -->
 
@@ -47,7 +47,7 @@ Every player gets their own suit and a half-full backtank the first time they jo
 The suit cannot swim, so you also start with a harpoon gun for fish: use it to fire a line that drags in what it hooks, and use it again to let go.
 Copper ingots repair it, and a lost one is made again from 3 copper ingots, 2 iron nuggets and a redstone.
 The suit is good to 220 m, so the floor but not the deeper trenches or the basins the domes stand in.
-A copper diving helmet with four steel plates and a rubber ingot makes a steel-lined one, and the suit with it is good to 300 m.
+A copper diving helmet with four steel plates and a rubber ingot makes a steel-lined one, and the suit with it is good to 450 m.
 The air above the water is toxic, you run out of breath up there in about 15 seconds.
 A tank is about 15 minutes of air, and the hand pump across from the bed fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
 The tank only takes in air where its intake is dry, so the pump works in the cabin, in a dome and on a launched sub, and a tank cranked on the open sea floor fills nothing.
@@ -57,7 +57,7 @@ Sharks fight: every shark bites back at a player who hit it, and bull, great whi
 Hammerheads, whale sharks and basking sharks only fight back, and creative and spectator players are left alone.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.
 Every dome stands on the bottom of a basin about 227 m down, past what the suit holds, and the bottom slopes back up to the plain over 230 blocks or so, so a walker is stopped by the depth about 90 blocks short of the glass.
-Between the domes, a trip from the first one, the floor sinks into hydrothermal vent fields about 236 m down, about a thousand blocks apart.
+Between the domes, a trip from the first one, ravines between the domes lead to hydrothermal vent fields about 400 m down, about a thousand blocks apart.
 A field is a ring of dark chimneys round a vent core, with the world's only ore on its floor: tin (cassiterite), lead (galena), zinc (sphalerite), pyrite and a few diamonds.
 Steam-age tin is scarce everywhere else, and the diamonds are what the steam macerator needs.
 The ore does not run out: the unbreakable vent core grows it back slowly, one ore a quarter of an in-game day, so a field is worth coming back to after a few days.

@@ -159,3 +159,21 @@ def test_a_corner_just_short_of_a_step_reads_both_columns_in_the_range():
     assert high == pytest.approx(3.0 + precision)
     far = level_sample(3.0)
     assert oracle.clearance_range(far, stepped, SHAPE)[0] == pytest.approx(3.0 - precision)
+
+
+def test_a_glass_tube_far_over_the_hull_is_not_the_floor_it_sits_on():
+    """A ship in a ravine under a tube that bridges it stands over the ravine's floor, not over the tube."""
+    from e2e.terrain import Occupancy
+    floor = -214
+    hard = np.zeros((300, 262, 300), dtype=bool)
+    hard[:, 0:2, :] = True
+    hard[:, 200:204, :] = True
+    occupancy = Occupancy(hard, -150, floor, -150)
+    tube_top = floor + 203
+    field = flat_field(top=tube_top)
+    sample = {"loaded": True, "pos": [0.0, floor + 2 + 30 + SHAPE.com[1], 0.0], "quat": [0.0, 0.0, 0.0, 1.0]}
+    assert oracle.clearance(sample, field, SHAPE)[0] < -100, "read from the column's top the tube is ground the hull is inside"
+    value, found, _ = oracle.clearance(sample, field, SHAPE, occupancy)
+    assert value == pytest.approx(30.0) and found == floor + 1
+    inside = {**sample, "pos": [0.0, tube_top - 2 + SHAPE.com[1], 0.0]}
+    assert oracle.clearance(inside, field, SHAPE, occupancy)[0] < 0, "a hull in the tube itself is still in the ground"

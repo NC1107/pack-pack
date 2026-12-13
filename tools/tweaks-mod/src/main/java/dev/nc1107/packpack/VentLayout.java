@@ -11,23 +11,24 @@ import java.util.Set;
  * core, the helm's readout and the checks all find the same fields without a world.
  * <p>
  * A field lies in the middle of every four domes (the dome grid shifted by half a cell), jittered a little by its cell,
- * except within {@link #FREE_RADIUS} of the start. The sea floor dips into a hollow there (SeaFloor in the patched Lost
- * Worlds, which has the same grid, jitter and hash), flat at {@link #FLOOR_Y} for {@link #FLAT_RADIUS} blocks round the
- * site, so a field stands on level ground and every ore spot is at one height from its core.
+ * except within {@link #FREE_RADIUS} of the start. The sea floor is a round chamber there (SeaFloor in the patched Lost
+ * Worlds, which has the same grid, jitter and hash), at the bottom of a ravine that leads to the next site
+ * (WorldLayers.ravineProfile has the arithmetic): its floor is flat at {@link #FLOOR_Y} for {@link #FLAT_RADIUS} blocks
+ * round the site, so a field stands on level ground and every ore spot is at one height from its core.
  */
 public final class VentLayout {
-    public static final int CELL = WorldLayers.VENT_CELL;
-    public static final int ORIGIN_X = WorldLayers.VENT_ORIGIN_X;
-    public static final int ORIGIN_Z = WorldLayers.VENT_ORIGIN_Z;
+    public static final int CELL = WorldLayers.VENT_GRID;
+    public static final int ORIGIN_X = WorldLayers.VENT_X;
+    public static final int ORIGIN_Z = WorldLayers.VENT_Z;
     public static final int FREE_RADIUS = WorldLayers.VENT_FREE_RADIUS;
     public static final int JITTER = WorldLayers.VENT_JITTER;
-    /** The y of the first water block over a hollow's bottom, 236 m down at the eyes. */
+    /** The y of the first water block over a chamber's bottom, 400 m down. */
     public static final int FLOOR_Y = WorldLayers.VENT_FLOOR_Y;
     public static final int FLAT_RADIUS = WorldLayers.VENT_FLAT_RADIUS;
     /** Blocks from a site's centre within which its chimneys and ore lie. */
     public static final int FIELD_RADIUS = WorldLayers.VENT_FIELD_RADIUS;
     public static final int CENTRAL_HEIGHT = WorldLayers.VENT_CENTRAL_HEIGHT;
-    /** Blocks from a site where the hollow's slope ends and the plain begins (SeaFloor's VENT_RIM_RADIUS). */
+    /** Blocks from a site where the chamber's wall ends and the plain begins. */
     public static final int RIM_RADIUS = WorldLayers.VENT_RIM_RADIUS;
     /** Blocks from a site inside which no structure starts and no sediment patch is laid: the rim and room for a structure's pieces. */
     public static final int CLEARANCE = WorldLayers.VENT_CLEARANCE;
@@ -249,9 +250,9 @@ public final class VentLayout {
         return found;
     }
 
-    /** Whether a point is within {@link #CLEARANCE} blocks of a field's site. */
+    /** Whether a point is within {@link #CLEARANCE} blocks of a field's site or close to the rim of a ravine, which no structure may hang over. */
     public static boolean crowds(double x, double z) {
-        return !near(x, z, CLEARANCE).isEmpty();
+        return !near(x, z, CLEARANCE).isEmpty() || WorldLayers.nearRavine(x, z, WorldLayers.RAVINE_STRUCTURE_CLEAR);
     }
 
     /** The field nearest a point, by looking out ring by ring over the grid. */

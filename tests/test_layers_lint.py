@@ -116,7 +116,7 @@ def test_the_derived_layers_agree_with_the_hand_written_ones():
     assert layers.START_FLOOR_Y == layers.SEABED_Y + layers.DOME_RAISE
     assert layers.DOME_FLOOR_Y - layers.BASIN_SEABED_Y == layers.DOME_RAISE
     assert layers.MIN_Y <= layers.SEA_FLOOR_MIN_Y and layers.NOISE_SEA_LEVEL < layers.DOME_FLOOR_Y
-    assert layers.VENT_FLOOR_Y >= layers.SEA_FLOOR_MIN_Y
+    assert layers.VENT_FLOOR_Y >= layers.MIN_Y + layers.SAND_DEPTH
     assert layers.DOME_GRID == layers.VENT_CELL, "the vent grid is the dome grid shifted by half a cell"
     assert (layers.VENT_ORIGIN[0] - layers.DOME_ORIGIN[0], layers.VENT_ORIGIN[1] - layers.DOME_ORIGIN[1]) == (
         layers.DOME_GRID // 2, layers.DOME_GRID // 2 + layers.DOME_ORIGIN[1] - layers.DOME_ORIGIN[1])

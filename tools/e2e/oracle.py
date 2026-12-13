@@ -26,6 +26,9 @@ CELL_REACH = 1.42
 # sit a little off the mod's own. A point that close to a column's edge may be over either column, and over a step in
 # the floor the two readings differ by a whole block, so the oracle says how far its clearance can move.
 TELEMETRY_DECIMALS = 4
+# Ground this far over a hull point is an overhang to the oracle, not a wall it is inside: a hull point is never that far under
+# the top of a column it touches, and it is the glass tubes over the ravines that it tells apart.
+OVERHANG_GAP = 12.0
 
 
 @dataclass(frozen=True)
@@ -97,9 +100,32 @@ def world_points(sample: dict, shape: HullShape, pos=None, rot: np.ndarray | Non
     return (shape.underside - com) @ rot.T + origin
 
 
-def lowest_gap(points: np.ndarray, field: Heightfield) -> tuple[float, int | None, tuple[int, int, int] | None]:
+def under_overhangs(surface: np.ndarray, points: np.ndarray, occupancy: Occupancy | None) -> np.ndarray:
+    """The floor under points whose column has ground far over them: a glass tube bridging a ravine is not what a ship
+    in the ravine sits on, so the floor there is the highest hard block at or under the point, as the mod's probe reads it.
+    A point inside rock keeps the column's top, which is where the ship would have to climb to."""
+    if occupancy is None:
+        return surface
+    over = np.nonzero(surface - points[:, 1] > OVERHANG_GAP)[0]
+    if not len(over):
+        return surface
+    surface = surface.copy()
+    i = np.floor(points[over, 0]).astype(int) - occupancy.x0
+    k = np.floor(points[over, 2]).astype(int) - occupancy.z0
+    j = np.floor(points[over, 1]).astype(int) - occupancy.y0
+    inside = (i >= 0) & (i < occupancy.hard.shape[0]) & (k >= 0) & (k < occupancy.hard.shape[2]) & (j >= 0) & (j < occupancy.hard.shape[1])
+    for n, point in enumerate(over):
+        if not inside[n] or occupancy.hard[i[n], j[n], k[n]]:
+            continue
+        below = np.nonzero(occupancy.hard[i[n], :j[n], k[n]])[0]
+        surface[point] = occupancy.y0 + (below[-1] + 1.0 if len(below) else 0.0)
+    return surface
+
+
+def lowest_gap(points: np.ndarray, field: Heightfield, occupancy: Occupancy | None = None,
+               ) -> tuple[float, int | None, tuple[int, int, int] | None]:
     """The smallest gap of points over the floor, the floor y there and that column. NaN if any point is unmapped."""
-    surface = field.surface(points[:, 0], points[:, 2])
+    surface = under_overhangs(field.surface(points[:, 0], points[:, 2]), points, occupancy)
     if np.isnan(surface).any():
         return math.nan, None, None
     gaps = points[:, 1] - surface
@@ -108,9 +134,10 @@ def lowest_gap(points: np.ndarray, field: Heightfield) -> tuple[float, int | Non
     return float(gaps[worst]), floor, (int(math.floor(points[worst, 0])), floor, int(math.floor(points[worst, 2])))
 
 
-def clearance(sample: dict, field: Heightfield, shape: HullShape) -> tuple[float, int | None, tuple[int, int, int] | None]:
+def clearance(sample: dict, field: Heightfield, shape: HullShape, occupancy: Occupancy | None = None,
+              ) -> tuple[float, int | None, tuple[int, int, int] | None]:
     """The smallest gap between the hull's bottom corners and the floor's top face beneath them."""
-    return lowest_gap(world_points(sample, shape), field)
+    return lowest_gap(world_points(sample, shape), field, occupancy)
 
 
 def pose_precision(shape: HullShape) -> float:
@@ -122,13 +149,14 @@ def pose_precision(shape: HullShape) -> float:
     return 2.0 * math.sqrt(3.0) * unit + turn * reach
 
 
-def clearance_range(sample: dict, field: Heightfield, shape: HullShape) -> tuple[float, float]:
+def clearance_range(sample: dict, field: Heightfield, shape: HullShape, occupancy: Occupancy | None = None) -> tuple[float, float]:
     """The lowest and highest value the clearance can take when every hull point may be anywhere within
     pose_precision of where the rounded pose puts it. NaN if any point is unmapped."""
     points = world_points(sample, shape)
     precision = pose_precision(shape)
     offsets = (-precision, 0.0, precision)
-    surfaces = np.stack([field.surface(points[:, 0] + dx, points[:, 2] + dz) for dx in offsets for dz in offsets])
+    surfaces = np.stack([under_overhangs(field.surface(points[:, 0] + dx, points[:, 2] + dz), points, occupancy)
+                         for dx in offsets for dz in offsets])
     if np.isnan(surfaces).any():
         return math.nan, math.nan
     gaps = points[:, 1] - surfaces
@@ -144,11 +172,11 @@ def slerp(a, b, t: float) -> np.ndarray:
     return q / (np.linalg.norm(q) or 1.0)
 
 
-def swept_clearance(previous: dict | None, sample: dict, field: Heightfield, shape: HullShape) -> float:
+def swept_clearance(previous: dict | None, sample: dict, field: Heightfield, shape: HullShape, occupancy: Occupancy | None = None) -> float:
     """The smallest gap along the path from the previous sample's pose to this one, every half block of travel,
     so a grounding between two samples is still seen."""
     if previous is None or not previous.get("loaded", True):
-        return clearance(sample, field, shape)[0]
+        return clearance(sample, field, shape, occupancy)[0]
     a, b = np.array(previous["pos"], dtype=float), np.array(sample["pos"], dtype=float)
     steps = max(1, math.ceil(float(np.linalg.norm(b - a)) / SWEEP_STEP))
     worst = math.inf
@@ -158,7 +186,7 @@ def swept_clearance(previous: dict | None, sample: dict, field: Heightfield, sha
             rot = rotation(slerp(previous["quat"], sample["quat"], t))
         else:
             rot = pose_rotation(sample if t > 0.5 else previous)
-        gap = lowest_gap(world_points(sample, shape, a + (b - a) * t, rot), field)[0]
+        gap = lowest_gap(world_points(sample, shape, a + (b - a) * t, rot), field, occupancy)[0]
         if math.isnan(gap):
             return math.nan
         worst = min(worst, gap)
@@ -222,9 +250,9 @@ def annotate_sample(sample: dict, previous: dict | None, field: Heightfield, sha
     """Add an `oracle` block to a loaded sample: clearance, the range the telemetry's rounding leaves it in, the floor
     under it, where, and the swept gap from the previous sample's pose (None when there is none). With an occupancy it also says which cells of the
     hull touch the world, in `touch`."""
-    gap, floor, at = clearance(sample, field, shape)
-    low, high = clearance_range(sample, field, shape)
-    swept = swept_clearance(previous, sample, field, shape)
+    gap, floor, at = clearance(sample, field, shape, occupancy)
+    low, high = clearance_range(sample, field, shape, occupancy)
+    swept = swept_clearance(previous, sample, field, shape, occupancy)
     known = not math.isnan(gap)
     sample["oracle"] = {"known": known, "clearance": gap if known else None, "floor_below": floor,
                         "clearance_range": [low, high] if known else None,

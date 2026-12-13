@@ -743,15 +743,15 @@ index 02cf8bcd..e93a598d 100644
      }
  }
 diff --git a/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java b/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java
-index beead5c7..58272dc2 100644
+index beead5c7..db917c2a 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/lost/BuildingInfo.java
 @@ -494,6 +494,9 @@ public class BuildingInfo implements ILostChunkInfo {
          if (isVoidChunk(coord, provider)) {
              // If we have a void chunk then no city here
              return false;
-+        } else if (provider.getProfile().isSpheres() && VentHollows.reaches(coord)) {
-+            // pack-pack: the hollow of a hydrothermal vent field stays bare sea floor
++        } else if ((provider.getProfile().isSpace() || provider.getProfile().isSpheres()) && VentHollows.reaches(coord)) {
++            // pack-pack: the chambers and ravines of the hydrothermal vent fields stay bare sea floor (the pack's dome profile is a space landscape)
 +            return false;
          } else if (provider.getProfile().isSpace() || provider.getProfile().isSpheres()) {
              if (CitySphere.onCitySphereBorder(coord, provider)) {
@@ -1103,45 +1103,28 @@ index 7f166401..d19ecb6b 100644
      }
 diff --git a/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java b/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java
 new file mode 100644
-index 00000000..9f2929e7
+index 00000000..cef3bbb9
 --- /dev/null
 +++ b/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,21 @@
 +package mcjty.lostcities.worldgen.lost;
 +
 +import mcjty.lostcities.varia.ChunkCoord;
 +
 +/**
-+ * pack-pack: the hollows the patched Lost Worlds digs in the sea floor for the hydrothermal vent fields (SeaFloor there,
-+ * and VentLayout in the pack's tweaks mod, have the same grid, jitter and hash). A drowned city built over a hollow
-+ * buried the field in streets and buildings, so no chunk within the hollow's rim is a city.
++ * pack-pack: the vent chambers and the ravines between them that the patched Lost Worlds digs in the sea floor (SeaFloor
++ * there, and VentLayout in the pack's tweaks mod, have the same arithmetic, in Layers). A drowned city is built at one
++ * fixed height, so over a ravine it would hang in the water, and over a vent chamber it buried the field in streets. No
++ * chunk within reach of a chamber's or a ravine's rim is a city.
 + */
 +public final class VentHollows {
-+    private static final long GRID = Layers.VENT_GRID;
-+    private static final long X = Layers.VENT_X;
-+    private static final long Z = Layers.VENT_Z;
-+    private static final double FREE_RADIUS = Layers.VENT_FREE_RADIUS;
-+    /** The hollow's rim radius, and a chunk's half diagonal so every chunk the rim touches counts. */
-+    private static final double REACH = Layers.VENT_RIM_RADIUS + Layers.CHUNK_REACH;
++    /** A chunk's half diagonal, so every chunk the rim touches counts, and room for a street's corner. */
++    private static final double REACH = Layers.CHUNK_REACH + 32;
 +
 +    private VentHollows() {
 +    }
 +
 +    public static boolean reaches(ChunkCoord coord) {
-+        double x = coord.chunkX() * 16 + 8;
-+        double z = coord.chunkZ() * 16 + 8;
-+        long cellX = Math.round((x - X) / GRID);
-+        long cellZ = Math.round((z - Z) / GRID);
-+        for (long i = cellX - 1; i <= cellX + 1; i++) {
-+            for (long j = cellZ - 1; j <= cellZ + 1; j++) {
-+                double baseX = X + GRID * i;
-+                double baseZ = Z + GRID * j;
-+                if (Math.hypot(baseX, baseZ) >= FREE_RADIUS
-+                        && Math.hypot(x - baseX - Layers.ventJitter(i, j, 0), z - baseZ - Layers.ventJitter(i, j, 1)) <= REACH) {
-+                    return true;
-+                }
-+            }
-+        }
-+        return false;
++        return Layers.nearRavine(coord.chunkX() * 16 + 8, coord.chunkZ() * 16 + 8, REACH);
 +    }
 +}

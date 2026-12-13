@@ -29,6 +29,7 @@ LOSTWORLDS_LAYERS = REPO / "tools/lostworlds/Layers.java"
 LOSTCITIES_LAYERS = REPO / "tools/lostcities/Layers.java"
 TWEAKS_LAYERS = TWEAKS_JAVA / "WorldLayers.java"
 README = REPO / "README.md"
+RAVINE_GOLDEN = REPO / "tools/tweaks-mod/src/test/resources/ravine_golden.json"
 
 # ---- the vertical layers --------------------------------------------------------------------------------------------
 
@@ -54,8 +55,8 @@ START_FLOOR_Y = SEABED_Y + DOME_RAISE
 # Every dome stands on the flat bottom of a basin, past the diving suit's rating.
 BASIN_SEABED_Y = -44
 DOME_FLOOR_Y = BASIN_SEABED_Y + DOME_RAISE
-# A vent hollow's bottom, the first water block over it.
-VENT_FLOOR_Y = -52
+# The bottom of every vent chamber and ravine, the y of the first water block over it: 400 m down.
+VENT_FLOOR_Y = -214
 # Sand under every floor, then bedrock.
 SAND_DEPTH = 30
 # In Control's boss spawner keeps the lair bosses under this y.
@@ -63,10 +64,13 @@ TRENCH_TOP_Y = -36
 
 # ---- ratings, in metres ---------------------------------------------------------------------------------------------
 
+# A rating is the depth of the band it is for plus 50, so the first ravine (400 m) takes 450.
+RATING_MARGIN_METRES = 50
 SUIT_DEPTH_METRES = 220
-STEEL_SUIT_DEPTH_METRES = 300
 UNSUITED_DEPTH_METRES = 120
-HULL_RATING_METRES = 400
+STEEL_SUIT_DEPTH_METRES = SEA_LEVEL - VENT_FLOOR_Y + RATING_MARGIN_METRES
+HULL_RATING_METRES = SEA_LEVEL - VENT_FLOOR_Y + RATING_MARGIN_METRES
+
 
 # The helm's depth control is measured against the surface: it keeps the sail this far under it.
 HELM_SURFACE_Y = SEA_LEVEL
@@ -118,14 +122,38 @@ VENT_ORIGIN = (1152, 640)
 VENT_FREE_RADIUS = 1000
 VENT_JITTER = 80
 VENT_SALT = 0x7E17C0DE5EED
-# The hollow's bottom is flat out to VENT_FLAT_RADIUS and rises to the plain by VENT_RIM_RADIUS.
+# A field stands in a round chamber: the floor is flat out to VENT_FLAT_RADIUS (room for the field and for the 25 block
+# start sub to turn) and the wall rises to the plain by VENT_RIM_RADIUS.
 VENT_FLAT_RADIUS = 44
-VENT_RIM_RADIUS = 130
+VENT_WALL_WIDTH = 24
+VENT_RIM_RADIUS = VENT_FLAT_RADIUS + VENT_WALL_WIDTH
 # Chimneys and ore lie within VENT_FIELD_RADIUS of a site's centre, the core's chimney stands VENT_CENTRAL_HEIGHT high.
 VENT_FIELD_RADIUS = 36
 VENT_CENTRAL_HEIGHT = 22
 # No structure starts and no sediment patch is laid within this many blocks of a site: the rim and room for a structure's pieces.
 VENT_CLEARANCE = 192
+
+# ---- the ravines ----------------------------------------------------------------------------------------------------
+
+# Every site has one ravine leading out of it, east or south by its hash, to the next site in that direction (to the other
+# direction where that one has no site), so a site has between one and three ravines and the sites form a network. A ravine
+# is a warped path between its two sites: its floor is RAVINE_FLOOR_HALF blocks either side of the path, flat at
+# VENT_FLOOR_Y, its wall an S profile (near vertical at the bottom) up to a rim RAVINE_RIM_MIN to RAVINE_RIM_MAX blocks
+# from the path, so it is 60 to 90 blocks across at the top.
+RAVINE_SALT = 0x5EA70D7C0FFEE
+RAVINE_FLOOR_HALF = 16
+RAVINE_RIM_MIN = 30
+RAVINE_RIM_MAX = 45
+# The path wanders this far to either side of the straight line between its sites, which stays well clear of the domes' basins.
+RAVINE_SWAY_MIN = 20
+RAVINE_SWAY_MAX = 40
+# No structure starts, no wreck or sediment patch and no drowned city within this many blocks of a ravine's rim or a chamber's.
+RAVINE_STRUCTURE_CLEAR = 96
+# The rock walls and floor of a ravine, and the rock glow seams on them: a seam block lies in one of this many columns per
+# thousand at the floor, thinning out over the first RAVINE_GLOW_HEIGHT blocks over it.
+RAVINE_GLOW_PER_MILLE = 25
+RAVINE_GLOW_HEIGHT = 80
+
 # Half the diagonal of a chunk, rounded up: every chunk the rim touches counts.
 CHUNK_REACH = 12
 
@@ -180,6 +208,136 @@ def vent_sites(min_x: float, min_z: float, max_x: float, max_z: float) -> list[t
     return found
 
 
+# ---- the ravines, the one copy of the arithmetic (Java gets the same text from RAVINE_JAVA) -------------------------------
+
+def ravine_unit(cell_x: int, cell_z: int, k: int) -> float:
+    """A hashed number in [0, 1) of a site's cell, one for each k."""
+    h = mix(mix(cell_x * 0x9E3779B97F4A7C15 + RAVINE_SALT) ^ ((cell_z * 0xC2B2AE3D27D4EB4F + k) & MASK))
+    return (h >> 11) / float(1 << 53)
+
+
+def ravine_target(cell_x: int, cell_z: int) -> tuple[int, int] | None:
+    """The cell of the site a site's ravine leads to, east or south, None for a cell with no site or no site to lead to."""
+    if vent_site(cell_x, cell_z) is None:
+        return None
+    steps = ((1, 0), (0, 1)) if ravine_unit(cell_x, cell_z, 0) < 0.5 else ((0, 1), (1, 0))
+    for di, dj in steps:
+        if vent_site(cell_x + di, cell_z + dj) is not None:
+            return cell_x + di, cell_z + dj
+    return None
+
+
+def ravine_profile_of(away: float, floor_half: float, rim: float) -> float:
+    """0 on a floor and 1 at a rim: near vertical over the floor's edge, easing out into the plain."""
+    t = min(1.0, max(0.0, (away - floor_half) / (rim - floor_half)))
+    u = math.sqrt(t)
+    return u * u * (3 - 2 * u)
+
+
+def ravine_reach(cell_x: int, cell_z: int, x: float, z: float, profile_only: bool = False) -> tuple[float, float] | None:
+    """How far a point is from the path of a site's ravine, and the half width of its rim there; None past either end."""
+    target = ravine_target(cell_x, cell_z)
+    if target is None:
+        return None
+    a = vent_site(cell_x, cell_z)
+    b = vent_site(*target)
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dz)
+    ux, uz = dx / length, dz / length
+    qx, qz = x - a[0], z - a[1]
+    s = (qx * ux + qz * uz) / length
+    if s < 0.0 or s > 1.0:
+        return None
+    across = -qx * uz + qz * ux
+    if profile_only and abs(across) > RAVINE_SWAY_MAX + RAVINE_RIM_MAX:
+        return None
+    sway = RAVINE_SWAY_MIN + (RAVINE_SWAY_MAX - RAVINE_SWAY_MIN) * ravine_unit(cell_x, cell_z, 1)
+    one = 2 * math.pi * ravine_unit(cell_x, cell_z, 2)
+    two = 2 * math.pi * ravine_unit(cell_x, cell_z, 3)
+    three = 2 * math.pi * ravine_unit(cell_x, cell_z, 4)
+    wave = 0.6 * math.sin(3 * math.pi * s + one) + 0.4 * math.sin(7 * math.pi * s + two)
+    slope = 0.6 * 3 * math.pi * math.cos(3 * math.pi * s + one) + 0.4 * 7 * math.pi * math.cos(7 * math.pi * s + two)
+    envelope = math.sin(math.pi * s)
+    offset = sway * envelope * wave
+    along = sway * (math.pi * math.cos(math.pi * s) * wave + envelope * slope) / length
+    away = abs(across - offset) / math.sqrt(1 + along * along)
+    rim = RAVINE_RIM_MIN + (RAVINE_RIM_MAX - RAVINE_RIM_MIN) * (0.5 + 0.5 * math.sin(4.6 * math.pi * s + three))
+    return away, rim
+
+
+def _ravine_scan(x: float, z: float, profile: bool) -> float:
+    best = math.inf if not profile else 1.0
+    centre_x = round((x - VENT_ORIGIN[0]) / VENT_CELL)
+    centre_z = round((z - VENT_ORIGIN[1]) / VENT_CELL)
+    for i in range(centre_x - 1, centre_x + 2):
+        for j in range(centre_z - 1, centre_z + 2):
+            site = vent_site(i, j)
+            if site is None:
+                continue
+            away = math.hypot(x - site[0], z - site[1])
+            if profile:
+                best = min(best, ravine_profile_of(away, VENT_FLAT_RADIUS, VENT_RIM_RADIUS))
+            else:
+                best = min(best, away - VENT_RIM_RADIUS)
+            reach = ravine_reach(i, j, x, z, profile)
+            if reach is not None:
+                if profile:
+                    best = min(best, ravine_profile_of(reach[0], RAVINE_FLOOR_HALF, reach[1]))
+                else:
+                    best = min(best, reach[0] - reach[1])
+    return best
+
+
+def ravine_profile(x: float, z: float) -> float:
+    """Where the floor is between the ravine's bottom (0) and the plain (1) at a column: the lowest of every chamber and ravine."""
+    return _ravine_scan(x, z, True)
+
+
+def ravine_edge_distance(x: float, z: float) -> float:
+    """Blocks from a column to the nearest rim of a chamber or a ravine: negative inside one, infinite far from any."""
+    return _ravine_scan(x, z, False)
+
+
+def ravine_floor_y(plain: float, x: float, z: float) -> int:
+    """The floor's first water block at a column over a plain at `plain`."""
+    carve = ravine_profile(x, z)
+    return round(plain) if carve >= 1.0 else round_half_up(VENT_FLOOR_Y + (plain - VENT_FLOOR_Y) * carve)
+
+
+def round_half_up(value: float) -> int:
+    return math.floor(value + 0.5)
+
+
+def ravine_path(cell_x: int, cell_z: int, steps: int = 64) -> list[tuple[float, float]]:
+    """The centre line of a site's ravine, or [] for a cell with none."""
+    target = ravine_target(cell_x, cell_z)
+    if target is None:
+        return []
+    a, b = vent_site(cell_x, cell_z), vent_site(*target)
+    length = math.hypot(b[0] - a[0], b[1] - a[1])
+    ux, uz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+    sway = RAVINE_SWAY_MIN + (RAVINE_SWAY_MAX - RAVINE_SWAY_MIN) * ravine_unit(cell_x, cell_z, 1)
+    one = 2 * math.pi * ravine_unit(cell_x, cell_z, 2)
+    two = 2 * math.pi * ravine_unit(cell_x, cell_z, 3)
+    points = []
+    for n in range(steps + 1):
+        s = n / steps
+        wave = 0.6 * math.sin(3 * math.pi * s + one) + 0.4 * math.sin(7 * math.pi * s + two)
+        offset = sway * math.sin(math.pi * s) * wave
+        points.append((a[0] + ux * length * s - uz * offset, a[1] + uz * length * s + ux * offset))
+    return points
+
+
+def ravine_cells(min_x: float, min_z: float, max_x: float, max_z: float) -> list[tuple[int, int]]:
+    """The cells whose site has a ravine and lies within a box grown by one cell."""
+    cells = []
+    for i in range(math.floor((min_x - VENT_ORIGIN[0]) / VENT_CELL) - 1, math.ceil((max_x - VENT_ORIGIN[0]) / VENT_CELL) + 2):
+        for j in range(math.floor((min_z - VENT_ORIGIN[1]) / VENT_CELL) - 1, math.ceil((max_z - VENT_ORIGIN[1]) / VENT_CELL) + 2):
+            if ravine_target(i, j) is not None:
+                cells.append((i, j))
+    return cells
+
+
 # ---- structures: how each kind decides its y and what it keeps clear of ---------------------------------------------
 
 @dataclass(frozen=True)
@@ -191,13 +349,13 @@ class StructureRule:
 
 # `floor` follows the sea floor under it, `sea` follows the surface, `absolute` is a number of y.
 STRUCTURE_RULES = {
-    "vanilla and mod ocean structures": StructureRule("floor", ("start", "tubes")),
-    "drowned cities": StructureRule("absolute START_FLOOR_Y", ("domes",)),
+    "vanilla and mod ocean structures": StructureRule("floor", ("start", "tubes", "ravines")),
+    "drowned cities": StructureRule("absolute START_FLOOR_Y", ("domes", "ravines")),
     "domes": StructureRule("absolute DOME_FLOOR_Y", ("start",)),
     "start sub": StructureRule("absolute START_FLOOR_Y", ()),
-    "quest wrecks": StructureRule("floor", ("start", "domes", "vents")),
+    "quest wrecks": StructureRule("floor", ("start", "domes", "vents", "ravines")),
     "vent fields": StructureRule("absolute VENT_FLOOR_Y", ("domes", "start")),
-    "sediment patches": StructureRule("floor", ("vents",)),
+    "sediment patches": StructureRule("floor", ("vents", "ravines")),
 }
 
 
@@ -208,6 +366,7 @@ GENERATED = (
     "tools/lostworlds/Layers.java", "tools/lostcities/Layers.java",
     "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/WorldLayers.java",
     "tools/tweaks-mod/src/main/resources/packpack/helm_constants.json", "pack/config/submarine_hull.json", "README.md",
+    "tools/tweaks-mod/src/test/resources/ravine_golden.json",
 )
 
 # Files that read a layer and so must take it from here (Python) or from a generated class (Java): a literal equal to
@@ -263,13 +422,23 @@ def _c(name: str, value: int | float, kind: str = "int", doc: str = "") -> Const
     return Const(name, value, kind, doc)
 
 
+RAVINES = (
+    _c("VENT_GRID", VENT_CELL), _c("VENT_X", VENT_ORIGIN[0]), _c("VENT_Z", VENT_ORIGIN[1]),
+    _c("VENT_FREE_RADIUS", VENT_FREE_RADIUS), _c("VENT_JITTER", VENT_JITTER), _c("VENT_SALT", VENT_SALT, "long"),
+    _c("VENT_FLAT_RADIUS", VENT_FLAT_RADIUS, doc="A vent chamber's floor is flat out to here."),
+    _c("VENT_RIM_RADIUS", VENT_RIM_RADIUS, doc="A vent chamber's wall reaches the plain here."),
+    _c("RAVINE_SALT", RAVINE_SALT, "long"), _c("RAVINE_FLOOR_HALF", RAVINE_FLOOR_HALF),
+    _c("RAVINE_RIM_MIN", RAVINE_RIM_MIN), _c("RAVINE_RIM_MAX", RAVINE_RIM_MAX),
+    _c("RAVINE_SWAY_MIN", RAVINE_SWAY_MIN), _c("RAVINE_SWAY_MAX", RAVINE_SWAY_MAX),
+    _c("RAVINE_STRUCTURE_CLEAR", RAVINE_STRUCTURE_CLEAR),
+)
+
 LOSTWORLDS = (
     _c("GROUND_BASE", LOSTWORLDS_GROUND_BASE, doc="Lost Worlds' own ground level, which getGroundLevel adds its encoded height to."),
     _c("BASE", START_FLOOR_Y, doc="The y of the first water block over the plain."),
     _c("MIN", SEA_FLOOR_MIN_Y), _c("MAX", SEA_FLOOR_MAX_Y),
     _c("DOME_FLOOR", DOME_FLOOR_Y, doc="The y of the first water block over a basin's bottom, which is also the domes' ground level."),
     _c("SAND_DEPTH", SAND_DEPTH),
-    _c("VENT_FLOOR", VENT_FLOOR_Y, doc="The y of the first water block over a vent hollow's bottom."),
     _c("PLAIN_FLAT_GRID", PLAIN_FLAT_GRID), _c("PLAIN_FLAT_OFFSET", PLAIN_FLAT_OFFSET),
     _c("DOME_FLAT", DOME_FLAT), _c("DOME_BLEND", DOME_BLEND),
     _c("SPAWN_FLAT", SPAWN_FLAT), _c("SPAWN_BLEND", SPAWN_BLEND), _c("SPAWN_CLEAR_CHUNKS", SPAWN_CLEAR_CHUNKS),
@@ -278,17 +447,14 @@ LOSTWORLDS = (
     _c("BASIN_FLOOR_RADIUS", BASIN_FLOOR_RADIUS), _c("BASIN_RIM_RADIUS", BASIN_RIM_RADIUS),
     _c("BASIN_RELIEF_RADIUS", BASIN_RELIEF_RADIUS),
     _c("TUBE_WIDTH", TUBE_WIDTH),
-    _c("VENT_GRID", VENT_CELL), _c("VENT_X", VENT_ORIGIN[0]), _c("VENT_Z", VENT_ORIGIN[1]),
-    _c("VENT_FREE_RADIUS", VENT_FREE_RADIUS), _c("VENT_JITTER", VENT_JITTER),
-    _c("VENT_FLOOR_RADIUS", VENT_FLAT_RADIUS), _c("VENT_RIM_RADIUS", VENT_RIM_RADIUS),
-    _c("VENT_SALT", VENT_SALT, "long"),
+    _c("RAVINE_FLOOR_Y", VENT_FLOOR_Y, doc="The y of the first water block over every ravine's and chamber's floor."),
+    _c("RAVINE_GLOW_PER_MILLE", RAVINE_GLOW_PER_MILLE), _c("RAVINE_GLOW_HEIGHT", RAVINE_GLOW_HEIGHT),
+    *RAVINES,
 )
 
 LOSTCITIES = (
-    _c("VENT_GRID", VENT_CELL), _c("VENT_X", VENT_ORIGIN[0]), _c("VENT_Z", VENT_ORIGIN[1]),
-    _c("VENT_FREE_RADIUS", VENT_FREE_RADIUS), _c("VENT_JITTER", VENT_JITTER),
-    _c("VENT_RIM_RADIUS", VENT_RIM_RADIUS), _c("CHUNK_REACH", CHUNK_REACH),
-    _c("VENT_SALT", VENT_SALT, "long"),
+    _c("CHUNK_REACH", CHUNK_REACH),
+    *RAVINES,
 )
 
 TWEAKS = (
@@ -297,12 +463,11 @@ TWEAKS = (
     _c("SEA_FLOOR_MIN_Y", SEA_FLOOR_MIN_Y, doc="The lowest floor of the plain, under which there is only sand and bedrock."),
     _c("SUIT_DEPTH_METRES", SUIT_DEPTH_METRES), _c("STEEL_SUIT_DEPTH_METRES", STEEL_SUIT_DEPTH_METRES),
     _c("UNSUITED_DEPTH_METRES", UNSUITED_DEPTH_METRES), _c("HULL_RATING_METRES", HULL_RATING_METRES),
-    _c("VENT_CELL", VENT_CELL), _c("VENT_ORIGIN_X", VENT_ORIGIN[0]), _c("VENT_ORIGIN_Z", VENT_ORIGIN[1]),
-    _c("VENT_FREE_RADIUS", VENT_FREE_RADIUS), _c("VENT_JITTER", VENT_JITTER),
-    _c("VENT_FLOOR_Y", VENT_FLOOR_Y, doc="The y of the first water block over a hollow's bottom."),
-    _c("VENT_FLAT_RADIUS", VENT_FLAT_RADIUS), _c("VENT_FIELD_RADIUS", VENT_FIELD_RADIUS),
-    _c("VENT_CENTRAL_HEIGHT", VENT_CENTRAL_HEIGHT), _c("VENT_RIM_RADIUS", VENT_RIM_RADIUS),
-    _c("VENT_CLEARANCE", VENT_CLEARANCE), _c("VENT_SALT", VENT_SALT, "long"),
+    _c("VENT_FLOOR_Y", VENT_FLOOR_Y, doc="The y of the first water block over a chamber's floor."),
+    _c("VENT_FIELD_RADIUS", VENT_FIELD_RADIUS),
+    _c("VENT_CENTRAL_HEIGHT", VENT_CENTRAL_HEIGHT),
+    _c("VENT_CLEARANCE", VENT_CLEARANCE),
+    *RAVINES,
     _c("DOME_CLEARANCE", DOME_CLEARANCE),
 )
 
@@ -330,6 +495,122 @@ VENT_HASH_JAVA = """\
 """
 
 
+RAVINE_JAVA = """\
+    /** Whether a cell of the vent grid has a site: none within VENT_FREE_RADIUS of the origin. */
+    public static boolean hasSite(long cellX, long cellZ) {
+        return Math.hypot((double) (VENT_X + VENT_GRID * cellX), (double) (VENT_Z + VENT_GRID * cellZ)) >= VENT_FREE_RADIUS;
+    }
+
+    public static int siteX(long cellX, long cellZ) {
+        return (int) (VENT_X + VENT_GRID * cellX) + ventJitter(cellX, cellZ, 0);
+    }
+
+    public static int siteZ(long cellX, long cellZ) {
+        return (int) (VENT_Z + VENT_GRID * cellZ) + ventJitter(cellX, cellZ, 1);
+    }
+
+    /** A hashed number in [0, 1) of a site's cell, one for each k. */
+    public static double ravineUnit(long cellX, long cellZ, int k) {
+        long h = mix(mix(cellX * 0x9e3779b97f4a7c15L + RAVINE_SALT) ^ (cellZ * 0xc2b2ae3d27d4eb4fL + k));
+        return (h >>> 11) / (double) (1L << 53);
+    }
+
+    /** Where a site's ravine leads: 0 for nowhere, 1 to the site east of it, 2 to the one south of it. */
+    public static int ravineTarget(long cellX, long cellZ) {
+        if (!hasSite(cellX, cellZ)) {
+            return 0;
+        }
+        boolean eastFirst = ravineUnit(cellX, cellZ, 0) < 0.5;
+        if (eastFirst && hasSite(cellX + 1, cellZ)) {
+            return 1;
+        }
+        if (hasSite(cellX, cellZ + 1)) {
+            return 2;
+        }
+        return hasSite(cellX + 1, cellZ) ? 1 : 0;
+    }
+
+    /** 0 on a floor and 1 at a rim: near vertical over the floor's edge, easing out into the plain. */
+    public static double ravineProfileOf(double away, double floorHalf, double rim) {
+        double t = Math.min(1.0, Math.max(0.0, (away - floorHalf) / (rim - floorHalf)));
+        double u = Math.sqrt(t);
+        return u * u * (3 - 2 * u);
+    }
+
+    /** How far a point is from the path of a site's ravine (index 0) and the half width of its rim there (index 1), or null past either end. */
+    private static double[] ravineReach(long cellX, long cellZ, double x, double z, boolean profileOnly) {
+        int target = ravineTarget(cellX, cellZ);
+        if (target == 0) {
+            return null;
+        }
+        double ax = siteX(cellX, cellZ);
+        double az = siteZ(cellX, cellZ);
+        double dx = siteX(cellX + (target == 1 ? 1 : 0), cellZ + (target == 2 ? 1 : 0)) - ax;
+        double dz = siteZ(cellX + (target == 1 ? 1 : 0), cellZ + (target == 2 ? 1 : 0)) - az;
+        double length = Math.hypot(dx, dz);
+        double ux = dx / length;
+        double uz = dz / length;
+        double qx = x - ax;
+        double qz = z - az;
+        double s = (qx * ux + qz * uz) / length;
+        if (s < 0.0 || s > 1.0) {
+            return null;
+        }
+        double across = -qx * uz + qz * ux;
+        if (profileOnly && Math.abs(across) > RAVINE_SWAY_MAX + RAVINE_RIM_MAX) {
+            return null;
+        }
+        double sway = RAVINE_SWAY_MIN + (RAVINE_SWAY_MAX - RAVINE_SWAY_MIN) * ravineUnit(cellX, cellZ, 1);
+        double one = 2 * Math.PI * ravineUnit(cellX, cellZ, 2);
+        double two = 2 * Math.PI * ravineUnit(cellX, cellZ, 3);
+        double three = 2 * Math.PI * ravineUnit(cellX, cellZ, 4);
+        double wave = 0.6 * Math.sin(3 * Math.PI * s + one) + 0.4 * Math.sin(7 * Math.PI * s + two);
+        double slope = 0.6 * 3 * Math.PI * Math.cos(3 * Math.PI * s + one) + 0.4 * 7 * Math.PI * Math.cos(7 * Math.PI * s + two);
+        double envelope = Math.sin(Math.PI * s);
+        double offset = sway * envelope * wave;
+        double along = sway * (Math.PI * Math.cos(Math.PI * s) * wave + envelope * slope) / length;
+        double away = Math.abs(across - offset) / Math.sqrt(1 + along * along);
+        double rim = RAVINE_RIM_MIN + (RAVINE_RIM_MAX - RAVINE_RIM_MIN) * (0.5 + 0.5 * Math.sin(4.6 * Math.PI * s + three));
+        return new double[]{away, rim};
+    }
+
+    private static double ravineScan(double x, double z, boolean profile) {
+        double best = profile ? 1.0 : Double.POSITIVE_INFINITY;
+        long centreX = Math.round((x - VENT_X) / VENT_GRID);
+        long centreZ = Math.round((z - VENT_Z) / VENT_GRID);
+        for (long i = centreX - 1; i <= centreX + 1; i++) {
+            for (long j = centreZ - 1; j <= centreZ + 1; j++) {
+                if (!hasSite(i, j)) {
+                    continue;
+                }
+                double away = Math.hypot(x - siteX(i, j), z - siteZ(i, j));
+                best = Math.min(best, profile ? ravineProfileOf(away, VENT_FLAT_RADIUS, VENT_RIM_RADIUS) : away - VENT_RIM_RADIUS);
+                double[] reach = ravineReach(i, j, x, z, profile);
+                if (reach != null) {
+                    best = Math.min(best, profile ? ravineProfileOf(reach[0], RAVINE_FLOOR_HALF, reach[1]) : reach[0] - reach[1]);
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Where the floor is between the bottom of the lowest chamber or ravine over a column (0) and the plain (1). */
+    public static double ravineProfile(double x, double z) {
+        return ravineScan(x, z, true);
+    }
+
+    /** Blocks from a column to the nearest rim of a chamber or a ravine: negative inside one, infinite far from any. */
+    public static double ravineEdgeDistance(double x, double z) {
+        return ravineScan(x, z, false);
+    }
+
+    /** Whether a column is within {@code reach} blocks of the rim of a chamber or a ravine, or inside one. */
+    public static boolean nearRavine(double x, double z, double reach) {
+        return ravineEdgeDistance(x, z) <= reach;
+    }
+"""
+
+
 def java_source(package: str, class_name: str, consts: tuple[Const, ...], purpose: str) -> str:
     lines = [f"package {package};", "",
              "/**",
@@ -341,7 +622,7 @@ def java_source(package: str, class_name: str, consts: tuple[Const, ...], purpos
         if const.doc:
             lines.append(f"    /** {const.doc} */")
         lines.append(f"    public static final {const.kind} {const.name} = {java_literal(const)};")
-    lines += ["", *VENT_HASH_JAVA.splitlines(), "", f"    private {class_name}() {{", "    }", "}", ""]
+    lines += ["", *VENT_HASH_JAVA.splitlines(), "", *RAVINE_JAVA.splitlines(), "", f"    private {class_name}() {{", "    }", "}", ""]
     return "\n".join(lines)
 
 
@@ -382,6 +663,28 @@ def hull_config_text(current: str) -> str:
     return _json_text(data)
 
 
+# ---- the golden numbers the Java copy of the ravine arithmetic is tested against -------------------------------------------
+
+def ravine_golden() -> list[dict[str, float]]:
+    """A few hundred columns, most of them on or near a ravine, with what the arithmetic says of each."""
+    points = []
+    for cell_x, cell_z in ((0, 0), (0, -1), (1, 0), (-2, 0), (2, 3), (-3, -2)):
+        path = ravine_path(cell_x, cell_z, 12)
+        site = vent_site(cell_x, cell_z)
+        for n, (x, z) in enumerate(path):
+            for off in (0.0, 17.0, 31.0, 44.0, 70.0):
+                points.append((x + off * 0.6, z - off * 0.8 + n))
+        if site:
+            points += [(site[0] + 20.0 * k, site[1] - 30.0 * k) for k in range(-2, 3)]
+    points += [(-3000.0 + 619.0 * k, 2100.0 - 541.0 * k) for k in range(12)]
+    return [{"x": round(x, 3), "z": round(z, 3), "profile": ravine_profile(round(x, 3), round(z, 3)),
+             "edge": min(ravine_edge_distance(round(x, 3), round(z, 3)), 1.0e9)} for x, z in points]
+
+
+def ravine_golden_text() -> str:
+    return _json_text(ravine_golden())
+
+
 # ---- the README block -----------------------------------------------------------------------------------------------
 
 BLOCK = re.compile(r"(<!-- computed:layers -->\n)(.*?)(<!-- /computed:layers -->)", re.S)
@@ -392,7 +695,7 @@ def layers_table() -> str:
         ("Sea surface", SEA_LEVEL, 0),
         ("Plain floor", SEABED_Y, depth_of(SEABED_Y)),
         ("Dome basin", DOME_FLOOR_Y, depth_of(DOME_FLOOR_Y)),
-        ("Vent hollow", VENT_FLOOR_Y, depth_of(VENT_FLOOR_Y)),
+        ("Vent chamber and ravine floor", VENT_FLOOR_Y, depth_of(VENT_FLOOR_Y)),
         ("Plain trench minimum", SEA_FLOOR_MIN_Y, depth_of(SEA_FLOOR_MIN_Y)),
         ("World bottom", MIN_Y, depth_of(MIN_Y)),
     )
@@ -422,6 +725,7 @@ def outputs() -> dict[Path, str]:
         HELM_CONSTANTS: helm_constants_text(HELM_CONSTANTS.read_text("utf-8")),
         HULL_CONFIG: hull_config_text(HULL_CONFIG.read_text("utf-8")),
         README: readme_text(README.read_text("utf-8")),
+        RAVINE_GOLDEN: ravine_golden_text(),
     }
 
 
@@ -429,6 +733,7 @@ def write() -> list[Path]:
     changed = []
     for path, text in outputs().items():
         if not path.is_file() or path.read_text("utf-8") != text:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, "utf-8")
             changed.append(path)
     return changed

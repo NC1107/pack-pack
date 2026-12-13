@@ -4,7 +4,7 @@
       "id": "create:copper_diving_helmet"
     },
     "title": "Steel Lining",
-    "description": "Wear the copper suit with a steel-lined helmet, good to 300 m",
+    "description": "Wear the copper suit with a steel-lined helmet, good to 450 m",
     "announce_to_chat": true,
     "show_toast": true
   },

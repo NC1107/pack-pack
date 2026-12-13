@@ -45,6 +45,8 @@ public final class ShipSense {
     /** The sea surface: a scan that starts inside a wall climbs it no higher than this, because nothing above is ground. */
     private static final int SEA_TOP = (int) HelmConstants.number("depth", "surface_y");
     private static final HelmLaws.Governor GOVERNOR = HelmLaws.Governor.load();
+    /** How far over the top of the hull a floor scan starts in a ravine: room for the swell of the sea floor, not for a bridge over it. */
+    private static final int RAVINE_OVERHEAD = 12;
     private static final int CEILING_Y = (int) HelmConstants.number("depth", "ceiling_y");
     private static final String PLATING_GLASS = "packpack_tweaks:relic_glass";
     private static final String PLATING_HULL = "packpack_tweaks:relic_hull";
@@ -213,7 +215,7 @@ public final class ShipSense {
         double sailTop = hull.plotMax()[1] + 1 - lowestPlotY;
         double[][] aabb = worldBounds(pose, hull);
         int minY = level.getMinBuildHeight();
-        int fromY = scanTop(ceilingY, aabb[1][1]);
+        int fromY = scanTop(ceilingY, aabb[1][1], pose.position().x(), pose.position().z());
 
         Map<Long, Vector3d> columns = new HashMap<>();
         for (Vector3d p : bottom) {
@@ -258,9 +260,16 @@ public final class ShipSense {
                 clearance, under, window.distances(), surfaces, walls, unloadedBelow);
     }
 
-    /** Where the floor scans start from: the ceiling the helm holds, or the top of the hull when that is higher. */
-    private static int scanTop(int ceilingY, double hullTop) {
-        return Math.max(ceilingY, (int) Math.ceil(hullTop));
+    /**
+     * Where the floor scans start from: the ceiling the helm holds, or the top of the hull when that is higher. Over a
+     * ravine or a vent chamber they start only {@link #RAVINE_OVERHEAD} above the hull: the glass tubes between the domes
+     * cross the ravines at the plain's height, and a ship far under one is not under ground that it would have to climb
+     * over, which a scan from the ceiling reads. Ground higher than the start is still found, since a scan that begins in
+     * solid rock climbs it to its top.
+     */
+    private static int scanTop(int ceilingY, double hullTop, double x, double z) {
+        int top = Math.max(ceilingY, (int) Math.ceil(hullTop));
+        return WorldLayers.ravineProfile(x, z) < 1.0 ? Math.min(top, (int) Math.ceil(hullTop) + RAVINE_OVERHEAD) : top;
     }
 
     /** The middle of the end of the hull that leads, which the look-ahead distances are measured from. */
@@ -298,7 +307,7 @@ public final class ShipSense {
         Vector3d lead = leadPoint(pose, hull, end);
         Window window = Window.of(GOVERNOR);
         TerrainProbe.Ahead floorAhead = TerrainProbe.floorMaxAhead(probe.column(), lead.x, lead.z, dir[0], dir[1], window.look(),
-                GOVERNOR.step(), GOVERNOR.columns(), beam, scanTop(CEILING_Y, hullTop), minY, SEA_TOP);
+                GOVERNOR.step(), GOVERNOR.columns(), beam, scanTop(CEILING_Y, hullTop, pose.position().x(), pose.position().z()), minY, SEA_TOP);
 
         List<Double> bumpers = new ArrayList<>();
         boolean unloadedAhead = floorAhead.unloaded();

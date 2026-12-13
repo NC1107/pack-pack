@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Deep Seas lets a diver in the full Copper Diving Suit go down to 280 m, deeper than every
  * trench in this world (about 240 m), so the suit alone would reach anywhere. The pack's suit
- * holds 220 m instead ({@link SuitRating}): enough for the 200 m floor, not for the trenches and the vent hollows, which
- * the steel-lined helmet opens at 300 m.
+ * holds 220 m instead ({@link SuitRating}): enough for the 200 m floor, not for the vent chambers at the bottom of the ravines, which
+ * the steel-lined helmet opens at 450 m.
  */
 @Pseudo
 @Mixin(targets = "com.maxenonyme.createsubmarine.submarine.system.DiverPressure", remap = false)

@@ -2,51 +2,51 @@
   "_README": "Per-block hull strength. Edit maxWaterDepth (int) and implosionChance (0..1). Keys starting with _ are ignored.",
   "_version": 3,
   "packpack_tweaks:relic_hull": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "packpack_tweaks:relic_glass": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "packpack_tweaks:relic_door": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "packpack_tweaks:relic_hatch": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "packpack_tweaks:relic_shaft_seal": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "packpack_tweaks:relic_thruster": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "create_submarine:submarine_propeller": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "create_submarine:ballast_vent": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "minecraft:ladder": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "packpack_tweaks:dome_airlock": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "packpack_tweaks:dome_glass": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   },
   "packpack_tweaks:dome_hull": {
-    "maxWaterDepth": 400,
+    "maxWaterDepth": 450,
     "implosionChance": 0.02
   }
 }

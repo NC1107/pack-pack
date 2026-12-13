@@ -625,7 +625,7 @@ VENT_ORE_HEIGHT = 6
 GROW_TICKS_FOR_TEST = 6000
 
 
-@scenario("world.vent_field", "a vent field generates in a pregenerated hollow of the floor at the depth between the copper and the steel suit, with its core, "
+@scenario("world.vent_field", "a vent field generates on the floor of its chamber at the depth between the copper and the steel suit, with its core, "
           "chimneys and ore in clusters, and no ore anywhere else around it")
 def vent_field(ctx: Context) -> None:
     site = vent_sites.site(0, 0)
@@ -640,7 +640,7 @@ def vent_field(ctx: Context) -> None:
               "; ".join(found["problems"]))
     chunks = {(cx, cz) for cx in range(bounds[0] >> 4, (bounds[2] >> 4) + 1) for cz in range(bounds[1] >> 4, (bounds[3] >> 4) + 1)}
     scan = scan_chunks(region, chunks)
-    ctx.check("no structure reaches into the field's hollow", not check_worldgen.vent_structure_failures(scan.starts, [site]),
+    ctx.check("no structure reaches into the field's chamber", not check_worldgen.vent_structure_failures(scan.starts, [site]),
               "; ".join(check_worldgen.vent_structure_failures(scan.starts, [site])))
     ctx.check("no ore lies outside the field in the chunks round it", not check_worldgen.vent_free_ores(scan),
               str(dict(check_worldgen.vent_free_ores(scan))))
@@ -649,7 +649,7 @@ def vent_field(ctx: Context) -> None:
 
 
 def vent_command(world, site: tuple[int, int], command: str) -> str:
-    return world.server.rcon(f"execute in minecraft:overworld positioned {site[0]} -52 {site[1]} run {command}", resend=True)
+    return world.server.rcon(f"execute in minecraft:overworld positioned {site[0]} {vent_sites.FLOOR_Y} {site[1]} run {command}", resend=True)
 
 
 def vent_status(world, site: tuple[int, int]) -> dict:
@@ -717,7 +717,7 @@ def vent_locator(ctx: Context) -> None:
         ctx.check(f"from {origin} the nearest field is {nearest}", f"nearest vent field: {nearest[0]} " in reply and f" {nearest[1]}," in reply, reply[:200])
 
 
-@scenario("world.steel_suit", "the steel-lined helmet makes the copper suit hold the vent hollows and the plain copper suit does not")
+@scenario("world.steel_suit", "the steel-lined helmet makes the copper suit hold the vent chambers and the plain copper suit does not")
 def steel_suit(ctx: Context) -> None:
     site = vent_sites.site(0, 0)
     world = ctx.boot()
@@ -728,7 +728,7 @@ def steel_suit(ctx: Context) -> None:
     chunks = {(cx, cz) for cx in range((site[0] - 24) >> 4, ((site[0] + 24) >> 4) + 1) for cz in range((site[1] - 24) >> 4, ((site[1] + 24) >> 4) + 1)}
     world.corridor.change(chunks - world.corridor.held, set())
     world.corridor.wait_loaded(chunks, world.clock)
-    cases = {"the 200 m floor": (site[0] + 40, world_layers.START_FLOOR_Y, site[1]), "the vent hollow": (site[0] + 40, vent_sites.FLOOR_Y, site[1])}
+    cases = {"the 200 m floor": (site[0] + 40, world_layers.START_FLOOR_Y, site[1]), "the vent chamber": (site[0] + 40, vent_sites.FLOOR_Y, site[1])}
     results = {}
     for name, (x, y, z) in cases.items():
         for lined in (False, True):
@@ -738,8 +738,8 @@ def steel_suit(ctx: Context) -> None:
     for lined in (False, True):
         floor = results["the 200 m floor", lined]
         ctx.check(f"the {'lined' if lined else 'plain'} suit takes no harm on the 200 m floor", floor["in_water"] and floor["health"] >= 20.0 and not floor["slowed"], str(floor))
-    plain, lined = results["the vent hollow", False], results["the vent hollow", True]
-    ctx.check("the plain copper suit is crushed in the vent hollow (a fake diver cannot be hurt, so the slowness stands for the damage)",
+    plain, lined = results["the vent chamber", False], results["the vent chamber", True]
+    ctx.check("the plain copper suit is crushed in the vent chamber (a fake diver cannot be hurt, so the slowness stands for the damage)",
               plain["in_water"] and plain["slowed"], str(plain))
     ctx.check("the lined suit holds there", lined["in_water"] and not lined["slowed"], str(lined))
 
