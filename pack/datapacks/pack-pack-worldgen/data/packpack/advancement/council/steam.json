@@ -1,0 +1,24 @@
+{
+  "display": {
+    "icon": {
+      "id": "gtceu:steel_ingot"
+    },
+    "title": "Steam Age",
+    "description": "Hold a steel ingot: the Council opens its steam tier wares and supply bags",
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "gtceu:steel_ingot"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "packpack:chapter1/dome"
+}

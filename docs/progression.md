@@ -200,7 +200,7 @@ Per ingot: clay ball 6.5 (supplied); steps: macerator x6.5, electric blast furna
 - **Sulfur (built):** sulfur crusts on the vent chimneys' flanks, 14 to a field, 4 sulfur dust each.
   A whole field is 56 dust and a core makes up for 10 crusts (40 dust) after a long absence, so the kit's 109 sulfur is a field and two returns, three visits.
   The sifter's grains stay the first rubber's sulfur.
-- **Proposal, quartzite, apatite, cadmium, stibnite:** give them to the Council as one-time requisition wares (coin cost, daily limit) so they never gate the tier, and keep the real sources for MV: shells and coral rubble for apatite and calcite, a sphalerite byproduct for cadmium, a hydrothermal crust for stibnite.
+- **Done, quartzite, apatite, cadmium, stibnite:** the Council's LV supply bag (60 coins, twice a day, open once an LV machine hull has been held) holds them, so they never gate the tier; keep the real sources for MV: shells and coral rubble for apatite and calcite, a sphalerite byproduct for cadmium, a hydrothermal crust for stibnite.
 
 ## MV: aluminium
 

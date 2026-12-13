@@ -34,7 +34,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "cea139ccf6b18509fa366c1f445f344433d3cd6ffa59d0cb0d658ac276919168"
+hash = "e5593ecb6d9458f20842abc6e6890536ee52a517661b801108a49cbae2ad4992"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -1611,6 +1611,18 @@ hash = "c3f551df09e7450b50438156a9dba088acbfb8ea824093c56fa2affb556e435c"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/voyage.json"
 hash = "eb98ba4066d80063c11bb1ec46045952b09098cbc8dd22e9240c534490beb084"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/council/lv.json"
+hash = "49732d927d06e3ecccb8758fbd327059d112dc83da5942f12772e7e1d08845c7"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/council/mv.json"
+hash = "f6e8cc22d8899f4eab72434f06469c2c52af908f2acdc76133094f7f21b46527"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/council/steam.json"
+hash = "cce4f1b046f230562bd65d3969bf1bf88072b6d58ef52f067cd5277bb880b5a3"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/arrive_after_launch.mcfunction"
@@ -3745,7 +3757,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "6d2f766ec5b4b1e19583c98eb2b534bd6820ed2c8da85ad2181be44521d5e6d7"
+hash = "883322e7da8cd208cfb7844f25e5c4dd234a767d2363a63709857730a85d67ef"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

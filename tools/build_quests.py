@@ -528,11 +528,29 @@ def council_ware(key: str) -> tuple[int, int, int]:
     return int(found[1]), int(found[2]), int(found[3])
 
 
+# Create's enchantedBacktankCapacity (300 air a level of Capacity) at the pack's one air a second.
+CAPACITY_MINUTES = 300 // 60
+
+
+def council_part(key: str) -> tuple[str, int]:
+    """The GregTech part a fabricator ware asks for besides its coins, as (item id, count)."""
+    found = re.search(rf'new Ware\("{key}", "[^"]+", \d+, \d+, \d+, Kind\.\w+, \w+, new Part\("([^"]+)", (\d+)\)', COUNCIL_RULES.read_text())
+    return found[1], int(found[2])
+
+
+def part_words(key: str) -> str:
+    """A ware's part as the quest says it: "4 steel plates"."""
+    item, count = council_part(key)
+    return f"{count} {item.split(':')[1].replace('_', ' ')}s" if count > 1 else f"1 {item.split(':')[1].replace('_', ' ')}"
+
+
 def build_council() -> tuple[Quest, ...]:
     """The Council's requisition terminal in every dome: what it asks for and what coins buy there."""
     slots, fills = council_constant("SLOTS"), council_constant("FILLS")
     hull, glass, door = council_ware("hull"), council_ware("glass"), council_ware("door")
     tank, chart = council_ware("tank"), council_ware("chart")
+    sonar, deep, deeper, keel = council_ware("sonar"), council_ware("deep"), council_ware("deeper"), council_ware("keel")
+    steam, lv, mv = council_ware("bag_steam"), council_ware("bag_lv"), council_ware("bag_mv")
     return (
         Quest("council_terminal", "Requisitions", (
             "Set into the wall of every airlock tube, over the cache barrel, a Council terminal posts what the dome needs.",
@@ -550,6 +568,24 @@ def build_council() -> tuple[Quest, ...]:
             f"For {chart[1]} coins the terminal sells a chart whose needle points at the vent field nearest to the dome.",
             "Villagers in the village domes take coins too: fishermen buy fish, farmers buy grain and smiths sell tools.",
         ), 20, 10, "minecraft:compass", (checkmark("Buy a vent chart"),), after=("council_stores",), coins=3),
+        Quest("council_bags", "Supply Bags", (
+            "The Council's fabricator sells sealed supply bags, one kind for each tier you have shown the machinery of: hold a steel ingot for the steam age, an LV machine hull for LV, an MV machine hull for MV.",
+            f"A steam bag costs {steam[1]} coins, an LV bag {lv[1]} and an MV bag {mv[1]}, {NUMBER_WORDS[steam[2]]}, {NUMBER_WORDS[lv[2]]} and {NUMBER_WORDS[mv[2]]} a day.",
+            "Each holds a few of the tier's scarce dusts, the quartzite, apatite, cadmium and stibnite of LV and the nickel and silver of MV, and a few circuit parts. Never anything of a higher tier. Use a bag to open it.",
+        ), 14, 12, "packpack_tweaks:supply_bag_steam", (checkmark("Open a supply bag"),), after=("council_terminal",), coins=3),
+        Quest("council_sonar", "Sonar Module", (
+            f"For {sonar[1]} coins and {part_words('sonar')} the fabricator sells a sonar module, once a day. Use it and your helm readout, on any sub, lists the nearest dome and the nearest vent field from the first day.",
+            "It is yours for good, and kept through death.",
+        ), 16, 12, "packpack_tweaks:sonar_module", (checkmark("Fit a sonar module"),), after=("council_stores", "council_bags"), coins=3),
+        Quest("council_deep_tank", "A Deeper Tank", (
+            f"A tank that holds more air: {deep[1]} coins and {part_words('deep')} for a copper backtank with the Capacity enchantment, {world_layers.BACKTANK_MINUTES + CAPACITY_MINUTES} minutes of air against the usual {world_layers.BACKTANK_MINUTES}.",
+            f"With the LV tier proven, {deeper[1]} coins and {part_words('deeper')} buy a second level, {world_layers.BACKTANK_MINUTES + 2 * CAPACITY_MINUTES} minutes.",
+        ), 18, 12, "create:copper_backtank", (checkmark("Buy a deeper tank"),), after=("council_tank", "council_bags"), coins=3),
+        Quest("council_keel", "Relic Keel Kit", (
+            "If the sub is lost, sunk or broken past boarding, the Council keeps a way back: a new keel, laid on clear sea floor near the dome with the helm, computer, battery, thruster and screw all seated.",
+            f"It costs {keel[1]} coins and {part_words('keel')}, and a compass points at it. The lost sub is struck from the register: the new one is the sub you respawn in and dock.",
+            "The terminal only offers it while your sub is gone or cannot be boarded.",
+        ), 20, 12, "minecraft:compass", (checkmark("Lay a new keel"),), after=("council_chart", "council_sonar"), coins=5),
     )
 
 

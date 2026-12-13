@@ -820,6 +820,8 @@ def steel_suit(ctx: Context) -> None:
 
 COUNCIL_COIN = "packpack_tweaks:pp_coin"
 COUNCIL_SLOTS = 4
+COUNCIL_RULES_SOURCE = "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/CouncilRules.java"
+BAG_TABLES = "tools/tweaks-mod/src/main/resources/data/packpack_tweaks/loot_table/bags"
 COUNCIL_FILLS = 2
 
 
@@ -855,7 +857,9 @@ def council_terminal(ctx: Context) -> None:
     status = council_probe(world, "status")
     offers = status["offers"]
     requests = [council_offer(o) for o in offers[:COUNCIL_SLOTS]]
-    wares = {council_offer(o)[3]: (i + COUNCIL_SLOTS, council_offer(o)) for i, o in enumerate(offers[COUNCIL_SLOTS:])}
+    wares = {}
+    for i, o in enumerate(offers[COUNCIL_SLOTS:]):
+        wares.setdefault(council_offer(o)[3], (i + COUNCIL_SLOTS, council_offer(o)))
     ctx.note(board=status)
     ctx.check(f"the board lists {COUNCIL_SLOTS} different requests, each paying coins", len({r[1] for r in requests}) == COUNCIL_SLOTS
               and all(r[3] == COUNCIL_COIN and r[1] != COUNCIL_COIN for r in requests), str(requests))
@@ -924,3 +928,169 @@ def council_terminal(ctx: Context) -> None:
         ctx.check(f"a {profession} trades in coins and wants nothing from the land", bool(reply["offers"]) and any(w in o for o in reply["offers"] for w in ((wants,) if isinstance(wants, str) else wants))
                   and all(COUNCIL_COIN in o and "emerald" not in o for o in reply["offers"]), str(reply["offers"]))
     ctx.note(villagers=seen)
+    council_fabricator(ctx, world)
+
+
+def council_ware_keys() -> list[str]:
+    """The wares in the order the terminal lists them after the day's requests."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    return re.findall(r'new Ware\("(\w+)"', (root / COUNCIL_RULES_SOURCE).read_text())
+
+
+def council_buy(world, key: str, parts: bool = True, coins_extra: int = 0) -> dict:
+    """Gives the angler what the ware costs (coins and its part) and takes the offer through the real merchant menu."""
+    import build_quests as bq
+    index = COUNCIL_SLOTS + council_ware_keys().index(key)
+    price = bq.council_ware(key)[1]
+    council_probe(world, f"give {COUNCIL_COIN} {price + coins_extra}")
+    if parts and re.search(rf'new Ware\("{key}", [^)]*new Part\(', open(bq.COUNCIL_RULES).read()):
+        item, count = bq.council_part(key)
+        council_probe(world, f"give {item} {count}")
+    return council_probe(world, f"trade {index}")
+
+
+def council_fabricator(ctx: Context, world) -> None:
+    """The fabricator's wares: each is paid in coins and a GregTech part, opens only at its tier, sells to its daily limit,
+    and what it gives does what it says: a sonar that stays fitted, a tank that holds more, bags of their tier's supplies
+    and a new keel that becomes the sub of the world when the old one is gone."""
+    import build_quests as bq
+    keys = council_ware_keys()
+    council_probe(world, "clear")
+    council_probe(world, "skip 1")
+    status = council_probe(world, "status")
+    offers = status["offers"]
+    ctx.check("every fabricator ware is listed after the plain wares, in the order the rules name",
+              len(offers) == COUNCIL_SLOTS + len(keys), f"{len(offers)} offers for {len(keys)} wares")
+    for key in ("sonar", "deep", "deeper", "keel"):
+        offer = offers[COUNCIL_SLOTS + keys.index(key)]
+        item, count = bq.council_part(key)
+        ctx.check(f"the {key} ware costs {bq.council_ware(key)[1]} coins and {count} {item}", council_offer(offer)[0] == bq.council_ware(key)[1]
+                  and offer.get("cost_b") == f"{count} {item}", str(offer))
+    ctx.check("every ware but the plain ones shows used up before a tier is proven (the list keeps its places)",
+              all(offers[COUNCIL_SLOTS + keys.index(k)]["uses"] == offers[COUNCIL_SLOTS + keys.index(k)]["max"]
+                  for k in ("sonar", "deep", "deeper", "keel", "bag_steam", "bag_lv", "bag_mv")), str(offers[COUNCIL_SLOTS + 10:]))
+
+    locked = council_buy(world, "sonar")
+    ctx.check("the sonar is refused with the coins and the part in hand while the steam age is not proven", not locked["ready"], str(locked))
+    council_probe(world, "clear")
+
+    ctx.check("holding what proves the steam age opens the steam wares", council_probe(world, "unlock steam")["reached"] is True)
+    sonar = council_buy(world, "sonar")
+    ctx.check("50 coins and 2 vacuum tubes buy a sonar module", sonar["ready"] and sonar["inventory"].get("packpack_tweaks:sonar_module") == 1
+              and sonar["inventory"].get(COUNCIL_COIN, 0) == 0 and sonar["inventory"].get("gtceu:vacuum_tube", 0) == 0, str(sonar))
+    ctx.check("no sonar is fitted until the module is used", council_probe(world, "sonar")["fitted"] is False)
+    used = council_probe(world, "use packpack_tweaks:sonar_module")
+    ctx.check("using the module fits the sonar for good and uses the module up", used["used"] and council_probe(world, "sonar")["fitted"] is True
+              and "packpack_tweaks:sonar_module" not in used["inventory"], str(used))
+    again = council_buy(world, "sonar")
+    ctx.check("a second sonar is not sold the same day", not again["ready"], str(again))
+    council_probe(world, "clear")
+
+    deep = council_buy(world, "deep")
+    tanks = deep["tanks"]
+    ctx.check(f"a deep tank holds 900 air, a full copper tank and the Capacity enchantment's 300 over the usual {world_layers.BACKTANK_AIR}",
+              deep["ready"] and tanks and tanks[0]["max"] == world_layers.BACKTANK_AIR + 300 and tanks[0]["air"] == tanks[0]["max"], str(deep))
+    council_probe(world, "clear")
+    deeper_locked = council_buy(world, "deeper")
+    ctx.check("the deeper tank waits for the LV tier", not deeper_locked["ready"], str(deeper_locked))
+    council_probe(world, "clear")
+    council_probe(world, "unlock lv")
+    deeper = council_buy(world, "deeper")
+    ctx.check("with LV proven the deeper tank holds 1200 air", deeper["ready"] and deeper["tanks"][0]["max"] == world_layers.BACKTANK_AIR + 600
+              and deeper["tanks"][0]["air"] == deeper["tanks"][0]["max"], str(deeper))
+    council_probe(world, "clear")
+
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    tiers = {"steam": 1, "lv": 2, "mv": 3}
+    gt_tier = {"tin_dust": 1, "sulfur_dust": 1, "sticky_resin": 1, "rubber_ingot": 1, "red_alloy_dust": 1, "vacuum_tube": 1,
+               "quartzite_dust": 2, "apatite_dust": 2, "cadmium_dust": 2, "stibnite_dust": 2, "resistor": 2, "basic_electronic_circuit": 2,
+               "nickel_dust": 3, "silver_dust": 3, "aluminium_dust": 3, "chromite_dust": 3, "good_electronic_circuit": 3}
+    bag_count = {}
+    for tier, rank in tiers.items():
+        key = f"bag_{tier}"
+        if tier == "mv":
+            locked = council_buy(world, key)
+            ctx.check("the MV bag waits for the MV tier", not locked["ready"], str(locked))
+            council_probe(world, "clear")
+            council_probe(world, "unlock mv")
+        bought = council_buy(world, key)
+        bag = f"packpack_tweaks:supply_bag_{tier}"
+        ctx.check(f"{bq.council_ware(key)[1]} coins buy a {tier} supply bag", bought["ready"] and bought["inventory"].get(bag) == 1, str(bought))
+        opened = council_probe(world, f"use {bag}")
+        contents = {k: v for k, v in opened["inventory"].items() if k.startswith("gtceu:")}
+        table = json.loads((root / BAG_TABLES / f"{tier}.json").read_text())
+        allowed = {e["name"]: e["functions"][0]["count"] for pool in table["pools"] for e in pool["entries"] if e["type"] == "minecraft:item"}
+        ctx.check(f"the {tier} bag opens into supplies of its tier or below and no more than a roll gives", opened["used"] and bag not in opened["inventory"]
+                  and bool(contents) and all(k in allowed and gt_tier[k.split(':')[1]] <= rank for k in contents), str(opened))
+        bag_count[tier] = contents
+        council_probe(world, "clear")
+    seen = set()
+    for _ in range(40):
+        seen |= set(council_probe(world, "bag lv"))
+    ctx.check("the LV bag is where quartzite, apatite, cadmium and stibnite come from", {"gtceu:quartzite_dust", "gtceu:apatite_dust", "gtceu:cadmium_dust", "gtceu:stibnite_dust"} <= seen
+              and all(gt_tier[k.split(':')[1]] <= 2 for k in seen), str(sorted(seen)))
+    limit = bq.council_ware("bag_steam")[2]
+    sold = [council_buy(world, "bag_steam")["ready"] for _ in range(limit + 1)]
+    ctx.check(f"a bag sells {limit} times a day and no more (one was bought above)", sold == [True] * (limit - 1) + [False] * 2, str(sold))
+    council_probe(world, "clear")
+    ctx.note(bags=bag_count)
+    council_keel(ctx, world)
+
+
+def council_keel(ctx: Context, world) -> None:
+    """The keel kit: not for sale while the sub stands, for sale when she is gone, and what it builds launches, is the sub of
+    the respawn and the wake, and the old one is forgotten."""
+    import build_quests as bq
+    council_probe(world, "skip 1")
+    kept = council_probe(world, "keel")
+    ctx.check("the sub still stands, so she is not lost", kept["lost"] is False and not kept["launched"], str(kept))
+    refused = council_buy(world, "keel")
+    ctx.check("the keel kit is refused while the sub stands", not refused["ready"], str(refused))
+    council_probe(world, "clear")
+
+    world.prepare_launch()
+    world.clock.advance(40)
+    result = world.launch()
+    ctx.check("the first sub launches", bool(result.get("launched")), str(result))
+    first = (world.helm_status().get("launched_sub") or {})
+    ctx.check("the launch is on record and the ship is loaded", first.get("live") is True and bool(first.get("ship")), str(first))
+    afloat = council_probe(world, "keel")
+    ctx.check("a loaded sub with a dry cabin is not lost", afloat["lost"] is False and afloat["launched"] is True, str(afloat))
+    world.server.rcon("sable remove @e", resend=True)
+    world.clock.advance(5)
+    gone = council_probe(world, "keel")
+    ctx.check("with her gone the sub counts as lost and the Council has clear floor to lay a keel on", gone["lost"] is True and "site" in gone, str(gone))
+    ctx.note(keel_site=gone.get("site"), origin_before=gone["origin"])
+
+    bought = council_buy(world, "keel")
+    after = council_probe(world, "keel")
+    moved = sum((after["origin"][i] - gone["origin"][i]) ** 2 for i in (0, 2)) ** 0.5
+    ctx.check(f"{bq.council_ware('keel')[1]} coins and 8 steel plates buy the keel kit and a bearing compass", bought["ready"]
+              and bought["inventory"].get("minecraft:compass") == 1 and bought["inventory"].get(COUNCIL_COIN, 0) == 0
+              and bought["inventory"].get("gtceu:steel_plate", 0) == 0, str(bought))
+    ctx.check("the start storage follows the new sub (her origin moved) and the old launch is struck from it",
+              moved > 20 and after["launched"] is False and after["origin"][1] == gone["site"][1] + 4, f"{gone['origin']} -> {after['origin']} (moved {moved:.0f})")
+    status = world.helm_status()
+    ctx.check("the new helm stands at the new origin and every launch check passes", bool(status.get("ready")) and status.get("origin") == after["origin"],
+              str([c for c in status.get("checks", []) if not c["ok"]]) or str(status.get("origin")))
+    again = council_buy(world, "keel")
+    ctx.check("the kit is not sold a second time while the new sub is whole", not again["ready"], str(again))
+    council_probe(world, "clear")
+
+    launched = world.launch()
+    ctx.check("the rebuilt sub launches", bool(launched.get("launched")), str(launched))
+    second = (world.helm_status().get("launched_sub") or {})
+    ctx.check("she is the one on record and the old ship is forgotten", second.get("live") is True and second.get("ship") != first.get("ship"), f"{first.get('ship')} -> {second.get('ship')}")
+    cabin = world.server.rcon("packpack cabin", resend=True)
+    numbers = [float(n) for n in re.findall(r"-?\d+\.\d+", cabin)]
+    near = len(numbers) == 3 and abs(numbers[0] - after["origin"][0]) < 40 and abs(numbers[2] - after["origin"][2]) < 40
+    ctx.check("a respawn would put a player in the new sub's cabin", near, cabin)
+    world.server.rcon("sable remove @e", resend=True)
+    world.clock.advance(5)
+    wake = world.server.rcon("packpack wake", resend=True)
+    numbers = [int(n) for n in re.findall(r"-?\d+", wake)]
+    rel = [after["origin"][0] + start_sub.WAKE_FEET[0], after["origin"][2] + start_sub.WAKE_FEET[2]]
+    ctx.check("with her gone the wake spot is the new sub's crash scar, not the first one's", len(numbers) == 3 and abs(numbers[0] - rel[0]) <= 2 and abs(numbers[2] - rel[1]) <= 2, f"{wake} against {rel}")

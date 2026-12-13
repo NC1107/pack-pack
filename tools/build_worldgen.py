@@ -425,6 +425,26 @@ CHAPTER1_ADVANCEMENTS = {
 }
 
 
+# The tiers the Council's fabricator and supply bags open with, each proven by holding a piece of that tier's own
+# machinery: steel for the steam age, a machine hull for LV and for MV. The terminal reads them (CouncilRules.PROOFS).
+COUNCIL_ADVANCEMENTS = {
+    "steam": ("gtceu:steel_ingot", "Steam Age", "Hold a steel ingot: the Council opens its steam tier wares and supply bags", "gtceu:steel_ingot"),
+    "lv": ("gtceu:lv_machine_hull", "Low Voltage", "Hold an LV machine hull: the Council opens its LV wares and supply bags", "gtceu:lv_machine_hull"),
+    "mv": ("gtceu:mv_machine_hull", "Medium Voltage", "Hold an MV machine hull: the Council opens its MV wares and supply bags", "gtceu:mv_machine_hull"),
+}
+
+
+def write_council_advancements() -> None:
+    parent = "packpack:chapter1/dome"
+    for name, (icon, title, description, proof) in COUNCIL_ADVANCEMENTS.items():
+        advancement = {"display": {"icon": {"id": icon}, "title": title, "description": description,
+                                   "announce_to_chat": True, "show_toast": True},
+                       "criteria": {"done": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": proof}]}}},
+                       "parent": parent}
+        write_json(DATAPACK / f"data/packpack/advancement/council/{name}.json", advancement)
+        parent = f"packpack:council/{name}"
+
+
 def write_chapter1_advancements() -> None:
     for name, (icon, title, description, parent, criteria) in CHAPTER1_ADVANCEMENTS.items():
         display = {"icon": {"id": icon}, "title": title, "description": description,
@@ -435,6 +455,7 @@ def write_chapter1_advancements() -> None:
         else:
             display["background"] = "minecraft:textures/block/deepslate_tiles.png"
         write_json(DATAPACK / f"data/packpack/advancement/chapter1/{name}.json", advancement)
+    write_council_advancements()
 
 
 def int_array(values: list[int]) -> str:
