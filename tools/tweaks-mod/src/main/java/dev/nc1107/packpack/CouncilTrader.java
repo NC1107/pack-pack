@@ -31,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class CouncilTrader implements Merchant {
     private static final ResourceLocation BACKTANK_AIR = ResourceLocation.parse("create:banktank_air");
-    private static final int FULL_BACKTANK_AIR = 900;
+    private static final int FULL_BACKTANK_AIR = WorldLayers.BACKTANK_AIR;
 
     private final ServerLevel level;
     private final BlockPos pos;

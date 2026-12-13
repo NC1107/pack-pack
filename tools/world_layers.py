@@ -64,6 +64,13 @@ TRENCH_TOP_Y = -36
 
 # ---- ratings, in metres ---------------------------------------------------------------------------------------------
 
+# One tank is this many seconds of breath under water: Create's airInBacktank, one point a second, which the tweaks mod
+# sets on every server and every world it loads. Spare tanks are filled from it.
+BACKTANK_AIR = 600
+BACKTANK_MINUTES = BACKTANK_AIR // 60
+# The kit's tank and the first-join tank are half full.
+BACKTANK_HALF_AIR = BACKTANK_AIR // 2
+
 # A rating is the depth of the band it is for plus 50, so the first ravine (400 m) takes 450.
 RATING_MARGIN_METRES = 50
 SUIT_DEPTH_METRES = 220
@@ -474,6 +481,8 @@ TWEAKS = (
     _c("SEA_FLOOR_MIN_Y", SEA_FLOOR_MIN_Y, doc="The lowest floor of the plain, under which there is only sand and bedrock."),
     _c("SUIT_DEPTH_METRES", SUIT_DEPTH_METRES), _c("STEEL_SUIT_DEPTH_METRES", STEEL_SUIT_DEPTH_METRES),
     _c("UNSUITED_DEPTH_METRES", UNSUITED_DEPTH_METRES), _c("HULL_RATING_METRES", HULL_RATING_METRES),
+    _c("BACKTANK_AIR", BACKTANK_AIR, doc="Create's airInBacktank, which the tweaks mod holds the server to."),
+    _c("BACKTANK_HALF_AIR", BACKTANK_HALF_AIR),
     _c("VENT_FLOOR_Y", VENT_FLOOR_Y, doc="The y of the first water block over a chamber's floor."),
     _c("VENT_FIELD_RADIUS", VENT_FIELD_RADIUS),
     _c("VENT_CENTRAL_HEIGHT", VENT_CENTRAL_HEIGHT),

@@ -11,9 +11,9 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * A placed Create backtank fills from rotation, one unit of air after a wait that is 13 ticks at
- * a hand crank's 32 RPM: ten and a half minutes of cranking for the fifteen minutes of air in a
+ * a hand crank's 32 RPM: six and a half minutes of cranking for the ten minutes of air in a
  * full tank. The hand pump in the start sub is the only air there is at first, so the wait is
- * capped and a full tank takes a little over two minutes by hand. Fast shafts already had no wait.
+ * capped and a full tank takes about a minute by hand. Fast shafts already had no wait.
  */
 @Pseudo
 @Mixin(targets = "com.simibubi.create.content.equipment.armor.BacktankBlockEntity", remap = false)

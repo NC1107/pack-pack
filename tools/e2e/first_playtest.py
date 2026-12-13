@@ -17,6 +17,7 @@ import time
 from dataclasses import dataclass
 
 import start_sub
+import world_layers
 from e2e import client_tier
 from e2e.client_tier import PLAYER, Options, Tier
 from e2e.robustness_tier import Robustness, RobustnessOptions, passed
@@ -90,7 +91,7 @@ class FirstPlaytest:
         missing = [item for item in KIT_ITEMS if item not in held]
         self.run.check("a new player holds their own suit and a half-full backtank from the first join", not missing,
                        f"missing {missing}; holds {sorted(held)}")
-        self.run.check("the player's backtank is half full", held.get("create:copper_backtank") == "450",
+        self.run.check("the player's backtank is half full", held.get("create:copper_backtank") == str(world_layers.BACKTANK_HALF_AIR),
                        f"air {held.get('create:copper_backtank')!r}")
         chest = self.chest_items()
         self.run.notes["chest"] = chest

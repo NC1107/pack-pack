@@ -19,6 +19,7 @@ import math
 from pathlib import Path
 
 import crash_site as crash_site_model
+import world_layers
 
 Cell = tuple[int, int, int]
 
@@ -156,11 +157,11 @@ STARTER_KIT = [
     "create:copper_diving_boots",
     "packpack_tweaks:harpoon_gun",
     "create:wrench",
-    "create:copper_backtank[create:banktank_air=450]",
+    f"create:copper_backtank[create:banktank_air={world_layers.BACKTANK_HALF_AIR}]",
 ]
 
 # What the suit locker at the air station keeps: one spare half-full backtank, for whoever's own tank runs low.
-CHEST_STORES = ["create:copper_backtank[create:banktank_air=450]"]
+CHEST_STORES = [f"create:copper_backtank[create:banktank_air={world_layers.BACKTANK_HALF_AIR}]"]
 
 # What the furnace and the barrel start with: kelp that burns, so the first meal and the first smelt
 # need nothing from outside.
@@ -749,8 +750,8 @@ LOG_PAGES = [
     "Your diving suit is in your pack. Put it on before you open the door: helmet, chestplate, leggings and boots "
     "in the armour slots, not the hotbar. Carry the backtank, the helmet breathes from it. "
     "Without the suit the water crushes you this deep.",
-    "Your tank starts half full, about seven minutes of air, and the suit locker at the air station has a spare. "
-    "The air station by the door tops tanks up: hold the crank and it fills, a couple of minutes for a full one.",
+    "Your tank starts half full, about five minutes of air, and the suit locker at the air station has a spare. "
+    "The air station by the door tops tanks up: hold the crank and it fills, about a minute for a full one.",
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. "
     "In the forest, break kelp at its base and the whole column comes down.",
     "The engine bay is empty, the thruster gone. The screw on the stern needs nine propellers, "

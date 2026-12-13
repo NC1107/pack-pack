@@ -18,7 +18,7 @@ DIG = ("minecraft:sand", "minecraft:gravel", "minecraft:kelp")
 
 
 def bare(item: str) -> str:
-    """The registry id of an item written with components: `create:copper_backtank[create:banktank_air=900]`."""
+    """The registry id of an item written with components: `create:copper_backtank[create:banktank_air=600]`."""
     return item.split("[", 1)[0]
 
 

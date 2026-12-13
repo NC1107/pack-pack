@@ -120,7 +120,7 @@ HARPOON_COPPER, HARPOON_NUGGETS = 3, 2
 # The four pieces of the kit's suit, and its backtank filled the way the kit's is (tools/start_sub.py STARTER_KIT).
 SUIT = ("create:copper_diving_helmet", "create_submarine:diving_chestplate", "create_submarine:diving_leggings",
         "create:copper_diving_boots")
-FULL_BACKTANK = 'create:copper_backtank{"create:banktank_air": 900}'
+FULL_BACKTANK = 'create:copper_backtank{"create:banktank_air": %d}' % world_layers.BACKTANK_AIR
 # The kit's harpoon gun and wrench (tools/start_sub.py STARTER_KIT), which the spare kit hands out again.
 KIT_TOOLS = ("packpack_tweaks:harpoon_gun", "create:wrench")
 
