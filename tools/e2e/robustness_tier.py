@@ -36,6 +36,7 @@ from dataclasses import dataclass
 
 import build_worldgen
 import start_sub
+import world_layers
 from e2e import client, client_tier, look, rescue, snbt
 from e2e.client import GameClient, LaunchSpec
 from e2e.client_tier import EYE_HEIGHT, PLAYER, Options, Tier, yaw_pitch
@@ -582,7 +583,7 @@ class Robustness:
         self.rcon(f"clear {PLAYER}")
         for slot, item in SUIT_SLOTS:
             self.rcon(f"item replace entity {PLAYER} {slot} with {item}")
-        self.rcon(f"give {PLAYER} create:copper_backtank[create:banktank_air=900]")
+        self.rcon(f"give {PLAYER} create:copper_backtank[create:banktank_air={world_layers.BACKTANK_AIR}]")
         time.sleep(1.0)
         if not self.precondition("the safe depth", "act", suited=True, sealed=True):
             return
@@ -850,7 +851,7 @@ class Robustness:
         self.run.check("they carry the diving suit and the backtank", len(carried) == len(KIT), f"carrying {carried}")
         inventory = self.entity_of(SECOND_PLAYER, "Inventory")
         air = re.search(r"banktank_air\"?: (\d+)", inventory)
-        self.run.check("the backtank is half full", bool(air) and int(air[1]) == 450, f"air {air[1] if air else None}")
+        self.run.check("the backtank is half full", bool(air) and int(air[1]) == world_layers.BACKTANK_HALF_AIR, f"air {air[1] if air else None}")
         told: list[str] = []
         lines: list[str] = []
         deadline = time.monotonic() + 20

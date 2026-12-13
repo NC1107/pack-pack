@@ -13,7 +13,7 @@ class RespawnTextTest {
     private static final UUID SHIP = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     private static final String MARGIN = "The pressure outside will spare you for a minute.";
-    private static final String WOKE = "You came to on the sea floor at the crash scar, in a fresh diving suit with a full backtank in your pack.";
+    private static final String WOKE = "You came to on the sea floor at the crash scar, in a fresh diving suit with a half-full backtank in your pack.";
 
     private static Optional<LaunchedSub.Launched> at(double x, double z, boolean live) {
         return Optional.of(new LaunchedSub.Launched(SHIP, Optional.of(new Vec3(x, -100, z)), live));

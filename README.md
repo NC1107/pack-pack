@@ -40,7 +40,7 @@ You go in and out through one relic pressure door in her side, with a ladder und
 There's nothing else close by on purpose.
 It's your own sub, the log on the bridge lectern tells how you ended up down there.
 You respawn in it when you die.
-If it's ever flooded or gone you wake on the sea floor where she crashed, in a fresh diving suit with a full backtank, and once you've made it to a dome, in one of the nearest domes instead.
+If it's ever flooded or gone you wake on the sea floor where she crashed, in a fresh diving suit with a half-full backtank, and once you've made it to a dome, in one of the nearest domes instead.
 After you've launched, the sub is no longer there, so the message says so and gives the distance and bearing to where she is now.
 The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit you start with (and keep the backtank in your inventory) before you go out.
 Every player gets their own suit and a half-full backtank the first time they join, and the suit locker at the air station keeps one spare tank.
@@ -49,7 +49,7 @@ Copper ingots repair it, and a lost one is made again from 3 copper ingots, 2 ir
 The suit is good to 220 m, so the floor but not the deeper trenches or the basins the domes stand in.
 A copper diving helmet with four steel plates and a rubber ingot makes a steel-lined one, and the suit with it is good to 450 m.
 The air above the water is toxic, you run out of breath up there in about 15 seconds.
-A tank is about 15 minutes of air, and the hand pump across from the bed fills one again: stand a tank under the crank and hold the crank, a full tank takes a bit over two minutes.
+A tank is about 10 minutes of air, and the hand pump across from the bed fills one again: stand a tank under the crank and hold the crank, a full tank takes about a minute.
 The tank only takes in air where its intake is dry, so the pump works in the cabin, in a dome and on a launched sub, and a tank cranked on the open sea floor fills nothing.
 A bubble of air in the open sea only stands inside walls rated for the depth: a wooden door, a box of stone or a burrow in the sand gives way and floods, and only relic plating (or whatever Deep Seas rates past 200 m) holds.
 New worlds start on Hard, set once when the world is created (a flag in the world's data), so a difficulty you change later stays, and worlds made before that keep theirs.

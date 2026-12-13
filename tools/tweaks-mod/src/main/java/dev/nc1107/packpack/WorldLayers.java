@@ -15,6 +15,9 @@ public final class WorldLayers {
     public static final int STEEL_SUIT_DEPTH_METRES = 450;
     public static final int UNSUITED_DEPTH_METRES = 120;
     public static final int HULL_RATING_METRES = 450;
+    /** Create's airInBacktank, which the tweaks mod holds the server to. */
+    public static final int BACKTANK_AIR = 600;
+    public static final int BACKTANK_HALF_AIR = 300;
     /** The y of the first water block over a chamber's floor. */
     public static final int VENT_FLOOR_Y = -214;
     public static final int VENT_FIELD_RADIUS = 36;

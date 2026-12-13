@@ -4,7 +4,7 @@ import java.util.Optional;
 
 /** What a player is told when they come to after a death in the sea, worded for what really happened. */
 final class RespawnText {
-    private static final String WOKE = "You came to on the sea floor at the crash scar, in a fresh diving suit with a full backtank in your pack.";
+    private static final String WOKE = "You came to on the sea floor at the crash scar, in a fresh diving suit with a half-full backtank in your pack.";
 
     private RespawnText() {
     }

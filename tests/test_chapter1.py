@@ -10,6 +10,7 @@ import build_quests as bq
 import build_worldgen as wg
 import pytest
 import start_sub
+import world_layers
 import wrecks
 from e2e import airlock, helmsim, route
 
@@ -524,11 +525,12 @@ def test_the_spare_suit_is_the_kit_suit_once_and_open_from_the_start():
     kit = [item.split("[")[0] for item in start_sub.STARTER_KIT]
     assert quest.optional and not quest.after, "visible and claimable from the first minute"
     assert [r.split("{")[0] for r in quest.rewards] == [*kit[:4], *kit[4:6], "create:copper_backtank"]
-    assert '"create:banktank_air": 900' in quest.rewards[-1], "the backtank comes full, like the kit's"
+    assert f'"create:banktank_air": {world_layers.BACKTANK_AIR}' in quest.rewards[-1], "the backtank comes full, like the kit's"
     assert "armour slots" in text("lost_at_depth") and "once" in text("lost_at_depth")
     written = bq.quest_snbt("chapter_1", quest)
     assert written.count('type: "item"') == 7 and "repeatable" not in written
-    assert 'item: { components: {"create:banktank_air": 900}, count: 1, id: "create:copper_backtank" }' in written
+    tank = f'{{"create:banktank_air": {world_layers.BACKTANK_AIR}}}'
+    assert f'item: {{ components: {tank}, count: 1, id: "create:copper_backtank" }}' in written
 
 
 def test_suit_up_waits_for_the_suit_to_be_worn():

@@ -10,6 +10,7 @@ import pytest
 import build_worldgen as wg
 import hull_model
 import start_sub as sub
+import world_layers
 
 D6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 AIR = "minecraft:air"
@@ -584,7 +585,7 @@ def test_the_crash_scar_is_four_blocks_of_open_water_or_more_behind_the_screw():
 def test_container_contents_cover_the_spare_tank_the_fuel_and_the_food():
     contents = sub.container_contents()
     names = sub.named_blocks()
-    assert contents[names["locker"]] == [(0, "create:copper_backtank[create:banktank_air=450]", 1)]
+    assert contents[names["locker"]] == [(0, f"create:copper_backtank[create:banktank_air={world_layers.BACKTANK_HALF_AIR}]", 1)]
     assert not any("diving" in item or "boots" in item for _, item, _ in contents[names["locker"]])
     assert contents[names["furnace"]] == [(1, "minecraft:dried_kelp_block", 1)]
     assert contents[names["barrel"]] == [(0, "minecraft:dried_kelp_block", 2), (1, "minecraft:dried_kelp", 16),

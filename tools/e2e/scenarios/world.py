@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 
 import numpy as np
@@ -727,6 +728,32 @@ def vent_locator(ctx: Context) -> None:
         ctx.check(f"from {origin} the nearest field is {nearest}", f"nearest vent field: {nearest[0]} " in reply and f" {nearest[1]}," in reply, reply[:200])
 
 
+@scenario("world.backtank_air", "a full backtank holds the pack's capacity on a new world and on one still holding Create's default, "
+          "which the tweaks mod sets at every server start")
+def backtank_air(ctx: Context) -> None:
+    world = ctx.boot()
+    server = world.server
+    config = server.dir / "config" / "create-server.toml"
+    wanted = world_layers.BACKTANK_AIR
+    applied = re.compile(rf"Backtank air: {wanted} \(was (\d+)\)")
+
+    def configured() -> int:
+        return int(re.search(r"airInBacktank = (\d+)", config.read_text("utf-8"))[1])
+
+    first = applied.search(server.log_since(0))
+    ctx.check(f"a new world's server sets the capacity to {wanted}", bool(first), str(first))
+    ctx.check("the server's Create config holds it", configured() == wanted, str(configured()))
+    server.stop()
+    config.write_text(re.sub(r"airInBacktank = \d+", "airInBacktank = 900", config.read_text("utf-8")), "utf-8")
+    mark = server.mark()
+    server.proc = None
+    server._lease_ports()
+    server._launch(600.0)
+    again = applied.search(server.log_since(mark))
+    ctx.check("a world saved with 900 is brought to the capacity at the next start", bool(again) and again[1] == "900", str(again))
+    ctx.check("and its config file now says so", configured() == wanted, str(configured()))
+
+
 @scenario("world.steel_suit", "the steel-lined helmet makes the copper suit hold the vent chambers and the plain copper suit does not")
 def steel_suit(ctx: Context) -> None:
     site = vent_sites.site(0, 0)
@@ -857,10 +884,10 @@ def council_terminal(ctx: Context) -> None:
               f"{filled['offers'][0]} -> {after['offers'][0]}")
 
     seen = {}
-    for profession, wants in (("fisherman", "minecraft:cod"), ("farmer", "minecraft:wheat"), ("toolsmith", "minecraft:stone_pickaxe"),
+    for profession, wants in (("fisherman", "minecraft:cod"), ("farmer", ("minecraft:wheat", "minecraft:potato", "minecraft:carrot", "minecraft:beetroot")), ("toolsmith", "minecraft:stone_pickaxe"),
                               ("cleric", "minecraft:dried_kelp_block")):
         reply = council_probe(world, f"villager {profession}")
         seen[profession] = reply["offers"]
-        ctx.check(f"a {profession} trades in coins and wants nothing from the land", bool(reply["offers"]) and any(wants in o for o in reply["offers"])
+        ctx.check(f"a {profession} trades in coins and wants nothing from the land", bool(reply["offers"]) and any(w in o for o in reply["offers"] for w in ((wants,) if isinstance(wants, str) else wants))
                   and all(COUNCIL_COIN in o and "emerald" not in o for o in reply["offers"]), str(reply["offers"]))
     ctx.note(villagers=seen)

@@ -84,7 +84,7 @@ public final class LostSub {
             "create:copper_backtank",
     };
     private static final ResourceLocation BACKTANK_AIR = ResourceLocation.parse("create:banktank_air");
-    private static final int KIT_BACKTANK_AIR = 450;
+    private static final int KIT_BACKTANK_AIR = WorldLayers.BACKTANK_HALF_AIR;
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final int WAKE_SEARCH_UP = 3;
     private static final int WAKE_SEARCH_DOWN = 6;
