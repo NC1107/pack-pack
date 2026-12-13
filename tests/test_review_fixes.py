@@ -14,11 +14,11 @@ TWEAKS = ROOT / "tools/tweaks-mod/src/main"
 
 
 def script(name: str) -> str:
-    return (SCRIPTS / name).read_text()
+    return (SCRIPTS / name).read_text(encoding="utf-8")
 
 
 def test_warputils_offers_no_way_around_the_voyage():
-    config = json.loads((ROOT / "pack/config/warputils_config.json").read_text())["config"]
+    config = json.loads((ROOT / "pack/config/warputils_config.json").read_text(encoding="utf-8"))["config"]
     assert config["homes"]["disableHomes"] and config["tpas"]["disableTpas"] and config["tpr"]["disableTpr"]
     assert config["warp"]["disableWarps"] and config["warp"]["disableSpawnWarp"] and config["back"]["disableBack"]
 
@@ -48,12 +48,12 @@ def test_the_steel_lining_lore_states_the_generated_depth():
 def test_the_steel_lining_takes_a_plate_that_only_a_dome_sells():
     steel = script("steel_suit.js")
     assert "'packpack_tweaks:council_plate'" in steel and re.search(r"const COUNCIL_PLATES = [1-9]", steel)
-    sellers = [path for path in (ROOT / "tools/tweaks-mod/src").rglob("*.java") if '"packpack_tweaks:council_plate"' in path.read_text()]
+    sellers = [path for path in (ROOT / "tools/tweaks-mod/src").rglob("*.java") if '"packpack_tweaks:council_plate"' in path.read_text(encoding="utf-8")]
     assert [path.name for path in sellers] == ["CouncilRules.java"]
     elsewhere = [path for root in (ROOT / "pack/datapacks", ROOT / "pack/kubejs", TWEAKS / "resources/data")
-                 for path in root.rglob("*.json") if "council_plate" in path.read_text()]
+                 for path in root.rglob("*.json") if "council_plate" in path.read_text(encoding="utf-8")]
     assert elsewhere == []
-    others = [path.name for path in SCRIPTS.glob("*.js") if path.name != "steel_suit.js" and "council_plate" in path.read_text()]
+    others = [path.name for path in SCRIPTS.glob("*.js") if path.name != "steel_suit.js" and "council_plate" in path.read_text(encoding="utf-8")]
     assert others == []
 
 
@@ -72,14 +72,14 @@ def test_the_iron_and_gold_that_fishing_and_washing_gave_are_gone():
 
 
 def test_the_dimension_cap_does_not_hold_the_relic_hull_below_its_rating():
-    cap = int(re.search(r"globalMaxDepthCap = (\d+)", (ROOT / "pack/config/create_submarine-server.toml").read_text())[1])
-    hull = json.loads((ROOT / "pack/config/submarine_hull.json").read_text())
+    cap = int(re.search(r"globalMaxDepthCap = (\d+)", (ROOT / "pack/config/create_submarine-server.toml").read_text(encoding="utf-8"))[1])
+    hull = json.loads((ROOT / "pack/config/submarine_hull.json").read_text(encoding="utf-8"))
     rated = max(block["maxWaterDepth"] for key, block in hull.items() if isinstance(block, dict) and not key.startswith("create_submarine:"))
     assert cap >= rated >= world_layers.HULL_RATING_METRES
 
 
 def test_the_wake_up_kit_is_unlimited_and_half_a_tank_everywhere_it_is_described():
-    readme = (ROOT / "README.md").read_text()
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "no limit" in readme and "every time" in readme
-    plan = (ROOT / "docs/plan.md").read_text()
+    plan = (ROOT / "docs/plan.md").read_text(encoding="utf-8")
     assert "wake-up kit is unlimited" in plan
