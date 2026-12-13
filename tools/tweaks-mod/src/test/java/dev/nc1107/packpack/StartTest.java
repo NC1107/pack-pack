@@ -46,14 +46,14 @@ class StartTest {
     void theWorldgenStorageDescribesTheCigarNotTheLegacySaucer() throws IOException {
         Start start = Start.parse(worldgen()).orElseThrow();
         assertNotEquals(Start.LEGACY.launchBox(), start.launchBox());
-        assertNotEquals(Start.LEGACY.pod(), start.pod());
+        assertNotEquals(Start.LEGACY.wake(), start.wake());
         assertTrue(start.cabin().isPresent() && start.cradle().isPresent() && start.screw().isPresent());
         Start.IntBox box = start.launchBox();
         assertTrue(start.door().isPresent() && box.contains(start.door().get()), "the side door is aboard");
         assertTrue(box.contains(start.cradle().get()));
         assertTrue(Start.screwCells(start.screw().get()).stream().allMatch(box::contains));
         assertTrue(box.contains(start.cabin().get().min()) && box.contains(start.cabin().get().max()));
-        assertFalse(box.contains(start.pod()));
+        assertFalse(box.contains(start.wake()));
     }
 
     private static CompoundTag full() {
@@ -63,7 +63,7 @@ class StartTest {
         tag.putIntArray("cabin", new int[]{-8, 4, -3, 12, 8, 3});
         tag.putIntArray("cradle", new int[]{-8, 5, 0});
         tag.putIntArray("screw", new int[]{-11, 5, 0});
-        tag.putIntArray("pod", new int[]{-16, -3, 0});
+        tag.putIntArray("wake", new int[]{-16, -3, 0});
         return tag;
     }
 
@@ -74,7 +74,7 @@ class StartTest {
         assertEquals(Optional.of(new Start.IntBox(-8, 4, -3, 12, 8, 3)), start.cabin());
         assertEquals(Optional.of(new BlockPos(-8, 5, 0)), start.cradle());
         assertEquals(Optional.of(new BlockPos(-11, 5, 0)), start.screw());
-        assertEquals(new BlockPos(-16, -3, 0), start.pod());
+        assertEquals(new BlockPos(-16, -3, 0), start.wake());
     }
 
     @Test
@@ -127,13 +127,13 @@ class StartTest {
         assertTrue(start.cradle().isEmpty());
         assertTrue(start.screw().isEmpty());
         assertTrue(start.door().isEmpty());
-        assertEquals(Start.LEGACY.pod(), start.pod());
+        assertEquals(Start.LEGACY.wake(), start.wake());
     }
 
     @Test
     void theLegacyStartIsTheOldSaucer() {
         assertEquals(new Start.IntBox(-13, -2, -14, 14, 8, 14), Start.LEGACY.launchBox());
-        assertEquals(new BlockPos(-16, -1, 0), Start.LEGACY.pod());
+        assertEquals(new BlockPos(-16, -1, 0), Start.LEGACY.wake());
         assertTrue(Start.LEGACY.cradle().isEmpty() && Start.LEGACY.screw().isEmpty() && Start.LEGACY.cabin().isEmpty());
     }
 

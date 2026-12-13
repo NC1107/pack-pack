@@ -66,7 +66,7 @@ def test_the_plating_mass_in_the_mod_is_the_hull_mass_the_model_uses():
     definition = json.loads(PLATING.read_text())
     assert definition["selector"] == "#packpack_tweaks:relic_plating"
     assert definition["properties"]["sable:mass"] == start_sub.HULL_MASS
-    blocks = start_sub.sub_blocks()
+    blocks = start_sub.blocks()
     assert hull_model.buoyancy(blocks) == hull_model.buoyancy(blocks, start_sub.HULL_MASS)
 
 
@@ -74,7 +74,7 @@ def test_the_wheel_weighs_what_keeps_the_ship_as_heavy_as_it_was_with_the_typewr
     wheel = json.loads(WHEEL_MASS.read_text())
     assert wheel["selector"] == "packpack_tweaks:ship_wheel"
     assert wheel["properties"]["sable:mass"] == hull_model.LIGHT_MASS["packpack_tweaks:ship_wheel"]
-    blocks = start_sub.sub_blocks()
+    blocks = start_sub.blocks()
     typewriter_cell = (start_sub.SEAT[0], start_sub.STAND_Y, start_sub.SEAT[2] + 1)
     plate_cell = (start_sub.WHEEL[0], start_sub.DECK_Y, start_sub.WHEEL[2])
     old = {**blocks, start_sub.WHEEL: "minecraft:air", typewriter_cell: "simulated:linked_typewriter[facing=north]", plate_cell: "minecraft:air"}
