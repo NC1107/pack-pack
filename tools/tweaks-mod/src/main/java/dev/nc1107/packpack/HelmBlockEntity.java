@@ -388,6 +388,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         setBrake(server, true);
         if (ticks % READOUT_TICKS == 0) {
             snapshot = heldSnapshot(server, ship);
+            releaseDepthServo(server, ship);
             refreshReaders(server, ship);
             setChanged();
         }
@@ -395,6 +396,17 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             awardDock(server, ship);
         }
         return true;
+    }
+
+    /** The computer's servo keeps pulling toward the depth it was last given; set to where she is, it leaves the hold's spring alone. */
+    private void releaseDepthServo(ServerLevel server, ServerSubLevel ship) {
+        BlockEntity computer = computer(server, ship);
+        if (computer == null || autopilot || snapshot.depth() < 0 || snapshot.depth() == snapshot.target()) {
+            return;
+        }
+        DeepSeas.writeTarget(server, computer, snapshot.depth());
+        target = snapshot.depth();
+        snapshot = new Snapshot(snapshot.speed(), snapshot.heading(), snapshot.clearance(), snapshot.depth(), snapshot.depth(), snapshot.computer());
     }
 
     /** What the readout reads while the dock holds her: where she is, not what the helm last measured before it took hold. */
@@ -735,6 +747,10 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         return dock.hullContacts(level, ship, margin);
     }
 
+    List<BlockPos> anythingNear(ServerLevel level, ServerSubLevel ship, int margin) {
+        return dock.anythingNear(level, ship, margin);
+    }
+
     Docking.State dockState() {
         return dock.state();
     }
@@ -745,6 +761,26 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
 
     int planContacts() {
         return dock.planContacts();
+    }
+
+    double planGap() {
+        return dock.planGap();
+    }
+
+    double[] offBerth() {
+        return dock.offBerth();
+    }
+
+    String planWay() {
+        return dock.planWay();
+    }
+
+    double planLift() {
+        return dock.planLift();
+    }
+
+    List<BlockPos> planBlockers(ServerLevel level, ServerSubLevel ship) {
+        return dock.planBlockers(level, ship);
     }
 
     boolean dockOn() {

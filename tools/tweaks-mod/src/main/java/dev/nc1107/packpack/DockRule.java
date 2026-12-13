@@ -1,5 +1,8 @@
 package dev.nc1107.packpack;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * Where the sub lies to dock at a dome airlock and when she counts as docked, apart from the world so it can be tested
  * without a game. The side door's cell is the anchor: docked, it sits out from the airlock door with the starboard side
@@ -14,6 +17,9 @@ final class DockRule {
     static final double PLAN_STEP = 1.0;
     /** The final approach first comes to a point this far out from the berth at its height, then goes straight in. */
     static final double STANDOFF = 10.0;
+    /** The way in is tried in steps of this many seconds of the ease, for at most this many of them. */
+    static final double SWEEP_SECONDS = 0.3;
+    static final int SWEEP_STEPS = 1500;
     /** She is in the corridor to the berth when she is this close to its line and height. */
     static final double CORRIDOR = 1.5;
     /** The helm only takes hold of a sub that points this close to beam-on, since it turns her about her door as it eases. */
@@ -29,6 +35,8 @@ final class DockRule {
     static final double EASE_TURN_DEG = 10.0;
     /** She arrived when the commanded pose is this close to the dock pose. */
     static final double ARRIVED = 0.05;
+    /** She counts as locked when the real door is this close to the berth: the hold draws her in a little behind the commanded pose, once the trim has taken up the sag. */
+    static final double SETTLED = 0.15;
     /** A docked sub pushed this far from her berth has broken free. */
     static final double DRIFT_LIMIT = 8.0;
     /** A sub that is going faster than this over the ground is not lining up; the helm only takes hold of a slow one. */
@@ -43,7 +51,9 @@ final class DockRule {
         ALIGNED("aligned"),
         /** DOCK is on and the helm is easing her into the berth. */
         EASING("easing"),
-        LOCKED("locked");
+        LOCKED("locked"),
+        /** In range, but no berth at this door leaves her hull clear of the world, so the helm will not take hold. */
+        NO_BERTH("no_berth");
 
         private final String key;
 
@@ -84,15 +94,37 @@ final class DockRule {
     }
 
     /** Where she lies: the gap and lift of the berth, and how many hull blocks still lie in blocked cells there. */
-    record Plan(double gap, double lift, int contacts) {
+    record Plan(double gap, double lift, int contacts, Approach approach, String hit) {
+        Plan(double gap, double lift, int contacts) {
+            this(gap, lift, contacts, Approach.STANDOFF, "");
+        }
+
+        boolean clear() {
+            return contacts == 0;
+        }
+    }
+
+    /** How she comes to the berth from where she is. */
+    enum Approach {
+        /** To a point STANDOFF out from the berth at its height, then straight in. */
+        STANDOFF,
+        /** Level over the berth at the height she has, then straight down onto it, for a berth whose standoff is in the way. */
+        FROM_ABOVE
+    }
+
+    /** The berths alone: the nearest one her hull clears, without asking how she gets there. */
+    static Plan plan(double doorX, double doorY, double doorZ, int outX, int outZ, double[][] hull, Blocked blocked) {
+        return plan(doorX, doorY, doorZ, outX, outZ, hull, blocked, null, null);
     }
 
     /**
      * The nearest berth that her hull clears: the first gap and lift, nearest and lowest first, at which no hull block lies in
-     * a blocked cell. {@code hull} is each hull block's offset from the side door's anchor once she lies at the berth's heading
-     * and trim. When none clears, the one with the fewest contacts.
+     * a blocked cell, and she can be eased there from {@code from} without a hull block in a solid cell on the way. {@code hull}
+     * is each hull block's offset from the side door's anchor once she lies at the berth's heading and trim. When none clears,
+     * the one with the fewest hull blocks in the way.
      */
-    static Plan plan(double doorX, double doorY, double doorZ, int outX, int outZ, double[][] hull, Blocked blocked) {
+    static Plan plan(double doorX, double doorY, double doorZ, int outX, int outZ, double[][] hull, Blocked blocked, Pose from,
+                     Blocked solid) {
         int gapSteps = (int) Math.round((GAP_MAX - GAP) / PLAN_STEP);
         int liftSteps = (int) Math.round(LIFT_MAX / PLAN_STEP);
         Plan best = null;
@@ -102,15 +134,84 @@ final class DockRule {
                 double lift = (ring - g) * PLAN_STEP;
                 Pose anchor = berth(doorX, doorY, doorZ, outX, outZ, gap, lift);
                 int contacts = contacts(anchor, hull, blocked, best == null ? Integer.MAX_VALUE : best.contacts());
-                if (best == null || contacts < best.contacts()) {
-                    best = new Plan(gap, lift, contacts);
+                Plan candidate = new Plan(gap, lift, contacts);
+                if (contacts == 0 && from != null) {
+                    candidate = withWay(candidate, anchor, from, outX, outZ, hull, solid);
                 }
-                if (contacts == 0) {
+                if (best == null || candidate.contacts() < best.contacts()) {
+                    best = candidate;
+                }
+                if (best.clear()) {
                     return best;
                 }
             }
         }
         return best;
+    }
+
+    /** The plan with the way in that no hull block is in a solid cell on, or the one that hits fewest when there is none. */
+    private static Plan withWay(Plan plan, Pose berth, Pose from, int outX, int outZ, double[][] hull, Blocked solid) {
+        Plan fewest = null;
+        for (Approach approach : Approach.values()) {
+            Way way = pathHits(from, berth, outX, outZ, approach, hull, solid);
+            int hits = way.hits();
+            if (fewest == null || hits < fewest.contacts()) {
+                fewest = new Plan(plan.gap(), plan.lift(), hits, approach, way.where());
+            }
+            if (hits == 0) {
+                break;
+            }
+        }
+        return fewest;
+    }
+
+    /**
+     * How many hull blocks lie in solid cells at the first step of the way in where any do, counting only cells she was not
+     * already in when she started: 0 when the whole way is clear.
+     */
+    private static Way pathHits(Pose from, Pose berth, int outX, int outZ, Approach approach, double[][] hull, Blocked solid) {
+        Set<Long> already = new HashSet<>();
+        hullCells(from, berth.yaw(), hull, solid, null, already);
+        Pose pose = from;
+        for (int step = 0; step < SWEEP_STEPS; step++) {
+            if (arrived(pose, berth)) {
+                return new Way(0, "");
+            }
+            pose = ease(pose, berth, outX, outZ, SWEEP_SECONDS, approach);
+            int hits = hullCells(pose, berth.yaw(), hull, solid, already, null);
+            if (hits > 0) {
+                return new Way(hits, approach + " " + hits + " blocks at pose " + Math.round(pose.x()) + " " + Math.round(pose.y()) + " "
+                        + Math.round(pose.z()));
+            }
+        }
+        return new Way(1, approach + " never arrives");
+    }
+
+    private record Way(int hits, String where) {
+    }
+
+    /** The hull blocks of a ship lying at a pose (her offsets were made at {@code berthYaw}) that are in solid cells, not counting {@code ignore}; they are added to {@code into}. */
+    private static int hullCells(Pose pose, double berthYaw, double[][] hull, Blocked solid, Set<Long> ignore, Set<Long> into) {
+        double turn = wrap(pose.yaw() - berthYaw);
+        double cos = Math.cos(turn);
+        double sin = Math.sin(turn);
+        int hits = 0;
+        for (double[] offset : hull) {
+            int x = (int) Math.floor(pose.x() + offset[0] * cos + offset[2] * sin);
+            int y = (int) Math.floor(pose.y() + offset[1]);
+            int z = (int) Math.floor(pose.z() - offset[0] * sin + offset[2] * cos);
+            if (!solid.at(x, y, z)) {
+                continue;
+            }
+            long cell = ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | ((long) y & 0xFFF);
+            if (into != null) {
+                into.add(cell);
+            }
+            if (ignore == null || !ignore.contains(cell)) {
+                hits++;
+            }
+        }
+        return hits;
     }
 
     private static int contacts(Pose anchor, double[][] hull, Blocked blocked, int stopAt) {
@@ -162,13 +263,16 @@ final class DockRule {
      * What the dock is doing. A held sub stays held until she is told to let go: once DOCK is on and she was in range
      * the helm eases her in, and arrived, she is locked.
      */
-    static Phase phase(Pose door, Pose berth, double speed, boolean dockOn, boolean held, boolean arrived) {
+    static Phase phase(Pose door, Pose berth, double speed, boolean dockOn, boolean held, boolean arrived, boolean berthClear) {
         if (held && dockOn) {
             return arrived ? Phase.LOCKED : Phase.EASING;
         }
         double distance = flat(door, berth);
         if (distance > CAPTURE) {
             return Phase.FAR;
+        }
+        if (!berthClear) {
+            return Phase.NO_BERTH;
         }
         if (dockOn && speed <= SLOW && pointsBeamOn(door, berth)) {
             return Phase.EASING;
@@ -182,6 +286,13 @@ final class DockRule {
      * line with the berth and at its height, straight in. Closer in than the standoff and off the line she first backs out.
      */
     static Pose waypoint(Pose from, Pose berth, int outX, int outZ) {
+        return waypoint(from, berth, outX, outZ, Approach.STANDOFF);
+    }
+
+    static Pose waypoint(Pose from, Pose berth, int outX, int outZ, Approach approach) {
+        if (approach == Approach.FROM_ABOVE) {
+            return fromAbove(from, berth);
+        }
         double dx = from.x() - berth.x();
         double dz = from.z() - berth.z();
         double along = dx * outX + dz * outZ;
@@ -197,9 +308,21 @@ final class DockRule {
         return new Pose(berth.x() + outX * STANDOFF, berth.y(), berth.z() + outZ * STANDOFF, berth.yaw());
     }
 
+    /** Level to the point over the berth at her own height (or the berth's, if she is lower), then down onto it. */
+    private static Pose fromAbove(Pose from, Pose berth) {
+        if (flat(from, berth) <= CORRIDOR) {
+            return berth;
+        }
+        return new Pose(berth.x(), Math.max(from.y(), berth.y()), berth.z(), berth.yaw());
+    }
+
     /** One step of the final approach: the commanded pose moves toward the next waypoint by at most the ease speed and turn. */
     static Pose ease(Pose from, Pose berth, int outX, int outZ, double seconds) {
-        Pose to = waypoint(from, berth, outX, outZ);
+        return ease(from, berth, outX, outZ, seconds, Approach.STANDOFF);
+    }
+
+    static Pose ease(Pose from, Pose berth, int outX, int outZ, double seconds, Approach approach) {
+        Pose to = waypoint(from, berth, outX, outZ, approach);
         double dx = to.x() - from.x();
         double dy = to.y() - from.y();
         double dz = to.z() - from.z();
