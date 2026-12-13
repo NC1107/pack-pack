@@ -129,6 +129,9 @@ public final class LostSub {
                 .then(Commands.literal("arrive").executes(context -> arrive(context.getSource().getPlayerOrException())))
                 .then(Commands.literal("cabin").executes(context -> reportCabin(context.getSource())))
                 .then(Commands.literal("wake").executes(context -> reportWake(context.getSource())))
+                .then(Commands.literal("decide")
+                        .then(Commands.literal("sea").executes(context -> reportDecision(context.getSource(), true, false)))
+                        .then(Commands.literal("forced_dome").executes(context -> reportDecision(context.getSource(), false, true))))
                 .then(Commands.literal("kit").executes(context -> {
                     giveKit(context.getSource().getPlayerOrException());
                     return 1;
@@ -144,6 +147,19 @@ public final class LostSub {
         }
         Vec3 spot = cabin.get().spot();
         source.sendSuccess(() -> Component.literal(String.format("cabin %.3f %.3f %.3f", spot.x, spot.y, spot.z)), false);
+        return 1;
+    }
+
+    /**
+     * What a death would decide now for a player with the given facts, for the end to end run, which cannot hold a real player:
+     * "decide CHOICE", for a player who has reached a dome. "sea" is a player respawning at the world spawn in open water, "forced_dome" one whose respawn is a dry
+     * dome spot an older version forced.
+     */
+    private static int reportDecision(CommandSourceStack source, boolean wet, boolean forcedDomeSpot) {
+        ServerLevel level = source.getLevel();
+        Optional<Cabin> cabin = cabin(level, LaunchedSub.locate(level));
+        RespawnPlan.Choice choice = RespawnPlan.choose(false, wet, forcedDomeSpot, cabin.isPresent(), true, wakeSpot(level).isPresent());
+        source.sendSuccess(() -> Component.literal("decide " + choice), false);
         return 1;
     }
 
@@ -183,9 +199,11 @@ public final class LostSub {
     }
 
     /**
-     * A player who joins for the first time after the sub has launched: the start's spot is open water, so they
-     * come to on the sea floor at the crash scar with the kit instead, and are told so. Run by the world datapack's
-     * place_new_player once the launch is on record; the dome is the way out when the scar has no ground to stand on.
+     * A player who joins for the first time after the sub has launched did not take the relic's story with them, so they
+     * get the keycard and the bearing to the first dome with their kit: the airlock lets nobody in from outside without a
+     * card, and the computer that prints one is in a sub they may never reach. They come to in the cabin when the sub is
+     * loaded and dry; otherwise on the sea floor at the crash scar, told so, and in a dome when the scar has no ground.
+     * Run by the world datapack's place_new_player once the launch is on record.
      */
     static int arrive(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
@@ -193,12 +211,28 @@ public final class LostSub {
             return 0;
         }
         Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
+        Optional<Cabin> cabin = cabinHolding(player.getUUID(), level);
+        try {
+            if (cabin.isPresent()) {
+                Vec3 spot = cabin.get().spot();
+                LOGGER.info("{} joined after the launch: placed in the cabin of the launched sub at {}", player.getName().getString(), spot);
+                player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), player.getYRot(), 0);
+                giveKit(player);
+                giveKeycard(player);
+                player.sendSystemMessage(Component.literal(RespawnText.arrivalInCabin()));
+                return 1;
+            }
+        } finally {
+            CabinHold.release(player.getUUID());
+        }
         Optional<BlockPos> wake = wakeSpot(level);
         if (wake.isPresent()) {
             BlockPos at = wake.get();
-            LOGGER.info("{} joined after the launch: placed on the sea floor at the crash scar {}", player.getName().getString(), at);
+            LOGGER.info("{} joined after the launch with the sub not loaded and dry: placed on the sea floor at the crash scar {}",
+                    player.getName().getString(), at);
             player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), player.getYRot(), 0);
             giveWornKit(player);
+            giveKeycard(player);
             PressureMargin.grant(player);
             player.sendSystemMessage(Component.literal(RespawnText.arrival(launched, at.getX() + 0.5, at.getZ() + 0.5)));
             return 1;
@@ -211,9 +245,15 @@ public final class LostSub {
         LOGGER.info("{} joined after the launch with no ground at the crash scar: moved to a dome at {}", player.getName().getString(), spot);
         player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), player.getYRot(), 0);
         giveKit(player);
+        giveKeycard(player);
         PressureMargin.grant(player);
-        player.sendSystemMessage(Component.literal(RespawnText.dome(false, launched, spot.getX() + 0.5, spot.getZ() + 0.5)));
+        player.sendSystemMessage(Component.literal(RespawnText.dome(false, launched, spot.getX() + 0.5, spot.getZ() + 0.5) + RespawnText.KEYCARD));
         return 1;
+    }
+
+    private static void giveKeycard(ServerPlayer player) {
+        RelicSystems.RelicComputer.giveKeycardAndBearing(player);
+        player.addTag(RelicSystems.PRINTED_KEYCARD);
     }
 
     /**
@@ -236,9 +276,10 @@ public final class LostSub {
         BlockPos eyes = BlockPos.containing(at.x, at.y + old.getEyeHeight(Pose.STANDING), at.z);
         Optional<BlockPos> wake = wakeSpot(level);
         boolean wet = !event.isFromEndFight() && level.getFluidState(eyes).is(FluidTags.WATER);
-        Optional<Cabin> cabin = wet ? cabinHolding(old.getUUID(), level) : Optional.empty();
+        boolean forcedDomeSpot = old.getRespawnPosition() != null && old.isRespawnForced();
+        Optional<Cabin> cabin = wet || forcedDomeSpot ? cabinHolding(old.getUUID(), level) : Optional.empty();
         Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
-        RespawnPlan.Choice choice = RespawnPlan.choose(event.isFromEndFight(), wet, cabin.isPresent(),
+        RespawnPlan.Choice choice = RespawnPlan.choose(event.isFromEndFight(), wet, forcedDomeSpot, cabin.isPresent(),
                 old.getTags().contains(REACHED_DOME), wake.isPresent());
         if (choice != RespawnPlan.Choice.SUB) {
             CabinHold.release(old.getUUID());
@@ -276,7 +317,7 @@ public final class LostSub {
     /**
      * The new player exists now: gives them what the decision promised, and puts them where it said if another mod moved
      * the respawn after it. The kit goes only to those the pack put there: the world spawn (no respawn position) and the dome
-     * spot set here (forced). A bed is the player's own doing, and one left under water would otherwise hand out a fresh suit
+     * spot an older version forced. A bed is the player's own doing, and one left under water would otherwise hand out a fresh suit
      * on every death.
      */
     @SubscribeEvent
@@ -306,8 +347,8 @@ public final class LostSub {
             player.teleportTo(level, landing.x, landing.y, landing.z, Set.of(), player.getYRot(), 0);
         }
         BlockPos spot = decision.spot();
-        if (decision.choice() == RespawnPlan.Choice.DOME) {
-            player.setRespawnPosition(level.dimension(), spot, 0, true, false);
+        if (decision.choice() == RespawnPlan.Choice.SUB && player.isRespawnForced()) {
+            player.setRespawnPosition(level.dimension(), null, 0, false, false);
         }
         if (decision.choice() != RespawnPlan.Choice.SUB) {
             PressureMargin.grant(player);

@@ -204,10 +204,15 @@ public final class RelicSystems {
             boolean first = !player.getTags().contains(PRINTED_KEYCARD);
             player.addTag(PRINTED_KEYCARD);
             KeycardPrinter.startCooldown(persisted, now);
-            player.getInventory().placeItemBackInInventory(new ItemStack(KEYCARD.get()));
-            player.getInventory().placeItemBackInInventory(councilBearing(level.getServer()));
+            giveKeycardAndBearing(player);
             player.displayClientMessage(Component.translatable(first ? "message.packpack_tweaks.computer.keycard"
                     : "message.packpack_tweaks.computer.reprint"), false);
+        }
+
+        /** A keycard and the bearing to the first dome's airlock: what the printer gives, and what a player who joins after the launch is handed. */
+        static void giveKeycardAndBearing(Player player) {
+            player.getInventory().placeItemBackInInventory(new ItemStack(KEYCARD.get()));
+            player.getInventory().placeItemBackInInventory(councilBearing(player.getServer()));
         }
 
         private static boolean hasKeycard(Player player) {
