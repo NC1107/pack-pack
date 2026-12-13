@@ -107,14 +107,17 @@ HELMSMAN_BLOCKS = HELM["chapter1"]["helmsman_blocks"]
 KEYCARD_COOLDOWN_TICKS = HELM["chapter1"]["keycard_cooldown_ticks"]
 TICKS_PER_MINUTE = 20 * 60
 NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
-VOYAGE_WINDOW_MINUTES = HELM["chapter1"]["voyage_window_ticks"] // TICKS_PER_MINUTE
-# Written out, so the text's numbers stay the ones the dome and the airlock give (tests/test_chapter1.py).
-VOYAGE_WINDOW_MINUTES_TEXT = NUMBER_WORDS[VOYAGE_WINDOW_MINUTES]
 HOLD_SAFE_DEPTH = 120
 SUIT_DEPTH = build_worldgen.suit_depth_metres()
-# The basin's bottom, where the dome and its airlock stand, rounded the way the text says it.
-DOME_DEPTH = round(world_layers.depth_of(world_layers.DOME_FLOOR_Y) / 10) * 10
+# The basin's bottom, where the dome and its airlock stand: the one figure the book, the README and the log give.
+DOME_DEPTH = world_layers.depth_of(world_layers.DOME_FLOOR_Y)
+DOCK_RANGE = int(re.search(r"CAPTURE = (\d+)", (ROOT / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/DockRule.java").read_text())[1])
+HULL_RATING = world_layers.HULL_RATING_METRES
+BACKTANK_MINUTES, BACKTANK_FILL_SECONDS = world_layers.BACKTANK_MINUTES, world_layers.BACKTANK_FILL_SECONDS
+KELP_PER_BLOCK = 9
 START_FUEL_BLOCKS, BARREL_KELP_BLOCKS, BARREL_DRIED_KELP, BARREL_COD = 1, 2, 16, 4
+# The kelp quest asks for one block more than the sub holds, so the player has to pack one.
+KELP_TASK_BLOCKS = START_FUEL_BLOCKS + BARREL_KELP_BLOCKS + 1
 # pack/kubejs/server_scripts/harpoon_gun.js, which tests/test_chapter1.py holds these to.
 HARPOON_COPPER, HARPOON_NUGGETS = 3, 2
 # The four pieces of the kit's suit, and its backtank filled the way the kit's is (tools/start_sub.py STARTER_KIT).
@@ -194,10 +197,13 @@ def script_constant(script: str, name: str) -> int:
 STEEL_PLATES = script_constant("steel_suit.js", "STEEL_PLATES")
 STEEL_RUBBER = script_constant("steel_suit.js", "RUBBER_INGOTS")
 STEEL_SUIT_DEPTH = build_worldgen.steel_suit_depth_metres()
-# The vent chambers' and ravines' bottom at the eyes, rounded the way the text says it.
-VENT_DEPTH = round(world_layers.depth_of(world_layers.VENT_FLOOR_Y) / 10) * 10
+# The vent chambers' and ravines' bottom at the eyes.
+VENT_DEPTH = world_layers.depth_of(world_layers.VENT_FLOOR_Y)
 VENT_CASSITERITE = 8
 VENT_DIAMONDS = 2
+# What a furnace makes of one raw cassiterite, and the recipes of the tools the steam age's hand work needs.
+CASSITERITE_TIN_INGOTS = 2
+MORTAR_FLINT, MORTAR_STONE = 2, 5
 
 # What the steam age costs, which tools/chapter1/steam.py holds to the recipes the game really has.
 STEAM_HAND_SIFTS = 240
@@ -293,8 +299,9 @@ def build_chapter() -> tuple[Quest, ...]:
     skiff, survey, courier = (next(w for w in wrecks.WRECKS if w.name == n) for n in ("supply_skiff", "survey_sub", "council_courier"))
     return (
         Quest("wake", "Wake Up", (
-            "You came to in the bed of your own sub, dead on the sea floor 200 m down.",
-            "The expedition log on the lectern just aft of the door tells how you got here and where the nearest dome is.",
+            "Your own sub lies dead on the sea floor 200 m down, and you are in her or beside her.",
+            "The expedition log on the lectern just aft of the door tells how you got here and where the nearest dome is. "
+            "Outside, climb the ladder under the pressure door. If she is ever flooded or gone, you wake on the sea floor where she crashed, in a fresh suit.",
         ), 0, 0, "minecraft:written_book", (checkmark(),), shape="hexagon"),
         Quest("suit", "Suit Up", (
             "Your diving suit and a half-full backtank are in your pack, with a spare tank in the suit locker at the air station by the door.",
@@ -308,15 +315,25 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 0, -2, "create_submarine:diving_chestplate", (checkmark("I need the spare suit"),), optional=True, xp=0,
             rewards=(*SUIT, *KIT_TOOLS, FULL_BACKTANK)),
         Quest("air", "Air", (
-            "The air station beside the door still works: hold its crank to fill the spare tank standing under it.",
+            "The air station beside the door still works: a placed backtank fills while a hand crank turns above it, and the spare tank stands under the crank.",
+            "To fill your own, break the tank under the crank (it keeps its air) and place yours in its spot, then hold the crank. "
+            f"A full tank is {BACKTANK_MINUTES} minutes of breath and about {BACKTANK_FILL_SECONDS} seconds of cranking. Pick it up again by breaking it.",
+            "The intake needs dry air, so a tank fills in the cabin, in a dome and on a launched sub, not on the open sea floor. "
             "Above the waterline the air burns, so there is no breathing up there.",
-        ), 4, 0, "create:hand_crank", (checkmark(),), after=("suit",)),
+        ), 4, 0, "create:hand_crank", (advancement("packpack:chapter1/air"),), after=("suit",)),
         Quest("kelp", "Fuel in the Barrel", (
             f"The furnace holds {START_FUEL_BLOCKS} dried kelp block as fuel, and the barrel beside it {BARREL_KELP_BLOCKS} more, "
             f"{BARREL_DRIED_KELP} dried kelp and {BARREL_COD} cooked cod: your first hours.",
-            "No trees grow down here. Dried kelp blocks burn, and craft into planks.",
-            "The chest holds a harpoon gun: fire a line at a fish to drag it in, then cook it. Sharks and drowned fight the line, so let go if one gets angry.",
-        ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", 4),), after=("suit",)),
+            f"That is {START_FUEL_BLOCKS + BARREL_KELP_BLOCKS} blocks and the book wants {KELP_TASK_BLOCKS}: pack {KELP_PER_BLOCK} dried kelp into a block in the crafting grid for the next. "
+            "More kelp smelts into dried kelp in the furnace. Dried kelp blocks burn, and craft into planks.",
+            "Your starting kit holds a harpoon gun: fire a line at a fish to drag it in, then cook it. Sharks and drowned fight the line, so let go if one gets angry. "
+            f"Copper ingots repair it, and a lost one is crafted from {HARPOON_COPPER} copper ingots, {HARPOON_NUGGETS} iron nuggets and a redstone.",
+        ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", KELP_TASK_BLOCKS),), after=("suit",)),
+        Quest("tools", "Wood and Tools", (
+            "No trees grow down here, so wood starts as kelp: a dried kelp block crafts into four oak planks, and two planks into four sticks.",
+            "A wooden shovel, a plank over two sticks, is all the sediment needs. "
+            "There is no wooden pickaxe or axe in this pack: the first are iron, three ingots over two sticks, from the sifter's iron.",
+        ), 0, 4, "minecraft:wooden_shovel", (item("minecraft:wooden_shovel"),), after=("kelp",)),
         Quest("fish_trap", "Fish Trap", (
             "The boots can't swim, so fish come to a trap. Set it in the water: it does nothing in air or in a dome.",
             f"Kelp in the first slot is bait: a baited trap lands a fish about every {trap_minutes_per_fish(FISH_TRAP['baited_one_in'])} minutes, "
@@ -338,12 +355,14 @@ def build_chapter() -> tuple[Quest, ...]:
             "There is no stone on the sea floor. Sea sediment packs from sand and gravel and smelts into stone.",
             "Small rust-brown patches of rich sea sediment lie around wrecks and ruins. Mine them with a shovel: it sifts for about a quarter more metal.",
             "The boots don't swim, so dig down in steps rather than straight down.",
-        ), 2, 4, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("kelp",), optional=True),
+        ), 2, 6, "packpack_tweaks:sea_sediment", (item("packpack_tweaks:sea_sediment", 8),), after=("tools",)),
         Quest("andesite", "Andesite", (
-            "The start of everything Create. The clay it needs comes out of the sifter.",
-        ), 2, 6, "minecraft:andesite", (item("minecraft:andesite", 4),), after=("sediment",), optional=True),
+            "The start of everything Create. Smelted sediment gives stone, and a stone, a gravel and a clay ball craft two andesite.",
+            "The clay comes out of the sifter, so this waits for it. The screw's alloy and the power cell's both start here.",
+        ), 6, 6, "minecraft:andesite", (item("minecraft:andesite", 4),), after=("dredge",)),
         Quest("alloy", "Andesite Alloy", (
             "Andesite alloy is where Create's shafts, cogwheels and hand crank start. The salvage barrels already hold some.",
+            f"To make more, set {NUMBER_WORDS[ANDESITE_PER_ALLOY]} andesite and {NUMBER_WORDS[NUGGETS_PER_ALLOY]} iron or zinc nuggets in a two by two, the nuggets on one diagonal and the andesite on the other.",
             "Use the alloy on a placed dried kelp block to make a casing. Break a casing with an axe to pick it up: by hand it barely cracks.",
         ), 4, 4, "create:andesite_alloy", (item("create:andesite_alloy", 4),), after=("salvage",)),
         # The key is still the fan dredge's, so worlds that finished that quest keep their progress.
@@ -367,7 +386,7 @@ def build_chapter() -> tuple[Quest, ...]:
             f"A brass mesh lifts raw iron to {percent('minecraft:raw_iron', 'sift_sediment_brass')}% "
             f"and zinc to {percent('create:zinc_nugget', 'sift_sediment_brass')}% and finds some gold. "
             "The advanced brass mesh, for the brass sifter only, lifts them again and finds redstone.",
-        ), 6, 4, "createsifter:sifter", (item("createsifter:sifter"),), after=("alloy",), xp=50),
+        ), 6, 4, "createsifter:sifter", (item("createsifter:sifter"),), after=("alloy", "sediment"), xp=50),
         Quest("zinc", "Zinc", (
             f"Zinc is rare: about {percent('create:zinc_nugget')} sifts in 100, and {NUGGETS_PER_INGOT} nuggets make an ingot. "
             f"The battery needs {CELL_ZINC_INGOTS} ingots, so expect about {zinc_sifts}-{sifts_upper(zinc_sifts)} sifts, "
@@ -384,14 +403,21 @@ def build_chapter() -> tuple[Quest, ...]:
             f"Lost them? Use the computer again and it prints more after {KEYCARD_COOLDOWN_TICKS // 20} seconds.",
         ), 12, 4, "packpack_tweaks:council_keycard", (advancement("packpack:chapter1/keycard"),), after=("cell",), xp=100),
         Quest("dome", "Under Glass", (
-            "The nearest dome's airlock faces your sub, under a sea lantern.",
-            f"The dome stands on the bottom of a basin about {DOME_DEPTH} m down, deeper than the suit holds ({SUIT_DEPTH} m), so go by sub. "
-            "Moor right in front of the airlock and key in quickly: out of the sub the pressure starts to hurt at once.",
-            "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in.",
-            f"Follow mode clears the ridges and follows the floor down into the basin; in hold mode stay at {HOLD_SAFE_DEPTH} m or shallower over the ridges, then dive.",
-        ), 14, 4, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dome"),), after=("keycard",), xp=200, shape="hexagon"),
+            "The nearest dome's airlock faces your sub, under a sea lantern. The Council Bearing compass points at it, and so does the helm's readout.",
+            f"The dome stands on the bottom of a basin {DOME_DEPTH} m down, deeper than the suit holds ({SUIT_DEPTH} m), so go by sub. "
+            f"FOLLOW clears the ridges and follows the floor down into the basin; in HOLD stay at {HOLD_SAFE_DEPTH} m or shallower over the ridges, then dive.",
+            PAGEBREAK,
+            f"Dock her: bring her beam-on to the airlock, within {DOCK_RANGE} m, and press X at the wheel. The helm eases her in and holds her, "
+            "and her side door opens into the airlock tube. Press X again to cast off.",
+            "",
+            "No berth? Stop right in front of the airlock and key in on foot. "
+            "Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in. "
+            "Out of the sub the pressure starts to hurt at once, so be quick.",
+        ), 14, 4, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dome"),), after=("keycard", "helmsman"), xp=200, shape="hexagon"),
         Quest("plating", "Hull Plating", (
             "Every dome's airlock tube holds a cache of relic plating, glass and a door: the plating your sub is made of, and the way to make her bigger.",
+            f"Build out from her hull with them, a block at a time: plating, glass and a door hold the sea to {HULL_RATING} m, where wood, stone and iron give way. "
+            "A cracked or lost hull block is mended with the same plating.",
         ), 16, 4, "packpack_tweaks:relic_hull", (item("packpack_tweaks:relic_hull", 8),), after=("dome",)),
         Quest("thruster", "The Courier's Drive", (
             "The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home.",
@@ -412,7 +438,7 @@ def build_chapter() -> tuple[Quest, ...]:
             "",
             "Tick the first box when you have the press and the second when you have every sheet or plate: pressing uses them up, so the book cannot count them.",
         ), 8, 2, "create:iron_sheet", (checkmark("I have the mechanical press"), checkmark(f"I have pressed {iron['sheets']} iron sheets (or hammered the plates)")),
-            after=("thruster", "dredge")),
+            after=("thruster", "dredge", "andesite")),
         Quest("screw", "The Screw", (
             f"{SCREW_PROPELLERS} submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about {cruise} blocks a second.",
             "Mount them from outside, at the stern end of the sub, on the nine glowing marks on the transom. "
@@ -433,19 +459,11 @@ def build_chapter() -> tuple[Quest, ...]:
             "A lost plate is replaced with relic hull plating: the skiff's and the survey sub's barrels keep spares.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (
-            "Right-click the ship's wheel in front of the seat to take it and drive: W and S go ahead and astern, A and D turn, Space rises and Left Shift dives. Esc lets go.",
-            f"Two levers beside the seat start on. FOLLOW keeps her keel about {clearance} blocks over the floor. "
-            "GOVERNOR is on: it slows her for rising ground and walls and stops her short of them. Switch it off at your own risk.",
+            "Right-click the ship's wheel in front of the seat to take it and drive: W and S go ahead and astern, A and D turn, Space rises, Left Shift dives and X docks at a dome. Esc lets go.",
+            f"Two levers beside the seat start on. GOVERNOR is on: it slows her for rising ground and walls and stops her short of them. Switch it off at your own risk. "
+            f"FOLLOW keeps her keel about {clearance} blocks over the floor; with it off she is in HOLD and keeps the depth she had, which Space and Left Shift nudge.",
             f"The helm never takes the sail within {surface_gap} m of the surface, where the air burns. Take her {HELMSMAN_BLOCKS} blocks to finish.",
-        ), 14, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/helmsman"),), after=("launch",), optional=True),
-        Quest("voyage", "Voyage", (
-            "Sail her to the dome's airlock: the Council Bearing compass points at it.",
-            f"Pull alongside the airlock, step out of the sub and cycle through with the keycard within {VOYAGE_WINDOW_MINUTES_TEXT} minutes.",
-        ), 16, 2, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/voyage"),), after=("helmsman",), optional=True, xp=200),
-        Quest("dock", "Dock at the Dome", (
-            "Bring her beam-on to the airlock, within 35 m, and press X at the wheel: the helm eases her in and holds her.",
-            "Her side door then opens into the airlock tube instead of the sea. Press X again to cast off.",
-        ), 18, 2, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dock"),), after=("voyage",), optional=True, xp=100),
+        ), 14, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/helmsman"),), after=("launch",)),
     )
 
 
@@ -459,14 +477,17 @@ def build_steam() -> tuple[Quest, ...]:
     grains = percent("gtceu:tiny_tin_dust")
     return (
         Quest("steam_fuel", "Kelp Fire", (
-            "GregTech's steam age starts under the glass, and the sea floor has no coal. A dried kelp block burns for 4000 ticks, the same as coal, so a steam boiler runs on kelp.",
+            "GregTech's steam age starts under the glass: build it in the dome, on dry flat ground, and keep the sub for the sifter.",
+            "The sea floor has no coal, but a dried kelp block burns for 4000 ticks, the same as coal, so a steam boiler runs on kelp.",
             "A kelp block smelts into charcoal in a furnace, or in a coke oven that keeps the creosote. Two charcoal cook into a coke gem.",
-            "A kelp farm is the steam age's coal mine: the fuel and the steel both come out of it.",
+            "A kelp farm is the steam age's coal mine: the fuel and the steel both come out of it. "
+            "Dry the kelp in bulk with Create's encased fan blowing through a campfire, which smokes whole stacks at once.",
         ), 14, 6, "minecraft:charcoal", (item("minecraft:charcoal", 4),), after=("dome",)),
         Quest("steam_tin", "Grains of Tin", (
             f"Bronze is copper and tin, and there is no tin ore. Each sift leaves a grain of tin dust, {grains} in 100 with the string mesh.",
             f"Nine grains pack into a dust, and a dust with three copper dust makes four bronze. The first boiler's tin is about {STEAM_HAND_SIFTS} sifts.",
-            "Mix the dusts and smelt them by hand, then hammer plates from the ingots.",
+            f"Grind copper ingots to dust in a flint mortar ({NUMBER_WORDS[MORTAR_FLINT]} flint and {NUMBER_WORDS[MORTAR_STONE]} stone), mix and smelt the dusts by hand, "
+            f"then hammer plates from the ingots with an iron hammer ({NUMBER_WORDS[HAMMER_INGOTS]} iron ingots and a stick).",
         ), 16, 6, "gtceu:tin_dust", (item("gtceu:bronze_ingot", 10),), after=("steam_fuel",)),
         Quest("steam_boiler", "First Steam", (
             "A bronze solid boiler burns kelp blocks into steam. Fill it with water, feed it kelp and put the steam machines against it.",
@@ -480,6 +501,7 @@ def build_steam() -> tuple[Quest, ...]:
             after=("steam_boiler",)),
         Quest("steam_steel", "Kelp Steel", (
             "A primitive blast furnace turns an iron ingot and two charcoal, or one coke gem, into steel. Its firebricks are pressed in the steam compressor.",
+            "Hammer steel ingots into plates with the same iron hammer.",
         ), 18, 8, "gtceu:steel_ingot", (item("gtceu:steel_ingot", 4),), after=("steam_boiler",)),
         Quest("steam_rubber", "Resin and Rubber", (
             "A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber.",
@@ -491,15 +513,21 @@ def build_steam() -> tuple[Quest, ...]:
             "The lining only counts on the helmet of the full copper suit.",
         ), 22, 8, "create:copper_diving_helmet", (advancement("packpack:chapter1/steel_suit"),), after=("steam_rubber",), xp=50),
         Quest("vent_find", "The Vents", (
-            "Hot water rises from cracks in the floor of the ravines between the domes, and the ore around the chimneys is the only ore in the sea.",
-            "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field.",
-            f"Bring back {NUMBER_WORDS[VENT_CASSITERITE]} raw cassiterite. It smelts to tin, two ingots to a lump.",
+            f"Hot water rises from cracks in the ravines between the domes, {VENT_DEPTH} m down, and the ore around the chimneys is the only ore in the sea.",
+            f"Take the sub, whose hull is rated {HULL_RATING} m, leave her at the ravine and step out in the steel-lined suit.",
+            "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field, and the Vent Chart from the council terminal points at one too.",
+            f"Mine the ore with an iron pickaxe or better and bring back {NUMBER_WORDS[VENT_CASSITERITE]} raw cassiterite, which a furnace smelts into {NUMBER_WORDS[CASSITERITE_TIN_INGOTS]} tin ingots each.",
             f"The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every {NUMBER_WORDS[vent_sites.GROW_MINUTES]} minutes into the emptied spots.",
         ), 24, 8, "gtceu:raw_cassiterite", (item("gtceu:raw_cassiterite", VENT_CASSITERITE),), after=("vent_suit",), xp=100),
         Quest("vent_diamond", "Deep Heat", (
-            "Diamonds are rare in the vents, a few to a field. The steam macerator, the rock breaker and the miner each take two.",
+            f"Diamonds are rare in the vents, a few to a field. The steam macerator takes {NUMBER_WORDS[VENT_DIAMONDS]} of them, and grinds sediment finer than the forge hammer.",
             f"Smelt raw diamond in a furnace and bring {NUMBER_WORDS[VENT_DIAMONDS]} diamonds. Galena in the same fields gives the lead.",
         ), 26, 8, "minecraft:diamond", (item("minecraft:diamond", VENT_DIAMONDS),), after=("vent_find",), xp=100),
+        Quest("vent_end", "Past the Vents", (
+            "That is the end of the book for now: you have a sub, a dome, a steam age and the only ore in the sea.",
+            "Steel and a macerator open the machines GregTech builds on steam, and a vent chart from any dome finds another field. "
+            "Whatever is flooding the world lies deeper still, and the book has no chapter for it yet.",
+        ), 28, 8, "packpack_tweaks:relic_computer", (checkmark("Close the chapter"),), after=("vent_diamond",), xp=200, shape="hexagon"),
     )
 
 
@@ -540,8 +568,9 @@ def build_council() -> tuple[Quest, ...]:
         ), 18, 10, "create:copper_backtank", (checkmark("Buy a full backtank"),), after=("council_terminal",), coins=2),
         Quest("council_chart", "Vent Chart", (
             f"For {chart[1]} coins the terminal sells a chart whose needle points at the vent field nearest to the dome.",
+            "It is the way to The Vents when the helm's readout is not enough. "
             "Villagers in the village domes take coins too: fishermen buy fish, farmers buy grain and smiths sell tools.",
-        ), 20, 10, "minecraft:compass", (checkmark("Buy a vent chart"),), after=("council_stores",), coins=3),
+        ), 20, 10, "minecraft:compass", (checkmark("Buy a vent chart"),), after=("council_stores", "vent_suit"), coins=3),
     )
 
 

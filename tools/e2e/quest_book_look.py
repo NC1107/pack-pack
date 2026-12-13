@@ -13,6 +13,8 @@ import re
 import time
 
 import build_quests
+import build_worldgen
+import world_layers
 from e2e import client_tier
 from e2e.client_tier import PLAYER, Options, Tier
 from e2e.hatch_climb import ProbeOptions
@@ -34,6 +36,9 @@ ZOOM_OUT_STEPS = 3
 # Where an opened quest's page shows its reward (measured on a first run), with a little slack.
 REWARD_SPOTS = ((740, 330), (740, 320))
 BOOK_SLOT = 8
+ONBOARDING_QUESTS = ("wake", "air", "kelp", "tools", "sediment", "andesite", "alloy", "helmsman", "dome", "plating",
+                     "steam_fuel", "steam_tin", "steam_steel", "vent_find", "vent_diamond", "vent_end", "council_chart")
+FULL_BACKTANK = f"create:copper_backtank[create:banktank_air={world_layers.BACKTANK_AIR}]"
 # The survival inventory at GUI scale 2: its left and top edge, and the last hotbar slot's centre in the GUI's pixels.
 INVENTORY_ORIGIN = (464, 194)
 HOTBAR_LAST = (160, 150)
@@ -110,6 +115,25 @@ def coin(tier: Tier) -> None:
     escape(tier)
 
 
+def onboarding_quests(tier: Tier) -> None:
+    """The quests the onboarding pass rewrote, each opened on its own page, and the first-join lines as a player sees them."""
+    replies = {}
+    for key in ONBOARDING_QUESTS:
+        replies[key] = open_book(tier, build_quests.object_id("chapter_1", key))
+        frame(tier, f"quest-{key}")
+        escape(tier)
+        escape(tier)
+    tier.run.notes["open_onboarding"] = replies
+    for line in build_worldgen.WELCOME:
+        tier.rcon(f"execute as {PLAYER} run {line}", resend=True)
+    time.sleep(2.0)
+    tier.snapshot("first-join-title")
+    tier.rcon(f"give {PLAYER} {FULL_BACKTANK}", resend=True)
+    time.sleep(1.5)
+    reply = tier.rcon(f"advancement test {PLAYER} only packpack:chapter1/air", resend=True)
+    tier.run.check("a full backtank in the pack completes the Air advancement", "true" in reply.lower(), reply.strip())
+
+
 def warm_up(tier: Tier) -> None:
     """The first book opened right after the join came to nothing once, so one is opened and closed before the frames."""
     open_book(tier, build_quests.object_id("field_guide_trophies", TROPHY))
@@ -129,6 +153,7 @@ def execute(tier: Tier) -> None:
     assert tier.game
     tier.game.focus()
     warm_up(tier)
+    onboarding_quests(tier)
     tabs(tier)
     trophy(tier)
     coin(tier)

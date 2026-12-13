@@ -350,6 +350,14 @@ def write_test_sub(functions: Path) -> None:
 # an invisible light block for a moment.
 REFRESH_DELAY_TICKS = 60
 QUEST_BOOK_SLOT = 8
+# What a new player is told once, where the way forward is: the log on the sub's lectern and the quest book in the hotbar.
+WELCOME = (
+    "title @s times 10 100 20",
+    'title @s subtitle {"text":"Read the expedition log on the lectern, then open the quest book","color":"gray"}',
+    'title @s title {"text":"Lost Below"}',
+    'tellraw @s [{"text":"The expedition log lies on the lectern just aft of the door. ","color":"gray"},'
+    '{"text":"The quest book is in the last slot of your hotbar: right-click it for what to do next.","color":"gray"}]',
+)
 
 
 def write_start_refresh(functions: Path, water: list) -> None:
@@ -399,6 +407,9 @@ CHAPTER1_ADVANCEMENTS = {
                                                "chest": {"items": "create_submarine:diving_chestplate"},
                                                "legs": {"items": "create_submarine:diving_leggings"},
                                                "feet": {"items": "create:copper_diving_boots"}}}}]}}}),
+    "air": ("create:copper_backtank", "Air", f"Hold a backtank filled to its {world_layers.BACKTANK_MINUTES} minutes", "suited",
+            {"done": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{
+                "items": "create:copper_backtank", "components": {"create:banktank_air": world_layers.BACKTANK_AIR}}]}}}),
     "steel_suit": ("create:copper_diving_helmet", "Steel Lining", f"Wear the copper suit with a steel-lined helmet, good to {steel_suit_depth_metres()} m", "suited",
                    {"done": {"trigger": "minecraft:tick", "conditions": {"player": [{
                        "condition": "minecraft:entity_properties", "entity": "this",
@@ -611,6 +622,7 @@ def write_start_functions() -> list[str]:
         f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
         "tag @s add packpack_started",
         "packpack kit",
+        *WELCOME,
         f"schedule function packpack:refresh_start {REFRESH_DELAY_TICKS}t",
     ]) + "\n")
     # Where the start was is open water once the sub has left, so a player who joins after the launch comes to on the

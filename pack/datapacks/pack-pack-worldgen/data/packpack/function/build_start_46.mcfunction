@@ -250,7 +250,7 @@ setblock ~9 ~1 ~-1 minecraft:barrel[facing=up]
 setblock ~9 ~1 ~1 minecraft:barrel[facing=up]
 setblock ~-2 ~4 ~-4 minecraft:crafting_table
 setblock ~0 ~6 ~4 minecraft:dark_oak_wall_sign[facing=north,waterlogged=false]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"white",messages:['"AIR STATION"','"Hold the crank"','"to fill the tank"','""']}}
-setblock ~7 ~6 ~2 minecraft:dark_oak_wall_sign[facing=west,waterlogged=false]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"white",messages:['"FOLLOW"','"Holds depth"','"over the floor"','""']}}
+setblock ~7 ~6 ~2 minecraft:dark_oak_wall_sign[facing=west,waterlogged=false]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"white",messages:['"FOLLOW"','"Keel over the"','"floor, off=HOLD"','""']}}
 setblock ~7 ~6 ~-2 minecraft:dark_oak_wall_sign[facing=west,waterlogged=false]{is_waxed:1b,front_text:{has_glowing_text:1b,color:"white",messages:['"GOVERNOR"','"Slows her near"','"terrain"','""']}}
 setblock ~5 ~4 ~-1 minecraft:deepslate_tile_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]
 setblock ~5 ~4 ~0 minecraft:deepslate_tile_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]

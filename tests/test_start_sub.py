@@ -630,8 +630,8 @@ def test_log_sends_the_player_to_the_compass_and_names_only_a_rough_direction():
     """The first dome's airlock depends on the seed, so the page carries the mod's direction line, never a coordinate or distance."""
     page = sub.LOG_PAGES[-1]
     assert page.startswith(f"$({sub.DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock.")
-    assert "Follow mode" in page
-    before_the_depth_advice = rendered_pages(LONGEST_DOME_LINE)[-1].split("Follow mode")[0]
+    assert "FOLLOW clears the ridges" in page and "in HOLD" in page
+    before_the_depth_advice = rendered_pages(LONGEST_DOME_LINE)[-1].split("FOLLOW clears")[0]
     assert not re.search(r"\d", before_the_depth_advice)
 
 

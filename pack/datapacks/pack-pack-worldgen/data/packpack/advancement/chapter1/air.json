@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "id": "create:copper_backtank"
+    },
+    "title": "Air",
+    "description": "Hold a backtank filled to its 10 minutes",
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "create:copper_backtank",
+            "components": {
+              "create:banktank_air": 600
+            }
+          }
+        ]
+      }
+    }
+  },
+  "parent": "packpack:chapter1/suited"
+}
