@@ -958,13 +958,15 @@ def ravine_sections(region: Region, area: Area) -> list[dict]:
             sides = (min(inside), max(inside))
             plains = [float(np.median([tops[o] for o in tops if RAVINE_PLAIN_GAP <= (side - o if o < 0 else o - side) <= RAVINE_PLAIN_GAP + 8]))
                       for side in sides]
-            plain = (plains[0] + plains[1]) / 2
             floor_cols = [o for o in tops if tops[o] <= world_layers.VENT_FLOOR_Y]
             floor_width = (max(floor_cols) - min(floor_cols) + 1) if floor_cols else 0
             high = [o for o in tops if tops[o] < min(plains) - RAVINE_TOP_BELOW_PLAIN and sides[0] - RAVINE_PLAIN_GAP < o < sides[1] + RAVINE_PLAIN_GAP]
             top_width = (max(high) - min(high) + 1) if high else 0
             worst = 0
-            for off, top in tops.items() if abs(plains[0] - plains[1]) <= RAVINE_LEVEL_PLAIN and sides[0] - RAVINE_PLAIN_GAP < off < sides[1] + RAVINE_PLAIN_GAP else ():
+            level = abs(plains[0] - plains[1]) <= RAVINE_LEVEL_PLAIN
+            footprint = [o for o in tops if sides[0] - RAVINE_PLAIN_GAP < o < sides[1] + RAVINE_PLAIN_GAP] if level else []
+            for off in footprint:
+                top = tops[off]
                 column = (round(x + nx * off), round(z + nz * off))
                 side_plain = plains[0] if off < 0 else plains[1]
                 expected = world_layers.ravine_floor_y(side_plain + 1, *column) - 1
