@@ -349,19 +349,24 @@ def build_chapter() -> tuple[Quest, ...]:
         # The key is still the fan dredge's, so worlds that finished that quest keep their progress.
         Quest("dredge", "The Sifter", (
             "A sifter shakes sea sediment through a mesh and keeps the metal. It works dry, so it stands inside the sub.",
-            "It is turned from below. A good spot is the floor against the wall just west of the crafting table, at the end of the workbench: "
-            "set a block there, put the sifter on top and take the block away, then place the hand crank in the gap.",
-            f"Use the mesh on the sifter to fit it, drop a stack of sediment in and hold use on the crank: about {stack_sift_seconds()} seconds for {STACK}. "
-            "Use it with an empty hand to take everything out once the stack is gone.",
-            f"Each sift with the string mesh gives {sift_odds('iron nuggets', 'minecraft:iron_nugget')}, {sift_odds('raw iron', 'minecraft:raw_iron')}, "
+            "",
+            "It is turned from below. Try the floor just west of the crafting table: set a block there, put the sifter on top, "
+            "take the block away and place the hand crank in the gap.",
+            "",
+            f"Fit the mesh, drop in a stack of sediment and hold use on the crank: about {stack_sift_seconds()} seconds for {STACK}. "
+            "An empty hand takes out what is left.",
+            PAGEBREAK,
+            f"Each sift gives {sift_odds('iron nuggets', 'minecraft:iron_nugget')}, {sift_odds('raw iron', 'minecraft:raw_iron')}, "
             f"{sift_odds('copper nuggets', 'create:copper_nugget')}, {sift_odds('zinc nuggets', 'create:zinc_nugget')}, "
             f"{sift_odds('clay', 'minecraft:clay_ball')}, {sift_odds('flint', 'minecraft:flint')}, {sift_odds('grains of tin dust', 'gtceu:tiny_tin_dust')} and {sift_odds('grains of sulfur dust', 'gtceu:tiny_sulfur_dust')}.",
-            "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots, and raw iron smelts into one. Tin and sulfur grains are for the steam age.",
+            "",
+            "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots, raw iron smelts into one, and tin and sulfur are for the steam age.",
             PAGEBREAK,
-            "The relic thruster can turn the sifter instead of the crank: place it in the gap under the sifter and put a lever on it.",
-            f"A brass mesh raises raw iron to {percent('minecraft:raw_iron', 'sift_sediment_brass')}% "
+            "The relic thruster can turn the sifter instead of the crank: put it in the gap under the sifter with a lever on it.",
+            "",
+            f"A brass mesh lifts raw iron to {percent('minecraft:raw_iron', 'sift_sediment_brass')}% "
             f"and zinc to {percent('create:zinc_nugget', 'sift_sediment_brass')}% and finds some gold. "
-            "An advanced brass mesh, which only fits the brass sifter, raises them again and finds redstone too.",
+            "The advanced brass mesh, for the brass sifter only, lifts them again and finds redstone.",
         ), 6, 4, "createsifter:sifter", (item("createsifter:sifter"),), after=("alloy",), xp=50),
         Quest("zinc", "Zinc", (
             f"Zinc is rare: about {percent('create:zinc_nugget')} sifts in 100, and {NUGGETS_PER_INGOT} nuggets make an ingot. "
@@ -394,14 +399,18 @@ def build_chapter() -> tuple[Quest, ...]:
             "It runs while the repaired relic battery is within 16 blocks, or on a redstone signal. Until it is seated, a lever on it lets it turn the sifter.",
         ), 6, 2, "packpack_tweaks:relic_thruster", (item("packpack_tweaks:relic_thruster"),), after=("salvage",)),
         Quest("iron", "Iron from the Deep", (
-            f"The screw takes {SCREW_PROPELLERS} submarine propellers, and the skiff's {skiff_propellers} spare propellers go in them. "
-            f"Craft {iron['crafted']} more, which is {iron['sheets']} iron sheets.",
-            f"With the rest that is about {iron['ingots']} ingots, {iron['salvaged']} of them in the survey sub's barrel, "
-            f"so smelt about {iron['raw']} raw iron: about {iron['sifts']} sifts.",
-            "The survey sub's mechanical press makes sheets: put an ingot on a depot under it and crank it from a side that shows a shaft end.",
-            f"Without a press GregTech's way works by hand, but it takes twice the iron: {iron['by_hand']} ingots.",
-            f"The screw also takes {iron['alloy']} andesite alloy and the wrecks hold {iron['alloy_salvaged']}, so make at least {iron['alloy_to_make']} more from the stone branch.",
-            "Tick the first box once you have the press, and the second once you have every sheet or plate: pressing uses them up, so the book cannot count them.",
+            f"The screw takes {SCREW_PROPELLERS} submarine propellers and the skiff's {skiff_propellers} spares fit. "
+            f"Craft {iron['crafted']} more: {iron['sheets']} iron sheets.",
+            "",
+            f"That is about {iron['ingots']} ingots, {iron['salvaged']} of them in the survey sub's barrel: "
+            f"smelt about {iron['raw']} raw iron, about {iron['sifts']} sifts.",
+            PAGEBREAK,
+            "The survey sub's mechanical press makes sheets: put an ingot on a depot under it and crank it from a side that shows a shaft end. "
+            f"GregTech's way works by hand but takes twice the iron: {iron['by_hand']} ingots.",
+            "",
+            f"The screw also takes {iron['alloy']} andesite alloy and the wrecks hold {iron['alloy_salvaged']}: make at least {iron['alloy_to_make']} more from the stone branch.",
+            "",
+            "Tick the first box when you have the press and the second when you have every sheet or plate: pressing uses them up, so the book cannot count them.",
         ), 8, 2, "create:iron_sheet", (checkmark("I have the mechanical press"), checkmark(f"I have pressed {iron['sheets']} iron sheets (or hammered the plates)")),
             after=("thruster", "dredge")),
         Quest("screw", "The Screw", (
@@ -412,12 +421,15 @@ def build_chapter() -> tuple[Quest, ...]:
             "Tick the box when all of them are on the transom: each leaves your pack as you mount it, so the book cannot count them.",
         ), 10, 2, "create_submarine:submarine_propeller", (checkmark(f"I have mounted all {SCREW_PROPELLERS} propellers on the transom"),), after=("iron",)),
         Quest("launch", "Under Way", (
-            "Right-click the relic helm on the bridge: it lists every part she still lacks, from the battery to any door left open to the sea. "
-            "Shut the side door before you launch.",
-            "When nothing is lacking, right-click the helm again to free her from the bottom. The relic door still holds the sea back while you step through it, so you can leave her at depth.",
-            "If the sub is lost before you reach a dome, you wake on the sea floor where she crashed, in a fresh suit.",
-            "A hard hit cracks her plating, and every crack makes her give out shallower until it is mended. "
-            "Right-click a crack with the wrench from your kit, once for each crack level. "
+            "Right-click the relic helm on the bridge: it lists every part she still lacks, from the battery to a door left open to the sea. "
+            "Shut the side door first.",
+            "",
+            "When nothing is lacking, right-click the helm again to free her. The relic door holds the sea back as you step through, so you can leave her at depth.",
+            "",
+            "Lose the sub before a dome and you wake on the sea floor where she crashed, in a fresh suit.",
+            PAGEBREAK,
+            "A hard hit cracks her plating, and each crack makes her give out shallower. "
+            "Right-click a crack with the wrench from your kit, once per crack level. "
             "A lost plate is replaced with relic hull plating: the skiff's and the survey sub's barrels keep spares.",
         ), 12, 2, "packpack_tweaks:relic_helm", (advancement("packpack:chapter1/launch"),), after=("screw", "cell"), xp=100),
         Quest("helmsman", "Helmsman", (

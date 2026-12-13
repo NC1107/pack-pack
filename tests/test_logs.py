@@ -1,4 +1,6 @@
 import gzip
+import json
+from pathlib import Path
 
 import boot_server
 import gamelog
@@ -107,3 +109,12 @@ def test_a_run_that_crossed_midnight_keeps_its_first_half_in_the_rolled_log(tmp_
 
 def test_a_missing_log_reads_as_empty(tmp_path):
     assert gamelog.read_log(tmp_path) == ""
+
+
+def test_the_create_connected_and_create_deco_log_errors_are_fixed_by_overrides_not_listed():
+    data = Path(__file__).resolve().parents[1] / "pack/kubejs/data"
+    loot = sorted((data / "create_connected/loot_table/blocks").glob("dye_depot_*.json"))
+    assert loot and all(json.loads(path.read_text()) == {"type": "minecraft:block", "pools": []} for path in loot)
+    placard = json.loads((data / "createdeco/recipe/placard.json").read_text())
+    assert {"item": "minecraft:white_dye"} in placard["ingredients"]
+    assert not any("dye_depot" in text or "placard" in text for text in gamelog.KNOWN_UPSTREAM_ERRORS)
