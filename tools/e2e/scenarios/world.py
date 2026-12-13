@@ -748,10 +748,14 @@ def steel_suit(ctx: Context) -> None:
     for lined in (False, True):
         floor = results["the 200 m floor", lined]
         ctx.check(f"the {'lined' if lined else 'plain'} suit takes no harm on the 200 m floor", floor["in_water"] and floor["health"] >= 20.0 and not floor["slowed"], str(floor))
+        ctx.check(f"the {'lined' if lined else 'plain'} suit is sent no \"too deep\" thought on the 200 m floor, which is no deeper than it is rated for",
+                  not floor["thought"], str(floor))
     plain, lined = results["the vent chamber", False], results["the vent chamber", True]
     ctx.check("the plain copper suit is crushed in the vent chamber (a fake diver cannot be hurt, so the slowness stands for the damage)",
               plain["in_water"] and plain["slowed"], str(plain))
     ctx.check("the lined suit holds there", lined["in_water"] and not lined["slowed"], str(lined))
+    ctx.check("the lined suit is sent no \"too deep\" thought in the chamber it is rated for", not lined["thought"], str(lined))
+    ctx.check("the plain copper suit is, past its rating", plain["thought"], str(plain))
 
 
 COUNCIL_COIN = "packpack_tweaks:pp_coin"

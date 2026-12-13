@@ -139,17 +139,29 @@
                                      } else {
                                          levelchunksection.setBlockState(x, y & 15, z, block, false);
                                      }
-@@ -332,6 +383,9 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
+@@ -332,6 +383,21 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
              }
          }
          super.buildSurface(chunkAccess, wgContext, random, structureManager, biomeManager, biomes, blender);
 +        if (lwSettings.type() == LostWorldType.SPHERES && lwSettings.hasCustomSea()) {
 +            SeaFloor.restoreRock(chunkAccess);
 +        }
++    }
++
++    /**
++     * pack-pack: the glow lichen of the ravines' floors and ledges goes in after the features, which would otherwise take it for
++     * the water it grows in.
++     */
++    @Override
++    public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel level, ChunkAccess chunkAccess, StructureManager structureManager) {
++        super.applyBiomeDecoration(level, chunkAccess, structureManager);
++        if (lwSettings.type() == LostWorldType.SPHERES && lwSettings.hasCustomSea()) {
++            SeaFloor.growLichen(chunkAccess);
++        }
      }
  
      @Override
-@@ -397,12 +451,60 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
+@@ -397,12 +463,60 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
          });
      }
  
