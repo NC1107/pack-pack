@@ -27,13 +27,15 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Test only, op level 4: "/packpack probe suit &lt;lined&gt;" stands a fake diver in the copper suit (with the steel
  * lining in the helmet when asked) where the command runs and lets Deep Seas' diver pressure judge it, a few checks
- * as it does every five ticks of a player. It says as JSON how much health the water cost, so an end to end run reads
+ * as it does every five ticks of a player. It says as JSON how much health the water cost and whether it was sent a pressure thought, so an end to end run reads
  * which depths the suit holds without a client.
  */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
 public final class SuitProbe {
     private static final GameProfile PROFILE = new GameProfile(UUID.fromString("0c7a59d4-6e21-4a9b-8d33-2f6c41b7e9a2"), "[PackPackDiver]");
     private static final int CHECKS = 8;
+    /** The tag Deep Seas sets when it sends a player the "Too deep. Everything is closing in." thought. */
+    private static final String DEEP_SEAS_THOUGHT = "PressureThought";
 
     private SuitProbe() {
     }
@@ -56,6 +58,7 @@ public final class SuitProbe {
         FakePlayer diver = FakePlayerFactory.get(level, PROFILE);
         dress(diver, BoolArgumentType.getBool(context, "lined"));
         diver.removeAllEffects();
+        diver.getPersistentData().remove(DEEP_SEAS_THOUGHT);
         diver.setHealth(diver.getMaxHealth());
         diver.moveTo(source.getPosition().x, source.getPosition().y, source.getPosition().z);
         diver.baseTick();
@@ -65,6 +68,7 @@ public final class SuitProbe {
         }
         String json = "{\"in_water\":" + diver.isInWater() + ",\"health\":" + diver.getHealth()
                 + ",\"slowed\":" + diver.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
+                + ",\"thought\":" + diver.getPersistentData().contains(DEEP_SEAS_THOUGHT)
                 + ",\"limit\":" + SuitRating.metres(true, diver.getItemBySlot(EquipmentSlot.HEAD)) + "}";
         source.sendSuccess(() -> Component.literal(json), false);
         return 1;

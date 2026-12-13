@@ -3605,7 +3605,7 @@ hash = "d587e35e7092756509fec09fbcbc6284f68476f332ca02dbf705fd23f9490372"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
-hash = "ceeef7814a83a2503c32f0570b3742f767df185d653affb91eb88ca043978833"
+hash = "357810e113ebfa1a332cd924a933cd57ba837ab3090ea3142558a34455766187"
 
 [[files]]
 file = "mods/mechanicals-lib.pw.toml"
@@ -3669,7 +3669,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "b5bcf34ed68829e18707ec63750b020078048986752ac38e63217891bfc7f0c4"
+hash = "9d875c3587f9b055864089f8ea3dc07db5238b9d85a6d547970f19f26c7b7112"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

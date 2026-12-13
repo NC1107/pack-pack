@@ -25,6 +25,11 @@ public abstract class DiverDepthMixin {
         SuitRating.measuring(event.getEntity());
     }
 
+    @ModifyConstant(method = "onPlayerTick", constant = @Constant(doubleValue = 0.9), require = 1)
+    private static double packpack$thoughtShare(double deepSeasShare) {
+        return SuitRating.THOUGHT_SHARE;
+    }
+
     @ModifyConstant(method = "onPlayerTick", constant = @Constant(intValue = 280), require = 1)
     private static int packpack$suitDepth(int deepSeasSuitDepth) {
         return SuitRating.suitLimit();

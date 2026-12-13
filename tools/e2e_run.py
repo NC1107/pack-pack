@@ -364,7 +364,7 @@ def rich_sediment_look_command(args: argparse.Namespace) -> str:
 
 def ravine_look_command(args: argparse.Namespace) -> str:
     from e2e import hatch_climb, ravine_look
-    return ravine_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+    return ravine_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep), args.frames)
 
 
 def quest_book_look_command(args: argparse.Namespace) -> str:
@@ -646,10 +646,12 @@ def build_parser() -> argparse.ArgumentParser:
     rich.add_argument("--memory", default="3G", help="server heap")
     rich.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     rich.set_defaults(handler=rich_sediment_look_command)
-    ravine = commands.add_parser("ravine-look", help="a real client in creative mode looks into a ravine from the rim, the wall and the vent chamber, at noon and midnight")
+    ravine = commands.add_parser("ravine-look", help="a real client looks into a ravine from the rim, the wall and the vent chamber in creative mode, at noon and midnight, and from the sub going down it")
     ravine.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     ravine.add_argument("--memory", default="3G", help="server heap")
     ravine.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    ravine.add_argument("--frames", choices=("all", "camera", "sub"), default="all",
+                        help="the creative camera's frames, the sub's frames from the seat on its way down, or both")
     ravine.set_defaults(handler=ravine_look_command)
     light = commands.add_parser("cabin-light", help="a real client at midnight: the cabin is no darker than the sea outside")
     light.add_argument("--java", help="Java 21 (else $PACK_JAVA)")

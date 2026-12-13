@@ -31,8 +31,13 @@ public final class Layers {
     public static final int TUBE_WIDTH = 16;
     /** The y of the first water block over every ravine's and chamber's floor. */
     public static final int RAVINE_FLOOR_Y = -214;
-    public static final int RAVINE_GLOW_PER_MILLE = 25;
-    public static final int RAVINE_GLOW_HEIGHT = 80;
+    public static final int RAVINE_GLOW_PER_MILLE = 36;
+    public static final int RAVINE_GLOW_TOP_PER_MILLE = 24;
+    public static final int RAVINE_GLOW_HEIGHT = 200;
+    public static final int RAVINE_LICHEN_PER_MILLE = 60;
+    public static final int RAVINE_CHAMBER_GLOW = 3;
+    public static final int RAVINE_CHAMBER_MAGMA_PER_MILLE = 110;
+    public static final int VENT_FIELD_RADIUS = 36;
     public static final int VENT_GRID = 1024;
     public static final int VENT_X = 1152;
     public static final int VENT_Z = 640;

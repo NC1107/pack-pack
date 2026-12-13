@@ -836,9 +836,9 @@ def vent_structure_failures(starts: list[worldgen_scan.Start], sites: list[tuple
     return failures
 
 
-RAVINE_ROCK = {"stone", "basalt", "deepslate", "tuff", "ochre_froglight", "magma_block", "blackstone", "smooth_basalt", "polished_blackstone",
+RAVINE_ROCK = {"stone", "basalt", "deepslate", "tuff", "ochre_froglight", "pearlescent_froglight", "verdant_froglight", "magma_block", "blackstone", "smooth_basalt", "polished_blackstone",
               "andesite", "diorite", "granite"}
-RAVINE_OPEN = {"water", "air", "cave_air", "void_air", "bubble_column"}
+RAVINE_OPEN = {"water", "air", "cave_air", "void_air", "bubble_column", "glow_lichen"}
 LOOSE_GROUND = {"sand", "gravel", "red_sand", "clay"}
 # The columns of a ravine's floor, wall and rock: the profile has taken at least this much off the plain.
 RAVINE_COLUMN = 0.997
