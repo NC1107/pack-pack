@@ -63,6 +63,12 @@
     "chance": 1.0,
     "reason": "In the jar's table when this check was added, accepted as one of the mob metal sources docs/plan.md names"
    }
+  },
+  "packpack_tweaks:blocks/sulfur_crust": {
+   "gtceu:sulfur_dust": {
+    "chance": 1.0,
+    "reason": "The vent fields' sulfur crust drops its sulfur on purpose: it is how the steam age gets sulfur"
+   }
   }
  }
 }
