@@ -52,6 +52,15 @@ public final class CouncilProbe {
                                 .then(Commands.literal("status").executes(CouncilProbe::status))
                                 .then(Commands.literal("spot").executes(CouncilProbe::spot))
                                 .then(Commands.literal("catalog").executes(CouncilProbe::catalog))
+                                .then(Commands.literal("unlock")
+                                        .then(Commands.argument("proof", StringArgumentType.word()).executes(CouncilProbe::unlock)))
+                                .then(Commands.literal("keel").executes(CouncilProbe::keel))
+                                .then(Commands.literal("clear").executes(CouncilProbe::clear))
+                                .then(Commands.literal("use")
+                                        .then(Commands.argument("item", ResourceLocationArgument.id()).executes(CouncilProbe::use)))
+                                .then(Commands.literal("sonar").executes(CouncilProbe::sonar))
+                                .then(Commands.literal("bag")
+                                        .then(Commands.argument("tier", StringArgumentType.word()).executes(CouncilProbe::bag)))
                                 .then(Commands.literal("skip")
                                         .then(Commands.argument("days", IntegerArgumentType.integer(0, 10000)).executes(CouncilProbe::skip)))
                                 .then(Commands.literal("trade")
@@ -81,13 +90,14 @@ public final class CouncilProbe {
             return say(context.getSource(), json);
         }
         BlockPos pos = spot.get().pos();
-        CouncilTrader trader = new CouncilTrader(level, pos);
+        CouncilTrader trader = new CouncilTrader(level, pos, AnglerProbe.angler(level));
         json.addProperty("epoch", CouncilBoard.of(level).today(level));
         json.add("terminal", cell(pos));
         JsonArray offers = new JsonArray();
         for (MerchantOffer offer : trader.offers()) {
             JsonObject entry = new JsonObject();
             entry.addProperty("cost", describe(offer.getBaseCostA()));
+            offer.getItemCostB().ifPresent(part -> entry.addProperty("cost_b", part.count() + " " + BuiltInRegistries.ITEM.getKey(part.item().value())));
             entry.addProperty("result", describe(offer.getResult()));
             entry.addProperty("uses", offer.getUses());
             entry.addProperty("max", offer.getMaxUses());
@@ -138,6 +148,72 @@ public final class CouncilProbe {
         JsonObject json = new JsonObject();
         json.addProperty("checked", ids.stream().distinct().count());
         json.add("missing", missing);
+        return say(context.getSource(), json);
+    }
+
+    private static int clear(CommandContext<CommandSourceStack> context) {
+        FakePlayer angler = AnglerProbe.angler(context.getSource().getLevel());
+        angler.getInventory().clearContent();
+        return say(context.getSource(), inventory(angler));
+    }
+
+    /** Uses one of the angler's items from the main hand, as a right-click in the air does, and reports what is left and what it gave. */
+    private static int use(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        FakePlayer angler = AnglerProbe.angler(level);
+        ResourceLocation id = ResourceLocationArgument.getId(context, "item");
+        JsonObject json = new JsonObject();
+        for (ItemStack stack : angler.getInventory().items) {
+            if (!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(id)) {
+                angler.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+                var result = stack.use(level, angler, net.minecraft.world.InteractionHand.MAIN_HAND);
+                json.addProperty("used", result.getResult().consumesAction());
+                break;
+            }
+        }
+        angler.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        json.add("inventory", inventory(angler));
+        return say(context.getSource(), json);
+    }
+
+    /** Awards the angler a tier's advancement by its short name (steam, lv, mv), which is what a player does to open that tier's wares. */
+    private static int unlock(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        String proof = "packpack:council/" + StringArgumentType.getString(context, "proof");
+        CouncilGoods.FAKE_PROOFS.add(proof);
+        JsonObject json = new JsonObject();
+        json.addProperty("reached", CouncilGoods.proven(AnglerProbe.angler(level), proof));
+        return say(context.getSource(), json);
+    }
+
+    /** Whether the player's sub counts as lost, where a keel would go, and where the start storage says the sub is. */
+    private static int keel(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        JsonObject json = new JsonObject();
+        Keel.loadChunksForTest = true;
+        json.addProperty("lost", Keel.lost(level));
+        firstSpot(level).flatMap(spot -> Keel.site(level, spot.pos())).ifPresent(site -> json.add("site", cell(site)));
+        json.add("origin", cell(StartStorage.origin(level)));
+        json.addProperty("launched", level.getServer().getCommandStorage().get(StartStorage.ID).contains(LaunchedSub.KEY));
+        return say(context.getSource(), json);
+    }
+
+    /** Whether the angler has a sonar fitted, and what the readout line for the nearest dome says from the terminal's place. */
+    private static int sonar(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        JsonObject json = new JsonObject();
+        json.addProperty("fitted", CouncilGoods.hasSonar(AnglerProbe.angler(level)));
+        return say(context.getSource(), json);
+    }
+
+    /** Opens a bag as the angler would: what its table gives, as item counts. */
+    private static int bag(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        JsonObject json = new JsonObject();
+        for (ItemStack given : CouncilGoods.roll(level, AnglerProbe.angler(level), StringArgumentType.getString(context, "tier"))) {
+            json.addProperty(BuiltInRegistries.ITEM.getKey(given.getItem()).toString(), json.has(BuiltInRegistries.ITEM.getKey(given.getItem()).toString())
+                    ? json.get(BuiltInRegistries.ITEM.getKey(given.getItem()).toString()).getAsInt() + given.getCount() : given.getCount());
+        }
         return say(context.getSource(), json);
     }
 
@@ -192,7 +268,7 @@ public final class CouncilProbe {
     }
 
     private static int trade(CommandSourceStack source, ServerLevel level, FakePlayer angler, BlockPos pos, int index, JsonObject json) {
-        CouncilTrader trader = new CouncilTrader(level, pos);
+        CouncilTrader trader = new CouncilTrader(level, pos, angler);
         trader.setTradingPlayer(angler);
         MerchantMenu menu = new MerchantMenu(1, angler.getInventory(), trader);
         boolean ready = false;
@@ -207,6 +283,16 @@ public final class CouncilProbe {
         json.addProperty("ready", ready);
         menu.removed(angler);
         json.add("inventory", inventory(angler));
+        JsonArray tanks = new JsonArray();
+        for (ItemStack stack : angler.getInventory().items) {
+            if (stack.is(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:copper_backtank")))) {
+                JsonObject tank = new JsonObject();
+                tank.addProperty("air", com.simibubi.create.content.equipment.armor.BacktankUtil.getAir(stack));
+                tank.addProperty("max", com.simibubi.create.content.equipment.armor.BacktankUtil.maxAir(stack));
+                tanks.add(tank);
+            }
+        }
+        json.add("tanks", tanks);
         return say(source, json);
     }
 

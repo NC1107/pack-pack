@@ -1,0 +1,24 @@
+{
+  "display": {
+    "icon": {
+      "id": "gtceu:mv_machine_hull"
+    },
+    "title": "Medium Voltage",
+    "description": "Hold an MV machine hull: the Council opens its MV wares and supply bags",
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "gtceu:mv_machine_hull"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "packpack:council/lv"
+}

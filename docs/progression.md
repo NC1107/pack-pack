@@ -198,7 +198,7 @@ Per ingot: clay ball 6.5 (supplied); steps: macerator x6.5, electric blast furna
 - **Proposal, passive:** a sediment sifter bank feeding a clay chest (clay is 25 percent of a sift).
   Rubber from kelp resin is the other slow item; an extractor bank on dried kelp blocks keeps pace.
 - **Proposal, sulfur:** pyrite from vents, and a recipe that burns sulfur out of a sulfide ore, so the 6 percent sifting trickle stops being the limit.
-- **Proposal, quartzite, apatite, cadmium, stibnite:** give them to the Council as one-time requisition wares (coin cost, daily limit) so they never gate the tier, and keep the real sources for MV: shells and coral rubble for apatite and calcite, a sphalerite byproduct for cadmium, a hydrothermal crust for stibnite.
+- **Done, quartzite, apatite, cadmium, stibnite:** the Council's LV supply bag (60 coins, twice a day, open once an LV machine hull has been held) holds them, so they never gate the tier; keep the real sources for MV: shells and coral rubble for apatite and calcite, a sphalerite byproduct for cadmium, a hydrothermal crust for stibnite.
 
 ## MV: aluminium
 
