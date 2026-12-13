@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.39.1](https://github.com/NC1107/pack-pack/compare/v0.39.0...v0.39.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **mods:** update mods ([#129](https://github.com/NC1107/pack-pack/issues/129)) ([7766086](https://github.com/NC1107/pack-pack/commit/7766086323639fac0780663ecca123b3f54993fc))
+* **server:** turn off C2ME's fluid post-process filter, it races the autosave and crashes spawn preparation ([#239](https://github.com/NC1107/pack-pack/issues/239)) ([1981a7b](https://github.com/NC1107/pack-pack/commit/1981a7b70195f4c2d83161d2605f2d26dd6c02a7))
+* **sub:** dock at any dome and seed, say No clear berth when none is clear ([#237](https://github.com/NC1107/pack-pack/issues/237)) ([32f4eb3](https://github.com/NC1107/pack-pack/commit/32f4eb3a4181c40eef1ddc5118c2e20a627efdb3))
+* tighter chapter 1 quest text, and Create Connected and Create Deco no longer log load errors ([#234](https://github.com/NC1107/pack-pack/issues/234)) ([9d76ff6](https://github.com/NC1107/pack-pack/commit/9d76ff624142c87aa7eb3f625bb74ce39d0b2385))
+* **worldgen:** light the ravines along their walls, stop the copper suit's depth thought on the plain, capture the sub's descent ([#236](https://github.com/NC1107/pack-pack/issues/236)) ([daa0e8a](https://github.com/NC1107/pack-pack/commit/daa0e8aa0afc046e548cc5c4dede09156c5c9f40))
+
 ## [0.39.0](https://github.com/NC1107/pack-pack/compare/v0.38.0...v0.39.0) (2026-12-13)
 
 
