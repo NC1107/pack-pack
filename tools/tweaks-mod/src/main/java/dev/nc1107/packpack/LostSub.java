@@ -58,8 +58,9 @@ import com.mojang.logging.LogUtils;
  * not, until they have reached a dome they wake on the sea floor at the crash scar behind the start instead, wearing a
  * fresh suit with a backtank in the pack and a minute of {@link PressureMargin}, so wrecking the sub isn't
  * a free trip to the domes; after that, or if the scar has no ground to stand on, somewhere random in the dome nearest the
- * sub's last known place (or nearest where they died when there is no sub on record), which becomes their spawn, with the
- * same minute for the way out. Always with a diving suit and a half-full backtank.
+ * sub's last known place (or nearest where they died when there is no sub on record), for this death only, with the
+ * same minute for the way out. Every time, with no limit, and always a diving suit and a half-full backtank: a one-time kit
+ * would leave a world with no way back.
  */
 public final class LostSub {
 

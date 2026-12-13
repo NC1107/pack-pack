@@ -13,7 +13,7 @@ You import a zip into prism launcher and it keeps itself updated from this repo.
 
 Before the game starts it pulls whatever mods the pack currently lists, so updates just show up the next time you launch.
 No shaders for now, create deep seas only runs on an older sodium that iris doesn't support yet.
-There's a map and minimap (ftb chunks, it also does land claims for multiplayer), and `/sethome`, `/home`, `/back` and `/tpa` if you need them.
+There's a map and minimap (ftb chunks, it also does land claims for multiplayer), and no `/home`, `/tpa`, `/warp` or `/back`: the voyage is the way between places, so those are switched off.
 
 ## The world
 
@@ -41,18 +41,22 @@ There's nothing else close by on purpose.
 It's your own sub, the log on the bridge lectern tells how you ended up down there.
 You respawn in it when you die.
 If it's ever flooded or gone you wake on the sea floor where she crashed, in a fresh diving suit with a half-full backtank, and once you've made it to a dome, in one of the nearest domes instead.
+That kit comes every time you wake without a bed of your own, with no limit, so a world can never be left without a suit.
+Each death is decided afresh: when the sub is loaded and dry again you wake in her cabin, even if an earlier death put you in a dome.
 After you've launched, the sub is no longer there, so the message says so and gives the distance and bearing to where she is now.
 The floor is 200 m down and the water crushes you past 120 m, so put on the copper diving suit you start with (and keep the backtank in your inventory) before you go out.
 Every player gets their own suit and a half-full backtank the first time they join, and the suit locker at the air station keeps one spare tank.
 The suit cannot swim, so you also start with a harpoon gun for fish: use it to fire a line that drags in what it hooks, and use it again to let go.
 Copper ingots repair it, and a lost one is made again from 3 copper ingots, 2 iron nuggets and a redstone.
 The suit is good to 220 m, so the floor but not the deeper trenches or the basins the domes stand in.
-A copper diving helmet with four steel plates and a rubber ingot makes a steel-lined one, and the suit with it is good to 450 m.
+A copper diving helmet with four steel plates, a rubber ingot and a council lining plate (sold at a dome's requisition terminal) makes a steel-lined one that keeps its wear and enchantments, and the suit with it is good to 450 m.
+A lost copper helmet is made again from 5 copper ingots and a prismarine crystal, since there's no glass before the first dome.
 The air above the water is toxic, you run out of breath up there in about 15 seconds.
 A tank is about 10 minutes of air, and the hand pump across from the bed fills one again: stand a tank under the crank and hold the crank, a full tank takes about a minute.
 The tank only takes in air where its intake is dry, so the pump works in the cabin, in a dome and on a launched sub, and a tank cranked on the open sea floor fills nothing.
 A bubble of air in the open sea only stands inside walls rated for the depth: a wooden door, a box of stone or a burrow in the sand gives way and floods, and only relic plating (or whatever Deep Seas rates past 200 m) holds.
 New worlds start on Hard, set once when the world is created (a flag in the world's data), so a difficulty you change later stays, and worlds made before that keep theirs.
+The Nether and the End are shut until chapter 2: a nether portal will not light, an End portal carries nothing, and the sea's loot holds no obsidian, so there is nothing to build one from.
 Sharks fight: every shark bites back at a player who hit it, and bull, great white and sand tiger sharks also go for a player in the water within 10 blocks.
 Hammerheads, whale sharks and basking sharks only fight back, and creative and spectator players are left alone.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.

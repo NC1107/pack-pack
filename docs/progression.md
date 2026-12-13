@@ -198,6 +198,8 @@ Per ingot: clay ball 6.5 (supplied); steps: macerator x6.5, electric blast furna
 - **Proposal, passive:** a sediment sifter bank feeding a clay chest (clay is 25 percent of a sift).
   Rubber from kelp resin is the other slow item; an extractor bank on dried kelp blocks keeps pace.
 - **Proposal, sulfur:** pyrite from vents, and a recipe that burns sulfur out of a sulfide ore, so the 6 percent sifting trickle stops being the limit.
+- Quartz is not a gap either: Create's `create:crushing/prismarine_crystals` gives one and a half on average, from the crystals a sea lantern drops.
+  The recipe stays: sea lanterns are finite (ruins and domes), the diving lamp competes for the same crystals, and quartz does not skip a tier, so it can only delay the quartzite gap, not close it.
 - **Proposal, quartzite, apatite, cadmium, stibnite:** give them to the Council as one-time requisition wares (coin cost, daily limit) so they never gate the tier, and keep the real sources for MV: shells and coral rubble for apatite and calcite, a sphalerite byproduct for cadmium, a hydrothermal crust for stibnite.
 
 ## MV: aluminium
@@ -257,11 +259,11 @@ Per ingot: iron 0.7 (supplied), chromite 0.4 (GAP), nickel 0.1 (GAP), pyrolusite
 <!-- /computed:tier-mv -->
 
 - The aluminium comes from clay (535 clay for one kit, the biggest item on the list), so the sifter bank decides how fast MV arrives.
-- Silver and nickel have no source of their own.
+- Silver has no source of its own in the model, and nickel only a thin one: the live recipe set's macerator gives nickel dust as a 14 percent byproduct (a review reading, which the recipe fixture does not hold), so the table's nickel GAP is a trickle, not a wall.
   GregTech's ore line also gives silver as a byproduct of crushed galena (a 70 percent chance in the chemical bath), so vent galena is probably the silver source.
   The model folds the whole ore line into one dust, which is why the table still counts silver as a gap; test the real path before trusting it.
 - Sensors and emitters need emerald and an HV machine, so they are the MV parts that reach up a tier.
-- **Proposal, nickel:** pentlandite from the ultramafic vent chimneys of a deeper vent biome, or a scrap trade through the Council.
+- **Proposal, nickel:** the macerator byproduct above is the floor, and a richer source would be pentlandite from the ultramafic vent chimneys of a deeper vent biome, or a scrap trade through the Council.
   Nickel is also cupronickel, the first alloy that needs no vent.
 - **Proposal, automation:** salt water from a fluid drilling rig (if the bedrock veins are confirmed) is the first reason to build an MV machine on purpose: it is the supply of chlorine, sodium hydroxide and hydrogen for everything above.
 - **Proposal, passive:** a rock breaker line (stone to diorite to clay dust) as a second clay source that no one sifts for.

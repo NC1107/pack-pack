@@ -15,7 +15,7 @@ Calibration against the game (the game wins), replayed by tests/test_hull_model.
   ratio, so it gets the maximum factor.
 - Doorways sealed with relic_hull, a 3x3 screw rated at Deep Seas' default: the game read 131 on
   create_submarine:submarine_propeller 101 m x 1.30. The port reads 131.3 on a propeller at x1.30.
-- Relic doors and 400 m propellers: the game read 390 on packpack_tweaks:relic_thruster 400 m x 0.98, so every relic
+- Relic doors and propellers when they were rated 400 m (now 450, the same ratio applies): the game read 390 on packpack_tweaks:relic_thruster 400 m x 0.98, so every relic
   plate scored at least 0.975 in game. The port reads 200: 418 exposed plates of the two rims and the roof step
   (y 1, 6 and 7) sit in flat patches up to 25 blocks across at one block thick, and 7 x 1 / 25 is below the 0.5
   floor. The Deep Seas 3.4.6 source and the

@@ -49,6 +49,7 @@ final class CouncilRules {
             new Ware("hull", "packpack_tweaks:relic_hull", 8, 2, 4, Kind.PLAIN),
             new Ware("glass", "packpack_tweaks:relic_glass", 4, 2, 4, Kind.PLAIN),
             new Ware("door", "packpack_tweaks:relic_door", 1, 3, 2, Kind.PLAIN),
+            new Ware("plate", "packpack_tweaks:council_plate", 1, 6, 2, Kind.PLAIN),
             new Ware("wheat", "minecraft:wheat_seeds", 8, 1, 4, Kind.PLAIN),
             new Ware("potato", "minecraft:potato", 4, 1, 4, Kind.PLAIN),
             new Ware("cabbage", "farmersdelight:cabbage_seeds", 4, 1, 4, Kind.PLAIN),

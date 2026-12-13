@@ -186,6 +186,32 @@ def soft_blocks(ctx: Context) -> None:
               else f"{len(live)} ids")
 
 
+KEEPSAKE_AGE = 5990
+KEEPSAKE_WAIT_TICKS = 100
+
+
+@scenario("world.keepsakes", "a dropped relic part never despawns, and an ordinary item of the same age does (control)")
+def keepsakes(ctx: Context) -> None:
+    """The thruster is one block in the world: a drop that timed out would end the voyage. The items are summoned six seconds
+    short of the five minutes vanilla gives a drop, and the clock runs past them."""
+    world = ctx.boot()
+    rcon = world.server.rcon
+    kept = ("packpack_tweaks:relic_thruster", "packpack_tweaks:council_keycard")
+    for item in (*kept, "minecraft:stick"):
+        rcon(f"execute in minecraft:overworld run summon minecraft:item 0 -60 0 "
+             f'{{Item:{{id:"{item}",count:1}},Age:{KEEPSAKE_AGE},Tags:["pp_keepsake_probe"]}}', resend=True)
+    world.clock.advance(KEEPSAKE_WAIT_TICKS)
+    for item in kept:
+        ctx.check(f"{item} is still there after the five minutes",
+                  "passed" in rcon(f'execute if entity @e[type=minecraft:item,tag=pp_keepsake_probe,nbt={{Item:{{id:"{item}"}}}}]', resend=True))
+        ctx.check(f"{item} is invulnerable",
+                  "passed" in rcon(f'execute if entity @e[type=minecraft:item,tag=pp_keepsake_probe,nbt={{Item:{{id:"{item}"}},Invulnerable:1b}}]',
+                                   resend=True))
+    ctx.check("an ordinary item of the same age has despawned (control)",
+              "failed" in rcon('execute if entity @e[type=minecraft:item,tag=pp_keepsake_probe,nbt={Item:{id:"minecraft:stick"}}]', resend=True))
+    rcon("kill @e[type=minecraft:item,tag=pp_keepsake_probe]", resend=True)
+
+
 @scenario("world.seabed_gravel", "on a fresh pregen around spawn the floor is mostly sand, with about two gravel patches "
           "a chunk, on top, not buried and a few blocks deep")
 def seabed_gravel(ctx: Context) -> None:
@@ -761,7 +787,9 @@ def steel_suit(ctx: Context) -> None:
     recipe = parse_json(world.server.rcon("packpack probe suit recipe", resend=True))
     ctx.check("the helmet's recipe hands back a copper helmet with the lining", recipe["item"] == "create:copper_diving_helmet" and recipe["lined"],
               str(recipe))
-    ctx.check("and it takes the helmet, steel plates and rubber", recipe["ingredients"] == 1 + 4 + 1, str(recipe))
+    ctx.check("and it takes the helmet, steel plates, rubber and the council's lining plate", recipe["ingredients"] == 1 + 4 + 1 + 1, str(recipe))
+    crafted = parse_json(world.server.rcon("packpack probe suit craft", resend=True))
+    ctx.check("the lined helmet keeps the copper helmet's wear and enchantments", crafted == {"lined": True, "damage": 7, "protection": 3}, str(crafted))
     chunks = {(cx, cz) for cx in range((site[0] - 24) >> 4, ((site[0] + 24) >> 4) + 1) for cz in range((site[1] - 24) >> 4, ((site[1] + 24) >> 4) + 1)}
     world.corridor.change(chunks - world.corridor.held, set())
     world.corridor.wait_loaded(chunks, world.clock)

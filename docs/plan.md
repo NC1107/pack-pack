@@ -73,7 +73,7 @@ Tick things off when they're handled, add new ones when they come up.
     It's a dark relic sub with glass all around (custom relic hull and glass blocks from our mod): a saucer at first, the cigar since 2026-12-01.
     It's static at first, and you launch it into a real sable ship once the hull check passes.
     Built 2026-11-29: the relic helm on the bridge launches it once the battery is repaired and the relic thruster from the council courier wreck is aboard.
-    At 200 m every hull block has to be rated for it or it cracks and the cabin stops counting as sealed, so the side door is a relic door and submarine propellers are rated 400 m.
+    At 200 m every hull block has to be rated for it or it cracks and the cabin stops counting as sealed, so the side door is a relic door and submarine propellers are rated 450 m (they were 400 until the first ravine's floor, 400 m down, needed the margin).
     A launched sub only keeps its cabin dry with life support aboard (deep seas' diffuser needs nether quartz), so the sub carries deep seas' creative oxygenator as its relic life support, renamed and dropping nothing.
   - The relic battery bank only charges around noon (light reaching the floor) until you repair it.
   - Air starts with the hand crank, then an automated refill is the first unlock.
@@ -172,10 +172,24 @@ Tick things off when they're handled, add new ones when they come up.
   - Depth authority: Deep Seas' default ballast climbed about 0.4 m/s after a 19 s lag, far too slow for the ridges, so the pump runs at four times the thruster through cogs, and the pack sets ballastForceMultiplier and ballastVerticalSpeed to 3.0.
     She now climbs at about 1.5 m/s with a lag of about 5 s, and cruises at about 4 blocks a second at the thruster's 48 rpm.
   - Where the launch box, cabin, cradle, screw and crash scar are is written to the command storage `packpack:start` at world creation, and the tweaks mod reads it there, measured from the absolute origin it stores (never the world spawn, which Lost Cities moves on a dedicated server's first join); worlds from before it fall back to the saucer's numbers.
+- **2026-12-13, review fixes (decided by the owner).**
+  - The wake-up kit is unlimited and always half a tank: the same suit and half-full backtank every time a player comes to without a bed of their own.
+    Code (`LostSub`, `RespawnText`), the README and the notes above say so.
+  - A death always respawns in the dry cabin when the sub is loaded and dry; the dome is only the fallback for a lost or flooded sub, decided afresh per death and no longer saved as a forced respawn spot (an older world's forced dome spot is still read and overridden).
+  - A player who joins after the launch comes to in the cabin when she can take them in, otherwise on the sea floor at the crash scar (or a dome with no ground there), and gets a council keycard and the bearing with the kit, since the computer that prints them is aboard.
+  - The Nether and the End are shut until chapter 2: portals do not light and no entity may travel to either (`DimensionGate`), whatever `allow-nether` says, and obsidian, copper and emerald ore, buckets and the other early-tier blind spots are held out of loot by `tools/early_tier.py`.
+  - `/home`, `/tpa`, `/warp` and `/back` are off (`warputils_config.json`), so the voyage is the way between places.
+  - The steel-lined helmet takes a council lining plate, sold only at a dome's terminal (no loot table, recipe or quest reward gives it), keeps the copper helmet's wear and enchantments, and holds 450 m.
+  - A lost copper helmet is made again from copper ingots and a prismarine crystal, since the first glass is long after the first dome.
+  - The relic parts the voyage cannot go on without (thruster, battery, computer, helm, shaft seal, keycard) never despawn and cannot be burned or cut down (`Keepsakes`).
+  - Create's gravel washing no longer gives iron nuggets, and Aquaculture's tin can and goldfish no longer give iron and gold nuggets.
+  - `globalMaxDepthCap` in `create_submarine-server.toml` is 450: at 400 it capped every relic block below the 450 m the hull file asks for.
+  - Nickel is a 14 percent macerator byproduct and quartz comes from crushing prismarine crystals (finite: sea lanterns only), so `docs/progression.md` no longer calls them gaps.
 - **2026-12-12, the escape pod is gone.**
   Since the cabin respawn (#208) a death puts the player in the sub's cabin, so the pod only covered a flooded or missing sub before the first dome.
   That case now wakes the player on the sea floor at the crash scar behind the start (not beside the launched sub, whose last position can be past the suit's rating), standing on sturdy ground, wearing a fresh copper suit with a filled backtank in the pack and a minute of pressure margin.
-  The kit is handed out exactly as the pod did: only when the player has no bed of their own to wake in, and the one-time spare suit from the optional "Lost at Depth" quest is a separate claim.
+  The kit is handed out exactly as the pod did: every time the player has no bed of their own to wake in, with no limit (a one-time kit would hard-lock a world whose owner had used it), and the one-time spare suit from the optional "Lost at Depth" quest is a separate claim.
+  It is always the same half-full backtank, never a full one.
   After a dome is reached the nearest dome rule stays.
   - The e2e engine (`docs/testing.md`) checks routes against the real floor before anyone flies them and has telemetry from the mod to diagnose a run that goes wrong.
 
@@ -464,7 +478,7 @@ The sea floor needs real elevation, like ridges, trenches and plateaus.
   In play the plateau read as a large artificial hill with the airlock on top at about 207 m, inside the suit's 220 m, so the suit could still reach the door.
   Now each dome stands on the flat bottom of a basin, 104 blocks in radius at y -43 (the street, so 227 m at the eyes on the bottom and 226 m at the airlock door, which is one block up), and the bottom rises over the next 232 blocks to the plain.
   A walker meets the 220 m limit on that slope about 90 blocks short of the door, and the walk on under Deep Seas' pressure (about 2 hearts a second at the bottom) is more than a full health bar lasts.
-  A player moors the sub (rated 400 m) right in front of the airlock and keys in within a few seconds of stepping out, at a cost of a few hearts.
+  A player moors the sub (rated 450 m) right in front of the airlock and keys in within a few seconds of stepping out, at a cost of a few hearts.
   The basin is `SeaFloor.java` in the patched Lost Worlds (every dome is on the 1024 block grid, so it is a pure function of x and z, seamless with the plain), the dome profile's ground level and the noise settings' floor follow `DOME_FLOOR_Y`, and `citySphereChance` is 1 so no basin is left without its dome.
   The bottom is 21 blocks over the world's floor and bedrock takes the last five, so domes get at most two cellars.
   The start stays on the plain (`START_FLOOR_Y`).
