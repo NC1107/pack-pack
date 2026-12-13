@@ -846,6 +846,9 @@ RAVINE_COLUMN = 0.997
 MAX_RAVINE_SOFT_SHARE = 0.02
 # A hollow in the top blocks of a column is vanilla's own surface (a spring, a pocket where a feature stood), not a hole in the rock.
 RAVINE_SURFACE_SKIN = 3
+# Single blocks of water or loose gravel that vanilla's surface features leave in the rock near a rim, a handful per area
+# and different with every seed; a ravine with a real hole or an overhang has thousands.
+MAX_RAVINE_STRAYS = 20
 # A column's surface may differ this much from the arithmetic's: the plain it is carved from is estimated from its far side.
 RAVINE_FLOOR_TOLERANCE = 1
 RAVINE_WALL_TOLERANCE = 9
@@ -1012,9 +1015,9 @@ def check_ravines(region: Region, area: Area, starts: list[worldgen_scan.Start])
     if soft > MAX_RAVINE_SOFT_SHARE * max(columns["columns"], 1):
         problems.append(f"{soft} of {columns['columns']} ravine columns have sand, gravel or clay on top, at most {MAX_RAVINE_SOFT_SHARE:.0%} expected: "
                         f"{dict(columns['soft_surface'].most_common(4))}")
-    if columns["holes"]:
+    if columns["holes"] > MAX_RAVINE_STRAYS:
         problems.append(f"{columns['holes']} blocks of water or air in the rock under the ravine's walls and floor, the first at {columns['first_hole']}")
-    if columns["floating_ground"]:
+    if columns["floating_ground"] > MAX_RAVINE_STRAYS:
         problems.append(f"{columns['floating_ground']} sand or gravel blocks hang over water in the ravines")
     if columns["plants"]:
         problems.append(f"{columns['plants']} kelp, seagrass or coral blocks grow in the ravines")
