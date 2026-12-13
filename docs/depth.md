@@ -332,7 +332,7 @@ Over a ravine or a chamber the scans now start 12 blocks over the top of the hul
 `check_worldgen.py` reads the ravines of its test area (the nearest field, the second site and the ravine between them): 35 cross sections over 98950 columns, floors 31 to 33 wide at y -214, tops 52 to 81 wide, no hole in the rock, no plant, at most 2 percent sand or gravel on top (vanilla's gravel patches; measured 0.7 percent), and no structure within the clearance.
 The plain beside a ravine is read just past each rim, since the plain itself slopes (a hill of 40 blocks stood on one side of the ravine), and the tubes that cross it are not counted as ground.
 The headless scenario `sub.ravine_descent` flies the start sub from the launch to the nearest chamber with FOLLOW and GOVERNOR on: the governor stopped once on the way (2 samples of BRAKE, 175 of LIMIT), the ship settled over the field, and a diver stood at 400 m in the steel-lined suit (limit 450) while the copper suit (limit 220) was crushed.
-Its one failing check is the shared `SENSING_MISMATCH` diagnosis (the mod's clearance is 1.0 m above the oracle's at 9 samples), the same mismatch `sub.controls` shows on main.
+It passes 15 of 15 after #226's sensing fix; the diagnosis allows `DEPTH`, since the helm's target runs ahead of a ship that can only sink so fast and the servo sits at full ballast for the descent.
 `ravine-look` (a real client in creative mode, no night vision) took frames from the rim at noon and midnight, from the water in the ravine at 110 m, and from the chamber.
 
 Generation speed, same seed, Chunky over (1000, 0) to (1500, 700) on a private server including its boot: 73 s with the ravines against 71 s on main, and 31 MB of region files against 33 MB.

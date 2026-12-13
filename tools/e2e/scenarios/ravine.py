@@ -74,7 +74,8 @@ def ravine_descent(ctx: Context) -> None:
     ctx.check("the ship stays one ship, loaded, all the way down", len({s["uuid"] for s in flight.samples}) == 1
               and all(s["loaded"] for s in flight.samples))
     report_governor_down(ctx, flown)
-    ctx.terrain_budget(flight, allow=("TERRAIN_GOVERNED",))
+    # The helm's target runs ahead of a ship that can only sink so fast, so the servo sits at full ballast for the whole descent.
+    ctx.terrain_budget(flight, allow=("TERRAIN_GOVERNED", "DEPTH"))
     settle(ctx, flight)
     divers(ctx, world, chamber)
 
