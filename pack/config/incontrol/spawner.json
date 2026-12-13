@@ -21,5 +21,55 @@
       "maxheight": -36,
       "maxthis": 1
     }
+  },
+  {
+    "mob": [
+      "hybrid_aquatic:goblin_shark",
+      "hybrid_aquatic:sixgill_shark",
+      "hybrid_aquatic:fangtooth"
+    ],
+    "persecond": 0.03,
+    "attempts": 20,
+    "amount": {
+      "minimum": 1,
+      "maximum": 1,
+      "groupdistance": 4
+    },
+    "conditions": {
+      "dimension": "minecraft:overworld",
+      "inwater": true,
+      "norestrictions": true,
+      "mindist": 24,
+      "maxdist": 56,
+      "minheight": -416,
+      "maxheight": -114,
+      "maxthis": 1
+    }
+  },
+  {
+    "mob": [
+      "hybrid_aquatic:yeti_crab",
+      "hybrid_aquatic:giant_isopod",
+      "hybrid_aquatic:spider_crab",
+      "hybrid_aquatic:hagfish",
+      "hybrid_aquatic:vampire_squid"
+    ],
+    "persecond": 0.1,
+    "attempts": 20,
+    "amount": {
+      "minimum": 1,
+      "maximum": 1,
+      "groupdistance": 4
+    },
+    "conditions": {
+      "dimension": "minecraft:overworld",
+      "inwater": true,
+      "norestrictions": true,
+      "mindist": 12,
+      "maxdist": 48,
+      "minheight": -416,
+      "maxheight": -114,
+      "maxthis": 2
+    }
   }
 ]

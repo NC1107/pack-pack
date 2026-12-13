@@ -124,6 +124,7 @@ The quest book (chapter 1, lost below) walks through all of it.
 Past the airlock, GregTech's steam age is built from the sea, since the floor has no ore, coal or rubber tree.
 A dried kelp block burns for 4000 ticks in a steam boiler, smelts into charcoal, and two charcoal cook into coke, so a kelp farm is the coal mine and steel is iron and kelp.
 A steam extractor presses two kelp blocks into sticky resin, which GregTech's own recipes take to rubber with a sulfur dust.
+The sulfur comes from yellow sulfur crusts on the vent chimneys (14 to a field, 4 dust each, regrowing one every 8 minutes up to 10 after an absence).
 Tin is the limit: every sift leaves grains of it, about 240 sifts for the first boiler, and a steam forge hammer then crushes sediment for a little more, about 400 sediment for the first steam kit.
 If you die down there your stuff goes into a gravestone you can find again.
 Cod, salmon, tropical fish and the schooling Hybrid Aquatic fish gather in schools of dozens that flock and swim in the open water around you, not only over the floor.

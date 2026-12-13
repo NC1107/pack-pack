@@ -268,16 +268,18 @@ def build_base(instance: Path, base: Path = CLIENT_BASE) -> Path:
 def complete_base(base: Path, pack: Path = PACK_DIR, fetch=None) -> list[str]:
     """Download the pack's client mods that the copied instance lacks into the base, checked against the hash in each
     mod's packwiz file, and return their file names. The instance is a person's install, which only has a new mod
-    after their next launch, so without this a mod added to the pack fails every client run until then."""
+    after their next launch, so without this a mod added to the pack fails every client run until then. A mod whose
+    metadata has no url (metadata:curseforge) is only resolved by packwiz-installer, so it is left to the install, as the
+    server tier leaves it."""
     fetch = fetch or downloads.fetch
     mods = base / "mods"
     fetched = []
     for meta in sorted((pack / "mods").glob("*.pw.toml")):
         data = tomllib.loads(meta.read_text("utf-8"))
         target = mods / data["filename"]
-        if data.get("side", "both") == "server" or target.exists() or "download" not in data:
+        table = data.get("download", {})
+        if data.get("side", "both") == "server" or target.exists() or "url" not in table:
             continue
-        table = data["download"]
         body = fetch(table["url"])
         digest = hashlib.new(table["hash-format"], body).hexdigest()
         if digest != table["hash"]:

@@ -427,6 +427,12 @@ def fish_census_command(args: argparse.Namespace) -> str:
         only=tuple(args.station or ())))
 
 
+def deep_census_command(args: argparse.Namespace) -> str:
+    from e2e import deep_census
+    return deep_census.run_deep_census(deep_census.DeepOptions(
+        java=args.java, memory=args.memory, keep=args.keep, samples=args.samples, survival_s=args.survival_seconds))
+
+
 def kelp_trap_command(args: argparse.Namespace) -> str:
     from e2e import kelp_trap
     return kelp_trap.run_kelp_trap(kelp_trap.TrapOptions(java=args.java, memory=args.memory, keep=args.keep, seconds=args.seconds))
@@ -725,6 +731,13 @@ def build_parser() -> argparse.ArgumentParser:
     census.add_argument("--samples", type=int, default=4, help="samples per station, 20 s apart")
     census.add_argument("--station", action="append", help="only this station (floor, plus_35, plus_70, plus_120); repeatable")
     census.set_defaults(handler=fish_census_command)
+    deep = commands.add_parser("deep-census", help="a real client counts the deep band's animals over and in a vent chamber, and what bites a diver there")
+    deep.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    deep.add_argument("--memory", default="3G", help="server heap")
+    deep.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    deep.add_argument("--samples", type=int, default=6, help="samples per station, 30 s apart")
+    deep.add_argument("--survival-seconds", type=float, default=120.0, help="how long the survival diver stands on the floor")
+    deep.set_defaults(handler=deep_census_command)
     trap = commands.add_parser("kelp-trap", help="big sea life summoned in seaweed and floor clutter must swim out of it (dedicated server, no client)")
     trap.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     trap.add_argument("--memory", default="3G", help="server heap")

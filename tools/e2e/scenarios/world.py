@@ -718,6 +718,39 @@ def vent_regrows(ctx: Context) -> None:
               f"{sum(replaced['grown'].values())} -> +{grown_again}")
 
 
+@scenario("world.vent_sulfur_regrows", "a vent core puts mined-out sulfur crusts back on the chimney flanks, one every few minutes, a few after a long absence at most, "
+          "and the plain rock of an older field becomes crust too")
+def vent_sulfur_regrows(ctx: Context) -> None:
+    site = vent_sites.site(0, 0)
+    world = ctx.boot()
+    reach = vent_sites.FIELD_RADIUS + 6
+    chunks = {(cx, cz) for cx in range((site[0] - reach) >> 4, ((site[0] + reach) >> 4) + 1)
+              for cz in range((site[1] - reach) >> 4, ((site[1] + reach) >> 4) + 1)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    before = vent_status(world, site)
+    ctx.note(before=before)
+    ctx.check(f"the field starts with its {vent_sites.CRUSTS} crust spots, most of them crusts", before["crust_spots"] == vent_sites.CRUSTS
+              and before["crusts"] >= check_worldgen.MIN_VENT_CRUSTS, str(before))
+    box = vent_sites.FIELD_RADIUS + 4
+    y0, y1 = vent_sites.FLOOR_Y, vent_sites.FLOOR_Y + vent_sites.CENTRAL_HEIGHT
+    world.server.rcon(f"fill {site[0] - box} {y0} {site[1] - box} {site[0] + box} {y1} minecraft:water replace packpack_tweaks:sulfur_crust", resend=True)
+    mined = vent_status(world, site)
+    ctx.check("mining every crust leaves none", mined["crusts"] == 0, str(mined))
+    world.clock.advance(300)
+    ctx.check("a few minutes of play put none back", vent_status(world, site)["crusts"] == 0, "")
+    vent_command(world, site, f"packpack vents age {vent_sites.CRUST_GROW_MINUTES * 1200 * 2 + 1000}")
+    world.clock.advance(200)
+    after_two = vent_status(world, site)["crusts"]
+    ctx.check("two crust periods away put back two", after_two == 2, f"{after_two}")
+    vent_command(world, site, "packpack vents age 2000000")
+    world.clock.advance(200)
+    after_long = vent_status(world, site)["crusts"]
+    ctx.check(f"a long absence makes up for at most {vent_sites.CRUST_MAX_CATCH_UP} more", after_two < after_long <= after_two + vent_sites.CRUST_MAX_CATCH_UP,
+              f"{after_two} -> {after_long}")
+    ctx.note(after_two=after_two, after_long=after_long)
+
+
 @scenario("world.vent_locator", "the commands name the nearest vent field the way the layout puts it, and the helm's readout would give the same")
 def vent_locator(ctx: Context) -> None:
     world = ctx.boot()

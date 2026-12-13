@@ -61,6 +61,9 @@ VENT_FLOOR_Y = -214
 SAND_DEPTH = 30
 # In Control's boss spawner keeps the lair bosses under this y.
 TRENCH_TOP_Y = -36
+# The deep band: In Control's spawner puts deep-water animals in the ravines and vent chambers from this y down, 300 m
+# under the surface, where the biomes' own spawn lists give nothing (a ravine's water is cave biome water).
+DEEP_BAND_TOP_Y = -114
 
 # ---- ratings, in metres ---------------------------------------------------------------------------------------------
 
