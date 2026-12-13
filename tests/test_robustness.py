@@ -9,7 +9,6 @@ import build_worldgen as wg
 import pytest
 import salvage
 import start_sub
-import wrecks
 from e2e import robustness_tier
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,9 +17,9 @@ JAVA = MOD / "java/dev/nc1107/packpack"
 LOOT = MOD / "resources/data/packpack_tweaks/loot_table/blocks"
 
 # The blocks nobody can make again. The thruster is in a wreck, the rest are the start sub's own.
-UNIQUE = ("relic_thruster", "relic_helm", "relic_battery", "relic_computer", "relic_shaft_seal")
+UNIQUE = ("relic_thruster", "relic_helm", "ship_wheel", "relic_battery", "relic_computer", "relic_shaft_seal")
 # The files that register only these.
-UNIQUE_SOURCES = ("RelicThruster.java", "RelicHelm.java", "RelicSystems.java", "RelicShaftSeal.java")
+UNIQUE_SOURCES = ("RelicThruster.java", "RelicHelm.java", "ShipWheel.java", "RelicSystems.java", "RelicShaftSeal.java")
 
 
 @pytest.mark.parametrize("name", UNIQUE)
@@ -86,7 +85,6 @@ def test_the_life_support_is_the_one_part_of_the_sub_that_gives_nothing():
 def test_the_data_a_kept_block_must_hold_is_what_the_sub_puts_in_it():
     from e2e.scenarios import world
     assert set(world.KEPT_DATA) <= set(wg.kept_blocks())
-    assert world.KEPT_DATA["simulated:linked_typewriter"][1] == len(start_sub.TYPEWRITER_KEYS)
     assert world.KEPT_DATA["create_submarine:command_sub"] == ("TargetDepth: 194", 1)
     assert any(state.startswith("create_submarine:command_sub") and "TargetDepth:194" in state for state in start_sub.launched_blocks().values())
 
@@ -189,6 +187,57 @@ def test_hybrid_aquatic_is_salvaged_like_the_other_structure_mods():
     assert not wg.is_salvaged_table("minecraft:gameplay/fishing")
 
 
+def test_a_modifier_that_puts_a_fishing_rod_in_a_chest_adds_no_root():
+    sources = crate_world(table())
+    name = "data/tide/loot_modifiers/add_blazing_fishing_rod.json"
+    sources.files[name] = {"type": "tide:single_item", "item": "tide:blazing_fishing_rod", "conditions": [
+        {"condition": "neoforge:loot_table_id", "loot_table_id": "hybrid_aquatic:gameplay/oak_crate_treasure"}]}
+    sources.index[name] = None
+    assert salvage.fishing_roots(sources) == ["minecraft:gameplay/fishing", "hybrid_aquatic:gameplay/fishing/ha_crates"]
+
+
+def test_a_tide_crate_is_checked_through_the_table_its_data_names():
+    import check_worldgen
+    sources = crate_world(table())
+    for name, data in {
+        "data/tide/fishing/crates/deep.json": {"loot_table": "tide:chests/crates/deep", "weight": 1.0},
+        "data/tide/loot_table/chests/crates/deep.json": table({"type": "minecraft:item", "name": "minecraft:raw_iron"}),
+    }.items():
+        sources.files[name] = data
+        sources.index[name] = None
+    assert "tide:chests/crates/deep" in salvage.fishing_roots(sources)
+    (failure,) = check_worldgen.fishing_failures(sources)
+    assert "fishing can give out minecraft:raw_iron: tide:chests/crates/deep" in failure
+
+
+def test_an_aquaculture_box_is_checked_through_the_table_it_opens_into():
+    import check_worldgen
+    sources = crate_world(table())
+    for name, data in {
+        "data/aquaculture/loot_table/gameplay/fishing/junk.json": table({"type": "minecraft:item", "name": "aquaculture:lockbox"}),
+        "data/aquaculture/loot_table/box/lockbox.json": table({"type": "minecraft:item", "name": "minecraft:gold_ingot"}),
+    }.items():
+        sources.files[name] = data
+        sources.index[name] = None
+    assert "aquaculture:gameplay/fishing/junk" in salvage.fishing_roots(sources)
+    (failure,) = check_worldgen.fishing_failures(sources)
+    assert "aquaculture:lockbox (opened)" in failure and failure.endswith("minecraft:gold_ingot")
+
+
+def test_the_fishing_mods_and_the_galleon_are_salvaged():
+    assert wg.is_salvaged_table("tide:chests/crates/surface_saltwater")
+    assert wg.is_salvaged_table("aquaculture:box/treasure_chest")
+    assert wg.is_salvaged_table("supplementaries:chests/galleon")
+
+
+def test_aquaculture_brings_up_the_sea_s_own_fish_instead_of_its_copies():
+    fish = table({"type": "minecraft:item", "name": "aquaculture:tuna", "weight": 5},
+                 {"type": "minecraft:item", "name": "aquaculture:red_grouper", "weight": 20})
+    names = [e["name"] for e in wg.same_fish(fish)["pools"][0]["entries"]]
+    assert names == ["hybrid_aquatic:tuna", "aquaculture:red_grouper"]
+    assert wg.same_fish(fish)["pools"][0]["entries"][0]["weight"] == 5
+
+
 # ---- the first join --------------------------------------------------------------------------------------------------
 
 def start_functions(tmp_path, monkeypatch) -> Path:
@@ -203,14 +252,16 @@ def test_a_new_player_is_placed_at_the_stored_origin_in_x_and_z(tmp_path, monkey
     assert not any("0.5" in line for line in placed)
 
 
-def test_a_player_who_joins_after_the_launch_goes_to_the_pod_with_the_kit(tmp_path, monkeypatch):
+def test_a_player_who_joins_after_the_launch_goes_to_the_crash_scar_with_the_kit(tmp_path, monkeypatch):
     functions = start_functions(tmp_path, monkeypatch)
     placed = (functions / "place_new_player.mcfunction").read_text().splitlines()
-    assert placed[0] == "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch"
+    launched = "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch"
+    assert placed.index("effect clear @s minecraft:blindness") < placed.index(launched), "a player held blind sees again either way"
+    assert all(not line.startswith(("$tp", "item ", "tag ")) for line in placed[:placed.index(launched)])
     arrival = (functions / "arrive_after_launch.mcfunction").read_text().splitlines()
     assert "packpack arrive" in arrival and "tag @s add packpack_started" in arrival
     assert f"item replace entity @s hotbar.{wg.QUEST_BOOK_SLOT} with ftbquests:book" in arrival
-    assert not any(line.startswith("$tp") for line in arrival), "the pod is placed by the mod, the cabin by the function"
+    assert not any(line.startswith("$tp") for line in arrival), "the crash scar is placed by the mod, the cabin by the function"
 
 
 def test_the_arrival_command_and_its_message_exist_in_the_mod():
@@ -221,21 +272,19 @@ def test_the_arrival_command_and_its_message_exist_in_the_mod():
 
 # ---- wrecks ----------------------------------------------------------------------------------------------------------
 
-def test_a_wreck_settles_through_everything_without_a_collision_shape():
-    from e2e import terrain
-    sinks = set(wrecks.sinks())
-    assert set(terrain.soft_blocks()) <= sinks
-    assert {"minecraft:water", "minecraft:kelp", "minecraft:seagrass", "minecraft:tall_seagrass", "minecraft:sea_pickle"} <= sinks
-    assert any(block.startswith("hybrid_aquatic:") and "coral" in block for block in sinks)
-    assert not {"minecraft:sand", "minecraft:gravel", "minecraft:stone", "packpack_tweaks:relic_hull"} & sinks
+def test_a_wreck_rests_only_on_blocks_with_a_full_top():
+    """The placer's floor is a block with a sturdy top. Plants and corals fans have no collision; a sea pickle or a
+    sponge has a little but breaks off under a hull, which left wreck columns over water in a warm ocean reef."""
+    source = (JAVA / "WreckPlacer.java").read_text()
+    floor = source[source.index("static int floorTop("):]
+    assert "isFaceSturdy(" in floor and "Direction.UP" in floor
 
 
-def test_the_sinks_tag_is_written_with_optional_entries(tmp_path, monkeypatch):
+def test_the_wrecks_need_no_settling_functions_or_sinks_tag(tmp_path, monkeypatch):
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_wrecks(tmp_path)
-    tag = json.loads((tmp_path / "data/packpack/tags/block/wreck_sinks.json").read_text())
-    assert all(entry["required"] is False for entry in tag["values"])
-    assert {entry["id"] for entry in tag["values"]} == set(wrecks.sinks())
+    assert not list(tmp_path.rglob("*_settle.mcfunction"))
+    assert not (tmp_path / "data/packpack/tags/block/wreck_sinks.json").exists()
 
 
 # ---- the quest text --------------------------------------------------------------------------------------------------
@@ -246,7 +295,7 @@ def quest_text(key: str) -> str:
     return " ".join(quest.description)
 
 
-def test_the_dredge_text_does_not_say_all_nuggets_feed_only_the_alloy():
+def test_the_sifter_text_does_not_say_all_nuggets_feed_only_the_alloy():
     text = quest_text("dredge")
     assert "Iron nuggets only feed andesite alloy" in text
     assert not re.search(r"(?<![Ii]ron )[Nn]uggets only feed", text)
@@ -280,15 +329,15 @@ def test_the_hand_cases_of_the_tier_are_the_relic_blocks_and_the_kept_parts_of_t
 
 def test_the_rescue_phase_walks_a_run_of_free_cabin_cells_and_stands_the_agent_above_the_whole_hull():
     placed = start_sub.blocks()
-    walked = range(robustness_tier.CABIN_RUN_START, robustness_tier.CABIN_RUN_START + 13)
+    walked = range(robustness_tier.CABIN_RUN_START, robustness_tier.CABIN_RUN_START + 9)
     for x in walked:
         for height in (0, 1):
             assert placed.get((x, start_sub.STAND_Y + height, 0)) == "minecraft:air", (x, height)
     top = max(y for (_, y, _), block in placed.items() if block != "minecraft:air")
     assert robustness_tier.RESCUE_ABOVE_ORIGIN > top
-    assert wg.SEA_LEVEL - robustness_tier.SAFE_DEPTH > wg.DOME_FLOOR_Y + top
+    assert wg.SEA_LEVEL - robustness_tier.SAFE_DEPTH > wg.START_ORIGIN_Y + top
     unsuited_limit = 120
-    assert wg.SEA_LEVEL - (wg.DOME_FLOOR_Y + robustness_tier.RESCUE_ABOVE_ORIGIN) > unsuited_limit
+    assert wg.SEA_LEVEL - (wg.START_ORIGIN_Y + robustness_tier.RESCUE_ABOVE_ORIGIN) > unsuited_limit
 
 
 def test_the_rescue_phase_lease_outlasts_the_stuck_window_and_the_walk_outlasts_the_window_of_movement():

@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import start_sub
+import world_layers
 from agent_play import bridge as bridge_mod
 from agent_play import fair, procs, report, untrusted
 from agent_play.bridge import Bridge, BridgeError, ConfigError
@@ -33,7 +34,7 @@ from agent_play.steer import Look, Steering, SteerError, ship_to_world_direction
 from e2e import client, rescue, telemetry
 
 PLAYER = client.USERNAME
-SEA_SURFACE_Y = 186
+SEA_SURFACE_Y = world_layers.SEA_LEVEL
 MOVE_KEYS = {"forward": "forward", "back": "back", "left": "left", "right": "right", "jump": "jump",
              "sneak": "sneak", "sprint": "sprint"}
 # Keys a player presses that are not movement: the game window gets them as real key presses.
@@ -98,11 +99,11 @@ UNTRUSTED_KEYS = frozenset({"title", "text", "message", "name", "label", "lore",
 
 
 # Setups a role starts from: the chapter's grind is the pilot's to play, so the helmsman begins with it done.
-# The dredger digs a stack of sand and gravel before it can wash: a run spent its 400 steps getting there.
-ROLE_BUDGET: dict[str, dict] = {"dredger": {"steps": 1000, "tool_calls": 2000}, "fitter": {"steps": 1500, "tool_calls": 3000}}
-STAGED_SETUPS = ("launch_prerequisites", "at_the_dome", "salvaged", "dredged")
+# The sifter digs a stack of sand and gravel before it can sift: a dredger run spent its 400 steps getting there.
+ROLE_BUDGET: dict[str, dict] = {"sifter": {"steps": 1000, "tool_calls": 2000}, "fitter": {"steps": 1500, "tool_calls": 3000}}
+STAGED_SETUPS = ("launch_prerequisites", "at_the_dome", "salvaged", "sifted")
 ROLE_SETUP: dict[str, tuple[str, ...]] = {"helmsman": ("launch_prerequisites",), "visitor": ("at_the_dome",),
-                                          "dredger": ("salvaged",), "fitter": ("dredged",)}
+                                          "sifter": ("salvaged",), "fitter": ("sifted",)}
 
 class SessionError(RuntimeError):
     def __init__(self, code: str, message: str, hint: str = "") -> None:
@@ -368,7 +369,7 @@ class Session:
         if name == "power_cell":
             if self.carries(POWER_CELL):
                 return {"setup": name, "given": False}
-            self.ledger.setup(name, "the relic power cell, which a player crafts from dredge zinc, copper and alloy")
+            self.ledger.setup(name, "the relic power cell, which a player crafts from sifted zinc, copper and alloy")
             self.tier.server.rcon(SETUP[name])
         elif name == "launch_prerequisites":
             self.ledger.setup(name, "the relic thruster seated and powered, the nine propellers on the screw, the battery repaired")
@@ -382,10 +383,10 @@ class Session:
         elif name == "salvaged":
             self.ledger.setup(name, "the Salvage quest: suited, carrying what all three wrecks' barrels hold")
             staging.salvaged(lambda command: self.tier.server.rcon(command, resend=True), PLAYER)
-        elif name == "dredged":
-            self.ledger.setup(name, "the Salvage quest and a long dredge campaign: suited, carrying the wrecks' salvage and "
-                                    "the zinc, copper, raw iron, andesite and nuggets the washes give")
-            staging.dredged(lambda command: self.tier.server.rcon(command, resend=True), PLAYER)
+        elif name == "sifted":
+            self.ledger.setup(name, "the Salvage quest and a long sifting campaign: suited, carrying the wrecks' salvage and "
+                                    "the zinc, copper, raw iron, andesite and nuggets the sifts give")
+            staging.sifted(lambda command: self.tier.server.rcon(command, resend=True), PLAYER)
         else:
             raise SessionError("unknown_setup", f"{name!r} is not one of {sorted([*SETUP, *STAGED_SETUPS])}")
         return {"setup": name, "given": True}
@@ -412,8 +413,8 @@ class Session:
 
     def names(self) -> dict[str, tuple[float, float, float]]:
         blocks = start_sub.named_blocks()
-        pick = {"sub_helm": "helm", "printer": "computer", "airlock": "airlock_inner", "lectern": "lectern",
-                "chest": "chest", "bed": "bed", "battery": "battery", "computer": "computer"}
+        pick = {"sub_helm": "helm", "printer": "computer", "door": "door", "lectern": "lectern",
+                "chest": "locker", "bed": "bed", "battery": "battery", "computer": "computer"}
         return {name: tuple(float(v) for v in self.cell_world(blocks[key])) for name, key in pick.items()}
 
     # ---- supervision -----------------------------------------------------------------------------------------------
@@ -808,7 +809,7 @@ class Session:
     def hold_real_keys(self, keys: list[str], ticks: int) -> None:
         """Press the keys on the game window like a player and release them after the ticks, whatever happens.
 
-        Control blocks such as the typewriter helm read real key events and ignore the KeyMapping state
+        Control blocks such as the ship's wheel read real key events and ignore the KeyMapping state
         that control.sequence sets, so `act` goes through the keyboard."""
         game = self.tier.game
         game.focus()
@@ -852,7 +853,7 @@ class Session:
         held = [k for k in keys if k in MOVE_KEYS]
         if held:
             # No motion lease: an act is the agent's own short input, often one that should not move the player
-            # (the typewriter helm, a jump in place), and the stuck rescue would read standing still as trapped.
+            # (the ship's wheel, a jump in place), and the stuck rescue would read standing still as trapped.
             self.hold_real_keys(held, ticks)
         if use:
             self.bridge.call("interact.useItem", {})

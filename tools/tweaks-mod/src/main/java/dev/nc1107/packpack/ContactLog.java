@@ -131,6 +131,7 @@ public final class ContactLog {
         Contact contact = new Contact(level.getGameTime(), ship.getUniqueId(), impactVelocity, world.x, world.y, world.z, terrain,
                 hit.immutable(), blockAt(level, hit), worldBlock == null ? null : worldBlock.immutable(),
                 worldBlock == null ? null : blockAt(level, worldBlock));
+        RamDamage.heard(level, contact.ship(), hit, impactVelocity);
         COUNTS.computeIfAbsent(contact.ship(), id -> new LongAdder()).increment();
         FIRST.putIfAbsent(contact.ship(), contact);
         synchronized (RECENT) {

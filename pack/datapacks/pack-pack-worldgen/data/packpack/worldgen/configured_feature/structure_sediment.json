@@ -1,0 +1,9 @@
+{
+  "type": "packpack_tweaks:structure_sediment",
+  "config": {
+    "structures": "#packpack:sediment_patch_structures",
+    "min_patches": 1,
+    "max_patches": 3,
+    "radius": 2
+  }
+}

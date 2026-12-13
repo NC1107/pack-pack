@@ -26,7 +26,7 @@ from e2e.rcon import RconError
 from e2e.server import PACK_DIR, ServerInstance
 from e2e.telemetry import OracleFloor, Sampler, TelemetryError, parse_json
 
-ORIGIN = (0, build_worldgen.DOME_FLOOR_Y, 0)
+ORIGIN = (0, build_worldgen.START_ORIGIN_Y, 0)
 BUILT = "data get storage packpack:start built"
 WRECKS = "data get storage packpack:wrecks"
 BUILD_TIMEOUT_S = 300.0
@@ -34,6 +34,7 @@ GAMERULES = {"doDaylightCycle": "false", "doWeatherCycle": "false", "doMobSpawni
 NOON = 6000
 CHUNK_TICKS = 20
 FOLLOW_EVERY_BLOCKS = FOLLOW_STEP
+FOLLOW_TURN_COS = math.cos(math.radians(15))
 LEVER_KEYS = {"AHEAD": "ahead", "ASTERN": "astern", "PORT": "port", "STBD": "stbd", "RISE": "rise", "DIVE": "dive"}
 HELM_COMMAND = re.compile(r"/packpack helm \(?([a-z|]+)\)?")
 CLEARANCE_LAUNCH = 3.0
@@ -146,18 +147,21 @@ class World:
 
     def prepare_launch(self, repaired: bool = True, powered: bool = True, seat_thruster: bool = True,
                        mount_screw: bool = True) -> None:
-        """Do what a player does before the helm: seat the relic thruster and power it, mount the nine propellers
-        of the screw, and repair the battery. Each can be left undone to test the helm's checks."""
-        named = start_sub.named_blocks()
+        """Do what a player does before the helm with the op command `packpack sub ready`: seat the relic thruster and
+        power it, mount the nine propellers of the screw, and repair the battery. Each can be left undone to test the
+        helm's checks."""
+        if repaired and powered and seat_thruster and mount_screw:
+            self.server.rcon("packpack sub ready")
+            return
         if seat_thruster:
-            cradle = named["cradle"]
-            self.place(cradle, "packpack_tweaks:relic_thruster[facing=west,powered=false]")
-            self.place((cradle[0], cradle[1] + 1, cradle[2]), "minecraft:redstone_block")
-        self.place(named["battery"],
-                   f"{start_sub.RELIC_BATTERY}[repaired={str(repaired).lower()},powered={str(powered).lower()}]")
+            self.server.rcon("packpack sub ready thruster")
         if mount_screw:
-            for cell in start_sub.screw_cells():
-                self.place(cell, f"{start_sub.PROPELLER}[facing=west,reversed=false]")
+            self.server.rcon("packpack sub ready screw")
+        battery = start_sub.named_blocks()["battery"]
+        if repaired and powered:
+            self.server.rcon("packpack sub ready battery")
+        else:
+            self.place(battery, f"{start_sub.RELIC_BATTERY}[repaired={str(repaired).lower()},powered={str(powered).lower()}]")
 
     def helm_status(self) -> dict:
         return parse_json(self.server.rcon("packpack helm status", resend=True))
@@ -196,6 +200,7 @@ class Flight:
     sampler: Sampler
     command: dict = field(default_factory=dict)
     followed_at: tuple[float, float] | None = None
+    followed_dir: tuple[float, float] | None = None
 
     @classmethod
     def begin(cls, world: World, run_id: str | None = None, log: Path | None = None) -> Flight:
@@ -218,8 +223,8 @@ class Flight:
         return self.sampler.samples[-1]
 
     def set_lever(self, name: str, on: bool) -> None:
-        """Set a telegraph lever by name in plot space: the same neighbour updates a player's click causes."""
-        self.world.server.rcon(self.plot.lever_command(name, on), resend=True)
+        """Give an order by name: FOLLOW and GOVERNOR are levers set in plot space, the rest are wheel keys."""
+        self.world.server.rcon(self.plot.order_command(name, on), resend=True)
         if name in LEVER_KEYS:
             self.sampler.command[LEVER_KEYS[name]] = on
 
@@ -255,11 +260,19 @@ class Flight:
         if not sample.get("loaded"):
             return
         here = (sample["pos"][0], sample["pos"][2])
-        if self.followed_at is not None and math.dist(here, self.followed_at) < FOLLOW_EVERY_BLOCKS:
-            return
         direction = tuple(sample.get("ahead_dir") or (1.0, 0.0))
+        if self.followed_at is not None and math.dist(here, self.followed_at) < FOLLOW_EVERY_BLOCKS and not self.turned_since_follow(direction):
+            return
         self.world.corridor.follow(tuple(sample["pos"]), direction, clock=self.world.clock)
         self.followed_at = here
+        self.followed_dir = direction
+
+    def turned_since_follow(self, direction: tuple[float, float]) -> bool:
+        """The window reaches ahead along the heading it was last set for, so a ship that has turned is outrunning it."""
+        if self.followed_dir is None:
+            return False
+        cosine = (direction[0] * self.followed_dir[0] + direction[1] * self.followed_dir[1]) / (math.hypot(*direction) * math.hypot(*self.followed_dir) or 1.0)
+        return cosine < FOLLOW_TURN_COS
 
     def advance(self, ticks: int) -> dict:
         self.world.clock.advance(ticks)
@@ -287,6 +300,7 @@ class Flight:
         world.clock.primed = False
         world.clock.freeze()
         self.followed_at = None
+        self.followed_dir = None
         deadline = time.monotonic() + timeout_s
         while True:
             try:

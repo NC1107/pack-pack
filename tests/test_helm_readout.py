@@ -21,7 +21,7 @@ def test_the_widest_readout_line_fits_the_action_bar():
     toward = [lang[HUD + f"toward.{t}"] for t in ("ahead", "astern")]
     governor = [fill(v, t) for k, v in lang.items() if k.startswith((HUD + "governed.", HUD + "limited.")) for t in toward]
     governor += [lang[HUD + k] for k in ("governor_off", "governor_clear", "ballast_blow")]
-    dome = fill(lang[HUD + "dome_bearing"], "359", "9999")
+    dome = max((fill(lang[HUD + key], "359", "9999") for key in ("dome_bearing", "vent_bearing")), key=len)
     widest = max(
         (fill(lang[HUD + "readout"], o, "12.3", "359", "220>220", "99.9", m, g) + "  " + dome
          for o in orders for m in modes for g in governor), key=len)

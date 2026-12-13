@@ -5,8 +5,8 @@
   ],
   "spawners": {
     "type": "hybrid_aquatic:flashlight_fish",
-    "maxCount": 12,
-    "minCount": 4,
+    "maxCount": 48,
+    "minCount": 16,
     "weight": 5
   }
 }

@@ -1,0 +1,2 @@
+execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty
+execute unless data storage packpack:start built unless data storage packpack:start building positioned 0 -15 0 if loaded -47 0 -19 if loaded -47 0 19 if loaded 29 0 -19 if loaded 29 0 19 run function packpack:build_start_now

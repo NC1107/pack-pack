@@ -1,0 +1,26 @@
+{
+  "values": [
+    "minecraft:cod",
+    "minecraft:salmon",
+    "minecraft:tropical_fish",
+    "hybrid_aquatic:damselfish",
+    "hybrid_aquatic:danio",
+    "hybrid_aquatic:flashlight_fish",
+    "hybrid_aquatic:flying_fish",
+    "hybrid_aquatic:herring",
+    "hybrid_aquatic:mackerel",
+    "hybrid_aquatic:mahi",
+    "hybrid_aquatic:needlefish",
+    "hybrid_aquatic:piranha",
+    "hybrid_aquatic:pupfish",
+    "hybrid_aquatic:rockfish",
+    "hybrid_aquatic:seahorse",
+    "hybrid_aquatic:shiner",
+    "hybrid_aquatic:squirrelfish",
+    "hybrid_aquatic:surgeonfish",
+    "hybrid_aquatic:tetra",
+    "hybrid_aquatic:tiger_barb",
+    "hybrid_aquatic:trevally",
+    "hybrid_aquatic:tuna"
+  ]
+}

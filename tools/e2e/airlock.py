@@ -21,7 +21,7 @@ import numpy as np
 import build_worldgen
 import salvage
 import start_sub
-from e2e import pregen
+from e2e import find, pregen
 from e2e.result import Run
 from e2e.scenarios.context import prune
 from e2e.server import PACK_DIR, ServerInstance
@@ -31,7 +31,7 @@ DOME_AIRLOCK = "packpack_tweaks:dome_airlock"
 Cell = tuple[int, int, int]
 INT_ARRAY = re.compile(r"\[I;\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\s*\]")
 # The first dome is always on grid chunk (40, 8) (build_worldgen.DOME_GRID_OFFSET). Its centre is up to 8 blocks off
-# that chunk's middle and its radius is 62 to 74, so the door on its west side is inside this rectangle for any seed.
+# that chunk's middle and its radius is 61 to 74, so the door on its west side is inside this rectangle for any seed.
 SEARCH = (520, 80, 640, 200)
 # A door is two blocks tall.
 DOOR_HEIGHT = 2
@@ -67,18 +67,35 @@ def stored(server: ServerInstance) -> Cell:
     return cell
 
 
+# The patched Lost Cities sets every airlock door this many blocks to the side of the middle of the dome's chunk row
+# (CitySphere.AIRLOCK_TUBE_CLEARANCE), clear of the glass tube to the next dome that runs along it.
+AIRLOCK_TUBE_CLEARANCE = 22
+# How far a dome's centre moves from the middle of its chunk.
+CENTRE_JITTER = 8
+
+
+def door_cell(centre: tuple[int, int], radius: int) -> tuple[int, int]:
+    """The x and z of the door of a dome on the first dome's row east of the origin, as CitySphere.airlockDoorOf puts
+    it: on the west side, in the outermost glass one block over the street, beside the tube."""
+    chunk_z = build_worldgen.DOME_GRID_OFFSET[1] * 16
+    z = chunk_z + 8 - AIRLOCK_TUBE_CLEARANCE
+    offset = z - centre[1]
+    return centre[0] - math.floor(math.sqrt(radius * radius - 1 - offset * offset)), z
+
+
 def door_box() -> tuple[range, range]:
     """The x and z every first airlock lies in, whatever the seed.
 
     The first dome is the grid's anchor (build_worldgen.DOME_GRID_OFFSET). Lost Cities moves its centre up to 8 blocks
-    from the middle of that chunk and rolls its radius from the city radius times the sphere factor, and the door
-    is on the side facing the origin, one block in from the radius, at the centre's z."""
+    from the middle of that chunk and rolls its radius from the city radius times the sphere factor (a float, so the
+    smallest can round down by one), and the door is on the side facing the origin (west), beside the tube."""
     chunk_x, chunk_z = (c * 16 for c in build_worldgen.DOME_GRID_OFFSET)
-    low = int(build_worldgen.DOME_CITY_RADIUS[0] * build_worldgen.DOME_SPHERE_FACTOR)
+    low = int(build_worldgen.DOME_CITY_RADIUS[0] * build_worldgen.DOME_SPHERE_FACTOR) - 1
     high = int((build_worldgen.DOME_CITY_RADIUS[1] - 1) * build_worldgen.DOME_SPHERE_FACTOR)
-    xs = range(chunk_x - 8 - (high - 1), chunk_x + 7 - (low - 1) + 1)
-    zs = range(chunk_z - 8, chunk_z + 7 + 1)
-    return xs, zs
+    cells = [door_cell((cx, cz), radius) for cx in range(chunk_x - 8, chunk_x + 8)
+             for cz in range(chunk_z - 8, chunk_z + 8) for radius in range(low, high + 1)]
+    xs, zs = [x for x, _ in cells], [z for _, z in cells]
+    return range(min(xs), max(xs) + 1), range(min(zs), max(zs) + 1)
 
 
 def door_blocks(region_dir: Path, bounds: tuple[int, int, int, int]) -> list[Cell]:
@@ -139,7 +156,7 @@ def storage_int(server: ServerInstance, key: str) -> int:
 
 def lectern_cell() -> Cell:
     (x, y, z), _ = start_sub.lectern()
-    return x, build_worldgen.DOME_FLOOR_Y + y, z
+    return x, build_worldgen.START_ORIGIN_Y + y, z
 
 
 def wait_built(server: ServerInstance) -> bool:
@@ -217,10 +234,11 @@ def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: boo
         failed = pregen.generate_on(server, SEARCH)
         run.check("the chunks around the first dome generated without errors", not failed, f"{len(failed)} failed")
         reading = read_server(server)
+        found = find.parse(server.rcon("packpack find airlock", resend=True) + "\n" + server.rcon("packpack find dome", resend=True))
         built = wait_built(server)
         origin = (storage_int(server, "x"), storage_int(server, "z")) if built else None
         log = read_log(server) if built else ""
-        chest = (origin[0], build_worldgen.DOME_FLOOR_Y + 1, origin[1] + 40) if origin else None
+        chest = (origin[0], build_worldgen.START_FLOOR_Y + 1, origin[1] + 40) if origin else None
         crates = crate_rolls(server, chest) if chest else {}
         server.rcon("save-all flush", resend=True)
     blocks = door_blocks(server_dir / "world" / "region", SEARCH)
@@ -231,6 +249,14 @@ def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: boo
               f"stored {reading.stored}, door {door}")
     run.check("the live computation from the Lost Cities API is the door block", door is not None and reading.computed == door,
               f"computed {reading.computed}, door {door}")
+    airlock = found.get("first airlock")
+    run.check("`packpack find airlock` reports the door block", door is not None and airlock is not None and airlock.cell == door,
+              f"reported {airlock}, door {door}")
+    first = found.get("first dome")
+    run.check("`packpack find dome` reports the first dome's centre on the side of the door away from the origin",
+              door is not None and first is not None and abs(first.cell[2] - door[2]) <= AIRLOCK_TUBE_CLEARANCE + CENTRE_JITTER
+              and 0 < first.cell[0] - door[0] <= build_worldgen.DOME_CITY_RADIUS[1] * build_worldgen.DOME_SPHERE_FACTOR,
+              f"first dome {first}, door {door}")
     run.check("the Council Bearing compass points at the door block", door is not None and reading.compass == door,
               f"compass {reading.compass}, door {door}")
     run.notes.update({"log": log, "crates": crates})

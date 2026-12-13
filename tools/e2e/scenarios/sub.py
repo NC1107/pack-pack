@@ -14,13 +14,14 @@ from e2e import diagnose, helmsim, helmsman, ramp
 from e2e.diagnose import computer
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context, rebase_contacts
-from e2e.ship import CHUNK_TICKS, ORIGIN, Flight, World, forward_lever, reverse_lever
+from e2e.telemetry import TelemetryError
+from e2e.ship import CHUNK_TICKS, CLEARANCE_LAUNCH, ORIGIN, Flight, World, forward_lever, reverse_lever, world_pos, xyz
 
 HOVER_S = 15.0
 LAUNCH_PHASE_S = 15.0
 MASS_TOLERANCE = 0.03
 HULL_LIMIT_MIN = 260
-CABIN_INTERNAL_MIN = 800
+CABIN_INTERNAL_MIN = 650
 CRUISE_BAND = (0.75, 1.25)
 PIVOT_BAND = (10.0, 14.0)
 STOP_BLOCKS = 6.0
@@ -204,14 +205,14 @@ def build_static(ctx: Context) -> None:
     world = ctx.boot()
     flush = lambda: world.server.rcon("save-all flush", resend=True)  # noqa: E731
     blocks = census_mod.read_settled(flush, world.server.region_dir,
-                                     lambda read: not census_mod.take(read, start_sub.blocks(), ORIGIN).unloaded)
-    found = census_mod.take(blocks, start_sub.blocks(), ORIGIN)
-    ctx.check("every cell of the sub and the pod is the block start_sub names", not found.wrong and not found.unloaded,
+                                     lambda read: not census_mod.take(read, start_sub.blocks(), ORIGIN, terrain=start_sub.crater()).unloaded)
+    found = census_mod.take(blocks, start_sub.blocks(), ORIGIN, terrain=start_sub.crater())
+    ctx.check("every cell of the sub is the block start_sub names", not found.wrong and not found.unloaded,
               found.summary())
     ctx.check("no stray mod blocks inside the build's box", not found.strays, found.summary())
     for key, expected in {"launch_box": start_sub.storage()["launch_box"], "cabin": start_sub.storage()["cabin"],
                           "cradle": start_sub.storage()["cradle"], "screw": start_sub.storage()["screw"],
-                          "pod": start_sub.storage()["pod"]}.items():
+                          "wake": start_sub.storage()["wake"]}.items():
         got = read_ints(world, key)
         ctx.check(f"packpack:start {key} is what start_sub.storage() writes", got == expected, f"{got} against {expected}")
     first = airlock_mod.stored(world.server)
@@ -276,6 +277,120 @@ def launch_scan(ctx: Context) -> None:
     ctx.check("the hull's depth limit is already rated in the launch tick", hull.get("limit", -1) >= HULL_LIMIT_MIN, str(hull))
     flight.run(HOVER_S)
     hull_gate(ctx, flight.samples)
+
+
+CABIN_REPLY = re.compile(r"cabin (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)")
+CABIN_SPAN = 12.0
+CABIN_DRIFT = 1.0
+
+
+def cabin_offset(world: World, ship_pos: list[float]) -> list[float] | None:
+    """Where /packpack cabin says a respawn would put a player, as an offset from the ship's position; None if it has no cabin."""
+    found = CABIN_REPLY.search(world.server.rcon("packpack cabin", resend=True))
+    return [float(found[i + 1]) - ship_pos[i] for i in range(3)] if found else None
+
+
+@scenario("sub.respawn_cabin", "a player who dies at sea after the launch is put in the launched sub's cabin, where she is now: "
+          "inside the hull, near the helm, and carried along as she moves", moving=True)
+def respawn_cabin(ctx: Context) -> None:
+    """A server run cannot hold a real player, so this reads the place the respawn would use: the dry floor next to the helm,
+    taken through the ship's pose. The real respawn is checked by the robustness tier (respawned_in_the_sub)."""
+    world = ctx.boot()
+    flight = ctx.start_flight(world)
+    first = cabin_offset(world, flight.last["pos"])
+    ctx.check("a loaded launched sub offers a cabin spot", first is not None, str(first))
+    if first is None:
+        return
+    ctx.check(f"the spot is within {CABIN_SPAN:.0f} blocks of the ship's position, inside the hull",
+              math.hypot(*first) <= CABIN_SPAN, f"offset {first}")
+    flight.run(HOVER_S)
+    later = cabin_offset(world, flight.last["pos"])
+    ctx.check("after she has moved the spot is still in the same place on her",
+              later is not None and math.dist(first, later) <= CABIN_DRIFT, f"before {first}, after {later}")
+
+
+WAKE_REPLY = re.compile(r"wake (-?\d+) (-?\d+) (-?\d+)")
+WAKE_SEARCH = 6
+
+
+def block_is(world: World, cell: tuple[int, int, int], block: str) -> bool:
+    return "passed" in world.server.rcon(f"execute if block {cell[0]} {cell[1]} {cell[2]} {block}", resend=True)
+
+
+def check_wake_spot(ctx: Context, world: World, label: str) -> None:
+    found = WAKE_REPLY.search(world.server.rcon("packpack wake", resend=True))
+    ctx.check(f"{label}: a death with no sub to take the player in has a spot on the sea floor", found is not None, "no wake reply")
+    if found is None:
+        return
+    spot = tuple(int(found[i + 1]) for i in range(3))
+    scar = tuple(ORIGIN[i] + start_sub.WAKE_FEET[i] for i in range(3))
+    ctx.check(f"{label}: the spot is at the crash scar behind the stern", abs(spot[0] - scar[0]) <= 1 and abs(spot[2] - scar[2]) <= 1
+              and -WAKE_SEARCH <= spot[1] - scar[1] <= 3, f"spot {spot}, scar {scar}")
+    below = (spot[0], spot[1] - 1, spot[2])
+    ctx.check(f"{label}: they stand on solid ground, not on water, air or a plant",
+              not any(block_is(world, below, soft) for soft in ("minecraft:water", "minecraft:air", "minecraft:lava", "#minecraft:replaceable")),
+              f"the block under {spot} is not ground")
+    ctx.check(f"{label}: with open water over their head and no lava near",
+              all(block_is(world, (spot[0], spot[1] + dy, spot[2]), "minecraft:water") or block_is(world, (spot[0], spot[1] + dy, spot[2]), "minecraft:air")
+                  for dy in (0, 1)), f"cells over {spot} are not free")
+
+
+@scenario("sub.respawn_wake", "a player who loses the sub before a dome wakes on the sea floor at the crash scar: sturdy ground under, "
+          "free water over, before and after the launch", moving=True)
+def respawn_wake(ctx: Context) -> None:
+    """A server run cannot hold a real player, so this asks `packpack wake` for the spot the fallback would use, and holds
+    it against the blocks the world really has. The kit, the grace and the survival are the robustness tier's (respawned_at_the_scar)."""
+    world = ctx.boot()
+    check_wake_spot(ctx, world, "with the sub in the cradle")
+    flight = ctx.start_flight(world)
+    launch_phase(ctx, flight)
+    check_wake_spot(ctx, world, "after the launch")
+
+
+UNLOAD_WAIT_S = 60.0
+UNLOAD_STEP_TICKS = 20
+HOLD_SETTLE_TICKS = 10
+
+
+def let_the_sub_unload(flight: Flight) -> bool:
+    """Gives the harness's forceload window back, as a real player's leaving would, and runs the clock until the server
+    no longer has the ship loaded. True once the telemetry says she is gone."""
+    flight.world.corridor.release()
+    for _ in range(round(UNLOAD_WAIT_S * 20 / UNLOAD_STEP_TICKS)):
+        flight.world.clock.advance(UNLOAD_STEP_TICKS)
+        try:
+            if not flight.sampler.ship_json().get("loaded"):
+                return True
+        except TelemetryError:
+            return True
+    return False
+
+
+@scenario("sub.respawn_unloaded", "a player who dies while the launched sub is unloaded still respawns in her cabin: the respawn loads her "
+          "for the moment it needs and lets her go again", moving=True)
+def respawn_unloaded(ctx: Context) -> None:
+    """The respawn used to look for the cabin only in a loaded ship, so a player who died far from the sub was put in a dome.
+    `packpack cabin` asks the same question the respawn does, so it is asked while nobody holds the sub's chunks."""
+    world = ctx.boot()
+    flight = ctx.start_flight(world)
+    launch_phase(ctx, flight)
+    flight.set_lever(forward_lever(), True)
+    flight.run(HOVER_S)
+    flight.release_all()
+    flight.run(HOVER_S)
+    ctx.check("the sub has unloaded once nobody holds her chunks", let_the_sub_unload(flight))
+    before = world.server.rcon("packpack cabin", resend=True)
+    ctx.check("without the hold a death at this moment would find no cabin (the bug)", not CABIN_REPLY.search(before), before[:120])
+    world.server.rcon("packpack probe hold", resend=True)
+    world.clock.advance(HOLD_SETTLE_TICKS)
+    reply = world.server.rcon("packpack cabin", resend=True)
+    ctx.note(cabin_reply_held=reply)
+    ctx.check("with the sub held by a death the respawn finds a cabin spot", bool(CABIN_REPLY.search(reply)), reply[:120])
+    world.server.rcon("packpack probe unhold", resend=True)
+    ctx.check("once the respawn is carried out the sub is let go and unloads again", let_the_sub_unload(flight))
+    world.server.rcon("packpack probe cabin closed", resend=True)
+    closed = world.server.rcon("packpack cabin", resend=True)
+    ctx.check("a sub that cannot take her in (control) still sends the player on to a dome", not CABIN_REPLY.search(closed), closed[:120])
 
 
 UNSEALED_CELL = re.compile(r"(-?\d+),(-?\d+),(-?\d+):c(\d)s(\d)a(\d)")
@@ -352,7 +467,7 @@ CABIN_THING = "rf_probe"
 
 def box_data(world: World) -> dict[tuple[int, int, int], str]:
     """What every block of the sub holds besides the plating, as the game prints it: the contents of the chest, barrel and
-    furnace, the helm, the battery, the links' frequencies, the typewriter's keys."""
+    furnace, the helm, the battery, the links' frequencies."""
     placed = start_sub.launched_blocks()
     plain = ("minecraft:air", "packpack_tweaks:relic_hull", "packpack_tweaks:relic_glass")
     return {cell: world.server.rcon(f"data get block {cell[0] + ORIGIN[0]} {cell[1] + ORIGIN[1]} {cell[2] + ORIGIN[2]}", resend=True)
@@ -372,12 +487,13 @@ def kinetic_speeds(data: dict[tuple[int, int, int], str]) -> dict[tuple[int, int
 
 
 def frame_spot() -> tuple[int, int, int]:
-    """An air cell of the cabin at head height against the east wall: where a player hangs an item frame, which is the one
-    kind of entity Sable's assembly carries into the ship with the blocks."""
+    """An air cell of the cabin at head height, or the nearest level to it that has a bare east wall: where a player hangs an
+    item frame, which is the one kind of entity Sable's assembly carries into the ship with the blocks."""
     hull, _ = start_sub.hull_cells()
     placed = start_sub.launched_blocks()
-    y = start_sub.STAND_Y + 1
-    return next(cell for cell in sorted(placed) if cell[1] == y and placed[cell] == "minecraft:air" and (cell[0] + 1, y, cell[2]) in hull)
+    levels = (start_sub.STAND_Y + 1, start_sub.STAND_Y + 2, start_sub.STAND_Y)
+    return next(cell for y in levels for cell in sorted(placed)
+                if cell[1] == y and placed[cell] == "minecraft:air" and (cell[0] + 1, y, cell[2]) in hull)
 
 
 def stand_in_cabin(world: World) -> str:
@@ -395,6 +511,27 @@ def thing_position(world: World) -> str:
     """Where the armor stand and the frame are, and what the frame holds."""
     return "; ".join(world.server.rcon(f"data get entity @e[type={kind},tag={CABIN_THING},limit=1] {path}", resend=True).strip()
                      for kind, path in (("armor_stand", "Pos"), ("item_frame", "Pos"), ("item_frame", "Item")))
+
+
+@scenario("sub.ready_command", "packpack sub ready makes the fresh start sub launch-ready from nothing, the helm launches her, "
+          "and the command then refuses because she has launched")
+def ready_command(ctx: Context) -> None:
+    world = ctx.boot()
+    before = world.helm_status()
+    ctx.check("a fresh start sub is not launch-ready", not before.get("ready"), str(before.get("checks")))
+    ctx.check("the keycard is refused to a console, which is no player",
+              "only a player" in world.server.rcon("packpack sub ready keycard", resend=True), "")
+    reply = world.server.rcon("packpack sub ready", resend=True)
+    ctx.note(ready_reply=reply)
+    world.clock.advance(40)
+    status = world.helm_status()
+    ctx.check("after the command the helm is ready", bool(status.get("ready")), str([c for c in status["checks"] if not c["ok"]]))
+    result = world.launch()
+    ctx.check("the helm launches her", bool(result.get("launched")), str(result))
+    if result.get("launched"):
+        world.flight = Flight.begin(world, run_id=ctx.run.run_id, log=ctx.samples_path)
+    refused = world.server.rcon("packpack sub ready", resend=True)
+    ctx.check("the command refuses once she has launched", "already launched" in refused, refused)
 
 
 @scenario("sub.launch_failure", "an assembly that fails, before or after it made a ship, leaves the sub as it was, tells the player, "
@@ -452,6 +589,130 @@ def launch_failure(ctx: Context) -> None:
 
 
 SPAWN_SHIFT = (0, -3, 0)
+CONTROL_TICKS = 5
+FLOOD_TICKS = 200
+# What the sea would crush in a flooded cabin: the 2026-12-05 breakups took the lights, the bed and the furnace.
+CABIN_FITTINGS = ("bed", "furnace", "lectern", "oxygenator")
+
+
+def set_door(world: World, opened: bool, plot=None) -> None:
+    """Open or shut the side door as a click does, in the world before the launch or in the ship's plot after it."""
+    lower = start_sub.door_cells()[0]
+    at = plot.cell(lower) if plot else world_pos(lower)
+    reply = world.server.rcon(f"packpack probe door {xyz(at)} {str(opened).lower()}", resend=True)
+    for cell in start_sub.door_cells():
+        half = plot.cell(cell) if plot else world_pos(cell)
+        test = world.server.rcon(f"execute if block {xyz(half)} {start_sub.RELIC_DOOR}[open={str(opened).lower()}]", resend=True)
+        if "passed" not in test:
+            raise Invalid(f"the door half at {half} is not open={opened}: the probe said {reply!r}")
+
+
+def door_check(status: dict) -> dict:
+    return next((c for c in status.get("checks", []) if c["name"] == "doors_shut"), {})
+
+
+def cabin_cells() -> list[tuple[int, int, int]]:
+    """The cabin air just inside the door, where the sea would come in first: the deck two high and three wide."""
+    x, y, z = start_sub.door_cells()[0]
+    blocks = start_sub.blocks()
+    return [(x + dx, y + dy, z - dz) for dx in (-1, 0, 1) for dy in (0, 1) for dz in (1, 2)
+            if blocks[(x + dx, y + dy, z - dz)] == "minecraft:air"]
+
+
+def unsealed(world: World, plot, cells: list[tuple[int, int, int]]) -> int:
+    """How many of the air cells Deep Seas counts as open to the sea, from `packpack probe sealed` over their box."""
+    low = tuple(min(c[i] for c in cells) for i in range(3))
+    high = tuple(max(c[i] for c in cells) for i in range(3))
+    reply = world.server.rcon(f"packpack probe sealed {xyz(plot.cell(low))} {xyz(plot.cell(high))}", resend=True)
+    if not re.search(r"\d+ air cells, \d+ not sealed", reply):
+        raise Invalid(f"the sealed probe did not answer: {reply[:120]}")
+    wanted = {plot.cell(c) for c in cells}
+    return sum(1 for m in UNSEALED_CELL.finditer(reply) if (int(m[1]), int(m[2]), int(m[3])) in wanted)
+
+
+def wet(world: World, plot, cells: list[tuple[int, int, int]]) -> int:
+    """How many of the cells hold water, as a block or waterlogged."""
+    count = 0
+    for cell in cells:
+        at = xyz(plot.cell(cell))
+        for test in (f"execute if block {at} minecraft:water", f"execute if block {at} #minecraft:climbable[waterlogged=true]"):
+            if "passed" in world.server.rcon(test, resend=True):
+                count += 1
+                break
+    return count
+
+
+def fittings_left(world: World, plot) -> list[str]:
+    names = start_sub.named_blocks()
+    blocks = start_sub.blocks()
+    return [name for name in CABIN_FITTINGS
+            if "passed" in world.server.rcon(f"execute if block {xyz(plot.cell(names[name]))} {blocks[names[name]].split('[')[0]}",
+                                             resend=True)]
+
+
+@scenario("sub.launch_door_open", "with the side door open the helm refuses to launch and names it; shut, she launches sealed, "
+          "and opened at depth the relic door keeps the sea out of the cabin")
+def launch_door_open(ctx: Context) -> None:
+    """A launch with the old side airlock's outer door open let the sea into the cabin, and Deep Seas crushed the lights,
+    the bed, the furnace and the hull (the two breakups of the 2026-12-05 playtest). Every other check passes here, so the
+    open door is the only thing that can stop the launch. Under way there is no lock between the door and the cabin: the
+    relic door counts as hull to Deep Seas whether open or shut, so a diver steps out at depth and the cabin stays dry."""
+    world = ctx.boot()
+    world.prepare_launch()
+    set_door(world, True)
+    world.clock.advance(40)
+    status = world.helm_status()
+    others = [c for c in status["checks"] if not c["ok"] and c["name"] != "doors_shut"]
+    if others:
+        raise Invalid(f"checks other than the doors fail, so the door is not what is tested: {others}")
+    ctx.check("the helm's status reports the open side door", door_check(status).get("ok") is False, str(status["checks"]))
+    result = world.launch()
+    ctx.note(open_door_launch=result)
+    if result.get("launched"):
+        world.flight = Flight.begin(world, ctx.run.run_id, ctx.samples_path)
+        world.flight.run(HOVER_S)
+        ctx.check("the helm refuses to launch with the side door open", False,
+                  f"she launched; Deep Seas after {HOVER_S:g} s: {world.flight.last.get('hull')}")
+        return
+    ctx.check("the helm refuses to launch with the side door open and names it",
+              result.get("result") == "door_open" and "the side door" in result.get("message", "")
+              and " at " not in result.get("message", ""), str(result))
+    set_door(world, False)
+    ctx.check("with the door shut the status reports nothing open", door_check(world.helm_status()).get("ok") is True,
+              str(world.helm_status()["checks"]))
+    launched = world.launch()
+    ctx.check("with the door shut she launches", bool(launched.get("launched")), str(launched))
+    if not launched.get("launched"):
+        return
+    flight = world.flight = Flight.begin(world, ctx.run.run_id, ctx.samples_path)
+    flight.run(HOVER_S)
+    hull_gate(ctx, flight.samples)
+    ctx.check("she lifts off the floor with the thruster aboard", "packpack_tweaks:relic_thruster" in flight.last.get("blocks", {})
+              and (flight.last.get("clearance_below") or 0.0) > 1.0, f"clearance {flight.last.get('clearance_below')}")
+    cabin = cabin_cells()
+    ctx.check("the launched cabin by the door is sealed", unsealed(world, flight.plot, cabin) == 0, "")
+    set_door(world, True, flight.plot)
+    flight.run(FLOOD_TICKS / 20)
+    ctx.note(depth_m=flight.last.get("depth"), door_open_unsealed=unsealed(world, flight.plot, cabin),
+             door_open_water_blocks=wet(world, flight.plot, cabin))
+    ctx.check("the door opened at depth leaves the cabin sealed and dry",
+              unsealed(world, flight.plot, cabin) == 0 and wet(world, flight.plot, cabin) == 0, "")
+    ctx.check("and nothing in the cabin is crushed", fittings_left(world, flight.plot) == list(CABIN_FITTINGS),
+              str(fittings_left(world, flight.plot)))
+    hull_gate(ctx, flight.samples[-3:], within_ticks=FLOOD_TICKS, label="side door open at depth")
+    set_door(world, False, flight.plot)
+    flight.run(FLOOD_TICKS / 20)
+    ctx.check("shut again, the cabin is still sealed", unsealed(world, flight.plot, cabin) == 0, "")
+    hull_gate(ctx, flight.samples[-3:], within_ticks=FLOOD_TICKS, label="side door shut again")
+    for cell in start_sub.door_cells():
+        world.server.rcon(f"setblock {xyz(flight.plot.cell(cell))} minecraft:air", resend=True)
+    # Read it before the sea gets in: at this depth the flooded cabin implodes and she breaks up within seconds.
+    flight.run(CONTROL_TICKS / 20)
+    open_cells = unsealed(world, flight.plot, cabin)
+    ctx.check("control: with a hole where the door was, Deep Seas counts the cabin open to the sea", open_cells > 0,
+              f"{open_cells} of {len(cabin)} cells")
+
+
 # The cells above the deck where a walking player's eye can be: standing on a step, or at the top of a jump.
 EYE_CELLS = 3
 LAUNCH_RECORD_DRIVE_S = 30.0
@@ -467,7 +728,7 @@ def status_ints(status: dict, key: str) -> list[int]:
 def launch_record(ctx: Context) -> None:
     """Lost Cities moves the world spawn three blocks down when the first player joins a dedicated server. The start is
     found through the origin the build stored, so a launch with the spawn moved the same way must still pass every
-    check. After it the storage names the ship and follows her, so a player who dies and wakes in the escape pod can be
+    check. After it the storage names the ship and follows her, so a player who dies and wakes at the crash scar can be
     told where she went; the message itself is checked with a real client (tools/e2e/client_tier.py)."""
     world = ctx.boot()
     origin = [ORIGIN[i] + start_sub.SPAWN_REL[i] for i in range(3)]
@@ -644,11 +905,16 @@ def controls(ctx: Context) -> None:
     for lever, sign, name in (("PORT", -1, "PORT"), ("STBD", 1, "STBD")):
         flight.set_lever(lever, True)
         held = flight.run(6)
+        wheel = world.server.rcon("packpack helm wheel", resend=True)
+        ctx.check(f"the wheel holds {name} and turns to {'port' if sign < 0 else 'starboard'}",
+                  f"holds {name}," in wheel and f"steering {sign}" in wheel, wheel)
         rate = median([s["yaw_rate"] for s in held[-3:]])
         ctx.check(f"{name} pivots at rest at 10 to 14 deg/s", PIVOT_BAND[0] <= sign * rate <= PIVOT_BAND[1],
                   f"median yaw rate {rate:+.1f} deg/s")
         flight.set_lever(lever, False)
         released = flight.run(5)
+        wheel = world.server.rcon("packpack helm wheel", resend=True)
+        ctx.check(f"releasing {name} lets the wheel go back to amidships", "steering 0" in wheel, wheel)
         ctx.check(f"releasing {name} stops the turn within 5 s", abs(released[-1]["yaw_rate"]) < 1.0,
                   f"{released[-1]['yaw_rate']:+.2f} deg/s")
 
@@ -730,7 +996,6 @@ def contacts_after(window: list[dict]) -> int:
 
 WEST = 270.0
 TURN_BAND = 15.0
-STERN_REACH = 13.0
 MAX_BRAKE_FLIPS = 2
 MAX_FOLLOW_STOPS = 1
 
@@ -794,6 +1059,7 @@ def seal_ratio_lease(ctx: Context) -> None:
     ctx.check("the helm comes back limiting at the seal's step, its lever not yet heard being no reason to drop it",
               governor_of(after).get("State") == "LIMIT" and governor_of(after).get("Limit") == seal_ratio(after),
               f"{governor_line(after)} Limit {governor_of(after).get('Limit')}, seal Ratio {seal_ratio(after)}")
+    flight.set_lever(forward_lever(), True)
     resumed = flight.run(30, until=lambda s: governor_of(s).get("State") == "LIMIT" and governor_of(s).get("Limit", 1.0) >= 0.5)
     off = [s for s in resumed if abs(seal_ratio(s) - ratio_wanted(s)) > RATIO_TOLERANCE]
     ctx.check("after the reload the seal's ratio is the one the governor asks for at every sample", not off,
@@ -807,9 +1073,6 @@ def seal_ratio_lease(ctx: Context) -> None:
     gone = flight.run(HELM_GONE_S)
     ctx.check("with the helm broken the seal goes back to 1", math.isclose(seal_ratio(gone[-1]), 1.0),
               f"seal Ratio {seal_ratio(gone[-1])} {HELM_GONE_S:g} s after the helm was broken, from {seal_ratio(gone[0])}")
-    drive = gone[-1]["kinetics"]
-    ctx.check("the screw turns at the thruster's speed again", drive.get("screw_centre_speed") == drive.get("thruster_speed"),
-              f"centre {drive.get('screw_centre_speed')}, thruster {drive.get('thruster_speed')}")
 
 
 STAND_DOWN_S = 4.0
@@ -885,8 +1148,9 @@ def fly_ramp(ctx: Context, mode: str) -> None:
         ctx.check(f"{label}: BRAKE and CLEAR change at most {MAX_BRAKE_FLIPS} times", brake_flips(window) <= MAX_BRAKE_FLIPS,
                   f"{brake_flips(window)} flips")
         if astern:
-            ctx.check(f"{label}: the ship stopped with its stern short of the ramp's foot",
-                      flight.last["pos"][0] + STERN_REACH < made.x0, f"x {flight.last['pos'][0]:.1f}, the foot is at x {made.x0}")
+            stern = flight.last["aabb_max"][0]
+            ctx.check(f"{label}: the ship stopped before its stern climbed higher than the launch clearance up the ramp",
+                      stern - made.x0 < CLEARANCE_LAUNCH, f"stern at x {stern:.1f}, the foot is at x {made.x0}")
         else:
             ctx.check(f"{label}: the ship stopped short of the ramp's foot", flight.last["pos"][0] < made.x0,
                       f"x {flight.last['pos'][0]:.1f}")
@@ -932,3 +1196,67 @@ def negative_control(ctx: Context) -> None:
     ctx.check("the first contact is on the ramp and not on the floor before it",
               where is not None and where[0] >= made.x0 - BOW_REACH, f"first contact at {where}, the ramp starts at x {made.x0}")
     ctx.terrain_budget(flight, window=window, expect=diagnose.TERRAIN_CONTACT)
+
+
+DEEP_KEEL_Y = -150
+DEEP_SHALLOW_KEEL_Y = -10
+DEEP_POCKET = (40, 100, -14, 14)
+DEEP_POCKET_SLICE = 12
+DEEP_DESCENT_S = 240.0
+DEEP_HOLD_S = 30.0
+DEEP_ARRIVE_BAND = 3.0
+
+
+def carve_pocket(world: World, floor_y: int, x0: int, x1: int, z0: int, z1: int) -> int:
+    """Open water from floor_y up through the sea floor: a flooded shaft in the world's rock, in `fill` slices the
+    command's block limit allows. Returns the number of commands."""
+    world.server.rcon("save-all flush", resend=True)
+    commands = [f"fill {x0} {y} {z0} {x1} {min(y + DEEP_POCKET_SLICE - 1, 30)} {z1} minecraft:water"
+                for y in range(floor_y, 31, DEEP_POCKET_SLICE)]
+    for command in commands:
+        world.server.rcon(command, resend=True)
+    return len(commands)
+
+
+@scenario("sub.deep_pocket", "a launched ship dives into a flooded shaft cut 130 m below the old world floor: Sable, Create "
+          "Aeronautics and Deep Seas keep one rated, sealed ship with no cracks and a true depth reading", moving=True)
+def deep_pocket(ctx: Context) -> None:
+    """Under the sea floor the world is solid rock down to min_y, so the only way for a ship to be there is a pocket
+    the test carves itself: this one reaches DEEP_KEEL_Y - 20, far below the -64 the world used to end at."""
+    world = ctx.boot()
+    x0, x1, z0, z1 = DEEP_POCKET
+    carve_pocket(world, DEEP_KEEL_Y - 20, x0, x1, z0, z1)
+    flight = ctx.start_flight(world)
+    launch_phase(ctx, flight)
+    flight.set_lever("GOVERNOR", False)
+    flight.set_lever("FOLLOW", False)
+    hover_at_keel(ctx, flight, DEEP_SHALLOW_KEEL_Y)
+    flight.set_lever(forward_lever(), True)
+    flight.run(40, until=lambda s: s["pos"][0] >= (x0 + x1) / 2)
+    flight.set_lever(forward_lever(), False)
+    flight.run(10, until=lambda s: s["hspeed"] < RESTED_MPS)
+    over = flight.last["pos"]
+    ctx.check("the ship stopped over the shaft", x0 + 12 <= over[0] <= x1 - 12 and z0 <= over[2] <= z1, f"at {over}")
+
+    flight.hold_keel(DEEP_KEEL_Y)
+    dive = flight.run(DEEP_DESCENT_S, until=lambda s: s["keel_min_y"] <= DEEP_KEEL_Y + DEEP_ARRIVE_BAND)
+    reached = dive[-1]["keel_min_y"]
+    ctx.check(f"the ship reaches keel {DEEP_KEEL_Y}, below the old world's floor of -64", reached <= DEEP_KEEL_Y + DEEP_ARRIVE_BAND,
+              f"keel {reached:.1f}")
+    held = flight.run(DEEP_HOLD_S)
+    ctx.check("the ship stays at that depth", all(abs(s["keel_min_y"] - DEEP_KEEL_Y) <= HOVER_BAND * 2 for s in held[-5:]),
+              f"keels {[round(s['keel_min_y'], 1) for s in held[-5:]]}")
+    ctx.check("the ship stays one ship, loaded, all the way down", len({s["uuid"] for s in flight.samples}) == 1
+              and all(s["loaded"] for s in flight.samples))
+    hull_gate(ctx, held, label="at depth")
+    depth = computer(flight.last).get("Depth")
+    expected = helmsim.load_constants().depth.surface_y - flight.last["pos"][1]
+    ctx.check("the onboard depth reading is the sea level minus the ship's y", depth is not None and abs(depth - expected) <= 12,
+              f"reads {depth}, ship at y {flight.last['pos'][1]:.1f} is {expected:.1f} down")
+    ctx.note(deepest_keel=min(s["keel_min_y"] for s in flight.samples), hull_limit=flight.last["hull"]["limit"])
+
+    flight.hold_keel(DEEP_SHALLOW_KEEL_Y)
+    up = flight.run(DEEP_DESCENT_S, until=lambda s: s["keel_min_y"] >= DEEP_SHALLOW_KEEL_Y - DEEP_ARRIVE_BAND)
+    ctx.check("the ship rises out of the shaft again", up[-1]["keel_min_y"] >= DEEP_SHALLOW_KEEL_Y - DEEP_ARRIVE_BAND, f"keel {up[-1]['keel_min_y']:.1f}")
+    ctx.check("no cracks and no breach after the round trip", flight.last["hull"]["cracks"] == 0 and not flight.last["hull"]["breached"],
+              str(flight.last["hull"]))

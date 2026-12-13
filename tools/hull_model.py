@@ -29,7 +29,8 @@ Sable buoyancy (sable_rapier buoyancy.rs): every solid block that is not Interio
   Calibrated on the launched cigar (start_sub.launched_blocks: hull, seated thruster and screw): the Deep Seas
   tanks' neutral fill at three hull masses puts it neutral at mass 0.957, and the model reads 0.0 within 1 percent
   there, 4.5 at 1.0 (measured 4.5) and 3.0 at 0.985 (measured 2.9). Without the thruster and the screw it reads
-  0.9 percent lighter, so judge the launched blocks.
+  0.9 percent lighter, so judge the launched blocks. Those blocks, with the side airlock the sail's hatches replaced,
+  are kept in tests/fixtures/cigar_measured_blocks.json.
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
+import world_layers
 from start_sub import HULL_MASS
 
 Cell = tuple[int, int, int]
@@ -51,26 +53,29 @@ SPAN, FACTOR_MIN, FACTOR_MAX = 7, 0.5, 1.3  # pack/config/create_submarine-serve
 # Base maxWaterDepth of the blocks that can face the sea. relic_* rows live in pack/config/submarine_hull.json;
 # the seal, the propellers and the vent need rows there as well, or Deep Seas rates them at its own default.
 RATED = {
-    "packpack_tweaks:relic_hull": 400,
-    "packpack_tweaks:relic_glass": 400,
-    "packpack_tweaks:relic_door": 400,
-    "packpack_tweaks:relic_shaft_seal": 400,
-    "packpack_tweaks:relic_thruster": 400,
-    "create_submarine:submarine_propeller": 400,
-    "create_submarine:ballast_vent": 400,
+    "packpack_tweaks:relic_hull": world_layers.HULL_RATING_METRES,
+    "packpack_tweaks:relic_glass": world_layers.HULL_RATING_METRES,
+    "packpack_tweaks:relic_door": world_layers.HULL_RATING_METRES,
+    "packpack_tweaks:relic_hatch": world_layers.HULL_RATING_METRES,
+    "packpack_tweaks:relic_shaft_seal": world_layers.HULL_RATING_METRES,
+    "packpack_tweaks:relic_thruster": world_layers.HULL_RATING_METRES,
+    "create_submarine:submarine_propeller": world_layers.HULL_RATING_METRES,
+    "create_submarine:ballast_vent": world_layers.HULL_RATING_METRES,
     "minecraft:dark_oak_door": 49,
-    # A ladder holds no water out, but Deep Seas rates every block in the shell, so without a row the boarding
-    # ladder under the airlock (or one a player hangs on their own sub) would cap the whole hull at the default.
-    "minecraft:ladder": 400,
+    # A ladder holds no water out, but Deep Seas rates every block in the shell, so without a row the ladders outside
+    # the sail (or one a player hangs on their own sub) would cap the whole hull at the default.
+    "minecraft:ladder": world_layers.HULL_RATING_METRES,
 }
 
 # Blocks with an empty collision shape: no mass, no lift, no part of the hull.
-NO_COLLISION = {"minecraft:air", "minecraft:lever", "minecraft:light"}
+NO_COLLISION = {"minecraft:air", "minecraft:lever", "minecraft:light", "minecraft:dark_oak_sign", "minecraft:dark_oak_wall_sign",
+                "packpack_tweaks:propeller_mark"}
 
 # Sable's block mass tags (data/sable/physics_block_properties); everything else weighs 1.
 # relic_hull and relic_glass take the HULL_MASS the tweaks mod writes into its own physics data.
 LIGHT_MASS = {
     "packpack_tweaks:relic_door": 0.25,
+    "packpack_tweaks:relic_hatch": 0.25,
     "minecraft:ladder": 0.25,
     "minecraft:iron_bars": 0.5,
     "minecraft:chest": 0.5,
@@ -78,8 +83,22 @@ LIGHT_MASS = {
     "minecraft:lectern": 0.5,
     "minecraft:oak_trapdoor": 0.5,
     "minecraft:crafting_table": 0.5,
+    "minecraft:lantern": 0.25,
+    "farmersdelight:canvas_rug": 0.5,
+    # Sable's own light tag lists every plank.
+    "minecraft:dark_oak_planks": 0.5,
+    # Sable's own tags for Another Furniture: seats are super_light and half_volume, drawers light.
+    "another_furniture:gray_sofa": 0.25,
+    # The wheel stands on a dais plank that closes a cell of the well, and the typewriter it replaced is gone: the plank
+    # is half a block of mass, so the wheel weighs the other half and she floats as she did before.
+    "packpack_tweaks:ship_wheel": 0.5,
 }
-LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25}
+# Handcrafted's furniture and fittings, which the tweaks mod's sable:light tag (mass 0.5) lists.
+HANDCRAFTED_FURNITURE = tuple(f"handcrafted:{name}" for name in (
+    "dark_oak_counter", "dark_oak_cupboard", "dark_oak_drawer", "dark_oak_nightstand", "dark_oak_fancy_bed",
+    "dark_oak_table", "dark_oak_chair", "dark_oak_dining_bench", "kitchen_hood", "stackable_book", "white_crockery_combo"))
+LIGHT_MASS.update(dict.fromkeys(HANDCRAFTED_FURNITURE, 0.5))
+LIGHT_VOLUME = {"packpack_tweaks:relic_door": 0.25, "packpack_tweaks:relic_hatch": 0.25, "another_furniture:gray_sofa": 0.5}
 GRAVITY, LIFT = 11.0, 10.5
 HULL_BLOCKS = ("packpack_tweaks:relic_hull", "packpack_tweaks:relic_glass")
 DOOR_SUFFIX = "_door"
@@ -177,9 +196,12 @@ def interior_state(full: set[Cell]) -> set[Cell]:
 # Blocks whose collision shape is known not to be a full cube. Anything else is treated as full, which is the
 # pessimistic reading for Interior-state (it makes more blocks Interior).
 PARTIAL = {
-    "minecraft:ladder", "minecraft:chest", "minecraft:lectern", "minecraft:red_bed", "minecraft:oak_trapdoor",
+    "minecraft:ladder", "minecraft:chest", "minecraft:lectern", "minecraft:red_bed", "minecraft:oak_trapdoor", "packpack_tweaks:relic_hatch",
     "minecraft:iron_bars", "create:redstone_link", "create:shaft", "create:cogwheel", "create:large_cogwheel", "create:hand_crank", "create:copper_backtank",
-    "create:black_seat", "packpack_tweaks:relic_battery", "create_submarine:sonar",
+    "create:black_seat", "packpack_tweaks:relic_battery", "create_submarine:sonar", "minecraft:lantern",
+    "another_furniture:gray_sofa", "minecraft:deepslate_tile_stairs", *HANDCRAFTED_FURNITURE,
+    "farmersdelight:stove", "farmersdelight:cooking_pot", "farmersdelight:cutting_board", "supplementaries:jar",
+    "supplementaries:clock_block", "farmersdelight:canvas_rug",
 }
 
 

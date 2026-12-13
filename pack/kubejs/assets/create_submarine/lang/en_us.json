@@ -1,4 +1,5 @@
 {
   "block.create_submarine.creative_oxygenator": "Relic Life Support",
-  "item.create_submarine.creative_oxygenator.tooltip.summary": "The start sub's own life support. Keeps her sealed rooms full of air once she leaves the bottom."
+  "item.create_submarine.creative_oxygenator.tooltip.summary": "The start sub's own life support. Keeps her sealed rooms full of air once she leaves the bottom.",
+  "item.create_submarine.submarine_propeller.tooltip.summary": "Excellent in water, but useless outside. A shaft into its back turns it, and alone it does nothing. On the start sub nine go 3x3 on the stern around the shaft seal, and the relic helm drives them: you do not control a propeller directly."
 }

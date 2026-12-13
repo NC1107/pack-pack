@@ -170,7 +170,7 @@ def test_floor_heightfield_reuses_its_cache(tmp_path, monkeypatch):
 
 def test_start_sub_mask_lies_in_the_world_around_spawn():
     mask = terrain.start_sub_mask()
-    assert mask and all(-40 < x < 40 and -14 <= y < 20 and -40 < z < 40 for x, y, z in mask)
+    assert mask and all(-50 < x < 40 and -16 <= y < 20 and -40 < z < 40 for x, y, z in mask)
 
 
 def test_a_chunk_that_no_region_file_holds_is_missing(tmp_path):

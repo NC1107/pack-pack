@@ -6,8 +6,8 @@
   ],
   "spawners": {
     "type": "hybrid_aquatic:surgeonfish",
-    "maxCount": 4,
-    "minCount": 1,
+    "maxCount": 16,
+    "minCount": 4,
     "weight": 4
   }
 }

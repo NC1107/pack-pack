@@ -14,9 +14,15 @@ public final class Chapter1 {
     static final String DOME = "packpack:chapter1/dome";
     static final String HELMSMAN = "packpack:chapter1/helmsman";
     static final String VOYAGE = "packpack:chapter1/voyage";
+    static final String DOCK = "packpack:chapter1/dock";
     private static final String CRITERION = "done";
 
     private Chapter1() {
+    }
+
+    static boolean reached(ServerPlayer player, String id) {
+        AdvancementHolder advancement = player.server.getAdvancements().get(ResourceLocation.parse(id));
+        return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
     static void award(ServerPlayer player, String id) {

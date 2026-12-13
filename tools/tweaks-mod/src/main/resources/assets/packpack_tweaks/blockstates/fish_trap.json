@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "waterlogged=false": {
+      "model": "packpack_tweaks:block/fish_trap"
+    },
+    "waterlogged=true": {
+      "model": "packpack_tweaks:block/fish_trap"
+    }
+  }
+}

@@ -13,7 +13,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 /**
  * Keeps the quest book out of the hand a player respawns with. FTB Quests hands the book back to the new player after a
  * death with a plain addItem, which fills the first free slot, so it lands in the selected one, and a right-click on the
- * linked typewriter with it in hand opens the book instead of taking control. (A new player's book is placed by the
+ * ship's wheel with it in hand could open the book instead of taking control. (A new player's book is placed by the
  * start's datapack, in the last hotbar slot.) Runs after the handlers that fill the inventory, such as the diving kit.
  */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)

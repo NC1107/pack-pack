@@ -5,14 +5,14 @@
     {
       "type": "hybrid_aquatic:herring",
       "weight": 8,
-      "minCount": 4,
-      "maxCount": 12
+      "minCount": 16,
+      "maxCount": 48
     },
     {
       "type": "hybrid_aquatic:mackerel",
       "weight": 6,
-      "minCount": 4,
-      "maxCount": 12
+      "minCount": 16,
+      "maxCount": 48
     }
   ]
 }

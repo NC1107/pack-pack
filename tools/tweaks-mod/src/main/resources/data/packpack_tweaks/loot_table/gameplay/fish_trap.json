@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:cod",
+          "weight": 40
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:salmon",
+          "weight": 25
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hybrid_aquatic:herring",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hybrid_aquatic:mackerel",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hybrid_aquatic:sea_bass",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hybrid_aquatic:trout",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hybrid_aquatic:carp",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

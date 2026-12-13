@@ -39,7 +39,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The relic helm of a launched start sub. It listens to the telegraph (the typewriter's keys and the levers are
+ * The relic helm of a launched start sub. It listens to the telegraph (the wheel's keys and the levers are
  * Create redstone links, and the helm is one more member of those networks), and from them it runs three things:
  * <ul>
  * <li>the council gyro, a yaw servo that turns the ship about its up axis every physics step, so the sub pivots at
@@ -55,7 +55,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** The telegraph orders the helm listens for. AHEAD and ASTERN are read only for the readout and the governor. */
-    static final List<String> INPUTS = List.of("AHEAD", "ASTERN", "PORT", "STBD", "RISE", "DIVE", "FOLLOW", "GOVERNOR");
+    static final List<String> INPUTS = List.of("AHEAD", "ASTERN", "PORT", "STBD", "RISE", "DIVE", "FOLLOW", "GOVERNOR", "DOCK");
     static final String FOLLOW = "FOLLOW";
     static final String HOLD = "HOLD";
     private static final int BATTERY_CHECK_TICKS = 20;
@@ -133,6 +133,9 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     private final HelmLaws.YawServo servo = new HelmLaws.YawServo(YAW);
     private volatile boolean servoActive;
     private double liveInertia = Double.NaN;
+    private final Docking dock = new Docking();
+    private boolean dockKeyDown;
+    private UUID berthedShip;
 
     private long ticks;
     /** Ticks spent as an active helm, which restart the cadence of checks and writes on the first. */
@@ -256,12 +259,14 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
 
     @Override
     public void setRemoved() {
+        letGoOfDock();
         unlink();
         super.setRemoved();
     }
 
     @Override
     public void onChunkUnloaded() {
+        letGoOfDock();
         unlink();
         super.onChunkUnloaded();
     }
@@ -316,6 +321,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         governorOn = governorOverride != null ? governorOverride
                 : HelmLaws.governorSwitch(governorOn, held("GOVERNOR"), active && settling, governor);
         if (!active) {
+            letGoOfDock();
             setBrake(server, false);
             governor = HelmLaws.State.CLEAR;
             activeTicks = 0;
@@ -330,6 +336,9 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         }
         activeTicks++;
         travel(ship);
+        if (dockTick(server, ship)) {
+            return;
+        }
         boolean check = settling || ticks % GOVERNOR.checkEveryTicks() == 0;
         boolean write = settling || ticks % DEPTH.writeEveryTicks() == 0;
         boolean nudge = ticks % DEPTH.nudgeEveryTicks() == 0;
@@ -355,6 +364,61 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         }
         if (ticks % AWARD_TICKS == 0 && distanceUnderWay >= HelmConstants.integer("chapter1", "helmsman_blocks")) {
             awardHelmsman(server, ship);
+        }
+    }
+
+    /** The DOCK key toggles the dock, and while the helm holds her at her berth it stands down: true when it has. */
+    private boolean dockTick(ServerLevel server, ServerSubLevel ship) {
+        boolean pressed = held("DOCK");
+        if (pressed && !dockKeyDown) {
+            dock.switchTo(!dock.on());
+            setChanged();
+        }
+        dockKeyDown = pressed;
+        if (dock.holding() || dock.on() || ticks % READOUT_TICKS == 0) {
+            dock.update(server, ship, snapshot.speed());
+            berthedShip = ship.getUniqueId();
+            DockPassage.berth(ship, dock);
+        }
+        if (!dock.holding()) {
+            return false;
+        }
+        servoActive = false;
+        governor = HelmLaws.State.CLEAR;
+        setBrake(server, true);
+        if (ticks % READOUT_TICKS == 0) {
+            snapshot = heldSnapshot(server, ship);
+            refreshReaders(server, ship);
+            setChanged();
+        }
+        if (dock.locked()) {
+            awardDock(server, ship);
+        }
+        return true;
+    }
+
+    /** What the readout reads while the dock holds her: where she is, not what the helm last measured before it took hold. */
+    private Snapshot heldSnapshot(ServerLevel server, ServerSubLevel ship) {
+        ShipSense.Sensing sensing = ShipSense.sensing(server, ship, GOVERNOR, (int) DEPTH.ceilingY(), driveOrder());
+        BlockEntity computer = computer(server, ship);
+        int depth = computer == null ? snapshot.depth() : DeepSeas.read(server, computer).getInt("Depth");
+        return new Snapshot(sensing.hspeed(), sensing.heading(), sensing.clearanceBelow(), depth, snapshot.target(), snapshot.computer());
+    }
+
+    private void letGoOfDock() {
+        dock.release();
+        if (berthedShip != null) {
+            DockPassage.unberth(berthedShip);
+            berthedShip = null;
+        }
+    }
+
+    private void awardDock(ServerLevel server, ServerSubLevel ship) {
+        Vector3dc at = ship.logicalPose().position();
+        for (ServerPlayer player : server.players()) {
+            if (Sable.HELPER.getTrackingSubLevel(player) == ship || player.position().distanceToSqr(at.x(), at.y(), at.z()) < AWARD_REACH * AWARD_REACH) {
+                Chapter1.award(player, Chapter1.DOCK);
+            }
         }
     }
 
@@ -535,8 +599,8 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     }
 
     /**
-     * Sends the readout to the readers who are aboard. A reader who left the ship (stepped out, or died and came to in
-     * the escape pod) is not sent it, since the line is about a ship they are no longer on, but stays a reader and
+     * Sends the readout to the readers who are aboard. A reader who left the ship (stepped out, or died and came to on
+     * the sea floor) is not sent it, since the line is about a ship they are no longer on, but stays a reader and
      * gets it again when they are back aboard.
      */
     private void refreshReaders(ServerLevel server, ServerSubLevel ship) {
@@ -544,7 +608,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             ServerPlayer player = server.getServer().getPlayerList().getPlayer(id);
             if (player == null) {
                 readers.remove(id);
-            } else if (player.serverLevel() == server && LaunchGuard.aboard(ship, player)) {
+            } else if (player.serverLevel() == server && LaunchGuard.aboard(ship, player) && !DockPassage.speaking(player)) {
                 player.displayClientMessage(readout(player), true);
             }
         }
@@ -559,16 +623,43 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         Component governorLine = Component.translatable(
                 "hud.packpack_tweaks." + HelmReadout.governorKey(governorOn, governor.limit(), governor.reason(), FOLLOW.equals(mode)),
                 Component.translatable("hud.packpack_tweaks." + HelmReadout.toward(order)));
+        Optional<Component> dockText = dockLine();
+        boolean dockSpeaks = dockText.isPresent() && governor.reason() == null && !governor.braking();
         MutableComponent line = Component.translatable("hud.packpack_tweaks.readout",
                 Component.translatable("hud.packpack_tweaks.order." + order),
                 String.format(java.util.Locale.ROOT, "%.1f", s.speed()),
                 String.format(java.util.Locale.ROOT, "%03d", Math.round(s.heading()) % 360),
                 depth, keel,
                 Component.translatable("hud.packpack_tweaks.mode." + mode.toLowerCase(java.util.Locale.ROOT)),
-                governorLine);
-        Optional<Component> dome = player == null ? Optional.empty() : domeBearing(player);
-        dome.ifPresent(d -> line.append(Component.literal("  ")).append(d));
+                dockSpeaks ? dockText.get() : governorLine);
+        if (!dockSpeaks) {
+            Optional<Component> dome = dockText.or(() -> player == null ? Optional.empty() : ventBearing(player).or(() -> domeBearing(player)));
+            dome.ifPresent(d -> line.append(Component.literal("  ")).append(d));
+        }
         return line;
+    }
+
+    /** Near the airlock, or held at it, the readout is about the dock: it takes the governor's place and the bearing's. */
+    private Optional<Component> dockLine() {
+        Docking.State state = dock.state();
+        if (Double.isNaN(state.distance()) || state.phase() == DockRule.Phase.FAR && state.distance() > DockRule.CAPTURE * 2) {
+            return Optional.empty();
+        }
+        return Optional.of(Component.translatable("hud.packpack_tweaks.dock." + state.phase().key(), Math.round(state.distance())));
+    }
+
+    /** Once a player has been through the first dome the readout points at the nearest vent field instead, the next place to go. */
+    private Optional<Component> ventBearing(ServerPlayer player) {
+        if (!Chapter1.reached(player, Chapter1.DOME)) {
+            return Optional.empty();
+        }
+        ServerSubLevel ship = ShipParts.shipOf(this);
+        if (ship == null) {
+            return Optional.empty();
+        }
+        Vector3dc at = ship.logicalPose().position();
+        return VentLayout.nearest(at.x(), at.z()).map(site -> Component.translatable("hud.packpack_tweaks.vent_bearing",
+                HelmReadout.bearing(at.x(), at.z(), site.x(), site.z()), Math.round(Math.hypot(site.x() - at.x(), site.z() - at.z()))));
     }
 
     /** Once a player holds the keycard the readout points at the first dome's airlock, wherever the ship is. */
@@ -634,6 +725,32 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         return out;
     }
 
+    /** Switches the dock for tests, as a press of the DOCK key does. */
+    void setDock(boolean on) {
+        dock.switchTo(on);
+        setChanged();
+    }
+
+    List<BlockPos> hullContacts(ServerLevel level, ServerSubLevel ship, int margin) {
+        return dock.hullContacts(level, ship, margin);
+    }
+
+    Docking.State dockState() {
+        return dock.state();
+    }
+
+    List<BlockPos> plantsInHull(ServerLevel level, ServerSubLevel ship) {
+        return dock.plantsInHull(level, ship);
+    }
+
+    int planContacts() {
+        return dock.planContacts();
+    }
+
+    boolean dockOn() {
+        return dock.on();
+    }
+
     String mode() {
         return mode;
     }
@@ -694,6 +811,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         }
         tag.put("Governor", gov);
         tag.putBoolean("Launching", launching);
+        dock.save(tag);
     }
 
     @Override
@@ -715,5 +833,6 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             governor = gov.contains("Limit") ? new HelmLaws.State(gov.getDouble("Limit"), reason.isEmpty() ? null : reason, 0) : HelmLaws.State.CLEAR;
         }
         launching = !tag.contains("Launching") || tag.getBoolean("Launching");
+        dock.load(tag);
     }
 }

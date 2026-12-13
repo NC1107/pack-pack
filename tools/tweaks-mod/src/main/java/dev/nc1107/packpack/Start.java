@@ -17,7 +17,7 @@ import java.util.Optional;
  * launch skips those checks.
  */
 public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos> cradle, Optional<BlockPos> screw,
-                    BlockPos pod) {
+                    BlockPos wake, Optional<BlockPos> door) {
 
     /** The propellers of the screw: a 3x3 on the transom, in the plane across the ship's length. */
     public static final int SCREW_SIZE = 3;
@@ -28,11 +28,11 @@ public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos>
     static final int LEGACY_CABIN_HEIGHT = 5;
 
     /** The saucer's footprint around the spawn on its deck, reaching the south airlock and stopping short of
-     *  the escape pod on the west, and where a player stands in that pod. Only worlds without the storage use it. */
+     *  the west, and where a player who lost the sub wakes on the floor behind it. Only worlds without the storage use it. */
     public static final Start LEGACY = new Start(
             new IntBox(-13, -2, -14, 14, 8, 14),
             Optional.empty(), Optional.empty(), Optional.empty(),
-            new BlockPos(-16, -1, 0));
+            new BlockPos(-16, -1, 0), Optional.empty());
 
     /** Empty unless the storage holds a launch box, which every version of it has. */
     public static Optional<Start> parse(CompoundTag storage) {
@@ -45,7 +45,8 @@ public record Start(IntBox launchBox, Optional<IntBox> cabin, Optional<BlockPos>
                 IntBox.of(storage, "cabin"),
                 point(storage, "cradle"),
                 point(storage, "screw"),
-                point(storage, "pod").orElse(LEGACY.pod)));
+                point(storage, "wake").or(() -> point(storage, "pod")).orElse(LEGACY.wake),
+                point(storage, "door")));
     }
 
     /**

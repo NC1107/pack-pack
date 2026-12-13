@@ -5,9 +5,10 @@ import java.util.List;
 final class TabOrder {
     /** The hull first, then the engine bay and bridge in the order the sub is brought back to life, then the dome's. */
     static final List<String> ITEMS = List.of(
-            "relic_hull", "relic_glass", "relic_door", "relic_shaft_seal", "relic_thruster", "relic_helm",
-            "relic_battery", "relic_computer", "relic_power_cell", "council_keycard",
-            "dome_glass", "dome_airlock", "sea_sediment");
+            "relic_hull", "relic_glass", "relic_door", "relic_hatch", "relic_shaft_seal",
+            "propeller_mark", "relic_thruster", "relic_helm", "ship_wheel",
+            "relic_battery", "relic_computer", "relic_power_cell", "council_keycard", "pp_coin", "diving_lamp", "harpoon_gun", "fish_trap",
+            "dome_glass", "dome_hull", "dome_airlock", "council_terminal", "sea_sediment", "rich_sea_sediment", "vent_core", "vent_nozzle");
 
     private TabOrder() {
     }

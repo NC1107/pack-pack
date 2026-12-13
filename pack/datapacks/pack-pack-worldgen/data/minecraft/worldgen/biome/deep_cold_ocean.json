@@ -154,14 +154,14 @@
     "water_ambient": [
       {
         "type": "minecraft:cod",
-        "maxCount": 6,
-        "minCount": 3,
+        "maxCount": 24,
+        "minCount": 12,
         "weight": 15
       },
       {
         "type": "minecraft:salmon",
-        "maxCount": 5,
-        "minCount": 1,
+        "maxCount": 20,
+        "minCount": 4,
         "weight": 15
       }
     ],

@@ -3,7 +3,7 @@
 One run boots a dedicated server and the real client, joins it, launches the start sub and then, with real clicks and
 keys (xdotool on the invisible display, never the person's desktop):
 
-1. sits on the pilot's seat, right-clicks the linked typewriter and holds W: the AHEAD link must read 15 on the
+1. sits on the pilot's seat, right-clicks the ship's wheel and holds W: the AHEAD link must read 15 on the
    receiver (over RCON) while it is held and 0 before and after;
 2. right-clicks the helm: the action bar readout is captured, cropped and checked for where it sits on the screen;
 3. flies from the launch over the floor and the ridge to the first dome with FOLLOW and GOVERNOR on and AHEAD latched,
@@ -43,15 +43,21 @@ from e2e.forceload import Corridor
 from e2e.plot import PlotMap
 
 PLAYER = client.USERNAME
+EYE_HEIGHT = 1.62
+# walk_to: how far the bearing may drift before the player turns again, how often the position is read, and how long
+# without getting closer counts as stuck.
+WALK_REAIM_DEGREES = 12.0
+WALK_POLL_S = 0.3
+WALK_STALL_S = 3.0
 SEAT_YAW, SEAT_PITCH = -90.0, 25.0
-TYPEWRITER_PITCH = 59.5
-HELM_YAW, HELM_PITCH = 180.0, 29.0
+# Seated, the wheel is one block ahead on the middle line, below the line of sight, and the helm at the left hand (north).
+WHEEL_YAW, WHEEL_PITCH = -90.0, 38.0
+HELM_YAW, HELM_PITCH = 180.0, 47.0
+# Where a player is put to board: on the middle line two blocks aft of the seat, looking at it.
+BOARD_CELL = (start_sub.SEAT[0] - 2, start_sub.BRIDGE_Y, 0)
 CAMERA_PITCH = 12.0
 DEGREES_PER_PIXEL = 0.15
 READOUT_BAND = (540, 620)
-# An action bar message stays up for 3 s once nothing refreshes it, and the death screen holds the client's timer, so
-# the message of a player who died stays up for the first seconds after the respawn.
-OVERLAY_EXPIRES_S = 4.5
 # The chat's lines end well left of this at GUI scale 2, and the readout is centred and 600 px wide at least.
 CHAT_RIGHT_EDGE = 700
 READOUT_CHARACTER_PX = (8.0, 14.0)
@@ -68,14 +74,24 @@ DISCONNECT_CLICKS = ((0.5, 0.579), (0.5, 0.876))
 LIFTOFF_CLEARANCE = 3.0
 CONTROL_LIFT = 25.0
 TORN_RETRIES = 6
+# Waiting for the display to show a move (see Tier.after_move). Changes are mean grey levels (0-255) of a small copy of
+# the frame: CHANGED is a new view, STILL is one that has finished drawing its chunks (water and mobs keep moving a little).
+VIEW_POLL_S = 0.4
+VIEW_TIMEOUT_S = 20.0
+VIEW_CHANGED = 2.0
+VIEW_STILL = 1.2
+VIEW_STILL_POLLS = 2
+# On a loaded machine the nested display kept showing the previous view for 2-7 s after a teleport.
+VIEW_STALE_S = 8.0
+VIEW_SIZE = (160, 90)
 QUEST_BOOK_SLOT = build_worldgen.QUEST_BOOK_SLOT
 # How far from the start the player is killed, in the open water.
 DEATH_OFFSET = 30.0
+# The cabin lies within this of the ship's centre of mass: the hull is 21 blocks long.
+CABIN_SPAN_BLOCKS = 12.0
 # The death screen's Respawn button at GUI scale 2: centred, and its middle is (height / 2) / 4 + 72 + 10 scaled pixels down.
 RESPAWN_BUTTON_X = 0.5
 RESPAWN_BUTTON_Y_OFFSET = 164
-BEARING_SLACK_BLOCKS = 3
-BEARING_SLACK_DEGREES = 10
 
 
 @dataclass
@@ -92,6 +108,8 @@ class Options:
     skip_crew: bool = False
     server_jvm: tuple[str, ...] = ()
     overlay: Path | None = None
+    size: tuple[int, int] = (1280, 720)
+    client_options: dict[str, str] = field(default_factory=dict)
 
 
 class Refused(RuntimeError):
@@ -179,6 +197,50 @@ class Tier:
             time.sleep(0.5)
         return self.rotation()
 
+    def eye(self) -> tuple[float, float, float]:
+        x, y, z = self.player_position()
+        return x, y + EYE_HEIGHT, z
+
+    def look_at(self, target: tuple[float, float, float], tolerance: float = 0.5, tries: int = 8) -> tuple[float, float]:
+        """Turn the crosshair onto a point in world coordinates with real mouse moves."""
+        return self.look(*yaw_pitch(self.eye(), target), tolerance=tolerance, tries=tries)
+
+    def face_block(self, block: tuple[int, int, int]) -> tuple[float, float]:
+        """Put the crosshair on the middle of a block, given by its world cell."""
+        return self.look_at((block[0] + 0.5, block[1] + 0.5, block[2] + 0.5))
+
+    def walk_to(self, x: float, z: float, within: float = 0.6, timeout: float = 20.0) -> bool:
+        """Walk with the forward key to a point on the ground, turning towards it whenever the bearing drifts, and say
+        whether the player got there. Gives up when the player stops getting closer (a wall, a ledge, a ladder)."""
+        assert self.game
+        deadline, best, stalled_since = time.monotonic() + timeout, math.inf, time.monotonic()
+        held = False
+        try:
+            while time.monotonic() < deadline:
+                px, _, pz = self.player_position()
+                distance = math.hypot(x - px, z - pz)
+                if distance <= within:
+                    return True
+                if distance < best - 0.1:
+                    best, stalled_since = distance, time.monotonic()
+                elif time.monotonic() - stalled_since > WALK_STALL_S:
+                    return False
+                yaw = yaw_pitch((px, 0.0, pz), (x, 0.0, z))[0]
+                if abs((yaw - self.rotation()[0] + 180.0) % 360.0 - 180.0) > WALK_REAIM_DEGREES:
+                    if held:
+                        self.game.key_up("w")
+                        held = False
+                    self.look(yaw, 0.0, tolerance=2.0, tries=4)
+                if not held:
+                    self.game.key_down("w")
+                    held = True
+                time.sleep(WALK_POLL_S if distance > 2 * within + 1 else WALK_POLL_S / 3)
+            return False
+        finally:
+            if held:
+                self.game.key_up("w")
+            time.sleep(0.2)
+
     def snapshot(self, name: str) -> Path:
         """A frame of the display, retried while the grab caught the game between two buffers (a black frame)."""
         assert self.game
@@ -189,6 +251,39 @@ class Tier:
                 break
             time.sleep(0.15)
         return path
+
+    def glance(self) -> np.ndarray | None:
+        """A small grey copy of the display, or None when the grab tore."""
+        from PIL import Image
+        assert self.game
+        path = self.frames / ".glance.png"
+        self.game.screenshot(path)
+        if torn(path):
+            return None
+        return np.asarray(Image.open(path).convert("L").resize(VIEW_SIZE), dtype=float)
+
+    def after_move(self, move: Callable[[], object], stale_s: float = VIEW_STALE_S,
+                   timeout: float = VIEW_TIMEOUT_S) -> float | None:
+        """Make a move (a teleport, a turn) and wait until the display shows it drawn: the view has changed from the one
+        before and then held still for a moment. A view that stays the same for `stale_s` is taken as the move's own
+        when it barely changes the picture (0 when no change is expected). Returns the seconds waited, or None when the
+        view never settled (also noted in the run)."""
+        before = self.glance()
+        move()
+        start = time.monotonic()
+        last, still, changed = None, 0, False
+        while time.monotonic() - start < timeout:
+            time.sleep(VIEW_POLL_S)
+            now = self.glance()
+            if now is None:
+                continue
+            changed = changed or before is None or view_change(before, now) > VIEW_CHANGED
+            still = still + 1 if last is not None and view_change(last, now) < VIEW_STILL else 0
+            last = now
+            if still >= VIEW_STILL_POLLS and (changed or time.monotonic() - start >= stale_s):
+                return round(time.monotonic() - start, 1)
+        self.run.notes.setdefault("views_never_settled", []).append(round(time.monotonic() - start, 1))
+        return None
 
     def receive(self, name: str) -> int | None:
         assert self.plot
@@ -205,7 +300,7 @@ class Tier:
         if not (client.MINECRAFT_DIR / "versions").is_dir():
             raise Refused(f"{client.MINECRAFT_DIR} has no installed client; run tools/boot_client.py once")
         try:
-            self.instance = client.prism_instance_dir(o.instance)
+            self.instance = client.base_source(o.instance)
             client.prism_data_dir()
         except ClientError as error:
             raise Refused(str(error)) from error
@@ -215,7 +310,8 @@ class Tier:
         self.java = java
 
     def start_display(self) -> None:
-        self.display = Display(self.run.artifacts / "display")
+        width, height = self.options.size
+        self.display = Display(self.run.artifacts / "display", width=width, height=height)
         self.display.start()
         renderer = self.display.gl_renderer(self.options.allow_software)
         proof = self.display.proof
@@ -237,6 +333,7 @@ class Tier:
         self.world.wait_built()
         for rule, value in {"doDaylightCycle": "false", "doWeatherCycle": "false", "doMobSpawning": "false"}.items():
             self.rcon(f"gamerule {rule} {value}", resend=True)
+        self.run.notes["difficulty_at_boot"] = self.rcon("difficulty", resend=True).strip()
         self.rcon("difficulty peaceful", resend=True)
         self.rcon("time set 6000", resend=True)
         self.world.commands = helm_subcommands(self.server)
@@ -282,8 +379,9 @@ class Tier:
                        f"missing {missing}" if missing else f"{len(extra)} jars beyond the pack's list" if extra else "")
         version = client.read_version(client.MINECRAFT_DIR, "neoforge-21.1.267")
         assets = client.prepare_assets(client.prism_data_dir(), version)
-        game_dir = client.prepare_game_dir(self.run.artifacts / "client", base)
-        spec = LaunchSpec(java=self.java, game_dir=game_dir, assets_dir=assets, host="127.0.0.1", port=self.server.port)
+        game_dir = client.prepare_game_dir(self.run.artifacts / "client", base, overrides=self.options.client_options)
+        spec = LaunchSpec(java=self.java, game_dir=game_dir, assets_dir=assets, host="127.0.0.1", port=self.server.port,
+                          width=self.display.width, height=self.display.height)
         self.game = GameClient(self.display, spec, self.run.artifacts / "client-stdout.log").start()
         self.game.wait_for_window()
         self.server.wait_for(rf"{PLAYER} {client.JOINED}", timeout=300)
@@ -307,7 +405,7 @@ class Tier:
         launch checks used to look for the cradle, the screw and the cabin at that spawn. The start now stores where
         it was built and puts the spawn back for each new player, so the launch checks must look where the build is and
         the spawn must still be there. The quest book must not be in the hand the player spawns with, since a
-        right-click with it opens the book instead of the typewriter."""
+        right-click with it opens the book instead of the wheel."""
         assert self.world
         deadline = time.monotonic() + 30
         while "packpack_started" not in self.entity("Tags") and time.monotonic() < deadline:
@@ -328,7 +426,7 @@ class Tier:
         selected = int(re.search(r"-?\d+", self.entity("SelectedItemSlot"))[0])
         slots = self.inventory_slots()
         self.run.check("the starter quest book is in the hotbar, not in the selected slot",
-                       slots.get(QUEST_BOOK_SLOT) == "ftbquests:book" and selected not in slots,
+                       slots.get(QUEST_BOOK_SLOT) == "ftbquests:book" and selected != QUEST_BOOK_SLOT,
                        f"slot {selected} selected, items {slots}")
 
     def check_jit_guard(self) -> None:
@@ -422,7 +520,7 @@ class Tier:
         new ship: a player standing there used to be crushed on that tick. LaunchGuard scans it inside the launch now,
         and this is the real-client check that nobody dies (tools/e2e/launch_crush.py repeats it with the scan stalled)."""
         assert self.world and self.game
-        x, y, z = self.cell_world((7, start_sub.STAND_Y, 0))
+        x, y, z = self.cell_world(BOARD_CELL)
         self.rcon(f"tp {PLAYER} {x + 0.5} {y} {z + 0.5} {SEAT_YAW} {SEAT_PITCH}")
         self.world.prepare_launch()
         time.sleep(4.0)
@@ -478,7 +576,7 @@ class Tier:
 
     def check_carried(self, sample: dict) -> None:
         """The player is still in the cabin, which has moved with the ship, and is alive."""
-        pose_deck = self.deck_world(sample, (7, start_sub.STAND_Y, 0))
+        pose_deck = self.deck_world(sample, BOARD_CELL)
         position = self.player_position()
         gap = sum((a - b) ** 2 for a, b in zip(position, pose_deck, strict=True)) ** 0.5
         health = snbt.number(self.entity("Health"))
@@ -501,15 +599,15 @@ class Tier:
                        f"riding {vehicle}")
         self.snapshot("boarded")
 
-    def typewriter(self) -> None:
+    def wheel(self) -> None:
         assert self.game and self.plot
-        self.look(SEAT_YAW, TYPEWRITER_PITCH)
-        self.run.check("before the typewriter is used the AHEAD link reads 0", self.receive("receiver_ahead") == 0,
+        self.look(WHEEL_YAW, WHEEL_PITCH)
+        self.run.check("before the wheel is used the AHEAD link reads 0", self.receive("receiver_ahead") == 0,
                        f"{self.receive('receiver_ahead')}")
         started = self.stamp()
         self.game.click(3)
         time.sleep(1.2)
-        self.snapshot("typewriter-controlling")
+        self.snapshot("wheel-controlling")
         self.game.key_down("w")
         held: list[int | None] = []
         try:
@@ -517,16 +615,27 @@ class Tier:
             for _ in range(6):
                 held.append(self.receive("receiver_ahead"))
                 time.sleep(0.25)
-            self.snapshot("typewriter-w-held")
+            self.snapshot("wheel-w-held")
         finally:
             self.game.key_up("w")
         time.sleep(0.6)
         released = self.receive("receiver_ahead")
-        self.note_event(started, "the typewriter's W drives her ahead", keep=10.0)
-        self.run.check("holding W on the typewriter puts the AHEAD link at 15", held and all(v == 15 for v in held),
+        self.note_event(started, "the wheel's W drives her ahead", keep=10.0)
+        self.run.check("holding W on the wheel puts the AHEAD link at 15", held and all(v == 15 for v in held),
                        f"read {held} while held")
         self.run.check("releasing W puts the AHEAD link back to 0", released == 0, f"read {released}")
-        self.run.notes["typewriter"] = {"held": held, "released": released}
+        self.run.notes["wheel"] = {"held": held, "released": released}
+        for key, side in (("a", "port"), ("d", "starboard")):
+            self.game.key_down(key)
+            try:
+                time.sleep(1.2)
+                self.snapshot(f"wheel-{side}-held")
+                steering = self.rcon("packpack helm wheel", resend=True)
+            finally:
+                self.game.key_up(key)
+            self.run.check(f"holding {key.upper()} at the wheel turns it to {side}",
+                           f"steering {-1 if side == 'port' else 1}" in steering, steering)
+            time.sleep(1.2)
         self.game.tap("Escape")
         time.sleep(2.0)
         self.rcon("packpack helm readout", resend=True)
@@ -589,8 +698,9 @@ class Tier:
     def die_and_respawn(self) -> None:
         """Die in the water outside after the launch, press Respawn, and read what the client is told.
 
-        The start's spot is open water once the sub has left it, so the respawn moves the player to the escape pod. The
-        message used to call the sub flooded, which it is not, and said nothing of where she went."""
+        The start's spot is open water once the sub has left it, so the respawn moves the player to the sub's cabin, which
+        is on the water above the death spot and loaded. Her helm is where the player came to (start_sub: the helm and
+        the cabin are the start's)."""
         assert self.game and self.world
         started = self.stamp()
         sample = parse_json(self.rcon("packpack ship json", resend=True))
@@ -601,58 +711,49 @@ class Tier:
         time.sleep(3.0)
         self.snapshot("death-screen")
         self.press_respawn()
-        line = self.wait_for_chat(r"^Your (sub|bed)\b", seen)
+        line = self.wait_for_chat(r"^(You came to in your sub|Your (sub|bed)\b)", seen)
         time.sleep(1.5)
         self.snapshot("respawned")
         self.note_event(started, "death and the respawn message", keep=10.0)
-        time.sleep(OVERLAY_EXPIRES_S)
-        later = text_band(self.snapshot("respawned-later"), min_x=CHAT_RIGHT_EDGE)
-        self.run.check("the helm's readout is not shown to a player who respawned in the pod, off the ship",
-                       later is None, f"white text right of the chat in the action bar's band: {later}")
-        self.run.check("the respawn message is shown to the player", line is not None, line or "no 'Your sub' line in the chat")
+        self.run.check("the respawn message is shown to the player", line is not None, line or "no respawn line in the chat")
         if line is None:
             return
         position = self.player_position()
         after = parse_json(self.rcon("packpack ship json", resend=True))
-        dx, dz = after["pos"][0] - position[0], after["pos"][2] - position[2]
-        distance, bearing = (dx * dx + dz * dz) ** 0.5, round(math.degrees(math.atan2(dx, -dz))) % 360
-        told = re.search(r"Your sub is (\d+) blocks? to the [a-z-]+, bearing (\d{3})\.", line)
-        self.run.notes["respawn"] = {"message": line, "pod_position": position, "ship_position": after["pos"],
-                                     "distance": round(distance, 1), "bearing": bearing}
-        self.run.check("the message does not call the launched sub flooded", "flooded" not in line and "launched" in line, line)
-        self.run.check("the player came to in the escape pod", self.near_pod(position), f"at {position}")
-        self.run.check("the message gives the distance and bearing to the sub's current position",
-                       bool(told) and abs(int(told[1]) - distance) <= BEARING_SLACK_BLOCKS
-                       and abs((int(told[2]) - bearing + 180) % 360 - 180) <= BEARING_SLACK_DEGREES,
-                       f"told {told.groups() if told else None}, the ship is {distance:.0f} blocks away at bearing {bearing:03d}")
+        distance = math.dist(position, after["pos"])
+        self.run.notes["respawn"] = {"message": line, "player_position": position, "ship_position": after["pos"],
+                                     "distance": round(distance, 1)}
+        self.run.check("the message says the player came to in the sub", line == "You came to in your sub.", line)
+        self.run.check("the player came to in the sub's cabin, not at the crash scar or in the water outside",
+                       distance <= CABIN_SPAN_BLOCKS and not self.near_scar(position),
+                       f"{distance:.1f} blocks from the ship's centre at {position}")
 
-    def near_pod(self, position: tuple[float, float, float]) -> bool:
-        pod = self.cell_world(start_sub.pod_feet())
-        return abs(position[0] - (pod[0] + 0.5)) < 2 and abs(position[2] - (pod[2] + 0.5)) < 2 and abs(position[1] - pod[1]) < 2
+    def near_scar(self, position: tuple[float, float, float]) -> bool:
+        scar = self.cell_world(start_sub.WAKE_FEET)
+        return abs(position[0] - (scar[0] + 0.5)) < 2 and abs(position[2] - (scar[2] + 0.5)) < 2 and abs(position[1] - scar[1]) < 6
 
     def board_again(self) -> None:
         """Back aboard after the respawn, the way a person gets back: put in the cabin, then sit with a real click."""
         assert self.world
         sample = parse_json(self.rcon("packpack ship json", resend=True))
-        x, y, z = self.deck_world(sample, (7, start_sub.STAND_Y, 0))
+        x, y, z = self.deck_world(sample, BOARD_CELL)
         self.rcon(f"tp {PLAYER} {x:.2f} {y:.2f} {z:.2f} {SEAT_YAW} {SEAT_PITCH}")
         time.sleep(2.0)
         self.sit()
 
-    def typewriter_in_hand(self, label: str, put: str | None = None, expect_control: bool = True) -> None:
-        """A right-click on the typewriter with whatever the hand holds: `put` is placed there, else it is left as it is.
+    def wheel_in_hand(self, label: str, put: str | None = None) -> None:
+        """A right-click on the wheel with whatever the hand holds: `put` is placed there, else it is left as it is.
 
-        Anything in the hand stops it taking control (measured with a stick), which is why the quest text and the README
-        say to use an empty hand; with `expect_control` false the outcome is only noted."""
+        The wheel takes control whatever the hand holds, the quest book and a stick included."""
         assert self.game and self.plot
         if put:
             self.rcon(f"item replace entity {PLAYER} weapon.mainhand with {put}")
             time.sleep(0.5)
         item = re.search(r'id: "([^"]+)"', self.entity("SelectedItem"))
-        self.look(SEAT_YAW, TYPEWRITER_PITCH)
+        self.look(WHEEL_YAW, WHEEL_PITCH)
         self.game.click(3)
         time.sleep(1.2)
-        self.snapshot(f"typewriter-{label.replace(' ', '-')}")
+        self.snapshot(f"wheel-{label.replace(' ', '-')}")
         self.game.key_down("w")
         try:
             time.sleep(0.8)
@@ -665,10 +766,9 @@ class Tier:
             # of the voyage (the crew's shift, W and S) and held the client's input for the whole run.
             self.game.tap("Escape")
             time.sleep(1.5)
-        self.run.notes.setdefault("typewriter_in_hand", {})[label] = {"held": item[1] if item else None, "ahead": ahead}
-        if expect_control:
-            self.run.check(f"a right-click on the typewriter takes control {label}", ahead == 15,
-                           f"holding {item[1] if item else 'nothing'}, AHEAD read {ahead}")
+        self.run.notes.setdefault("wheel_in_hand", {})[label] = {"held": item[1] if item else None, "ahead": ahead}
+        self.run.check(f"a right-click on the wheel takes control {label}", ahead == 15,
+                       f"holding {item[1] if item else 'nothing'}, AHEAD read {ahead}")
 
     # ---- the voyage -------------------------------------------------------------------------------------------------
 
@@ -678,8 +778,8 @@ class Tier:
         time.sleep(0.8)
         self.look(SEAT_YAW, CAMERA_PITCH)
         for lever in ("FOLLOW", "GOVERNOR"):
-            self.rcon(self.plot.lever_command(lever, True), resend=True)
-        self.rcon(self.plot.lever_command(forward_lever(), True), resend=True)
+            self.rcon(self.plot.order_command(lever, True), resend=True)
+        self.rcon(self.plot.order_command(forward_lever(), True), resend=True)
         choreography = None if self.options.skip_crew else crew.Choreography()
         if choreography:
             self.rcon(f"packpack probe crew {crew.EVERY_TICKS}", resend=True)
@@ -708,7 +808,7 @@ class Tier:
                     self.drive_crew(choreography, seconds, keys_down, sample)
                 for lever, on in levers.items():
                     if held[lever] != on:
-                        self.rcon(self.plot.lever_command(lever, on), resend=True)
+                        self.rcon(self.plot.order_command(lever, on), resend=True)
                         held[lever] = on
                 if waypoints.arrived((sample["pos"][0], sample["pos"][2]), ARRIVE_BLOCKS):
                     break
@@ -718,7 +818,7 @@ class Tier:
                 self.game.key_up(key)
         self.note_event(begun, "AHEAD latched, under way", keep=12.0, end=begun + 12.0)
         for lever in ("PORT", "STBD", "RISE", "DIVE", forward_lever()):
-            self.rcon(self.plot.lever_command(lever, False), resend=True)
+            self.rcon(self.plot.order_command(lever, False), resend=True)
         arrived = self.stamp()
         self.snapshot("arrival")
         time.sleep(6.0)
@@ -856,7 +956,7 @@ class Tier:
         x, y, z = sample["pos"]
         self.rcon(f"tp {PLAYER} {x} {y + CONTROL_LIFT} {z}")
         time.sleep(1.2)
-        deck = self.deck_world(parse_json(self.rcon("packpack ship json", resend=True)), (7, start_sub.STAND_Y, 0))
+        deck = self.deck_world(parse_json(self.rcon("packpack ship json", resend=True)), BOARD_CELL)
         self.rcon(f"tp {PLAYER} {deck[0]} {deck[1]} {deck[2]}")
         time.sleep(2.0)
         found, damage = crew.parse_samples(self.server.log_since(mark), PLAYER)
@@ -939,12 +1039,12 @@ class Tier:
         self.launch()
         self.check_carried(self.wait_for_liftoff())
         self.sit()
-        self.typewriter()
+        self.wheel()
         self.readout()
         self.die_and_respawn()
         self.board_again()
-        self.typewriter_in_hand("with what the respawn left in the hand")
-        self.typewriter_in_hand("with a stick in the hand", "minecraft:stick", expect_control=False)
+        self.wheel_in_hand("with what the respawn left in the hand")
+        self.wheel_in_hand("with a stick in the hand", "minecraft:stick")
         if self.options.skip_voyage or not report.ok:
             self.recorder.stop()
             return
@@ -989,11 +1089,22 @@ class LaunchFailed(RuntimeError):
     pass
 
 
+def yaw_pitch(eye: tuple[float, float, float], target: tuple[float, float, float]) -> tuple[float, float]:
+    """The view angles that put the crosshair on a point, as Minecraft counts them (yaw 0 south, 90 west, pitch down)."""
+    dx, dy, dz = (target[i] - eye[i] for i in range(3))
+    return math.degrees(math.atan2(-dx, dz)), -math.degrees(math.atan2(dy, math.hypot(dx, dz)))
+
+
 def rotate(q: list[float], v: list[float]) -> tuple[float, float, float]:
     """The vector v turned by the unit quaternion q = (x, y, z, w)."""
     x, y, z, w = q
     tx, ty, tz = 2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])
     return (v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx))
+
+
+def view_change(a: np.ndarray, b: np.ndarray) -> float:
+    """How different two glances are: their mean grey-level difference."""
+    return float(np.abs(a - b).mean())
 
 
 def torn(path: Path) -> bool:
@@ -1080,7 +1191,7 @@ def copy_outputs(tier: Tier) -> None:
     assert target
     target.mkdir(parents=True, exist_ok=True)
     wanted = [tier.run.artifacts / "voyage.mp4", tier.crops / "readout.png", tier.crops / "readout-x3.png",
-              tier.frames / "typewriter-w-held.png", tier.frames / "typewriter-controlling.png",
+              tier.frames / "wheel-w-held.png", tier.frames / "wheel-controlling.png",
               tier.frames / "boarded.png", tier.frames / "arrival.png"]
     for path in wanted:
         if path.is_file():

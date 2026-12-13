@@ -37,15 +37,26 @@ def test_a_covered_column_is_found_by_what_is_above_its_gravel():
     assert seabed.buried(field, [patch], lambda x, y, z: (x, y, z) not in solid_at) == [(1, 0)]
 
 
+def test_a_gravel_column_is_as_deep_as_its_run_of_gravel_from_the_top():
+    field = Heightfield(np.array([[10], [10], [10]], np.int16), 0, 0)
+    (patch,) = seabed.patches({(0, 0): seabed.GRAVEL, (1, 0): seabed.GRAVEL, (2, 0): seabed.GRAVEL})
+    layers = {(0, 0): 4, (1, 0): 1, (2, 0): 9}
+
+    def block_at(x, y, z):
+        return seabed.GRAVEL if 10 - y < layers[(x, z)] else seabed.SAND
+
+    assert seabed.depths(field, [patch], block_at) == [4, 1, 8]
+
+
 def test_the_cover_comes_from_the_biome_lists_of_the_worldgen():
     assert seabed.cover_of("minecraft:warm_ocean") == "sand"
     assert seabed.cover_of("minecraft:ocean") == "mixed"
-    assert seabed.cover_of("minecraft:cold_ocean") == "gravel"
+    assert seabed.cover_of("minecraft:cold_ocean") == "cold"
     assert seabed.cover_of("minecraft:plains") is None and seabed.cover_of(None) is None
 
 
 def test_chunks_are_counted_by_the_cover_most_of_their_columns_have():
-    cover = {(x, z): ("sand" if x < 16 else "gravel") for x in range(32) for z in range(16)}
+    cover = {(x, z): ("sand" if x < 16 else "cold") for x in range(32) for z in range(16)}
     assert seabed.chunks_with_cover(cover, ("sand", "mixed")) == 1
 
 

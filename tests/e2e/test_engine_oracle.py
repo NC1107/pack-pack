@@ -3,6 +3,8 @@ import math
 import numpy as np
 import pytest
 
+import start_sub
+
 from e2e import oracle
 from e2e.terrain import NO_DATA, Heightfield
 
@@ -10,8 +12,8 @@ FLOOR_TOP = -14
 SHAPE = oracle.hull_shape()
 
 
-def flat_field(size=300, origin=-150) -> Heightfield:
-    return Heightfield(np.full((size, size), FLOOR_TOP, np.int16), origin, origin)
+def flat_field(size=300, origin=-150, top=FLOOR_TOP) -> Heightfield:
+    return Heightfield(np.full((size, size), top, np.int16), origin, origin)
 
 
 def level_sample(keel_gap: float, x: float = 0.0, **changes) -> dict:
@@ -112,16 +114,17 @@ def test_annotate_adds_an_oracle_block():
 
 
 def test_the_oracle_agrees_with_the_mod_on_a_real_launch():
-    """`/packpack ship json` right after a headless launch of the cigar (integration smoke, 2026-12-01): the floor
-    under spawn is flat at y -14. The two sides share no code, so agreeing here checks the frames and the floor rule."""
+    """`/packpack ship json` right after a headless launch of the cigar (sub.launch_hover, 2026-12-10): the keel
+    rests in the crater, whose floor is flat at y -16. The two sides share no code, so agreeing here checks the frames and the floor rule."""
     import json
     from pathlib import Path
     line = json.loads((Path(__file__).parent / "fixtures" / "ship_launched_cigar.json").read_text())
     telemetry_com, source = oracle.com_in_build(line, SHAPE)
     assert source == "telemetry"
     assert telemetry_com == pytest.approx(SHAPE.com, abs=0.1)
-    gap, floor, _ = oracle.clearance(line, flat_field(), SHAPE)
-    assert floor == line["floor_below"] == FLOOR_TOP
+    crater_floor = FLOOR_TOP - start_sub.CRASH_SINK
+    gap, floor, _ = oracle.clearance(line, flat_field(top=crater_floor), SHAPE)
+    assert floor == line["floor_below"] == crater_floor
     assert gap == pytest.approx(line["clearance_below"], abs=0.1)
 
 
@@ -156,3 +159,21 @@ def test_a_corner_just_short_of_a_step_reads_both_columns_in_the_range():
     assert high == pytest.approx(3.0 + precision)
     far = level_sample(3.0)
     assert oracle.clearance_range(far, stepped, SHAPE)[0] == pytest.approx(3.0 - precision)
+
+
+def test_a_glass_tube_far_over_the_hull_is_not_the_floor_it_sits_on():
+    """A ship in a ravine under a tube that bridges it stands over the ravine's floor, not over the tube."""
+    from e2e.terrain import Occupancy
+    floor = -214
+    hard = np.zeros((300, 262, 300), dtype=bool)
+    hard[:, 0:2, :] = True
+    hard[:, 200:204, :] = True
+    occupancy = Occupancy(hard, -150, floor, -150)
+    tube_top = floor + 203
+    field = flat_field(top=tube_top)
+    sample = {"loaded": True, "pos": [0.0, floor + 2 + 30 + SHAPE.com[1], 0.0], "quat": [0.0, 0.0, 0.0, 1.0]}
+    assert oracle.clearance(sample, field, SHAPE)[0] < -100, "read from the column's top the tube is ground the hull is inside"
+    value, found, _ = oracle.clearance(sample, field, SHAPE, occupancy)
+    assert value == pytest.approx(30.0) and found == floor + 1
+    inside = {**sample, "pos": [0.0, tube_top - 2 + SHAPE.com[1], 0.0]}
+    assert oracle.clearance(inside, field, SHAPE, occupancy)[0] < 0, "a hull in the tube itself is still in the ground"

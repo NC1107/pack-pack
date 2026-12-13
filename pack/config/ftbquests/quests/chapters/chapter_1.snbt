@@ -2,14 +2,14 @@
 	default_hide_dependency_lines: false
 	default_quest_shape: ""
 	filename: "chapter_1"
-	group: ""
+	group: "55D19DC3D4C85005"
 	icon: { count: 1, id: "packpack_tweaks:relic_computer" }
 	id: "0570BE01E562FB30"
 	order_index: 0
 	quest_links: [ ]
 	quests: [
 		{
-			description: ["You came to on a bunk in your own sub, dead on the sea floor 200 m down." "Read the expedition log on the lectern on the bridge: it tells how you got here and how to find the nearest dome."]
+			description: ["You came to in the bed of your own sub, dead on the sea floor 200 m down." "The expedition log on the lectern just aft of the door tells how you got here and where the nearest dome is."]
 			icon: { count: 1, id: "minecraft:written_book" }
 			id: "35045DFCA6A842A6"
 			rewards: [{
@@ -28,7 +28,7 @@
 		}
 		{
 			dependencies: ["35045DFCA6A842A6"]
-			description: ["The diving suit and the backtank are in the chest by the bunks." "Wear the suit outside and carry the tank, the helmet breathes from it. The water crushes anyone without the suit this deep." "The boots are too heavy to swim in. To get back in, climb the ladder under the sub's outer door."]
+			description: ["Your diving suit and a half-full backtank are in your pack, with a spare tank in the suit locker at the air station by the door." "Wear all four pieces: move them into the armour slots, or the water crushes you. The tank only needs to be somewhere in your pack." "The way out is the pressure door in the starboard side. The boots can't swim, so climb the ladder under the door to get back in."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "2D402DF8A770B8BE"
 			rewards: [{
@@ -37,17 +37,61 @@
 				xp: 25
 			}]
 			tasks: [{
+				advancement: "packpack:chapter1/suited"
+				criterion: ""
 				id: "60E6849F66924D04"
-				item: { count: 1, id: "create:copper_diving_helmet" }
-				type: "item"
+				type: "advancement"
 			}]
 			title: "Suit Up"
 			x: 2.0d
 			y: 0.0d
 		}
 		{
+			description: ["One spare suit, and only one." "Die out there with the suit in your pack and your grave lies where nobody gets to it without one. Tick the box to claim a full suit and backtank, a harpoon gun and a wrench, once per player, and wear it in the armour slots before you open the door."]
+			icon: { count: 1, id: "create_submarine:diving_chestplate" }
+			id: "48579EF522E89C84"
+			optional: true
+			rewards: [{
+				id: "5C0BB98ACFFBF3E4"
+				item: { count: 1, id: "create:copper_diving_helmet" }
+				type: "item"
+			}, {
+				id: "14B23DDC448F1A35"
+				item: { count: 1, id: "create_submarine:diving_chestplate" }
+				type: "item"
+			}, {
+				id: "2CEF3DF9389F6F53"
+				item: { count: 1, id: "create_submarine:diving_leggings" }
+				type: "item"
+			}, {
+				id: "0013FEBBC89228B9"
+				item: { count: 1, id: "create:copper_diving_boots" }
+				type: "item"
+			}, {
+				id: "6D5D7232A9830F99"
+				item: { count: 1, id: "packpack_tweaks:harpoon_gun" }
+				type: "item"
+			}, {
+				id: "4F15519620B53CEA"
+				item: { count: 1, id: "create:wrench" }
+				type: "item"
+			}, {
+				id: "7FF3E25D659116E1"
+				item: { components: {"create:banktank_air": 900}, count: 1, id: "create:copper_backtank" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "75B002EF42ECD6BA"
+				title: "I need the spare suit"
+				type: "checkmark"
+			}]
+			title: "Lost at Depth"
+			x: 0.0d
+			y: -2.0d
+		}
+		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["The hand pump across from the bunks still works. Hold the crank and it fills the spare tank standing on it, a couple of minutes for a full one." "Above the waterline the air burns, so there is no breathing up there."]
+			description: ["The air station beside the door still works: hold its crank to fill the spare tank standing under it." "Above the waterline the air burns, so there is no breathing up there."]
 			icon: { count: 1, id: "create:hand_crank" }
 			id: "03F5F725C00E8CA5"
 			rewards: [{
@@ -65,7 +109,7 @@
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["The furnace by the crafting table holds 1 dried kelp block as fuel, and the barrel by the bunks has 2 more blocks, 16 dried kelp and 4 cooked cod: your fuel and food for the first hours." "No trees grow down here. Smelt kelp in the furnace, pack 9 dried kelp into a block, and a block crafts into 4 planks." "A placed dried kelp block also stands in for a stripped log when you make Create casings."]
+			description: ["The furnace holds 1 dried kelp block as fuel, and the barrel beside it 2 more, 16 dried kelp and 4 cooked cod: your first hours." "No trees grow down here. Dried kelp blocks burn, and craft into planks." "The chest holds a harpoon gun: fire a line at a fish to drag it in, then cook it. Sharks and drowned fight the line, so let go if one gets angry."]
 			icon: { count: 1, id: "minecraft:dried_kelp_block" }
 			id: "40BC90ED63EB9E60"
 			rewards: [{
@@ -84,8 +128,28 @@
 			y: 2.0d
 		}
 		{
+			dependencies: ["40BC90ED63EB9E60"]
+			description: ["The boots can't swim, so fish come to a trap. Set it in the water: it does nothing in air or in a dome." "Kelp in the first slot is bait: a baited trap lands a fish about every 3 minutes, an unbaited one every 10. Traps within 8 blocks of each other share their fish, so space them out."]
+			icon: { count: 1, id: "packpack_tweaks:fish_trap" }
+			id: "08514F32B12A6A49"
+			optional: true
+			rewards: [{
+				id: "5CF479ACDAD7672F"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "09C104C1FC3D6606"
+				item: { count: 1, id: "packpack_tweaks:fish_trap" }
+				type: "item"
+			}]
+			title: "Fish Trap"
+			x: 0.0d
+			y: 2.0d
+		}
+		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["Three subs went down near yours, each with a sea lantern still burning: a supply skiff about 70 blocks east (64, 24), a survey sub about 115 blocks north (40, -110) and a council courier about 140 blocks west (-120, 70)." "Each hull is torn open at its west end, beside the lantern, and the barrel stands just inside." "The skiff's barrel holds 2 propellers, 18 iron nuggets, 6 copper ingots, 12 redstone and 4 andesite alloy. The survey sub's holds 9 iron ingots, a mechanical press, 4 shafts, 2 cogwheels, 8 clay balls and 8 redstone. The courier's holds 2 encased shafts, 4 copper ingots and 9 iron nuggets, and its stern still holds its drive."]
+			description: ["Three subs went down near yours, each with a sea lantern still burning: a supply skiff about 70 blocks east (64, 24), a survey sub about 115 blocks north (40, -110) and a council courier about 140 blocks west (-120, 70)." "Each hull was crushed and split by the pressure, and its barrel lies wedged in a gap at the foot of the wreck." "The skiff's barrel holds 2 propellers, 18 iron nuggets, 6 copper ingots, 12 redstone, 4 andesite alloy and 6 relic hull plating. The survey sub's holds 9 iron ingots, a mechanical press, 4 shafts, 2 cogwheels, 8 clay balls, 8 redstone and 6 relic hull plating. The courier's holds 2 encased shafts, 4 copper ingots and 9 iron nuggets, and its stern still holds its drive."]
 			icon: { count: 1, id: "minecraft:barrel" }
 			id: "2D8DD96E25D91D9C"
 			rewards: [{
@@ -103,8 +167,28 @@
 			y: 2.0d
 		}
 		{
+			dependencies: ["2D8DD96E25D91D9C"]
+			description: ["No light reaches the floor. A diving lamp lights the water around you from either hand, so it works in the off hand beside the helmet." "A wreck's sea lantern drops the prismarine crystals it needs. Check its recipe."]
+			icon: { count: 1, id: "packpack_tweaks:diving_lamp" }
+			id: "79C7E067695E2E1D"
+			optional: true
+			rewards: [{
+				id: "3F615E0F48AF28A7"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "6E414BA40941FCA1"
+				item: { count: 1, id: "packpack_tweaks:diving_lamp" }
+				type: "item"
+			}]
+			title: "Light in the Deep"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
 			dependencies: ["40BC90ED63EB9E60"]
-			description: ["There is no stone on the sea floor either. 2 sand and 2 gravel pack into 2 sea sediment, and sediment smelts into stone." "The floor near the sub is sand and gravel: in cold water a few blocks of gravel cover the sand, and the warmer sand floors have patches of gravel." "The diving boots don't swim, so dig down in steps rather than straight down: a narrow hole a few blocks deep is hard to climb out of."]
+			description: ["There is no stone on the sea floor. Sea sediment packs from sand and gravel and smelts into stone." "Small rust-brown patches of rich sea sediment lie around wrecks and ruins. Mine them with a shovel: it sifts for about a quarter more metal." "The boots don't swim, so dig down in steps rather than straight down."]
 			icon: { count: 1, id: "packpack_tweaks:sea_sediment" }
 			id: "1F44F229946C285E"
 			optional: true
@@ -125,7 +209,7 @@
 		}
 		{
 			dependencies: ["1F44F229946C285E"]
-			description: ["Stone, gravel and a clay ball make 2 andesite: the start of everything Create."]
+			description: ["The start of everything Create. The clay it needs comes out of the sifter."]
 			icon: { count: 1, id: "minecraft:andesite" }
 			id: "0CB226B63D94E9F6"
 			optional: true
@@ -146,7 +230,7 @@
 		}
 		{
 			dependencies: ["2D8DD96E25D91D9C"]
-			description: ["Andesite alloy is 2 andesite and 2 iron nuggets (2 zinc nuggets work too) set diagonally in the crafting grid. Shafts, cogwheels and the hand crank all start here." "The salvage barrels already hold alloy and nuggets, and the stone branch below makes the andesite for more." "For a casing, place a dried kelp block and use the alloy on it. To pick a casing up, break it with an axe: by hand it barely cracks."]
+			description: ["Andesite alloy is where Create's shafts, cogwheels and hand crank start. The salvage barrels already hold some." "Use the alloy on a placed dried kelp block to make a casing. Break a casing with an axe to pick it up: by hand it barely cracks."]
 			icon: { count: 1, id: "create:andesite_alloy" }
 			id: "2FD9EC30CB840A15"
 			rewards: [{
@@ -166,8 +250,8 @@
 		}
 		{
 			dependencies: ["2FD9EC30CB840A15"]
-			description: ["An encased fan's stream through water washes what it passes over, and it works fine at the bottom of the sea." "The fan is a shaft, an andesite casing and a propeller, and the hand crank turns it. The casing is the alloy used on a placed dried kelp block, as Andesite Alloy says." "A placed fan faces back at you, or up if you look down steeply to place it: stand three blocks back and place it on the floor, and the pen goes between you and it. The crank only turns it from its back, and its planks come from dried kelp blocks." "A cranked fan's stream is short and moves things along, so pen it: a block either side of the two spaces in front, and one at the end, on a floor level with the fan's." "{@pagebreak}" "Stand on the end block, look down at the pen floor in front of you, not at your feet, and drop a whole stack: it washes in one go, about 30 seconds for 64, while you hold use on the crank, and what it gives stays in the pen. Wait for the white bubbles to stop: walking in or picking it up early gives the stack back unwashed." "Each wash gives iron nuggets (50%), raw iron (20%), copper nuggets (40%, 2 at a time), zinc nuggets (12%), clay (25%) and flint (10%)." "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots. Raw iron is what smelts into an ingot in the furnace." "Before the relic thruster goes into the sub it can turn the fan instead of the crank: a shaft from its front to the fan's back, and a lever on the thruster to start it."]
-			icon: { count: 1, id: "create:encased_fan" }
+			description: ["A sifter shakes sea sediment through a mesh and keeps the metal. It works dry, so it stands inside the sub." "" "It is turned from below. Try the floor just west of the crafting table: set a block there, put the sifter on top, take the block away and place the hand crank in the gap." "" "Fit the mesh, drop in a stack of sediment and hold use on the crank: about 32 seconds for 64. An empty hand takes out what is left." "{@pagebreak}" "Each sift gives iron nuggets (50%), raw iron (20%), copper nuggets (40%, 2 at a time), zinc nuggets (12%), clay (25%), flint (10%), grains of tin dust (15%) and grains of sulfur dust (6%)." "" "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots, raw iron smelts into one, and tin and sulfur are for the steam age." "{@pagebreak}" "The relic thruster can turn the sifter instead of the crank: put it in the gap under the sifter with a lever on it." "" "A brass mesh lifts raw iron to 30% and zinc to 20% and finds some gold. The advanced brass mesh, for the brass sifter only, lifts them again and finds redstone."]
+			icon: { count: 1, id: "createsifter:sifter" }
 			id: "34A963B56FDB52AD"
 			rewards: [{
 				id: "0FCF00A72D783C54"
@@ -176,16 +260,16 @@
 			}]
 			tasks: [{
 				id: "1A712459E7557C70"
-				item: { count: 1, id: "create:encased_fan" }
+				item: { count: 1, id: "createsifter:sifter" }
 				type: "item"
 			}]
-			title: "The Dredge"
+			title: "The Sifter"
 			x: 6.0d
 			y: 4.0d
 		}
 		{
 			dependencies: ["34A963B56FDB52AD"]
-			description: ["Zinc only turns up in about 12 washes in 100, and 9 nuggets make an ingot. The battery needs 2 ingots, so expect about 150-200 washes." "A wash is one sediment, so that is 3 or 4 stacks under the fan. Each sediment is a sand and a gravel, and the digging is the real work: a shovel helps." "Raw iron comes up in the same washes, so one long campaign pays for the screw's iron too."]
+			description: ["Zinc is rare: about 12 sifts in 100, and 9 nuggets make an ingot. The battery needs 2 ingots, so expect about 150-200 sifts, 3 or 4 stacks." "Raw iron comes up in the same sifts, so one long campaign pays for the screw's iron too. Digging the sediment is the real work: bring a shovel."]
 			icon: { count: 1, id: "create:zinc_ingot" }
 			id: "1F145AF68BEBADC8"
 			rewards: [{
@@ -205,7 +289,7 @@
 		}
 		{
 			dependencies: ["1F145AF68BEBADC8"]
-			description: ["The sub's relic battery is flat: it is the block beside the relic computer on the bridge, behind the lectern. Around noon a little light reaches the floor and it wakes, but the charge won't hold." "Copper above and below, zinc either side of an andesite alloy core (2 copper ingots, 2 zinc ingots and 1 alloy) make a new cell. Use it on the battery and it holds a charge day and night."]
+			description: ["The sub's relic battery is flat: it is the block beside the relic computer at the back of the bridge, on the port side. Around noon a little light reaches the floor and it wakes, but the charge won't hold." "Craft a new power cell and use it on the battery, and it holds a charge day and night."]
 			icon: { count: 1, id: "packpack_tweaks:relic_power_cell" }
 			id: "292561B7223B918E"
 			rewards: [{
@@ -224,7 +308,7 @@
 		}
 		{
 			dependencies: ["292561B7223B918E"]
-			description: ["With steady power the relic computer on the bridge can finish decrypting the council records." "It prints a keycard for the dome to the east, and a Council Bearing: a compass that points at the dome's airlock." "If you lose them, use the computer again and it prints more after 30 seconds."]
+			description: ["With steady power the relic computer on the bridge can finish decrypting the council records." "It prints a keycard for the dome to the east and a Council Bearing, a compass that points at the dome's airlock." "Lost them? Use the computer again and it prints more after 30 seconds."]
 			icon: { count: 1, id: "packpack_tweaks:council_keycard" }
 			id: "3A4298BCF71C2458"
 			rewards: [{
@@ -244,7 +328,7 @@
 		}
 		{
 			dependencies: ["3A4298BCF71C2458"]
-			description: ["The nearest dome's airlock faces your sub, under a sea lantern." "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in." "Aboard the sub, follow mode clears the ridges on the way; in hold mode stay at 120 m or shallower."]
+			description: ["The nearest dome's airlock faces your sub, under a sea lantern." "The dome stands on the bottom of a basin about 230 m down, deeper than the suit holds (220 m), so go by sub. Moor right in front of the airlock and key in quickly: out of the sub the pressure starts to hurt at once." "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in." "Follow mode clears the ridges and follows the floor down into the basin; in hold mode stay at 120 m or shallower over the ridges, then dive."]
 			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
 			id: "1D67DAADD871F608"
 			rewards: [{
@@ -285,7 +369,7 @@
 		}
 		{
 			dependencies: ["2D8DD96E25D91D9C"]
-			description: ["The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home." "It turns a shaft while it gets a redstone signal. Until it goes into the sub, a lever and a shaft let it spin the dredge fan." "Later it goes into the cradle in the engine bay, the space beside the gearbox, where it seats itself on the drive."]
+			description: ["The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home." "Take the hatch in the deck near the stern down into the engine bay and place it on the pedestal on the bow side of the gearbox: it seats itself." "It runs while the repaired relic battery is within 16 blocks, or on a redstone signal. Until it is seated, a lever on it lets it turn the sifter."]
 			icon: { count: 1, id: "packpack_tweaks:relic_thruster" }
 			id: "3AEEADEC87A536D2"
 			rewards: [{
@@ -304,7 +388,7 @@
 		}
 		{
 			dependencies: ["3AEEADEC87A536D2", "34A963B56FDB52AD"]
-			description: ["The screw takes 9 submarine propellers, each built round a propeller. The skiff's 2 propellers go in the dredge's fan and the screw, so craft 8 more: 4 iron sheets and 1 andesite alloy each, 32 sheets." "Each submarine propeller also takes an industrial iron block, which a stonecutter cuts from an ingot (2 per ingot), and a shaft: 5 more ingots. A stonecutter is 3 stone over an ingot, and the stone is smelted sea sediment." "In all that is 38 ingots, 9 of them in the survey sub's barrel, so smelt about 29 raw iron from the dredge, which is about 145 washes." "The survey sub's mechanical press turns an ingot into a sheet on a depot (a casing and an alloy) under it, with one empty block between them. Put the ingot on the depot and hold use on a hand crank on one of the press's two sides that show a shaft end." "{@pagebreak}" "With no press, GregTech's way works by hand: an iron hammer (6 ingots and a stick), then 2 ingots hammered into 1 plate. That is 76 ingots, about twice the iron." "The screw needs andesite alloy too: 10 in all, one per crafted propeller and the rest for the 6 shafts the survey sub does not hold once the fan has one. The dredge's casing and crank, the power cell and the press's depot take 5 more first. The wrecks hold 4, so make at least 11 more from 22 andesite and 22 iron nuggets. That andesite comes from the stone branch: sea sediment, then andesite." "Tick the first box once you have the press, and the second once you have every sheet or plate the propellers need. Pressing and crafting use them up as you go, so the book cannot count them for you."]
+			description: ["The screw takes 9 submarine propellers and the skiff's 2 spares fit. Craft 7 more: 28 iron sheets." "" "That is about 34 ingots, 9 of them in the survey sub's barrel: smelt about 25 raw iron, about 125 sifts." "{@pagebreak}" "The survey sub's mechanical press makes sheets: put an ingot on a depot under it and crank it from a side that shows a shaft end. GregTech's way works by hand but takes twice the iron: 68 ingots." "" "The screw also takes 9 andesite alloy and the wrecks hold 4: make at least 10 more from the stone branch." "" "Tick the first box when you have the press and the second when you have every sheet or plate: pressing uses them up, so the book cannot count them."]
 			icon: { count: 1, id: "create:iron_sheet" }
 			id: "39028BC71C43F09C"
 			rewards: [{
@@ -318,7 +402,7 @@
 				type: "checkmark"
 			}, {
 				id: "41115D617CE8E262"
-				title: "I have pressed 32 iron sheets (or hammered the plates)"
+				title: "I have pressed 28 iron sheets (or hammered the plates)"
 				type: "checkmark"
 			}]
 			title: "Iron from the Deep"
@@ -327,7 +411,7 @@
 		}
 		{
 			dependencies: ["39028BC71C43F09C"]
-			description: ["9 submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about 4 blocks a second." "A submarine propeller is a propeller on top, an industrial iron block and a shaft below, in a column." "Mount the screw on the transom from outside. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it." "Tick the box when all of them are on the transom: each one leaves your pack as you mount it, so the book cannot count them."]
+			description: ["9 submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about 4 blocks a second." "Mount them from outside, at the stern end of the sub, on the nine glowing marks on the transom. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it." "Right-click the relic helm on the bridge to see how many are on and what else she lacks." "Tick the box when all of them are on the transom: each leaves your pack as you mount it, so the book cannot count them."]
 			icon: { count: 1, id: "create_submarine:submarine_propeller" }
 			id: "3359E9C3F3F42114"
 			rewards: [{
@@ -346,7 +430,7 @@
 		}
 		{
 			dependencies: ["3359E9C3F3F42114", "292561B7223B918E"]
-			description: ["With the battery repaired, the thruster in its cradle and the screw complete, right-click the relic helm on the bridge: it frees her from the bottom." "The escape pod stays behind as your respawn until you reach a dome. You can walk there too, she's just faster and dry."]
+			description: ["Right-click the relic helm on the bridge: it lists every part she still lacks, from the battery to a door left open to the sea. Shut the side door first." "" "When nothing is lacking, right-click the helm again to free her. The relic door holds the sea back as you step through, so you can leave her at depth." "" "Lose the sub before a dome and you wake on the sea floor where she crashed, in a fresh suit." "{@pagebreak}" "A hard hit cracks her plating, and each crack makes her give out shallower. Right-click a crack with the wrench from your kit, once per crack level. A lost plate is replaced with relic hull plating: the skiff's and the survey sub's barrels keep spares."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "69C256244DE84789"
 			rewards: [{
@@ -366,7 +450,7 @@
 		}
 		{
 			dependencies: ["69C256244DE84789"]
-			description: ["Right-click the typewriter with an empty hand to drive: W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives. Esc or right-click lets go." "The telegraph levers do the same hands-free: AHEAD, ASTERN, PORT, STBD, RISE, DIVE, FOLLOW and GOVERNOR. Latch FOLLOW and the sub keeps her keel about 5 blocks over the floor, and RISE and DIVE change that." "The levers sit at your feet along the bridge walls: on the port wall, bow to stern, AHEAD, ASTERN, PORT and STBD; on the starboard wall, bow to stern, RISE, DIVE, FOLLOW and GOVERNOR." "{@pagebreak}" "GOVERNOR is on: it slows her down for rising ground and walls, and stops her short of them, before the hull finds them. You can switch it off at your own risk, and the readout then warns Governor off." "The helm never takes the sail within 10 m of the surface, the air up there burns." "Right-click the helm once she's under way for the readout: depth, heading, keel clearance and the dome bearing." "Take her 256 blocks to finish."]
+			description: ["Right-click the ship's wheel in front of the seat to take it and drive: W and S go ahead and astern, A and D turn, Space rises and Left Shift dives. Esc lets go." "Two levers beside the seat start on. FOLLOW keeps her keel about 5 blocks over the floor. GOVERNOR is on: it slows her for rising ground and walls and stops her short of them. Switch it off at your own risk." "The helm never takes the sail within 10 m of the surface, where the air burns. Take her 256 blocks to finish."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "78AE596B5E6A2FAF"
 			optional: true
@@ -405,6 +489,302 @@
 			title: "Voyage"
 			x: 16.0d
 			y: 2.0d
+		}
+		{
+			dependencies: ["2220081ED3F6B9FF"]
+			description: ["Bring her beam-on to the airlock, within 35 m, and press X at the wheel: the helm eases her in and holds her." "Her side door then opens into the airlock tube instead of the sea. Press X again to cast off."]
+			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
+			id: "7E50E3C49E453608"
+			optional: true
+			rewards: [{
+				id: "19BA36833BDA6C05"
+				type: "xp"
+				xp: 100
+			}]
+			tasks: [{
+				advancement: "packpack:chapter1/dock"
+				criterion: ""
+				id: "701898004D125446"
+				type: "advancement"
+			}]
+			title: "Dock at the Dome"
+			x: 18.0d
+			y: 2.0d
+		}
+		{
+			dependencies: ["1D67DAADD871F608"]
+			description: ["GregTech's steam age starts under the glass, and the sea floor has no coal. A dried kelp block burns for 4000 ticks, the same as coal, so a steam boiler runs on kelp." "A kelp block smelts into charcoal in a furnace, or in a coke oven that keeps the creosote. Two charcoal cook into a coke gem." "A kelp farm is the steam age's coal mine: the fuel and the steel both come out of it."]
+			icon: { count: 1, id: "minecraft:charcoal" }
+			id: "7DA88211AE0577FE"
+			rewards: [{
+				id: "18DF79B8E9DC09D0"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "0ADDDA83CF0F5D24"
+				item: { count: 1, id: "minecraft:charcoal" }
+				count: 4L
+				type: "item"
+			}]
+			title: "Kelp Fire"
+			x: 14.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["7DA88211AE0577FE"]
+			description: ["Bronze is copper and tin, and there is no tin ore. Each sift leaves a grain of tin dust, 15 in 100 with the string mesh." "Nine grains pack into a dust, and a dust with three copper dust makes four bronze. The first boiler's tin is about 240 sifts." "Mix the dusts and smelt them by hand, then hammer plates from the ingots."]
+			icon: { count: 1, id: "gtceu:tin_dust" }
+			id: "1CB2958D1E0AC92A"
+			rewards: [{
+				id: "60FC82B2953A1EEE"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "76683C8ED94EEEFE"
+				item: { count: 1, id: "gtceu:bronze_ingot" }
+				count: 10L
+				type: "item"
+			}]
+			title: "Grains of Tin"
+			x: 16.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["1CB2958D1E0AC92A"]
+			description: ["A bronze solid boiler burns kelp blocks into steam. Fill it with water, feed it kelp and put the steam machines against it." "Its bronze is paid for in sifts. After that the tin comes from crushing the sediment itself."]
+			icon: { count: 1, id: "gtceu:lp_steam_solid_boiler" }
+			id: "4B9D0B25B05B84FD"
+			rewards: [{
+				id: "27D3C7B8E3D49DBD"
+				type: "xp"
+				xp: 50
+			}]
+			tasks: [{
+				id: "565E74FE5FDF1F22"
+				item: { count: 1, id: "gtceu:lp_steam_solid_boiler" }
+				type: "item"
+			}]
+			title: "First Steam"
+			x: 18.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["4B9D0B25B05B84FD"]
+			description: ["A steam forge hammer cracks sea sediment and leaves 7% tin dust a block, 18% from rich sediment." "The first steam kit, a boiler with a hammer, extractor, alloy smelter, compressor and furnace, takes about 400 sediment crushed." "Tin is what the steam age runs short of, and the reason to dredge more sediment."]
+			icon: { count: 1, id: "gtceu:lp_steam_forge_hammer" }
+			id: "2AD1913D8E117AF6"
+			rewards: [{
+				id: "0F3A57BDE26F4FCE"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "492ADA9CFA9F82D6"
+				item: { count: 1, id: "gtceu:lp_steam_forge_hammer" }
+				type: "item"
+			}, {
+				id: "0406012232C07B41"
+				item: { count: 1, id: "gtceu:tin_dust" }
+				count: 16L
+				type: "item"
+			}]
+			title: "The Sediment Line"
+			x: 20.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["4B9D0B25B05B84FD"]
+			description: ["A primitive blast furnace turns an iron ingot and two charcoal, or one coke gem, into steel. Its firebricks are pressed in the steam compressor."]
+			icon: { count: 1, id: "gtceu:steel_ingot" }
+			id: "49B4C50102DC8ACF"
+			rewards: [{
+				id: "59F01C83D10C32AA"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "02D78EB6A2EF4F91"
+				item: { count: 1, id: "gtceu:steel_ingot" }
+				count: 4L
+				type: "item"
+			}]
+			title: "Kelp Steel"
+			x: 18.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["2AD1913D8E117AF6", "49B4C50102DC8ACF"]
+			description: ["A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber." "Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The sulfur is the sifter's grains: 6 in 100 sifts, nine to a dust."]
+			icon: { count: 1, id: "gtceu:rubber_ingot" }
+			id: "21F8E084D190803B"
+			rewards: [{
+				id: "4A0CB4802DCFA6F3"
+				type: "xp"
+				xp: 25
+			}]
+			tasks: [{
+				id: "1946DF225A2D42BE"
+				item: { count: 1, id: "gtceu:rubber_ingot" }
+				count: 2L
+				type: "item"
+			}]
+			title: "Resin and Rubber"
+			x: 20.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["21F8E084D190803B"]
+			description: ["The copper suit holds 220 m. The ravines between the domes lie about 400 m down, past it." "Craft a copper helmet with four steel plates and one rubber ingot, and the whole suit holds 450 m." "The lining only counts on the helmet of the full copper suit."]
+			icon: { count: 1, id: "create:copper_diving_helmet" }
+			id: "7CA5358CD9C499D8"
+			rewards: [{
+				id: "6FC77C4825E29F0E"
+				type: "xp"
+				xp: 50
+			}]
+			tasks: [{
+				advancement: "packpack:chapter1/steel_suit"
+				criterion: ""
+				id: "25FBCC54CE028203"
+				type: "advancement"
+			}]
+			title: "Steel Lining"
+			x: 22.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["7CA5358CD9C499D8"]
+			description: ["Hot water rises from cracks in the floor of the ravines between the domes, and the ore around the chimneys is the only ore in the sea." "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field." "Bring back eight raw cassiterite. It smelts to tin, two ingots to a lump." "The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every five minutes into the emptied spots."]
+			icon: { count: 1, id: "gtceu:raw_cassiterite" }
+			id: "224465AB08728986"
+			rewards: [{
+				id: "55D1F091737D9297"
+				type: "xp"
+				xp: 100
+			}]
+			tasks: [{
+				id: "4FFC35593D751CB8"
+				item: { count: 1, id: "gtceu:raw_cassiterite" }
+				count: 8L
+				type: "item"
+			}]
+			title: "The Vents"
+			x: 24.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["224465AB08728986"]
+			description: ["Diamonds are rare in the vents, a few to a field. The steam macerator, the rock breaker and the miner each take two." "Smelt raw diamond in a furnace and bring two diamonds. Galena in the same fields gives the lead."]
+			icon: { count: 1, id: "minecraft:diamond" }
+			id: "7CEF0C9DCD5ACC06"
+			rewards: [{
+				id: "7276AB8BF0F8F271"
+				type: "xp"
+				xp: 100
+			}]
+			tasks: [{
+				id: "5F4C72F0F6778224"
+				item: { count: 1, id: "minecraft:diamond" }
+				count: 2L
+				type: "item"
+			}]
+			title: "Deep Heat"
+			x: 26.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["1D67DAADD871F608"]
+			description: ["Set into the wall of every airlock tube, over the cache barrel, a Council terminal posts what the dome needs." "It lists four requests a day, each filled up to two times: kelp blocks, cooked fish, tin dust, plates, vent ore. Each pays PP Coins." "Use the terminal, pick a request and hand in the goods. The list turns over with the day."]
+			icon: { count: 1, id: "packpack_tweaks:council_terminal" }
+			id: "780EA72AC9867E17"
+			rewards: [{
+				id: "43D97BA5279C9497"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "0A932EE84132400F"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "0A64A6241D49A871"
+				title: "Fill a request"
+				type: "checkmark"
+			}]
+			title: "Requisitions"
+			x: 14.0d
+			y: 10.0d
+		}
+		{
+			dependencies: ["780EA72AC9867E17"]
+			description: ["Coins buy at the same terminal. The cache is no longer the only plating: 8 relic hull for 2 coins, 4 relic glass for 2, a relic door for 3." "The sub can grow as far as you can pay. Seeds for the dome's soil are sold there too."]
+			icon: { count: 1, id: "packpack_tweaks:relic_hull" }
+			id: "55C134F0C5D2958C"
+			rewards: [{
+				id: "5E87C564B4C660ED"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "18DCAC6FFAB6C126"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "2C87678BD63F5D75"
+				title: "Buy plating"
+				type: "checkmark"
+			}]
+			title: "Council Stores"
+			x: 16.0d
+			y: 10.0d
+		}
+		{
+			dependencies: ["780EA72AC9867E17"]
+			description: ["A full backtank costs 10 coins, one a day. Pay for it with the fish and kelp a dome's board asks for."]
+			icon: { count: 1, id: "create:copper_backtank" }
+			id: "2A7E75FFD09E9384"
+			rewards: [{
+				id: "493D579CEC48D3C2"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "766EDE322B985C99"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "5F8CBD0A42E3656F"
+				title: "Buy a full backtank"
+				type: "checkmark"
+			}]
+			title: "A Spare Tank"
+			x: 18.0d
+			y: 10.0d
+		}
+		{
+			dependencies: ["55C134F0C5D2958C"]
+			description: ["For 6 coins the terminal sells a chart whose needle points at the vent field nearest to the dome." "Villagers in the village domes take coins too: fishermen buy fish, farmers buy grain and smiths sell tools."]
+			icon: { count: 1, id: "minecraft:compass" }
+			id: "151B46BBC7E56797"
+			rewards: [{
+				id: "7E9E3F5C9AAB95A6"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "214E153D415ADB62"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "20B326828F8D8563"
+				title: "Buy a vent chart"
+				type: "checkmark"
+			}]
+			title: "Vent Chart"
+			x: 20.0d
+			y: 10.0d
 		}
 	]
 	title: "Chapter 1: Lost Below"

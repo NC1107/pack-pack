@@ -4,12 +4,14 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +21,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -56,8 +60,7 @@ import java.util.UUID;
  * aboard and the cabin is dry, it frees the saucer from the bottom: everything in its footprint
  * becomes one Sable ship, which the thruster can drive. The footprint, the cabin, the thruster's
  * cradle and the screw come from the command storage packpack:start ({@link StartStorage}); a world
- * made before that has the saucer's fixed box ({@link Start#LEGACY}). The escape pod stays behind,
- * outside the box, as the respawn until a dome is reached.
+ * made before that has the saucer's fixed box ({@link Start#LEGACY}).
  */
 public final class RelicHelm {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
@@ -70,9 +73,6 @@ public final class RelicHelm {
     private static final ResourceLocation PROPELLER = ResourceLocation.parse("create_submarine:submarine_propeller");
 
     public static final BooleanProperty LAUNCHED = BooleanProperty.create("launched");
-
-    /** The sea plants that would come along as loose bits of ship if the launch left them in the box. */
-    private static final String[] PLANTS = {"minecraft:kelp", "minecraft:kelp_plant", "minecraft:seagrass", "minecraft:tall_seagrass"};
 
     /**
      * How the test probe (`/packpack probe assembly`) makes the launch's assembly go wrong. SKIPPED does nothing, as a
@@ -89,7 +89,21 @@ public final class RelicHelm {
                     .strength(50.0f, 1200.0f)
                     .sound(SoundType.NETHERITE_BLOCK)));
 
-    public static final DeferredItem<BlockItem> ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties());
+    public static final DeferredItem<BlockItem> ITEM = PackPackItems.ITEMS.register("relic_helm", () -> new HelmItem(BLOCK.get(), new Item.Properties()));
+
+    /** The helm's item says it is where the launch is checked, since nothing else in the cabin does. */
+    static final class HelmItem extends BlockItem {
+        HelmItem(Block block, Properties properties) {
+            super(block, properties);
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            for (String key : DriveTooltip.HELM_LINES) {
+                lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+            }
+        }
+    }
 
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HelmBlockEntity>> BLOCK_ENTITY =
@@ -147,11 +161,37 @@ public final class RelicHelm {
                     boolean on = helm.toggleReadout(reader);
                     player.displayClientMessage(Component.translatable("message.packpack_tweaks.helm." + (on ? "readout_on" : "readout_off")), true);
                 } else {
-                    player.displayClientMessage(launch(state, server, pos).message(), false);
+                    Result result = launch(state, server, pos);
+                    if (!result.launched() && !result.key().equals("under_way")) {
+                        showGaps(player, server, pos);
+                    }
+                    player.displayClientMessage(result.message(), false);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+    }
+
+    /** The action bar line that lists every part the launch still lacks. */
+    private static void showGaps(Player player, ServerLevel level, BlockPos helm) {
+        List<Result> failures = new ArrayList<>();
+        for (Check check : checks(level, helm)) {
+            if (!check.ok()) {
+                failures.add(check.failure());
+            }
+        }
+        List<HelmGate.Gap> gaps = HelmGate.gaps(failures);
+        if (gaps.isEmpty()) {
+            return;
+        }
+        MutableComponent parts = Component.empty();
+        for (int i = 0; i < gaps.size(); i++) {
+            if (i > 0) {
+                parts.append(", ");
+            }
+            parts.append(Component.translatable(gaps.get(i).key(), gaps.get(i).args().toArray()));
+        }
+        player.displayClientMessage(Component.translatable("message.packpack_tweaks.helm.missing", parts), true);
     }
 
     /** How a launch went: the message key under message.packpack_tweaks.helm and its arguments. */
@@ -182,6 +222,7 @@ public final class RelicHelm {
                 new Result("no_power"), battery == null ? "no battery in reach" : battery.toString()));
         checks.add(thrusterCheck(level, start, origin, from, to));
         start.screw().ifPresent(centre -> checks.add(screwCheck(level, origin.offset(centre))));
+        checks.add(doorCheck(level, start.door().map(origin::offset), from, to));
         checks.add(new Check("cabin_dry", !cabinFlooded(level, start, origin), new Result("flooded"), ""));
         return checks;
     }
@@ -244,6 +285,31 @@ public final class RelicHelm {
                 blades + "/" + Start.SCREW_BLADES + " propellers at " + centre.toShortString());
     }
 
+    /**
+     * Deep Seas floods a compartment that an open door joins to the sea, and the water's weight then crushes what is in it:
+     * a launch with the side airlock's outer door open broke the sub up twice in the 2026-12-05 playtest. Before the launch
+     * the sea cannot come through a door or a hatch (water does not flow into one), so nothing shows the leak until she is
+     * a ship. The relic door holds the sea back open or shut (RelicDoorSealMixin), but a door a player adds does not, and
+     * a sub that leaves with her side door swinging is not how a crew sets out, so every open door against the sea counts.
+     */
+    private static Check doorCheck(Level level, Optional<BlockPos> sideDoor, BlockPos from, BlockPos to) {
+        List<BlockPos> open = HullOpenings.openToSea(level, from, to);
+        MutableComponent names = Component.empty();
+        List<String> where = new ArrayList<>();
+        for (int i = 0; i < open.size(); i++) {
+            BlockPos door = open.get(i);
+            if (i > 0) {
+                names.append(", ");
+            }
+            names.append(sideDoor.filter(door::equals).isPresent()
+                    ? Component.translatable("message.packpack_tweaks.helm.door.side_door")
+                    : Component.translatable("message.packpack_tweaks.helm.door.at", door.getX(), door.getY(), door.getZ()));
+            where.add(door.toShortString());
+        }
+        return new Check("doors_shut", open.isEmpty(), new Result("door_open", names),
+                open.isEmpty() ? "no door open to the sea" : "open to the sea: " + String.join("; ", where));
+    }
+
     private static int bladesAt(ServerLevel level, BlockPos centre) {
         Optional<Block> propeller = BuiltInRegistries.BLOCK.getOptional(PROPELLER);
         if (propeller.isEmpty()) {
@@ -275,9 +341,7 @@ public final class RelicHelm {
         LaunchSnapshot snapshot = LaunchSnapshot.of(level, from, to);
         level.setBlockAndUpdate(helm, state.setValue(LAUNCHED, true));
         String box = from.getX() + " " + from.getY() + " " + from.getZ() + " " + to.getX() + " " + to.getY() + " " + to.getZ();
-        for (String plant : PLANTS) {
-            run(level, "fill " + box + " minecraft:water replace " + plant);
-        }
+        LeftBehind leftBehind = LeftBehind.lift(level, from, to);
         // Water in the box would come along as part of the ship, so it is drained for the
         // assembly and put back around the saucer straight after.
         run(level, "fill " + box + " minecraft:air replace minecraft:water");
@@ -290,6 +354,7 @@ public final class RelicHelm {
             return new Result("launch_failed");
         }
         run(level, "fill " + box + " minecraft:water replace minecraft:air");
+        leftBehind.putBack(level);
         LaunchGuard.shipsAppeared(level);
         LaunchedSub.record(level, shipsBefore);
         for (ServerPlayer player : level.players()) {

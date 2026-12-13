@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Draw the mod's block textures (16x16) into its assets: the relic blocks and sea sediment.
+"""Draw the mod's block textures (16x16) into its assets: the relic blocks, sea sediment and the fish trap.
 
     python3 tools/tweaks-mod/art/relic_textures.py
 
-Dark gunmetal plates with a faint teal seam for the hull, dark teal glass with a thin frame for
+Dark gunmetal plates with a faint teal seam for the hull, clear glass with a thin frame for
 the windows: the start sub is darker than anything the player can build early on.
 """
+import math
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/packpack_tweaks/textures/block"
 
@@ -32,16 +33,87 @@ def hull() -> Image.Image:
     return img
 
 
+GLASS_FRAME = (78, 92, 104, 255)  # lighter than the hull, so a frame reads as a rib against the sea and not a cage
+
+
+def glass_pane() -> Image.Image:
+    """Cutout, every pixel solid or clear: a launched sub is drawn by Sable without sorting its see-through faces, so a
+    translucent pane in front hid the panes behind it. No frame: RelicGlassModel adds it only where a pane ends."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for i in range(3, 7):  # a glint
+        img.putpixel((i, i - 1), (150, 210, 220, 255))
+    return img
+
+
 def glass() -> Image.Image:
-    img = Image.new("RGBA", (16, 16))
+    """The item's icon: one pane with its frame all round."""
+    img = glass_pane()
     for y in range(16):
         for x in range(16):
             if x in (0, 15) or y in (0, 15):
-                img.putpixel((x, y), (26, 30, 38, 255))  # frame, same metal as the hull
-            else:
-                img.putpixel((x, y), (30, 90, 100, 110))  # dark teal, see-through
-    for i in range(3, 7):  # a soft glint
-        img.putpixel((i, i - 1), (150, 210, 220, 140))
+                img.putpixel((x, y), GLASS_FRAME)
+    return img
+
+
+def glass_frame() -> Image.Image:
+    return Image.new("RGBA", (16, 16), GLASS_FRAME)
+
+
+def council_terminal() -> Image.Image:
+    """The terminal's face: a teal screen in a hull frame, lines of requests down it and a gold coin at the foot."""
+    img = hull()
+    for y in range(16):
+        for x in range(16):
+            img.putpixel((x, y), (30, 34, 40, 255))
+    for y in range(2, 14):
+        for x in range(2, 14):
+            edge = x in (2, 13) or y in (2, 13)
+            img.putpixel((x, y), (20, 52, 58, 255) if edge else (26, 84, 92, 255))
+    for row, width in ((4, 9), (6, 7), (8, 8)):
+        for x in range(3, 3 + width):
+            img.putpixel((x, row), (120, 214, 220, 255))
+    coin = [(10, 10), (11, 10), (9, 11), (10, 11), (11, 11), (12, 11), (10, 12), (11, 12)]
+    for x, y in coin:
+        img.putpixel((x, y), (230, 190, 70, 255))
+    img.putpixel((10, 11), (255, 232, 140, 255))
+    for x in range(3, 8):
+        img.putpixel((x, 11), (60, 150, 160, 255))
+    return img
+
+
+def council_terminal_side() -> Image.Image:
+    img = hull()
+    for x in range(1, 15):
+        img.putpixel((x, 4), (40, 110, 120, 255))
+    return img
+
+
+def council_terminal_top() -> Image.Image:
+    return dome_hull()
+
+
+def propeller_mark() -> Image.Image:
+    """A propeller in a dashed ring, glowing cyan on clear: where one of the screw's propellers goes."""
+    size = 256
+    centre = size / 2
+    big = Image.new("L", (size, size), 0)
+    draw = ImageDraw.Draw(big)
+    for i in range(12):
+        draw.arc([8, 8, size - 8, size - 8], i * 30 + 4, i * 30 + 22, fill=255, width=18)
+    for blade in (90, 210, 330):
+        tip = [(centre + centre * 0.72 * math.cos(math.radians(blade - 34 + t * 68 / 180)),
+                centre + centre * 0.72 * math.sin(math.radians(blade - 34 + t * 68 / 180))) for t in range(0, 181, 10)]
+        root = [(centre + 14 * math.cos(math.radians(blade) + side), centre + 14 * math.sin(math.radians(blade) + side))
+                for side in (1.5, -1.5)]
+        draw.polygon([root[0], *tip, root[1]], fill=140)
+    draw.ellipse([centre - 22, centre - 22, centre + 22, centre + 22], fill=255)
+    small = big.resize((16, 16), Image.BOX)
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            v = small.getpixel((x, y))
+            if v >= 100:
+                img.putpixel((x, y), (140, 245, 255, 255) if v >= 170 else (40, 150, 200, 255))
     return img
 
 
@@ -57,6 +129,26 @@ def sediment() -> Image.Image:
         img.putpixel((x, y), (214, 206, 186, 255))
     for x, y in ((9, 5), (5, 12), (14, 8)):  # darker pebbles
         img.putpixel((x, y), (78, 74, 68, 255))
+    return img
+
+
+def rich_sediment() -> Image.Image:
+    """The sediment texture stained rust-brown and crowded with flecks of the metals it sifts for: copper orange, iron
+    red and zinc blue-white. It has to stand out from both sand and gravel through the water's fog, so the flecks are
+    clusters, not single pixels."""
+    img = sediment()
+    for y in range(16):
+        for x in range(16):
+            r, g, b, a = img.getpixel((x, y))
+            img.putpixel((x, y), (min(255, r * 9 // 8 + 8), g * 7 // 8, b * 5 // 8, a))
+    copper, iron, zinc = (226, 128, 48), (170, 70, 44), (200, 226, 236)
+    clusters = ((1, 1, copper), (9, 2, zinc), (13, 5, iron), (4, 6, copper), (10, 9, copper), (1, 11, iron),
+                (6, 12, zinc), (13, 13, copper), (7, 4, iron), (14, 10, zinc))
+    for x, y, colour in clusters:
+        img.putpixel((x, y), colour + (255,))
+        img.putpixel(((x + 1) % 16, y), tuple(c * 7 // 8 for c in colour) + (255,))
+        if (x + y) % 2:
+            img.putpixel((x, (y + 1) % 16), tuple(c * 3 // 4 for c in colour) + (255,))
     return img
 
 
@@ -101,6 +193,28 @@ def power_cell() -> Image.Image:
     return img
 
 
+def diving_lamp() -> Image.Image:
+    """A copper lantern with a glowing teal core and a ring to hold it by."""
+    img = Image.new("RGBA", (16, 16))
+    copper, dark, glow, bright = (184, 104, 64, 255), (120, 70, 44, 255), (90, 220, 214, 255), (220, 255, 245, 255)
+    for x in (7, 8):
+        img.putpixel((x, 0), dark)
+    for x in (6, 9):
+        img.putpixel((x, 1), dark)
+    for x in range(4, 12):
+        img.putpixel((x, 3), copper)
+        img.putpixel((x, 13), copper)
+    for y in range(4, 13):
+        for x in range(4, 12):
+            img.putpixel((x, y), dark if x in (4, 11) else glow)
+    for y in range(6, 11):
+        for x in range(6, 10):
+            img.putpixel((x, y), bright)
+    for x in range(5, 11):
+        img.putpixel((x, 14), dark)
+    return img
+
+
 def keycard() -> Image.Image:
     img = Image.new("RGBA", (16, 16))
     for y in range(4, 12):
@@ -114,6 +228,41 @@ def keycard() -> Image.Image:
     return img
 
 
+PP_MARK = ("###.###",
+           "#.#.#.#",
+           "###.###",
+           "#...#..",
+           "#...#..")
+
+
+def pp_coin() -> Image.Image:
+    """A gold coin with a raised rim, lit from the top left like the relic items, and PP stamped into its face."""
+    img = Image.new("RGBA", (16, 16))
+    outline, rim, face, light, shadow = ((96, 62, 14, 255), (206, 150, 40, 255), (240, 196, 72, 255),
+                                         (255, 236, 150, 255), (170, 112, 28, 255))
+    stamp = (128, 82, 20, 255)
+    centre, radius = 7.5, 7.2
+    for y in range(16):
+        for x in range(16):
+            distance = math.hypot(x - centre, y - centre)
+            if distance > radius:
+                continue
+            if distance > radius - 1:
+                colour = outline
+            elif distance > radius - 2.2:
+                colour = light if (x - centre) + (y - centre) < -3 else shadow if (x - centre) + (y - centre) > 3 else rim
+            else:
+                colour = face
+            img.putpixel((x, y), colour)
+    for row, line in enumerate(PP_MARK):
+        for column, mark in enumerate(line):
+            if mark == "#":
+                img.putpixel((4 + column, 5 + row), stamp)
+                if row == len(PP_MARK) - 1 or PP_MARK[row + 1][column] != "#":
+                    img.putpixel((4 + column, 6 + row), light)
+    return img
+
+
 def dome_glass() -> Image.Image:
     """Clear with a thin teal frame, like vanilla glass: a dome's shell is one or two blocks thick
     along its curve, and tinted glass came out as a dark checkerboard where the layers overlap."""
@@ -124,6 +273,28 @@ def dome_glass() -> Image.Image:
     for i in range(3, 7):  # the same soft glint as the sub's glass
         img.putpixel((i, i - 1), (170, 220, 228, 255))
         img.putpixel((i + 1, i - 1), (120, 180, 190, 255))
+    return img
+
+
+def dome_hull() -> Image.Image:
+    """The tubes' walls and floors: relic plating in the dome glass's teal. The lit seam runs along the top and left edge and the
+    shadow along the bottom and right, so a long wall reads as plates with one groove between them, not a grid of boxes, and the
+    rivets sit on the plate and not on the seam, so nothing repeats as a mark on a long run."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            base = 36 + ((x * 7 + y * 13) % 5)  # the same faint brushed noise as the sub's hull
+            r, g, b = base - 14, base + 12, base + 17
+            if x == 0 or y == 0:
+                r, g, b = 52, 104, 112  # the dome glass's frame colour
+            elif x == 15 or y == 15:
+                r, g, b = 12, 32, 38
+            elif x == 1 or y == 1:
+                r, g, b = r + 6, g + 12, b + 12  # light catching the plate edge
+            img.putpixel((x, y), (r, g, b, 255))
+    for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
+        img.putpixel((x, y), (96, 150, 158, 255))
+        img.putpixel((x + 1, y + 1), (12, 34, 40, 255))
     return img
 
 
@@ -245,6 +416,26 @@ def door(top: bool) -> Image.Image:
     return img
 
 
+def hatch() -> Image.Image:
+    """Hull plating in the door's heavy frame with a handwheel in the middle: the sail's hatches."""
+    img = hull()
+    frame = (14, 16, 20, 255)
+    wheel = (120, 120, 128, 255)
+    for i in range(16):
+        for edge in ((0, i), (15, i), (i, 0), (i, 15)):
+            img.putpixel(edge, frame)
+    for y in range(16):
+        for x in range(16):
+            if 3.5 < ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5 < 4.6:
+                img.putpixel((x, y), wheel)
+    for i in range(4, 12):
+        img.putpixel((i, 7), wheel)
+        img.putpixel((7, i), wheel)
+    for x, y in ((7, 7), (8, 8)):
+        img.putpixel((x, y), (40, 140, 150, 255))
+    return img
+
+
 def door_item() -> Image.Image:
     img = Image.new("RGBA", (16, 16))
     top, bottom = door(True), door(False)
@@ -255,16 +446,102 @@ def door_item() -> Image.Image:
     return img
 
 
+TWINE = (170, 150, 104, 255)
+TWINE_KNOT = (112, 92, 58, 255)
+
+
+def fish_trap() -> Image.Image:
+    """The trap's frame: sea-worn wooden slats, grain running along them."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            r, g, b = (112, 82, 50) if (x * 3 + y * 7) % 11 else (98, 70, 42)
+            if y % 4 == 0:
+                r, g, b = r - 26, g - 22, b - 16  # the gap between two slats
+            elif y % 4 == 1:
+                r, g, b = r + 14, g + 12, b + 8  # the lit edge of a slat
+            img.putpixel((x, y), (r, g, b, 255))
+    return img
+
+
+def fish_trap_net() -> Image.Image:
+    """Cutout twine mesh, knotted where the strands cross; everything between the strands is open."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            if x % 4 == 1 or y % 4 == 1:
+                img.putpixel((x, y), TWINE_KNOT if x % 4 == 1 and y % 4 == 1 else TWINE)
+    return img
+
+
+def fish_trap_funnel() -> Image.Image:
+    """An end of the trap: twine strands converging on a ring around the hole a fish swims in through. The ring is
+    u 4 to 11, v 5 to 12, around the funnel's tunnel in the block model (x 5 to 11, y 4 to 10)."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    for corner in ((0, 0), (15, 0), (0, 15), (15, 15)):
+        draw.line((corner, (4 if corner[0] == 0 else 11, 5 if corner[1] == 0 else 12)), fill=TWINE)
+    for edge, ring in (((7, 3), (7, 5)), ((8, 3), (8, 5)), ((7, 15), (7, 12)), ((8, 15), (8, 12)),
+                       ((0, 8), (4, 8)), ((15, 8), (11, 8))):
+        draw.line((edge, ring), fill=TWINE)
+    draw.rectangle((1, 3, 14, 14), outline=TWINE)
+    draw.rectangle((4, 5, 11, 12), outline=TWINE_KNOT)
+    return img
+
+
+def vent_nozzle() -> Image.Image:
+    """Dark basalt split by wide glowing seams: the mouth of a black smoker."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            base = 24 + ((x * 5 + y * 13) % 7)
+            glow = (x * 3 + y * 5) % 11 < 3 or (x + 2 * y) % 13 == 0
+            img.putpixel((x, y), (230, 110 + (x * y) % 40, 30, 255) if glow else (base + 6, base, base - 2, 255))
+    for y in range(16):
+        for x in range(16):
+            if img.getpixel((x, y))[0] > 200 and (x + y) % 4 == 0:
+                img.putpixel((x, y), (255, 205, 80, 255))
+    return img
+
+
+def vent_core() -> Image.Image:
+    """Black basalt cracked by a glowing seam: the heart of a hydrothermal vent."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            base = 28 + ((x * 11 + y * 7) % 6)
+            img.putpixel((x, y), (base + 6, base, base - 2, 255))
+    for i in range(16):
+        x = (i + (3 if i % 5 < 2 else 0) + (i // 6)) % 16
+        for dx, shade in ((0, (255, 168, 48)), (1, (170, 70, 20)), (-1, (170, 70, 20))):
+            if 0 <= x + dx < 16:
+                img.putpixel((x + dx, i), (*shade, 255))
+    return img
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     hull().save(OUT / "relic_hull.png")
     glass().save(OUT / "relic_glass.png")
+    glass_pane().save(OUT / "relic_glass_pane.png")
+    glass_frame().save(OUT / "relic_glass_frame.png")
+    propeller_mark().save(OUT / "propeller_mark.png")
     sediment().save(OUT / "sea_sediment.png")
+    rich_sediment().save(OUT / "rich_sea_sediment.png")
+    vent_core().save(OUT / "vent_core.png")
+    vent_nozzle().save(OUT / "vent_nozzle.png")
+    fish_trap().save(OUT / "fish_trap.png")
+    fish_trap_net().save(OUT / "fish_trap_net.png")
+    fish_trap_funnel().save(OUT / "fish_trap_funnel.png")
     battery(False).save(OUT / "relic_battery.png")
     battery(True).save(OUT / "relic_battery_on.png")
     computer().save(OUT / "relic_computer.png")
     dome_glass().save(OUT / "dome_glass.png")
+    dome_hull().save(OUT / "dome_hull.png")
     airlock().save(OUT / "dome_airlock.png")
+    council_terminal().save(OUT / "council_terminal.png")
+    council_terminal_side().save(OUT / "council_terminal_side.png")
+    council_terminal_top().save(OUT / "council_terminal_top.png")
     thruster_front(False).save(OUT / "relic_thruster_front.png")
     thruster_front(True).save(OUT / "relic_thruster_front_on.png")
     thruster_side().save(OUT / "relic_thruster_side.png")
@@ -277,8 +554,11 @@ if __name__ == "__main__":
     door(True).save(OUT / "relic_door_top.png")
     door(False).save(OUT / "relic_door_bottom.png")
     door_item().save(OUT.parent / "item" / "relic_door.png")
+    hatch().save(OUT / "relic_hatch.png")
     items = OUT.parent / "item"
     items.mkdir(exist_ok=True)
     power_cell().save(items / "relic_power_cell.png")
     keycard().save(items / "council_keycard.png")
+    pp_coin().save(items / "pp_coin.png")
+    diving_lamp().save(items / "diving_lamp.png")
     print(f"wrote {OUT}")

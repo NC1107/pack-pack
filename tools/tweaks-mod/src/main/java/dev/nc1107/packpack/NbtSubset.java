@@ -27,7 +27,6 @@ public final class NbtSubset {
 
     /** A Create redstone link: the two items of its frequency and what it transmits or has received. */
     static final List<String> LINK = List.of("FrequencyFirst", "FrequencyLast", "Transmit", "Receive");
-    static final List<String> TYPEWRITER = List.of("Keys");
     /** Levers are not block entities; the telemetry gives them the one field that matters. */
     static final List<String> LEVER = List.of("Powered");
 
@@ -41,8 +40,7 @@ public final class NbtSubset {
             "create_submarine:pump_controller", KINETIC,
             "packpack_tweaks:relic_shaft_seal", SEAL,
             "packpack_tweaks:relic_helm", HELM,
-            "create:redstone_link", LINK,
-            "simulated:linked_typewriter", TYPEWRITER);
+            "create:redstone_link", LINK);
 
     private NbtSubset() {
     }

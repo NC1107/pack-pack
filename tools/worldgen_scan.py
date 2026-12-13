@@ -24,10 +24,12 @@ MOD_BLOCK_NAMESPACES = ("hybrid_aquatic:",)
 
 @dataclass(frozen=True)
 class Start:
-    """One structure that started in a chunk: its id, the chunk, and the horizontal box of its pieces."""
+    """One structure that started in a chunk: its id, the chunk, the horizontal box of its pieces, and the boxes
+    of the pieces themselves (min x, y, z, max x, y, z)."""
     id: str
     chunk: tuple[int, int]
     box: tuple[int, int, int, int]
+    pieces: tuple[tuple[int, int, int, int, int, int], ...] = ()
 
     @property
     def centre(self) -> tuple[float, float]:
@@ -40,6 +42,7 @@ class Scan:
     containers: Counter = field(default_factory=Counter)
     sites: list[tuple[str, int, int, int]] = field(default_factory=list)
     ores: Counter = field(default_factory=Counter)
+    ore_chunks: dict = field(default_factory=dict)
     starts: list[Start] = field(default_factory=list)
     biomes: Counter = field(default_factory=Counter)
     mod_blocks: Counter = field(default_factory=Counter)
@@ -83,7 +86,8 @@ def structure_starts(chunk: dict) -> list[Start]:
         if not boxes:
             continue
         box = (min(b[0] for b in boxes), min(b[2] for b in boxes), max(b[3] for b in boxes), max(b[5] for b in boxes))
-        starts.append(Start(data.get("id", sid), (data["ChunkX"], data["ChunkZ"]), box))
+        starts.append(Start(data.get("id", sid), (data["ChunkX"], data["ChunkZ"]), box,
+                            tuple((b[0], b[1], b[2], b[3], b[4], b[5]) for b in boxes)))
     return starts
 
 
@@ -102,7 +106,7 @@ def biome_cells(section: dict) -> Counter:
                     if i < len(palette)})
 
 
-def count_blocks(section: dict, scan: Scan) -> None:
+def count_blocks(section: dict, scan: Scan, chunk: tuple[int, int] = (0, 0)) -> None:
     names = [p["Name"] for p in section.get("block_states", {}).get("palette", [])]
     wanted = [i for i, n in enumerate(names) if is_ore_block(n) or n.startswith(MOD_BLOCK_NAMESPACES)]
     if not wanted:
@@ -112,6 +116,7 @@ def count_blocks(section: dict, scan: Scan) -> None:
         n = int((ids == i).sum())
         if is_ore_block(palette[i]):
             scan.ores[palette[i]] += n
+            scan.ore_chunks.setdefault(chunk, Counter())[palette[i]] += n
         else:
             scan.mod_blocks[palette[i]] += n
 
@@ -129,7 +134,7 @@ def scan_chunks(region: Region, chunks) -> Scan:
                 scan.sites.append((table, entity.get("x", 0), entity.get("y", 0), entity.get("z", 0)))
         scan.starts.extend(structure_starts(chunk))
         for section in chunk["sections"]:
-            count_blocks(section, scan)
+            count_blocks(section, scan, (cx, cz))
             if section["Y"] == FLOOR_SECTION:
                 scan.biomes.update(biome_cells(section))
     return scan

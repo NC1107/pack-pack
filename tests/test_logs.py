@@ -1,3 +1,7 @@
+import gzip
+import json
+from pathlib import Path
+
 import boot_server
 import gamelog
 
@@ -89,3 +93,28 @@ def test_a_server_without_a_dome_logs_no_airlock_and_the_boot_tests_say_so():
     warned = "[12:00:01] [Server thread/WARN] [de.nc.pa.FirstAirlock/]: No dome with an airlock was found in the overworld"
     assert gamelog.first_airlock(warned) is None
     assert gamelog.first_airlock("") is None
+
+
+def test_a_run_that_crossed_midnight_keeps_its_first_half_in_the_rolled_log(tmp_path):
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    (logs / "2026-12-12-1.log.gz").write_bytes(gzip.compress(b"The first dome's airlock is at 571, -42, 114\n"))
+    (logs / "latest.log").write_text("Successfully finished.\n")
+
+    log = gamelog.read_log(tmp_path)
+
+    assert gamelog.first_airlock(log) == [571, -42, 114]
+    assert "Successfully finished." in log
+
+
+def test_a_missing_log_reads_as_empty(tmp_path):
+    assert gamelog.read_log(tmp_path) == ""
+
+
+def test_the_create_connected_and_create_deco_log_errors_are_fixed_by_overrides_not_listed():
+    data = Path(__file__).resolve().parents[1] / "pack/kubejs/data"
+    loot = sorted((data / "create_connected/loot_table/blocks").glob("dye_depot_*.json"))
+    assert loot and all(json.loads(path.read_text()) == {"type": "minecraft:block", "pools": []} for path in loot)
+    placard = json.loads((data / "createdeco/recipe/placard.json").read_text())
+    assert {"item": "minecraft:white_dye"} in placard["ingredients"]
+    assert not any("dye_depot" in text or "placard" in text for text in gamelog.KNOWN_UPSTREAM_ERRORS)

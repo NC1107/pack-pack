@@ -1,5 +1,6 @@
 package dev.nc1107.packpack;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
@@ -18,7 +19,9 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.locks.LockSupport;
 
@@ -31,10 +34,11 @@ final class DeepSeas {
     private static final Logger LOGGER = LogUtils.getLogger();
     static final ResourceLocation COMPUTER = ResourceLocation.parse("create_submarine:command_sub");
     /** The rated depth assumed when Deep Seas cannot say. */
-    static final int DEFAULT_HULL_LIMIT = 400;
+    static final int DEFAULT_HULL_LIMIT = WorldLayers.HULL_RATING_METRES;
 
     private static final String COMPARTMENT_TRACKER = "com.maxenonyme.createsubmarine.submarine.compartment.CompartmentTracker";
     private static final String PRESSURE_SYSTEM = "com.maxenonyme.createsubmarine.submarine.system.SubmarinePressureSystem";
+    private static final String HULL_STRESS_FX = "com.maxenonyme.createsubmarine.submarine.system.HullStressFx";
     private static final String SHAPE_ANALYZER = "com.maxenonyme.createsubmarine.submarine.stress.HullShapeAnalyzer";
     private static final Class<?>[] SHIP_AND_LEVEL = {UUID.class, Level.class};
     private static final Class<?>[] SHIP = {UUID.class};
@@ -102,6 +106,7 @@ final class DeepSeas {
                 out.add("weakest", w);
             }
             out.addProperty("cracks", (Integer) invoke(PRESSURE_SYSTEM, "getCrackCount", SHIP, ship));
+            out.add("crack_cells", crackCells(ship));
             out.addProperty("breached", (Boolean) invoke(PRESSURE_SYSTEM, "isBreached", SHIP, ship));
             out.addProperty("doomed", (Boolean) invoke(PRESSURE_SYSTEM, "isDoomed", SHIP, ship));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -109,6 +114,94 @@ final class DeepSeas {
         }
         return out;
     }
+
+    /** How far a ship's block has cracked as Deep Seas counts it: 0 for sound, up to {@link RamRule#LAST_CRACK}. */
+    static int crackLevel(UUID ship, BlockPos cell) {
+        try {
+            return crackLevels(ship).getOrDefault(cell, 0);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return 0;
+        }
+    }
+
+    private static Map<BlockPos, Integer> crackLevels(UUID ship) throws ReflectiveOperationException {
+        Object byShip = ((Map<?, ?>) invoke(PRESSURE_SYSTEM, "cracks", new Class<?>[0])).get(ship);
+        Map<BlockPos, Integer> levels = new TreeMap<>();
+        if (byShip instanceof Map<?, ?> cells) {
+            cells.forEach((cell, level) -> {
+                if (cell instanceof BlockPos pos && level instanceof Integer i) {
+                    levels.put(pos.immutable(), i);
+                }
+            });
+        }
+        return levels;
+    }
+
+    /** Every cracked block of a ship as [x, y, z, level] in plot space, for the tests that mend them. */
+    private static JsonArray crackCells(UUID ship) throws ReflectiveOperationException {
+        JsonArray cells = new JsonArray();
+        crackLevels(ship).forEach((pos, level) -> {
+            JsonArray cell = new JsonArray();
+            cell.add(pos.getX());
+            cell.add(pos.getY());
+            cell.add(pos.getZ());
+            cell.add(level);
+            cells.add(cell);
+        });
+        return cells;
+    }
+
+    /**
+     * Cracks a ship's block the way Deep Seas cracks one a loose girder hits: two levels at most up to its last
+     * crack, with the water jets, the sound and the client's crack overlay, and a wrench mends it a level a click.
+     * Returns false when Deep Seas is not there or refuses.
+     */
+    static boolean impact(ServerLevel level, UUID ship, BlockPos cell) {
+        try {
+            invoke(PRESSURE_SYSTEM, "impact", new Class<?>[]{UUID.class, BlockPos.class, ServerLevel.class}, ship, cell, level);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOGGER.warn("Deep Seas could not crack {} of ship {}", cell, ship, e);
+            return false;
+        }
+    }
+
+    /**
+     * A block on the outside of the hull, which is where Deep Seas puts its pressure cracks: one with a face to a cell
+     * that is not part of the ship. Without Deep Seas' answer any solid block counts.
+     */
+    static boolean outerHull(ServerLevel level, UUID ship, BlockPos cell) {
+        BlockState state = level.getBlockState(cell);
+        if (state.isAir() || state.getFluidState().isSource()) {
+            return false;
+        }
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            if (!withinShip(ship, cell.relative(side))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether Deep Seas counts a plot cell as part of the ship, inside its hull. Without its answer none is. */
+    static boolean withinShip(UUID ship, BlockPos cell) {
+        try {
+            return Boolean.TRUE.equals(invoke(COMPARTMENT_TRACKER, "isWithinShip", SHIP_AND_POS, ship, cell));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /** Deep Seas' burst of sparks from a cracked block into the cabin, the one its own pressure cracks make. */
+    static void pop(ServerLevel level, ServerSubLevel ship, BlockPos cell, float strength) {
+        try {
+            invoke(HULL_STRESS_FX, "popAt", new Class<?>[]{ServerLevel.class, UUID.class, SubLevelAccess.class, Level.class,
+                    BlockPos.class, float.class}, level, ship.getUniqueId(), ship, level, cell, strength);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOGGER.debug("Deep Seas' crack sparks are not there", e);
+        }
+    }
+
 
     /** Whether Deep Seas has a compartment scan of the ship yet, which is when its sealed cabin starts to keep a player dry. */
     static boolean hasCompartments(UUID ship) {

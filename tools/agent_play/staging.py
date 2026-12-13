@@ -60,9 +60,9 @@ def salvaged(rcon: Callable[[str], str], player: str) -> list[str]:
     return given
 
 
-def dredge_haul() -> dict[str, int]:
-    """What the dredge campaign the Zinc and Iron from the Deep quests ask for leaves a player carrying, unpacked as
-    the washes give it, with the dried kelp blocks that fuel the smelting and make the planks."""
+def sift_haul() -> dict[str, int]:
+    """What the sifting campaign the Zinc and Iron from the Deep quests ask for leaves a player carrying, unpacked as
+    the sifter gives it, with the dried kelp blocks that fuel the smelting and make the planks."""
     import build_quests as bq
     iron = bq.iron_budget()
     return {
@@ -71,19 +71,19 @@ def dredge_haul() -> dict[str, int]:
         "minecraft:raw_iron": iron["raw"],
         "minecraft:iron_nugget": iron["alloy_nuggets"],
         "minecraft:andesite": iron["andesite"],
-        "minecraft:dried_kelp_block": DREDGE_KELP_BLOCKS,
+        "minecraft:dried_kelp_block": SIFT_KELP_BLOCKS,
     }
 
 
 # Smelting the raw iron takes two blocks; the rest are planks for sticks, a crafting table and a pickaxe.
-DREDGE_KELP_BLOCKS = 6
+SIFT_KELP_BLOCKS = 6
 
 
-def dredged(rcon: Callable[[str], str], player: str) -> list[str]:
-    """Salvaged, then carrying what a long dredge campaign washed out: the zinc and copper for the cell, the raw iron
+def sifted(rcon: Callable[[str], str], player: str) -> list[str]:
+    """Salvaged, then carrying what a long sifting campaign brought up: the zinc and copper for the cell, the raw iron
     for the screw and the andesite and nuggets for its alloy."""
     given = salvaged(rcon, player)
-    for item, count in dredge_haul().items():
+    for item, count in sift_haul().items():
         rcon(f"give {player} {item} {count}")
         given.append(f"{count} {item}")
     return given

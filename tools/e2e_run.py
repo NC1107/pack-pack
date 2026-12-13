@@ -10,13 +10,30 @@
     python3 tools/e2e_run.py spike-s0
     python3 tools/e2e_run.py soft-blocks [--update]
     python3 tools/e2e_run.py recipes [--update]
+    python3 tools/e2e_run.py field-guide [--update]
     python3 tools/e2e_run.py respawn-probe --java /path/to/java21 [--deaths 3] [--server-jvm-flag FLAG]
     python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
     python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
     python3 tools/e2e_run.py hatch-climb --java /path/to/java21
     python3 tools/e2e_run.py boarding-climb --java /path/to/java21
+    python3 tools/e2e_run.py diving-lamp --java /path/to/java21
+    python3 tools/e2e_run.py air-cheeses --java /path/to/java21
+    python3 tools/e2e_run.py relic-views --java /path/to/java21 [--copy-to DIR]
+    python3 tools/e2e_run.py crash-views --java /path/to/java21 [--copy-to DIR]
+    python3 tools/e2e_run.py title-screens --java /path/to/java21 [--copy-to DIR]
+    python3 tools/e2e_run.py sky-views --java /path/to/java21 [--copy-to DIR]
+    python3 tools/e2e_run.py first-playtest --java /path/to/java21 [--phases kit,pump,ceiling,door]
+    python3 tools/e2e_run.py rich-sediment-look --java /path/to/java21
+    python3 tools/e2e_run.py ravine-look --java /path/to/java21
+    python3 tools/e2e_run.py cabin-light --java /path/to/java21
+    python3 tools/e2e_run.py quest-book-look --java /path/to/java21
+    python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...]
+    python3 tools/e2e_run.py harpoon-catch --java /path/to/java21
+    python3 tools/e2e_run.py hull-repair --java /path/to/java21
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
+    python3 tools/e2e_run.py fish-trap --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
+    python3 tools/e2e_run.py dock-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
     python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
     python3 tools/e2e_run.py reap
@@ -32,6 +49,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
+import re
 import sys
 import traceback
 from pathlib import Path
@@ -39,6 +58,8 @@ from pathlib import Path
 from e2e import helmsim, route
 from e2e.result import ERROR, Run, active_run, exit_code, write_json_atomically
 from e2e.terrain import Heightfield, floor_heightfield, start_sub_mask
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def parse_pair(text: str) -> tuple[int, int]:
@@ -151,8 +172,9 @@ def soft_blocks_command(args: argparse.Namespace) -> str:
 
 
 def recipes_command(args: argparse.Namespace) -> str:
-    """Boot a server, dump its recipes and compare the ones chapter 1 depends on with the committed snapshot (or rewrite it)."""
-    from chapter1 import analysis
+    """Boot a server, dump its recipes and compare the ones the quest book and the steam age depend on with the committed snapshots (or rewrite them)."""
+    from chapter1 import analysis, steam
+    from progression import analysis as progression
     from chapter1 import recipes as rc
     from e2e import recipelist
     from e2e.scenarios.context import prune
@@ -161,18 +183,73 @@ def recipes_command(args: argparse.Namespace) -> str:
     with ServerInstance("recipes", java=args.java, memory=args.memory, overlay=PACK_DIR, run_root=run.artifacts) as server:
         live = recipelist.live_entries(server)
         server_dir = server.dir
-    relevant = analysis.Analysis(live).relevant()
+    relevant = analysis.book_relevant(live)
+    steam_relevant = steam.SteamAge(live).relevant()
     added, removed, changed = recipelist.compare(live)
+    steam_diff = rc.difference(steam_relevant, recipelist.committed(steam.SNAPSHOT))
+    progression_relevant = progression.snapshot(live)
+    progression_diff = rc.difference(progression_relevant, recipelist.committed(progression.FIXTURE))
     run.notes.update({"recipes": len(live), "chapter1_recipes": len(relevant), "added": added, "removed": removed,
-                      "changed": changed})
+                      "changed": changed, "steam_recipes": len(steam_relevant), "steam_difference": steam_diff,
+                      "progression_recipes": len(progression_relevant), "progression_difference": progression_diff})
     if args.update:
         analysis.SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
         analysis.SNAPSHOT.write_text(rc.render(relevant), encoding="utf-8")
-        print(f"wrote {analysis.SNAPSHOT} with {len(relevant)} of {len(live)} recipes"
+        steam.SNAPSHOT.write_text(rc.render(steam_relevant), encoding="utf-8")
+        progression.FIXTURE.write_text(rc.render(progression_relevant), encoding="utf-8")
+        print(f"wrote {analysis.SNAPSHOT} with {len(relevant)} and {steam.SNAPSHOT} with {len(steam_relevant)} of {len(live)} recipes"
               + (f" ({rc.report(added, removed, changed)})" if added or removed or changed else ""))
         added, removed, changed = recipelist.compare(live)
-    run.check("the committed chapter 1 recipes are the server's", not (added or removed or changed),
+        steam_diff = ([], [], [])
+        progression_diff = ([], [], [])
+    run.check("the committed quest book recipes are the server's", not (added or removed or changed),
               rc.report(added, removed, changed) or f"{len(relevant)} of {len(live)} recipes")
+    run.check("the committed steam age recipes are the server's", not any(steam_diff),
+              rc.report(*steam_diff) or f"{len(steam_relevant)} of {len(live)} recipes")
+    run.check("the committed progression recipes are the server's", not any(progression_diff),
+              rc.report(*progression_diff) or f"{len(progression_relevant)} of {len(live)} recipes")
+    verdict = run.finish()
+    if verdict == "PASS":
+        prune(server_dir)
+    return verdict
+
+
+QUESTS_LOADED = re.compile(r"\[FTB Quests/\]: Loaded (\d+) chapter groups, (\d+) chapters, (\d+) quests")
+QUEST_PROBLEM = re.compile(r"/(?:WARN|ERROR)\] \[FTB Quests/\]")
+
+
+def field_guide_command(args: argparse.Namespace) -> str:
+    """Boot a server, check it loads the whole quest book, and compare what the field guide is built from (the world's
+    biomes, spawns, creatures and foods, and the jars' fishing data) with the committed copies (or rewrite them)."""
+    import build_quests as bq
+    import build_worldgen
+    from e2e.scenarios.context import prune
+    from e2e.server import PACK_DIR, ServerInstance
+    from field_guide import catch, guide, live
+    run = Run.start("field-guide")
+    with ServerInstance("field-guide", java=args.java, memory=args.memory, overlay=PACK_DIR, run_root=run.artifacts) as server:
+        world = live.dump(server)
+        server_dir = server.dir
+        log = (server.dir / "logs" / "latest.log").read_text(encoding="utf-8", errors="replace")
+        jars = catch.collect(server.dir, build_worldgen.DATAPACK, ROOT, sorted(world["entities"]))
+    files = {guide.WORLD: world, guide.CATCH: jars}
+    if args.update:
+        for path, data in files.items():
+            path.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            print(f"wrote {path}")
+    for path, data in files.items():
+        committed = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        run.check(f"the committed {path.name} is the server's", committed == data,
+                  "matches" if committed == data else "differs: run `e2e_run.py field-guide --update`")
+    book = bq.chapters()
+    # FTB Quests counts its default group, the one a chapter without a group sits in, with the book's own.
+    expected = (len(bq.CHAPTER_GROUPS) + 1, len(book), sum(len(c.quests) for c in book))
+    loaded = QUESTS_LOADED.search(log)
+    found = tuple(int(n) for n in loaded.groups()) if loaded else None
+    run.check("the server loads every chapter group, chapter and quest of the book", found == expected,
+              f"loaded {found}, the generator writes {expected}")
+    problems = [line for line in log.splitlines() if QUEST_PROBLEM.search(line)]
+    run.check("FTB Quests logs no warning or error", not problems, "; ".join(problems[:3]) or "none")
     verdict = run.finish()
     if verdict == "PASS":
         prune(server_dir)
@@ -203,12 +280,27 @@ def client_tier_command(args: argparse.Namespace) -> str:
         skip_voyage=args.skip_voyage, skip_crew=args.skip_crew, server_jvm=tuple(args.server_jvm_flag or ())))
 
 
+def fish_trap_command(args: argparse.Namespace) -> str:
+    from e2e import client_tier, fish_trap_client
+    return fish_trap_client.run_fish_trap(client_tier.Options(
+        java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, keep=args.keep,
+        allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None))
+
+
 def milestones_command(args: argparse.Namespace) -> str:
     from e2e import client_tier, milestones
     return milestones.run_milestones(client_tier.Options(
         java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
         keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
         skip_voyage=args.skip_voyage, server_jvm=tuple(args.server_jvm_flag or ())))
+
+
+def dock_views_command(args: argparse.Namespace) -> str:
+    from e2e import client_tier, dock_views
+    return dock_views.run_dock_views(client_tier.Options(
+        java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
+        keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
+        server_jvm=tuple(args.server_jvm_flag or ())))
 
 
 def respawn_probe_command(args: argparse.Namespace) -> str:
@@ -223,9 +315,86 @@ def hatch_climb_command(args: argparse.Namespace) -> str:
     return hatch_climb.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
 
 
+def diving_lamp_command(args: argparse.Namespace) -> str:
+    from e2e import diving_lamp, hatch_climb
+    return diving_lamp.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
 def boarding_climb_command(args: argparse.Namespace) -> str:
     from e2e import boarding_climb, hatch_climb
     return boarding_climb.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
+def air_cheeses_command(args: argparse.Namespace) -> str:
+    from e2e import air_cheeses
+    return air_cheeses.run_probe(air_cheeses.CheeseOptions(java=args.java, memory=args.memory, keep=args.keep, cheese_works=args.cheese_works))
+
+
+def title_screens_command(args: argparse.Namespace) -> str:
+    from e2e import title_screens
+    return title_screens.run_title(title_screens.TitleOptions(java=args.java, memory=args.memory, keep=args.keep,
+                                                              copy_to=args.copy_to))
+
+
+def relic_views_command(args: argparse.Namespace) -> str:
+    from e2e import relic_views
+    return relic_views.run_views(relic_views.ViewOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
+
+
+def crash_views_command(args: argparse.Namespace) -> str:
+    from e2e import crash_views
+    return crash_views.run_views(crash_views.CrashOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
+
+
+def sky_views_command(args: argparse.Namespace) -> str:
+    from e2e import sky_views
+    return sky_views.run_views(sky_views.SkyOptions(java=args.java, memory=args.memory, keep=args.keep, copy_to=args.copy_to))
+
+
+def first_playtest_command(args: argparse.Namespace) -> str:
+    from e2e import first_playtest
+    return first_playtest.run_probe(first_playtest.ProbeOptions(
+        java=args.java, memory=args.memory, keep=args.keep, phases=tuple(args.phases.split(","))))
+
+
+def rich_sediment_look_command(args: argparse.Namespace) -> str:
+    from e2e import hatch_climb, rich_sediment_look
+    return rich_sediment_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
+def ravine_look_command(args: argparse.Namespace) -> str:
+    from e2e import hatch_climb, ravine_look
+    return ravine_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
+def quest_book_look_command(args: argparse.Namespace) -> str:
+    from e2e import hatch_climb, quest_book_look
+    return quest_book_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
+def cabin_light_command(args: argparse.Namespace) -> str:
+    from e2e import cabin_light, hatch_climb
+    return cabin_light.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
+def shark_fight_command(args: argparse.Namespace) -> str:
+    from e2e import shark_fight
+    return shark_fight.run_probe(shark_fight.ProbeOptions(
+        java=args.java, memory=args.memory, keep=args.keep,
+        hit=tuple(args.hit) if args.hit is not None else shark_fight.ProbeOptions.hit,
+        hunt=tuple(args.hunt) if args.hunt is not None else shark_fight.ProbeOptions.hunt,
+        anger=tuple(args.anger) if args.anger is not None else shark_fight.ProbeOptions.anger,
+        difficulty=args.difficulty))
+
+
+def harpoon_catch_command(args: argparse.Namespace) -> str:
+    from e2e import harpoon_catch, hatch_climb
+    return harpoon_catch.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
+def hull_repair_command(args: argparse.Namespace) -> str:
+    from e2e import hatch_climb, hull_repair
+    return hull_repair.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
 
 
 def first_airlock_command(args: argparse.Namespace) -> str:
@@ -239,6 +408,23 @@ def spawn_check_command(args: argparse.Namespace) -> str:
         java=args.java, memory=args.memory, keep=args.keep,
         lost_cities_jar=Path(args.lost_cities_jar) if args.lost_cities_jar else None,
         load_resets_spawn=args.load_resets_spawn))
+
+
+def fish_census_command(args: argparse.Namespace) -> str:
+    from e2e import fish_census
+    return fish_census.run_census(fish_census.CensusOptions(
+        java=args.java, memory=args.memory, keep=args.keep, label=args.label, samples=args.samples,
+        only=tuple(args.station or ())))
+
+
+def kelp_trap_command(args: argparse.Namespace) -> str:
+    from e2e import kelp_trap
+    return kelp_trap.run_kelp_trap(kelp_trap.TrapOptions(java=args.java, memory=args.memory, keep=args.keep, seconds=args.seconds))
+
+
+def school_turns_command(args: argparse.Namespace) -> str:
+    from e2e import school_turns
+    return school_turns.run_school_turns(school_turns.TurnOptions(java=args.java, memory=args.memory, keep=args.keep, ticks=args.ticks))
 
 
 def singleplayer_check_command(args: argparse.Namespace) -> str:
@@ -308,8 +494,14 @@ def build_parser() -> argparse.ArgumentParser:
     soft.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     soft.add_argument("--memory", default="3G", help="server heap")
     soft.set_defaults(handler=soft_blocks_command)
-    recipes = commands.add_parser("recipes", help="the live server's recipes chapter 1 depends on, against the committed snapshot")
-    recipes.add_argument("--update", action="store_true", help="rewrite tests/fixtures/chapter1_recipes.json from the server")
+    guide_cmd = commands.add_parser("field-guide", help="the live server loads the quest book, and the field guide's world and "
+                                                        "fishing data against the committed copies")
+    guide_cmd.add_argument("--update", action="store_true", help="rewrite tools/field_guide/world.json and catch.json")
+    guide_cmd.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    guide_cmd.add_argument("--memory", default="4G", help="server heap")
+    guide_cmd.set_defaults(handler=field_guide_command)
+    recipes = commands.add_parser("recipes", help="the live server's recipes the quest book depends on, against the committed snapshot")
+    recipes.add_argument("--update", action="store_true", help="rewrite tests/fixtures/chapter1_recipes.json (the quest book's recipes) from the server")
     recipes.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     recipes.add_argument("--memory", default="3G", help="server heap")
     recipes.set_defaults(handler=recipes_command)
@@ -333,7 +525,7 @@ def build_parser() -> argparse.ArgumentParser:
         sub.add_argument("--ignore-requires", action="store_true",
                          help="run scenarios that need helm commands this build lacks, to see how far they get")
         sub.set_defaults(handler=handler)
-    tier = commands.add_parser("client-tier", help="the real client on an invisible display: typewriter, readout, voyage video")
+    tier = commands.add_parser("client-tier", help="the real client on an invisible display: wheel, readout, voyage video")
     tier.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     tier.add_argument("--memory", default="3G", help="server heap")
     tier.add_argument("--seed", help="world seed")
@@ -343,12 +535,23 @@ def build_parser() -> argparse.ArgumentParser:
                       help="the voyage's route: a name from tests/e2e/routes.toml or waypoints")
     tier.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     tier.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
-    tier.add_argument("--skip-voyage", action="store_true", help="stop after the typewriter and the readout")
+    tier.add_argument("--skip-voyage", action="store_true", help="stop after the wheel and the readout")
     tier.add_argument("--skip-crew", action="store_true", help="leave the standing crew check out of the voyage")
     tier.add_argument("--copy-to", help="copy the video and the best frames to this directory")
     tier.add_argument("--server-jvm-flag", action="append",
                       help="an extra JVM flag for the server (repeatable); the run records it in its notes")
     tier.set_defaults(handler=client_tier_command)
+    fish_trap = commands.add_parser(
+        "fish-trap", help="the real client crafts, places, baits and empties a fish trap on the sea floor")
+    fish_trap.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    fish_trap.add_argument("--memory", default="3G", help="server heap")
+    fish_trap.add_argument("--seed", help="world seed")
+    fish_trap.add_argument("--instance", default="pack-pack-world-shot",
+                           help="the Prism instance whose mods and config the client is a copy of")
+    fish_trap.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    fish_trap.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
+    fish_trap.add_argument("--copy-to", help="copy the frames to this directory")
+    fish_trap.set_defaults(handler=fish_trap_command)
     milestones = commands.add_parser(
         "milestones", help="the real client plays chapter 1's milestones: keycard, airlock, dome, voyage and the quest book")
     milestones.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
@@ -364,6 +567,20 @@ def build_parser() -> argparse.ArgumentParser:
     milestones.add_argument("--copy-to", help="copy the frames to this directory")
     milestones.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server (repeatable)")
     milestones.set_defaults(handler=milestones_command)
+    dock_views = commands.add_parser(
+        "dock-views", help="the real client docks the sub at the first airlock: the readout, the berth from outside and the way through")
+    dock_views.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    dock_views.add_argument("--memory", default="3G", help="server heap")
+    dock_views.add_argument("--seed", help="world seed")
+    dock_views.add_argument("--instance", default="pack-pack-world-shot",
+                            help="the Prism instance whose mods and config the client is a copy of")
+    dock_views.add_argument("--route", default="straight", type=argument(route.parse_route),
+                            help="the voyage's route: a name from tests/e2e/routes.toml or waypoints")
+    dock_views.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    dock_views.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
+    dock_views.add_argument("--copy-to", help="copy the frames and the montage to this directory")
+    dock_views.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server (repeatable)")
+    dock_views.set_defaults(handler=dock_views_command)
     probe = commands.add_parser("respawn-probe", help="a real client dies and respawns on a dedicated server: the JVM must survive")
     probe.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     probe.add_argument("--memory", default="3G", help="server heap")
@@ -378,11 +595,93 @@ def build_parser() -> argparse.ArgumentParser:
     hatch.add_argument("--memory", default="3G", help="server heap")
     hatch.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     hatch.set_defaults(handler=hatch_climb_command)
-    boarding = commands.add_parser("boarding-climb", help="a suited client on the sea floor climbs the ladder to the outer airlock door")
+    boarding = commands.add_parser("boarding-climb", help="a suited client goes out through the side door, then back in from the sea floor")
     boarding.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     boarding.add_argument("--memory", default="3G", help="server heap")
     boarding.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     boarding.set_defaults(handler=boarding_climb_command)
+    lamp = commands.add_parser("diving-lamp", help="a suited client on the sea floor at night: the held diving lamp must light the water")
+    lamp.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    lamp.add_argument("--memory", default="3G", help="server heap")
+    lamp.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    lamp.set_defaults(handler=diving_lamp_command)
+    cheeses = commands.add_parser("air-cheeses", help="a suited client on the sea floor tries to breathe or refill in the open sea: a door, a box, a burrow, a cranked tank")
+    cheeses.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    cheeses.add_argument("--memory", default="3G", help="server heap")
+    cheeses.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    cheeses.add_argument("--cheese-works", action="store_true", help="for the build before the fix: the checks say the cheeses were reproduced")
+    cheeses.set_defaults(handler=air_cheeses_command)
+    views = commands.add_parser("relic-views", help="a spectator client frames the relic glass and the propeller marks, before and after the launch")
+    views.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    views.add_argument("--memory", default="3G", help="server heap")
+    views.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    views.add_argument("--copy-to", type=Path, help="copy the frames to this directory")
+    views.set_defaults(handler=relic_views_command)
+    crash = commands.add_parser("crash-views", help="a spectator client frames the crash site around the start sub, before the launch and the scar after it")
+    crash.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    crash.add_argument("--memory", default="3G", help="server heap")
+    crash.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    crash.add_argument("--copy-to", type=Path, help="copy the frames to this directory")
+    crash.set_defaults(handler=crash_views_command)
+    title = commands.add_parser("title-screens", help="a real client frames the loading screens, the title screen and an F3+T reload, and shoots the title panorama beside the start sub")
+    title.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    title.add_argument("--memory", default="3G", help="server heap")
+    title.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    title.add_argument("--copy-to", type=Path, help="copy the frames and panorama faces to this directory")
+    title.set_defaults(handler=title_screens_command)
+    sky = commands.add_parser("sky-views", help="a spectator client frames the sky over and under the sea, the bridge clock and the fish trap")
+    sky.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    sky.add_argument("--memory", default="3G", help="server heap")
+    sky.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    sky.add_argument("--copy-to", type=Path, help="copy the frames to this directory")
+    sky.set_defaults(handler=sky_views_command)
+    playtest = commands.add_parser("first-playtest", help="a real client meets the start-of-game problems of the first playtest")
+    playtest.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    playtest.add_argument("--memory", default="3G", help="server heap")
+    playtest.add_argument("--phases", default="kit,pump,ceiling,door", help="which of kit, pump, ceiling and door to run")
+    playtest.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    playtest.set_defaults(handler=first_playtest_command)
+    rich = commands.add_parser("rich-sediment-look", help="a suited client looks at the patch of rich sea sediment beside the supply skiff and mines it by hand")
+    rich.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    rich.add_argument("--memory", default="3G", help="server heap")
+    rich.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    rich.set_defaults(handler=rich_sediment_look_command)
+    ravine = commands.add_parser("ravine-look", help="a real client in creative mode looks into a ravine from the rim, the wall and the vent chamber, at noon and midnight")
+    ravine.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    ravine.add_argument("--memory", default="3G", help="server heap")
+    ravine.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    ravine.set_defaults(handler=ravine_look_command)
+    light = commands.add_parser("cabin-light", help="a real client at midnight: the cabin is no darker than the sea outside")
+    light.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    light.add_argument("--memory", default="3G", help="server heap")
+    light.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    light.set_defaults(handler=cabin_light_command)
+    book = commands.add_parser("quest-book-look", help="a real client opens the quest book's Completionist tabs, a trophy "
+                               "quest and the PP Coin, for frames to judge by eye")
+    book.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    book.add_argument("--memory", default="3G", help="server heap")
+    book.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    book.set_defaults(handler=quest_book_look_command)
+    sharks = commands.add_parser("shark-fight", help="a suited client on the sea floor hits sharks and is hunted by them")
+    sharks.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    sharks.add_argument("--memory", default="3G", help="server heap")
+    sharks.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    sharks.add_argument("--hit", nargs="*", help="species (hybrid_aquatic ids without the namespace) to hit")
+    sharks.add_argument("--hunt", nargs="*", help="species to leave alone near the player")
+    sharks.add_argument("--anger", nargs="*", help="species made angry at the player by data, on the floor and in open water")
+    sharks.add_argument("--difficulty", default="hard", choices=("easy", "normal", "hard"))
+    sharks.set_defaults(handler=shark_fight_command)
+    harpoon = commands.add_parser("harpoon-catch", help="a suited client on the sea floor shoots a fish with the harpoon gun and reels it in")
+    harpoon.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    harpoon.add_argument("--memory", default="3G", help="server heap")
+    harpoon.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    harpoon.set_defaults(handler=harpoon_catch_command)
+    repair = commands.add_parser("hull-repair", help="a real client rams the sub until a plate tears, mends the cracks with the "
+                                                     "kit's wrench and patches the hole with wreck plating: sealed again")
+    repair.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    repair.add_argument("--memory", default="3G", help="server heap")
+    repair.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    repair.set_defaults(handler=hull_repair_command)
     crush = commands.add_parser("launch-crush", help="a real client launches from the helm with the scan held up: nobody dies")
     crush.add_argument("--launches", type=int, default=5, help="launches in a row, each on a rebuilt start sub")
     crush.add_argument("--control", action="store_true", help="the negative control: the fix off, every launch must kill")
@@ -406,6 +705,26 @@ def build_parser() -> argparse.ArgumentParser:
     spawn.add_argument("--load-resets-spawn", action="store_true",
                        help="put the old load function back, which set the world spawn again on every load (the negative control)")
     spawn.set_defaults(handler=spawn_check_command)
+    census = commands.add_parser("fish-census", help="a real client counts the fish around it: schools, server mspt, client fps")
+    census.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    census.add_argument("--memory", default="3G", help="server heap")
+    census.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    census.add_argument("--label", default="run", help="a name for this measurement in census.json")
+    census.add_argument("--samples", type=int, default=4, help="samples per station, 20 s apart")
+    census.add_argument("--station", action="append", help="only this station (floor, plus_35, plus_70, plus_120); repeatable")
+    census.set_defaults(handler=fish_census_command)
+    trap = commands.add_parser("kelp-trap", help="big sea life summoned in seaweed and floor clutter must swim out of it (dedicated server, no client)")
+    trap.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    trap.add_argument("--memory", default="3G", help="server heap")
+    trap.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    trap.add_argument("--seconds", type=int, default=45, help="how long the mobs in each patch are followed")
+    trap.set_defaults(handler=kelp_trap_command)
+    turns = commands.add_parser("school-turns", help="summoned schools must turn smoothly, not snap their heading about each tick (dedicated server, no client)")
+    turns.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    turns.add_argument("--memory", default="3G", help="server heap")
+    turns.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    turns.add_argument("--ticks", type=int, default=600, help="how many ticks each school is followed")
+    turns.set_defaults(handler=school_turns_command)
     singleplayer = commands.add_parser("singleplayer-check", help="a real client makes a new singleplayer world and the player must live in it")
     singleplayer.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     singleplayer.add_argument("--keep", action="store_true", help="keep the client's game directory and world after a pass")

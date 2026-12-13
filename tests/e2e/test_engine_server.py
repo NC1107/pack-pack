@@ -1,3 +1,4 @@
+import functools
 import itertools
 import json
 import os
@@ -94,6 +95,20 @@ def test_two_instances_never_share_ports_or_directories(base, tmp_path):
     b.prepare()
     assert a.dir != b.dir and a.password != b.password
     assert not {a.port, a.rcon_port, a.query_port} & {b.port, b.rcon_port, b.query_port}
+
+
+def test_each_instance_gets_its_own_voice_chat_port(base, tmp_path):
+    voice = base / "config" / "voicechat" / "voicechat-server.properties"
+    voice.parent.mkdir()
+    voice.write_text("# Simple Voice Chat\nport=24454\nbind_address=\n")
+    a, b = instance(base, tmp_path), instance(base, tmp_path)
+    a.prepare()
+    b.prepare()
+    ports = [dict(line.split("=", 1) for line in (s.dir / srv.VOICE_CHAT_CONFIG).read_text().splitlines()
+                  if "=" in line)["port"] for s in (a, b)]
+    assert ports == [str(a.voice_port), str(b.voice_port)] and a.voice_port != b.voice_port
+    assert a.voice_port not in {a.port, a.rcon_port, a.query_port}
+    assert voice.read_text().count("port=24454") == 1
 
 
 def test_a_lease_of_a_dead_process_is_taken_over(tmp_path, monkeypatch):
@@ -357,6 +372,19 @@ def test_an_overlay_puts_this_checkouts_pack_over_the_cached_install(base, tmp_p
     assert (base / "config" / "pack.toml").read_text() == "x=1"
 
 
+def test_an_overlay_drops_the_datapack_files_the_checkout_deleted(base, tmp_path):
+    stale = base / "datapacks" / "worldgen" / "data" / "stale.json"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("{}")
+    (base / "datapacks" / "other").mkdir()
+    s = instance(base, tmp_path, overlay=pack(tmp_path))
+    s.prepare()
+    assert (s.dir / "datapacks" / "worldgen" / "pack.mcmeta").exists()
+    assert not (s.dir / "datapacks" / "worldgen" / "data" / "stale.json").exists()
+    assert (s.dir / "datapacks" / "other").is_dir(), "a datapack the checkout does not carry is left alone"
+    assert stale.exists(), "the base is only read"
+
+
 def test_an_overlay_replaces_the_patched_worldgen_jars_the_checkout_carries(base, tmp_path):
     (base / "mods" / "lostcities-1.21-8.4.8-packpack.jar").write_bytes(b"old patch")
     (base / "mods" / "lostworlds-1.21-2.0.0-packpack.jar").write_bytes(b"lost worlds")
@@ -367,6 +395,46 @@ def test_an_overlay_replaces_the_patched_worldgen_jars_the_checkout_carries(base
     assert (s.dir / "mods" / "lostcities-1.21-8.4.8-packpack.jar").read_bytes() == b"new patch"
     assert (base / "mods" / "lostcities-1.21-8.4.8-packpack.jar").read_bytes() == b"old patch", "the base is only read"
     assert (s.dir / "mods" / "lostworlds-1.21-2.0.0-packpack.jar").read_bytes() == b"lost worlds", "left alone when the checkout has none"
+
+
+def test_a_clone_gets_the_checkouts_server_mods_whatever_pack_the_shared_base_was_installed_from(base, tmp_path, monkeypatch):
+    (base / "mods" / "dropped-1.0.jar").write_bytes(b"a mod the pack no longer has")
+    root = pack(tmp_path)
+    for name, side in (("ship.jar", "both"), ("new-2.0.jar", "server"), ("shader.jar", "client"),
+                       ("Chunky-NeoForge-1.4.jar", "both")):
+        (root / "mods" / f"{name[:-4]}.pw.toml").write_text(
+            f'filename = "{name}"\nside = "{side}"\n[download]\nurl = "https://x/{name}"\nhash-format = "sha1"\nhash = "0"\n')
+    cache = tmp_path / "cache-new.jar"
+    cache.write_bytes(b"fetched")
+    fetched = []
+    monkeypatch.setattr(srv, "sync_server_mods", functools.partial(
+        srv.sync_server_mods, fetch=lambda meta: fetched.append(meta["filename"]) or cache))
+    s = instance(base, tmp_path, overlay=root)
+    s.prepare()
+    mods = s.dir / "mods"
+    assert fetched == ["new-2.0.jar"] and (mods / "new-2.0.jar").read_bytes() == b"fetched"
+    assert not (mods / "dropped-1.0.jar").exists() and (base / "mods" / "dropped-1.0.jar").exists()
+    assert not (mods / "shader.jar").exists() and (mods / "ship.jar").exists()
+    assert s.mods_synced == (["new-2.0.jar"], ["dropped-1.0.jar"])
+
+
+def test_a_newer_tweaks_build_is_adopted_into_the_checkouts_pack_once(tmp_path, monkeypatch):
+    root = pack(tmp_path)
+    build = tmp_path / "build" / "packpack-tweaks-1.0.0.jar"
+    build.parent.mkdir()
+    build.write_bytes(b"fresh build")
+    shipped = root / "mods" / "packpack-tweaks-1.0.0.jar"
+    os.utime(shipped, (1_000_000, 1_000_000))
+    monkeypatch.setattr(srv, "PACK_DIR", tmp_path / "another-checkout")
+    assert not srv.adopt_fresh_tweaks_build(root, build), "only the checkout's own pack"
+    monkeypatch.setattr(srv, "PACK_DIR", root)
+    monkeypatch.setattr(srv, "REPO", tmp_path)
+    assert srv.adopt_fresh_tweaks_build(root, build) and shipped.read_bytes() == b"fresh build"
+    assert not srv.adopt_fresh_tweaks_build(root, build)
+    os.utime(build, (500_000, 500_000))
+    build.write_bytes(b"older build")
+    os.utime(build, (500_000, 500_000))
+    assert not srv.adopt_fresh_tweaks_build(root, build) and shipped.read_bytes() == b"fresh build"
 
 
 def test_a_jar_built_elsewhere_can_stand_in_for_the_tweaks_jar(base, tmp_path, monkeypatch):
@@ -398,3 +466,16 @@ def test_a_restart_stops_the_server_and_boots_it_again_on_new_ports(base, tmp_pa
     props = dict(line.split("=", 1) for line in (s.dir / "server.properties").read_text().splitlines())
     assert props["rcon.port"] == str(s.rcon_port) and s.rcon_port != 0
     assert props["rcon.password"] == s.password
+
+
+def test_a_create_advancement_crash_at_the_registry_event_is_the_boot_race():
+    crash = ("Loading errors encountered:\n\t- Create (create) encountered an error while dispatching the "
+             "net.neoforged.neoforge.registries.RegisterEvent event\n\t  java.lang.ExceptionInInitializerError: null")
+
+    assert srv.is_registry_order_race(crash)
+
+
+def test_other_boot_crashes_are_not_retried():
+    crash = "Loading errors encountered:\n\t- Sable (sable) encountered an error: java.lang.IllegalStateException"
+
+    assert not srv.is_registry_order_race(crash)

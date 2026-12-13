@@ -1,8 +1,10 @@
 package dev.nc1107.packpack;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -10,9 +12,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import mcjty.lostcities.api.ILostCities;
 import mcjty.lostcities.api.ILostCityInformation;
 import mcjty.lostcities.api.ILostSphere;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -36,9 +41,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.InterModComms;
 import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import org.joml.Vector3d;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
@@ -46,10 +53,13 @@ import com.mojang.logging.LogUtils;
  * Players respawn at the world spawn, which is inside the start sub on the sea floor. If the sub
  * has been flooded or taken apart, or has launched and left, that spot is under 200 metres of water and the
  * player would die again at once, forever. After a launch the message says so and gives the distance and bearing
- * to the sub ({@link LaunchedSub}). Until they have reached a dome they wake up in the escape pod beside the
- * sub instead, so wrecking it isn't a free trip to the domes; after that, or if the pod is flooded
- * too, somewhere random in one of the nearest few domes, which becomes their spawn. Either way
- * with a diving suit and a full backtank.
+ * to the sub ({@link LaunchedSub}). A player whose sub is loaded and has a dry cabin comes to in the cabin: she holds
+ * the sea back at any depth she is rated for, which a dome does not for a diver in the copper suit. If
+ * not, until they have reached a dome they wake on the sea floor at the crash scar behind the start instead, wearing a
+ * fresh suit with a backtank in the pack and a minute of {@link PressureMargin}, so wrecking the sub isn't
+ * a free trip to the domes; after that, or if the scar has no ground to stand on, somewhere random in the dome nearest the
+ * sub's last known place (or nearest where they died when there is no sub on record), which becomes their spawn, with the
+ * same minute for the way out. Always with a diving suit and a half-full backtank.
  */
 public final class LostSub {
 
@@ -70,10 +80,14 @@ public final class LostSub {
 
     private static final String[] KIT = {
             "create:copper_diving_helmet", "create_submarine:diving_chestplate",
-            "create_submarine:diving_leggings", "create:copper_diving_boots", "create:copper_backtank",
+            "create_submarine:diving_leggings", "create:copper_diving_boots", "packpack_tweaks:harpoon_gun", "create:wrench",
+            "create:copper_backtank",
     };
     private static final ResourceLocation BACKTANK_AIR = ResourceLocation.parse("create:banktank_air");
-    private static final int FULL_BACKTANK = 900;
+    private static final int KIT_BACKTANK_AIR = 450;
+    private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    private static final int WAKE_SEARCH_UP = 3;
+    private static final int WAKE_SEARCH_DOWN = 6;
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -83,6 +97,18 @@ public final class LostSub {
     private record Decision(RespawnPlan.Choice choice, ResourceKey<Level> level, BlockPos spot, Vec3 landing, boolean ownSpawn,
                             Optional<LaunchedSub.Launched> launched) {
     }
+
+    /** Where in a loaded ship a respawning player is put: the cabin floor next to her helm. */
+    private record Cabin(Vec3 spot) {
+    }
+
+    private static final int CABIN_REACH = 4;
+
+    /** Stands in for a dying player when the e2e harness takes and gives back the hold on the sub. */
+    static final UUID PROBE_HOLDER = new UUID(0, 0);
+
+    /** Set by the e2e harness's probe command only: the launched sub is taken to have no room for a respawning player. */
+    static volatile boolean cabinClosedForTest;
 
     private static final Map<UUID, Decision> DECIDED = new ConcurrentHashMap<>();
 
@@ -100,13 +126,66 @@ public final class LostSub {
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("packpack").requires(source -> source.hasPermission(2))
-                .then(Commands.literal("arrive").executes(context -> arrive(context.getSource().getPlayerOrException()))));
+                .then(Commands.literal("arrive").executes(context -> arrive(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("cabin").executes(context -> reportCabin(context.getSource())))
+                .then(Commands.literal("wake").executes(context -> reportWake(context.getSource())))
+                .then(Commands.literal("kit").executes(context -> {
+                    giveKit(context.getSource().getPlayerOrException());
+                    return 1;
+                })));
+    }
+
+    /** Where a respawn would put a player in the launched sub's cabin now, for the end to end run: "cabin x y z". */
+    private static int reportCabin(CommandSourceStack source) {
+        Optional<Cabin> cabin = cabin(source.getLevel(), LaunchedSub.locate(source.getLevel()));
+        if (cabin.isEmpty()) {
+            source.sendFailure(Component.literal("no cabin"));
+            return 0;
+        }
+        Vec3 spot = cabin.get().spot();
+        source.sendSuccess(() -> Component.literal(String.format("cabin %.3f %.3f %.3f", spot.x, spot.y, spot.z)), false);
+        return 1;
+    }
+
+    /** Where a death with no sub to take the player in would put them on the sea floor now, for the end to end run: "wake x y z". */
+    private static int reportWake(CommandSourceStack source) {
+        Optional<BlockPos> wake = wakeSpot(source.getLevel());
+        if (wake.isEmpty()) {
+            source.sendFailure(Component.literal("no wake"));
+            return 0;
+        }
+        BlockPos at = wake.get();
+        source.sendSuccess(() -> Component.literal(String.format("wake %d %d %d", at.getX(), at.getY(), at.getZ())), false);
+        return 1;
+    }
+
+    /**
+     * Their own suit and a half-full backtank for each new player, from the world datapack's place_new_player, which runs once
+     * per player (the {@link NewWorldGrace#PLACED_TAG} it sets is what keeps the kit from being handed out twice).
+     */
+    static void giveKit(ServerPlayer player) {
+        for (String id : KIT) {
+            player.getInventory().placeItemBackInInventory(kitItem(id));
+        }
+    }
+
+    /** The kit for a player put on the sea floor: the four suit pieces are worn where the slot is free, the rest is in the pack. */
+    static void giveWornKit(ServerPlayer player) {
+        for (String id : KIT) {
+            ItemStack item = kitItem(id);
+            EquipmentSlot slot = player.getEquipmentSlotForItem(item);
+            if (!id.endsWith("backtank") && Arrays.asList(WORN).contains(slot) && player.getItemBySlot(slot).isEmpty()) {
+                player.setItemSlot(slot, item);
+            } else {
+                player.getInventory().placeItemBackInInventory(item);
+            }
+        }
     }
 
     /**
      * A player who joins for the first time after the sub has launched: the start's spot is open water, so they
-     * come to in the escape pod with the kit instead, and are told so. Run by the world datapack's place_new_player
-     * once the launch is on record; the dome is the way out when the pod is flooded too.
+     * come to on the sea floor at the crash scar with the kit instead, and are told so. Run by the world datapack's
+     * place_new_player once the launch is on record; the dome is the way out when the scar has no ground to stand on.
      */
     static int arrive(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
@@ -114,22 +193,25 @@ public final class LostSub {
             return 0;
         }
         Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
-        BlockPos pod = StartStorage.origin(level).offset(StartStorage.current(level.getServer()).pod());
-        if (isDry(level, pod)) {
-            LOGGER.info("{} joined after the launch: placed in the escape pod at {}", player.getName().getString(), pod);
-            player.teleportTo(level, pod.getX() + 0.5, pod.getY(), pod.getZ() + 0.5, Set.of(), player.getYRot(), 0);
-            giveKit(player);
-            player.sendSystemMessage(Component.literal(RespawnText.arrival(launched, pod.getX() + 0.5, pod.getZ() + 0.5)));
+        Optional<BlockPos> wake = wakeSpot(level);
+        if (wake.isPresent()) {
+            BlockPos at = wake.get();
+            LOGGER.info("{} joined after the launch: placed on the sea floor at the crash scar {}", player.getName().getString(), at);
+            player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), player.getYRot(), 0);
+            giveWornKit(player);
+            PressureMargin.grant(player);
+            player.sendSystemMessage(Component.literal(RespawnText.arrival(launched, at.getX() + 0.5, at.getZ() + 0.5)));
             return 1;
         }
-        BlockPos spot = domeSpot(level, player.getRandom());
+        BlockPos spot = domeSpot(level, player.getRandom(), launchedAt(launched).orElse(Vec3.ZERO));
         if (spot == null) {
-            LOGGER.warn("{} joined after the launch and neither the pod nor a dome could take them", player.getName().getString());
+            LOGGER.warn("{} joined after the launch and neither the crash scar nor a dome could take them", player.getName().getString());
             return 0;
         }
-        LOGGER.info("{} joined after the launch with the pod flooded: moved to a dome at {}", player.getName().getString(), spot);
+        LOGGER.info("{} joined after the launch with no ground at the crash scar: moved to a dome at {}", player.getName().getString(), spot);
         player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), player.getYRot(), 0);
         giveKit(player);
+        PressureMargin.grant(player);
         player.sendSystemMessage(Component.literal(RespawnText.dome(false, launched, spot.getX() + 0.5, spot.getZ() + 0.5)));
         return 1;
     }
@@ -152,30 +234,40 @@ public final class LostSub {
             return;
         }
         BlockPos eyes = BlockPos.containing(at.x, at.y + old.getEyeHeight(Pose.STANDING), at.z);
-        BlockPos pod = StartStorage.origin(level).offset(StartStorage.current(level.getServer()).pod());
-        RespawnPlan.Choice choice = RespawnPlan.choose(event.isFromEndFight(), level.getFluidState(eyes).is(FluidTags.WATER),
-                old.getTags().contains(REACHED_DOME), isDry(level, pod));
+        Optional<BlockPos> wake = wakeSpot(level);
+        boolean wet = !event.isFromEndFight() && level.getFluidState(eyes).is(FluidTags.WATER);
+        Optional<Cabin> cabin = wet ? cabinHolding(old.getUUID(), level) : Optional.empty();
+        Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
+        RespawnPlan.Choice choice = RespawnPlan.choose(event.isFromEndFight(), wet, cabin.isPresent(),
+                old.getTags().contains(REACHED_DOME), wake.isPresent());
+        if (choice != RespawnPlan.Choice.SUB) {
+            CabinHold.release(old.getUUID());
+        }
         if (choice == RespawnPlan.Choice.STAY) {
             return;
         }
         boolean ownSpawn = RespawnPlan.ownSpawn(old.getRespawnPosition() != null, old.isRespawnForced(), transition.missingRespawnBlock());
-        Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
         String name = old.getName().getString();
-        BlockPos spot = pod;
-        if (choice == RespawnPlan.Choice.POD) {
-            LOGGER.info("{} respawned in the sea before reaching a dome: moved to the escape pod at {} ({})", name, pod,
+        BlockPos spot = wake.orElse(BlockPos.ZERO);
+        Vec3 landing = Vec3.atBottomCenterOf(spot);
+        if (choice == RespawnPlan.Choice.SUB) {
+            landing = cabin.get().spot();
+            spot = BlockPos.containing(landing);
+            LOGGER.info("{} respawned in the sea: moved into the cabin of the launched sub at {}", name, landing);
+        } else if (choice == RespawnPlan.Choice.WAKE) {
+            LOGGER.info("{} respawned in the sea before reaching a dome: moved to the sea floor at the crash scar {} ({})", name, spot,
                     launched.isPresent() ? "the sub has launched" : "the sub is still here");
         } else {
-            spot = domeSpot(level, old.getRandom());
+            spot = domeSpot(level, old.getRandom(), launchedAt(launched).orElse(at));
             if (spot == null) {
                 LOGGER.warn("{} respawned in the sea and no dome was found to move them to (Lost Cities API {})", name,
                         lostCities == null ? "missing" : "present");
                 return;
             }
             LOGGER.info("{} respawned in the sea ({}): moved to a dome at {}", name,
-                    ownSpawn ? "their bed is under water" : launched.isPresent() ? "the sub has launched" : "the start sub is gone", spot);
+                    ownSpawn ? "their bed is under water" : launched.isPresent() ? "the sub cannot take them in" : "the start sub is gone", spot);
+            landing = Vec3.atBottomCenterOf(spot);
         }
-        Vec3 landing = new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
         event.setDimensionTransition(new DimensionTransition(level, landing, transition.speed(), transition.yRot(), transition.xRot(),
                 transition.missingRespawnBlock(), transition.postDimensionTransition()));
         DECIDED.put(old.getUUID(), new Decision(choice, level.dimension(), spot, landing, ownSpawn, launched));
@@ -196,9 +288,18 @@ public final class LostSub {
         if (decision == null) {
             return;
         }
+        try {
+            carryOut(player, decision);
+        } finally {
+            CabinHold.release(player.getUUID());
+        }
+    }
+
+    private static void carryOut(ServerPlayer player, Decision decision) {
         ServerLevel level = player.getServer().getLevel(decision.level());
         Vec3 now = player.position();
-        Vec3 landing = decision.landing();
+        Vec3 landing = decision.choice() == RespawnPlan.Choice.SUB
+                ? cabin(level, LaunchedSub.locate(level)).map(Cabin::spot).orElse(decision.landing()) : decision.landing();
         if (!RespawnPlan.landedAt(player.serverLevel() == level, new double[]{landing.x, landing.y, landing.z}, new double[]{now.x, now.y, now.z})) {
             LOGGER.warn("{} was decided to wake at {} but is at {} in {}: another mod moved the respawn, moving them there instead",
                     player.getName().getString(), landing, now, player.serverLevel().dimension().location());
@@ -208,19 +309,33 @@ public final class LostSub {
         if (decision.choice() == RespawnPlan.Choice.DOME) {
             player.setRespawnPosition(level.dimension(), spot, 0, true, false);
         }
+        if (decision.choice() != RespawnPlan.Choice.SUB) {
+            PressureMargin.grant(player);
+        }
         if (!decision.ownSpawn()) {
-            giveKit(player);
+            if (decision.choice() == RespawnPlan.Choice.WAKE) {
+                giveWornKit(player);
+            } else {
+                giveKit(player);
+            }
         }
         double x = spot.getX() + 0.5;
         double z = spot.getZ() + 0.5;
-        String text = decision.choice() == RespawnPlan.Choice.POD ? RespawnText.pod(decision.ownSpawn(), decision.launched(), x, z)
-                : RespawnText.dome(decision.ownSpawn(), decision.launched(), x, z);
+        String text = switch (decision.choice()) {
+            case SUB -> RespawnText.sub(decision.ownSpawn());
+            case WAKE -> {
+                BlockPos origin = StartStorage.origin(level);
+                yield RespawnText.wake(decision.ownSpawn(), decision.launched(), x, z, origin.getX() + 0.5, origin.getZ() + 0.5);
+            }
+            default -> RespawnText.dome(decision.ownSpawn(), decision.launched(), x, z);
+        };
         player.sendSystemMessage(Component.literal(text));
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         DECIDED.remove(event.getEntity().getUUID());
+        CabinHold.release(event.getEntity().getUUID());
     }
 
     /**
@@ -288,14 +403,25 @@ public final class LostSub {
         return null;
     }
 
-    private static boolean isDry(ServerLevel level, BlockPos feet) {
-        return level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir();
+    /** Ground to stand on at the crash scar behind the start sub: sturdy below, nothing solid or molten in the two cells above. */
+    static Optional<BlockPos> wakeSpot(ServerLevel level) {
+        BlockPos scar = StartStorage.origin(level).offset(StartStorage.current(level.getServer()).wake());
+        for (int dy = WAKE_SEARCH_UP; dy >= -WAKE_SEARCH_DOWN; dy--) {
+            BlockPos feet = scar.above(dy);
+            BlockPos ground = feet.below();
+            if (level.getBlockState(ground).isFaceSturdy(level, ground, Direction.UP) && hasRoom(level, feet) && hasRoom(level, feet.above())) {
+                return Optional.of(feet);
+            }
+        }
+        return Optional.empty();
     }
 
-    private static void giveKit(ServerPlayer player) {
-        for (String id : KIT) {
-            player.getInventory().placeItemBackInInventory(kitItem(id));
-        }
+    private static boolean hasRoom(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty() && !level.getFluidState(pos).is(FluidTags.LAVA);
+    }
+
+    private static boolean isDry(ServerLevel level, BlockPos feet) {
+        return level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir();
     }
 
     private static ItemStack kitItem(String id) {
@@ -303,20 +429,84 @@ public final class LostSub {
         @SuppressWarnings("unchecked")
         DataComponentType<Integer> air = (DataComponentType<Integer>) BuiltInRegistries.DATA_COMPONENT_TYPE.get(BACKTANK_AIR);
         if (id.endsWith("backtank") && air != null) {
-            stack.set(air, FULL_BACKTANK);
+            stack.set(air, KIT_BACKTANK_AIR);
         }
         return stack;
     }
 
-    /** A random place to stand inside one of the domes nearest the world origin. */
-    private static BlockPos domeSpot(ServerLevel level, RandomSource random) {
+    /** Where the launched ship was last known to be, if anywhere. */
+    private static Optional<Vec3> launchedAt(Optional<LaunchedSub.Launched> launched) {
+        return launched.flatMap(LaunchedSub.Launched::position);
+    }
+
+    /**
+     * The cabin of the launched sub for a player who is about to respawn: a sub that is not loaded, because nobody is near
+     * her, is loaded and held until the respawn is carried out. Only a sub that has gone missing or is flooded is no cabin.
+     */
+    private static Optional<Cabin> cabinHolding(UUID player, ServerLevel level) {
+        holdSub(player, level);
+        return cabin(level, LaunchedSub.locate(level));
+    }
+
+    /** Loads the launched sub and keeps her loaded for a player, if she exists and nobody is near enough to hold her. */
+    static void holdSub(UUID player, ServerLevel level) {
+        Optional<LaunchedSub.Launched> launched = LaunchedSub.locate(level);
+        if (launched.isPresent() && !launched.get().live() && !cabinClosedForTest) {
+            launched.flatMap(LaunchedSub.Launched::position).ifPresent(at -> CabinHold.take(player, level, at));
+        }
+    }
+
+    /**
+     * The respawn comes a second or more after the death, and Sable brings a ship back only a tick after her chunks are
+     * up, so the sub is asked for at the death and is there when the player chooses to respawn.
+     */
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && OuterSea.level(player.serverLevel()) != null) {
+            holdSub(player.getUUID(), player.serverLevel());
+        }
+    }
+
+    /** The cabin of the launched ship if she is loaded and has dry standing room by her helm. */
+    private static Optional<Cabin> cabin(ServerLevel level, Optional<LaunchedSub.Launched> launched) {
+        if (launched.isEmpty() || !launched.get().live() || cabinClosedForTest) {
+            return Optional.empty();
+        }
+        return ShipSense.select(level, Vec3.ZERO, launched.get().ship().toString()).stream().findFirst()
+                .flatMap(ship -> cabinSpot(level, ship)).map(Cabin::new);
+    }
+
+    private static Optional<Vec3> cabinSpot(ServerLevel level, ServerSubLevel ship) {
+        BlockPos helm = ShipSense.helmPos(level, ship);
+        if (helm == null) {
+            return Optional.empty();
+        }
+        BlockPos best = null;
+        for (int dx = -CABIN_REACH; dx <= CABIN_REACH; dx++) {
+            for (int dy = -2; dy <= 1; dy++) {
+                for (int dz = -CABIN_REACH; dz <= CABIN_REACH; dz++) {
+                    BlockPos feet = helm.offset(dx, dy, dz);
+                    if (isDry(level, feet) && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)
+                            && (best == null || feet.distSqr(helm) < best.distSqr(helm))) {
+                        best = feet;
+                    }
+                }
+            }
+        }
+        if (best == null) {
+            return Optional.empty();
+        }
+        Vector3d world = ship.logicalPose().transformPosition(new Vector3d(best.getX() + 0.5, best.getY(), best.getZ() + 0.5));
+        return Optional.of(new Vec3(world.x, world.y, world.z));
+    }
+
+    /** A random place to stand inside the dome nearest a point, or the next nearest when that one has no room. */
+    private static BlockPos domeSpot(ServerLevel level, RandomSource random, Vec3 near) {
         ILostCityInformation info = lostCities == null ? null : lostCities.getLostInfo(level);
         if (info == null) {
             return null;
         }
-        List<ILostSphere> domes = nearestDomes(info);
-        while (!domes.isEmpty()) {
-            ILostSphere dome = domes.remove(random.nextInt(domes.size()));
+        for (ILostSphere dome : nearestDomes(info, near)) {
             BlockPos spot = standingSpot(level, dome, random);
             if (spot != null) {
                 return spot;
@@ -325,19 +515,23 @@ public final class LostSub {
         return null;
     }
 
-    private static List<ILostSphere> nearestDomes(ILostCityInformation info) {
+    private static List<ILostSphere> nearestDomes(ILostCityInformation info, Vec3 near) {
         List<ILostSphere> domes = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
-        for (int ring = 1; ring <= SEARCH_RINGS && domes.size() < DOMES_TO_PICK_FROM; ring++) {
+        int centreX = Math.floorDiv((int) near.x - SEARCH_OFFSET, SEARCH_STEP);
+        int centreZ = Math.floorDiv((int) near.z - SEARCH_OFFSET, SEARCH_STEP);
+        for (int ring = 0; ring <= SEARCH_RINGS && domes.size() < DOMES_TO_PICK_FROM; ring++) {
             for (int i = -ring; i <= ring; i++) {
                 for (int[] cell : new int[][]{{i, -ring}, {i, ring}, {-ring, i}, {ring, i}}) {
-                    ILostSphere sphere = info.getSphere(cell[0] * SEARCH_STEP + SEARCH_OFFSET, cell[1] * SEARCH_STEP + SEARCH_OFFSET);
+                    ILostSphere sphere = info.getSphere((centreX + cell[0]) * SEARCH_STEP + SEARCH_OFFSET,
+                            (centreZ + cell[1]) * SEARCH_STEP + SEARCH_OFFSET);
                     if (sphere != null && sphere.isEnabled() && sphere.getCenterPos() != null && seen.add(sphere.getCenterPos())) {
                         domes.add(sphere);
                     }
                 }
             }
         }
+        domes.sort(Comparator.comparingDouble(dome -> dome.getCenterPos().distToCenterSqr(near.x, near.y, near.z)));
         return domes;
     }
 

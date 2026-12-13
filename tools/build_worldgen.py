@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -21,23 +23,33 @@ import lc_villages
 import salvage
 import start_sub
 import wrecks
+import world_layers
+from world_layers import (
+    BASIN_FLOOR_RADIUS as BASIN_FLOOR_RADIUS,
+    BASIN_RIM_RADIUS as BASIN_RIM_RADIUS,
+    BASIN_SEABED_Y as BASIN_SEABED_Y,
+    DOME_RAISE as DOME_RAISE,
+    DOME_FLOOR_Y,
+    DOME_GRID_CHUNKS,
+    DOME_GRID_OFFSET,
+    SEA_FLOOR_MIN_Y,
+    SEA_LEVEL,
+    SEABED_Y,
+    START_FLOOR_Y,
+    TRENCH_TOP_Y,
+)
 
 REPO = Path(__file__).resolve().parent.parent
-SERVER = REPO / "run" / "server"
+# The installed server whose jars and Lost Cities profiles the generator reads; tools/regen.py points it at a view of
+# the shared install with the pack's own mod list.
+SERVER = Path(os.environ.get("PACKPACK_SERVER") or REPO / "run" / "server")
 LOST_CITIES_PROFILES = SERVER / "config" / "lostcities" / "profiles"
 
 DATAPACK = REPO / "pack" / "datapacks" / "pack-pack-worldgen"
 PROFILES_OUT = REPO / "pack" / "config" / "lostcities" / "profiles"
 DATA_PACK_FORMAT = 48  # Minecraft 1.21.1
 
-# Everything is placed relative to the sea floor. Lost Worlds puts its ocean floor at
-# y=-15 plus a little noise (hardcoded), so that is the reference: dome floors, Lost
-# Cities' ground level and city levels all sit on it. The sea surface at 186 puts the floor
-# 200 blocks down, an easy number to remember, with ~50 blocks of rock below it.
-SEABED_Y = -14
-# The deepest trenches of the sea floor (Lost Worlds SeaFloor.MIN)
-SEA_FLOOR_MIN_Y = -56
-SEA_LEVEL = 186
+# Every height and depth of the world (the sea surface, the plain, the basins, the hollows) is in tools/world_layers.py.
 
 # Ocean variant per temperature band. Low continentalness is where vanilla puts its
 # ocean basins, so those get the deep variants and former land gets the shallow ones.
@@ -50,36 +62,41 @@ TEMPERATURE_BANDS = [
     ((0.2, 1.0), "warm_ocean", "warm_ocean"),  # vanilla has no deep warm ocean
 ]
 
-# Lost Worlds builds the sea floor outside domes as bare stone (it skips vanilla's surface
-# rules there), so ocean biomes get a sand or gravel cover laid over it as a feature.
+# The patched Lost Worlds builds the sea floor outside domes as sand, and every ocean gets patches of gravel (and a
+# little clay) laid on it as features. The groups only tell the end to end checks apart by water temperature.
 SEABED_COVER = {
     "sand": ["warm_ocean", "lukewarm_ocean", "deep_lukewarm_ocean"],
     "mixed": ["ocean", "deep_ocean"],
-    "gravel": ["cold_ocean", "deep_cold_ocean", "frozen_ocean", "deep_frozen_ocean"],
+    "cold": ["cold_ocean", "deep_cold_ocean", "frozen_ocean", "deep_frozen_ocean"],
 }
 DEEP_BELOW_CONTINENTALNESS = -0.3
 
 # No cities within this many blocks of spawn, full city chance again past the second.
-CITY_FREE_RADIUS = 500
+CITY_FREE_RADIUS = world_layers.DOME_FREE_RADIUS
 CITY_FULL_RADIUS = 600
 
 # Every new player starts in a wrecked submarine on the sea floor at 0,0 (tools/start_sub.py).
 # It is built by a function once the chunks under it exist.
 
-# Domes sit this far above the sea floor, so their glass base is not buried in it. Lost
-# Cities centres every dome on one ground level, so this raises all domes, not just the start.
-DOME_RAISE = 1
+# The start sub and the plain's drowned cities stand on the plain's sea floor (START_FLOOR_Y).
+# The start sub's build origin: her keel lies in a crater under the floor (start_sub.crater).
+START_ORIGIN_Y = START_FLOOR_Y - start_sub.CRASH_SINK
+
+
+def suit_depth_metres() -> int:
+    """How deep the copper diving suit holds, as the tweaks mod enforces it."""
+    return world_layers.SUIT_DEPTH_METRES
+
+
+def steel_suit_depth_metres() -> int:
+    """How deep the steel-lined copper suit holds, as the tweaks mod enforces it."""
+    return world_layers.STEEL_SUIT_DEPTH_METRES
+
 
 # Terrain only exists inside domes (Lost Worlds makes its own seabed outside them). Inside
-# a dome it is a flat floor level with the sea floor, so domes sit on the bottom like a
-# city that survived the water rising.
-DOME_FLOOR_Y = SEABED_Y + DOME_RAISE
-# A dome every 64 chunks (1024 blocks), with the patched Lost Cities' gridChunks: fewer domes, each
-# one worth the trip. The grid sits on chunk (40, 8), so the nearest dome is ~660 blocks east of
-# spawn (648, 136) and always there; the one at chunk x -24 falls inside the empty ring around spawn.
+# a dome it is a flat floor level with the basin's bottom around it, so domes sit on the bottom like a
+# city that survived the water rising. The dome grid (DOME_GRID_CHUNKS, DOME_GRID_OFFSET) is in world_layers.
 # Sphere centres must be 8 mod 16 chunks, Lost Cities looks spheres up by 16 chunk cells.
-DOME_GRID_CHUNKS = 64
-DOME_GRID_OFFSET = (40, 8)
 # City radius in blocks and the fraction of it that becomes the dome radius (62 to 74 with the
 # patched Lost Cities; upstream only scaled the random part, which made domes 100+ blocks wide).
 DOME_CITY_RADIUS = (100, 120)
@@ -159,7 +176,9 @@ def build_datapack(village_factor: float) -> str:
     noise["aquifers_enabled"] = False
     # This sea level only fills air inside domes (Lost Worlds fills the ocean itself), so
     # keep it below every dome floor.
-    noise["sea_level"] = -64
+    noise["sea_level"] = world_layers.NOISE_SEA_LEVEL
+    noise["noise"]["min_y"] = world_layers.MIN_Y
+    noise["noise"]["height"] = world_layers.HEIGHT
     # Nothing to mine: the ground is sand (Lost Worlds puts 30 blocks of it under the sea floor,
     # then bedrock), so there is no ore and nothing to carve into around domes. The deepslate
     # rule would turn dome ground back into rock.
@@ -177,6 +196,12 @@ def build_datapack(village_factor: float) -> str:
     ]
     write_json(DATAPACK / "data/minecraft/worldgen/noise_settings/overworld.json", noise)
 
+    # The noise settings' bounds must lie inside the dimension's, and the dimension type is what the server and the
+    # client really use for the build limit and the section count.
+    dimension = vanilla("data/minecraft/dimension_type/overworld.json")
+    dimension.update({"min_y": world_layers.MIN_Y, "height": world_layers.HEIGHT, "logical_height": world_layers.HEIGHT})
+    write_json(DATAPACK / "data/minecraft/dimension_type/overworld.json", dimension)
+
     # The normal preset is what both new singleplayer worlds and servers use by default.
     # Lost Worlds' spheres generator runs normal terrain only inside Lost Cities' domes and
     # fills everything outside with a seabed and water up to its own sea level. Vanilla's
@@ -193,15 +218,21 @@ def build_datapack(village_factor: float) -> str:
     tick = DATAPACK / "data/minecraft/tags/function/tick.json"
     write_json(tick, {"values": write_start_functions()})
     write_seabed_cover()
+    write_sediment_patches()
+    write_vent_fields()
     write_structure_overrides()
     write_ocean_biomes()
     write_structure_set_filters()
     write_underwater_processors()
     write_salvaged_loot()
     write_disabled_mod_modifiers()
+    write_aquaculture_fish()
+    write_tide_fishing()
     write_hapi_spawns()
     write_cold_water_spawns()
     write_entity_tags()
+    write_deep_sea_monsters()
+    write_infinite_drain_biomes()
     return lc_villages.build(DATAPACK, vanilla_jar(), lost_cities_jar(), village_factor, DOME_CITY_FACTOR)
 
 
@@ -218,6 +249,35 @@ def fill_runs(cells: list, block: str) -> list[str]:
     if run:
         lines.append(f"fill ~{run[0][0]} ~{run[0][1]} ~{run[1]} ~{run[0][0]} ~{run[0][1]} ~{run[2]} {block}")
     return lines
+
+
+def fill_cuboids(cells: list, block: str) -> list[str]:
+    """One fill command per box of cells: runs along z, runs of equal runs stacked in y, and those stacked in x."""
+    runs: dict[tuple[int, int], list[list[int]]] = {}
+    for x, y, z in sorted(cells):
+        row = runs.setdefault((x, y), [])
+        if row and row[-1][1] == z - 1:
+            row[-1][1] = z
+        else:
+            row.append([z, z])
+    columns: dict[tuple[int, int, int, int], list[int]] = {}
+    for (x, y), row in sorted(runs.items()):
+        for z0, z1 in row:
+            spans = columns.setdefault((x, z0, z1, 0), [])
+            if spans and spans[-1][1] == y - 1:
+                spans[-1][1] = y
+            else:
+                spans.append([y, y])
+    boxes: dict[tuple[int, int, int, int], list[list[int]]] = {}
+    for (x, z0, z1, _), spans in sorted(columns.items()):
+        for y0, y1 in spans:
+            slabs = boxes.setdefault((y0, y1, z0, z1), [])
+            if slabs and slabs[-1][1] == x - 1:
+                slabs[-1][1] = x
+            else:
+                slabs.append([x, x])
+    found = [(x0, y0, z0, x1, y1, z1) for (y0, y1, z0, z1), slabs in boxes.items() for x0, x1 in slabs]
+    return [f"fill ~{x0} ~{y0} ~{z0} ~{x1} ~{y1} ~{z1} {block}" for x0, y0, z0, x1, y1, z1 in sorted(found)]
 
 
 # A small working submarine for learning how Create, Aeronautics and Deep Seas fit together,
@@ -295,7 +355,7 @@ QUEST_BOOK_SLOT = 8
 def write_start_refresh(functions: Path, water: list) -> None:
     cells = {}
     for x, y, z in sorted(water):
-        cells.setdefault((x >> 4, (DOME_FLOOR_Y + y) >> 4, z >> 4), (x, DOME_FLOOR_Y + y, z))
+        cells.setdefault((x >> 4, (START_ORIGIN_Y + y) >> 4, z >> 4), (x, START_ORIGIN_Y + y, z))
     (functions / "refresh_start.mcfunction").write_text("\n".join([
         *[f"execute if block {x} {y} {z} minecraft:water run setblock {x} {y} {z} minecraft:light[level=0,waterlogged=true]"
           for x, y, z in cells.values()],
@@ -332,15 +392,32 @@ def write_place_log(functions: Path) -> None:
 CHAPTER1_ADVANCEMENTS = {
     "root": ("packpack_tweaks:relic_computer", "Chapter 1: Lost Below", "Get the lost sub working and reach the dome to the east",
              None, {"joined": {"trigger": "minecraft:tick"}}),
+    "suited": ("create:copper_diving_helmet", "Suit Up", "Wear the whole copper diving suit", "root",
+               {"done": {"trigger": "minecraft:tick", "conditions": {"player": [{
+                   "condition": "minecraft:entity_properties", "entity": "this",
+                   "predicate": {"equipment": {"head": {"items": "create:copper_diving_helmet"},
+                                               "chest": {"items": "create_submarine:diving_chestplate"},
+                                               "legs": {"items": "create_submarine:diving_leggings"},
+                                               "feet": {"items": "create:copper_diving_boots"}}}}]}}}),
+    "steel_suit": ("create:copper_diving_helmet", "Steel Lining", f"Wear the copper suit with a steel-lined helmet, good to {steel_suit_depth_metres()} m", "suited",
+                   {"done": {"trigger": "minecraft:tick", "conditions": {"player": [{
+                       "condition": "minecraft:entity_properties", "entity": "this",
+                       "predicate": {"equipment": {"head": {"items": "create:copper_diving_helmet",
+                                                            "predicates": {"minecraft:custom_data": "{packpack_steel_lined:1b}"}},
+                                                   "chest": {"items": "create_submarine:diving_chestplate"},
+                                                   "legs": {"items": "create_submarine:diving_leggings"},
+                                                   "feet": {"items": "create:copper_diving_boots"}}}}]}}}),
     "keycard": ("packpack_tweaks:council_keycard", "Council Records", "Repair the relic battery and print the council keycard",
                 "root", {"done": {"trigger": "minecraft:inventory_changed",
                                   "conditions": {"items": [{"items": "packpack_tweaks:council_keycard"}]}}}),
     "launch": ("packpack_tweaks:relic_helm", "Under Way", "Free the sub from the bottom with the relic helm",
                "root", {"done": {"trigger": "minecraft:impossible"}}),
-    "helmsman": ("packpack_tweaks:relic_helm", "Helmsman", "Take her 256 blocks under way with the typewriter and the telegraph",
+    "helmsman": ("packpack_tweaks:relic_helm", "Helmsman", "Take her 256 blocks under way with the ship's wheel",
                  "launch", {"done": {"trigger": "minecraft:impossible"}}),
     "voyage": ("packpack_tweaks:dome_airlock", "Voyage", "Reach a dome aboard your own sub",
                "helmsman", {"done": {"trigger": "minecraft:impossible"}}),
+    "dock": ("packpack_tweaks:dome_airlock", "Docked", "Berth your sub at a dome's airlock",
+             "helmsman", {"done": {"trigger": "minecraft:impossible"}}),
     "dome": ("packpack_tweaks:dome_airlock", "Under Glass", "Make it inside a dome",
              "root", {"done": {"trigger": "minecraft:impossible"}}),
 }
@@ -363,7 +440,7 @@ def int_array(values: list[int]) -> str:
 
 
 def start_storage_command() -> str:
-    """The packpack:start storage the tweaks mod reads to find the launch box, cradle, screw and pod."""
+    """The packpack:start storage the tweaks mod reads to find the launch box, cradle, screw and the crash scar."""
     stored = start_sub.storage()
     fields = ",".join(f"{key}:{int_array(value) if isinstance(value, list) else value}" for key, value in stored.items())
     return f"data merge storage packpack:start {{{fields}}}"
@@ -381,7 +458,7 @@ def placement_phase(block: str) -> int:
     return 0
 
 
-BULK_BLOCKS = {start_sub.HULL, start_sub.WINDOW, start_sub.CEILING_LIGHT, "minecraft:air"}
+BULK_BLOCKS = {start_sub.HULL, start_sub.WINDOW, start_sub.CEILING_LIGHT, start_sub.FLOOR_PLANKS, start_sub.FLOOR_PLATE, "minecraft:air"}
 
 
 def container_commands() -> list[str]:
@@ -395,6 +472,13 @@ def container_commands() -> list[str]:
 # world origin, so each slice is entered through a function that positions it at the sea floor again. "built" is set
 # only by the last slice: nobody is placed before then.
 BUILD_SLICE_LINES = 40
+HOLD_BLIND_SECONDS = 2
+
+
+# The columns the build touches: the sub, the whole crash site around them. Forceloaded while it is built, and
+# the tweaks mod (StartBuild.java) loads the chunks that hold them while the server starts.
+BUILD_AREA_X, BUILD_AREA_Z = start_sub.build_area()
+BUILD_AREA = f"{BUILD_AREA_X[0]} {BUILD_AREA_Z[0]} {BUILD_AREA_X[1]} {BUILD_AREA_Z[1]}"
 
 
 def chunked(lines: list[str]) -> list[list[str]]:
@@ -402,22 +486,43 @@ def chunked(lines: list[str]) -> list[list[str]]:
 
 
 def write_build_slices(functions: Path, steps: list[list[str]]) -> None:
-    """One function per step, each run a tick after the one before."""
+    """One function per step. build_start runs them a tick apart; build_start_now runs them all at once, which the
+    tweaks mod does while the server starts, before anyone can join and watch the sub go up."""
     for stale in functions.glob("build_start*.mcfunction"):
         stale.unlink()
+    last = len(steps) - 1
     for index, lines in enumerate(steps):
-        last = index == len(steps) - 1
         head = ["data remove storage packpack:start launched",
                 "data modify storage packpack:start building set value 1b"] if index == 0 else []
         tail = ["data remove storage packpack:start building",
                 "data modify storage packpack:start built set value 1b",
-                "forceload remove -17 -17 17 17"] if last else \
-            [f"schedule function packpack:build_start_{index + 1}_entry 1t"]
+                f"forceload remove {BUILD_AREA}"] if index == last else []
         (functions / f"build_start_{index}.mcfunction").write_text("\n".join([*head, *lines, *tail]) + "\n")
         if index:
-            (functions / f"build_start_{index}_entry.mcfunction").write_text(
-                f"execute positioned 0 {DOME_FLOOR_Y} 0 run function packpack:build_start_{index}\n")
-    (functions / "build_start.mcfunction").write_text("function packpack:build_start_0\n")
+            chain = [f"schedule function packpack:build_start_{index + 1}_entry 1t"] if index < last else []
+            (functions / f"build_start_{index}_entry.mcfunction").write_text("\n".join([
+                f"execute positioned 0 {START_ORIGIN_Y} 0 run function packpack:build_start_{index}", *chain]) + "\n")
+    (functions / "build_start.mcfunction").write_text("\n".join([
+        "function packpack:build_start_0", *(["schedule function packpack:build_start_1_entry 1t"] if last else [])]) + "\n")
+    (functions / "build_start_now.mcfunction").write_text(
+        "\n".join(f"function packpack:build_start_{index}" for index in range(len(steps))) + "\n")
+
+
+def ready_functions() -> dict[str, list[str]]:
+    """What a player does before the helm, as commands anchored on the start's origin like the build's: seat the relic
+    thruster and power it, repair and power the battery, mount the nine propellers of the screw."""
+    sx, sy, sz = start_sub.SPAWN_REL
+
+    def at(cell: start_sub.Cell) -> str:
+        return f"~{cell[0] - sx} ~{cell[1] - sy} ~{cell[2] - sz}"
+
+    cradle = start_sub.named_blocks()["cradle"]
+    return {
+        "thruster": [f"setblock {at(cradle)} packpack_tweaks:relic_thruster[facing=west,powered=false]",
+                     f"setblock {at((cradle[0], cradle[1] + 1, cradle[2]))} minecraft:redstone_block"],
+        "battery": [f"setblock {at(start_sub.named_blocks()['battery'])} {start_sub.RELIC_BATTERY}[repaired=true,powered=true]"],
+        "screw": [f"setblock {at(cell)} {start_sub.PROPELLER}[facing=west,reversed=false]" for cell in start_sub.screw_cells()],
+    }
 
 
 def write_start_functions() -> list[str]:
@@ -425,10 +530,13 @@ def write_start_functions() -> list[str]:
     functions = DATAPACK / "data/packpack/function"
     functions.mkdir(parents=True, exist_ok=True)
     sub = start_sub.blocks()
-    # Anything already there is washed out first, so the wreck lies on bare sea floor.
-    xs, ys, zs = (sorted({c[i] for c in sub}) for i in range(3))
-    clear = [(x, y, z) for x in range(xs[0] - 2, xs[-1] + 3) for y in range(0, ys[-1] + 3)
-             for z in range(zs[0] - 2, zs[-1] + 3)]
+    # Anything already there is washed out first, then the floor is dug and piled the way the crash left it.
+    terrain = start_sub.crater()
+    clear = [cell for cell, block in terrain.items() if block == "minecraft:water"]
+    mounds: dict[str, list] = {}
+    for cell, block in terrain.items():
+        if block != "minecraft:water" and cell not in sub:
+            mounds.setdefault(block, []).append(cell)
     bulk: dict[str, list] = {}
     detail: list[tuple[start_sub.Cell, str]] = []
     for cell, block in sub.items():
@@ -444,7 +552,7 @@ def write_start_functions() -> list[str]:
     # air before the levers and the like are placed, which pops them. Placed together, as they were when the whole
     # build was one tick, nothing flows before they are all there. The cells are disjoint, so the finished blocks
     # do not depend on the order.
-    sealing = [*fill_runs(clear, "minecraft:water"), *solids]
+    sealing = [*fill_cuboids(clear, "minecraft:water"), *[line for block, cells in mounds.items() for line in fill_cuboids(cells, block)], *solids]
     interior = [*fill_runs(bulk.get("minecraft:air", []), "minecraft:air"),
                 *[f"setblock ~{x} ~{y} ~{z} {block}" for (x, y, z), block in detail]]
     contents = [
@@ -460,32 +568,53 @@ def write_start_functions() -> list[str]:
     build = [*chunked(sealing), interior, *chunked(contents)]
     write_build_slices(functions, build)
     write_start_refresh(functions, [cell for cell in clear if cell not in sub])
+    for part, lines in ready_functions().items():
+        (functions / f"sub_ready_{part}.mcfunction").write_text("\n".join(lines) + "\n")
     write_place_log(functions)
     # In a new world the load tag runs before the chunks under spawn exist, so the wreck is
     # built from the tick tag instead: force-load the chunks around 0,0, wait until they are
     # loaded, then build once at the sea floor (a storage flag keeps it from ever overwriting
     # player changes) and move anyone who already joined into it.
-    corners = " ".join(f"if loaded {x} 0 {z}" for x in (-17, 17) for z in (-17, 17))
+    corners = " ".join(f"if loaded {x} 0 {z}" for x in BUILD_AREA_X for z in BUILD_AREA_Z)
+    unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {START_ORIGIN_Y} 0 {corners}"
+    (functions / "settle_difficulty.mcfunction").write_text("\n".join([
+        # A world that already has its start is one that was played before this existed: its difficulty stays.
+        "execute unless data storage packpack:world difficulty_settled unless data storage packpack:start built"
+        " run difficulty hard",
+        "data modify storage packpack:world difficulty_settled set value 1b",
+    ]) + "\n")
     (functions / "start_tick.mcfunction").write_text("\n".join([
-        "execute unless data storage packpack:start built run forceload add -17 -17 17 17",
+        # Before the build, so a start built within the world's first tick cannot pass for an old world's.
+        "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
+        f"execute unless data storage packpack:start built run forceload add {BUILD_AREA}",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
-        "execute unless data storage packpack:start built unless data storage packpack:start building"
-        f" positioned 0 {DOME_FLOOR_Y} 0 {corners}"
-        " run function packpack:build_start",
+        f"execute {unbuilt} run function packpack:build_start",
+        # Normally the tweaks mod has built the start before anyone joins (build_start_at_boot); if it could not, a new
+        # player waits blind until the sub is whole instead of watching it go up around them.
+        f"execute unless data storage packpack:start built run effect give @a[tag=!packpack_started] minecraft:blindness {HOLD_BLIND_SECONDS} 0 true",
         "execute if data storage packpack:start built as @a[tag=!packpack_started]"
         " run function packpack:place_new_player with storage packpack:start",
     ]) + "\n")
+    # The boot build runs before the first tick, so the difficulty is settled here too or a new world would pass for an
+    # old one.
+    (functions / "build_start_at_boot.mcfunction").write_text("\n".join([
+        "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
+        f"execute {unbuilt} run function packpack:build_start_now",
+    ]) + "\n")
     # The quest book goes in the last hotbar slot: in the selected one it would open the book instead of
-    # letting the first right-click on the typewriter take control.
+    # letting the first right-click on the wheel take control. The kit (the tweaks mod's LostSub) is handed out
+    # after the tag is set: this function never runs twice for a player, so it never repeats.
     (functions / "place_new_player.mcfunction").write_text("\n".join([
+        "effect clear @s minecraft:blindness",
         "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch",
         "$tp @s $(x) $(y) $(z)",
         f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
         "tag @s add packpack_started",
+        "packpack kit",
         f"schedule function packpack:refresh_start {REFRESH_DELAY_TICKS}t",
     ]) + "\n")
-    # Where the start was is open water once the sub has left, so a player who joins after the launch comes to in the
-    # escape pod with the kit (the tweaks mod's /packpack arrive) and is told so.
+    # Where the start was is open water once the sub has left, so a player who joins after the launch comes to on the
+    # sea floor at the crash scar with the kit (the tweaks mod's /packpack arrive) and is told so.
     (functions / "arrive_after_launch.mcfunction").write_text("\n".join([
         f"item replace entity @s hotbar.{QUEST_BOOK_SLOT} with ftbquests:book",
         "tag @s add packpack_started",
@@ -523,9 +652,18 @@ CITY_LOOT = [
     ("minecraft:clay_ball", 6, 2, 6), ("minecraft:cooked_cod", 8, 2, 5), ("minecraft:bread", 6, 1, 3),
     ("minecraft:dried_kelp_block", 6, 1, 3), ("minecraft:gold_nugget", 5, 2, 8), ("packpack_tweaks:relic_hull", 2, 1, 4),
 ]
+# The Council's seed bank: no land crop grows anywhere in the open sea, and a dome is the only place with soil and light,
+# so every dome keeps seed for its floor. It is what opens Farmer's and Ocean's Delight cooking from the first dome on.
+DOME_SEED_BANK = [
+    ("minecraft:wheat_seeds", 8), ("minecraft:carrot", 4), ("minecraft:potato", 4), ("minecraft:beetroot_seeds", 8),
+    ("minecraft:pumpkin_seeds", 2), ("minecraft:melon_seeds", 2), ("minecraft:sugar_cane", 4),
+    ("farmersdelight:cabbage_seeds", 4), ("farmersdelight:tomato_seeds", 4), ("farmersdelight:onion", 4),
+    ("farmersdelight:rice", 4),
+]
 # Every dome's airlock tube holds a cache of the plating the start sub is made of: the way to
 # expand it, since the sub's own plating drops nothing.
-DOME_CACHE = [("packpack_tweaks:relic_hull", 32), ("packpack_tweaks:relic_glass", 16), ("packpack_tweaks:relic_door", 1)]
+DOME_CACHE = [("packpack_tweaks:relic_hull", 32), ("packpack_tweaks:relic_glass", 16), ("packpack_tweaks:relic_door", 1),
+              *DOME_SEED_BANK]
 DOME_CACHE_TABLE = "packpack:chests/dome_cache"
 
 
@@ -545,7 +683,8 @@ def write_dome_loot() -> None:
 # (tools/salvage.py). Whole namespaces for the structure mods, so a new table in an update is covered too, and the
 # vanilla tables the ocean's structures use. Hybrid Aquatic's fishing crates (and its vents and river finds) are the same
 # kind of leak, reached with a rod instead of a chest. Dome loot and village chests stay: metal is what domes are for.
-SALVAGED_NAMESPACES = ("hopo", "mos", "underwater_village", "hybrid_aquatic")
+# Aquaculture's boxes and Tide's crates are fished up from the open sea, and Supplementaries' galleon sails on it.
+SALVAGED_NAMESPACES = ("hopo", "mos", "underwater_village", "hybrid_aquatic", "aquaculture", "tide", "supplementaries")
 SALVAGED_VANILLA = (
     "minecraft:chests/shipwreck_supply", "minecraft:chests/shipwreck_treasure", "minecraft:chests/buried_treasure",
     "minecraft:chests/underwater_ruin_big", "minecraft:chests/underwater_ruin_small", "minecraft:chests/ruined_portal",
@@ -604,14 +743,12 @@ def write_wrecks(functions: Path) -> None:
     """The salvage wrecks near spawn (tools/wrecks.py), each built once, one after the other."""
     for index, wreck in enumerate(wrecks.WRECKS):
         (functions / f"wreck_{wreck.name}.mcfunction").write_text(
-            "\n".join(wrecks.build_function(wreck) + wrecks.finish_lines(wreck)) + "\n")
+            "\n".join(wrecks.build_function(wreck)) + "\n")
         write_json(DATAPACK / f"data/packpack/loot_table/chests/wreck_{wreck.name}.json", wrecks.loot_table(wreck))
-        (functions / f"wreck_{wreck.name}_settle.mcfunction").write_text("\n".join(wrecks.settle_lines(wreck)) + "\n")
+        (DATAPACK / "data/packpack/structure").mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(wrecks.TEMPLATES / f"{wreck.name}.nbt", DATAPACK / f"data/packpack/structure/wreck_{wreck.name}.nbt")
+        (functions / f"wreck_{wreck.name}_done.mcfunction").write_text("\n".join(wrecks.done_lines(wreck)) + "\n")
         (functions / f"wreck_{wreck.name}_start.mcfunction").write_text("\n".join(wrecks.start_lines(index)) + "\n")
-    # Not required: a block a mod update removed must not make the game drop the whole tag.
-    write_json(DATAPACK / "data/packpack/tags/block/wreck_sinks.json",
-               {"values": [{"id": block, "required": False} for block in wrecks.sinks()]})
-    write_json(DATAPACK / "data/packpack/predicate/wreck_search.json", wrecks.search_predicate())
     (functions / "wreck_queue.mcfunction").write_text("\n".join(wrecks.queue_lines()) + "\n")
     (functions / "wreck_tick.mcfunction").write_text("\n".join(wrecks.tick_lines()) + "\n")
 
@@ -676,6 +813,7 @@ def write_ocean_biomes() -> None:
         biome["features"] = [[f for f in step if f not in AIR_CARVING_FEATURES] for step in biome["features"]]
         # Vanilla ocean water fog is almost black, which hides everything past a few chunks.
         biome["effects"]["water_fog_color"] = DEEP_WATER_COLOR
+        biome["spawners"]["water_ambient"] = [bigger_school(spawner) for spawner in biome["spawners"]["water_ambient"]]
         write_json(DATAPACK / f"data/minecraft/worldgen/biome/{name}.json", biome)
 
 
@@ -754,19 +892,80 @@ def write_underwater_processors() -> None:
 # GregTech's raw oil sprout is a column of oil fluid from the ground up to the surface, which here
 # stands 175 blocks tall in open water. Oil still comes from GregTech's underground fluid veins.
 # Create's zinc ore and striated rock generate in the sea floor's sand and in city foundations (about 24000 zinc
-# ore blocks in 22500 chunks). Zinc is meant to be scarce (the relic power cell, brass): it comes out of the dredge.
+# ore blocks in 22500 chunks). Zinc is meant to be scarce (the relic power cell, brass): it comes out of the sifter.
+# Farmer's Delight grows its wild crops on beaches and grassland, and this world has none.
+FARMERS_DELIGHT_WILD_CROPS = ["beetroots", "cabbages", "carrots", "onions", "potatoes", "rice", "tomatoes"]
+# Aquaculture and Tide fill the sea with their own copy of fish that vanilla or Hybrid Aquatic already put there: a
+# second tuna or great white from another mod, which looks and drops differently, would only confuse. Their items stay.
+AQUACULTURE_SAME_FISH_SPAWNS = ["atlantic_cod_spawn_beach", "atlantic_cod_spawn_ocean", "atlantic_herring_spawn",
+                                "pink_salmon_spawn_beach", "pink_salmon_spawn_water", "tuna_spawn"]
+TIDE_SAME_FISH_SPAWNS = ["tuna", "mackerel", "mahi_mahi", "manta_ray", "great_white_shark", "anglerfish"]
 DISABLED_MOD_MODIFIERS = [
+    "data/myths_of_the_sea/neoforge/biome_modifier/spawn_bunyip.json",
     "data/hybrid_aquatic/neoforge/biome_modifier/warm_ocean_modifiers.json",
     "data/hybrid_aquatic/neoforge/biome_modifier/deep_ocean_modifier.json",
     "data/gtceu/neoforge/biome_modifier/raw_oil_sprout.json",
     "data/create/neoforge/biome_modifier/zinc_ore.json",
     "data/create/neoforge/biome_modifier/striated_ores_overworld.json",
+    *(f"data/farmersdelight/neoforge/biome_modifier/wild_{crop}.json" for crop in FARMERS_DELIGHT_WILD_CROPS),
+    *(f"data/aquaculture/neoforge/biome_modifier/{name}.json" for name in AQUACULTURE_SAME_FISH_SPAWNS),
+    *(f"data/tide/neoforge/biome_modifier/add_{name}_spawns.json" for name in TIDE_SAME_FISH_SPAWNS),
 ]
 
 
 def write_disabled_mod_modifiers() -> None:
     for path in DISABLED_MOD_MODIFIERS:
         write_json(DATAPACK / path, {"type": "neoforge:none"})
+
+
+# Aquaculture's own rods roll its fish table. Where that table has its own copy of a fish the sea already has, the rod
+# brings up the sea's fish, the one the fish trap and Tide's rods hand out too.
+AQUACULTURE_FISH_TABLE = "data/aquaculture/loot_table/gameplay/fishing/fish.json"
+AQUACULTURE_SAME_FISH = {
+    "aquaculture:atlantic_cod": "minecraft:cod",
+    "aquaculture:pink_salmon": "minecraft:salmon",
+    "aquaculture:atlantic_herring": "hybrid_aquatic:herring",
+    "aquaculture:tuna": "hybrid_aquatic:tuna",
+}
+
+
+def same_fish(node):
+    if isinstance(node, list):
+        return [same_fish(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    if node.get("type") == "minecraft:item" and node.get("name") in AQUACULTURE_SAME_FISH:
+        return {**node, "name": AQUACULTURE_SAME_FISH[node["name"]]}
+    return {key: same_fish(value) for key, value in node.items()}
+
+
+def write_aquaculture_fish() -> None:
+    table = salvage.DataSources(SERVER, DATAPACK).read(AQUACULTURE_FISH_TABLE, original=True)
+    if table is None:
+        raise SystemExit("run tools/boot_server.py once first, it installs Aquaculture")
+    write_json(DATAPACK / AQUACULTURE_FISH_TABLE, same_fish(table))
+
+
+# Tide bites ocean fish only above y 40 and cave fish below it, as if the ground were at vanilla heights. Here the sea
+# runs from the surface at 186 down to a floor at -14 with no caves under it, so ocean fish bite at every depth, from a
+# boat or from the sub. The cave fish keep their depths and join them in the deep water near the floor.
+# Tide also ships fish for mods this pack does not have; only these are loaded.
+TIDE_SALTWATER_FISH = re.compile(r"^data/(?:tide|minecraft|hybrid_aquatic)/fishing/fish/saltwater/[^/]+\.json$")
+
+
+def write_tide_fishing() -> None:
+    written = 0
+    for jar in sorted((SERVER / "mods").glob("tide-*.jar")):
+        with zipfile.ZipFile(jar) as z:
+            for name in sorted(n for n in z.namelist() if TIDE_SALTWATER_FISH.match(n)):
+                fish = json.loads(z.read(name))
+                conditions = fish.get("conditions", [])
+                kept = [c for c in conditions if c.get("type") != "tide:above"]
+                if kept != conditions:
+                    write_json(DATAPACK / name, {**fish, "conditions": kept})
+                    written += 1
+    if not written:
+        raise SystemExit("run tools/boot_server.py once first, it installs Tide")
 
 
 # Hybrid Aquatic hands out its richest spawn lists (reef fish, seagrass, the deep trench animals)
@@ -803,13 +1002,39 @@ LAIR_BOSSES = ["karkinos", "shell_beast"]
 # Sharks big and fierce enough to go after drowned; whale and basking sharks filter feed.
 DROWNED_HUNTERS = ["bull_shark", "great_white_shark", "sand_tiger_shark", "hammerhead_shark", "thresher_shark",
                    "sixgill_shark", "sleeper_shark"]
-TRENCH_TOP_Y = -36
+# Every Hybrid Aquatic shark fights back when a player hits it; only the ones in SHARK_HUNTERS also go after a player
+# in the water nearby (the tweaks mod's SharkFight). Hammerheads, whale and basking sharks stay neutral.
+SHARKS = ["basking_shark", "bull_shark", "frilled_shark", "goblin_shark", "great_white_shark", "hammerhead_shark",
+          "hound_shark", "lantern_shark", "sand_tiger_shark", "sixgill_shark", "sleeper_shark", "thresher_shark",
+          "whale_shark"]
+SHARK_HUNTERS = ["bull_shark", "great_white_shark", "sand_tiger_shark"]
+
+
+# The fish that school, and how much bigger than the mods' own their schools and spawn groups get. The tweaks mod
+# multiplies the sizes the mods ask for by the same factor (SchoolingFish.SCHOOL_SIZE_FACTOR).
+SCHOOL_SIZE_FACTOR = 4
+VANILLA_SCHOOLING_FISH = ["cod", "salmon", "tropical_fish"]
+# Every Hybrid Aquatic fish built on its BaseSchoolingFishEntity.
+HAPI_SCHOOLING_FISH = ["damselfish", "danio", "flashlight_fish", "flying_fish", "herring", "mackerel", "mahi", "needlefish",
+                       "piranha", "pupfish", "rockfish", "seahorse", "shiner", "squirrelfish", "surgeonfish", "tetra",
+                       "tiger_barb", "trevally", "tuna"]
+SCHOOLING_FISH = [f"minecraft:{e}" for e in VANILLA_SCHOOLING_FISH] + [f"hybrid_aquatic:{e}" for e in HAPI_SCHOOLING_FISH]
+
+
+def bigger_school(spawner: dict) -> dict:
+    """A spawn entry with the group size of a schooling fish scaled up, any other left as it is."""
+    if spawner["type"] not in SCHOOLING_FISH:
+        return spawner
+    return {**spawner, "minCount": spawner["minCount"] * SCHOOL_SIZE_FACTOR, "maxCount": spawner["maxCount"] * SCHOOL_SIZE_FACTOR}
 
 
 def write_entity_tags() -> None:
     tags = DATAPACK / "data/packpack/tags/entity_type"
+    write_json(tags / "schooling_fish.json", {"values": SCHOOLING_FISH})
     write_json(tags / "enlarged.json", {"values": [f"hybrid_aquatic:{e}" for e in ENLARGED]})
     write_json(tags / "lair_bosses.json", {"values": [f"hybrid_aquatic:{e}" for e in LAIR_BOSSES]})
+    write_json(tags / "sharks.json", {"values": [f"hybrid_aquatic:{e}" for e in SHARKS]})
+    write_json(tags / "shark_hunters.json", {"values": [f"hybrid_aquatic:{e}" for e in SHARK_HUNTERS]})
     write_json(tags / "drowned_hunters.json", {"values": [f"hybrid_aquatic:{e}" for e in DROWNED_HUNTERS]})
 
 
@@ -817,7 +1042,7 @@ def write_entity_tags() -> None:
 # the start, which is in cold ocean, was nearly all cod and salmon. More Hybrid Aquatic species
 # that live in cold water: (entity, weight, min, max) per biome.
 COLD_WATER_SPAWNS = {
-    "cold_ocean": [("herring", 10, 4, 12), ("mackerel", 10, 4, 12), ("rockfish", 5, 1, 4), ("octopus", 6, 1, 1),
+    "cold_ocean": [("herring", 15, 4, 12), ("mackerel", 15, 4, 12), ("rockfish", 5, 1, 4), ("octopus", 6, 1, 1),
                    ("sea_bass", 4, 1, 3), ("wrasse", 3, 1, 2), ("arrow_squid", 6, 1, 2), ("sea_nettle", 3, 1, 4)],
     "deep_cold_ocean": [("rockfish", 4, 1, 4), ("john_dory", 3, 1, 2), ("mackerel", 5, 4, 12)],
     "frozen_ocean": [("herring", 8, 4, 12), ("mackerel", 6, 4, 12)],
@@ -830,7 +1055,7 @@ def write_cold_water_spawns() -> None:
         write_json(DATAPACK / f"data/packpack/neoforge/biome_modifier/cold_water_{biome}.json", {
             "type": "neoforge:add_spawns",
             "biomes": f"minecraft:{biome}",
-            "spawners": [{"type": f"hybrid_aquatic:{entity}", "weight": weight, "minCount": low, "maxCount": high}
+            "spawners": [bigger_school({"type": f"hybrid_aquatic:{entity}", "weight": weight, "minCount": low, "maxCount": high})
                          for entity, weight, low, high in spawns],
         })
 
@@ -845,44 +1070,158 @@ def write_hapi_spawns() -> None:
                 continue
             biomes = HAPI_BIOME_TAGS.get(tag.removeprefix("#hapi:"))
             if biomes:
+                spawners = modifier["spawners"]
+                bigger = [bigger_school(s) for s in spawners] if isinstance(spawners, list) else bigger_school(spawners)
                 write_json(DATAPACK / f"data/packpack/neoforge/biome_modifier/ha_{name.removeprefix(prefix)}",
-                           {**modifier, "biomes": [f"minecraft:{b}" for b in biomes]})
+                           {**modifier, "spawners": bigger, "biomes": [f"minecraft:{b}" for b in biomes]})
+
+
+# The sea sediment recipe takes 2 gravel and 2 sand, andesite takes gravel, and a disk of half height h replaces the
+# h floor blocks under it, so a patch must be this deep to give a player more than a single block to dig.
+SEABED_GRAVEL_DEPTH = 4
+# Gravel disks (radius 2 to 5) per chunk on every ocean floor: overlapping disks join, and two a chunk cover about a
+# quarter of it, so the floor stays mostly sand with patches a player can find in every chunk or two.
+GRAVEL_PATCHES_PER_CHUNK = 2
 
 
 def write_seabed_cover() -> None:
-    # Disks of up to radius 8, ten per chunk, leave well under 1% of the floor uncovered.
     # They run after ores, so ore that was showing on the floor gets covered too.
-    sand = {"type": "minecraft:matching_blocks", "blocks": "minecraft:sand"}
     covered = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:sand", "minecraft:gravel"]}
     worldgen = DATAPACK / "data/packpack/worldgen"
     configured = {
-        "seabed_gravel": disk("minecraft:gravel", (5, 8), 3, sand),
-        "seabed_gravel_patch": disk("minecraft:gravel", (2, 5), 1, covered),
+        "seabed_gravel_patch": disk("minecraft:gravel", (2, 5), SEABED_GRAVEL_DEPTH, covered),
         "seabed_clay_patch": disk("minecraft:clay", (2, 3), 1, covered),
     }
     # (count per chunk, 1 in how many chunks)
-    placed = {
-        "seabed_gravel": (10, 1), "seabed_gravel_patch": (2, 1), "seabed_clay_patch": (1, 3),
-    }
+    placed = {"seabed_gravel_patch": (GRAVEL_PATCHES_PER_CHUNK, 1), "seabed_clay_patch": (1, 3)}
     for name, feature in configured.items():
         write_json(worldgen / "configured_feature" / f"{name}.json", feature)
         write_json(worldgen / "placed_feature" / f"{name}.json", on_seabed(f"packpack:{name}", *placed[name]))
-    features = {
-        "sand": ["seabed_gravel_patch", "seabed_clay_patch"],
-        "mixed": ["seabed_gravel_patch", "seabed_clay_patch"],
-        "gravel": ["seabed_gravel", "seabed_clay_patch"],
-    }
-    for cover, biomes in SEABED_COVER.items():
-        write_json(DATAPACK / f"data/packpack/neoforge/biome_modifier/seabed_{cover}.json", {
-            "type": "neoforge:add_features",
+    write_json(DATAPACK / "data/packpack/neoforge/biome_modifier/seabed.json", {
+        "type": "neoforge:add_features",
+        "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
+        "features": [f"packpack:{name}" for name in configured],
+        "step": "underground_decoration",
+    })
+
+
+# Rich sea sediment turns up in small patches beside the wrecks and ruins of the open sea (the tweaks mod's
+# SedimentPatches), so exploring pays off and a player meets the block before crafting any sediment. The three quest
+# wrecks are built by functions and place their own (wrecks.patch_lines). Entries of mods are optional: a structure
+# that is not in the pack is skipped.
+SEDIMENT_PATCH_STRUCTURES = [
+    "minecraft:shipwreck", "minecraft:ocean_ruin_cold", "minecraft:ocean_ruin_warm",
+    "hopo:underwater/underwater_small_ruins", "hopo:underwater/underwater_warm_small_ruins",
+    "unwrecked_ships:ship",
+    *(f"mos:{name}" for name in (
+        "ship_wreck_oak", "ship_wreck_spruce", "ship_wreck_dark_oak", "sunken_ship", "ship_small", "long_ship",
+        "hauling_ship_1", "rare_travel_ship", "ruined_house", "ruined_church", "ruined_archway")),
+]
+SEDIMENT_PATCHES_PER_STRUCTURE = (1, 3)
+SEDIMENT_PATCH_RADIUS = wrecks.PATCH_RADIUS
+# Patches on the open floor too, away from any structure (the tweaks mod keeps them off the start and the domes):
+# a diver crossing a few chunks of bare floor meets one, but they stay a find, not a supply.
+OPEN_SEA_SEDIMENT_CHUNKS = 6
+
+
+def write_sediment_patches() -> None:
+    worldgen = DATAPACK / "data/packpack/worldgen"
+    write_json(worldgen / "configured_feature/rich_sea_sediment_patch.json",
+               {"type": "packpack_tweaks:sediment_patch", "config": {"radius": wrecks.PATCH_RADIUS}})
+    write_json(worldgen / "configured_feature/structure_sediment.json", {
+        "type": "packpack_tweaks:structure_sediment",
+        "config": {"structures": "#packpack:sediment_patch_structures",
+                   "min_patches": SEDIMENT_PATCHES_PER_STRUCTURE[0], "max_patches": SEDIMENT_PATCHES_PER_STRUCTURE[1],
+                   "radius": SEDIMENT_PATCH_RADIUS}})
+    write_json(worldgen / "placed_feature/structure_sediment.json",
+               {"feature": "packpack:structure_sediment", "placement": [{"type": "minecraft:biome"}]})
+    write_json(worldgen / "configured_feature/open_sea_sediment.json",
+               {"type": "packpack_tweaks:open_sea_sediment", "config": {"radius": SEDIMENT_PATCH_RADIUS}})
+    write_json(worldgen / "placed_feature/open_sea_sediment.json",
+               on_seabed("packpack:open_sea_sediment", 1, OPEN_SEA_SEDIMENT_CHUNKS))
+    write_json(DATAPACK / "data/packpack/tags/worldgen/structure/sediment_patch_structures.json",
+               {"values": [{"id": structure, "required": False} for structure in SEDIMENT_PATCH_STRUCTURES]})
+    write_json(DATAPACK / "data/packpack/neoforge/biome_modifier/structure_sediment.json", {
+        "type": "neoforge:add_features",
+        "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
+        "features": ["packpack:structure_sediment", "packpack:open_sea_sediment"],
+        "step": "underground_decoration",
+    })
+
+
+# Hydrothermal vent fields lie in the chambers at the bottom of the ravines the patched Lost Worlds digs between the domes (the tweaks mod's VentLayout
+# has their sites): the feature runs in every chunk, after the plants, and places the part of a field that falls in it.
+def write_vent_fields() -> None:
+    worldgen = DATAPACK / "data/packpack/worldgen"
+    write_json(worldgen / "configured_feature/vent_field.json", {"type": "packpack_tweaks:vent_field", "config": {}})
+    write_json(worldgen / "placed_feature/vent_field.json",
+               {"feature": "packpack:vent_field", "placement": [{"type": "minecraft:biome"}]})
+    write_json(DATAPACK / "data/packpack/neoforge/biome_modifier/vent_field.json", {
+        "type": "neoforge:add_features",
+        "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
+        "features": ["packpack:vent_field"],
+        "step": "top_layer_modification",
+    })
+
+
+# Myths of the Sea lists its monsters in plain shallow and warm oceans, which here are all around the start. They live
+# in the deep oceans only, one rare group each; the In Control rules below also keep them out of the plain floor's
+# water (above the trenches) and away from the start.
+MYTHS_SPAWNS = {
+    "kraken": (["deep_ocean", "deep_cold_ocean", "deep_lukewarm_ocean"], 1, 1, 1),
+    "leviathan": (["deep_cold_ocean", "deep_frozen_ocean"], 1, 1, 1),
+    "abaia": (["deep_lukewarm_ocean"], 2, 1, 1),
+    "hippocampus": (["deep_lukewarm_ocean"], 3, 1, 2),
+    "bake_kujira": (["deep_ocean"], 2, 1, 1),
+}
+# More Tide Fish's biting fish fill every ocean; the two that fight back keep to the deep ones.
+DEEP_ONLY_TIDE_FISH = ["moretidefish_reaver_shark", "moretidefish_pufferfish_bomb"]
+DEEP_SEA_MONSTERS = [f"myths_of_the_sea:{name}" for name in MYTHS_SPAWNS] + [
+    f"tide:{name}" for name in ("moretidefish_reaver_shark", "moretidefish_electric_eel")]
+MONSTER_START_SAFE_RADIUS = 600
+
+
+def write_deep_sea_monsters() -> None:
+    for name, (biomes, weight, low, high) in MYTHS_SPAWNS.items():
+        write_json(DATAPACK / f"data/myths_of_the_sea/neoforge/biome_modifier/spawn_{name}.json", {
+            "type": "neoforge:add_spawns",
             "biomes": [f"minecraft:{b}" for b in biomes],
-            "features": [f"packpack:{f}" for f in features[cover]],
-            "step": "underground_decoration",
+            "spawners": {"type": f"myths_of_the_sea:{name}", "weight": weight, "minCount": low, "maxCount": high},
+        })
+    for name in DEEP_ONLY_TIDE_FISH:
+        modifier = f"data/moretidefish/neoforge/biome_modifier/add_{name}_spawns.json"
+        write_json(DATAPACK / modifier, {
+            "type": "neoforge:add_spawns",
+            "biomes": "#minecraft:is_deep_ocean",
+            "spawners": {"type": f"tide:{name}", "weight": 1, "minCount": 1, "maxCount": 1},
         })
 
 
+# Create's hose pulleys drain water without end only in biomes this list names; the mod's default is every ocean, which
+# here is everywhere. Drain water and the brine of a seawater plant comes from the deep sea only.
+INFINITE_DRAIN_BIOMES = HAPI_BIOME_TAGS["all_trenches"]
+INFINITE_DRAIN_TAG = "packpack:infinite_drain"
+# The mod's own file with only the rule changed, so that it does not rewrite the file on every start.
+LIMITED_DRAINING_CONFIG = """\
+#Define infinite draining groups.
+#Format: 'Fluid1, Fluid2... ; Biome1, Biome2...'
+#Logic: If the fluid is in the left list AND the biome is in the right list, it can be drained infinitely.
+#Note that this rule is applied BEFORE the basic Create rule.
+#If a fluid bypassed this mod's rule, it still needs to go through Create's rule. (By default, more than 10000 B and has tag #create:bottomless/allow)
+#Examples:
+#  'minecraft:water, #c:milk ; #minecraft:is_ocean, minecraft:river' (Water and Milk are infinite in Oceans and Rivers)
+#  '#minecraft:lava ; #minecraft:is_nether' (Lava is infinite in Nether)
+drainingRules = ["minecraft:water ; #%s"]
+""" % INFINITE_DRAIN_TAG
 
-INCONTROL_SPAWN_RULES = REPO / "pack" / "config" / "incontrol" / "spawn.json"
+
+def write_infinite_drain_biomes() -> None:
+    write_json(DATAPACK / "data/packpack/tags/worldgen/biome/infinite_drain.json",
+               {"values": [f"minecraft:{b}" for b in INFINITE_DRAIN_BIOMES]})
+    (REPO / "pack/config/createlimiteddraining-common.toml").write_text(LIMITED_DRAINING_CONFIG)
+
+
+INCONTROL_SPAWN_RULES =REPO / "pack" / "config" / "incontrol" / "spawn.json"
 DROWNED_SPAWN_REFUSED = 0.75
 
 
@@ -891,6 +1230,10 @@ def write_incontrol_spawn_rules() -> None:
     # last people live. In Control's Lost Cities condition keeps hostiles out of every sphere.
     write_json(INCONTROL_SPAWN_RULES, [
         {"dimension": "minecraft:overworld", "hostile": True, "insphere": True, "result": "deny"},
+        {"dimension": "minecraft:overworld", "mob": DEEP_SEA_MONSTERS, "insphere": True, "result": "deny"},
+        {"dimension": "minecraft:overworld", "mob": DEEP_SEA_MONSTERS, "minheight": TRENCH_TOP_Y + 1, "result": "deny"},
+        {"dimension": "minecraft:overworld", "mob": DEEP_SEA_MONSTERS, "maxspawndist": MONSTER_START_SAFE_RADIUS,
+         "result": "deny"},
         # The whole sea floor is dark, so drowned spawn everywhere and pile up around a player
         # (12 to 22 within 64 blocks after a few minutes in testing). Most spawn attempts are
         # refused so despawning keeps it to a handful. A count limit does not work here: it
@@ -941,7 +1284,7 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     flooded = read_only_copy("atlantis")
     flooded["lostcity"]["seaLevel"] = SEA_LEVEL
     # The street level of a city is one above the top block of the floor.
-    flooded["lostcity"]["groundLevel"] = DOME_FLOOR_Y
+    flooded["lostcity"]["groundLevel"] = START_FLOOR_Y
     flooded["cities"].update({
         **{f"cityLevel{i}Height": SEABED_Y + 8 * i for i in range(8)},
         # Drowned cities only on the low plains: not on ridges, seamounts or in trenches.
@@ -982,12 +1325,17 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     # A dome's ground is flat, so every city level sits on it. Raised levels follow hills in
     # Lost Cities, and on flat ground they left lawns and plazas floating over open pits.
     domes["cities"].update({f"cityLevel{i}Height": DOME_FLOOR_Y for i in range(8)})
+    # The city's height window is read off the floor under a city's centre: the basin's bottom under a dome, and up to
+    # the plain's, as in the drowned cities' profile, for the city hubs that profile reads (the boot test counts them).
+    domes["cities"].update({"cityMinHeight": DOME_FLOOR_Y - 20, "cityMaxHeight": SEABED_Y + 12})
     # Lights in dome buildings keep their torches (and let dome villagers spawn); more
     # lots become buildings instead of lawn.
     domes["lostcity"].update({"generateLighting": True, "buildingChance": 0.6, "parkChance": 0.1})
     # The domes are the places that survived, so their buildings stand and their streets are clean.
     domes["lostcity"].update({"ruinChance": 0.05, "ruinMinlevelPercent": 0.8, "ruinMaxlevelPercent": 1.0,
                               "rubbleLayer": False})
+    # Under the basin's bottom there is sand and then bedrock, so cellars are capped here and not by the world's floor.
+    domes["lostcity"]["buildingMaxCellars"] = 2
     domes["lostcity"].update({
         # "space" is Lost Cities' floating-domes landscape. It is the only one that links
         # domes with monorails; Lost Worlds still builds the sea and floor around them.
@@ -1001,7 +1349,7 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
     })
     domes["cityspheres"].update({
         "outsideProfile": "waterworld",
-        "citySphereChance": 0.8,
+        "citySphereChance": 1.0,
         "citySphereFactor": DOME_SPHERE_FACTOR,
         # Tubes join neighbouring domes, but Lost Cities only looks 63 chunks along a row for a
         # neighbour, so domes on the 64 chunk grid stand alone. Linked clusters come separately.
@@ -1014,9 +1362,11 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
         "gridOffsetX": DOME_GRID_OFFSET[0],
         "gridOffsetZ": DOME_GRID_OFFSET[1],
         # Dome glass only gives to a netherite-grade pickaxe, so each dome gets the council
-        # airlock (tweaks mod DomeAirlock) in its glass on the side facing spawn.
+        # airlock (tweaks mod DomeAirlock) in its glass on the side facing spawn. Its tube is lined
+        # with the same glass: relic hull gives to any pickaxe, and the frame round the door was a
+        # way in beside it.
         "airlockDoor": "packpack_tweaks:dome_airlock",
-        "airlockFrame": "packpack_tweaks:relic_hull",
+        "airlockFrame": "packpack_tweaks:dome_glass",
         "airlockLight": "minecraft:sea_lantern",
         "airlockLoot": DOME_CACHE_TABLE,
     })

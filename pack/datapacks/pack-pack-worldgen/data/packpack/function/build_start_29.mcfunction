@@ -1,20 +1,40 @@
-item replace block ~0 ~4 ~-3 container.0 with create:copper_diving_helmet 1
-item replace block ~0 ~4 ~-3 container.1 with create_submarine:diving_chestplate 1
-item replace block ~0 ~4 ~-3 container.2 with create_submarine:diving_leggings 1
-item replace block ~0 ~4 ~-3 container.3 with create:copper_diving_boots 1
-item replace block ~0 ~4 ~-3 container.4 with create:copper_backtank[create:banktank_air=900] 1
-item replace block ~-1 ~4 ~-3 container.0 with minecraft:dried_kelp_block 2
-item replace block ~-1 ~4 ~-3 container.1 with minecraft:dried_kelp 16
-item replace block ~-1 ~4 ~-3 container.2 with minecraft:cooked_cod 4
-item replace block ~-2 ~4 ~-3 container.1 with minecraft:dried_kelp_block 1
-data merge storage packpack:start {version:1,launch_box:[I;-12,-4,-6,14,9,11],cabin:[I;-8,0,-3,11,2,3],cradle:[I;-5,1,0],screw:[I;-11,1,0],pod:[I;-19,-3,0]}
-setworldspawn ~0 ~4 ~0
-summon minecraft:marker ~0 ~4 ~0 {Tags:["packpack_start"]}
-execute store result storage packpack:start x int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[0]
-execute store result storage packpack:start y int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[1]
-execute store result storage packpack:start z int 1 run data get entity @e[type=minecraft:marker,tag=packpack_start,limit=1] Pos[2]
-kill @e[type=minecraft:marker,tag=packpack_start]
-function packpack:start_log
-data remove storage packpack:start building
-data modify storage packpack:start built set value 1b
-forceload remove -17 -17 17 17
+fill ~14 ~4 ~-7 ~14 ~4 ~-7 minecraft:clay
+fill ~14 ~4 ~-4 ~14 ~4 ~-3 minecraft:clay
+fill ~15 ~2 ~1 ~15 ~3 ~1 minecraft:clay
+fill ~15 ~2 ~3 ~15 ~2 ~3 minecraft:clay
+fill ~15 ~3 ~-2 ~15 ~3 ~-2 minecraft:clay
+fill ~15 ~4 ~-3 ~15 ~4 ~-2 minecraft:clay
+fill ~18 ~3 ~-6 ~19 ~3 ~-6 minecraft:clay
+fill ~20 ~3 ~-6 ~20 ~3 ~-5 minecraft:clay
+fill ~21 ~3 ~-5 ~21 ~3 ~-5 minecraft:clay
+fill ~23 ~2 ~-9 ~23 ~2 ~-9 minecraft:clay
+fill ~-31 ~0 ~0 ~-31 ~0 ~0 minecraft:tuff
+fill ~-17 ~1 ~-16 ~-17 ~1 ~-16 minecraft:tuff
+fill ~-13 ~-1 ~-2 ~-13 ~-1 ~-2 minecraft:tuff
+fill ~-13 ~-1 ~0 ~-13 ~-1 ~0 minecraft:tuff
+fill ~-13 ~-1 ~2 ~-13 ~-1 ~2 minecraft:tuff
+fill ~-12 ~0 ~3 ~-12 ~0 ~4 minecraft:tuff
+fill ~-12 ~2 ~6 ~-12 ~2 ~6 minecraft:tuff
+fill ~-11 ~0 ~3 ~-10 ~0 ~5 minecraft:tuff
+fill ~-9 ~0 ~-5 ~-9 ~0 ~-3 minecraft:tuff
+fill ~-9 ~0 ~4 ~-9 ~0 ~4 minecraft:tuff
+fill ~-9 ~1 ~-6 ~-9 ~1 ~-6 minecraft:tuff
+fill ~-9 ~1 ~5 ~-7 ~1 ~6 minecraft:tuff
+fill ~-8 ~0 ~-6 ~-8 ~1 ~-6 minecraft:tuff
+fill ~-8 ~0 ~-4 ~-8 ~0 ~-3 minecraft:tuff
+fill ~-8 ~0 ~6 ~-7 ~0 ~6 minecraft:tuff
+fill ~-7 ~0 ~-6 ~-6 ~0 ~-5 minecraft:tuff
+fill ~-7 ~0 ~-3 ~-6 ~0 ~-3 minecraft:tuff
+fill ~-7 ~1 ~-6 ~-6 ~1 ~-6 minecraft:tuff
+fill ~-6 ~1 ~5 ~-6 ~1 ~7 minecraft:tuff
+fill ~-5 ~0 ~-6 ~-5 ~0 ~-6 minecraft:tuff
+fill ~-5 ~0 ~-4 ~-5 ~0 ~-3 minecraft:tuff
+fill ~-5 ~1 ~-6 ~-5 ~1 ~-5 minecraft:tuff
+fill ~-4 ~0 ~-6 ~-4 ~0 ~-3 minecraft:tuff
+fill ~-4 ~1 ~-6 ~-4 ~1 ~-6 minecraft:tuff
+fill ~-4 ~1 ~7 ~-4 ~1 ~7 minecraft:tuff
+fill ~-3 ~0 ~-6 ~-3 ~1 ~-6 minecraft:tuff
+fill ~-3 ~0 ~-3 ~1 ~0 ~-3 minecraft:tuff
+fill ~-3 ~1 ~14 ~-3 ~1 ~14 minecraft:tuff
+fill ~-2 ~0 ~-6 ~-1 ~0 ~-6 minecraft:tuff
+fill ~-2 ~0 ~3 ~-2 ~0 ~4 minecraft:tuff

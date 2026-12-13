@@ -9,7 +9,7 @@ Nothing here uses prism's launcher or touches a game you are playing.
 
 No moving-ship result is reported, and no stall is blamed on a mod, until terrain contact has been ruled out by two independent sources.
 The two sources are the mod's own clearance and contact log, and the oracle in `tools/e2e/oracle.py`, which computes clearance from the ship's pose, its hull shape and the region files on disk and shares no code with the mod.
-The oracle takes the hull's underside from the bottom corners of the lowest block of every column of `start_sub.sub_blocks()`, and its centre of mass from the mod's `com_local` and `plot_min` when a sample has them, else from `tools/hull_model.py`.
+The oracle takes the hull's underside from the bottom corners of the lowest block of every column of `start_sub.blocks()`, and its centre of mass from the mod's `com_local` and `plot_min` when a sample has them, else from `tools/hull_model.py`.
 Both sides count floors the same way: a floor y is the y of the highest hard block of a column, and clearance counts from its top face, floor y + 1.
 A hard block is one with a collision shape, which is what Sable's hull collides with, and the mod and the oracle get that from one list (see "What counts as floor").
 A scan that starts inside a wall (a dome shell, a cliff face) climbs it to the first open block, no higher than the sea surface, as the oracle's heightfield reads a column.
@@ -63,7 +63,13 @@ ROUTE BLOCKED floor y=-10 at (95,-6) keel -10.0 clearance -1.0
 ROUTE UNMAPPED at (30,0): the floor is known for x 20..189, z -30..29
 ```
 
-and then the run contract below.
+With the domes at the bottom of their basins (2026-12-07) the three routes of `routes.toml` read, in FOLLOW mode on the benchmark seed:
+`straight` has a least clearance of 3.0, limited 23 s, eta 150 s, and the floor under the hull peaks near (261,59) before it slopes down to the basin's bottom at y -44;
+`east` is limited 0 s, eta 158 s, and peaks at y 18 near (272,0);
+`south` is limited 16 s, eta 194 s, and peaks at y 7 near (8,172).
+None of them is braked.
+
+The run then follows the contract below.
 A blocked route also prints what it hit and what to try.
 A route the heightfield does not cover under the whole hull fails its `floor mapped under the whole route` check, whatever `--expect` says, because nothing about it was checked.
 `trace.csv` in the artifacts directory has the simulated flight one row a second.
@@ -89,13 +95,13 @@ The list is not kept by hand: `/packpack terrain soft` writes it from the live r
 `python3 tools/e2e_run.py soft-blocks` without `--update` boots a server and fails, naming the ids, when the committed list is not the server's.
 The `world.soft_blocks` scenario makes the same comparison in a suite, so a mod update that changes a block's collision cannot move the oracle's idea of ground unnoticed.
 
-`world.seabed_gravel` reads the biome of every floor column and counts only the ones whose cover is sand or mixed, because a cold ocean gets gravel everywhere instead.
-It runs on the seed `sand-c`, whose spawn is on sand, and is INVALID on a seed where fewer than 20 of the 81 chunks are.
-The default seed `pack-pack-benchmark` spawns in a cold ocean: 96 percent of the floor there is gravel and under 1 percent sand.
+`world.seabed_gravel` reads the biome of every floor column and counts only the ones in an ocean biome, and is INVALID on a seed where fewer than 20 of the 81 chunks around spawn are.
+It runs on the default seed `pack-pack-benchmark`, which spawns in a cold ocean.
+That floor was 96 percent gravel until the cold oceans lost their gravel cover: every ocean is now sand with gravel patches, two disks a chunk.
 The mod's `TerrainProbe` asks the world for the collision shape of the block itself, so the two cannot disagree except where a block's shape depends on its state or its neighbours, and only the id is known to the oracle.
 It never uses the ocean floor heightmap.
 Hybrid Aquatic's delesseria is a kelp that grows 10 blocks tall on the ridge: a heightfield that counts it as ground, like the old `floor_top.npy` from the first corridor scan, shows a ridge about 20 blocks higher than the real one and phantom spikes near spawn.
-The start sub and its pod are masked out when a world is read, because they are not terrain.
+The start sub is masked out when a world is read, because it is not terrain.
 Heightfields are cached in `run/e2e/cache` by the mtime of the region files under them and the digest of the soft list.
 A blocked route names the block it hit, so a block that is unexpectedly hard or soft shows up as a name.
 
@@ -110,17 +116,38 @@ The closure checks the same numbers against the recipes the game really holds, s
 - `tools/chapter1/` reads that dump.
   `closure.py` is the solver, `analysis.py` is chapter 1's questions put to it, `sources.py` is what the world hands over, and `seabed.py` counts what a player can dig from the region files.
 - The sources are the start sub's chest, barrel and furnace, the three wrecks' barrels and the thruster in the courier's stern, the dome cache, and digs of sand, gravel and kelp.
-  The machines are the crafting table and the furnace, hands (Create's item application), the stonecutter, the survey sub's mechanical press and the encased fan with a hand crank or the relic thruster to turn it.
+  The machines are the crafting table and the furnace, hands (Create's item application), the stonecutter, the survey sub's mechanical press and the sifter with a hand crank or the relic thruster to turn it.
+  Only the string mesh's sifting counts, since the solver treats a kept mesh as free and the quest numbers are the string mesh's.
   Create's saw, mixer and basin, the crushing wheels and every GregTech machine are not assumed.
   A recipe type works once the item of its machine is itself reachable.
 - Reachability: every item a quest task asks for, and every item the advancements wait on, can be made or found, and the whole campaign plans with no item short.
-- Cost: the screw, the by-hand route, the power cell and the washes are planned from the cheapest runnable recipes, with the stock taken first, a chance recipe run as often as its expected output needs and its side products counted.
+- Cost: the screw, the by-hand route, the power cell and the sifts are planned from the cheapest runnable recipes, with the stock taken first, a chance recipe run as often as its expected output needs and its side products counted.
   Each is compared with what the quest book, the README and `docs/plan.md` quote, and fails when it differs by more than 10 percent, naming the recipe chain.
   A quote that moved out of its sentence fails too.
 - `python3 tools/chapter1/analysis.py [recipes.json]` prints every finding of a dump, by default the snapshot.
-- The snapshot is `tests/fixtures/chapter1_recipes.json`: only the recipes chapter 1 can run and depends on (the producers of every item the quests ask for, of what those are made from, and so on), so the pytest closure tests run without a server.
+- `tools/chapter1/steam.py` asks the same of the steam age (the dump now writes GregTech's machine recipes with their items, chances out of 10000 read as fractions): the first boiler, hammer, extractor, alloy smelter, compressor, furnace, coke oven, blast furnace, steel, coke and rubber are all makeable, a steam machine works once its block is made and a boiler stands beside it, and with the pack's tin, carbon or resin recipes taken away the tin, charcoal, steel, resin and rubber are out of reach.
+  It also prices the first boiler in sifts (no steam machine works yet) and the first steam kit in hammered sediment, which the quest text quotes within 10 percent.
+  Its snapshot is `tests/fixtures/steam_age_recipes.json`, rewritten by `e2e_run.py recipes --update` together with the chapter 1 one.
+- The snapshot is `tests/fixtures/chapter1_recipes.json`: only the recipes the quest book can run and depends on (the producers of every item chapter 1 asks for, and of every food and the food book the field guide counts, of what those are made from, and so on), so the pytest closure tests run without a server.
   `python3 tools/e2e_run.py recipes` boots a server and fails, naming recipes, when the live ones differ from it, and `--update` rewrites it.
   The `ch1.recipe_closure` scenario makes the same comparison in a suite and runs the findings on the live data.
+
+## Field guide
+
+The Completionist folder of the quest book (fish catalogue, harpoon trophies, recipes) and the Spice of Life config are written by `tools/build_quests.py` from `tools/field_guide/`, never by hand.
+
+- `/packpack fieldguide dump` (op level 2) writes `logs/packpack/field_guide.json`: the overworld's biomes with their tags and spawn lists, the structures that can generate, every spawned creature and every Hybrid Aquatic and Tide one with its category, health and whether the harpoon reels it in, every food and the fish and food item tags.
+- `tools/field_guide/world.json` is that dump, and `catch.json` is what the jars and the world datapack say about fishing: Tide's fish and their bite conditions, Aquaculture's fish table, the fish trap's table and every entity's drops (`catch.py`).
+  `python3 tools/e2e_run.py field-guide` boots a server, fails when either differs from the committed copy (`--update` rewrites both), and checks that FTB Quests loads every chapter group, chapter and quest of the book with no warning.
+  Run it before `recipes --update`, since the snapshot follows the field guide's foods.
+- `guide.py` judges the data against the world: a Tide fish bites when all its conditions hold in one of the nine ocean biomes between the floor and the surface (time, moon and weather come round; luck, fresh water and land structures do not), a fish that only merges into another in Tide's journal never bites, and a harpooned fish is the drop of a spawned creature the gun reels in.
+  The kitchen is chapter 1's stock and digs plus every fish and water creature drop, with Farmer's Delight's pot and board, the campfire and the smoker as machines.
+  Gravel breaks into flint, a bucket fills with sea and shears cut seagrass; once a hoe can be made, each seed of the dome's seed bank (`build_worldgen.DOME_SEED_BANK`) gives its harvest (`guide.HARVESTS`).
+  A second kitchen without the seed bank and the harvests tells the dishes of the sea alone from those of the dome garden, which the recipes tab shows as two clusters.
+- The tabs are laid out by `tools/quest_layout.py`: each cluster is a header (its icon and its title as chapter images, so nothing is ever ticked off) and its members on a sunflower spiral round it, the clusters placed left to right as close as they fit, all from the keys and the counts.
+  `python3 tools/e2e_run.py quest-book-look` opens a quest of each tab with FTB Quests' `open_book` (a chapter id opens nothing) in a real client on the invisible display, closes its page with Escape and frames the tab as it is, with the quest's tooltip and zoomed out (Ctrl and the scroll wheel), then a trophy's page with its PP Coin reward and the coin in the inventory, and keeps the frames to be judged by eye.
+- `facts.json` holds the line each fish and trophy quest opens with: a fact for a real species, a line of flavour for an invented one.
+  `tests/test_field_guide.py` fails when a listed fish or trophy has none.
 
 ## Isolated servers
 
@@ -131,6 +158,9 @@ The closure checks the same numbers against the recipes the game really holds, s
   `ServerInstance(name, base=..., overlay=<checkout>/pack).prepare()` makes the clone without starting it, and `tools/boot_server.py --server-dir <that dir> --no-install --report <file>` boots it with the boot test's own checks and budgets.
   Pin the server to two cores (`taskset -c 0,1` in a wrapper script passed as `--java`) to see what a CI runner sees, since a dev machine's spare cores hide worldgen waits.
 - `mods` and `libraries` are hardlinked (copied if the filesystem will not link), config is copied, the world is fresh, and test-only mods such as Chunky stay out unless asked for.
+- The base is shared and only changes when somebody reinstalls it, so a clone's mods are made the checkout's server set: a mod `pack/mods/*.pw.toml` lists that the base lacks is downloaded into `.cache` (checked against its hash) and linked in, and a jar the pack does not list is left out.
+  The run prints what it added and dropped.
+- A tweaks jar Gradle built (`tools/tweaks-mod/build/libs`) that is newer than `pack/mods`'s and differs is copied over it before a live server or client starts, so both test the same build; run `tools/regen.py` before committing.
 - Server, query and RCON ports are leased from `run/e2e/leases` of the main checkout, which all its worktrees share, bound to 127.0.0.1, with a random RCON password.
   A lease file appears with its pid already in it (a hard link of a finished claim file), and a lease of a dead process is taken over.
 - If starting fails at any point, the server's process group is killed and its leases and pid file are released before the error is raised.
@@ -236,33 +266,57 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 
 | scenario | what it checks | needs the helm's `set` command |
 | --- | --- | --- |
-| `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
+| `sub.build_static` | every cell of `start_sub.blocks()` is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
 | `sub.launch_record` | the world spawn moved three blocks down (what Lost Cities does on a join) and the launch still passes every check from the stored origin; the storage names the launched ship, follows her while she drives, and keeps her through a restart | yes |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
 | `sub.cabin_sealed_everywhere` | `packpack probe sealed` asks Deep Seas about every air block in the band of cells above the deck where a walking player's eye can be (the deck, a step, the top of a jump), at the launch and after 15 s under way: every air block the build placed there counts as sealed, and the cells it leaves out are only the open sea in the box's corners, which is also the control that the scan can see an unsealed cell | no |
+| `sub.ready_command` | on a fresh start sub the helm is not ready, `packpack sub ready` makes it ready, the helm launches her, and the command then refuses because she has launched; the keycard variant is refused to a console | no |
 | `sub.launch_failure` | the test probe makes Sable's assembly do nothing: the launch says she would not come free, the helm is not marked launched, every cell of the launch box (water around the hull, plants, the dry cabin) is as it was, the helm is ready again, and once the assembly works it launches her. Before the fix the same run launched, flooded 1026 cells of the cabin and engine bay and answered "already under way" to a second try | no |
+| `sub.launch_door_open` | with the side door open the helm's status and launch refuse and name "the side door"; shut, she launches sealed and lifts with the thruster aboard. Then at depth, the door opened leaves the cabin air inside it sealed and dry (`packpack probe sealed`), the bed, furnace, chest, lectern and life support where they were, and no crack or breach; shut again, still sealed. A control at the end puts air where the door was, and Deep Seas must then count the cabin open to the sea | no |
+| `sub.respawn_cabin` | `/packpack cabin`, the spot a player who dies at sea is respawned at in the launched sub, is within 12 blocks of her position and stays at the same place on her after she has moved 15 s: the dry floor by her helm, taken through her pose (the real respawn is the robustness tier's `respawned_in_the_sub`) | yes |
+| `sub.respawn_wake` | `/packpack wake`, the spot a player who loses the sub before a dome wakes at, is at the crash scar behind the stern, on solid ground with free water over it, before and after the launch (the kit, the grace and the 30 s survival are the robustness tier's `respawned_at_the_scar`) | yes |
 | `sub.launch_scan` | the first telemetry sample, taken in the launch tick itself with the clock frozen, already shows the cabin sealed and the hull rated: Deep Seas has scanned the new ship before any player in it can be ticked (the launch crush) | no |
 | `sub.kinetics` | the helm's launch phase ends (the governor leaves `ballast_blow`), the screw's centre joins the network within 2 s of that (and within 2 s of the lever after a reload), the governor steps the seal back up to full drive (`Governor.Limit` 1) within 15 s, the nine propellers are aboard, the centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
 | `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works and the screw stays on the network unless the governor braked (its state and reason are in the check's detail) | the helm NBT and hull checks |
 | `sub.battery_after_assembly` | a battery that goes aboard in the launch keeps ticking (Bug A) | no |
 | `sub.controls` | PORT and STBD pivot at 10 to 14 deg/s and stop on release, RISE and DIVE in HOLD, the cruise speed band, heading hold, the stop distance, backwards, an arc | yes |
 | `sub.governor_ramp` | a 20 high ramp: HOLD slows through the drive steps and stops short of it with no contact and at most 2 BRAKE/CLEAR flips, FOLLOW climbs it with clearance >= 2 and at most one stop, and the same backing stern first at it after a turn to the west; the screw turns at the step's share of the thruster's rpm and the network's stress drops with it | yes |
-| `sub.wall_contacts` | the escape pod cleared, a 3 thick stone wall 20 blocks behind the stern, the governor off and the sub backed into it: the contact log names a ship block that is not relic plating (the screw's propeller) against `minecraft:stone` at the wall, the oracle's own 3D check sees the touch, and the diagnosis is `TERRAIN_CONTACT` | yes |
+| `sub.wall_contacts` | a 3 thick stone wall 20 blocks behind the stern, the governor off and the sub backed into it: the contact log names a ship block that is not relic plating (the screw's propeller) against `minecraft:stone` at the wall, the oracle's own 3D check sees the touch, and the diagnosis is `TERRAIN_CONTACT` | yes |
 | `sub.seal_ratio` | a restart under LIMIT brings the seal back at the step it held (or one step up after the governor's own release) with the helm limiting at the same step, then the seal follows the governor's step at every sample, and with the helm broken it goes back to 1 and the screw to the thruster's speed. The helm's lever is not heard on its first tick after a load, and that silence used to read as the governor switched off: the saved step was dropped and the seal given 1 at once (`HelmLaws.governorSwitch` keeps the last word while a limiting helm settles) | yes |
 | `sub.seal_helm_stands_down` | a helm that is still aboard but no longer launched stops renewing the seal: it keeps the step for the lease (a second's sample later) and is back at 1 within the next. The build before the lease reset it at once. A ship taken apart cannot be tested live: Sable's `assemble shatter` makes one ship of every block, so only `RatioLeaseTest` covers the ship going away | yes |
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
+| `ch1.dock` | beam-on within 35 m of the first airlock, DOCK eases her in and locks her within 90 s with no hull block in the glass, the tube or the floor at any step (`hull_overlap` in `packpack helm status`) and a berth planned one cell clear of them (`plan_contacts`), she holds across 600 ticks and a reload, and DOCK off lets her go | yes |
+| `ch1.fish_trap` | `/packpack probe fishtrap interval 20` shortens the trap's attempts, the chances stay the real ones: a baited trap 12 blocks under the surface lands a fish within 3000 ticks (every fish on the loot table, one kelp of bait used per fish), a trap in air and a waterlogged one with no water over it land nothing and keep their bait, and nine traps in one cluster land under 60 fish where nine alone would land about 225 | no |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
-| `world.wrecks_on_floor` | each salvage wreck is built, matches its blocks, and rests on the sea floor | no |
+| `world.wrecks_on_floor` | each salvage wreck is built, every column of its template stands whole on the sea floor as it is (none over water), and its barrel has open water over it | no |
+| `world.find_command` | `/packpack find wrecks` reports each wreck's loot barrel at the block the region files hold a barrel in, and `/packpack find start` the stored origin and a crash scar cell with open water over ground | no |
 | `world.unique_blocks_drop` | the game's own answer (`/packpack probe drops`, test only) for every mod block the start sub and the wrecks place: the thruster, helm, battery, computer and shaft seal drop themselves to an empty hand and in every one of 300 simulated blasts; the others are reported in the run's notes (`drop_audit`) | no |
-| `world.wreck_sinks` | every block of the soft list and the sea pickle is in the tag the wrecks settle through, sand, gravel, stone and a hull are not | no |
-| `world.wreck_settles_through_plants` | the supply skiff is taken apart, its floor put back, a coral and two Hybrid Aquatic delesseria stood on its sample column and the build run again: its barrel is where it was and there is only one (before the fix it was rebuilt 3 blocks up, on the plants) | no |
+| `world.rich_sediment_at_wrecks` | each quest wreck has at least 12 blocks of rich sea sediment in the floor around it, none under its hull and none buried or covered | no |
+| `world.wreck_settles_through_plants` | the supply skiff is laid again high in open water on a stepped stone floor, with a coral under two Hybrid Aquatic delesseria on its barrel column and on a hull column: every column stands whole on the stone, the barrel on its own column's stone, and nothing beside the wreck is filled or built on | no |
 | `world.fishing_crates` | each of Hybrid Aquatic's ten crates is opened 40 times with an axe (the loot command): no iron, gold, diamond or raw metal, and the crates do give their treasure, so a leak would show | no |
+| `world.deep_fishing` | a fake angler (`/packpack probe angler`, test only) on the floor beside the start sub casts the vanilla rod, Tide's stone rod and Aquaculture's iron rod: each hook stays out for 30 s within 3 blocks of the floor, and a bite on the floor brings something up through the hook's own retrieve | no |
+| `world.harpoon_every_fish` | every Tide and Aquaculture water animal the world's biomes spawn is one the harpoon lands; the fake angler shoots a Tide ocean perch and an Aquaculture pink salmon, which are reeled in and land as their own items, and a dolphin, which is hooked but never landed | no |
+| `world.harpoon_drag` | the fake angler shoots a cod, a turtle, a dolphin and a bull shark held still, then a turtle and a bull shark that swim: every one is hooked, the held ones move along the line to the angler's eyes with at most 5% of their movement across it, the cod lands in the inventory, the rest take light damage (at most 4) and live, the turtle and shark come in at under half the cod's speed and the dolphin (10 health) at more than twice the turtle's (30), and the angler lets go with another use of the gun or by changing items | no |
 | `world.soft_blocks` | the live server's list of blocks without collision is `tools/e2e/soft_blocks.json`, naming the ids that were added or removed | no |
 | `ch1.recipe_closure` | the recipes chapter 1 depends on are `tests/fixtures/chapter1_recipes.json` (ids added, removed or changed are named), every closure finding of the chapter holds on the live recipes, and the floor within 3 chunks of the start sub holds sand and gravel within 8 blocks of the top and kelp | no |
-| `world.seabed_gravel` | on a fresh pregen of nine by nine chunks around spawn, the sand and mixed floors carry 1 to 3 gravel patches a chunk (build_worldgen places two disks, and overlapping ones join), and every gravel column is a column's top block with open water above it | no |
+| `ch1.sifter_sifts_in_the_sub` | on the start sub's floor west of the crafting table (open air with relic plating under it), a sifter with the string mesh turned from below at the hand crank's 32 rpm takes a stack of 64 sediment dropped on top, still holds some at 80% of the quest's quoted time, has sifted it all within that time and 2 seconds, and holds iron nuggets, raw iron and copper nuggets | no |
+| `ch1.rich_sediment_sifts_more` | two sifters side by side in the start sub sift 960 rich and 960 packed sediment a stack at a time: the rich pile gives more iron nuggets, raw iron and copper nuggets and 10% to 60% more metal pieces in all | no |
+| `ch1.steam_processing` | on the start sub's floor, a steam forge hammer with a tank of steam crushes 128 sea sediment into tin dust and nothing else (about 9 expected, at least 1), a steam extractor presses 16 dried kelp blocks into 8 sticky resin, and a solid boiler with water takes a dried kelp block as fuel and burns it; hoppers feed the machines, because data merged into an inventory does not wake a machine's recipe logic | no |
+| `world.seabed_gravel` | on a fresh pregen of nine by nine chunks around spawn, gravel tops 15% to 50% of the ocean floor and sand more of it, the floors carry 1 to 3 gravel patches a chunk (build_worldgen places two disks, and overlapping ones join), every gravel column is a column's top block with open water above it, and at least half of them hold 3 or more blocks of gravel (the patches are `SEABED_GRAVEL_DEPTH` deep) | no |
 
 Where a scenario drives the sub it uses `forward_lever()`, which is ASTERN while `start_sub.BANK_FORWARD_SIDE` is `left` (AHEAD then drives the stern first) and AHEAD once it is `right`.
+
+### Making the start sub launch-ready by hand
+
+`/packpack sub ready` is an op-only command that does what a player does before the helm, from anywhere in the world.
+It seats the relic thruster in the cradle with a redstone block above it, repairs and powers the relic battery, and mounts the nine propellers of the screw.
+`/packpack sub ready keycard` does all of that and puts the council keycard in the inventory of the player who ran it.
+`/packpack sub ready thruster`, `battery` or `screw` does only that part.
+It refuses with a message once the sub has launched, or in a world that has no start sub.
+The cells come from `start_sub.py` as the generated functions `packpack:sub_ready_thruster`, `packpack:sub_ready_battery` and `packpack:sub_ready_screw`, anchored on the start's origin the way the build is.
+`World.prepare_launch` in `tools/e2e/ship.py` runs the same command, so the harness and a tester cannot drift apart.
+Its flags for leaving a part undone (for the helm's own checks) run only the parts that are wanted, and a battery that must stay unrepaired or unpowered is placed by hand.
 
 ### The launch crush, with a real client
 
@@ -276,6 +330,9 @@ The run reads the server log: nobody dies and nobody is hurt.
 Server lag alone does not stretch the window, since a laggy tick gives the scan thread more time, not less.
 `--control` takes the fix off (`/packpack probe guard off`) and every launch must kill, or the harness could not see the bug.
 `tools/e2e/launch_crush.py` has `check_launches` for the client tier to call with the server and client it already has.
+
+`python3 tools/e2e_run.py boarding-climb --java /path/to/java21` takes a real client in the starter suit through the side door: from the deck, the door right-clicked open, out over the sill and down the ladder to the sea floor, in the water; and from the foot of the ladder up it, the door right-clicked open where the climb stalls, onto the deck, and the door shut from inside, dry.
+The frames are in the run's `frames/`: `door-from-the-sea`, `door-from-the-cabin`, `door-open-from-the-cabin`, `outside-on-the-floor` and `back-on-the-deck`.
 
 ### The clock
 
@@ -299,7 +356,7 @@ A frozen game loads chunks only as it ticks, so waiting nudges the clock by two 
 ### Plot space
 
 A launch moves the build into the ship's plot without rotating it, so a named block's plot position is its build cell plus one offset.
-`tools/e2e/plot.py` reads the offset from the telemetry's helm position, checks it against the onboard computer's, and sets the telegraph levers with `setblock`, the same neighbour updates a player's click causes.
+`tools/e2e/plot.py` reads the offset from the telemetry's helm position, checks it against the onboard computer's, and sets the FOLLOW and GOVERNOR levers with `setblock`, the same neighbour updates a player's click causes, and presses the wheel's keys with `packpack helm key` for the movement orders.
 It also writes `data get` and `data merge` commands for named blocks, which is how the harness reads a receiver and writes `TargetDepth` for HOLD.
 
 ### The sampler
@@ -383,6 +440,32 @@ Run on the branch's integrated base (the helm has `launch` and `status` only, an
   Below that speed the sensing now reads the way the drive pushes the ship, and the same run has one flip and no contact.
 - `ch1.voyage_south` and `ch1.voyage_straight` arrive with 8 and 9 governor state changes, no stop for the terrain and an oracle minimum clearance of 3.6, where the south voyage braked and released about 40 times on the dome approach.
 
+## Finding the quest places
+
+```
+/packpack find <wrecks|dome|airlock|start|all>
+```
+
+`/packpack find` (op level 2) says where the places the quests send a player are, so a playtest does not start with a search.
+Each line gives the name, the block coordinates, the distance and the eight point direction from the caller (`Compass.direction`, the heights do not count), for example `survey_sub loot barrel: 42 -13 -109, 112 blocks north-east`.
+Run from the console or RCON the caller is the world spawn.
+A line a player can click runs `/execute in minecraft:overworld run tp @s x y z` (the vanilla click event, only when the caller is an entity that may use `/tp`); the console gets plain text.
+
+- `wrecks` is the loot barrel of `survey_sub`, `council_courier` and `supply_skiff`, with the click standing the player in the water above it.
+  The datapack keeps the planned sites (`site.<wreck>`, `[I; x, z]`, written when the builds are queued) and the barrel's block (`barrel.<wreck>`, three doubles, written when the wreck is built) in the command storage `packpack:wreck_sites`.
+  It is not part of `packpack:wrecks`, whose flat flags the setup check parses.
+  A wreck that is queued and not built yet says `queued, not placed yet, planned around x z`, and a world that has not queued them says so; nothing is guessed.
+  A wreck built before this command existed says its position was not kept.
+- `dome` is the first dome (nearest the origin) and the dome nearest the caller, by the dome's centre; the click goes to its airlock door.
+  Both are worked out from the seed through the Lost Cities API (`FirstAirlock.locateDome`), which makes and loads no chunk.
+- `airlock` is the stored `packpack:start first_airlock`, the one the Council Bearing compass points at.
+- `start` is the start sub's origin and the crash scar's cell (where a player who lost the sub wakes) from the start storage; after a launch the sub's line is where she was last seen, or says nobody has seen where she went.
+- `all` is all of these.
+
+`world.find_command` boots a server, waits for the three wrecks, and holds the reported coordinates against the region files (a loot barrel at each reported block) and the stored start origin.
+`first-airlock` also checks that `find airlock` is the door's lower block and that `find dome` puts the first dome's centre a dome radius east of the door.
+The formatting and the lookups are `FindTest` in the mod's JUnit tests, and `tools/e2e/find.py` reads the lines back for the runs.
+
 ## The first airlock and the world spawn
 
 ```
@@ -432,13 +515,13 @@ What it checks:
 0. A join, with nothing set back for the player: the launch checks look where the build is, the start's origin and the world spawn are where the build put them, and the starter quest book is in a hotbar slot that is not the selected one.
 1. A real death before the launch: the player is killed in the water outside the cabin, presses Respawn, and must come to in the cabin at the spawn the build set, with 20 health and no chat line about a flooded sub (`respawn_at_the_spawn`).
 2. The launch with the player standing in the cabin in survival: the helm launches, and the player must live through it with 20 health, on the ship, on the cabin deck.
-3. A real right-click on the pilot's seat sits the player on the launched ship, a real right-click on the linked typewriter starts controlling it, and holding W puts the AHEAD link at 15 on the receiver, read over RCON, with 0 before and after.
+3. A real right-click on the pilot's seat sits the player on the launched ship, a real right-click on the ship's wheel starts controlling it, and holding W puts the AHEAD link at 15 on the receiver, read over RCON, with 0 before and after.
 4. A real right-click on the helm switches the action bar readout on.
    The frames are grabbed from the display, the text is found by its white pixels and cropped to `crops/readout.png` (and `readout-x3.png`, enlarged), and the run checks that it is centred, not clipped and as wide as the server's own `packpack helm readout` text for its length (a raw lang key would be far narrower).
    Whether it is legible is a judgement of the crop, which no check makes.
-5. A real death after the launch: the player is killed in the water outside, presses Respawn, comes to in the escape pod, and the chat line the client prints must say the sub launched (not that she is flooded) and give a distance and a compass bearing that match the ship's position read over RCON.
-   The frame after the respawn must show no action bar readout: the helm sends it to the players aboard only, and this player is not (it used to keep sending it to a reader who had respawned in the pod).
-   The player is then put back in the cabin, sits with a real click, and a right-click on the typewriter must still take control with what the respawn left in the hand.
+5. A real death after the launch: the player is killed in the water outside, presses Respawn, comes to in the launched sub's cabin (not at the crash scar and not in a dome, which the 0.34.0 playtest was sent to after sailing to the first dome and dying beside the sub moored there), and the chat line the client prints is "You came to in your sub."
+   The crash scar and the domes are for a sub that is not loaded or has no dry floor by her helm; the robustness tier closes her cabin with `packpack probe cabin closed` to reach them.
+   The player is then put back in the cabin, sits with a real click, and a right-click on the wheel must still take control with what the respawn left in the hand.
 6. The voyage: from the launch, FOLLOW and GOVERNOR on and AHEAD latched, with the PORT and STBD levers steering as in `ch1.voyage_*`, to within 20 blocks of the first airlock.
    The whole run is recorded from the launch, repaired, and cut to `voyage.mp4` (1280x720, 25 fps, H.264, 60 to 120 s) from the launch, the typewriter, the readout, every stretch where the governor slows the ship and the arrival.
    The cuts and what they show are in `result.json` under `video`.
@@ -446,6 +529,97 @@ What it checks:
 
 Everything except the clicks and keys goes over RCON: the pre-generation of the route, the launch, the levers, the telemetry.
 The player is op level 2, and the world is the same seed as the other tiers'.
+
+### The fish trap, with a real client
+
+```
+python3 tools/e2e_run.py fish-trap --java /path/to/java21 [--copy-to DIR]
+```
+
+The run joins in the diving suit, puts a crafting table on the floor outside the start sub and, with real clicks:
+crafts the trap from its recipe (kelp in the corners, planks on the edges, an iron nugget in the middle), shift-clicks it out of the result slot and hovers it for its tooltip, places it on the floor with a right-click, opens it, hovers the empty bait slot for its "Bait: kelp or dried kelp" hint, tries a stack of planks in a catch slot and in the bait slot (both refuse), puts kelp in the bait slot, waits until the trap holds a fish and shift-clicks the catch into the inventory.
+Its frames are `fish-trap-*.png` in the run's `frames/`.
+The suit, the ingredients, the table and night vision (for readable frames) are put on over RCON, and `packpack probe fishtrap interval 40` shortens the attempts; `ch1.fish_trap` holds the rates.
+
+### The fish census
+
+```
+python3 tools/e2e_run.py fish-census --java /path/to/java21 [--label NAME] [--samples N] [--station NAME]
+```
+
+A real client joins a dedicated server with mob spawning on, in creative, and stands in the water at four stations: `floor`, 16 blocks east of the start sub and 3 over the start's floor, then `plus_35`, `plus_70` and `plus_120`, 8 blocks east of the origin and that many blocks over the floor.
+Those are the heights a diver on the floor, a sub cruising high and a swimmer going up are at.
+`--station` (repeatable) runs only the named ones.
+A barrier block under the player's feet holds them at each height (a creative player sinks through open water), and a check fails if a station is not in water at all (a fluid check, so kelp and waterlogged plants count).
+The first version of the open water station was 260 blocks east at 60 over the floor, which is out of the sea: the player stood on the ground at y 23 and counted 0 fish on every build.
+The first start station was 8 blocks east of the origin, which once the sub has settled is inside its hull, behind relic glass.
+At each place it waits 45 s, then every 20 s counts fish in 64 blocks of the player over RCON: all fish, how many are below, level with (16 blocks up or down) and above the player, those with a fish of their own kind within 5 blocks, the biggest clump, their height over the origin, `tick query` mspt, and the schooling fish and entities loaded in the whole level.
+Every count in range runs `execute at` the player: an RCON command runs at the world spawn, and the first census counted the fish around the spawn on the floor whatever height the player was at.
+Each station must average at least 50 fish in range and 10 level with the player.
+It saves a screenshot facing a school and one with F3 up (the fps line) per place, and writes `census.json`.
+Compare a run on a checkout before a spawning change with one after.
+
+The first census, counting around the spawn, read 26 fish 70 blocks up on the schools build against 69 on 0.31.0, and looked like the bigger schools left the open water empty.
+Counted around the player (4 samples, 20 s apart, after 45 s, both runs on the same machine, averages):
+
+| build | station | fish in 64 blocks | below / level / above | in a school | biggest clump | mspt | entities loaded |
+|---|---|---|---|---|---|---|---|
+| 0.31.0 | floor | 122 | 0 / 115 / 8 | 63 | 11 | 8.2 | 165 |
+| 0.32.0 | floor | 110 | 0 / 66 / 44 | 89 | 40 | 12.4 | 167 |
+| 0.31.0 | plus_35 | 124 | 112 / 12 / 0 | 68 | 11 | 12.8 | 188 |
+| 0.32.0 | plus_35 | 119 | 46 / 52 / 20 | 85 | 28 | 6.8 | 176 |
+| 0.31.0 | plus_70 | 70 | 65 / 3 / 1 | 47 | 12 | 6.1 | 98 |
+| 0.32.0 | plus_70 | 116 | 63 / 31 / 23 | 95 | 27 | 6.3 | 164 |
+| 0.31.0 | plus_120 | 1 | 0 / 0 / 0 | 0 | 0 | 6.0 | 27 |
+| 0.32.0 | plus_120 | 125 | 29 / 75 / 21 | 109 | 28 | 12.7 | 159 |
+
+On 0.31.0 every fish lives near the floor, so 70 blocks up nearly all of them are far below the player and 120 up the sea is empty.
+With the schools spawning in the water around the player there are about 110 to 125 fish in range at every height, most of them in schools of 20 to 40, for the same number of loaded entities as 0.31.0 has on the floor.
+The mspt varies between 6 and 14 on both builds with other runs sharing the machine, and does not follow the fish.
+
+### School turns
+
+```
+python3 tools/e2e_run.py school-turns --java /path/to/java21 [--ticks 600]
+```
+
+A playtest saw schooling fish snap their heading about and flip back and forth.
+On a dedicated server (no client), a school of 20 cod and one of 20 Hybrid Aquatic herring are summoned persistent in open water and then just over the floor, and the tweaks mod's test-only `packpack probe fishturns <ticks>` follows every fish's yaw and pitch each tick.
+For each school, 99% of one-tick turns must be under 30 degrees of yaw and 20 of pitch, and a swing of 20 degrees or more one way followed by one straight back must come less than twice per 1000 fish ticks.
+
+Boids Reforged adds its separation, alignment and cohesion pulls to a fish's velocity each tick and then points the fish along it.
+The cohesion pull alone is 0.4 times the distance to the fish ahead in its view cone, several times the top speed of 0.3 blocks a tick, so the pull replaced the heading every tick and a fish faced wherever the fish in front of it were that tick.
+Without the fix the one-tick yaw turns reached 170 to 180 degrees, the 99th percentile was 18 to 47 degrees, and there were 49 to 333 flips back per 12,000 fish ticks.
+With the pull capped and the fish turning at most 12 degrees a tick, no turn passed 12 degrees and there were no flips back; the cod schools kept together tighter than before (1.4 blocks from their middle on average, against 2 to 21).
+
+### The kelp trap
+
+```
+python3 tools/e2e_run.py kelp-trap --java /path/to/java21 [--seconds 45]
+```
+
+A playtest saw larger sea life stuck in seaweed.
+This lays patches on the floor around the start of a dedicated server (no client: the mobs are summoned persistent, which keeps their AI awake without a player near), summons six big animals in each (whale shark, great white, orca, dolphin, basking shark, manta ray) and reads their positions every second.
+A mob that never gets 4 blocks from where it was summoned is trapped, and every patch must have none:
+vanilla kelp, Hybrid Aquatic's bull kelp and delesseria (all filled solid 24 high), seagrass, glass sponges and sea pickles every two blocks, waterlogged posts 12 high every four blocks with the mobs starting between them, and plain water as the control.
+
+Each mob starts 2 blocks over the floor under its own spot, since a mob summoned into a bank of sand never moves and reads as trapped.
+On the fixed build every patch passed with 0 of 6 trapped (the nearest any mob stayed was 10 blocks).
+
+What the hunt for the cause found:
+
+- No seaweed traps anything. Kelp, seagrass and all of Hybrid Aquatic's seaweeds have no collision box, and the swimmers' path finder (`SwimNodeEvaluator`) counts them as water.
+  Big mobs left solid blocks of kelp, bull kelp and delesseria, natural kelp at the start, a seagrass meadow and a floating sargassum mat (air breathers under it) as freely as plain water, on main and on the fixed build.
+  Natural spawning at the start for 3 minutes brought no big Hybrid Aquatic animals at all, only squid (which idle without a player within 32 blocks, as in vanilla), octopuses and isopods.
+- What can trap them is a waterlogged block with a collision box: glass sponges, sea pickles, waterlogged fences and bars.
+  The path finder only asks whether a block holds water, so a path can run straight through such blocks, and the mob presses against them.
+  Without the fix, sharks and orcas started among glass sponges set every two blocks were trapped 3, 1, 0 and 0 of 6 in four runs, and among 12 high waterlogged posts every two blocks 4 of 6 (under 2 blocks in 45 s, against 20 to 45 in plain water).
+  With `SwimNodeEvaluatorMixin` (a node the mob would collide with is blocked, as stone is) glass sponges and sea pickles trapped 0 of 6 in every run (5 runs).
+  Posts every two blocks still hold a big mob that starts among them, because there is no gap it fits through, so the fixed build finds no path and the mob waits.
+- The check does not tell the two builds apart reliably: in one full run of each, before mobs started over their own floor, both builds trapped the same two mobs (summoned into sand among the sea pickles) and nothing else, since the trap among glass sponges is intermittent.
+  It guards the seaweeds and the clutter against a regression that traps mobs every time; the cause above is what the bytecode and the runs that did trap point to, and the playtest's own trap was not reproduced.
+- `StuckSwimmer` is the backstop: a big swimmer that has moved under a block in four seconds while its navigation still wants to go somewhere is pushed up and to one side and plans a new path.
+  Alone (without the mixin) it freed every mob among glass sponges in its one run, but it cannot get a mob out of a cage it has no path out of.
 
 ### The standing crew
 
@@ -487,6 +661,49 @@ What it found:
   A ship with nobody near it unloads within seconds of the last player leaving (about 3 s after the kick the ship's telemetry says "no loaded ship"), so a sub never drives off crewless on a latched lever while its crew is offline; it stops where it was and loads again, still under way, when they return.
 - The brown frames in a third person recording while the player walks the cabin are the camera inside the hull's plating, so after stepping off the seat the voyage returns to the first person view.
 
+### The air cheeses, with a real client
+
+```
+python3 tools/e2e_run.py air-cheeses --java /path/to/java21 [--cheese-works]
+```
+
+A suited survival player stands on the open floor 200 m down (`tools/e2e/air_cheeses.py`) and tries the ways to breathe or refill there that are not the pack's design.
+Each is judged as the player feels it: the player's eyes out of the water for most of 7 s, the carried tank not draining, the blocks still there, and for the cranked tank the air the server reads in the placed block entity.
+
+- A wooden door: a real click places it on the floor, it is opened and stood in (the open is by command, the click on it is the same).
+- A box of stone and a burrow two blocks tall five blocks under the floor, both set up by command: they are the end states of the sand and torch trick and of digging in, which would need a long scripted dig to reach.
+- A backtank and a hand crank placed with real clicks on the floor, then the use button held on the crank for 12 s.
+- A backtank sealed in a box of stone on the floor with a creative motor on top, set up by command with nobody inside: the motor stands in for a wheel or anything else a player hides in a box.
+- The legit cases that must keep working: the start sub's own pump in its dry cabin, a wooden door in the cabin, and the same motor box and a box to stand in built of relic plating, which hold and fill.
+
+`--cheese-works` is for the jar before the fix: the same run, but each check says the cheese was reproduced, so it passes on the old build only if the exploits are real.
+Without it each check says the cheese is closed.
+The frames (`door-standing-in-it`, `door-after-watch`, `box-*`, `burrow-*`, `crank-*`, `door-in-the-cabin`, `motor-in-a-stone-box`, `rated-box`) are in the run's `frames/`.
+The dome's airlock and the launched sub are covered by the milestones run and the client tier, which both run with the same jar, and the milestones run also stands the player in a hut of plain stone just inside the dome's glass, which must keep its air.
+
+The rules are unit tested without a server in `PressureRuleTest` (the flood fill, the cap, a rated box, a weak block in a rated box, a door, a burrow within and beyond the 8 block reach, a room inside an air filled dome, a farm's water in a rated room, a tank's own cell in a stone box).
+
+### The harpoon run, with a real client
+
+```
+python3 tools/e2e_run.py harpoon-catch --java /path/to/java21 [--keep]
+```
+
+A suited player stands on the sea floor beside the start sub with the harpoon gun in the first hotbar slot.
+A fish with no AI (a cod, a Hybrid Aquatic carp, then a Tide ocean perch) floats 12 blocks ahead at the muzzle's height, and real right-clicks (xdotool, on the invisible display only) do the rest.
+`tools/e2e/harpoon_catch.py` reads the bolt's `Phase` over RCON (`data get entity`, which the bolt writes for this).
+It checks that the click hooks the fish and the line drags it in along the line to the player's eyes until it dies at the diver with its drop handed into the inventory and the bolt gone, and that every shot wore the gun by one.
+The target's position is sampled while it is on the line and split into movement along the line and across it, so a creature shoved off the line fails the run.
+A turtle with no AI 8 blocks ahead is too big to land (a drowned would be the usual case, but InControl denies hostiles inside the start's sphere): it must be hooked, take at most 4 damage, come in slowly along the line, and be let go by a second click.
+A bull shark held still to be aimed at is hooked, let loose, and must still hurt the player within 20 s, and is let go by switching to another hotbar slot.
+A shot down into the floor must end `STUCK` and one up into open water must fly its range, and both bolts must wind themselves back without another click.
+A click on a bolt that is `STUCK` draws the diver to the block (`REELING`, the way back to the sub's side door for a diver in the copper suit, whose boots sink and cannot swim up) and holds them there; the next click lets go.
+The pull runs on the player's own client after Create's boots (`HarpoonReel`), so it is a client check (see the visual checks).
+Frames of the hooked line, the drag and the catch are in the run's `frames` directory.
+`tools/tweaks-mod`'s `HarpoonLineTest` holds the rules (range, the drag step that points along the line and never overshoots the diver, the drag speed by health, the line's timeout, what lands).
+`world.harpoon_every_fish` covers the rest of the pack's fish without a client: a census of every water animal the world's biomes spawn, and a fake angler that reels in a Tide and an Aquaculture fish and hooks a dolphin it never lands.
+`world.harpoon_drag` measures the drag without a client, creature by creature.
+
 ### The milestones run, with a real client
 
 ```
@@ -499,6 +716,8 @@ The airlock's position is read from `packpack:start` `first_airlock` over RCON, 
 
 What it checks, in order:
 
+0. The dome stands on the bottom of a basin past the suit's rating: the player at the airlock is hurt by Deep Seas' pressure within a few seconds, and teleported 150 blocks out up the slope is not (`the_suit_gives_out_at_the_airlock_and_holds_up_the_slope`, frames `airlock-pressure` and `slope-holds`).
+   Everywhere else at the airlock the player wears Resistance V, set up over RCON, because the harness waits there for chunks and frames far longer than a player keying in would.
 1. At the airlock with no keycard, the door stays shut and says so (a frame of the action bar, measured by how far its text reaches right of the middle, since the chat is white too and sits at the left).
    The measured width must be that of this very line in Minecraft's default font (its advances at the GUI scale, at most 8 px of ink short), so the "locked" line cannot pass for the "hold it in your hand" line, which is 134 px wider.
 2. In the sub: a real right-click with a power cell repairs the battery, and one on the relic computer prints one keycard and the Council Bearing (tuned to the stored airlock, in the overworld).
@@ -507,13 +726,14 @@ What it checks, in order:
    The leaving with the quest book in hand is done sneaking too.
    Each entry must end with the player inside the tube, dry and unhurt, with no water in the tube; each leaving works with no card in hand, and the last one with no keycard on the player at all.
    Entering on foot awards DOME and does not award VOYAGE.
+   Then a hut of plain stone, built by command 8 blocks in from the door where the ground under it runs on under the glass to the sea floor, keeps its air and its walls with the player in it: the pressure rule leaves the dome's air alone.
 4. The launch, then the client tier's voyage to the airlock; the player is aboard when the ship arrives, steps out beside the door and cycles through: that awards VOYAGE, and the stamp the ship left on the player is used up.
 5. The quest book: `keycard`, `dome`, `launch`, `helmsman` and `voyage` are read as completed from the team's FTB Quests data file after `save-all`.
    A last frame opens the book with a real right-click and drags it along to those quests.
 
-Frames (in the run's `frames/`, and in `--copy-to`): `airlock-shut-no-card`, `computer-printed`, `computer-cooling`, `keycard-tooltip`, `airlock-card-carried`, `airlock-cycled-0` and `-1`, `dome-interior`, `arrival`, `quest-book`.
+Frames (in the run's `frames/`, and in `--copy-to`): `airlock-pressure`, `slope-holds`, `basin-rim`, `basin-slope`, `basin-bottom`, `basin-door`, `airlock-shut-no-card`, `computer-printed`, `computer-cooling`, `keycard-tooltip`, `airlock-card-carried`, `airlock-cycled-0` and `-1`, `dome-interior`, `dome-stone-hut`, `arrival`, `quest-book`.
 
-What is set up over RCON because a player gets it by hours of play: the chunks around the airlock are kept loaded, the quests `cell` and `screw` are completed (the keycard waits behind `cell` and the launch behind `screw` and `cell`), the diving suit is equipped (with water breathing: the chest slot holds the diving chestplate, so the backtank is not worn), the relic power cell is handed over, the player is teleported between the cabin, the airlock and the respawn spot, the keycard is taken from them to test a lost one, and the step out of the sub's hatch is a teleport.
+What is set up over RCON because a player gets it by hours of play: the chunks around the airlock are kept loaded, the quests `cell` and `screw` are completed (the keycard waits behind `cell` and the launch behind `screw` and `cell`), the diving suit is equipped (with water breathing: the chest slot holds the diving chestplate, so the backtank is not worn), the relic power cell is handed over, the player is teleported between the cabin, the airlock and the respawn spot, the keycard is taken from them to test a lost one, and the step out of the sub's door is a teleport.
 The run prints the list at its end and keeps it in `result.json` under `notes.set_up_over_rcon`.
 
 What it found:
@@ -532,6 +752,87 @@ What it found:
   A retry of the client crash passed.
   The crashing hs_err shows a keycard in the hand, and the keycard was then an `Item` subclass of its own; that class overrode nothing the arm pose reads, and is gone (the keycard is a plain item), but the crash is a null base plus 0x11c in C2 code, as in the server one, so it is the jit guard's to cover on the client JVM.
 
+### Docking, with a real client
+
+```
+python3 tools/e2e_run.py dock-views --java /path/to/java21 [--copy-to DIR]
+```
+
+`tools/e2e/dock_views.py` runs the client tier's set-up, launches and sails to the first airlock, turns the sub beam-on with the telegraph and then, with real clicks and keys:
+
+1. the helm's action bar says "Press X to dock" in range, in a frame that is centred and not clipped (`readout-aligned`), and a real X at the wheel switches the dock on;
+2. the helm locks her at the berth (`readout-locked`), and a spectator camera photographs the berth from along the glass and from above (`locked-outside`, `locked-above`) and the player stands in the cabin looking at the side door (`locked-cabin`);
+3. a right-click on the side door with no keycard refuses and says the airlock wants one (`door-refuses`), and the player stays in the cabin;
+4. with the keycard in hand the same click brings the player into the airlock tube, dry, at full health and air (`tube-after-passage`), and a right-click on the dome's door from inside brings them back into the cabin the same way (`back-in-cabin`);
+5. X again casts her off.
+
+Its `montage.png` lays out the approach, the berth from outside and from the cabin, the readout, the tube and the cabin again.
+The berth is planned from the hull's real blocks (`DockRule.plan`): the nearest gap out from the airlock and the lowest lift at which no hull block lies in a cell within one cell of anything solid in the world.
+The keycard, the quests the launch waits behind and the player's place for each frame are set up over RCON and listed at the end of the run.
+
+What the first runs found:
+
+- The berth was two blocks out from the airlock at the door's height, which put her hull into the curved glass at both ends and the ladder against it, and the constraint then fought the collision (the helm read her locked 4 m from her berth).
+  The side door now lies as far out and as high as `DockRule.plan` finds clear, 8 out and 5 up on the first seed: her door is five blocks above the airlock's because her keel is four and a half below it.
+  `clearance_below` reads the dome's glass over the floor under her footprint, so its negative reading at the berth said nothing about the floor; `packpack helm status` now lists the world blocks her hull lies in (`hull_overlap`), within a cell of (`hull_touching`) and the plants standing in her (`hull_plants`) while the dock is on.
+- FOLLOW read the dome's own roof ahead as ground and carried her 40 m over the glass before she docked, so the ease started high.
+  Holding the berth's depth was tried and cannot work here: rocks and coral on the basin floor stand above it, and the governor holds her short of them.
+  The ease now goes to a point `STANDOFF` out from the berth at its height first (backing out first when she is closer in and off the line), changes height only there, and then goes straight in, and every step of it is checked for hull blocks in the world (`ch1.dock`).
+- A plant standing where the cabin is has no collision but takes a right-click on the door: the click landed on a delesseria plant of the world at the player's feet, with the door behind it.
+  The helm clears the plants in her volume when she locks.
+- The refusal from the door was wiped by the readout within half a second, which writes the same action bar line; the readout now keeps quiet for 3.5 s after the door speaks.
+- The readout kept the depth and keel it had when the dock took hold; it now reads her while she is held.
+
+### The cabin at night, with a real client
+
+```
+python3 tools/e2e_run.py cabin-light --java /path/to/java21 [--keep]
+```
+
+A playtest found the start sub's cabin darker than the sea outside it at night.
+`tools/e2e/cabin_light.py` joins a real client on the client tier's invisible display, clears every effect (no night vision), and at noon and at midnight, first in the wreck on the floor and then in the launched sub:
+
+1. reads the light the server computes at eight cells at eye height in the cabin and at open water around the hull (vanilla's `location_check` predicate, bisected over its minimum, which is block light and sky light darkened for the time of day; in the launched sub the cabin's cells are read in Sable's plot);
+2. takes three frames: in the cabin facing the glass, in the water beside the hull facing it, and out in the open sea 18 blocks south facing away, after 31 s in the water (vanilla's water vision is full after 600 ticks), with the kelp and seagrass in the 8 blocks ahead of it cleared so a stalk in front of the camera cannot stand in for the sea.
+
+The checks, at midnight: the darkest cabin cell is at least as bright as the brightest open water, and the mean luminance of the cabin frame (without the hotbar, the chat and the minimap) is at least that of the open sea frame.
+Everything is in `result.json` under `notes.wreck` and `notes.launched`, with the frames in `frames/`.
+
+What it found:
+
+- The light levels were never the problem: 10 to 12 at eye height in the cabin, 2 to 6 in the water beside the wreck (the deck lights through the glass) and 0 in open water, at noon and at midnight alike (no daylight reaches 200 m).
+- The frames were: 20.6 in the wreck's cabin and 27.1 in the launched sub's, against 44.2 and 43.1 in the open sea.
+  A swimmer sees Clear Water's underwater fog, the biome's water fog colour brightened by water vision, which is the same at noon and at midnight.
+  A player in the cabin is in air, so the client used the air fog and drew the sky behind everything seen through the glass: dark blue at night with the stars in it.
+  In the wreck the sea against the glass also drew a water face at its own light level, a dark film over every window.
+- The tweaks mod now gives a camera in air under the sea the swimmer's view (`UnderSeaView`, `UnderSeaFog`, `UnderSeaSkyMixin`), relic glass hides the water face against it, and four lanterns hang from the ribs and the glass overhead (`start_sub.CABIN_LAMPS`), which take the plating from block light 8 to 10 (median) where the deck lights left it.
+  With all three the cabin frames read 41.2 in the wreck and 47.2 in the launched sub, and the windows show the sea as a swimmer sees it.
+  `tests/test_start_sub.py::test_the_cabin_plating_is_lit_at_night` holds the lamps offline (it fails without them), `UnderSeaViewTest` the rule and the colour, and `tests/test_under_sea_view.py` holds the cabin's fog to Clear Water's.
+
+### Hull repair, with a real client
+
+`python3 tools/e2e_run.py hull-repair --java /path/to/java21` (`tools/e2e/hull_repair.py`) launches the start sub, rams her bow first into a dome glass wall until a ram reaches plates already at their last crack, and then mends her with real right-clicks from outside the hull.
+After the rams every relic block round the hits has to still be there, the cabin sealed and her hull limit (`deep_seas.hull_limit`) lowered by the cracks.
+The wrench comes from the kit handed out on joining, and the cracks from the telemetry's `deep_seas.crack_cells`.
+The verdict is Deep Seas counting no cracks left and her hull limit back where it was before the ram.
+What the runs found (2026-12-07):
+- The kit's wrench mends the ram's cracks on relic glass and plating a level a click.
+- Kelp the sub came to rest against takes the wrench's click, so a crack behind a kelp stem never mends; the run clears the kelp and seagrass round the bow first, as a diver would cut it.
+- Six cracks across the bow at their last level took her hull limit from 400 to 286 m, and mending them brought it back to 400 m.
+- When a ram could still tear a plate, the torn plate at the start sub's depth (about 190 m) flooded the cabin, and with `implosionDepth = 120` Deep Seas imploded her into debris 7 to 12 s later in every run, long before anyone could patch the hole.
+  Nick's call was crack only, never tear: a ram now stops at the last crack, and the cracks lower her depth rating instead (`CrackedRatingMixin`).
+- Deep Seas' own pressure lines ("The pressure is getting crushing...") take the action bar, so the ram messages are hardly seen.
+
+### The title and loading screens, with a real client
+
+`python3 tools/e2e_run.py title-screens --java /path/to/java21 [--copy-to DIR]` (`tools/e2e/title_screens.py`) frames what a player sees before they play, at 1920x1080.
+The display is sampled every second while the client starts and joins, keeping each frame that changed, so the early window, the startup overlay and the world-loading screens are in `frames/startup/`.
+In the world a spectator is put at each spot beside the start sub, fish spawn for 40 s, three schools with no AI are put round the camera, `tick freeze` holds the rest, F1 hides the HUD, and six faces are taken at fov 90 with fov effects off.
+The centre square of each frame is one cube face, written as `panorama/<spot>/panorama_<n>.png` at 1024x1024 in vanilla's order: ahead, right, behind, left, up, down.
+The first spot's faces go into the client's copy of the menu resource pack and F3+T reloads it (`frames/reload/`); then the player is kicked and the run ends on the title screen with that panorama (`frames/title_<n>.png`).
+The panorama the pack ships is copied from a run's `panorama/<spot>/` into `pack/global_packs/required_resources/pack-pack-menu/assets/minecraft/textures/gui/title/background/`.
+The logo and the edition line in the same pack are drawn by `python3 tools/title_art.py`.
+
 ### What it needs
 
 - `kwin_wayland`, `Xwayland`, `dbus-run-session`, `xdotool`, `xprop`, `ffmpeg` and `ffprobe`, `ss` and (to read the renderer) `glxinfo`, and a GPU with OpenGL 3.2 core.
@@ -547,6 +848,9 @@ What it found:
   A client mod the pack lists that the copy lacks (a mod added since the person last launched) is downloaded into the base from its packwiz file, checked against its hash, and noted as `mods_fetched_into_the_base`.
   The jars the pack ships itself (GregTech CEu, the tweaks mod, the patched worldgen mods) are copied over the base's when its bytes differ, and jars the pack does not list any more (the previous GregTech or JEI of an older install) are removed, noted as `pack_jars_copied_into_the_base` and `stale_jars_removed_from_the_base`; otherwise the client under test is not the pack this checkout builds.
   `pack-pack-stable-test` is the owner's own and is refused by name.
+- The run's game directory has the clutter of a person's install turned off, so frames show the world: the chat (its scale is 0, so its lines still reach the log `wait_for_chat` reads), recipe, advancement, tutorial and system toasts (Sodium Extra), FTB Quests toasts (sent to the hidden chat instead), the FTB Chunks minimap, the autosave indicator, tutorial hints, the narrator and its hotkey.
+  Agent play keeps all of it, since an agent plays from what a player sees (`clean_hud=False`).
+- `Tier.walk_to(x, z)`, `Tier.look_at(point)` and `Tier.face_block(cell)` walk and aim with real keys and mouse moves; `client_tier.yaw_pitch` is the one copy of the view-angle formula.
 - About 11 GB of free memory (a 3 GB server and a 6 GB client): the tier ends as SKIP with the amount it saw, and starts nothing, if there is less.
 
 ### How it stays off the real desktop
@@ -614,7 +918,9 @@ python3 tools/e2e_run.py robustness-tier --java /path/to/java21 --phases agent_l
 
 ### What the first runs found
 
-- Typewriter: with the held item empty, a right-click on the linked typewriter says "Now controlling Linked Typewriter", and holding W reads 15 on the AHEAD receiver (0 before and after).
+- Wheel: a right-click on the ship's wheel, whatever the hand holds, says "At the wheel", and holding W reads 15 on the AHEAD receiver (0 before and after).
+  The wheel (`ShipWheelBlockEntity`) is a set of redstone link transmitters at the helm's frequencies, so the headless scenarios drive it with `packpack helm key press|release` and the client tier with real keys; `WheelKeysTest` and `tests/test_start_sub.py` hold the key mapping and the placement.
+  Its rim turns on the client, drawn by a block entity renderer from the rudder the server syncs: starboard turns it clockwise as the captain sees it.
   With the starter quest book in the selected slot the same right-click opened the quest book instead, so the book now goes in hotbar slot 8 and the tier no longer clears the inventory: the hand a new player spawns with is empty.
 - Readout: `STOP 0.0 m/s | HDG 090 | DEPTH 189>189 | KEEL 5.4 | FOLLOW | Governor clear` reads cleanly at GUI scale 2, centred, 770 px of 1280 wide, with no raw lang keys.
   Under way it reads for example `AHEAD 1.9 m/s | HDG 105 | DEPTH 153>132 | KEEL 41.0 | FOLLOW | Rising ground ahead: slowing`, about 925 px, so it still fits at GUI scale 2.
@@ -708,6 +1014,27 @@ Before this the same probe measured 0 crashes in 6 with `-XX:CompileCommand=dont
   With the guard switched off on that build (`respawn-probe --server-jvm-flag=-Dpackpack.jitGuard=false`, the control that crashed in 6 of 12 runs on the old build) 6 runs of 6 survived their respawns, which at that 50 percent rate happens by chance about once in 64; the probe with the guard on passed too.
 - The mechanism and the reports are written up as drafts for GregTech CEu and for Adoptium, not posted.
 
+## The shark fight, with a real client
+
+```
+python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...] [--anger SPECIES...] [--difficulty hard]
+```
+
+A real client in the starter suit, in survival, stands on the sea floor two blocks outside the airlock's outer door, facing open water (south, away from the hull) (`e2e/shark_fight.py`).
+The world must have started on Hard: the client tier records `difficulty` before it sets its own (`notes.difficulty_at_boot`).
+Each `--hit` species (default basking, whale, lantern and hammerhead) is summoned 2.5 blocks ahead held still by NoAI, takes a real left click aimed at its body, and is released: the click must take health off it, the player must lose health within 8 s, and the shark's anger must count down.
+Each `--hunt` species (default sand tiger and bull) is summoned 8 blocks ahead and left alone: the player must lose health within 20 s.
+Each `--anger` species (none by default) is made angry at the player by data, which shows the shark's own attack apart from what starts it.
+The shark's health, anger and distance are sampled every second into `result.json` under `notes.sharks`, with screenshots in `frames/`.
+The rules are in `SharkTemper` (JUnit) and the goals in `SharkFight`.
+
+What it found (2026-12-07):
+- Without `SharkFight`, a hit basking shark never bit (0.0 health lost) and a sand tiger 8 blocks away never came closer than 4.8 blocks; hammerheads and threshers did bite back, and bull and great white sharks did hunt.
+  Hybrid Aquatic gives only some species a hurt-by goal, nothing makes a shark angry, and only bull and great white sharks go for a nearby player.
+- With it, 25 of 25 checks passed (run `20261207-174031-shark-fight-1d79`): every hit shark bit back (whale 1.0 to hammerhead 3.03 health lost), the sand tiger and the bull shark hurt the player (7.99 and 8.16), and the anger counted down by about 20 a second.
+- Hybrid Aquatic's sharks never count their anger down themselves, so `SharkFight` adds a goal that does; without it a shark hit once would stay angry at that player for good.
+- Two harness traps: a shark summoned north of the player is inside the sub's hull and suffocates, and a level look passes over a hammerhead's body (only the fin is at eye height), so the click missed until it was aimed at the body.
+
 ## The robustness tier
 
 ```
@@ -722,16 +1049,16 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
    They must stand at the stored x and z (before the fix: 0.5 and 0.5 whatever the build stored).
    The join is in creative mode, since the stored origin is open sea 200 m down, where the pressure kills a player who has no suit.
    The storage and the spawn are put back.
-2. `hand`: each of the relic thruster, helm, battery, computer and shaft seal, and each kept part of the start sub (the typewriter, the sonar, the ballast vent, the pump controller, the seat, the command unit), is placed in the cabin as the sub places it and the player holds the mouse button on it until it is gone, in survival with nothing in hand and nothing else on.
+2. `hand`: each of the relic thruster, helm, battery, computer and shaft seal, and each kept part of the start sub (the sonar, the ballast vent, the pump controller, the seat, the command unit), is placed in the cabin as the sub places it and the player holds the mouse button on it until it is gone, in survival with nothing in hand and nothing else on.
    The relic helm, battery, computer and shaft seal have hardness 50, which takes 75 s by hand each, so the phase takes about six minutes.
    Before the fix the thruster took 25.2 s and dropped nothing, because it needed a pickaxe to drop anything (after: 7.6 s and the item), and none of the others dropped anything either (the helm, battery and computer had no loot table, the shaft seal needed a tool).
-   Each must leave its item on the ground or in the player's pack, the battery keeps its repaired state, and the typewriter and the command unit keep the data they carry (six bound keys, the depth).
+   Each must leave its item on the ground or in the player's pack, the battery keeps its repaired state, and the command unit keeps the data it carries (the depth).
    Deep Seas only lets a sneaking player remove its command unit ("Sneak + break to remove the Onboard Computer", the first run held the button on it for 110 s without sneaking), so shift is held for that one.
 3. `launch`: the battery repaired and the thruster and screw in place, the test probe makes the launch read its assembly as failed after Sable really made a ship out of the sub with the player in it (`/packpack probe assembly ship`), and the player right-clicks the helm.
    The chat says she would not come free, the helm is not launched, no ship is left, the player is where they stood, every one of the box's 6426 cells is as the world had saved it before (`sub.box_states`), the cabin is dry and the helm is ready; with the assembly working again a second right-click launches her.
 4. `newcomer`: the first client is closed and a second one, with another name, joins the launched world.
-   They must come to in the escape pod, carry the suit and a full backtank, be told the sub has launched with a distance and a bearing, and be alive, unhurt and breathing six seconds later.
-   Before the fix they were put in the open water where the sub had been (0.5 and 0.5, the pod is at -19 0), with no suit and no message.
+   They must come to on the sea floor at the crash scar, carry the suit and a half-full backtank, be told the sub has launched with a distance and a bearing, and be alive, unhurt and breathing six seconds later.
+   Before the fix they were put in the open water where the sub had been (0.5 and 0.5, the scar is at -19 0), with no suit and no message.
    The server JVM can crash on the inventory change this makes for a new player, which is the known issue below: the run is given `--server-jvm-flag=-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate` until the pack protects every JVM itself.
 5. `rescue`: the agent rescue, which runs on the launched sub before `newcomer` (see "The agent rescue" below).
    It is written and has not been run yet.
@@ -739,14 +1066,14 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
 
 `--phases` runs only some of them: `newcomer`, `rescue` and `agent_look` alone launch over RCON first.
 
-The server scenarios that stand behind it need no client: `sub.launch_failure`, `world.unique_blocks_drop`, `world.wreck_sinks`, `world.wreck_settles_through_plants` and `world.fishing_crates`.
+The server scenarios that stand behind it need no client: `sub.launch_failure`, `world.unique_blocks_drop`, `world.wreck_settles_through_plants` and `world.fishing_crates`.
 
 - `sub.launch_failure` makes the launch fail four ways (the assembly does nothing; it runs for real and the command is read as failed, no new ship is found, or the helm is still in its place), each with an armor stand and an item frame in the cabin.
   After each the helm is not launched, no ship is left, every block holds what it held (contents, frequencies, keys, state), what stood in the cabin is where it stood, and after the game has run on the drive line turns as fast as before.
   A launch that then works is the last check.
   It fails against a build that does not read the ship or the helm, and against one that does not remove the ship it made.
 - `world.unique_blocks_drop` reads the live recipes: every mod block the start sub and the wrecks place that a player cannot craft in chapter 1 (by the closure of "Chapter 1 closure") must be a relic block or on the tag `packpack_tweaks:kept_blocks`, and each of those must give itself to a bare hand and to 300 of 300 blasts.
-  The typewriter and the command unit are broken in the world with the loot command, and the item must hold their data.
+  The command unit is broken in the world with the loot command, and the item must hold its data.
 - `world.fishing_crates` also rolls a real hook in open water 20000 times (`packpack probe fish`): all ten crates come up from fishing, and nothing early tier does.
 
 ### The agent rescue
@@ -822,7 +1149,7 @@ It needs a real client, because a server run cannot hold a player that takes dam
 Each scenario first asserts its own start, as a check of its own: the player is alive, the mode is the one it needs, the suit is worn or off, and the player stands in a sealed cell (the rescue's `anchor` command names the nearest sealed cell, and the player must be within a block and a half of it).
 So a broken start fails as "before ...", not as the scenario.
 The cabin is found through the launched ship's pose (`packpack ship json`), never through the build's own coordinates: the hull floats away from where it was built, and those coordinates are open water 195 m down afterwards.
-After the observe_only death the mode goes back to `act` before the player presses Respawn, because the respawn (`LostSub.onRespawn`) puts an unsuited player in the escape pod, which Deep Seas does not count as sealed, and the kit it hands out is not worn.
+After the observe_only death the mode goes back to `act` before the player presses Respawn, because the respawn (`LostSub.onRespawn`) puts an unsuited player on the sea floor at the crash scar, and the kit it hands out is worn.
 
 - (a) The player is tagged and has no suit.
   They stand in the cabin of the launched sub for 3 s, and are then put 22 blocks above the build's origin, in open water 177 m down.
@@ -864,3 +1191,16 @@ The pure rules, the log format, the harness parser and the static proof that the
 - `checks.yml`, `worldgen`: after its dome checks it runs `route-check` for `south` and `straight` in FOLLOW mode with `--pregen`, each on an isolated server with its own Chunky corridor, so a route the helm cannot get over fails the job.
 - `e2e.yml`: the server-tier suite, `tools/e2e_run.py suite`, every night and on a pull request that carries the `e2e` label (again on each push to it).
   It boots the base install first, runs the negative control first, and uploads each scenario's `result.json`, samples, terrain picture and server console.
+
+## Crushed wrecks
+
+The three salvage wrecks are structure templates in `tools/wreck_templates/`, made by `python3 tools/wreck_templates/generate.py` from the intact subs in `tools/wreck_designs.py`.
+The generator is deterministic and `tests/test_wrecks.py` fails when a committed template differs from what it makes.
+It keeps each sub's outer plating, snaps it into two or three sections with a ragged break, presses the roof and a flank in, rolls, pitches and swings each section, tears plates out along a few frames and a breach in the top, and lays a debris trail of sheets, ribs and shards behind the stern.
+The barrel goes alone in a column at the foot of the first break, beside a lantern on the hull, and the courier's relic thruster is left with open water behind and above it.
+Crushing a sub live with Deep Seas was tried first and rejected: it is random, takes seconds to minutes, leaves live Sable pieces, and its pieces read as flat slabs on the floor.
+A template's y is a height above the floor: cells at y 2 stand on it, lower ones are pressed into it.
+`/packpack wreck <template> <x> <z>` (`WreckPlacer` and `WreckLayout` in the tweaks mod) lays it column by column on the floor as it is: each piece of the wreck follows its floor smoothed over five columns, gaps under the hull are filled with the floor's own block, and nothing beside the wreck is cleared or filled.
+The floor is the highest block with a full top face, so plants, coral fans, sea pickles and sponges never hold a wreck up.
+Where a hull is pressed into a porous floor such as a coral reef, the hollows under it are filled down to that floor.
+Run `python3 tools/build_worldgen.py` to copy the templates into the datapack.

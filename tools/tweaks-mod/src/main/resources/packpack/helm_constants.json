@@ -34,6 +34,10 @@
       "packpack_tweaks:relic_glass",
       "minecraft:orange_dye"
     ],
+    "DOCK": [
+      "packpack_tweaks:relic_glass",
+      "minecraft:purple_dye"
+    ],
     "BRAKE": [
       "packpack_tweaks:relic_power_cell",
       "packpack_tweaks:relic_glass"

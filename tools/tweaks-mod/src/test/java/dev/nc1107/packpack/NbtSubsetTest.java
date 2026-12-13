@@ -47,9 +47,8 @@ class NbtSubsetTest {
     }
 
     @Test
-    void theTelegraphTheTypewriterAndTheLinksAreNamedToo() {
+    void theTelegraphAndTheLinksAreNamedToo() {
         assertTrue(NbtSubset.NAMED.get("create:redstone_link").containsAll(List.of("FrequencyFirst", "FrequencyLast", "Transmit", "Receive")));
-        assertEquals(List.of("Keys"), NbtSubset.NAMED.get("simulated:linked_typewriter"));
         assertEquals(List.of("Powered"), NbtSubset.LEVER);
     }
 }

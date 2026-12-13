@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#minecraft:is_deep_ocean",
+  "spawners": {
+    "type": "tide:moretidefish_reaver_shark",
+    "weight": 1,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

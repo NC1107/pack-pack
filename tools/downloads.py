@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import urllib.request
 from pathlib import Path
 
@@ -23,18 +24,26 @@ def fetch(url: str) -> bytes:
         return resp.read()
 
 
-def cached_download(url: str, sha256: str) -> Path:
-    target = CACHE / sha256[:16] / url.rsplit("/", 1)[-1]
-    if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == sha256:
+def cached_download(url: str, digest: str, hash_format: str = "sha256", name: str | None = None) -> Path:
+    target = CACHE / digest[:16] / (name or url.rsplit("/", 1)[-1])
+    if target.is_file() and hashlib.new(hash_format, target.read_bytes()).hexdigest() == digest:
         return target
     print(f"downloading {url}", flush=True)
     data = fetch(url)
-    actual = hashlib.sha256(data).hexdigest()
-    if actual != sha256:
-        raise SystemExit(f"checksum mismatch for {url}: expected {sha256}, got {actual}")
+    actual = hashlib.new(hash_format, data).hexdigest()
+    if actual != digest:
+        raise SystemExit(f"checksum mismatch for {url}: expected {hash_format} {digest}, got {actual}")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(data)
+    partial = target.with_name(target.name + f".{os.getpid()}.partial")
+    partial.write_bytes(data)
+    os.replace(partial, target)
     return target
+
+
+def pack_mod(meta: dict) -> Path:
+    """A mod the pack lists, from its parsed packwiz .pw.toml, downloaded once into the cache."""
+    table = meta["download"]
+    return cached_download(table["url"], table["hash"], table["hash-format"], meta["filename"])
 
 
 def packwiz_installer() -> Path:

@@ -1,0 +1,8 @@
+{
+  "feature": "packpack:structure_sediment",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

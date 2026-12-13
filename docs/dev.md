@@ -67,28 +67,57 @@ To move to a newer build: `gh release download latest-1.21 -R GregTechCEu/GregTe
 Commits use `feat:`, `fix:`, `chore:` etc, release-please reads those to write the changelog and pick the next version.
 Work on a branch and open a PR so CI runs before it lands on `main`.
 
+## Generated files
+
+`python3 tools/regen.py` rewrites every generated file, in order: the harpoon tag, the wreck templates, the files generated from `tools/world_layers.py`, the world datapack, the quest book, the tweaks jar (Gradle, then copied into `pack/mods`), the patched Lost Cities and Lost Worlds jars, and finally `packwiz refresh`.
+It prints one line per step with the files it changed, and `--only` or `--skip` take step names.
+The patched jars are only rebuilt when their patches change, since a build clones upstream and takes a minute or two; `tools/patched_jars.json` records the inputs and jar each was built from, and `--rebuild lostcities` forces one.
+`python3 tools/regen.py --check` fails if anything is stale and leaves the tree as it was; CI runs it in the `worldgen` job.
+Gradle needs Java 21: `--java-home`, else `$JAVA_HOME`, `~/.jdk21` or the JDK of `$PACK_JAVA`, whichever is 21.
+packwiz is looked for on the `PATH` and in `~/go/bin`.
+
+The generated files are marked in `.gitattributes`: `linguist-generated` folds them in GitHub diffs, and `-merge` stops git merging them line by line.
+A merge or rebase that changed one on both sides keeps this branch's copy and reports a conflict instead; run `python3 tools/regen.py` and `git add` the files it names.
+That conflicts even where a line merge would have worked, which is the price of never ending up with a half-merged datapack.
+`merge=ours` would hide the conflict, but it needs a merge driver configured in every clone, and without one git silently falls back to a text merge.
+
+## Worktrees
+
+`python3 tools/bootstrap_worktree.py` gets a fresh git worktree ready, once: it links `.cache`, `run/server`, `run/e2e/cache`, `run/e2e/client-base` and `run/e2e/client-assets` to the main checkout's.
+Running it again changes nothing, it never replaces a real directory, and `--check` only reports.
+`boot_server.py` and `check_worldgen.py` refuse to wipe a linked `run/server`, since others read it; remove the link for a private install.
+
+
 ## The world generation
 
 The datapack in `pack/datapacks/pack-pack-worldgen` and the lost cities profiles in `pack/config/lostcities/profiles` are generated, don't edit them by hand.
-Change `tools/build_worldgen.py` or `tools/lc_villages.py`, then:
+Change `tools/build_worldgen.py` or `tools/lc_villages.py`, then run `python3 tools/regen.py` (see "Generated files" below).
+Every height, depth, grid step and keep-away radius of the world is in `tools/world_layers.py`, nowhere else.
+Its `layers` step of regen writes `Layers.java` for the patched Lost Worlds and Lost Cities, `WorldLayers.java` for the tweaks mod, the depth keys of `helm_constants.json`, the ratings of `submarine_hull.json` and the layers table of the README.
+`tests/test_layers_lint.py` fails when a consumer writes one of those numbers again, and [depth.md](depth.md) says how to move a layer.
+It needs a server installed once by `python3 tools/boot_server.py --java <path-to-java-21>`, for the jars the generator reads from.
 
-```
-python3 tools/boot_server.py --java <path-to-java-21>   # once, it installs the jars the generator reads from
-python3 tools/build_worldgen.py
-cd pack && packwiz refresh
-```
+`python3 tools/build_worldgen.py --preview-villages` makes every city a village and allows them near spawn, handy for looking at villages, just don't commit that build.
 
-`--preview-villages` makes every city a village and allows them near spawn, handy for looking at villages, just don't commit that build.
+## The title screen
+
+The title screen's panorama, logo, edition line and splashes are a resource pack in `pack/global_packs/required_resources/pack-pack-menu`, which Global Packs turns on for every player.
+The logo and edition line come from `python3 tools/title_art.py`, and the panorama from the `title-screens` client run (see testing.md).
+The loading screens' navy is set in the tweaks mod (`SeaLoadingScreen`, `LoadingOverlayMixin`).
+NeoForge's early window is drawn before any mod loads, so its first seconds are red, or black with "Monochrome Logo" on.
+It reads that option from `options.txt` and nothing else (no `fml.toml` setting reaches it), so the pack's `options.txt` turns it on for new installs and the tweaks mod (`EarlyWindowDark`) turns it on once for existing ones, which packwiz leaves their own `options.txt`.
+Past the first seconds it changes nothing in this pack, every later loading screen is navy either way.
+The early window's running fox becomes a swimming fish from the tweaks mod's construction on (`EarlyWindowFish` uploads `python3 tools/loading_fish.py`'s sprite sheet over the fox's texture); before that the fox is drawn from NeoForge's own jar and no pack file can change it.
 
 ### What the ocean's chests hold
 
-Chapter 1 gets its first iron from the wrecks near spawn and the dredge, so nothing else in the open sea may hand out the early tier.
+Chapter 1 gets its first iron from the wrecks near spawn and the sifter, so nothing else in the open sea may hand out the early tier.
 
 - `tools/salvage.py` rewrites the loot tables of the ruins and wrecks (all of `hopo`, `mos` and `underwater_village`, and the vanilla shipwreck, ruin, buried treasure, ruined portal, ocean archaeology and stronghold tables) when `build_worldgen.py` runs: every metal, metal gear, diamond, trident or TNT entry becomes rope, flint, clay, food or a Create part, with the entry's weight kept.
   The same item always becomes the same salvage, so a rebuild changes nothing.
   Dome loot (`packpack:chests/dome_city`) and village chests keep their metal on purpose.
 - `pack/config/gtceu.yaml` turns off GregTech's chest loot (`worldgen.addLoot`, read in `GTConfigValueCondition`, and `worldgen.increaseDungeonLoot`).
-- Create's zinc ore and striated rock biome modifiers are switched off like the other unwanted ones, so zinc only comes out of the dredge.
+- Create's zinc ore and striated rock biome modifiers are switched off like the other unwanted ones, so zinc only comes out of the sifter.
 - The tweaks mod's `StructureMixin` keeps structure starts away from domes (see its README entry).
 
 ### Things that fooled us when testing world generation
@@ -96,7 +125,7 @@ Chapter 1 gets its first iron from the wrecks near spawn and the dredge, so noth
 - A pregenerated world never ticks, so nothing falls or flows in it.
   Sand that only falls once a player is near (like the sand under domes that drained into the void) only shows up in a live game, flying through fresh chunks while counting `falling_block` entities.
 - Look at the whole height.
-  The worldgen check reads y -70 to 125, and the bottom layer at y -64 has its own bedrock check because a hole there drains everything above it.
+  The worldgen check reads from six blocks under the world's bottom to y 125 (`SCAN_TOP_Y` in `tools/world_layers.py`), and the bottom layer at y -64 has its own bedrock check because a hole there drains everything above it.
 - A chunk that fails to generate is left out of the world, and its crash report used to end the pregeneration early.
   The check now fails on any `Error generating chunk` line, look for it in the server log whenever a dome looks broken.
 - `tools/region.py` only returns fully generated block chunks, so it reads nothing from `world/entities`.

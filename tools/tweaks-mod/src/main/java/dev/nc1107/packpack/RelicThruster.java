@@ -3,7 +3,12 @@ package dev.nc1107.packpack;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.foundation.block.IBE;
+import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.registries.Registries;
@@ -31,8 +36,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * The relic thruster from the wreck near spawn: the drive that gets the start sub moving again. It
  * turns a shaft (a Create rotation source) while it gets a redstone signal or while a repaired,
  * powered relic battery is within reach, so in the sub the battery runs it day and night and a
- * lever still runs it for the dredge. It drives the submarine propellers the player crafts from
- * dredge iron; a 3x3 of them at 48 RPM cruises at about 4 blocks a second. It is a full block, so
+ * lever still runs it for the sifter. It drives the submarine propellers the player crafts from
+ * sifted iron; a 3x3 of them at 48 RPM cruises at about 4 blocks a second. It is a full block, so
  * the shaft it drives shows the turning and its ring lights up while it runs.
  */
 public final class RelicThruster {
@@ -54,7 +59,22 @@ public final class RelicThruster {
                     .strength(5.0f, 1200.0f)
                     .sound(SoundType.NETHERITE_BLOCK)));
 
-    public static final DeferredItem<BlockItem> ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(BLOCK, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<BlockItem> ITEM = PackPackItems.ITEMS.register("relic_thruster",
+            () -> new ThrusterItem(BLOCK.get(), new Item.Properties().stacksTo(1)));
+
+    /** The thruster's item carries the guidance for it: where it goes and when it turns. */
+    static final class ThrusterItem extends BlockItem {
+        ThrusterItem(Block block, Properties properties) {
+            super(block, properties);
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            for (String key : DriveTooltip.THRUSTER_LINES) {
+                lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+            }
+        }
+    }
 
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ThrusterBlockEntity>> BLOCK_ENTITY =

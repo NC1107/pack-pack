@@ -13,7 +13,7 @@ START, WRECK, DOME = "start", "wreck", "dome"
 # What a player digs from the floor near the start sub with their hands. The ch1.recipe_closure scenario reads the
 # fresh world's region files and fails when the floor near spawn holds none of these, so this list is a measured one.
 # Sand lies under a gravel cover in cold oceans, so it takes a short dig, and kelp stands on every floor; clay is left
-# out because the survey sub and the wash give it and the closure does not need a patch to be near.
+# out because the survey sub and the sifter give it and the closure does not need a patch to be near.
 DIG = ("minecraft:sand", "minecraft:gravel", "minecraft:kelp")
 
 
@@ -23,22 +23,28 @@ def bare(item: str) -> str:
 
 
 def start_stock() -> Counter[str]:
-    """The start sub's chest, barrel and furnace."""
-    stock: Counter[str] = Counter()
+    """What a player is handed on the first join, and the start sub's chest, barrel and furnace."""
+    stock: Counter[str] = Counter(bare(item) for item in start_sub.STARTER_KIT)
     for items in start_sub.container_contents().values():
         for _, item, count in items:
             stock[bare(item)] += count
     return stock
 
 
+# A sea lantern drops 2 to 3 prismarine crystals, and every wreck has one burning beside its barrel.
+LANTERN_CRYSTALS = 2
+
+
 def wreck_stock() -> Counter[str]:
-    """Every wreck's barrel, and the drive that sits in the courier's stern and mines out as an item."""
+    """Every wreck's barrel, the drive that sits in the courier's stern and mines out as an item, and the crystals
+    of the lantern each hull carries."""
     stock: Counter[str] = Counter()
     for wreck in wrecks.WRECKS:
         for item, count in wreck.loot:
             stock[item] += count
         if wreck.stern:
             stock[bare(wreck.stern)] += 1
+        stock["minecraft:prismarine_crystals"] += LANTERN_CRYSTALS
     return stock
 
 

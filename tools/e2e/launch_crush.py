@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from e2e import snbt
+from e2e.client_tier import EYE_HEIGHT, yaw_pitch
 from e2e.result import Run
 
 PLAYER = "Helmsman"
@@ -32,9 +33,8 @@ DEATH = "was flattened by the crushing weight of the abyss"
 LAUNCH_ADVANCEMENT = "packpack:chapter1/launch"
 # Where the player stands for the launch, relative to the world spawn the datapack sets, and what they look at.
 STAND = (9.5, -9.0, 0.5)
-EYE_HEIGHT = 1.62
 HELM_AIM = (9.5, -8.5, -1.5)
-POD = (-18.5, -12.0, 0.5)
+BEHIND_STERN = (-18.5, -12.0, 0.5)
 # The button that respawns, as a fraction of the window; the death screen is centred.
 RESPAWN_BUTTON = (0.5, 0.40)
 WATCH_S = 12.0
@@ -94,9 +94,8 @@ def summarize(log: str) -> Outcome:
 
 def look_at(eye: tuple[float, float, float], target: tuple[float, float, float]) -> tuple[float, float]:
     """The yaw and pitch, in degrees, that point from an eye at a target, the way /tp wants them."""
-    import math
-    dx, dy, dz = (target[i] - eye[i] for i in range(3))
-    return round(math.degrees(math.atan2(-dx, dz)), 2), round(-math.degrees(math.atan2(dy, math.hypot(dx, dz))), 2)
+    yaw, pitch = yaw_pitch(eye, target)
+    return round(yaw, 2), round(pitch, 2)
 
 
 def rcon(server, command: str) -> str:
@@ -124,10 +123,10 @@ def respawn(game) -> None:
 
 
 def reset_start(server) -> None:
-    """Take the launched ship away and let the datapack build the start sub again, with the player at the pod.
+    """Take the launched ship away and let the datapack build the start sub again, with the player behind the stern.
 
     The grave a death leaves in the world is cleared too: it sits inside the hull's old place and would hold the next ship."""
-    rcon(server, f"tp {PLAYER} {POD[0]} {POD[1]} {POD[2]}")
+    rcon(server, f"tp {PLAYER} {BEHIND_STERN[0]} {BEHIND_STERN[1]} {BEHIND_STERN[2]}")
     rcon(server, "sable remove @e")
     time.sleep(1)
     rcon(server, "fill 8 -11 -1 10 -9 1 minecraft:water")
@@ -224,7 +223,7 @@ def run(java: str | None = None, launches: int = LAUNCHES, control: bool = False
             server.rcon(f"gamerule {rule} false")
         server.rcon("difficulty peaceful")
         display.start()
-        base = client.build_base(client.prism_instance_dir(client.DEFAULT_INSTANCE))
+        base = client.build_base(client.base_source(client.DEFAULT_INSTANCE))
         version = client.read_version(client.MINECRAFT_DIR, "neoforge-21.1.267")
         spec = client.LaunchSpec(java=java or server.java, game_dir=client.prepare_game_dir(result.artifacts / "client", base),
                                  assets_dir=client.prepare_assets(client.prism_data_dir(), version), host="127.0.0.1",

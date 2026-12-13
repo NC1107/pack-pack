@@ -227,4 +227,4 @@ def test_the_named_routes_start_at_the_deck_and_end_at_the_airlock():
     for name in ("straight", "east", "south"):
         points = route.named_route(name).points
         assert points[0] == (2, 0)
-        assert 540 <= points[-1][0] <= 580 and points[-1][1] == 127
+        assert 540 <= points[-1][0] <= 580 and points[-1][1] == 114

@@ -1,5 +1,7 @@
 {
   "variants": {
-    "": { "model": "packpack_tweaks:block/relic_glass" }
+    "": {
+      "model": "packpack_tweaks:block/relic_glass_pane"
+    }
   }
 }

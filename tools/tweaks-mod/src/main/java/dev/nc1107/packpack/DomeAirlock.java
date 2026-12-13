@@ -56,6 +56,15 @@ public final class DomeAirlock {
                     .isViewBlocking((state, level, pos) -> false)
                     .noLootTable()));
 
+    /** The walls and floor of the tubes between domes: solid, and as hard to break as the glass roof over them. */
+    public static final DeferredBlock<Block> HULL = BLOCKS.register("dome_hull", () -> new Block(
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .strength(50.0f, BLAST_RESISTANCE)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.NETHERITE_BLOCK)
+                    .noLootTable()));
+
     public static final DeferredBlock<AirlockDoor> DOOR = BLOCKS.register("dome_airlock", () -> new AirlockDoor(
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BLACK)
@@ -64,9 +73,15 @@ public final class DomeAirlock {
                     .noLootTable()));
 
     public static final DeferredItem<BlockItem> GLASS_ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(GLASS, new Item.Properties());
+    public static final DeferredItem<BlockItem> HULL_ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(HULL, new Item.Properties());
     public static final DeferredItem<BlockItem> DOOR_ITEM = PackPackItems.ITEMS.registerSimpleBlockItem(DOOR, new Item.Properties());
 
     private DomeAirlock() {
+    }
+
+    /** The cell in the tube a player is put in when they come through the airlock door at the given lower half, facing out to sea. */
+    static BlockPos insideOf(BlockPos lower, Direction out) {
+        return lower.relative(out.getOpposite(), INSIDE_STEPS);
     }
 
     public static void register(IEventBus modBus) {
@@ -117,7 +132,7 @@ public final class DomeAirlock {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        private static boolean holdsKeycard(Player player) {
+        static boolean holdsKeycard(Player player) {
             return player.getMainHandItem().is(RelicSystems.KEYCARD.get()) || player.getOffhandItem().is(RelicSystems.KEYCARD.get());
         }
 
@@ -132,7 +147,11 @@ public final class DomeAirlock {
             if (!outcome.cycles()) {
                 return;
             }
-            BlockPos to = outside ? lower.relative(out.getOpposite(), INSIDE_STEPS) : lower.relative(out);
+            if (!outside && DockPassage.boardDockedSub(level, lower, player)) {
+                level.playSound(null, lower, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0f, 0.8f);
+                return;
+            }
+            BlockPos to = outside ? insideOf(lower, out) : lower.relative(out);
             player.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
             level.playSound(null, lower, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0f, 0.8f);
         }

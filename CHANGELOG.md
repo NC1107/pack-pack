@@ -1,5 +1,147 @@
 # Changelog
 
+## [0.39.0](https://github.com/NC1107/pack-pack/compare/v0.38.0...v0.39.0) (2026-12-13)
+
+
+### Features
+
+* **sub:** dock the sub at a dome airlock with the helm's X key, a Sable constraint to the world and a way through the side door ([#230](https://github.com/NC1107/pack-pack/issues/230)) ([fb560d5](https://github.com/NC1107/pack-pack/commit/fb560d526b7f31e3dabeafbe2d406fa54e192bab))
+* **sub:** remove the escape pod, wake on the sea floor at the crash scar when the sub is lost ([#231](https://github.com/NC1107/pack-pack/issues/231)) ([8f658d1](https://github.com/NC1107/pack-pack/commit/8f658d1742e57447e2ac8cc89774b4b2b3590d4c))
+* **worldgen:** ravines between the vent sites, the vent fields at the bottom, 400 m down ([bc5f3c7](https://github.com/NC1107/pack-pack/commit/bc5f3c7b240d819e8f8d65fd208695686a4987cb))
+* **worldgen:** ravines between the vent sites, the vent fields at the bottom, 400 m down ([ebd4dbe](https://github.com/NC1107/pack-pack/commit/ebd4dbe5fc1593c155e36268ac99ff3cf964060b))
+* **worldgen:** the world runs from y -416, 672 blocks tall, nothing above the plain moves ([#229](https://github.com/NC1107/pack-pack/issues/229)) ([6db5134](https://github.com/NC1107/pack-pack/commit/6db5134807f4a8258add3ee733cb907e65ff5e58))
+
+
+### Bug Fixes
+
+* **e2e:** refresh the soft block list, level the ramp's approach and follow the redesigned cabin ([#226](https://github.com/NC1107/pack-pack/issues/226)) ([f7b80d4](https://github.com/NC1107/pack-pack/commit/f7b80d426a9a0ff74690a4ea296f6306af954736))
+* **layers:** round the ravine golden fixture so it is the same on every platform ([c031610](https://github.com/NC1107/pack-pack/commit/c031610ca2d77f7294ea1a0e7b57bf1769ea38dc))
+* **sub:** crash site in sea floor colours, lower berms, plants cleared along the skid ([#227](https://github.com/NC1107/pack-pack/issues/227)) ([a7f2314](https://github.com/NC1107/pack-pack/commit/a7f23149d3a22efa6ac8a1f4afb5948da0b825a5))
+* **sub:** dock berth from the hull's real blocks, safe approach, door clicks that land ([#233](https://github.com/NC1107/pack-pack/issues/233)) ([f52cf48](https://github.com/NC1107/pack-pack/commit/f52cf48a208b56436f66be1bfeb148134a0dcb56))
+
+## [0.38.0](https://github.com/NC1107/pack-pack/compare/v0.37.0...v0.38.0) (2026-12-12)
+
+
+### Features
+
+* **mods:** sea monsters, deep fish, a second trap, kelp fertilizer and limited draining ([#220](https://github.com/NC1107/pack-pack/issues/220)) ([224646b](https://github.com/NC1107/pack-pack/commit/224646b8a819f89c86c4ca8817cdc2da988fbf21))
+* **progression:** gregtech tier analysis from the real recipe dump ([#218](https://github.com/NC1107/pack-pack/issues/218)) ([1290a5e](https://github.com/NC1107/pack-pack/commit/1290a5e713d6759e345242b99998a5364a9222f6))
+* **sub:** a few purposeful cabin lights, a sub ready command, the spare tank in the air station locker, clock on the aft bulkhead ([#222](https://github.com/NC1107/pack-pack/issues/222)) ([89adfb3](https://github.com/NC1107/pack-pack/commit/89adfb311450cef2773ef043f3cbc8a23f0bc2fb))
+* **worldgen:** one source for the world's layers and placement rules, no change in the world ([#224](https://github.com/NC1107/pack-pack/issues/224)) ([0570e54](https://github.com/NC1107/pack-pack/commit/0570e5470a1154b66fb77f77e06b169499b88090))
+
+
+### Bug Fixes
+
+* **sub:** make the crash site look like an impact ([#225](https://github.com/NC1107/pack-pack/issues/225)) ([3e3d7e4](https://github.com/NC1107/pack-pack/commit/3e3d7e46daf8a29be780daa6add7eba395c9781c))
+* **vents:** sweep floating kelp, keep structures and sediment off the fields, plain core text ([#221](https://github.com/NC1107/pack-pack/issues/221)) ([b9c0b8d](https://github.com/NC1107/pack-pack/commit/b9c0b8d16d201f3291b40f106c514fe49fceb85f))
+
+## [0.37.0](https://github.com/NC1107/pack-pack/compare/v0.36.0...v0.37.0) (2026-12-12)
+
+
+### Features
+
+* **council:** requisition terminals in every dome, coin trades and village trades ([#216](https://github.com/NC1107/pack-pack/issues/216)) ([030b34f](https://github.com/NC1107/pack-pack/commit/030b34fd56eb00cefbc5e8e547d04a735200fd9e))
+* **steam:** build the steam age's tin, carbon and rubber from the sea ([#212](https://github.com/NC1107/pack-pack/issues/212)) ([8403cc5](https://github.com/NC1107/pack-pack/commit/8403cc5834f9f006e8fabb296d8c92c987d4a195))
+* **vents:** black smoker spires, scorched apron, ore outcrops, plumes and a bare hollow ([#215](https://github.com/NC1107/pack-pack/issues/215)) ([c00b4d9](https://github.com/NC1107/pack-pack/commit/c00b4d9cd0080fbdd6533ccc35466e87c28eb013))
+* **vents:** hydrothermal vent fields, steel-lined suit and a locator ([#214](https://github.com/NC1107/pack-pack/issues/214)) ([00c4907](https://github.com/NC1107/pack-pack/commit/00c49072bc5c042cc6e86ecd16f136566303a939))
+
+
+### Bug Fixes
+
+* **vents:** blob edge on the scorched apron, magma kept off ore ([#217](https://github.com/NC1107/pack-pack/issues/217)) ([360e688](https://github.com/NC1107/pack-pack/commit/360e6885db26179066035d19e8362c56a908bea9))
+
+## [0.36.0](https://github.com/NC1107/pack-pack/compare/v0.35.0...v0.36.0) (2026-12-12)
+
+
+### Features
+
+* **sub:** light the lower deck and reshape the fins as swept plates ([#211](https://github.com/NC1107/pack-pack/issues/211)) ([7e6033a](https://github.com/NC1107/pack-pack/commit/7e6033adb14c2f314af7f0db5ed1ba47cf4243ad))
+* **sub:** plank and plate floors, canvas rugs, and a cruciform tail with bow planes ([#209](https://github.com/NC1107/pack-pack/issues/209)) ([8314bc7](https://github.com/NC1107/pack-pack/commit/8314bc72a5a575686ad129f317ef088fbc538955))
+
+## [0.35.0](https://github.com/NC1107/pack-pack/compare/v0.34.0...v0.35.0) (2026-12-11)
+
+
+### Features
+
+* a real ship's wheel at the helm in place of the typewriter ([#205](https://github.com/NC1107/pack-pack/issues/205)) ([da132d6](https://github.com/NC1107/pack-pack/commit/da132d63b71c997b0b499a7edd6a04c8ad0e907a))
+* inventory sorting, no ice pillars in frozen-ocean domes, solid tube walls ([#200](https://github.com/NC1107/pack-pack/issues/200)) ([4748a9a](https://github.com/NC1107/pack-pack/commit/4748a9a88ee3f17484978b066b386c6c581d1c12))
+* start sub bridge and passenger deck, crash site, no Realms button and a loading-screen fish ([#204](https://github.com/NC1107/pack-pack/issues/204)) ([4e2b4a4](https://github.com/NC1107/pack-pack/commit/4e2b4a48d82af1f71ffbfce90b1e5ae8c25f780b))
+* **sub:** raised glass bridge and a zoned scientist's cabin from Handcrafted furniture ([#207](https://github.com/NC1107/pack-pack/issues/207)) ([5ea6d27](https://github.com/NC1107/pack-pack/commit/5ea6d271e90cb1fede05e3a90a61e89bff4107e3))
+* **sub:** respawn cabin hold, tube hull texture, stowage lower deck and a clearer interior ([#208](https://github.com/NC1107/pack-pack/issues/208)) ([2a33c7f](https://github.com/NC1107/pack-pack/commit/2a33c7fde091f47de75d681f1ef7ff16b903b93c))
+* **sub:** sound, name and mark the hull block a ram cracks ([#198](https://github.com/NC1107/pack-pack/issues/198)) ([184badb](https://github.com/NC1107/pack-pack/commit/184badb017a9086bbc522150443e4bbd219d41eb))
+
+
+### Bug Fixes
+
+* **quests:** stop the completionist tabs completing after one quest and shorten quest text ([#199](https://github.com/NC1107/pack-pack/issues/199)) ([314793b](https://github.com/NC1107/pack-pack/commit/314793be9186e5aaeb595f0872891e59f976e9b9))
+* respawn in the launched sub's cabin, never strand a dome respawn, and reel a diver to a harpoon hook ([#201](https://github.com/NC1107/pack-pack/issues/201)) ([74de689](https://github.com/NC1107/pack-pack/commit/74de6896230fa990130d9d39c41ddde48e1be6e4))
+
+## [0.34.0](https://github.com/NC1107/pack-pack/compare/v0.33.0...v0.34.0) (2026-12-08)
+
+
+### Features
+
+* cluster headers as chapter images, and a working quest-book-look ([61689db](https://github.com/NC1107/pack-pack/commit/61689db2ca5c0cad167c5e2870acb0744e88315f))
+* field guide tabs as clusters, trophy spawn eggs, a dome seed bank and the PP Coin ([b306e13](https://github.com/NC1107/pack-pack/commit/b306e138d62edbe5078c6f8b429c66a98d807eac))
+* **harpoon:** hook everything and drag it along the line to the diver's eyes ([#195](https://github.com/NC1107/pack-pack/issues/195)) ([dcdd7cb](https://github.com/NC1107/pack-pack/commit/dcdd7cbe6f7cbd5763c5e7e6ca42546bbc4f26a3))
+* ocean title screen and navy loading screens ([#194](https://github.com/NC1107/pack-pack/issues/194)) ([6da0c49](https://github.com/NC1107/pack-pack/commit/6da0c497f40823891f744edcd15498318db2c97c))
+* quest book clusters, dome seed bank, PP Coin, toxic sky and bridge clock ([9bb1493](https://github.com/NC1107/pack-pack/commit/9bb14930dff8213a15a3d8e127ba3d20bed0b6e9))
+* side pressure door, a one-time spare suit and a thawed start ([#189](https://github.com/NC1107/pack-pack/issues/189)) ([256bc1a](https://github.com/NC1107/pack-pack/commit/256bc1a99e42c3c9430ba00a7567bf053e7135a9))
+* sift sediment in a Create Sifting sifter inside the start sub ([#193](https://github.com/NC1107/pack-pack/issues/193)) ([8172350](https://github.com/NC1107/pack-pack/commit/8172350efcadafad7a66af674b25e13f0a758f63))
+* toxic sky, no clouds under the sea, a bridge clock and a fish trap that looks like one ([b858000](https://github.com/NC1107/pack-pack/commit/b8580003b775006710951bb70fe24f427f6cdfee))
+
+
+### Bug Fixes
+
+* frame relic glass only where a pane ends, and stop schools snapping their heading ([01bab0e](https://github.com/NC1107/pack-pack/commit/01bab0ef5434d6564808583d10b609047cf03862))
+
+## [0.33.0](https://github.com/NC1107/pack-pack/compare/v0.32.0...v0.33.0) (2026-12-08)
+
+
+### Features
+
+* completionist field guide, council scrip and spice of life ([#184](https://github.com/NC1107/pack-pack/issues/184)) ([4206ead](https://github.com/NC1107/pack-pack/commit/4206ead4777ecc85d124d1485f7aa3c55205b4fc))
+* cooking, fishing, backpacks, decor, voice chat and backups ([#180](https://github.com/NC1107/pack-pack/issues/180)) ([e44ed2d](https://github.com/NC1107/pack-pack/commit/e44ed2deede7a45b2f0bed01a58275f718d16429))
+* deep fishing hooks sink, and the harpoon hooks every fish ([#182](https://github.com/NC1107/pack-pack/issues/182)) ([0326eee](https://github.com/NC1107/pack-pack/commit/0326eeeee5ea94d4f87c74bb3c2838a09da24dc1))
+
+
+### Bug Fixes
+
+* **e2e:** the fish census counts around the player at four heights ([#186](https://github.com/NC1107/pack-pack/issues/186)) ([022e52d](https://github.com/NC1107/pack-pack/commit/022e52d574b38adb28fc2b564bac503fe10ac4c4))
+* keep Chunky out of a clone's synced mods unless asked for ([b8eebb1](https://github.com/NC1107/pack-pack/commit/b8eebb1f6fb0fce062b1f7a8d1647c94c4d2e011))
+* keep the player's own breathing bubbles out of the first-person view ([#187](https://github.com/NC1107/pack-pack/issues/187)) ([f54c648](https://github.com/NC1107/pack-pack/commit/f54c6480c5414aba497ca02801b8361b50594a38))
+* regen --check keeps templates whose gzip bytes differ only by zlib build ([87cdbf6](https://github.com/NC1107/pack-pack/commit/87cdbf6e9f4bc22db134a8db8f30c776311eb733))
+* voice chat listens on UDP 27007 and points clients at the pack server's hostname ([#183](https://github.com/NC1107/pack-pack/issues/183)) ([8fb923b](https://github.com/NC1107/pack-pack/commit/8fb923b83b897859a561a25f02f2b3c1cbbb3c3c))
+
+## [0.32.0](https://github.com/NC1107/pack-pack/compare/v0.31.0...v0.32.0) (2026-12-08)
+
+
+### Features
+
+* /packpack find says where the wrecks, domes, airlock and start sub are ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* a craftable diving lamp that lights the water while held ([#178](https://github.com/NC1107/pack-pack/issues/178)) ([4b4c672](https://github.com/NC1107/pack-pack/commit/4b4c67207156075a12d70d2557bec002800ebf6e))
+* a fish trap catches fish under water, baited with kelp ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* a hard ram cracks the sub's hull at the impact point ([#174](https://github.com/NC1107/pack-pack/issues/174)) ([a7696c5](https://github.com/NC1107/pack-pack/commit/a7696c5750bbbe2b65fcbe996a62f739311481df))
+* a harpoon gun in the start kit shoots fish on the sea floor and reels them in ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* a mostly sand sea floor with deep gravel patches, and rich sea sediment in patches beside wrecks and ruins ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* a Pack Pack creative tab holds every item the tweaks mod registers ([#167](https://github.com/NC1107/pack-pack/issues/167)) ([94f8a73](https://github.com/NC1107/pack-pack/commit/94f8a73536598ec4b1fdfcbb3b517fc10b773cdd))
+* a ram cracks the hull but never breaks a plate, cracks lower her depth rating until mended with the kit's wrench ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* domes stand in basins the suit can't walk into, with the airlock as the only way in ([#177](https://github.com/NC1107/pack-pack/issues/177)) ([b9ec3eb](https://github.com/NC1107/pack-pack/commit/b9ec3ebaf6350459dbe896195bbd23872ab903df))
+* the quest wrecks are crushed subs that settle onto the sea floor ([#175](https://github.com/NC1107/pack-pack/issues/175)) ([892f1e7](https://github.com/NC1107/pack-pack/commit/892f1e77dc40879c5633a889ba09dc692fa8f19a))
+* the start sub's way in is a top hatch in the sail over a two-high lock ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+
+
+### Bug Fixes
+
+* air pockets at depth need rated walls, backtanks need a dry rated intake ([#173](https://github.com/NC1107/pack-pack/issues/173)) ([deaeb1a](https://github.com/NC1107/pack-pack/commit/deaeb1a4a489b4bdae7b8fe3bfc25a2b56c6c02e))
+* first playtest start-of-game problems (own kit, breakable pump tank, no drips or hostile spawns at the start) ([#171](https://github.com/NC1107/pack-pack/issues/171)) ([4d672c3](https://github.com/NC1107/pack-pack/commit/4d672c36b6f2c0b65fabb18510ac66eba726f628))
+* hit sharks use Hybrid Aquatic's own attack and calm down again, and a new world settles its difficulty before the start sub is built ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* Hybrid Aquatic's schooling fish flock and big swimmers path around waterlogged blocks with collision ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+* say how the start sub is driven, drive it with the typewriter, and refuse to launch with a door open ([#172](https://github.com/NC1107/pack-pack/issues/172)) ([08a9c24](https://github.com/NC1107/pack-pack/commit/08a9c24d6164744206b8dfb86c2e35fd114d3b28))
+* structures stay off the tube corridors and block entities leave with their block ([#176](https://github.com/NC1107/pack-pack/issues/176)) ([4e1efdb](https://github.com/NC1107/pack-pack/commit/4e1efdbbe6097e6f5c7c8ae14b575a63742325f1))
+* the ship's hull scan counts a ladder under the hull as keel ([#170](https://github.com/NC1107/pack-pack/issues/170)) ([cb5df85](https://github.com/NC1107/pack-pack/commit/cb5df85434784660a6cdf8ce2596aa254846ace0))
+* the start sub's cabin is no darker than the sea at night ([fa8eb26](https://github.com/NC1107/pack-pack/commit/fa8eb2630617d88b599fa18a5583dac3e3c87bcf))
+
 ## [0.31.0](https://github.com/NC1107/pack-pack/compare/v0.30.1...v0.31.0) (2026-12-04)
 
 

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#packpack_tweaks:relic_plating",
+    "packpack_tweaks:dome_glass",
+    "packpack_tweaks:dome_hull"
+  ]
+}

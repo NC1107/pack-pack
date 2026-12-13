@@ -1,0 +1,7 @@
+{
+  "attempt_ticks": 600,
+  "unbaited_one_in": 20,
+  "baited_one_in": 6,
+  "crowd_radius": 8,
+  "catch_slots": 8
+}

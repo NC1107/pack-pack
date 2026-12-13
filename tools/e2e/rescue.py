@@ -17,6 +17,7 @@ MODES = ("act", "observe_only")
 TRIGGERS = ("void", "pressure", "depth", "air", "health", "stuck")
 LINE = re.compile(r"PPRESCUE (?P<json>\{.*\})\s*$")
 NONE = "none"
+CABIN_SPOT = re.compile(r"respawned in the sea: moved into the cabin of the launched sub at \(([-\d.eE]+), ([-\d.eE]+), ([-\d.eE]+)\)")
 DOME_SPOT = re.compile(r"respawned in the sea .*moved to a dome at BlockPos\{x=(-?\d+), y=(-?\d+), z=(-?\d+)\}")
 
 
@@ -142,6 +143,12 @@ def judge_no_depth_after_respawn(events: list[RescueEvent]) -> tuple[bool, str]:
         if seen and event.trigger == "depth" and event.action in ("trigger", "observe_only", "teleport"):
             return False, f"{event.action} depth at tick {event.tick}, position {list(event.pos)}"
     return True, "no depth line after the respawn"
+
+
+def cabin_spot(log: str) -> tuple[float, float, float] | None:
+    """Where the mod's own log says it put the last player who respawned in the sea inside the launched sub."""
+    hits = CABIN_SPOT.findall(log)
+    return (float(hits[-1][0]), float(hits[-1][1]), float(hits[-1][2])) if hits else None
 
 
 def dome_spot(log: str) -> tuple[float, float, float] | None:

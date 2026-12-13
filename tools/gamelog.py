@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import re
 from pathlib import Path
 
@@ -45,12 +46,23 @@ KNOWN_UPSTREAM_ERRORS = {
     # upper-case file name as a resource path, logs it and skips the file. Not reported upstream yet.
     "Invalid path in pack: gtceu:textures/font/LICENSE.txt":
         "https://github.com/GregTechCEu/GregTech-Modern/issues",
+    # Create Deco ships a placeholder decal texture with an upper-case name; the client rejects it as a resource path
+    # and skips it. Not reported upstream yet.
+    "Invalid path in pack: createdeco:textures/block/palettes/decals/BLANK_decal_dont_use.png":
+        "https://github.com/talrey/CreateDeco/issues",
+    # Myths of the Sea ships a leftover test animation whose Molang names a variable ("bodyrot1") that GeckoLib cannot
+    # compile; GeckoLib logs it and skips that animation, which nothing plays. Not reported upstream yet.
+    "[GeckoLib/]: Unable to parse animation: testing": "https://modrinth.com/mod/myths-of-the-sea",
 }
 
 
 def read_log(game_dir: Path) -> str:
-    latest = game_dir / "logs" / "latest.log"
-    return latest.read_text("utf-8", errors="replace") if latest.is_file() else ""
+    """The whole run's log: Minecraft rolls latest.log into a dated archive at midnight UTC, so a run that crosses it
+    keeps its first half in logs/<date>-<n>.log.gz (rolled files sort by date and number, which is their age)."""
+    logs = game_dir / "logs"
+    rolled = [gzip.decompress(path.read_bytes()).decode("utf-8", errors="replace") for path in sorted(logs.glob("*.log.gz"))]
+    latest = logs / "latest.log"
+    return "".join([*rolled, latest.read_text("utf-8", errors="replace") if latest.is_file() else ""])
 
 
 def error_lines(log: str) -> list[str]:

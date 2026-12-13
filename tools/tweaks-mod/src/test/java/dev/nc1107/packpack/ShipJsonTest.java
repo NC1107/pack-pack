@@ -73,6 +73,7 @@ class ShipJsonTest {
         out.addProperty("hull_limit", 400);
         out.add("weakest", weakest);
         out.addProperty("cracks", 0);
+        out.add("crack_cells", new com.google.gson.JsonArray());
         out.addProperty("breached", false);
         out.addProperty("doomed", false);
         return out;

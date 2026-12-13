@@ -21,8 +21,7 @@ import java.util.List;
 
 /**
  * Loot function "packpack_tweaks:keep_block_entity_data": the dropped item carries the broken block's own data, the way
- * a shulker box or a banner does, so a typewriter taken out of the start sub still has her keys bound and a command
- * unit still holds the depth she was set to when it is put back.
+ * a shulker box or a banner does, so a command unit still holds the depth she was set to when it is put back.
  */
 public final class KeepBlockEntityData extends LootItemConditionalFunction {
     public static final MapCodec<KeepBlockEntityData> CODEC = RecordCodecBuilder.mapCodec(

@@ -1,0 +1,8 @@
+{
+  "feature": "packpack:vent_field",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

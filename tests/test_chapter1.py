@@ -1,5 +1,6 @@
-"""Chapter 1's quest book against the things it describes: wrecks, wash chances, domes and the helm."""
+"""Chapter 1's quest book against the things it describes: wrecks, sift chances, domes and the helm."""
 
+import itertools
 import json
 import math
 import re
@@ -39,18 +40,27 @@ def wreck(name: str) -> wrecks.Wreck:
     return next(w for w in wrecks.WRECKS if w.name == name)
 
 
-def sediment_chances() -> dict[str, tuple[int, float]]:
-    """item -> (count, chance) of the wash recipe, read line by line from the script."""
-    results = {}
+def sifting_recipes() -> dict[str, tuple[str, str, dict[str, tuple[int, float]]]]:
+    """recipe -> (input, mesh, item -> (count, chance)) of every sifting recipe, read line by line from the script."""
+    recipes: dict[str, tuple[str, str, dict[str, tuple[int, float]]]] = {}
+    current: dict[str, tuple[int, float]] = {}
     for line in (SCRIPTS / "sediment.js").read_text().splitlines():
+        named = re.search(r"^\s*sift\('packpack:([^']+)', '([^']+)', '([^']+)'", line)
+        if named:
+            current = {}
+            recipes[named.group(1)] = (named.group(2), named.group(3), current)
         found = re.search(r"id: '([^']+)'(?:, count: (\d+))?, chance: ([\d.]+)", line)
         if found:
-            results[found.group(1)] = (int(found.group(2) or 1), float(found.group(3)))
-    return results
+            current[found.group(1)] = (int(found.group(2) or 1), float(found.group(3)))
+    return recipes
+
+
+def sediment_chances(recipe: str = "sift_sediment") -> dict[str, tuple[int, float]]:
+    return sifting_recipes()[recipe][2]
 
 
 def at_least(trials: int, chance: float, needed: int) -> float:
-    """Probability of `needed` or more successes in `trials` washes."""
+    """Probability of `needed` or more successes in `trials` sifts."""
     return sum(math.comb(trials, k) * chance**k * (1 - chance) ** (trials - k) for k in range(needed, trials + 1))
 
 
@@ -81,7 +91,7 @@ def test_the_quest_graph_follows_the_chapter_design():
     edges = {
         "suit": {"wake"}, "air": {"suit"}, "kelp": {"suit"}, "salvage": {"suit"}, "alloy": {"salvage"},
         "dredge": {"alloy"}, "zinc": {"dredge"}, "cell": {"zinc"}, "keycard": {"cell"}, "dome": {"keycard"},
-        "sediment": {"kelp"}, "andesite": {"sediment"},
+        "sediment": {"kelp"}, "andesite": {"sediment"}, "fish_trap": {"kelp"},
         "thruster": {"salvage"}, "screw": {"iron"}, "helmsman": {"launch"}, "voyage": {"helmsman"},
     }
     for key, expected in edges.items():
@@ -94,7 +104,8 @@ def test_the_quest_graph_follows_the_chapter_design():
 
     assert "launch" not in ancestors("dome")
     assert not QUESTS["launch"].optional
-    assert QUESTS["sediment"].optional and QUESTS["andesite"].optional
+    assert QUESTS["sediment"].optional and QUESTS["andesite"].optional and QUESTS["fish_trap"].optional
+    assert not any("fish_trap" in QUESTS[key].after for key in QUESTS)
 
 
 def test_existing_quest_ids_do_not_move():
@@ -130,31 +141,81 @@ def test_the_helmsman_distance_matches_its_advancement():
     assert 256 in numbers("helmsman")
 
 
-def test_the_dredge_washes_what_the_quests_say():
+def test_the_sifter_sifts_what_the_quests_say():
     chances = sediment_chances()
     assert chances["minecraft:raw_iron"] == (1, 0.2)
     assert chances["minecraft:iron_nugget"] == (1, 0.5)
     assert "create:crushed_raw_iron" not in chances
     assert {percent(item) for item in chances} <= numbers("dredge")
-    several = {count for count, _ in bq.splash_results().values() if count > 1}
+    several = {count for count, _ in bq.sift_results().values() if count > 1}
     assert several == {2} and "copper nuggets (40%, 2 at a time)" in text("dredge")
-    assert numbers("dredge") == {percent(item) for item in chances} | {bq.stack_wash_seconds(), bq.STACK} | several
+    brass = sediment_chances("sift_sediment_brass")
+    better = {round(brass[item][1] * 100) for item in ("minecraft:raw_iron", "create:zinc_nugget")}
+    assert numbers("dredge") == {percent(item) for item in chances} | several | better | {bq.stack_sift_seconds(), bq.STACK}
 
 
-def test_the_dredge_says_a_stack_washes_in_one_go():
-    # Agents read "about 140 washes" as 140 separate jobs and gave up; the fan takes a whole stack at once.
-    # 150 ticks per 16 items is Create's default fanProcessingTime, which the pack does not change.
-    assert bq.stack_wash_seconds() == 30
-    assert "about 30 seconds for 64" in text("dredge")
-    configs = [path for path in (ROOT / "pack").rglob("*.toml") if "fanProcessingTime" in path.read_text(errors="ignore")]
-    assert configs == []
+def test_the_string_mesh_sifts_at_the_odds_the_fan_washed_at():
+    """Chapter 1's grind stays what it was when sediment was washed under a fan (0.5, 0.2, 2 x 0.4, 0.12, 0.25, 0.1)."""
+    chances = sediment_chances()
+    del chances["gtceu:tiny_tin_dust"], chances["gtceu:tiny_sulfur_dust"]
+    assert chances == {"minecraft:iron_nugget": (1, 0.5), "minecraft:raw_iron": (1, 0.2), "create:copper_nugget": (2, 0.4),
+                       "create:zinc_nugget": (1, 0.12), "minecraft:clay_ball": (1, 0.25), "minecraft:flint": (1, 0.1)}
+    assert sifting_recipes()["sift_sediment"][:2] == ("packpack_tweaks:sea_sediment", "createsifter:string_mesh")
 
 
-def test_zinc_washes_are_enough_for_the_battery_and_the_screw():
+def test_rich_sediment_sifts_for_more_than_packed_but_never_makes_a_new_ingot_path():
+    for tier in ("", "_brass", "_advanced_brass"):
+        packed, rich = sediment_chances(f"sift_sediment{tier}"), sediment_chances(f"sift_rich_sediment{tier}")
+        assert rich.keys() == packed.keys()
+        for item in ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget"):
+            assert packed[item][0] == rich[item][0]
+            assert 1.15 <= rich[item][1] / packed[item][1] <= 1.6, (tier, item)
+        for item in ("minecraft:clay_ball", "minecraft:flint"):
+            assert rich[item] == packed[item]
+        assert "create:crushed_raw_iron" not in rich and "minecraft:iron_ingot" not in rich
+    assert bq.sift_results("sift_rich_sediment")["create:zinc_nugget"][1] > bq.sift_results()["create:zinc_nugget"][1]
+
+
+def test_each_mesh_tier_sifts_more_of_every_metal_than_the_one_before():
+    tiers = [sediment_chances(f"sift_sediment{tier}") for tier in ("", "_brass", "_advanced_brass")]
+    for lower, higher in itertools.pairwise(tiers):
+        assert lower.keys() <= higher.keys()
+        for item in ("minecraft:iron_nugget", "minecraft:raw_iron", "create:copper_nugget", "create:zinc_nugget"):
+            assert higher[item][0] * higher[item][1] > lower[item][0] * lower[item][1], item
+    assert "minecraft:gold_nugget" in tiers[1] and "minecraft:redstone" in tiers[2]
+    meshes = {mesh for _, mesh, _ in sifting_recipes().values()}
+    assert meshes == {"createsifter:string_mesh", "createsifter:brass_mesh", "createsifter:advanced_brass_mesh"}
+
+
+def test_the_sifting_mods_own_recipes_and_idle_meshes_are_removed():
+    """Its defaults sift plain gravel for zinc and iron, which would make the open floor a mine and skip the sediment."""
+    script = (SCRIPTS / "sediment.js").read_text()
+    assert "event.remove({ id: /^createsifter:sifting\\// })" in script
+    for mesh in ("andesite_mesh", "sturdy_mesh", "advanced_sturdy_mesh"):
+        assert f"event.remove({{ id: 'createsifter:crafting/{mesh}' }})" in script
+    assert "create:splashing" not in script
+
+
+def test_the_sediment_quest_tells_of_the_rich_patches_near_wrecks():
+    quest = text("sediment")
+    assert "rich sea sediment" in quest.lower() and "wrecks and ruins" in quest and "shovel" in quest
+
+
+def test_the_sifter_quest_quotes_a_stack_and_the_place_in_the_sub():
+    # Agents read "about 140 washes" as 140 separate jobs and gave up, so the text gives the time for a whole stack.
+    assert bq.sifter_ticks_per_item(bq.CRANK_RPM) == 10
+    assert bq.stack_sift_seconds() == 32
+    assert "about 32 seconds for 64" in text("dredge")
+    assert "inside the sub" in text("dredge") and "west of the crafting table" in text("dredge")
+    assert "place the hand crank in the gap" in text("dredge")
+    assert QUESTS["dredge"].tasks == (bq.item("createsifter:sifter"),)
+
+
+def test_zinc_sifts_are_enough_for_the_battery_and_the_screw():
     nuggets = cell_zinc() * 9
     expected = math.ceil(nuggets / sediment_chances()["create:zinc_nugget"][1])
     assert numbers("zinc") == {percent("create:zinc_nugget"), 100, 9, cell_zinc(), expected, 200, 3, 4}
-    assert "150-200 washes" in text("zinc")
+    assert "150-200 sifts" in text("zinc")
     assert "3 or 4 stacks" in text("zinc")
     assert at_least(200, 0.12, nuggets) >= 0.9
     raw_needed = iron_budget()["raw"]
@@ -163,22 +224,22 @@ def test_zinc_washes_are_enough_for_the_battery_and_the_screw():
 
 def iron_budget() -> dict[str, int]:
     """The screw's iron worked out from the recipe dump: propeller 4 plates, industrial block 1 ingot per 2."""
-    spare = dict(wreck("supply_skiff").loot)["create:propeller"] - 1
+    spare = dict(wreck("supply_skiff").loot)["create:propeller"]
     crafted = 9 - spare
     sheets = crafted * 4
     block_ingots = -(-9 // 2)
     ingots = sheets + block_ingots + 1  # the stonecutter
     salvaged = dict(wreck("survey_sub").loot)["minecraft:iron_ingot"]
     raw = ingots - salvaged
-    # 1 raw iron in 5 washes: the expected count is exact integer arithmetic.
+    # 1 raw iron in 5 sifts: the expected count is exact integer arithmetic.
     return {"crafted": crafted, "sheets": sheets, "block_ingots": block_ingots, "ingots": ingots, "salvaged": salvaged,
-            "raw": raw, "washes": -(-raw * 5 // 1), "by_hand": 6 + 2 * sheets + block_ingots + 1}
+            "raw": raw, "sifts": -(-raw * 5 // 1), "by_hand": 6 + 2 * sheets + block_ingots + 1}
 
 
 def alloy_budget(crafted: int) -> dict[str, int]:
-    """One alloy per crafted propeller, and 2 alloy for every 8 of the shafts the survey sub lacks once the fan has
-    one. Before that the dredge's casing and crank take 2, the power cell 1, and the press's depot and its casing 2."""
-    shafts_short = 9 - (dict(wreck("survey_sub").loot)["create:shaft"] - 1)
+    """One alloy per crafted propeller, and 2 alloy for every 8 of the shafts the survey sub lacks. Before that the
+    sifter's casing and crank take 2, the power cell 1, and the press's depot and its casing 2."""
+    shafts_short = 9 - dict(wreck("survey_sub").loot)["create:shaft"]
     alloy = crafted + 2 * -(-shafts_short // 8)
     before = 2 + 1 + 2
     held = sum(dict(w.loot).get("create:andesite_alloy", 0) for w in wrecks.WRECKS)
@@ -189,14 +250,14 @@ def alloy_budget(crafted: int) -> dict[str, int]:
 
 def test_the_iron_budget_in_the_text_is_the_arithmetic():
     iron = iron_budget()
-    assert iron == {"crafted": 8, "sheets": 32, "block_ingots": 5, "ingots": 38, "salvaged": 9, "raw": 29, "washes": 145,
-                    "by_hand": 76}
+    assert iron == {"crafted": 7, "sheets": 28, "block_ingots": 5, "ingots": 34, "salvaged": 9, "raw": 25, "sifts": 125,
+                    "by_hand": 68}
     alloy = alloy_budget(iron["crafted"])
-    assert alloy == {"shafts_short": 6, "alloy": 10, "alloy_before": 5, "alloy_salvaged": 4, "alloy_to_make": 11, "andesite": 22,
-                     "alloy_nuggets": 22}
+    assert alloy == {"shafts_short": 5, "alloy": 9, "alloy_before": 5, "alloy_salvaged": 4, "alloy_to_make": 10, "andesite": 20,
+                     "alloy_nuggets": 20}
     assert bq.iron_budget() == {**iron, **alloy, "by_hand_raw": iron["by_hand"] - iron["salvaged"]}
-    # 3 is the stonecutter's stone, and 5 both the industrial-block ingots and the alloy taken before the screw.
-    assert numbers("iron") == {9, 2, 8, 4, 1, 3, 32, 5, 38, 29, 145, 6, 76, 10, 11, 22}
+    assert numbers("iron") == {bq.SCREW_PROPELLERS, 2, iron["crafted"], iron["sheets"], iron["ingots"], iron["raw"],
+                               iron["sifts"], iron["by_hand"], alloy["alloy_salvaged"], alloy["alloy_to_make"]}
     assert 1.8 <= iron["by_hand"] / iron["ingots"] <= 2.2
     assert "twice the iron" in text("iron")
     assert "andesite" in text("iron") and "stone branch" in text("iron")
@@ -241,11 +302,11 @@ def test_the_dome_text_says_to_hold_the_keycard():
     assert "Hold the keycard in your hand" in text("dome")
 
 
-def test_wash_counts_round_once_on_exact_fractions():
-    assert bq.washes_for("minecraft:raw_iron", 28) == 140
-    assert bq.washes_for("create:zinc_nugget", 18) == 150
-    assert bq.washes_for("minecraft:raw_iron", 29) == 145
-    assert bq.washes_for("create:zinc_nugget", 19) == 159
+def test_sift_counts_round_once_on_exact_fractions():
+    assert bq.sifts_for("minecraft:raw_iron", 28) == 140
+    assert bq.sifts_for("create:zinc_nugget", 18) == 150
+    assert bq.sifts_for("minecraft:raw_iron", 29) == 145
+    assert bq.sifts_for("create:zinc_nugget", 19) == 159
 
 
 def test_the_wrecks_hold_what_the_iron_budget_counts_on():
@@ -265,10 +326,8 @@ def test_the_salvage_text_matches_the_wrecks():
     assert numbers("salvage") == expected
 
 
-def test_the_salvage_text_points_at_the_breach():
-    """x grows east, so the hull's x 0 end is its west end."""
-    assert {x for x, _, _ in wrecks.BREACH} == {wrecks.LIGHT_CELL[0]} == {0}
-    assert "torn open at its west end, beside the lantern" in text("salvage")
+def test_the_salvage_text_says_the_wrecks_are_crushed():
+    assert "crushed and split by the pressure" in text("salvage")
 
 
 def test_no_text_the_player_reads_carries_the_first_airlocks_position():
@@ -278,17 +337,17 @@ def test_no_text_the_player_reads_carries_the_first_airlocks_position():
     for words in (pages, text("dome"), text("voyage"), text("wake"), text("keycard")):
         assert not re.search(r"\bx -?\d|\bz -?\d|bearing -?\d|bearing about|degrees|about \d+ blocks from your sub", words), words
     assert "Council Bearing" in text("dome") and "compass" in text("voyage")
-    assert numbers("dome") == {bq.HOLD_SAFE_DEPTH}
+    assert numbers("dome") == {bq.HOLD_SAFE_DEPTH, bq.SUIT_DEPTH, bq.DOME_DEPTH}
     assert numbers("voyage") == set()
 
 
 def test_the_first_airlock_is_only_ever_inside_the_first_domes_box():
     """The routes end at the benchmark seed's door, and a run flies them to the stored door of its own seed instead."""
     xs, zs = airlock.door_box()
-    assert (575, 127) in {(x, z) for x in xs for z in zs}, "the benchmark seed's measured door"
-    assert (574, 132) in {(x, z) for x in xs for z in zs}, "seed 5512634387803135143's door, found in its region files"
+    assert (576, 114) in {(x, z) for x in xs for z in zs}, "the benchmark seed's measured door"
+    assert (576, 114) in {(x, z) for x in xs for z in zs}, "seed 5512634387803135143's door, found in its region files"
     for name in ("straight", "east", "south"):
-        assert route.named_route(name).points[-1] == (575 - route.AIRLOCK_STANDOFF, 127), name
+        assert route.named_route(name).points[-1] == (576 - route.AIRLOCK_STANDOFF, 114), name
 
 
 def test_the_floor_checked_for_a_route_covers_the_last_stretch_to_any_seeds_door():
@@ -314,14 +373,14 @@ def test_the_keycard_cooldown_and_compass_are_in_the_text():
 
 def test_the_cell_quest_matches_the_recipe_script():
     zinc = cell_zinc()
-    assert numbers("cell") == {zinc, 1}
+    assert not numbers("cell")
     assert QUESTS["zinc"].tasks == (("item", "create:zinc_ingot", zinc),)
 
 
 def test_the_helmsman_text_names_every_control():
-    for lever in HELM["frequencies"]:
-        if lever != "BRAKE":
-            assert lever in text("helmsman")
+    for lever in ("FOLLOW", "GOVERNOR"):
+        assert lever in text("helmsman")
+    assert "levers beside the seat" in text("helmsman")
     for key in ("W", "S", "A", "D", "Space", "Left Shift"):
         assert re.search(rf"\b{key}\b", text("helmsman")), key
     assert "GOVERNOR is on" in text("helmsman") and "own risk" in text("helmsman")
@@ -331,9 +390,9 @@ def test_the_helmsman_text_names_every_control():
     assert str(round(HELM["plant"]["cruise_mps"])) in text("screw")
 
 
-def test_the_typewriter_text_says_to_use_an_empty_hand():
-    """Anything in the hand, not only the quest book, stops the right-click taking control (client tier, tested with a stick)."""
-    assert "typewriter with an empty hand" in text("helmsman")
+def test_the_helmsman_text_names_the_wheel_and_not_the_typewriter():
+    assert "ship's wheel in front of the seat" in text("helmsman")
+    assert "typewriter" not in text("helmsman").lower()
 
 
 def test_the_screw_text_has_no_hull_cutting_advice():
@@ -342,13 +401,29 @@ def test_the_screw_text_has_no_hull_cutting_advice():
     assert "seals" in text("screw")
 
 
-def test_the_thruster_can_turn_the_dredge_fan_first():
-    assert "dredge fan" in text("thruster")
+def test_the_thruster_can_turn_the_sifter_first():
+    assert "turn the sifter" in text("thruster")
     assert "thruster" in text("dredge")
 
 
+def test_the_kelp_quest_quotes_the_harpoon_recipe_the_script_holds():
+    script = (SCRIPTS / "harpoon_gun.js").read_text()
+    pattern = re.search(r"\[\s*((?:'[^']*',?\s*)+)\]", script).group(1)
+    assert (pattern.count("C"), pattern.count("N"), pattern.count("R")) == (bq.HARPOON_COPPER, bq.HARPOON_NUGGETS, 1)
+    assert "harpoon gun" in text("kelp")
+
+
+def test_the_harpoon_tooltip_quotes_the_recipe_and_the_anvil_repair():
+    lang = json.loads((ROOT / "tools/tweaks-mod/src/main/resources/assets/packpack_tweaks/lang/en_us.json").read_text())
+    craft = lang["item.packpack_tweaks.harpoon_gun.tooltip.craft"]
+    assert f"{bq.HARPOON_COPPER} copper ingots" in craft
+    assert f"{bq.HARPOON_NUGGETS} iron nuggets" in craft
+    assert "1 redstone" in craft
+    assert "anvil" in lang["item.packpack_tweaks.harpoon_gun.tooltip.repair"]
+
+
 def test_the_kelp_quest_names_the_barrel_fuel_the_start_sub_holds():
-    assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD, 9, 4}
+    assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD}
     assert "Fuel in the Barrel" == QUESTS["kelp"].title
     placed = start_sub.blocks()
     held = {}
@@ -361,11 +436,29 @@ def test_the_kelp_quest_names_the_barrel_fuel_the_start_sub_holds():
     assert held[("minecraft:barrel", "minecraft:cooked_cod")] == bq.BARREL_COD
 
 
-def test_the_small_recipe_numbers_in_the_text_are_the_vanilla_ones():
+def fish_trap_ingredients() -> dict[str, int]:
+    """item -> how many of it the fish trap's recipe takes, read from the script's pattern and key."""
+    script = (SCRIPTS / "fish_trap.js").read_text()
+    pattern = "".join(re.findall(r"'([A-Z]{3})'", script))
+    key = dict(re.findall(r"(\w): '([a-z_:]+)'", script))
+    return {item: pattern.count(letter) for letter, item in key.items()}
+
+
+def test_the_fish_trap_quest_is_the_traps_own_numbers():
+    ingredients = fish_trap_ingredients()
+    assert ingredients == {"minecraft:kelp": 4, "minecraft:oak_planks": 4, "minecraft:iron_nugget": 1}
+    constants = json.loads((ROOT / "tools/tweaks-mod/src/main/resources/packpack/fish_trap_constants.json").read_text())
+    minutes = lambda one_in: round(one_in * constants["attempt_ticks"] / 1200)  # noqa: E731
+    assert numbers("fish_trap") == {minutes(constants["baited_one_in"]), minutes(constants["unbaited_one_in"]),
+                                    constants["crowd_radius"]}
+    assert QUESTS["fish_trap"].tasks == (bq.item("packpack_tweaks:fish_trap"),)
+    assert "Kelp in the first slot is bait" in text("fish_trap")
+    assert constants["baited_one_in"] < constants["unbaited_one_in"]
+
+
+def test_the_quests_that_leave_recipes_to_the_recipe_viewer_carry_no_numbers():
     assert numbers("wake") == {200}
-    assert numbers("sediment") == {2}
-    assert numbers("andesite") == {2}
-    assert numbers("alloy") == {2}
+    assert not numbers("sediment") and not numbers("andesite") and not numbers("alloy")
     assert not numbers("suit") and not numbers("air") and not numbers("launch") and not numbers("plating")
 
 
@@ -387,22 +480,60 @@ def test_quest_text_follows_the_house_style():
             assert line == line.strip() and "  " not in line, q.key
 
 
-def test_seabed_gravel_patches_cover_the_sand_floors_but_not_dry_ground(tmp_path, monkeypatch):
+def test_every_ocean_floor_is_sand_with_gravel_patches(tmp_path, monkeypatch):
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_seabed_cover()
-    sand = json.loads((tmp_path / "data/packpack/neoforge/biome_modifier/seabed_sand.json").read_text())
-    assert "packpack:seabed_gravel_patch" in sand["features"]
-    assert set(sand["biomes"]) == {f"minecraft:{b}" for b in wg.SEABED_COVER["sand"]}
-    placed = json.loads((tmp_path / "data/packpack/worldgen/placed_feature/seabed_gravel_patch.json").read_text())
+
+    def read(path):
+        return json.loads((tmp_path / path).read_text())
+
+    modifier = read("data/packpack/neoforge/biome_modifier/seabed.json")
+    assert set(modifier["biomes"]) == {f"minecraft:{b}" for biomes in wg.SEABED_COVER.values() for b in biomes}
+    assert "packpack:seabed_gravel_patch" in modifier["features"]
+    placed = read("data/packpack/worldgen/placed_feature/seabed_gravel_patch.json")
     kinds = {p["type"]: p for p in placed["placement"]}
-    assert kinds["minecraft:count"]["count"] == 2
     assert kinds["minecraft:block_predicate_filter"]["predicate"]["fluids"] == "minecraft:water"
+    # A disk is radius 2 to 5, about 45 columns: past 2 a chunk they join into a gravel floor with sand holes.
+    assert kinds["minecraft:count"]["count"] == 2
+    assert not (tmp_path / "data/packpack/worldgen/configured_feature/seabed_gravel.json").exists()
+
+
+def test_seabed_gravel_is_deep_enough_to_dig_in_the_built_datapack(tmp_path, monkeypatch):
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_seabed_cover()
+    name = "seabed_gravel_patch"
+    built = json.loads((tmp_path / f"data/packpack/worldgen/configured_feature/{name}.json").read_text())
+    committed = json.loads((wg.REPO / f"pack/datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/{name}.json").read_text())
+    assert built["config"]["half_height"] >= 3, f"{name} leaves sand under the first gravel blocks"
+    assert committed == built, f"{name} in the datapack is stale, run tools/build_worldgen.py"
 
 
 def test_the_cell_quest_says_where_the_battery_is():
-    # A fitter agent spent three minutes searching both decks: the battery sits beside the computer, behind the lectern.
+    # A fitter agent spent three minutes searching both decks: the battery sits beside the computer, at the back of the bridge.
     import start_sub
     names = start_sub.named_blocks()
-    battery, computer, lectern = names["battery"], names["computer"], names["lectern"]
-    assert sum(abs(a - b) for a, b in zip(battery, computer, strict=True)) == 1 and sum(abs(a - b) for a, b in zip(battery, lectern, strict=True)) == 1
-    assert "beside the relic computer on the bridge, behind the lectern" in text("cell")
+    battery, computer, seat = names["battery"], names["computer"], names["seat"]
+    assert sum(abs(a - b) for a, b in zip(battery, computer, strict=True)) == 1
+    assert battery[2] < 0 and battery[0] < seat[0], "port side, aft of the seat"
+    assert "beside the relic computer at the back of the bridge, on the port side" in text("cell")
+
+
+def test_the_spare_suit_is_the_kit_suit_once_and_open_from_the_start():
+    """Nick died with the suit in his hotbar and his grave lay where only a suit reaches: one spare, claimed once."""
+    quest = QUESTS["lost_at_depth"]
+    kit = [item.split("[")[0] for item in start_sub.STARTER_KIT]
+    assert quest.optional and not quest.after, "visible and claimable from the first minute"
+    assert [r.split("{")[0] for r in quest.rewards] == [*kit[:4], *kit[4:6], "create:copper_backtank"]
+    assert '"create:banktank_air": 900' in quest.rewards[-1], "the backtank comes full, like the kit's"
+    assert "armour slots" in text("lost_at_depth") and "once" in text("lost_at_depth")
+    written = bq.quest_snbt("chapter_1", quest)
+    assert written.count('type: "item"') == 7 and "repeatable" not in written
+    assert 'item: { components: {"create:banktank_air": 900}, count: 1, id: "create:copper_backtank" }' in written
+
+
+def test_suit_up_waits_for_the_suit_to_be_worn():
+    assert QUESTS["suit"].tasks == (bq.advancement("packpack:chapter1/suited"),)
+    worn = wg.CHAPTER1_ADVANCEMENTS["suited"][4]["done"]["conditions"]["player"][0]["predicate"]["equipment"]
+    assert [worn[slot]["items"] for slot in ("head", "chest", "legs", "feet")] == list(bq.SUIT)
+    assert list(bq.SUIT) == [item.split("[")[0] for item in start_sub.STARTER_KIT[:4]]
+    assert "armour slots" in text("suit") and "hatch" not in text("suit")

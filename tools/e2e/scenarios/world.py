@@ -4,34 +4,46 @@ from __future__ import annotations
 
 import time
 
+import numpy as np
+
 import build_worldgen
+import check_worldgen
 import start_sub
+import vent_sites
+import world_layers
 import wrecks
 from chapter1 import analysis
 from e2e import census as census_mod
+from e2e import find as find_mod
+from e2e import snbt
 from e2e import pregen, recipelist, seabed, softlist, terrain
 from e2e.forceload import chunk_of
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context
-from e2e.ship import ORIGIN
+from e2e.ship import ORIGIN, world_pos
 from e2e.telemetry import parse_json
 from e2e.terrain import is_soft, start_sub_mask
 from region import Region
+from worldgen_scan import scan_chunks
 
 BUILT_TIMEOUT_S = 180.0
 BARRELS = ("minecraft:barrel", "lootr:lootr_barrel")
 SEARCH = range(-40, 60)
+SEARCH_HIGH = range(90, 130)
 # Nine by nine chunks around spawn, which Chunky is asked for with a margin (it takes partial chunks).
-SPAWN_BOX = (-64, -64, 80, 80)
-SPAWN_PREGEN = (-64, -64, 79, 79)
-# build_worldgen places two gravel disks per chunk on a sand floor. Disks that overlap join into one patch, and one that
-# lands on a floor that is not sand or gravel does not take, so the patches counted are fewer than two a chunk, and
-# never more than the disks placed plus the few a stray block splits.
+SPAWN_BOX = (-64, -64, 80, 80)  # layers: ok x and z, not heights
+SPAWN_PREGEN = (-64, -64, 79, 79)  # layers: ok x and z, not heights
+# build_worldgen places two gravel disks per chunk on every ocean floor. Disks that overlap join into one patch, and one
+# that lands on a floor that is not sand or gravel does not take, so the patches counted are fewer than two a chunk,
+# and never more than the disks placed plus the few a stray block splits.
 PATCHES_PER_CHUNK = (1.0, 3.0)
-# A sand floor is only where the biome's cover is sand or mixed; the cold oceans get gravel everywhere instead. Spawn
-# is on whatever the seed gives, so the scenario names a seed whose spawn is on sand (the default seed's is a cold ocean).
-SEABED_SEED = "sand-c"
-MIN_SANDY_CHUNKS = 20
+# The floor is sand with gravel patches: gravel tops about a quarter of the columns, and never most of them (it once
+# topped 96 percent, when the cold oceans got a gravel cover).
+GRAVEL_SHARE = (0.15, 0.4)
+# A patch is dug for sea sediment (2 gravel and 2 sand) and andesite, so most of its columns must hold a useful amount.
+MIN_PATCH_DEPTH = 3
+MIN_DEEP_COLUMNS = 0.5
+MIN_OCEAN_CHUNKS = 20
 
 
 def wait_wreck_built(world, wreck: wrecks.Wreck, timeout: float = BUILT_TIMEOUT_S) -> None:
@@ -42,86 +54,123 @@ def wait_wreck_built(world, wreck: wrecks.Wreck, timeout: float = BUILT_TIMEOUT_
         time.sleep(1.0)
 
 
-def barrel_y(blocks: census_mod.WorldBlocks, wreck: wrecks.Wreck) -> int | None:
-    x, z = wreck.x + wrecks.BARREL[0], wreck.z + wrecks.BARREL[2]
-    for y in SEARCH:
+def reader(blocks: census_mod.WorldBlocks):
+    def name(x: int, y: int, z: int) -> str | None:
         state = blocks.state(x, y, z)
-        if state is not None and state.name in BARRELS:
-            return y
-    return None
+        return None if state is None else state.name
+    return name
 
 
-@scenario("world.wrecks_on_floor", "each salvage wreck is built, holds its loot barrel and lies on the sea floor")
+def footprint_chunks(wreck: wrecks.Wreck, x: int, z: int) -> set[tuple[int, int]]:
+    length, _, width = wrecks.size(wreck)
+    return {chunk_of(cx, cz) for cx in range(x, x + length, 16) for cz in range(z, z + width, 16)} | {
+        chunk_of(x + length - 1, z + width - 1), chunk_of(x + length - 1, z), chunk_of(x, z + width - 1)}
+
+
+@scenario("world.wrecks_on_floor", "each salvage wreck is built, every column of it stands whole on the sea floor as it "
+          "is, and its loot barrel has open water over it")
 def wrecks_on_floor(ctx: Context) -> None:
     world = ctx.boot()
     chunks: set[tuple[int, int]] = set()
     for wreck in wrecks.WRECKS:
         wait_wreck_built(world, wreck)
-        corners = ((wreck.x, wreck.z), (wreck.x + wrecks.LENGTH, wreck.z + wrecks.WIDTH))
-        chunks |= {(c[0], c[1]) for c in (chunk_of(*corner) for corner in corners)}
+        chunks |= footprint_chunks(wreck, wreck.x, wreck.z)
     # A frozen game never finishes unloading the chunks the datapack let go of, and `save-all` leaves those out of
     # the region files; holding them loaded makes the flush write them.
     world.corridor.change(chunks - world.corridor.held, set())
     world.corridor.wait_loaded(chunks, world.clock)
     blocks = census_mod.read_settled(lambda: world.server.rcon("save-all flush", resend=True), world.server.region_dir,
-                                     lambda read: all(barrel_y(read, wreck) is not None for wreck in wrecks.WRECKS))
+                                     lambda read: all(wrecks.find(w, reader(read), is_soft, BARRELS, SEARCH).barrel
+                                                      for w in wrecks.WRECKS))
     for wreck in wrecks.WRECKS:
         name = wreck.title
-        y = barrel_y(blocks, wreck)
-        ctx.check(f"{name}: the loot barrel stands at ({wreck.x + wrecks.BARREL[0]}, ?, {wreck.z + wrecks.BARREL[2]})",
-                  y is not None, f"found at y {y}")
-        if y is None:
-            continue
-        # The build function places every cell one below the water block it settled on, which is the barrel's own y.
-        origin = (wreck.x, y - wrecks.BARREL[1], wreck.z)
-        found = census_mod.take(blocks, wrecks.blocks(wreck), origin, margin=0)
-        ctx.check(f"{name}: every cell is the block the build names", not found.wrong and not found.unloaded, found.summary())
-        columns = [(wreck.x + dx, wreck.z + dz) for dx in range(wrecks.LENGTH) for dz in range(wrecks.WIDTH)]
-        floating = [(x, z) for x, z in columns if (below := blocks.state(x, origin[1] - 1, z)) is None or is_soft(below.name)]
-        ctx.check(f"{name}: the hull rests on the sea floor under all {len(columns)} columns", not floating,
-                  f"{len(floating)} columns over water, first {floating[:1]}")
+        found = wrecks.find(wreck, reader(blocks), is_soft, BARRELS, SEARCH)
+        ctx.check(f"{name}: the loot barrel stands on the floor with open water over it",
+                  found.barrel is not None and not found.barrel_buried, f"at {found.barrel}, buried {found.barrel_buried}")
+        ctx.check(f"{name}: every column of the template stands whole", not found.missing,
+                  f"{len(found.missing)} of {len(wrecks.blocks(wreck))} cells missing, first {found.missing[:1]}")
+        ctx.check(f"{name}: no column that reaches the floor stands over water", not found.floating,
+                  f"{len(found.floating)} columns over water, first {found.floating[:1]}")
 
 
-@scenario("world.wreck_settles_through_plants", "a wreck built over a mod plant and a coral at its sample column still lies on the floor")
+@scenario("world.find_command", "/packpack find names the coordinates of the blocks the world really has: each wreck's loot barrel and the start")
+def find_command(ctx: Context) -> None:
+    """`packpack find` is how a tester gets to the quest places, so its numbers are held against the region files: the
+    block at each wreck's reported position is the loot barrel, and the start and the crash scar are where the storage says."""
+    world = ctx.boot()
+    rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
+    chunks: set[tuple[int, int]] = set()
+    for wreck in wrecks.WRECKS:
+        wait_wreck_built(world, wreck)
+        chunks |= footprint_chunks(wreck, wreck.x, wreck.z)
+    reply = rcon("packpack find wrecks")
+    reported = find_mod.parse(reply)
+    ctx.check("every wreck has a position in `packpack find wrecks`", not find_mod.unplaced(reply) and len(reported) == len(wrecks.WRECKS), reply)
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    blocks = census_mod.read_settled(lambda: rcon("save-all flush"), world.server.region_dir,
+                                     lambda read: all(wrecks.find(w, reader(read), is_soft, BARRELS, SEARCH).barrel
+                                                      for w in wrecks.WRECKS))
+    for wreck in wrecks.WRECKS:
+        place = reported.get(f"{wreck.name} loot barrel")
+        expected = wrecks.find(wreck, reader(blocks), is_soft, BARRELS, SEARCH).barrel
+        ctx.check(f"{wreck.title}: the reported position is its loot barrel", place is not None and place.cell == expected,
+                  f"reported {place}, the barrel is at {expected}")
+    start = find_mod.parse(rcon("packpack find start"))
+    origin = tuple(int(snbt.number(snbt.payload(rcon(f"data get storage packpack:start {axis}")))) for axis in "xyz")
+    ctx.check("the start sub is reported at the stored origin", start.get("start sub") is not None and start["start sub"].cell == origin,
+              f"reported {start.get('start sub')}, stored {origin}")
+    scar = start.get("crash scar")
+    ctx.check("the crash scar is reported where a player wakes: open water over ground", scar is not None
+              and "passed" in rcon(f"execute if block {scar.cell[0]} {scar.cell[1]} {scar.cell[2]} minecraft:water")
+              and all("failed" in rcon(f"execute if block {scar.cell[0]} {scar.cell[1] - 1} {scar.cell[2]} {fluid}")
+                      for fluid in ("minecraft:water", "minecraft:air")), f"reported {scar}")
+
+
+@scenario("world.wreck_settles_through_plants", "a wreck laid over plants and corals stands on the ground under them, "
+          "and fills the gaps under its hull only")
 def wreck_settles_through_plants(ctx: Context) -> None:
-    """The settling walk samples one column. A Hybrid Aquatic plant or a coral standing on it used to stop the walk, and the
-    wreck was built on top of the plant, floating above the floor. The supply skiff is taken apart, its floor put back,
-    a coral and Hybrid Aquatic's delesseria stood on the sample column, and the build run again: its barrel must be where
-    it was, and there must be no second one."""
+    """The placer reads the floor of every column. A Hybrid Aquatic plant or a coral that stopped that reading left the
+    hull standing on the plant, above the floor. The supply skiff is laid again, high in open water, on a stone floor
+    with a step in it and a coral under two delesseria on its barrel column and on a hull column: every column must
+    stand whole on the stone, the barrel on the stone of its own column, and nothing but the hull's gaps filled."""
     world = ctx.boot()
     wreck = wrecks.WRECKS[0]
-    wait_wreck_built(world, wreck)
-    column = chunk_of(wreck.x, wreck.z)
-    flush = lambda: world.server.rcon("save-all flush", resend=True)  # noqa: E731
-
-    def barrels() -> list[int]:
-        world.corridor.change({column} - world.corridor.held, set())
-        world.corridor.wait_loaded({column}, world.clock)
-        read = census_mod.read_settled(flush, world.server.region_dir, lambda r: r.state(wreck.x, 0, wreck.z) is not None)
-        x, z = wreck.x + wrecks.BARREL[0], wreck.z + wrecks.BARREL[2]
-        return [y for y in SEARCH if (state := read.state(x, y, z)) is not None and state.name in BARRELS]
-
-    before = barrels()
-    ctx.check("the skiff's barrel stands in one place before it is taken apart", len(before) == 1, f"at {before}")
-    if len(before) != 1:
-        return
-    floor = before[0] - wrecks.BARREL[1]
+    length, _, width = wrecks.size(wreck)
+    x0, z0, floor = 200, 200, 100
+    chunks = footprint_chunks(wreck, x0, z0)
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
     rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
-    x0, x1, z0, z1 = wreck.x - 1, wreck.x + wrecks.LENGTH, wreck.z - 1, wreck.z + wrecks.WIDTH
-    rcon(f"fill {x0} {floor} {z0} {x1} {floor + wrecks.HEIGHT} {z1} minecraft:water")
-    rcon(f"fill {x0} {floor} {z0} {x1} {floor} {z1} minecraft:sand")
-    rcon(f"setblock {wreck.x} {floor + 1} {wreck.z} minecraft:brain_coral")
-    rcon(f"setblock {wreck.x} {floor + 2} {wreck.z} hybrid_aquatic:delesseria")
-    rcon(f"setblock {wreck.x} {floor + 3} {wreck.z} hybrid_aquatic:delesseria")
-    ctx.check("the sample column is a coral under a Hybrid Aquatic plant", "passed" in rcon(
-        f"execute if block {wreck.x} {floor + 1} {wreck.z} #{wrecks.SINKS_TAG}") and "passed" in rcon(
-        f"execute if block {wreck.x} {floor + 2} {wreck.z} #{wrecks.SINKS_TAG}"), "")
-    rcon(f"data remove storage packpack:wrecks {wreck.name}")
-    rcon(f"execute positioned {wreck.x} {wrecks.SEARCH_FROM_Y} {wreck.z} run function packpack:wreck_{wreck.name}_settle")
-    world.corridor.held.discard(column)
-    after = barrels()
-    ctx.check("the rebuilt skiff has the barrel where it was, and only one", after == before,
-              f"was at {before}, now at {after}")
+    # Thick enough for the cells a template presses into the floor, which would hang under a one block floor.
+    rcon(f"fill {x0 - 1} {floor - 3} {z0 - 1} {x0 + length} {floor + 20} {z0 + width} minecraft:water")
+    rcon(f"fill {x0 - 1} {floor - 3} {z0 - 1} {x0 + length} {floor} {z0 + width} minecraft:stone")
+    step = x0 + length // 2
+    rcon(f"fill {step} {floor + 1} {z0 - 1} {x0 + length} {floor + 1} {z0 + width} minecraft:stone")
+    bx, _, bz = wrecks.barrel_cell(wreck)
+    hull = min(c for c, state in wrecks.blocks(wreck).items() if c[1] < wrecks.REST and c[0] != bx)
+    for px, pz in ((x0 + bx, z0 + bz), (x0 + hull[0], z0 + hull[2])):
+        top = floor + (px >= step)
+        rcon(f"setblock {px} {top + 1} {pz} minecraft:brain_coral")
+        rcon(f"setblock {px} {top + 2} {pz} hybrid_aquatic:delesseria")
+        rcon(f"setblock {px} {top + 3} {pz} hybrid_aquatic:delesseria")
+    reply = rcon(f"packpack wreck {wrecks.template_id(wreck)} {x0} {z0}")
+    ctx.check("the placer lays the skiff", "Laid" in reply, reply.strip())
+    moved = wrecks.Wreck(wreck.name, wreck.title, x0, z0, wreck.loot)
+    blocks = census_mod.read_settled(lambda: rcon("save-all flush"), world.server.region_dir,
+                                     lambda read: wrecks.find(moved, reader(read), is_soft, BARRELS, SEARCH_HIGH).barrel)
+    found = wrecks.find(moved, reader(blocks), is_soft, BARRELS, SEARCH_HIGH)
+    barrel_floor = floor + (x0 + bx >= step)
+    ctx.check("the barrel stands on the stone under the plants", found.barrel == (x0 + bx, barrel_floor + 1, z0 + bz),
+              f"at {found.barrel}, the stone is at {barrel_floor}")
+    ctx.check("every column of the skiff stands whole", not found.missing, f"first missing {found.missing[:1]}")
+    ctx.check("no column of the skiff stands on water or on a plant", not found.floating, f"{found.floating[:3]}")
+    columns = {(x0 + x, z0 + z) for x, _, z in wrecks.blocks(wreck)}
+    outside = [(x, y, z) for x in range(x0 - 1, x0 + length + 1) for z in range(z0 - 1, z0 + width + 1)
+               if (x, z) not in columns for y in range(floor + 2 + (x >= step), floor + 12)
+               if (state := blocks.state(x, y, z)) is not None and not is_soft(state.name)]
+    ctx.check("nothing beside the wreck was filled or built on", not outside, f"{len(outside)} blocks, first {outside[:1]}")
+    rcon(f"fill {x0 - 1} {floor - 3} {z0 - 1} {x0 + length} {floor + 20} {z0 + width} minecraft:water")
 
 
 @scenario("world.soft_blocks", "the live server's blocks without collision are the list the oracle was committed with")
@@ -136,37 +185,46 @@ def soft_blocks(ctx: Context) -> None:
               else f"{len(live)} ids")
 
 
-@scenario("world.seabed_gravel", "on a fresh pregen around spawn the sand floors carry about two gravel patches a chunk, "
-          "on top and not buried")
+@scenario("world.seabed_gravel", "on a fresh pregen around spawn the floor is mostly sand, with about two gravel patches "
+          "a chunk, on top, not buried and a few blocks deep")
 def seabed_gravel(ctx: Context) -> None:
-    seed = ctx.options.seed or SEABED_SEED
+    seed = ctx.options.seed
     region_dir, failed = pregen.pregenerate(SPAWN_PREGEN, ctx.options.java, seed, scenario="seabed-gravel")
     ctx.check("the spawn chunks generated without chunk errors", not failed, pregen.describe(failed))
     ship = start_sub_mask()
     field = terrain.floor_heightfield(region_dir, SPAWN_BOX, ship)
     tops = seabed.top_blocks(field, SPAWN_BOX)
     column_cover = seabed.covers(Region(region_dir), field, SPAWN_BOX)
-    sandy = ("sand", "mixed")
-    chunks = seabed.chunks_with_cover(column_cover, sandy)
-    by_cover = {c: sum(1 for v in column_cover.values() if v == c) for c in ("sand", "mixed", "gravel", None)}
-    ctx.note(seed=seed, sandy_chunks=chunks, columns_by_cover={str(k): v for k, v in by_cover.items()})
-    if chunks < MIN_SANDY_CHUNKS:
-        raise Invalid(f"only {chunks} of {seabed.chunk_count(SPAWN_BOX)} chunks around spawn have a sand or mixed floor "
-                      f"(columns by cover {by_cover}) on seed {seed}: there are no sand floors to count patches on")
-    found = seabed.patches({cell: name for cell, name in tops.items() if column_cover.get(cell) in sandy})
+    oceans = tuple(build_worldgen.SEABED_COVER)
+    chunks = seabed.chunks_with_cover(column_cover, oceans)
+    by_cover = {str(c): sum(1 for v in column_cover.values() if v == c) for c in (*oceans, None)}
+    ctx.note(seed=seed, ocean_chunks=chunks, columns_by_cover=by_cover)
+    if chunks < MIN_OCEAN_CHUNKS:
+        raise Invalid(f"only {chunks} of {seabed.chunk_count(SPAWN_BOX)} chunks around spawn have an ocean floor "
+                      f"(columns by cover {by_cover}) on seed {seed}: there are no sea floors to count patches on")
+    ocean_tops = {cell: name for cell, name in tops.items() if column_cover.get(cell) in oceans}
+    gravel, sand = seabed.share(ocean_tops, seabed.GRAVEL), seabed.share(ocean_tops, seabed.SAND)
+    low, high = GRAVEL_SHARE
+    ctx.check(f"gravel tops {low:.0%} to {high:.0%} of the sea floor and sand more of it", low <= gravel <= high and sand > gravel,
+              f"gravel {gravel:.1%}, sand {sand:.1%} of {len(ocean_tops)} columns")
+    found = seabed.patches(ocean_tops)
     per_chunk = len(found) / chunks
     sizes = sorted(p.size for p in found)
     ctx.note(gravel_patches=len(found), per_chunk=round(per_chunk, 2), patch_sizes=sizes)
     low, high = PATCHES_PER_CHUNK
-    ctx.check(f"the sand floors carry {low:g} to {high:g} gravel patches a chunk", low <= per_chunk <= high,
-              f"{len(found)} patches in {chunks} sand chunks, {per_chunk:.2f} a chunk")
+    ctx.check(f"the sea floors carry {low:g} to {high:g} gravel patches a chunk", low <= per_chunk <= high,
+              f"{len(found)} patches in {chunks} ocean chunks, {per_chunk:.2f} a chunk")
     blocks = census_mod.WorldBlocks(region_dir)
-
 
     def open_above(x: int, y: int, z: int) -> bool:
         state = blocks.state(x, y, z)
         return (x, y, z) in ship or (state is not None and is_soft(state.name))
 
+    column_depths = seabed.depths(field, found, lambda x, y, z: getattr(blocks.state(x, y, z), "name", None))
+    deep = sum(d >= MIN_PATCH_DEPTH for d in column_depths) / max(len(column_depths), 1)
+    ctx.note(gravel_column_depths={d: column_depths.count(d) for d in sorted(set(column_depths))})
+    ctx.check(f"at least {MIN_DEEP_COLUMNS:.0%} of the gravel columns are {MIN_PATCH_DEPTH} or more blocks deep", deep >= MIN_DEEP_COLUMNS,
+              f"{deep:.0%} of {len(column_depths)} columns, median depth {int(np.median(column_depths)) if column_depths else 0}")
     under = seabed.buried(field, found, open_above)
     ctx.check("every gravel patch is the top of its columns, with open water above it", not under,
               f"{len(under)} of {sum(sizes)} gravel columns covered, first {under[:1]}")
@@ -178,13 +236,13 @@ BLAST_SAMPLES = 300
 # the tweaks mod's tag and the loot tables tools/build_worldgen.py writes from it. The plating (hull, glass and door)
 # is found in the domes' caches and gives nothing when broken, and the life support gives nothing on purpose: both are
 # Nick's to decide, and are only reported.
-RELIC_BLOCKS = ("packpack_tweaks:relic_thruster", "packpack_tweaks:relic_helm", "packpack_tweaks:relic_battery",
+RELIC_BLOCKS = ("packpack_tweaks:relic_thruster", "packpack_tweaks:relic_helm", "packpack_tweaks:ship_wheel", "packpack_tweaks:relic_battery",
                 "packpack_tweaks:relic_computer", "packpack_tweaks:relic_shaft_seal")
 UNIQUE_BLOCKS = {block: block for block in (*RELIC_BLOCKS, *build_worldgen.kept_blocks())}
 LOST_ON_PURPOSE = (start_sub.LIFE_SUPPORT,)
-# What a kept block's own data holds that a player cannot set again by looking at the block: how many bound keys the
-# typewriter has, the depth the command unit was set to.
-KEPT_DATA = {"simulated:linked_typewriter": ("GLFWKey", len(start_sub.TYPEWRITER_KEYS)), "create_submarine:command_sub": ("TargetDepth: 194", 1)}
+# What a kept block's own data holds that a player cannot set again by looking at the block: the depth the command unit
+# was set to.
+KEPT_DATA = {"create_submarine:command_sub": ("TargetDepth: 194", 1)}
 
 
 def placed_block_ids() -> list[str]:
@@ -255,31 +313,6 @@ def broken_block_data(world, block: str) -> str:
     return rcon("data get entity @e[type=item,limit=1] Item")
 
 
-@scenario("world.wreck_sinks", "a wreck settles through everything without a collision shape, and stops on everything else")
-def wreck_sinks(ctx: Context) -> None:
-    """The settling walk of a wreck is the block tag packpack:wreck_sinks. A mod plant or a coral that was not in it at
-    the sample column left the hull standing on top of it, above the floor. Every block of the committed soft list is
-    placed in the world and asked whether the tag holds it, with sand, gravel and the wreck's own hull as the control."""
-    world = ctx.boot()
-    x, y, z = 30, 250, 30
-    world.corridor.change({chunk_of(x, z)} - world.corridor.held, set())
-    world.corridor.wait_loaded({chunk_of(x, z)}, world.clock)
-
-    def in_tag(block: str) -> bool:
-        world.server.rcon(f"setblock {x} {y} {z} {block}", resend=True)
-        return "passed" in world.server.rcon(f"execute if block {x} {y} {z} #{wrecks.SINKS_TAG}", resend=True)
-
-    wanted = wrecks.sinks()
-    missing = [block for block in wanted if not in_tag(block)]
-    ctx.check(f"the tag holds all {len(wanted)} blocks of the soft list and the sea pickle", not missing, f"missing {missing[:5]}")
-    plants = ("minecraft:water", "minecraft:kelp", "minecraft:seagrass", "minecraft:sea_pickle", "hybrid_aquatic:delesseria",
-              "minecraft:brain_coral_fan")
-    ctx.check("the tag holds water, kelp, seagrass and Hybrid Aquatic's plants and corals", all(in_tag(b) for b in plants), "")
-    hard = [b for b in ("minecraft:sand", "minecraft:gravel", "minecraft:stone", "packpack_tweaks:relic_hull", wrecks.HULL[0]) if in_tag(b)]
-    ctx.check("the tag does not hold sand, gravel, stone or a hull", not hard, f"holds {hard}")
-    world.server.rcon(f"setblock {x} {y} {z} minecraft:air", resend=True)
-
-
 CRATE_WOODS = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo")
 CRATE_OPENINGS = 40
 FISH_ROLLS = 20000
@@ -331,3 +364,499 @@ def fishing_crates(ctx: Context) -> None:
               bool(crates_up) and set(crates_up) <= {f"hybrid_aquatic:{wood}_crate" for wood in crates}, f"crates {crates_up}")
     ctx.check(f"{FISH_ROLLS} bites bring up no iron, gold, diamond or raw metal themselves", not set(items) & set(EARLY_TIER_ITEMS),
               str(sorted(set(items) & set(EARLY_TIER_ITEMS))))
+
+
+RICH_SEDIMENT = "packpack_tweaks:rich_sea_sediment"
+# Two patches of radius 1 are about 29 blocks; the floor and the hull take some, so a wreck is held to a lower bar.
+MIN_RICH_AROUND_WRECK = 12
+FLOOR_SPAN = 20
+
+
+@scenario("world.rich_sediment_at_wrecks", "each quest wreck has patches of rich sea sediment in the floor around it, and none under its hull")
+def rich_sediment_at_wrecks(ctx: Context) -> None:
+    world = ctx.boot()
+    reach = wrecks.PATCH_GAP + 4
+    chunks: set[tuple[int, int]] = set()
+    for wreck in wrecks.WRECKS:
+        wait_wreck_built(world, wreck)
+        length, _, width = wrecks.size(wreck)
+        corners = ((wreck.x - reach, wreck.z - reach), (wreck.x + length + reach, wreck.z + width + reach))
+        low, high = (chunk_of(*corner) for corner in corners)
+        chunks |= {(cx, cz) for cx in range(low[0], high[0] + 1) for cz in range(low[1], high[1] + 1)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    blocks = census_mod.read_settled(lambda: world.server.rcon("save-all flush", resend=True), world.server.region_dir,
+                                     lambda read: all(wrecks.find(w, reader(read), is_soft, BARRELS, SEARCH).barrel
+                                                      for w in wrecks.WRECKS))
+    for wreck in wrecks.WRECKS:
+        length, _, width = wrecks.size(wreck)
+        barrel = wrecks.find(wreck, reader(blocks), is_soft, BARRELS, SEARCH).barrel
+        # The barrel's column stands on its own floor, so the floor there is the barrel's height less its rest.
+        y = barrel[1] - (wrecks.barrel_cell(wreck)[1] - wrecks.REST)
+        # The wreck lies on the floor as it is, so its patches do too: on the default seed the floor under the Survey
+        # Sub's west patch is at -12 and under its east one at -1, and a few blocks either side of the barrel missed one.
+        around = [(x, yy, z) for x in range(wreck.x - reach, wreck.x + length + reach)
+                  for z in range(wreck.z - reach, wreck.z + width + reach) for yy in range(y - FLOOR_SPAN, y + FLOOR_SPAN)]
+        rich = [cell for cell in around if (state := blocks.state(*cell)) is not None and state.name == RICH_SEDIMENT]
+        ctx.check(f"{wreck.title}: at least {MIN_RICH_AROUND_WRECK} blocks of rich sea sediment lie around it",
+                  len(rich) >= MIN_RICH_AROUND_WRECK, f"{len(rich)} blocks")
+        hull = {(wreck.x + x, wreck.z + z) for x, _, z in wrecks.blocks(wreck)}
+        under_hull = [cell for cell in rich if (cell[0], cell[2]) in hull]
+        ctx.check(f"{wreck.title}: none lies under the hull", not under_hull, f"{under_hull[:2]}")
+        ctx.check(f"{wreck.title}: every patch block has open water or another patch block over it",
+                  all((above := blocks.state(x, yy + 1, z)) is None or above.name in ("minecraft:water", RICH_SEDIMENT) or is_soft(above.name)
+                      for x, yy, z in rich), "a patch is buried or covered")
+
+
+# A rod of each kind the pack has: the vanilla rod (Tide takes it over), Tide's own, and Aquaculture's.
+FISHING_RODS = ("minecraft:fishing_rod", "tide:stone_fishing_rod", "aquaculture:iron_fishing_rod")
+HOOK_WATCH_TICKS = 600
+HOOK_STEP_TICKS = 10
+# A hook resting on the floor sits in the water block over it; a bite pulls it about, but never far up.
+HOOK_RISE_LIMIT = 3.0
+BITE_WAIT_TICKS = 2400
+ANGLER = "packpack probe angler"
+HARPOON_QUARRY = ("tide:ocean_perch", "aquaculture:pink_salmon")
+
+
+# The crash piled mounds of sand and gravel round the sub, and a bolt that stops in one never reaches the creature behind it.
+CLEAR_SIDE = 4
+CLEAR_AHEAD = 14
+
+
+def angler_on_the_floor(world) -> tuple[float, float, float]:
+    """The angler stands on the sea floor beside the start sub's door ladder, facing south into open water."""
+    x, _, z = start_sub.named_blocks()["door_ladder"]
+    fx, fy, fz = world_pos((x, 0, z + 2))
+    floor = next(y for y in range(fy + 4, fy - 12, -1)
+                 if "Test passed" not in world.server.rcon(f"execute if block {fx} {y} {fz} minecraft:water", resend=True))
+    world.server.rcon(f"fill {fx - CLEAR_SIDE} {floor + 1} {fz} {fx + CLEAR_SIDE} {floor + 4} {fz + CLEAR_AHEAD} minecraft:water", resend=True)
+    world.server.rcon(f"{ANGLER} stand {fx + 0.5} {floor + 1} {fz + 0.5} 0 20")
+    return fx + 0.5, floor + 1.0, fz + 0.5
+
+
+def watch_hook(world) -> list[dict]:
+    track = []
+    for _ in range(HOOK_WATCH_TICKS // HOOK_STEP_TICKS):
+        world.clock.advance(HOOK_STEP_TICKS)
+        hook = parse_json(world.server.rcon(f"{ANGLER} hook", resend=True))
+        track.append(hook)
+        if not hook["present"]:
+            break
+    return track
+
+
+def wait_for_catch(world) -> dict:
+    world.server.rcon(f"{ANGLER} reel")
+    for _ in range(BITE_WAIT_TICKS // 20):
+        world.clock.advance(20)
+        caught = parse_json(world.server.rcon(f"{ANGLER} report", resend=True))["catch"]
+        if caught:
+            return caught
+    return {}
+
+
+@scenario("world.deep_fishing", "a rod cast on the sea floor beside the start sub: the hook stays down by the floor, gets a bite and "
+          "brings up a fish, for the vanilla rod, Tide's rod and Aquaculture's")
+def deep_fishing(ctx: Context) -> None:
+    """Every fishing hook floats up to the surface, and its line parts about 32 blocks from the angler, so a hook cast on
+    the floor rose out of reach and was gone before anything bit. The angler is a fake player (`packpack probe
+    angler`), and each cast is the rod's own use; the bite is the hook's own, and the catch its own retrieve."""
+    world = ctx.boot()
+    world.clock.freeze()
+    _, feet, _ = angler_on_the_floor(world)
+    caught = {}
+    for rod in FISHING_RODS:
+        world.server.rcon(f"{ANGLER} use {rod}")
+        track = watch_hook(world)
+        out = [hook for hook in track if hook["present"]]
+        highest = max((hook["y"] for hook in out), default=None)
+        ctx.note(**{f"hook_{rod.split(':')[0]}": {"type": out[0]["type"] if out else None, "highest": highest,
+                                                  "last": track[-1], "seconds_out": len(out) * HOOK_STEP_TICKS / 20}})
+        ctx.check(f"{rod}: the hook is still out on the line after {HOOK_WATCH_TICKS // 20} s", bool(out) and len(out) == len(track),
+                  f"out for {len(out) * HOOK_STEP_TICKS / 20} s, last seen at y {out[-1]['y'] if out else None}")
+        ctx.check(f"{rod}: the hook stays within {HOOK_RISE_LIMIT} blocks of the floor the angler stands on",
+                  highest is not None and highest - feet <= HOOK_RISE_LIMIT, f"highest y {highest}, angler's feet at y {feet}")
+        catch = wait_for_catch(world) if out and len(out) == len(track) else {}
+        caught[rod] = catch
+        ctx.check(f"{rod}: a bite on the floor brings something up", bool(catch.get("items")), str(catch))
+    ctx.note(catches=caught)
+
+
+@scenario("world.harpoon_every_fish", "the harpoon gun lands every Tide and Aquaculture fish that can spawn, reels one of each in for its "
+          "own item, and only drags a dolphin, which it never lands")
+def harpoon_every_fish(ctx: Context) -> None:
+    """The harpoon hooked only the fish on its tag, so Tide's and Aquaculture's fish were struck like sharks. The census
+    makes one of every water animal the world's biomes can spawn and asks the harpoon about it; then a fake angler on
+    the floor (`packpack probe angler harpoon`) shoots a fish of each mod, which the line brings in, and a dolphin."""
+    world = ctx.boot()
+    world.clock.freeze()
+    rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
+    census = parse_json(rcon(f"{ANGLER} census"))["types"]
+    modded = [row for row in census if row["type"].split(":")[0] in ("tide", "aquaculture") and "health" in row]
+    refused = [row for row in modded if not row["lands"] and row["health"] <= HARPOON_LANDS_UP_TO_HEALTH]
+    ctx.note(harpoon_census=census)
+    ctx.check("the census finds Tide's and Aquaculture's fish among the world's spawns",
+              {row["type"].split(":")[0] for row in modded} == {"tide", "aquaculture"}, str([row["type"] for row in modded]))
+    ctx.check("the harpoon lands every Tide and Aquaculture fish of 12 health or less that can spawn", not refused, str(refused))
+    ctx.check("the harpoon never lands a dolphin", not any(row["lands"] for row in census if row["type"] == "minecraft:dolphin"))
+    x, feet, z = angler_on_the_floor(world)
+    rcon(f"{ANGLER} stand {x} {feet} {z} 0 0")
+    for index, fish in enumerate((*HARPOON_QUARRY, "minecraft:dolphin")):
+        tag = f"harpoon_quarry_{index}"
+        rcon(f'summon {fish} {x} {feet + 1.3} {z + 8} {{NoAI:1b,PersistenceRequired:1b,Tags:["{tag}"]}}')
+        rcon(f"{ANGLER} harpoon @e[tag={tag},limit=1]")
+        for _ in range(12):
+            world.clock.advance(HOOK_STEP_TICKS)
+            if parse_json(rcon(f"{ANGLER} report"))["bolt"] == "none":
+                break
+        alive = "Test passed" in rcon(f"execute if entity @e[tag={tag}]")
+        report = parse_json(rcon(f"{ANGLER} report"))
+        inventory, phases = report["inventory"], report["phases"]
+        if fish == "minecraft:dolphin":
+            ctx.check("a dolphin is hooked but not landed: it is still alive and still on the line",
+                      alive and report["bolt"] == "HOOKED", str(report))
+            rcon(f"{ANGLER} use packpack_tweaks:harpoon_gun")
+            rcon(f"kill @e[tag={tag}]")
+        else:
+            ctx.check(f"{fish} is hooked and reeled in to the angler", "HOOKED" in phases and not alive, str(phases))
+            ctx.check(f"{fish} lands as its own item in the angler's inventory", any(i.startswith(f"{fish} ") for i in inventory),
+                      str(inventory))
+    ctx.note(harpoon_inventory=parse_json(rcon(f"{ANGLER} report"))["inventory"])
+
+
+# (entity, NoAI): held still, a creature moves only as the line drags it; swimming, it fights the line.
+HARPOON_DRAG_QUARRY = (("minecraft:cod", True), ("minecraft:turtle", True), ("minecraft:dolphin", True),
+                       ("hybrid_aquatic:bull_shark", True), ("minecraft:turtle", False), ("hybrid_aquatic:bull_shark", False))
+# HarpoonLine.MAX_QUARRY_HEALTH: sharks and monsters above it are dragged, not landed.
+HARPOON_LANDS_UP_TO_HEALTH = 12.0
+HARPOON_DRAG_AHEAD = 8.0
+HARPOON_DRAG_TICKS = 120
+HARPOON_DRAG_STEP = 2
+# The drag's speed is read over the first steps on the line, before a creature reaches the angler and is held there.
+HARPOON_SPEED_SAMPLES = 4
+ANGLER_EYE_HEIGHT = 1.62
+# Of each block a held creature moves while hooked, at most this much may be across the line rather than along it.
+HARPOON_SIDEWAYS_LIMIT = 0.05
+
+
+def drag_sample(rcon, selector: str) -> dict:
+    report = parse_json(rcon(f"{ANGLER} report"))
+    pos = snbt.numbers(rcon(f"data get entity {selector} Pos"))[:3]
+    return {"phase": report["bolt"], "pos": pos or None, "center": report.get("center")}
+
+
+def drag_trace(world, rcon, selector: str, eye: tuple[float, float, float]) -> list[dict]:
+    """The creature every few ticks, each step split into the part along the line to the angler's eyes and the part
+    across it."""
+    samples = [drag_sample(rcon, selector)]
+    for _ in range(HARPOON_DRAG_TICKS // HARPOON_DRAG_STEP):
+        world.clock.advance(HARPOON_DRAG_STEP)
+        sample = drag_sample(rcon, selector)
+        before = samples[-1]
+        point = "center" if before["center"] and sample["center"] else "pos"
+        start, end = before[point], sample[point]
+        if start and end:
+            step = np.subtract(end, start)
+            toward = np.subtract(eye, start)
+            toward = toward / max(float(np.linalg.norm(toward)), 1e-9)
+            along = float(step @ toward)
+            sample["along"] = round(along, 4)
+            sample["across"] = round(float(np.linalg.norm(step - along * toward)), 4)
+        samples.append(sample)
+        if sample["phase"] == "none" or not sample["pos"]:
+            break
+    return samples
+
+
+@scenario("world.harpoon_drag", "everything the harpoon hits is hooked and dragged straight along the line to the angler's eyes, slower the more health it has; "
+          "small fish land, big creatures come slowly and live, and the angler lets go with another use or by changing items")
+def harpoon_drag(ctx: Context) -> None:
+    """Nick saw the harpoon shove a creature sideways instead of pulling it toward him. A fake angler on the floor shoots
+    each creature eight blocks ahead, and every few ticks the creature's movement is split into the part along the line
+    to the angler's eyes and the part across it."""
+    world = ctx.boot()
+    world.clock.freeze()
+    rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
+    x, feet, z = angler_on_the_floor(world)
+    rcon(f"{ANGLER} stand {x} {feet} {z} 0 0")
+    eye = (x, feet + ANGLER_EYE_HEIGHT, z)
+    traces = {}
+    speeds = {}
+    for index, (creature, no_ai) in enumerate(HARPOON_DRAG_QUARRY):
+        tag = f"harpoon_drag_{index}"
+        selector = f"@e[tag={tag},limit=1]"
+        label = f"{creature} {'held' if no_ai else 'swimming'}"
+        rcon(f'summon {creature} {x} {feet + 1.0} {z + HARPOON_DRAG_AHEAD} '
+             f'{{NoAI:{int(no_ai)}b,PersistenceRequired:1b,Silent:1b,Tags:["{tag}"]}}')
+        health = snbt.number(snbt.payload(rcon(f"data get entity {selector} Health"))) or 0.0
+        rcon(f"{ANGLER} harpoon {selector}")
+        samples = drag_trace(world, rcon, selector, eye)
+        report = parse_json(rcon(f"{ANGLER} report"))
+        hooked = [s for s in samples if s["phase"] == "HOOKED" and "along" in s]
+        along = sum(s["along"] for s in hooked)
+        across = sum(s["across"] for s in hooked)
+        alive = "data:" in rcon(f"data get entity {selector} Health")
+        after = snbt.number(snbt.payload(rcon(f"data get entity {selector} Health"))) if alive else None
+        first = hooked[:HARPOON_SPEED_SAMPLES]
+        speeds[label] = sum(s["along"] for s in first) / max(len(first) * HARPOON_DRAG_STEP, 1)
+        traces[label] = {"phases": report["phases"], "health": [health, after], "along": round(along, 2),
+                         "across": round(across, 2), "blocks_per_tick": round(speeds[label], 3), "samples": samples}
+        ctx.check(f"{label}: the bolt hooks it", "HOOKED" in report["phases"], str(report["phases"]))
+        if no_ai:
+            ctx.check(f"{label}: the line drags it toward the angler's eyes, not sideways",
+                      along > 1.0 and across <= HARPOON_SIDEWAYS_LIMIT * along, f"along {along:.2f}, across {across:.2f}")
+        if creature == "minecraft:cod":
+            ctx.check(f"{label}: it lands in the angler's inventory", not alive and any(i.startswith(f"{creature} ") for i in report["inventory"]),
+                      f"alive {alive}, inventory {report['inventory']}")
+        else:
+            ctx.check(f"{label}: the hook does light damage and leaves it alive", after is not None and 0 < health - after <= 4,
+                      f"health {health} -> {after}")
+        if report["bolt"] != "none":
+            release = "minecraft:stick" if creature == "minecraft:dolphin" else "packpack_tweaks:harpoon_gun"
+            rcon(f"{ANGLER} use {release}")
+            world.clock.advance(20)
+            ctx.check(f"{label}: the angler lets go by {'changing items' if release == 'minecraft:stick' else 'using the gun again'}",
+                      parse_json(rcon(f"{ANGLER} report"))["bolt"] == "none")
+        rcon(f"kill {selector}")
+    ctx.check("a big creature comes in slower than a small fish",
+              all(speeds[f"{c} held"] < speeds["minecraft:cod held"] / 2 for c in ("minecraft:turtle", "hybrid_aquatic:bull_shark")),
+              str(speeds))
+    ctx.check("the line drags a dolphin faster than a turtle, which has more health",
+              speeds["minecraft:dolphin held"] > 2 * speeds["minecraft:turtle held"], str(speeds))
+    ctx.note(harpoon_drag=traces)
+
+
+VENT_BOX = vent_sites.FIELD_RADIUS + 4
+VENT_ORE_BLOCKS = ("basalt_cassiterite", "basalt_galena", "basalt_sphalerite", "basalt_pyrite", "basalt_diamond")
+# A field's spots that a placed ore did not take (a building, a plant on the floor) are few.
+VENT_MIN_FILLED = 0.75
+VENT_ORE_HEIGHT = 6
+GROW_TICKS_FOR_TEST = 6000
+
+
+@scenario("world.vent_field", "a vent field generates on the floor of its chamber at the depth between the copper and the steel suit, with its core, "
+          "chimneys and ore in clusters, and no ore anywhere else around it")
+def vent_field(ctx: Context) -> None:
+    site = vent_sites.site(0, 0)
+    reach = check_worldgen.VENT_REACH
+    bounds = (site[0] - reach, site[1] - reach, site[0] + reach, site[1] + reach)
+    region_dir, failed = pregen.pregenerate(bounds, ctx.options.java, ctx.options.seed, scenario="vent-field")
+    ctx.check("the chunks round the field generated without chunk errors", not failed, pregen.describe(failed))
+    region = Region(region_dir)
+    found = check_worldgen.check_vent(region, site, [check_worldgen.FIRST_SLOT])
+    ctx.note(vent=found)
+    ctx.check(f"the field at {site} has its core, its floor {found['depth_m']} m down and its ore: {found['ores']}", not found["problems"],
+              "; ".join(found["problems"]))
+    chunks = {(cx, cz) for cx in range(bounds[0] >> 4, (bounds[2] >> 4) + 1) for cz in range(bounds[1] >> 4, (bounds[3] >> 4) + 1)}
+    scan = scan_chunks(region, chunks)
+    ctx.check("no structure reaches into the field's chamber", not check_worldgen.vent_structure_failures(scan.starts, [site]),
+              "; ".join(check_worldgen.vent_structure_failures(scan.starts, [site])))
+    ctx.check("no ore lies outside the field in the chunks round it", not check_worldgen.vent_free_ores(scan),
+              str(dict(check_worldgen.vent_free_ores(scan))))
+    ctx.check("the field is a trip from the first dome and clear of the start", found["from_first_dome"] > check_worldgen.MIN_VENT_FROM_DOME
+              and found["from_start"] > check_worldgen.MIN_VENT_FROM_START, f"{found['from_first_dome']} from the first dome, {found['from_start']} from the start")
+
+
+def vent_command(world, site: tuple[int, int], command: str) -> str:
+    return world.server.rcon(f"execute in minecraft:overworld positioned {site[0]} {vent_sites.FLOOR_Y} {site[1]} run {command}", resend=True)
+
+
+def vent_status(world, site: tuple[int, int]) -> dict:
+    return parse_json(vent_command(world, site, "packpack vents status"))
+
+
+@scenario("world.vent_regrows", "a vent core puts mined-out ore back one a day, a few days of it after a long absence at most, and only into the field's own spots")
+def vent_regrows(ctx: Context) -> None:
+    site = vent_sites.site(0, 0)
+    world = ctx.boot()
+    reach = vent_sites.FIELD_RADIUS + 6
+    chunks = {(cx, cz) for cx in range((site[0] - reach) >> 4, ((site[0] + reach) >> 4) + 1)
+              for cz in range((site[1] - reach) >> 4, ((site[1] + reach) >> 4) + 1)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    before = vent_status(world, site)
+    spots = sum(before["spots"].values())
+    filled = sum(before["grown"].values())
+    ctx.note(before=before)
+    ctx.check("the field's core stands and every chunk of its ore is loaded", before["core"] and before["unloaded"] == 0, str(before))
+    ctx.check(f"the field starts with its ore in {VENT_MIN_FILLED:.0%} or more of its {spots} spots", filled >= VENT_MIN_FILLED * spots, f"{filled} of {spots}")
+    y = vent_sites.FLOOR_Y - 1
+    for ore in VENT_ORE_BLOCKS:
+        for z0, z1 in ((site[1] - VENT_BOX, site[1]), (site[1] + 1, site[1] + VENT_BOX)):
+            world.server.rcon(f"fill {site[0] - VENT_BOX} {y} {z0} {site[0] + VENT_BOX} {y + VENT_ORE_HEIGHT} {z1} minecraft:water replace gtceu:{ore}_ore",
+                              resend=True)
+    mined = vent_status(world, site)
+    ctx.check("mining it all out leaves no ore in its spots", sum(mined["grown"].values()) == 0, str(mined["grown"]))
+    world.clock.advance(300)
+    ctx.check("a few minutes of play put none back", sum(vent_status(world, site)["grown"].values()) == 0, "")
+    days = 3
+    vent_command(world, site, f"packpack vents age {days * 6000 + 1000}")
+    world.clock.advance(200)
+    after_days = vent_status(world, site)
+    ctx.check(f"{days} days away put back {days} ore", sum(after_days["grown"].values()) == days, str(after_days["grown"]))
+    vent_command(world, site, "packpack vents age 2000000")
+    world.clock.advance(200)
+    after_long = vent_status(world, site)
+    regrown = sum(after_long["grown"].values())
+    ctx.check(f"a long absence is made up for by at most {16} more ore", regrown <= days + 16, f"{regrown} in all")
+    ctx.check("and does make up for it", regrown > days + 1, f"{regrown} in all")
+    ctx.check("ore only comes back in kinds the field has", all(after_long["grown"].get(k, 0) <= n for k, n in after_long["spots"].items()), str(after_long))
+    ctx.note(after_days=after_days, after_long=after_long)
+    core_y = vent_sites.FLOOR_Y - 1 + vent_sites.CENTRAL_HEIGHT
+    world.server.rcon(f"fill {site[0] - VENT_BOX} {y} {site[1] - VENT_BOX} {site[0] + VENT_BOX} {y + VENT_ORE_HEIGHT} {site[1] + VENT_BOX} minecraft:water replace gtceu:basalt_cassiterite_ore",
+                      resend=True)
+    world.server.rcon(f"setblock {site[0]} {core_y} {site[1]} minecraft:water", resend=True)
+    world.server.rcon(f"setblock {site[0]} {core_y} {site[1]} packpack_tweaks:vent_core", resend=True)
+    world.clock.advance(200)
+    replaced = vent_status(world, site)
+    vent_command(world, site, f"packpack vents age {GROW_TICKS_FOR_TEST * 2 + 1000}")
+    world.clock.advance(200)
+    grown_again = sum(vent_status(world, site)["grown"].values()) - sum(replaced["grown"].values())
+    ctx.check("a core broken in creative and placed back at its own place grows ore again", replaced["core"] and grown_again >= 1,
+              f"{sum(replaced['grown'].values())} -> +{grown_again}")
+
+
+@scenario("world.vent_locator", "the commands name the nearest vent field the way the layout puts it, and the helm's readout would give the same")
+def vent_locator(ctx: Context) -> None:
+    world = ctx.boot()
+    for origin in ((0, 0), (700, 200), (-3000, 2500)):
+        nearest = min((s for i in range(-8, 9) for j in range(-8, 9) if (s := vent_sites.site(i, j))),
+                      key=lambda s: (s[0] - origin[0]) ** 2 + (s[1] - origin[1]) ** 2)
+        reply = world.server.rcon(f"execute in minecraft:overworld positioned {origin[0]} 0 {origin[1]} run packpack find vents", resend=True)
+        ctx.check(f"from {origin} the nearest field is {nearest}", f"nearest vent field: {nearest[0]} " in reply and f" {nearest[1]}," in reply, reply[:200])
+
+
+@scenario("world.steel_suit", "the steel-lined helmet makes the copper suit hold the vent chambers and the plain copper suit does not")
+def steel_suit(ctx: Context) -> None:
+    site = vent_sites.site(0, 0)
+    world = ctx.boot()
+    recipe = parse_json(world.server.rcon("packpack probe suit recipe", resend=True))
+    ctx.check("the helmet's recipe hands back a copper helmet with the lining", recipe["item"] == "create:copper_diving_helmet" and recipe["lined"],
+              str(recipe))
+    ctx.check("and it takes the helmet, steel plates and rubber", recipe["ingredients"] == 1 + 4 + 1, str(recipe))
+    chunks = {(cx, cz) for cx in range((site[0] - 24) >> 4, ((site[0] + 24) >> 4) + 1) for cz in range((site[1] - 24) >> 4, ((site[1] + 24) >> 4) + 1)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    cases = {"the 200 m floor": (site[0] + 40, world_layers.START_FLOOR_Y, site[1]), "the vent chamber": (site[0] + 40, vent_sites.FLOOR_Y, site[1])}
+    results = {}
+    for name, (x, y, z) in cases.items():
+        for lined in (False, True):
+            reply = world.server.rcon(f"execute in minecraft:overworld positioned {x} {y} {z} run packpack probe suit {str(lined).lower()}", resend=True)
+            results[name, lined] = parse_json(reply)
+    ctx.note(suit={f"{n}/{'lined' if lined else 'plain'}": r for (n, lined), r in results.items()})
+    for lined in (False, True):
+        floor = results["the 200 m floor", lined]
+        ctx.check(f"the {'lined' if lined else 'plain'} suit takes no harm on the 200 m floor", floor["in_water"] and floor["health"] >= 20.0 and not floor["slowed"], str(floor))
+    plain, lined = results["the vent chamber", False], results["the vent chamber", True]
+    ctx.check("the plain copper suit is crushed in the vent chamber (a fake diver cannot be hurt, so the slowness stands for the damage)",
+              plain["in_water"] and plain["slowed"], str(plain))
+    ctx.check("the lined suit holds there", lined["in_water"] and not lined["slowed"], str(lined))
+
+
+COUNCIL_COIN = "packpack_tweaks:pp_coin"
+COUNCIL_SLOTS = 4
+COUNCIL_FILLS = 2
+
+
+def council_probe(world, command: str) -> dict:
+    return parse_json(world.server.rcon(f"packpack probe council {command}", resend=True))
+
+
+def council_offer(offer: dict) -> tuple[int, str, int, str]:
+    """An offer's cost and result as (count, item) pairs: the probe prints them as "16 minecraft:dried_kelp_block"."""
+    cost_count, cost_item = offer["cost"].split(" ", 1)
+    result_count, result_item = offer["result"].split(" ", 1)
+    return int(cost_count), cost_item, int(result_count), result_item
+
+
+@scenario("world.council_terminal", "the first dome's airlock tube has a requisition terminal over the cache barrel; handing in a request pays coins, "
+          "coins buy wares, the board turns with the day and a restart keeps what was filled; villagers trade in coins")
+def council_terminal(ctx: Context) -> None:
+    world = ctx.boot()
+    world.clock.freeze()
+    found = council_probe(world, "spot")
+    ctx.check("the probe finds the first dome and works out the terminal's place", "terminal" in found, str(found))
+    x, y, z = found["terminal"]
+    chunks = {(cx, cz) for cx in ((x - 16) >> 4, (x + 16) >> 4) for cz in ((z - 16) >> 4, (z + 16) >> 4)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    found = council_probe(world, "spot")
+    ctx.note(spot=found)
+    ctx.check("the terminal block stands over the cache barrel when the first dome's airlock generates", found["block"] == "packpack_tweaks:council_terminal"
+              and found["below"] in BARRELS, str(found))
+    catalog = council_probe(world, "catalog")
+    ctx.check(f"every item the terminal and the villagers trade in exists ({catalog['checked']} checked)", not catalog["missing"], str(catalog["missing"]))
+
+    status = council_probe(world, "status")
+    offers = status["offers"]
+    requests = [council_offer(o) for o in offers[:COUNCIL_SLOTS]]
+    wares = {council_offer(o)[3]: (i + COUNCIL_SLOTS, council_offer(o)) for i, o in enumerate(offers[COUNCIL_SLOTS:])}
+    ctx.note(board=status)
+    ctx.check(f"the board lists {COUNCIL_SLOTS} different requests, each paying coins", len({r[1] for r in requests}) == COUNCIL_SLOTS
+              and all(r[3] == COUNCIL_COIN and r[1] != COUNCIL_COIN for r in requests), str(requests))
+    ctx.check("hull, glass, a door, seeds, a backtank and a vent chart are for sale",
+              {"packpack_tweaks:relic_hull", "packpack_tweaks:relic_glass", "packpack_tweaks:relic_door", "create:copper_backtank", "minecraft:compass"} <= set(wares),
+              str(sorted(wares)))
+    ctx.check("every ware is paid for in coins", all(w[1][1] == COUNCIL_COIN for w in wares.values()), str(wares))
+
+    count, item, pay, _ = requests[0]
+    inventory = council_probe(world, f"give {item} {count * COUNCIL_FILLS}")
+    ctx.check("the angler holds the goods of the first request twice over", inventory.get(item) == count * COUNCIL_FILLS, str(inventory))
+    for fill in range(1, COUNCIL_FILLS + 1):
+        done = council_probe(world, "trade 0")
+        ctx.check(f"fill {fill} of the first request takes its goods and pays {pay} coin(s)", done["ready"]
+                  and done["inventory"].get(COUNCIL_COIN) == pay * fill and done["inventory"].get(item, 0) == count * (COUNCIL_FILLS - fill), str(done))
+    status = council_probe(world, "status")
+    ctx.check("the board shows the request used up", status["offers"][0]["uses"] == COUNCIL_FILLS == status["offers"][0]["max"], str(status["offers"][0]))
+    council_probe(world, f"give {item} {count}")
+    again = council_probe(world, "trade 0")
+    ctx.check("a third fill is refused and the goods stay", not again["ready"] and again["inventory"].get(item) == count, str(again))
+
+    index, ware = wares["packpack_tweaks:relic_hull"]
+    price, hull = ware[0], ware[2]
+    council_probe(world, f"give {COUNCIL_COIN} {price * 3}")
+    before = council_probe(world, "trade 63")["inventory"]
+    bought = council_probe(world, f"trade {index}")
+    ctx.check(f"{price} coins buy {hull} relic hull", bought["ready"] and bought["inventory"].get("packpack_tweaks:relic_hull") == hull
+              and bought["inventory"].get(COUNCIL_COIN) == before.get(COUNCIL_COIN) - price, f"{before} -> {bought}")
+    for name in ("create:copper_backtank", "minecraft:compass"):
+        index, ware = wares[name]
+        council_probe(world, f"give {COUNCIL_COIN} {ware[0]}")
+        done = council_probe(world, f"trade {index}")
+        ctx.check(f"{ware[0]} coins buy {name}", done["ready"] and done["inventory"].get(name) == 1, str(done))
+    index, ware = wares["packpack_tweaks:relic_door"]
+    limit = council_probe(world, "status")["offers"][index]["max"]
+    council_probe(world, f"give {COUNCIL_COIN} {ware[0] * (limit + 1)}")
+    taken = [council_probe(world, f"trade {index}")["ready"] for _ in range(limit + 1)]
+    ctx.check(f"a ware sells {limit} times a day and no more", taken == [True] * limit + [False], str(taken))
+
+    day_one = council_probe(world, "status")
+    boards = []
+    for _ in range(6):
+        council_probe(world, "skip 1")
+        boards.append([o["cost"] for o in council_probe(world, "status")["offers"][:COUNCIL_SLOTS]])
+    fresh = council_probe(world, "status")
+    ctx.check("a new day empties the ledger", all(o["uses"] == 0 for o in fresh["offers"]), str(fresh["offers"][:6]))
+    ctx.check("and the board is a new one on some of the next days", any(b != [o["cost"] for o in day_one["offers"][:COUNCIL_SLOTS]] for b in boards), str(boards))
+    ctx.check("the day counter moved on", fresh["epoch"] == day_one["epoch"] + 6, f"{day_one['epoch']} -> {fresh['epoch']}")
+
+    count, item, _, _ = council_offer(fresh["offers"][0])
+    council_probe(world, f"give {item} {count}")
+    council_probe(world, "trade 0")
+    filled = council_probe(world, "status")
+    world.server.rcon("save-all flush", resend=True)
+    world.server.restart()
+    after = council_probe(world, "status")
+    ctx.check("a restart keeps the day and the filled request", after["epoch"] >= filled["epoch"]
+              and after["offers"][0]["uses"] == filled["offers"][0]["uses"] == 1 and after["offers"][0]["cost"] == filled["offers"][0]["cost"],
+              f"{filled['offers'][0]} -> {after['offers'][0]}")
+
+    seen = {}
+    for profession, wants in (("fisherman", "minecraft:cod"), ("farmer", "minecraft:wheat"), ("toolsmith", "minecraft:stone_pickaxe"),
+                              ("cleric", "minecraft:dried_kelp_block")):
+        reply = council_probe(world, f"villager {profession}")
+        seen[profession] = reply["offers"]
+        ctx.check(f"a {profession} trades in coins and wants nothing from the land", bool(reply["offers"]) and any(wants in o for o in reply["offers"])
+                  and all(COUNCIL_COIN in o and "emerald" not in o for o in reply["offers"]), str(reply["offers"]))
+    ctx.note(villagers=seen)

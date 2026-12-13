@@ -46,11 +46,23 @@ def test_steering_reads_the_samples_pose_and_heading():
 
 
 def test_the_ramp_climbs_one_block_per_block_and_stays_up():
-    commands = ramp.commands(floor=-14, floor_min=-16, x0=60, length=20, half_width=12, height=20, plateau=5)
+    commands = ramp.commands(floor=-14, x0=60, length=20, half_width=12, height=20, plateau=5)
     assert len(commands) == 25
-    assert commands[0] == "fill 60 -16 -12 60 -13 12 minecraft:stone"
-    assert commands[19].startswith("fill 79 -16 -12 79 6 12")
-    assert commands[24].startswith("fill 84 -16 -12 84 6 12"), "a plateau as high as the ramp"
+    assert commands[0] == "fill 60 -13 -12 60 -13 12 minecraft:stone"
+    assert commands[19].startswith("fill 79 -13 -12 79 6 12")
+    assert commands[24].startswith("fill 84 -13 -12 84 6 12"), "a plateau as high as the ramp"
+
+
+def test_the_approach_is_levelled_to_one_floor_by_filling_lows_and_carving_highs():
+    import numpy as np
+
+    tops = np.array([[-16, -16, -14], [-14, -14, -14], [-10, -15, -14]])
+    commands = ramp.level_commands(tops, x_start=20, floor=-14, half_width=12)
+    assert commands == [
+        "fill 20 -16 -12 20 -14 12 minecraft:stone",
+        "fill 22 -15 -12 22 -14 12 minecraft:stone",
+        "fill 22 -13 -12 22 -10 12 minecraft:water",
+    ]
 
 
 def test_the_first_contact_is_read_from_the_log_at_the_moment_it_appeared():

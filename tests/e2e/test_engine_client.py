@@ -153,6 +153,73 @@ def test_the_game_directory_is_the_base_with_the_pack_over_it_and_the_base_is_un
     assert options["soundCategory_master"] == "0.0"
 
 
+FTB_QUESTS_CLIENT = """{
+\tnotifications: {
+\t\t# Valid values: "toast", "chat", "action_bar", "none"
+\t\tcompletion_style: "toast"
+\t\treward_style: "toast"
+\t}
+\tpinned: {
+\t\tcompletion_style: "untouched"
+\t}
+}
+"""
+
+
+def hud_base(tmp_path: Path) -> Path:
+    base = tmp_path / "base"
+    (base / "mods").mkdir(parents=True)
+    (base / "config").mkdir()
+    (base / "config" / "sodium-extra-options.json").write_text(json.dumps({"extra_settings": {"toasts": True, "show_fps": False}}))
+    (base / "config" / "ftbquests-client.snbt").write_text(FTB_QUESTS_CLIENT)
+    (base / "config" / "ftbchunks-client.snbt").write_text("{\n\tminimap: {\n\t\tenabled: true\n\t}\n}\n")
+    return base
+
+
+def read_options(game_dir: Path) -> dict[str, str]:
+    return dict(line.split(":", 1) for line in (game_dir / "options.txt").read_text().splitlines())
+
+
+def test_a_test_client_has_no_chat_toasts_or_minimap_in_its_frames_and_the_base_keeps_them(tmp_path):
+    base = hud_base(tmp_path)
+    target = client.prepare_game_dir(tmp_path / "game", base, make_pack(tmp_path / "pack"))
+    options = read_options(target)
+    assert options["chatScale"] == "0.0" and options["showAutosaveIndicator"] == "false"
+    assert options["tutorialStep"] == "none" and options["narrator"] == "0" and options["chatVisibility"] == "0"
+    sodium = json.loads((target / "config" / "sodium-extra-options.json").read_text())["extra_settings"]
+    assert sodium["toasts"] is False and sodium["recipe_toast"] is False and sodium["show_fps"] is False
+    quests = (target / "config" / "ftbquests-client.snbt").read_text()
+    assert '\t\tcompletion_style: "chat"\n\t\treward_style: "chat"' in quests
+    assert 'completion_style: "untouched"' in quests, "only the named section changes"
+    assert "enabled: false" in (target / "config" / "ftbchunks-client.snbt").read_text()
+    assert (base / "config" / "ftbquests-client.snbt").read_text() == FTB_QUESTS_CLIENT
+    assert json.loads((base / "config" / "sodium-extra-options.json").read_text())["extra_settings"]["toasts"] is True
+
+
+def test_a_players_view_keeps_the_hud_and_overrides_still_win(tmp_path):
+    base = hud_base(tmp_path)
+    target = client.prepare_game_dir(tmp_path / "game", base, make_pack(tmp_path / "pack"), overrides={"fov": "0.5"},
+                                     clean_hud=False)
+    assert "chatScale" not in read_options(target) and read_options(target)["fov"] == "0.5"
+    assert json.loads((target / "config" / "sodium-extra-options.json").read_text())["extra_settings"]["toasts"] is True
+    assert "enabled: true" in (target / "config" / "ftbchunks-client.snbt").read_text()
+
+
+def test_snbt_keys_that_are_not_there_are_not_added():
+    text = "{\n\tminimap: {\n\t\tenabled: true\n\t}\n}\n"
+    assert client.set_snbt_values(text, {"minimap": {"missing": "1"}, "other": {"enabled": "false"}}) == text
+
+
+def test_a_tweaks_jar_built_elsewhere_reaches_the_client_too(tmp_path, monkeypatch):
+    probe = tmp_path / "probe.jar"
+    probe.write_bytes(b"probe build")
+    monkeypatch.setenv(client.TWEAKS_JAR_ENV, str(probe))
+    base = tmp_path / "base"
+    (base / "mods").mkdir(parents=True)
+    target = client.prepare_game_dir(tmp_path / "game", base, make_pack(tmp_path / "pack"))
+    assert (target / "mods" / "packpack-tweaks-1.0.0.jar").read_bytes() == b"probe build"
+
+
 def test_the_assets_are_hardlinks_and_prisms_are_only_read(tmp_path):
     prism = tmp_path / "prism"
     (prism / "assets" / "indexes").mkdir(parents=True)
@@ -176,6 +243,14 @@ def test_a_prism_instance_without_mods_is_refused(tmp_path):
     (tmp_path / "instances" / "empty" / "minecraft").mkdir(parents=True)
     with pytest.raises(client.ClientError, match="not a Prism instance"):
         client.prism_instance_dir("empty", tmp_path)
+
+
+def test_a_built_base_outlives_the_instance_it_was_copied_from(tmp_path):
+    base = tmp_path / "client-base"
+    (base / "mods").mkdir(parents=True)
+    assert client.base_source("deleted-instance", base) == base
+    with pytest.raises(client.ClientError, match="never read"):
+        client.base_source("pack-pack-stable-test", base)
 
 
 # ---- the isolation ------------------------------------------------------------------------------------------------
@@ -377,3 +452,59 @@ def test_a_server_jvm_crash_is_a_failed_check_and_not_a_refused_connection(tmp_p
         saved = json.loads(next(tmp_path.glob(f"*-{scenario}-*/result.json")).read_text())
         assert [c["name"] for c in saved["checks"] if not c["passed"]] == ["the server JVM did not crash"]
         assert "Some::frame" in saved["checks"][-1]["detail"]
+
+
+def test_the_pack_overlay_replaces_a_base_file_without_writing_through_its_hardlink(tmp_path):
+    pack = make_pack(tmp_path / "pack")
+    (pack / "global_packs" / "required_resources" / "menu").mkdir(parents=True)
+    (pack / "global_packs" / "required_resources" / "menu" / "pack.mcmeta").write_text("{}")
+    base = tmp_path / "base"
+    (base / "mods").mkdir(parents=True)
+    (base / "config").mkdir()
+    (base / "config" / "from-pack.toml").write_text("x=0")
+    target = client.prepare_game_dir(tmp_path / "game", base, pack)
+    assert (target / "config" / "from-pack.toml").read_text() == "x=1"
+    assert (base / "config" / "from-pack.toml").read_text() == "x=0"
+    assert (target / "global_packs" / "required_resources" / "menu" / "pack.mcmeta").is_file()
+
+
+
+class ScriptedDisplay:
+    """A game whose grabs are a scripted series of grey levels, the last one repeated."""
+
+    def __init__(self, levels):
+        self.levels = list(levels)
+        self.grabs = 0
+
+    def screenshot(self, path):
+        self.grabs += 1
+        level = self.levels.pop(0) if len(self.levels) > 1 else self.levels[0]
+        Image.fromarray(np.full((720, 1280, 3), level, dtype=np.uint8)).save(path)
+        return path
+
+
+def glancing_tier(tmp_path, monkeypatch, levels):
+    from e2e import result
+    monkeypatch.setattr(result, "RUN_ROOT", tmp_path)
+    monkeypatch.setattr(client_tier, "VIEW_POLL_S", 0.0)
+    tier = client_tier.Tier(result.Run.start("glance"), client_tier.Options())
+    tier.game = ScriptedDisplay(levels)
+    return tier
+
+
+def test_a_move_waits_out_the_stale_view_and_the_chunks_drawing_in(tmp_path, monkeypatch):
+    """The previous view hung on for seconds after a teleport on a loaded machine (2026-12-08 verifier run)."""
+    tier = glancing_tier(tmp_path, monkeypatch, [40, 40, 40, 40, 90, 120, 140, 140, 140, 200])
+    assert tier.after_move(lambda: None) is not None
+    assert tier.game.grabs == 9, "it stops once the new view has held still for two polls"
+
+
+def test_a_move_that_never_draws_is_noted(tmp_path, monkeypatch):
+    tier = glancing_tier(tmp_path, monkeypatch, [40])
+    assert tier.after_move(lambda: None, stale_s=1e9, timeout=0.05) is None
+    assert tier.run.notes["views_never_settled"]
+
+
+def test_a_move_expected_to_look_the_same_settles_without_a_change(tmp_path, monkeypatch):
+    tier = glancing_tier(tmp_path, monkeypatch, [40])
+    assert tier.after_move(lambda: None, stale_s=0.0) is not None

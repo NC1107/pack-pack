@@ -1,4 +1,4 @@
-// The relic battery's repair part, from what the dredge brings up: copper and zinc around an
+// The relic battery's repair part, from what the sifter brings up: copper and zinc around an
 // andesite alloy core. Repaired, the battery works day and night instead of only around noon.
 ServerEvents.recipes(event => {
   event.shaped('packpack_tweaks:relic_power_cell', [

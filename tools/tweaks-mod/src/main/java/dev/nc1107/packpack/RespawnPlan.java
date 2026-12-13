@@ -11,9 +11,11 @@ final class RespawnPlan {
     enum Choice {
         /** The respawn is fine as the game chose it. */
         STAY,
-        /** The escape pod beside the start sub. */
-        POD,
-        /** A random place in one of the nearest domes, which becomes the player's respawn position. */
+        /** Inside the launched sub's cabin, which holds the sea back at any depth she is rated for. */
+        SUB,
+        /** The sea floor at the crash scar behind the start sub, in a fresh suit: a sub that cannot take the player in, before a dome. */
+        WAKE,
+        /** A random place in the dome nearest the sub, which becomes the player's respawn position. */
         DOME
     }
 
@@ -28,12 +30,19 @@ final class RespawnPlan {
         return hasRespawnPosition && !respawnForced && !missingRespawnBlock;
     }
 
-    /** The end fight's return portal is the one respawn that is never moved. */
-    static Choice choose(boolean fromEndFight, boolean waterAtEye, boolean reachedDome, boolean podDry) {
+    /**
+     * The end fight's return portal is the one respawn that is never moved. A sub that can be boarded comes first,
+     * wherever she is: it is the only place the player's gear is not the limit. A dome is the last resort, since
+     * the domes lie past the suit's rating and the way out of one is only as good as the sub waiting outside it.
+     */
+    static Choice choose(boolean fromEndFight, boolean waterAtEye, boolean subBoardable, boolean reachedDome, boolean wakeStands) {
         if (fromEndFight || !waterAtEye) {
             return Choice.STAY;
         }
-        return !reachedDome && podDry ? Choice.POD : Choice.DOME;
+        if (subBoardable) {
+            return Choice.SUB;
+        }
+        return !reachedDome && wakeStands ? Choice.WAKE : Choice.DOME;
     }
 
     /** Whether the player is where the plan put them, in the level it chose. */

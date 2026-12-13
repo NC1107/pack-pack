@@ -8,8 +8,12 @@ import dev.nc1107.packpack.RespawnPlan.Choice;
 import org.junit.jupiter.api.Test;
 
 class RespawnPlanTest {
-    private static Choice choose(boolean endFight, boolean water, boolean dome, boolean podDry) {
-        return RespawnPlan.choose(endFight, water, dome, podDry);
+    private static Choice choose(boolean endFight, boolean water, boolean dome, boolean wakeStands) {
+        return RespawnPlan.choose(endFight, water, false, dome, wakeStands);
+    }
+
+    private static Choice chooseWithSub(boolean endFight, boolean water, boolean dome, boolean wakeStands) {
+        return RespawnPlan.choose(endFight, water, true, dome, wakeStands);
     }
 
     @Test
@@ -19,17 +23,17 @@ class RespawnPlanTest {
     }
 
     @Test
-    void waterAtTheEyesSendsAPlayerWhoHasNotReachedADomeToThePod() {
-        assertEquals(Choice.POD, choose(false, true, false, true));
+    void waterAtTheEyesSendsAPlayerWhoHasNotReachedADomeToTheCrashScar() {
+        assertEquals(Choice.WAKE, choose(false, true, false, true));
     }
 
     @Test
-    void aPlayerWhoReachedADomeGoesToADomeEvenWhenThePodIsDry() {
+    void aPlayerWhoReachedADomeGoesToADomeEvenWhenTheCrashScarHasGround() {
         assertEquals(Choice.DOME, choose(false, true, true, true));
     }
 
     @Test
-    void aFloodedPodSendsEveryoneToADome() {
+    void aCrashScarWithNoGroundSendsEveryoneToADome() {
         assertEquals(Choice.DOME, choose(false, true, false, false));
         assertEquals(Choice.DOME, choose(false, true, true, false));
     }
@@ -38,6 +42,28 @@ class RespawnPlanTest {
     void theEndFightReturnIsNeverMoved() {
         assertEquals(Choice.STAY, choose(true, true, false, true));
         assertEquals(Choice.STAY, choose(true, true, true, false));
+        assertEquals(Choice.STAY, chooseWithSub(true, true, true, true));
+    }
+
+    /** Nick's 0.34.0 playtest: he sailed to the first dome, died outside it with the sub moored there, and was sent 1049 blocks away. */
+    @Test
+    void aPlayerWhoSailedToADomeAndDiedBesideTheSubWakesInTheSubNotInADome() {
+        assertEquals(Choice.DOME, choose(false, true, true, true), "what 0.34.0 did");
+        assertEquals(Choice.SUB, chooseWithSub(false, true, true, true));
+    }
+
+    @Test
+    void aSubThatCanBeBoardedComesBeforeTheCrashScarAndTheDomeWhateverThePlayerHasDone() {
+        for (boolean dome : new boolean[]{false, true}) {
+            for (boolean wakeStands : new boolean[]{false, true}) {
+                assertEquals(Choice.SUB, chooseWithSub(false, true, dome, wakeStands));
+            }
+        }
+    }
+
+    @Test
+    void aPlayerOnDryLandIsLeftAloneEvenWithABoardableSub() {
+        assertEquals(Choice.STAY, chooseWithSub(false, false, true, true));
     }
 
     @Test

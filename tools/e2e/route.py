@@ -156,5 +156,5 @@ def blocked_options(mode: str, sim: SimResult, field: Heightfield) -> list[str]:
         options.append("fly it with --mode follow, which climbs over rising floor")
     if sim.outcome != CONTACT:
         options.append(f"the governor stopped the sub: {sim.reason}")
-    options.append("pick another route in tests/e2e/routes.toml, for example south, which goes around the ridge")
+    options.append("pick another route in tests/e2e/routes.toml, for example south, which keeps to the low floor")
     return options

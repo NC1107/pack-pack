@@ -1,5 +1,6 @@
 """Chapter 1's scarcity: nothing early tier lies around the sea, and the checks that keep it so."""
 
+import collections
 import json
 import re
 from pathlib import Path
@@ -260,7 +261,8 @@ def test_structure_starts_are_read_with_the_box_of_their_pieces():
         "minecraft:ocean_ruin_cold": {"id": "INVALID"},
     }}}
     assert worldgen_scan.structure_starts(chunk) == [
-        worldgen_scan.Start("minecraft:shipwreck", (3, -2), (48, -32, 70, -18))]
+        worldgen_scan.Start("minecraft:shipwreck", (3, -2), (48, -32, 70, -18),
+                            ((48, -14, -32, 60, -5, -20), (55, -14, -30, 70, -5, -18)))]
     assert worldgen_scan.structure_starts({}) == []
 
 
@@ -345,6 +347,7 @@ def test_gregtech_loot_fails_even_inside_a_dome_and_an_unknown_table_fails():
 def test_ore_and_domed_structures_are_failures():
     scan = worldgen_scan.Scan()
     scan.ores["create:zinc_ore"] = 61
+    scan.ore_chunks[(5, 5)] = collections.Counter({"create:zinc_ore": 61})
     scan.starts.append(worldgen_scan.Start("minecraft:shipwreck", (40, 8), (630, 120, 650, 140)))
     scan.starts.append(worldgen_scan.Start("minecraft:shipwreck", (10, 8), (160, 120, 180, 140)))
     failures = check_worldgen.leak_failures(scan, [DOME], FakeSources({}))

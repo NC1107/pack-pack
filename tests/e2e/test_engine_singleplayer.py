@@ -28,7 +28,7 @@ def test_a_grey_button_is_told_from_the_panorama_and_from_a_button_with_text_in_
 
 
 def saved(**changes):
-    door = [airlock.door_box()[0][5], -12, airlock.door_box()[1][5]]
+    door = [airlock.door_box()[0][5], -42, airlock.door_box()[1][0]]
     world = {"spawn": ORIGIN, "storage": {"x": 0, "y": -9, "z": 0, "first_airlock": door},
              "player": {"Health": 20.0, "Pos": [0.5, -9.0, 0.5], "Tags": ["packpack_started"],
                         "Inventory": [{"Slot": 8, "id": "ftbquests:book"}]}}
@@ -42,22 +42,33 @@ def verdicts(tmp_path, log, world):
     return [c.passed for c in run.checks]
 
 
+BUILT_THEN_JOINED = f"[x] {singleplayer.BUILT_AT_BOOT}\n[x] {singleplayer.client.USERNAME} {singleplayer.client.JOINED}\n"
+
+
 def test_a_world_where_the_player_lives_in_the_cabin_with_the_airlock_stored_passes(tmp_path):
     world, door = saved()
-    log = f"[x] The first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n"
-    assert verdicts(tmp_path, log, world) == [True] * 5
+    log = f"[x] The first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n" + BUILT_THEN_JOINED
+    assert verdicts(tmp_path, log, world) == [True] * 6
 
 
 def test_a_player_the_crush_killed_fails_the_first_three_checks(tmp_path):
     world, door = saved(player={"Health": 0.0, "Pos": [0.5, -13.0, 0.5], "Tags": [], "Inventory": []})
-    log = f"Helmsman {singleplayer.DEATH}\nThe first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n"
-    assert verdicts(tmp_path, log, world) == [False, False, False, True, True]
+    log = f"Helmsman {singleplayer.DEATH}\nThe first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n" + BUILT_THEN_JOINED
+    assert verdicts(tmp_path, log, world) == [False, False, False, True, True, True]
+
+
+def test_a_start_sub_built_after_the_join_or_never_fails_the_last_check(tmp_path):
+    world, door = saved()
+    airlock_line = f"The first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n"
+    joined_then_built = "".join(reversed(BUILT_THEN_JOINED.splitlines(keepends=True)))
+    assert verdicts(tmp_path, airlock_line + joined_then_built, world)[-1] is False
+    assert verdicts(tmp_path, airlock_line, world)[-1] is False
 
 
 def test_a_spawn_that_moved_or_an_airlock_that_was_never_stored_fails(tmp_path):
     world, door = saved(spawn=[0, -12, 0])
-    log = f"The first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n"
-    assert verdicts(tmp_path, log, world)[-1] is False
+    log = f"The first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n" + BUILT_THEN_JOINED
+    assert verdicts(tmp_path, log, world)[4] is False
     world, _ = saved()
     del world["storage"]["first_airlock"]
     assert verdicts(tmp_path, log, world)[3] is False

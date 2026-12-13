@@ -40,10 +40,10 @@ import java.util.Optional;
 /**
  * The start sub's own systems. The relic battery is flat: it only gives power around noon, when
  * a little light reaches the sea floor, until it is repaired with a power cell made from what the
- * dredge brings up. The relic computer decrypts the council records, which prints the keycard that
+ * sifter brings up. The relic computer decrypts the council records, which prints the keycard that
  * opens the domes' airlocks, but decrypting needs steady power: the noon charge alone won't hold,
  * so the keycard waits for the repaired battery. Walking to the first dome only takes a few
- * minutes, so this is what makes the dredge and the repair the way into chapter 1's ending.
+ * minutes, so this is what makes the sifter and the repair the way into chapter 1's ending.
  */
 public final class RelicSystems {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
@@ -63,6 +63,8 @@ public final class RelicSystems {
     public static final DeferredBlock<RelicComputer> COMPUTER = BLOCKS.register("relic_computer", () -> new RelicComputer(RELIC));
     public static final DeferredItem<Item> POWER_CELL = PackPackItems.ITEMS.registerSimpleItem("relic_power_cell", new Item.Properties().stacksTo(16));
     public static final DeferredItem<Item> KEYCARD = PackPackItems.ITEMS.register("council_keycard", () -> new Item(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<Item> DIVING_LAMP = PackPackItems.ITEMS.register("diving_lamp", DivingLamp::new);
 
     static {
         PackPackItems.ITEMS.registerSimpleBlockItem(BATTERY);
