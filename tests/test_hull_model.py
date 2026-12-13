@@ -8,6 +8,7 @@ import pytest
 
 import hull_model
 import start_sub
+import world_layers
 
 ROOT = Path(__file__).resolve().parents[1]
 SAUCER = ROOT / "tests" / "fixtures" / "saucer_blocks.json"
@@ -49,14 +50,16 @@ def test_sealed_doorways_and_a_default_rated_screw_read_131_as_in_game():
 
 
 def test_the_port_stays_a_lower_bound_where_it_cannot_match_the_game():
-    """In game the fully rated saucer read 390 (relic_thruster 400 m x 0.98). The port reads 200, because it puts
-    the rims' 25-wide plates at the 0.5 floor and the game does not (see the hull_model docstring). This pins the
-    gap: if the port ever reads above the game, it stops being a safe pre-check."""
+    """In game the fully rated saucer read 390 when the relic parts were rated 400 m (relic_thruster x 0.98, so 441 at
+    450 m). The port reads half the rating, because it puts the rims' 25-wide plates at the 0.5 floor and the game does
+    not (see the hull_model docstring). This pins the gap: if the port ever reads above the game, it stops being a safe
+    pre-check."""
     blocks = saucer()
     report = hull_model.pressure(blocks, saucer_screw(blocks))
-    assert report.limit == pytest.approx(200.0)
+    rating = float(world_layers.HULL_RATING_METRES)
+    assert report.limit == pytest.approx(rating * hull_model.FACTOR_MIN)
     assert report.factor == hull_model.FACTOR_MIN
-    assert report.limit <= 390
+    assert report.limit <= rating * 0.98
 
 
 def test_the_plating_mass_in_the_mod_is_the_hull_mass_the_model_uses():

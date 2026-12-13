@@ -1,6 +1,6 @@
 --- a/src/main/java/mcjty/lostworlds/worldgen/LWChunkGenerator.java
 +++ b/src/main/java/mcjty/lostworlds/worldgen/LWChunkGenerator.java
-@@ -18,7 +18,9 @@
+@@ -18,7 +18,9 @@ import net.minecraft.world.level.ChunkPos;
  import net.minecraft.world.level.Level;
  import net.minecraft.world.level.LevelHeightAccessor;
  import net.minecraft.world.level.StructureManager;
@@ -10,25 +10,25 @@
  import net.minecraft.world.level.biome.BiomeManager;
  import net.minecraft.world.level.biome.BiomeSource;
  import net.minecraft.world.level.block.Blocks;
-@@ -156,7 +158,7 @@
+@@ -156,7 +158,7 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
                          for (int z = 0; z < 16; ++z) {
                              if (!context.isInSphere(cp.getMinBlockX() + x, y, cp.getMinBlockZ() + z)) {
                                  if (customSea && y < getGroundLevel(groundBuffer, x, z)) {
 -                                    levelchunksection.setBlockState(x, y & 15, z, y < minBuildHeight + 2 ? bedrock : defaultBlock, false);
-+                                    levelchunksection.setBlockState(x, y & 15, z, groundBlock(y, getGroundLevel(groundBuffer, x, z), minBuildHeight, bedrock, defaultBlock), false);
++                                    levelchunksection.setBlockState(x, y & 15, z, groundBlock(cp.getMinBlockX() + x, y, cp.getMinBlockZ() + z, getGroundLevel(groundBuffer, x, z), minBuildHeight, bedrock, defaultBlock), false);
                                  } else {
                                      levelchunksection.setBlockState(x, y & 15, z, block, false);
                                  }
-@@ -167,7 +169,7 @@
+@@ -167,7 +169,7 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
                      for (int x = 0; x < 16; ++x) {
                          for (int z = 0; z < 16; ++z) {
                              if (customSea && y < getGroundLevel(groundBuffer, x, z)) {
 -                                levelchunksection.setBlockState(x, y & 15, z, y < minBuildHeight + 2 ? bedrock : defaultBlock, false);
-+                                levelchunksection.setBlockState(x, y & 15, z, groundBlock(y, getGroundLevel(groundBuffer, x, z), minBuildHeight, bedrock, defaultBlock), false);
++                                levelchunksection.setBlockState(x, y & 15, z, groundBlock(cp.getMinBlockX() + x, y, cp.getMinBlockZ() + z, getGroundLevel(groundBuffer, x, z), minBuildHeight, bedrock, defaultBlock), false);
                              } else {
                                  levelchunksection.setBlockState(x, y & 15, z, block, false);
                              }
-@@ -184,9 +186,31 @@
+@@ -184,9 +186,39 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
      }
  
      private double[] sampleGroundNoise(ChunkPos chunkPos) {
@@ -48,19 +48,37 @@
 +
 +    /**
 +     * Under the sea floor: sand for SeaFloor.SAND_DEPTH blocks so there is nothing to carve into
-+     * around domes and no bedrock showing on slopes, then bedrock.
++     * around domes and no bedrock showing on slopes, then bedrock. The walls and floor of a ravine are rock,
++     * all the way down to SAND_DEPTH under its floor, because sand falls when its neighbour is gone.
 +     */
-+    private BlockState groundBlock(int y, int ground, int minBuildHeight, BlockState bedrock, BlockState defaultBlock) {
++    private BlockState groundBlock(int x, int y, int z, int ground, int minBuildHeight, BlockState bedrock, BlockState defaultBlock) {
 +        if (lwSettings.type() != LostWorldType.SPHERES || !lwSettings.hasCustomSea()) {
 +            return y < minBuildHeight + 2 ? bedrock : defaultBlock;
 +        }
-+        return y < minBuildHeight + 2 || y < ground - SeaFloor.SAND_DEPTH ? bedrock : Blocks.SAND.defaultBlockState();
++        if (y < minBuildHeight + 2) {
++            return bedrock;
++        }
++        BlockState rock = SeaFloor.ravineRock(x, y, z);
++        if (rock != null) {
++            return rock;
++        }
++        return y < ground - SeaFloor.SAND_DEPTH ? bedrock : Blocks.SAND.defaultBlockState();
 +    }
 +
      private int getGroundLevel(double[] groundBuffer, int x, int z) {
          double vr = -15 + groundBuffer[x + z * 16] / GROUND_SCALE;
          return (int) vr;
-@@ -256,17 +280,35 @@
+@@ -244,7 +276,8 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
+                     }
+                     BlockState block = water;
+                     if (y < firstWaterY) {
+-                        block = y < bedrockCeiling ? bedrock : defaultBlock;
++                        BlockState rock = y < bedrockCeiling ? null : SeaFloor.ravineRock(chunkAccess.getPos().getMinBlockX() + x, y, chunkAccess.getPos().getMinBlockZ() + z);
++                        block = y < bedrockCeiling ? bedrock : rock != null ? rock : defaultBlock;
+                     }
+                     section.setBlockState(x, y & 15, z, block, false);
+                     oceanFloor.update(x, y, z, block);
+@@ -256,17 +289,35 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
  
      @Override
      public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
@@ -103,25 +121,35 @@
      // We override buildSurface because there is some hardcoded badlands stuff that is done here and we don't want that
      @Override
      public void buildSurface(ChunkAccess chunkAccess, WorldGenerationContext wgContext, RandomState random, StructureManager structureManager, BiomeManager biomeManager, Registry<Biome> biomes, Blender blender) {
-@@ -308,7 +350,7 @@
+@@ -308,7 +359,7 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
                                  for (int z = 0; z < 16; ++z) {
                                      if (!context.isInSphere(cp.getMinBlockX() + x, y, cp.getMinBlockZ() + z)) {
                                          if (customSea && y < getGroundLevel(groundBuffer, x, z)) {
 -                                            levelchunksection.setBlockState(x, y & 15, z, y < minBuildHeight + 2 ? bedrock : defaultBlock, false);
-+                                            levelchunksection.setBlockState(x, y & 15, z, groundBlock(y, getGroundLevel(groundBuffer, x, z), minBuildHeight, bedrock, defaultBlock), false);
++                                            levelchunksection.setBlockState(x, y & 15, z, groundBlock(cp.getMinBlockX() + x, y, cp.getMinBlockZ() + z, getGroundLevel(groundBuffer, x, z), minBuildHeight, bedrock, defaultBlock), false);
                                          } else {
                                              levelchunksection.setBlockState(x, y & 15, z, block, false);
                                          }
-@@ -319,7 +361,7 @@
+@@ -319,7 +370,7 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
                              for (int x = 0; x < 16; ++x) {
                                  for (int z = 0; z < 16; ++z) {
                                      if (customSea && y < getGroundLevel(groundBuffer, x, z)) {
 -                                        levelchunksection.setBlockState(x, y & 15, z, y < minBuildHeight + 2 ? bedrock : defaultBlock, false);
-+                                        levelchunksection.setBlockState(x, y & 15, z, groundBlock(y, getGroundLevel(groundBuffer, x, z), minBuildHeight, bedrock, defaultBlock), false);
++                                        levelchunksection.setBlockState(x, y & 15, z, groundBlock(cp.getMinBlockX() + x, y, cp.getMinBlockZ() + z, getGroundLevel(groundBuffer, x, z), minBuildHeight, bedrock, defaultBlock), false);
                                      } else {
                                          levelchunksection.setBlockState(x, y & 15, z, block, false);
                                      }
-@@ -397,12 +439,44 @@
+@@ -332,6 +383,9 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
+             }
+         }
+         super.buildSurface(chunkAccess, wgContext, random, structureManager, biomeManager, biomes, blender);
++        if (lwSettings.type() == LostWorldType.SPHERES && lwSettings.hasCustomSea()) {
++            SeaFloor.restoreRock(chunkAccess);
++        }
+     }
+ 
+     @Override
+@@ -397,12 +451,60 @@ public class LWChunkGenerator extends NoiseBasedChunkGenerator implements ILostW
          });
      }
  
@@ -151,6 +179,22 @@
 +        return min < corridor + TUBE_WIDTH || max >= corridor + TUBE_GRID;
 +    }
 +
++    /**
++     * pack-pack: a structure's pieces follow the floor under each of them, and over a ravine they hang in the water or
++     * cut into its wall, so no start whose box comes within RAVINE_STRUCTURE_CLEAR of a ravine's or a vent chamber's rim is kept.
++     */
++    private static boolean overRavine(BoundingBox box) {
++        int step = 16;
++        for (int x = box.minX(); x <= box.maxX() + step; x += step) {
++            for (int z = box.minZ(); z <= box.maxZ() + step; z += step) {
++                if (Layers.nearRavine(Math.min(x, box.maxX()), Math.min(z, box.maxZ()), Layers.RAVINE_STRUCTURE_CLEAR)) {
++                    return true;
++                }
++            }
++        }
++        return false;
++    }
++
      private boolean tryGenerateStructure(StructureSet.StructureSelectionEntry entry, StructureManager structureManager, RegistryAccess registryAccess, RandomState rnd, StructureTemplateManager templateManager, long seed, ChunkAccess chunk, ChunkPos cp, SectionPos sp) {
 +        if (getOuterSeaLevel() != null && cp.x * cp.x + cp.z * cp.z <= SPAWN_CLEAR_CHUNKS * SPAWN_CLEAR_CHUNKS) {
 +            return false;
@@ -160,7 +204,7 @@
          int references = start != null ? start.getReferences() : 0;
          StructureStart structurestart = structure.generate(registryAccess, this, this.biomeSource, rnd, templateManager, seed, cp, references, chunk, structure.biomes()::contains);
          if (structurestart.isValid()) {
-+            if (getOuterSeaLevel() != null && crossesTubeCorridor(structurestart.getBoundingBox())) {
++            if (getOuterSeaLevel() != null && (crossesTubeCorridor(structurestart.getBoundingBox()) || overRavine(structurestart.getBoundingBox()))) {
 +                return false;
 +            }
              structureManager.setStartForStructure(sp, structure, structurestart, chunk);

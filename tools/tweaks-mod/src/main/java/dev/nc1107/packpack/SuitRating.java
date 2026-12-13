@@ -9,11 +9,11 @@ import net.minecraft.world.item.component.CustomData;
 /**
  * The depths, in metres, Deep Seas' diver pressure lets a player stand in water at: what the diver pressure mixin
  * enforces for the pack's diving suits and what the agent rescue stays clear of. The copper suit holds the 200 m
- * floor; a copper helmet with the steel lining ({@link #STEEL_LINING}) holds every vent field's hollow too.
+ * floor; a copper helmet with the steel lining ({@link #STEEL_LINING}) holds every vent field's chamber too.
  */
 public final class SuitRating {
     public static final int DEPTH_METRES = WorldLayers.SUIT_DEPTH_METRES;
-    /** The steel-lined suit: past the deepest vent hollow (about 236 m at the eyes), short of a hull rated for 400 m. */
+    /** The steel-lined suit: past the ravine floors (about 398 m at the eyes), and rated with the relic hull, a band's depth plus 50. */
     public static final int STEEL_DEPTH_METRES = WorldLayers.STEEL_SUIT_DEPTH_METRES;
     /** Deep Seas' own limit for a player without the full copper suit ({@code DiverPressure.onPlayerTick}); past it they take pressure damage. */
     public static final int UNSUITED_DEPTH_METRES = WorldLayers.UNSUITED_DEPTH_METRES;

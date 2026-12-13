@@ -393,24 +393,25 @@ def source_of(path: str) -> str:
     return (Path(__file__).resolve().parents[1] / path).read_text()
 
 
-def test_the_vent_hollows_in_the_sea_floor_are_the_fields_the_tweaks_mod_places():
-    """SeaFloor digs a hollow at each site VentLayout puts a field at: both read the grid, jitter and hash that tools/world_layers.py generates."""
+def test_the_vent_chambers_in_the_sea_floor_are_the_fields_the_tweaks_mod_places():
+    """SeaFloor digs a chamber at each site VentLayout puts a field at: both read the grid, jitter and hash that tools/world_layers.py generates."""
     import vent_sites
     floor = java_constants("tools/lostworlds/Layers.java")
-    assert floor["VENT_FLOOR"] == vent_sites.FLOOR_Y
+    assert floor["RAVINE_FLOOR_Y"] == vent_sites.FLOOR_Y
     assert (floor["VENT_GRID"], floor["VENT_X"], floor["VENT_Z"]) == (vent_sites.CELL, *vent_sites.ORIGIN)
     assert floor["VENT_FREE_RADIUS"] == vent_sites.FREE_RADIUS
     assert floor["VENT_JITTER"] == vent_sites.JITTER
-    assert floor["VENT_FLOOR_RADIUS"] == vent_sites.FLAT_RADIUS
+    assert floor["VENT_FLAT_RADIUS"] == vent_sites.FLAT_RADIUS
     assert floor["VENT_RIM_RADIUS"] == vent_sites.RIM_RADIUS
     floor_source = source_of("tools/lostworlds/SeaFloor.java")
     layout_source = source_of("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentLayout.java")
     assert "0x9e3779b97f4a7c15L" not in floor_source, "the hash lives in the generated Layers and WorldLayers only"
     assert "mix(mix(" not in layout_source
-    assert "Layers.ventJitter" in floor_source and "WorldLayers.ventJitter" in layout_source
+    assert "Layers.ravineProfile" in floor_source and "WorldLayers.ravineProfile" in source_of("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentFields.java")
+    assert "WorldLayers.ventJitter" in layout_source
 
 
-def test_the_patched_lost_cities_keeps_cities_off_the_hollows_the_sea_floor_digs():
+def test_the_patched_lost_cities_keeps_cities_off_the_chambers_and_ravines_the_sea_floor_digs():
     import vent_sites
     patch = source_of("tools/lostcities/lostcities.patch")
     added = patch[patch.index("+++ b/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java"):]
@@ -419,16 +420,16 @@ def test_the_patched_lost_cities_keeps_cities_off_the_hollows_the_sea_floor_digs
     assert (layers["VENT_GRID"], layers["VENT_X"], layers["VENT_Z"]) == (vent_sites.CELL, *vent_sites.ORIGIN)
     assert layers["VENT_FREE_RADIUS"] == vent_sites.FREE_RADIUS and layers["VENT_JITTER"] == vent_sites.JITTER
     assert layers["VENT_RIM_RADIUS"] == vent_sites.RIM_RADIUS
-    assert "Layers.ventJitter" in hollows and "0x9e3779b97f4a7c15L" not in hollows
+    assert "Layers.nearRavine" in hollows and "0x9e3779b97f4a7c15L" not in hollows
 
 
-def test_the_vent_hollows_lie_between_the_suits_and_clear_of_the_basins_and_the_start():
+def test_the_vent_chambers_lie_between_the_suits_and_clear_of_the_basins_and_the_start():
     import math
 
     import vent_sites
     rating, steel = wg.suit_depth_metres(), wg.steel_suit_depth_metres()
     assert rating < check_worldgen.eye_depth_m(vent_sites.FLOOR_Y + 1) < steel
-    assert vent_sites.FLOOR_Y >= java_constants("tools/lostworlds/Layers.java")["MIN"]
+    assert vent_sites.FLOOR_Y > wg.world_layers.MIN_Y + wg.world_layers.SAND_DEPTH
     assert vent_sites.FLAT_RADIUS > vent_sites.FIELD_RADIUS
     domes = [(wg.DOME_GRID_OFFSET[0] * 16 + wg.DOME_GRID_CHUNKS * 16 * i, wg.DOME_GRID_OFFSET[1] * 16 + wg.DOME_GRID_CHUNKS * 16 * j)
              for i in range(-4, 6) for j in range(-4, 6)]
@@ -491,8 +492,8 @@ def test_floating_plants_finds_a_stalk_with_its_base_gone_and_leaves_a_whole_one
     assert check_worldgen.floating_plants(FakeRegion(whole), (8, 8), 12) == []
 
 
-def test_a_structure_reaching_into_a_hollow_is_a_vent_failure():
-    near = worldgen_scan.Start("x:ruin", (0, 0), (60, 60, 80, 80))
+def test_a_structure_reaching_into_a_chamber_is_a_vent_failure():
+    near = worldgen_scan.Start("x:ruin", (0, 0), (40, 40, 60, 60))
     far = worldgen_scan.Start("x:ruin", (0, 0), (900, 900, 920, 920))
     failures = check_worldgen.vent_structure_failures([near, far], [(0, 0)])
     assert len(failures) == 1 and "x:ruin" in failures[0]

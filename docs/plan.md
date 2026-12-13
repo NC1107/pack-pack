@@ -594,7 +594,7 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 
 - Sites: one per 1024 block cell of a grid shifted 512 from the domes', jittered up to 80 blocks by a hash, none within 1000 blocks of the origin, so the nearest to a dome is about 770 blocks away and a sub trip.
   The same arithmetic is in `SeaFloor` (patched Lost Worlds), `VentHollows` (patched Lost Cities), `VentLayout` (tweaks mod) and `tools/vent_sites.py`, held together by `tests/test_worldgen.py`.
-- The floor is dug into a hollow flat at y -52 (236 m at the eyes, 16 m under the copper suit's rating and 64 inside the steel one), rising to the plain by 130 blocks, and no drowned city is built within the rim.
+- Each site is a round chamber flat at y -214 (398 m at the eyes, 178 m past the copper suit's rating and 52 inside the steel one and the hull's 450) at the bottom of a ravine to the next site, and no drowned city or structure is built within the rim or 96 blocks of it.
 - A field has a core block on a 10 high chimney, five to seven satellites, a scorched floor and 14 ore clusters of GregTech's basalt ore (cassiterite most, then galena, sphalerite, pyrite, and one cluster of diamond).
   `check_worldgen` allows ore nowhere else.
 - The unbreakable vent core regrows one ore into an emptied spot every 6000 ticks (a quarter of a day), at most 16 at once after an absence, only in the spots the layout names.

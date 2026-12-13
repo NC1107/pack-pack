@@ -1,8 +1,8 @@
 # Depth: a deeper world with the vents at the bottom of ravines
 
 This is a design study with a throwaway prototype, written after the owner's direction of 2026-12-12: "it would be cooler if the vents were in the bottom of a ravine really deep, so let's work on that along with the world restructuring to give us more depth, since we don't really need the air region that much anyway."
-Phases 1 (centralising the layers, no change in the world) and 2 (the world is 672 blocks tall, from y -416) are built, see "One source of truth", "Phase 2 as built" and the phase list below.
-Ravines and the deeper bands are not built, and their numbers are proposals until they are ticked in [docs/plan.md](plan.md).
+Phases 1 (centralising the layers, no change in the world), 2 (the world is 672 blocks tall, from y -416) and 3 (the ravines with the vents at their bottom) are built, see "One source of truth", "Phase 2 as built", "Phase 3 as built" and the phase list below.
+The deeper bands (phase 4) are not built, and their numbers are proposals until they are ticked in [docs/plan.md](plan.md).
 The prototype (a lowered world and a crude ravine) was only generated headless on a throwaway branch, `proto/depth-ravine`, which is never merged.
 
 ## Summary
@@ -27,7 +27,7 @@ A player's eyes are about 1.6 m higher than the feet, so a floor reads as 1 or 2
 | Plain floor (`SEABED_Y`) | -14 | 200 | -14 | 200 | Unchanged, chapter 1 stays as it is |
 | Dome basin (`DOME_FLOOR`) | -43 | 229 | -43 | 229 | Unchanged |
 | Plain trench minimum (`SeaFloor.MIN`) | -56 | 242 | -56 | 242 | Unchanged, the plain's own relief |
-| Vent hollow (`VENT_FLOOR`) | -52 | 238 | removed | | Replaced by the ravine network, see below |
+| Vent hollow (`VENT_FLOOR`) | -52 | 238 | removed | | Replaced by the ravine network, see "Phase 3 as built" |
 | Vent ravine floor, tier 1 | n/a | | -214 | 400 | LV and MV: tin, sulfur, lead; silver and cadmium as byproducts |
 | Deep ravine floor, tier 2 | n/a | | -264 | 450 | MV and HV: nickel, chromite, stibnite |
 | Abyssal plain | n/a | | -314 | 500 | HV: manganese nodules (pyrolusite), a broad flat lowland far from the start |
@@ -290,6 +290,53 @@ One thing to look at in phase 3: with the governor on, the ship braked for "risi
 The structure starts match, and the 8 more containers are not explained (the run to run block noise phase 1 measured is the likely cause).
 Failing the same way on main (a7f23149 for the first), so unrelated: `sub.controls` fails on a sensing mismatch of about 1 m between the mod's clearance and the oracle's since the crash site rework (it passed on this branch before the merge), `ch1.voyage_south` fails with "chunks ahead of the ship are not loaded" and `ch1.voyage_straight` with a sensing mismatch of 0.9 m between the mod's clearance and the oracle's, and `world.steel_suit` needed a retry when the server was slow to start.
 
+## Phase 3 as built
+
+The vents are at the bottom of ravines, 400 m down.
+Everything below is one source, `tools/world_layers.py`, which generates the same arithmetic into `Layers.java` (the patched Lost Worlds and Lost Cities) and `WorldLayers.java` (the tweaks mod), and a golden fixture (`ravine_golden.json`, tested by `RavineGeometryTest`) keeps the Python and the Java equal.
+
+### The numbers
+
+| Part | As built |
+| --- | --- |
+| Sites | the vent grid as before (1024 blocks, origin (1152, 640), jitter 80, none within 1000 of the origin) |
+| Chamber | floor flat at y -214 (400 m, 398 at the eyes) out to radius 44, wall to radius 68 |
+| Ravines | every site has one ravine to its east or south neighbour (a hash bit, the other direction as a fallback), so a site has one to three; the path is the straight line between the two sites with a lateral sway of 20 to 40 blocks (two sines), the rim half width varies along it between 30 and 45 (60 to 90 across) |
+| Floor | flat, 32 wide (half width 16), at the same y -214 |
+| Wall | an S profile, `smoothstep(sqrt(t))` over the wall width, so the lower part is near vertical and the top rolls over to the plain; the sea floor is the minimum of the plain and every chamber and ravine near it |
+| Rock | strata of stone, basalt, deepslate and tuff (`SeaFloor.ravineRock`, by y and noise) from 30 blocks under the floor to the plain, sand only under that; a faint glow of ochre froglight (2.5 percent at the floor, falling to nothing 80 blocks up) so a ravine reads from its rim |
+| Ratings | relic hull and glass 450, the steel-lined suit 450 (band depth plus 50, `HULL_RATING_METRES` and `STEEL_SUIT_DEPTH_METRES`), the copper suit stays 220 |
+| Structures | none within 96 blocks of a rim: Lost Worlds' `overRavine` samples a structure's box every 16 blocks, `VentLayout.crowds` keeps sediment patches and vanilla starts off, and Lost Cities' `VentHollows.reaches` keeps drowned cities 44 blocks off |
+
+The sea floor is still a pure function of x and z (`SeaFloor.height`), so chunks agree at their borders and structure placement asks the same function.
+The 3 by 3 cells around a point are the only sites that can reach it, which is what keeps the cost of the check low.
+
+### What it took to make the walls rock
+
+Lost Worlds fills a chunk that holds no dome sphere with `fillCustomSea`, which is sand all the way down, and vanilla's surface rules then lay sand and gravel over every top block.
+Three hooks in the patched `LWChunkGenerator` now put the rock back: the sphere-chunk `groundBlock`, `fillCustomSea` and a pass after `buildSurface` (`SeaFloor.restoreRock`) that lays the strata again from 30 blocks under the floor up to the ground.
+A per-chunk mask of the columns that lie in a ravine keeps the cost to the ravine chunks.
+Lost Cities' drowned buildings also ran across the ravines (the pack's dome profile is a `space` landscape, which the exclusion only covered for `spheres`), so `isCityRaw` keeps both off.
+`VentFields` sweeps the plants of a ravine's columns (kelp, sargassum, delesseria and coral grew down the walls from the plain's biomes) and the vent field moved to the chamber floor with its regrowth and plant sweep.
+
+### The helm in a ravine
+
+The helm needed no new law.
+Driven with FOLLOW and GOVERNOR on from the plain, the start sub crosses the rim, the governor limits it for the far wall rising ahead (`rising_ground`, a few samples of brake) and the depth servo sinks it at 1.9 m/s along the ravine, which at 4.2 m/s forward takes it down in a few hundred blocks of ravine.
+One thing needed a change: the glass tubes between domes cross the ravines at the plain's height, and the floor scans start at the sea ceiling, so a ship far under a tube read the tube as ground and climbed 180 m out of the ravine to hop over it and back.
+Over a ravine or a chamber the scans now start 12 blocks over the top of the hull (`ShipSense.RAVINE_OVERHEAD`); ground higher than that is still found, because a scan that starts inside rock climbs it to its top.
+`tools/e2e/helmsim.py` reads a heightfield of top blocks and cannot see an overhang, so its route check of a ravine flies the tube as ground for the length of the tube only.
+
+### Checks and measurements
+
+`check_worldgen.py` reads the ravines of its test area (the nearest field, the second site and the ravine between them): 35 cross sections over 98950 columns, floors 31 to 33 wide at y -214, tops 52 to 81 wide, no hole in the rock, no plant, at most 2 percent sand or gravel on top (vanilla's gravel patches; measured 0.7 percent), and no structure within the clearance.
+The plain beside a ravine is read just past each rim, since the plain itself slopes (a hill of 40 blocks stood on one side of the ravine), and the tubes that cross it are not counted as ground.
+The headless scenario `sub.ravine_descent` flies the start sub from the launch to the nearest chamber with FOLLOW and GOVERNOR on: the governor stopped once on the way (2 samples of BRAKE, 175 of LIMIT), the ship settled over the field, and a diver stood at 400 m in the steel-lined suit (limit 450) while the copper suit (limit 220) was crushed.
+It passes 15 of 15 after #226's sensing fix; the diagnosis allows `DEPTH`, since the helm's target runs ahead of a ship that can only sink so fast and the servo sits at full ballast for the descent.
+`ravine-look` (a real client in creative mode, no night vision) took frames from the rim at noon and midnight, from the water in the ravine at 110 m, and from the chamber.
+
+Generation speed, same seed, Chunky over (1000, 0) to (1500, 700) on a private server including its boot: 73 s with the ravines against 71 s on main, and 31 MB of region files against 33 MB.
+
 ## Measurements
 
 Prototype: the pack's own server (`run/server` cloned, so identical mods and config), seed `pack-pack-benchmark`, Chunky pre-generating a rectangle headless with 4 GB heap on a 32 thread host (other agents' servers were running, so absolute numbers are noisy and only the pairs are comparable).
@@ -370,7 +417,7 @@ Not measured and still open:
 - Done when the boot test, `check_worldgen.py`, the first-sub e2e and the benchmark (this doc's) match main.
   Effort: S to M, because phase 1 made it a handful of numbers.
 
-### Phase 3: ravines with the vents at the bottom
+### Phase 3: ravines with the vents at the bottom (done)
 
 - Replace the hollow with the site-anchored network (`PLACEMENT["ravine"]`), `FLOOR_Y` per tier, the vent chamber, stone walls, the structure rim exclusion, no plants on ravine floors.
 - Relic hull to 450, In Control boss band, `check_worldgen` ravine checks (every site reachable, floor at its band, no structure on a rim, the chamber holds the field), a route check through a ravine, quest text from the derived depth, the visual check for the glow and the descent.

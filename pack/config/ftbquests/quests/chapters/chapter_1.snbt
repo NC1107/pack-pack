@@ -636,7 +636,7 @@
 		}
 		{
 			dependencies: ["21F8E084D190803B"]
-			description: ["The copper suit holds 220 m. The hollows between the domes lie about 240 m down, past it." "Craft a copper helmet with four steel plates and one rubber ingot, and the whole suit holds 300 m." "The lining only counts on the helmet of the full copper suit."]
+			description: ["The copper suit holds 220 m. The ravines between the domes lie about 400 m down, past it." "Craft a copper helmet with four steel plates and one rubber ingot, and the whole suit holds 450 m." "The lining only counts on the helmet of the full copper suit."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "7CA5358CD9C499D8"
 			rewards: [{
@@ -656,7 +656,7 @@
 		}
 		{
 			dependencies: ["7CA5358CD9C499D8"]
-			description: ["Hot water rises from cracks in the floor of the hollows between the domes, and the ore around the chimneys is the only ore in the sea." "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field." "Bring back eight raw cassiterite. It smelts to tin, two ingots to a lump." "The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every five minutes into the emptied spots."]
+			description: ["Hot water rises from cracks in the floor of the ravines between the domes, and the ore around the chimneys is the only ore in the sea." "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field." "Bring back eight raw cassiterite. It smelts to tin, two ingots to a lump." "The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every five minutes into the emptied spots."]
 			icon: { count: 1, id: "gtceu:raw_cassiterite" }
 			id: "224465AB08728986"
 			rewards: [{

@@ -399,7 +399,7 @@ CHAPTER1_ADVANCEMENTS = {
                                                "chest": {"items": "create_submarine:diving_chestplate"},
                                                "legs": {"items": "create_submarine:diving_leggings"},
                                                "feet": {"items": "create:copper_diving_boots"}}}}]}}}),
-    "steel_suit": ("create:copper_diving_helmet", "Steel Lining", "Wear the copper suit with a steel-lined helmet, good to 300 m", "suited",
+    "steel_suit": ("create:copper_diving_helmet", "Steel Lining", f"Wear the copper suit with a steel-lined helmet, good to {steel_suit_depth_metres()} m", "suited",
                    {"done": {"trigger": "minecraft:tick", "conditions": {"player": [{
                        "condition": "minecraft:entity_properties", "entity": "this",
                        "predicate": {"equipment": {"head": {"items": "create:copper_diving_helmet",
@@ -1149,7 +1149,7 @@ def write_sediment_patches() -> None:
     })
 
 
-# Hydrothermal vent fields lie in the hollows the patched Lost Worlds digs between the domes (the tweaks mod's VentLayout
+# Hydrothermal vent fields lie in the chambers at the bottom of the ravines the patched Lost Worlds digs between the domes (the tweaks mod's VentLayout
 # has their sites): the feature runs in every chunk, after the plants, and places the part of a field that falls in it.
 def write_vent_fields() -> None:
     worldgen = DATAPACK / "data/packpack/worldgen"

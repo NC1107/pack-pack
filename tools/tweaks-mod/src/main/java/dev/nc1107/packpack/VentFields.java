@@ -26,6 +26,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -48,7 +49,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import com.mojang.serialization.MapCodec;
 
 /**
- * The hydrothermal vent fields in the hollows between the domes ({@link VentLayout}): a ring of dark rock chimneys round
+ * The hydrothermal vent fields in the chambers at the bottom of the ravines between the domes ({@link VentLayout}): a ring of dark rock chimneys round
  * a tall one that carries the vent core, and GregTech's own ore (the basalt variants) in clusters on the floor
  * around them, the only ore in the world. The core is what makes a field worth a second visit: it puts ore back into the
  * spots that were mined out, slowly, a few days of the game to a whole field.
@@ -67,16 +68,13 @@ public final class VentFields {
     private static final int PLUME_RANGE = 48;
     private static final float BLAST_RESISTANCE = 3_600_000.0f;
     /** Plants are cleared from the floor this far from a field's middle, thinning out over the last {@link #PLANT_FADE} blocks. */
-    private static final int PLACE_RADIUS = VentLayout.FLAT_RADIUS + 12;
+    private static final int PLACE_RADIUS = VentLayout.FLAT_RADIUS;
     private static final int PLANT_FADE = 12;
     /** A seagrass patch placed by the next chunk reaches this far into this one after it was cleared, so the clearing reaches as far into the neighbours. */
     private static final int PLANT_SPILL = 8;
     private static final int PLANT_HEIGHT = 34;
-    /** Unsupported plants are swept from the columns of the chunks this far from a field's middle, which takes in the whole hollow's rim. */
-    private static final int SWEEP_RADIUS = VentLayout.RIM_RADIUS + 16;
-    /** Kelp grows up to 75 blocks tall from a floor that lies anywhere on the plain, so a column is swept from the lowest floor to the sea's surface. */
-    private static final int SWEEP_FROM = WorldLayers.SEA_FLOOR_MIN_Y;
-    private static final int SWEEP_TO = 62;
+    /** Kelp grows up to 75 blocks tall from its floor, so a ravine's column is swept this far over it. */
+    private static final int RAVINE_PLANT_HEIGHT = 80;
     private static final DustParticleOptions SOOT = new DustParticleOptions(new Vector3f(0.16f, 0.14f, 0.13f), 3.5f);
 
     public static final DeferredBlock<VentCore> CORE = BLOCKS.register("vent_core", () -> new VentCore(
@@ -323,44 +321,34 @@ public final class VentFields {
                 clearSpilledPlants(level, chunk, site);
                 restoreSpilledOre(level, chunk, VentLayout.plan(site), site);
             }
-            sweepUnsupported(level, chunk, context.origin());
+            sweepRavines(level, chunk);
             return placed;
         }
 
         /**
-         * Clearing the floor of a field takes the base of a stalk of kelp and leaves the rest of it hanging in the water, and so
-         * does a seagrass patch of a later chunk over a cleared column. Every plant that stands on nothing goes, from the
-         * floor up, so what hangs over a base that went goes with it whatever order the chunks were made in.
+         * A ravine and its chambers are bare rock all the way up: kelp, seagrass, sea pickles and coral go from every column
+         * between the rims, and from the columns the next chunk's plants can spill into, whatever order the chunks were made in.
          */
-        private static void sweepUnsupported(WorldGenLevel level, ChunkPos chunk, BlockPos origin) {
-            List<VentLayout.Site> sites = VentLayout.near(origin.getX(), origin.getZ(), SWEEP_RADIUS + 24);
-            if (sites.isEmpty()) {
+        private static void sweepRavines(WorldGenLevel level, ChunkPos chunk) {
+            if (!WorldLayers.nearRavine(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 12 + PLANT_SPILL)) {
                 return;
             }
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (int x = chunk.getMinBlockX() - PLANT_SPILL; x <= chunk.getMaxBlockX() + PLANT_SPILL; x++) {
                 for (int z = chunk.getMinBlockZ() - PLANT_SPILL; z <= chunk.getMaxBlockZ() + PLANT_SPILL; z++) {
-                    if (withinSweep(sites, x, z)) {
+                    if (WorldLayers.ravineProfile(x, z) < 1.0) {
                         sweepColumn(level, pos, x, z);
                     }
                 }
             }
         }
 
-        private static boolean withinSweep(List<VentLayout.Site> sites, int x, int z) {
-            for (VentLayout.Site site : sites) {
-                if (Math.hypot(x - site.x(), z - site.z()) <= SWEEP_RADIUS) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         private static void sweepColumn(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z) {
-            for (int y = SWEEP_FROM; y <= SWEEP_TO; y++) {
+            int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+            for (int y = floor - 6; y <= floor + RAVINE_PLANT_HEIGHT; y++) {
                 pos.set(x, y, z);
                 BlockState state = level.getBlockState(pos);
-                if (needsGround(state) && !isHeld(level, pos, state)) {
+                if (!state.isAir() && !state.is(Blocks.WATER) && !state.is(Blocks.BUBBLE_COLUMN) && (needsGround(state) || isReefGrowth(state) || state.getCollisionShape(level, pos).isEmpty())) {
                     level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
                 }
             }
@@ -368,14 +356,6 @@ public final class VentFields {
 
         private static boolean needsGround(BlockState state) {
             return isWaterPlant(state) || state.is(Blocks.SEA_PICKLE) || state.is(BlockTags.CORALS);
-        }
-
-        private static boolean isHeld(WorldGenLevel level, BlockPos pos, BlockState state) {
-            BlockPos below = pos.below();
-            BlockState under = level.getBlockState(below);
-            boolean stalk = state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT);
-            boolean standsOnItsOwn = stalk ? under.is(Blocks.KELP) || under.is(Blocks.KELP_PLANT) : state.is(Blocks.TALL_SEAGRASS) && under.is(Blocks.TALL_SEAGRASS);
-            return standsOnItsOwn || under.isFaceSturdy(level, below, Direction.UP);
         }
 
         /** The vegetation of this chunk has just been placed, and it can lie over a neighbour's columns that were cleared before it. */
@@ -470,7 +450,7 @@ public final class VentFields {
             return true;
         }
 
-        /** The hollow is flat at the layout's floor: a hump of stone left on it is levelled off and a dip filled, so every spot is where the plan has it. */
+        /** The chamber is flat at the layout's floor: a hump of stone left on it is levelled off and a dip filled, so every spot is where the plan has it. */
         private static int levelFloor(WorldGenLevel level, BlockPos.MutableBlockPos pos, int floor) {
             int top = floorTop();
             for (int y = floor; y > top; y--) {
@@ -485,7 +465,7 @@ public final class VentFields {
             return top;
         }
 
-        /** A vent floor is bare: kelp, seagrass and coral go from the hollow, thinning out toward its slope. */
+        /** A vent floor is bare: kelp, seagrass and coral go from the chamber, thinning out toward its wall. */
         private static void clearPlants(WorldGenLevel level, BlockPos.MutableBlockPos pos, double away, RandomSource random) {
             if (keepsPlants(away, random)) {
                 return;
@@ -567,7 +547,7 @@ public final class VentFields {
             return block.defaultBlockState();
         }
 
-        /** The y of the floor's top block in a column: the highest ground, whatever grows or lies on it (a reef over the hollow's edge). */
+        /** The y of the floor's top block in a column: the highest ground, whatever grows or lies on it (a reef over the chamber's edge). */
         private static int floorY(WorldGenLevel level, int x, int z) {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (int y = VentLayout.FLOOR_Y + 14; y >= VentLayout.FLOOR_Y - 8; y--) {
