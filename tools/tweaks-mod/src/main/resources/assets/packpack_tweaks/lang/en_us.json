@@ -12,6 +12,8 @@
   "block.packpack_tweaks.rich_sea_sediment": "Rich Sea Sediment",
   "block.packpack_tweaks.vent_core": "Vent Core",
   "block.packpack_tweaks.vent_nozzle": "Vent Nozzle",
+  "block.packpack_tweaks.sulfur_crust": "Sulfur Crust",
+  "block.packpack_tweaks.sulfur_crust.tooltip": "Breaks into %s sulfur dust. Grows back on a vent chimney's flank, slowly",
   "block.packpack_tweaks.vent_core.tooltip": "Unbreakable in survival. Grows ore back into its field's ore spots, one every %s minutes",
   "block.packpack_tweaks.rich_sea_sediment.tooltip": "Sifts for more metal than packed sediment",
   "block.packpack_tweaks.relic_battery": "Relic Battery",

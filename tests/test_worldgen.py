@@ -530,3 +530,40 @@ def test_water_or_a_missing_section_under_the_floor_is_a_hollow():
     world = _solid_world()
     del world.sections[-26]
     assert check_worldgen.hollows_under_floor(world, _OneChunk()) == {(0, 0): 4096}
+
+
+def test_the_deep_band_spawns_only_hybrid_aquatic_animals_whose_drops_are_not_metal_below_the_trenches():
+    import json
+    import world_layers
+    from early_tier import is_early_tier
+
+    rules = [r for r in json.loads(source_of("pack/config/incontrol/spawner.json")) if r["conditions"]["maxheight"] == world_layers.DEEP_BAND_TOP_Y]
+    assert len(rules) == 2
+    for rule in rules:
+        assert rule["conditions"]["minheight"] == world_layers.MIN_Y
+        assert rule["conditions"]["dimension"] == "minecraft:overworld" and rule["conditions"]["inwater"]
+        assert rule["conditions"]["maxthis"] <= 2 and rule["amount"]["maximum"] <= 1
+    mobs = {m for rule in rules for m in rule["mob"]}
+    assert wg.DEEP_BAND_TOP_Y == world_layers.DEEP_BAND_TOP_Y < world_layers.TRENCH_TOP_Y
+    assert mobs == {f"hybrid_aquatic:{n}" for n in (*wg.DEEP_BAND_BITERS, *wg.DEEP_BAND_GRAZERS)}
+    assert not mobs & set(wg.DEEP_SEA_MONSTERS) and not any("boss" in m or m.split(":")[1] in wg.LAIR_BOSSES for m in mobs)
+    denied = [r for r in json.loads(source_of("pack/config/incontrol/spawn.json")) if r.get("minheight") == world_layers.DEEP_BAND_TOP_Y + 1]
+    assert {m for r in denied for m in r["mob"]} == {f"hybrid_aquatic:{n}" for n in wg.DEEP_BAND_SHARKS}
+    jar = wg.hybrid_aquatic_jar()
+    import zipfile
+    with zipfile.ZipFile(jar) as archive:
+        names = set(archive.namelist())
+        for mob in mobs:
+            file = f"data/hybrid_aquatic/loot_table/entities/{mob.split(':')[1]}.json"
+            drops = {e["name"] for pool in json.loads(archive.read(file))["pools"] for e in pool["entries"] if "name" in e} if file in names else set()
+            assert not any(is_early_tier(d) for d in drops), (mob, drops)
+
+
+def test_a_vent_fields_sulfur_crusts_cover_an_lv_kit_in_three_visits():
+    import vent_sites
+
+    field = vent_sites.CRUSTS * vent_sites.CRUST_DUST
+    returning = vent_sites.CRUST_MAX_CATCH_UP * vent_sites.CRUST_DUST
+    kit = 109
+    assert field < kit <= field + 2 * returning
+    assert "| sulfur | 109 |" in source_of("docs/progression.md")

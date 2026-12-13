@@ -197,7 +197,9 @@ Per ingot: clay ball 6.5 (supplied); steps: macerator x6.5, electric blast furna
 - Aluminium from clay is the exit: 6.5 clay and a macerator pass per ingot, an electrolyzer, and an MV furnace at 1700 K with 16 cupronickel coils (nickel is a gap, see MV).
 - **Proposal, passive:** a sediment sifter bank feeding a clay chest (clay is 25 percent of a sift).
   Rubber from kelp resin is the other slow item; an extractor bank on dried kelp blocks keeps pace.
-- **Proposal, sulfur:** pyrite from vents, and a recipe that burns sulfur out of a sulfide ore, so the 6 percent sifting trickle stops being the limit.
+- **Sulfur (built):** sulfur crusts on the vent chimneys' flanks, 14 to a field, 4 sulfur dust each.
+  A whole field is 56 dust and a core makes up for 10 crusts (40 dust) after a long absence, so the kit's 109 sulfur is a field and two returns, three visits.
+  The sifter's grains stay the first rubber's sulfur.
 - **Proposal, quartzite, apatite, cadmium, stibnite:** give them to the Council as one-time requisition wares (coin cost, daily limit) so they never gate the tier, and keep the real sources for MV: shells and coral rubble for apatite and calcite, a sphalerite byproduct for cadmium, a hydrothermal crust for stibnite.
 
 ## MV: aluminium
@@ -481,7 +483,7 @@ All of these are proposals, none exists yet.
 | Rutile, ilmenite | Black sand layers in trench floors | trickle | yes (resift) |
 | Chromite, pentlandite (nickel) | Ultramafic vent chimneys in a deeper vent biome | trickle | no |
 | Pyrolusite (manganese) | Manganese nodules on the abyssal plain | trickle | no |
-| Sulfur | Vent pyrite and a sulfide-burning recipe | steady | yes |
+| Sulfur | Built: vent sulfur crusts (14 a field, regrow slowly, capped) | steady | yes |
 | Apatite, calcite | Shell, coral and bone rubble, fish bone | steady | yes |
 | Silver, cadmium | Galena and sphalerite byproducts of vent ore | trickle | no |
 | Stibnite, quartzite | Hydrothermal crust, trench sand | trickle | no |

@@ -616,7 +616,7 @@
 		}
 		{
 			dependencies: ["2AD1913D8E117AF6", "49B4C50102DC8ACF"]
-			description: ["A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber." "Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The sulfur is the sifter's grains: 6 in 100 sifts, nine to a dust."]
+			description: ["A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber." "Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The first ingots' sulfur is the sifter's grains: 6 in 100 sifts, nine to a dust. The vents' sulfur crusts are the real supply."]
 			icon: { count: 1, id: "gtceu:rubber_ingot" }
 			id: "21F8E084D190803B"
 			rewards: [{
@@ -673,6 +673,26 @@
 			title: "The Vents"
 			x: 24.0d
 			y: 8.0d
+		}
+		{
+			dependencies: ["224465AB08728986"]
+			description: ["Yellow crusts cling to the flanks of the taller chimneys, 14 to a field. Each one breaks into four sulfur dust, with any pickaxe or bare-handed." "A crust grows back every eight minutes, slower than the ore, and a core makes up for at most ten of them after you have been away." "An LV kit's rubber takes about 109 sulfur: a whole field and two returns, where the sifter's grains would take thousands of sifts."]
+			icon: { count: 1, id: "gtceu:sulfur_dust" }
+			id: "21923129EB2F775C"
+			rewards: [{
+				id: "1D0955DF4952BA1B"
+				type: "xp"
+				xp: 100
+			}]
+			tasks: [{
+				id: "22B3AF706515E9B4"
+				item: { count: 1, id: "gtceu:sulfur_dust" }
+				count: 8L
+				type: "item"
+			}]
+			title: "Sulfur Crust"
+			x: 24.0d
+			y: 10.0d
 		}
 		{
 			dependencies: ["224465AB08728986"]

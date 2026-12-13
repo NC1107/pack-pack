@@ -198,6 +198,9 @@ STEEL_SUIT_DEPTH = build_worldgen.steel_suit_depth_metres()
 VENT_DEPTH = round(world_layers.depth_of(world_layers.VENT_FLOOR_Y) / 10) * 10
 VENT_CASSITERITE = 8
 VENT_DIAMONDS = 2
+VENT_SULFUR = 8
+# The sulfur the LV kit's rubber takes, from docs/progression.md's solver (tools/progression).
+LV_KIT_SULFUR = 109
 
 # What the steam age costs, which tools/chapter1/steam.py holds to the recipes the game really has.
 STEAM_HAND_SIFTS = 240
@@ -483,7 +486,7 @@ def build_steam() -> tuple[Quest, ...]:
         ), 18, 8, "gtceu:steel_ingot", (item("gtceu:steel_ingot", 4),), after=("steam_boiler",)),
         Quest("steam_rubber", "Resin and Rubber", (
             "A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber.",
-            f"Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The sulfur is the sifter's grains: {percent('gtceu:tiny_sulfur_dust')} in 100 sifts, nine to a dust.",
+            f"Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The first ingots' sulfur is the sifter's grains: {percent('gtceu:tiny_sulfur_dust')} in 100 sifts, nine to a dust. The vents' sulfur crusts are the real supply.",
         ), 20, 8, "gtceu:rubber_ingot", (item("gtceu:rubber_ingot", 2),), after=("steam_crush", "steam_steel")),
         Quest("vent_suit", "Steel Lining", (
             f"The copper suit holds {SUIT_DEPTH} m. The ravines between the domes lie about {VENT_DEPTH} m down, past it.",
@@ -496,6 +499,11 @@ def build_steam() -> tuple[Quest, ...]:
             f"Bring back {NUMBER_WORDS[VENT_CASSITERITE]} raw cassiterite. It smelts to tin, two ingots to a lump.",
             f"The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every {NUMBER_WORDS[vent_sites.GROW_MINUTES]} minutes into the emptied spots.",
         ), 24, 8, "gtceu:raw_cassiterite", (item("gtceu:raw_cassiterite", VENT_CASSITERITE),), after=("vent_suit",), xp=100),
+        Quest("vent_sulfur", "Sulfur Crust", (
+            f"Yellow crusts cling to the flanks of the taller chimneys, {vent_sites.CRUSTS} to a field. Each one breaks into {NUMBER_WORDS[vent_sites.CRUST_DUST]} sulfur dust, with any pickaxe or bare-handed.",
+            f"A crust grows back every {NUMBER_WORDS[vent_sites.CRUST_GROW_MINUTES]} minutes, slower than the ore, and a core makes up for at most {NUMBER_WORDS[vent_sites.CRUST_MAX_CATCH_UP]} of them after you have been away.",
+            f"An LV kit's rubber takes about {LV_KIT_SULFUR} sulfur: a whole field and two returns, where the sifter's grains would take thousands of sifts.",
+        ), 24, 10, "gtceu:sulfur_dust", (item("gtceu:sulfur_dust", VENT_SULFUR),), after=("vent_find",), xp=100),
         Quest("vent_diamond", "Deep Heat", (
             "Diamonds are rare in the vents, a few to a field. The steam macerator, the rock breaker and the miner each take two.",
             f"Smelt raw diamond in a furnace and bring {NUMBER_WORDS[VENT_DIAMONDS]} diamonds. Galena in the same fields gives the lead.",

@@ -504,6 +504,24 @@ def vent_nozzle() -> Image.Image:
     return img
 
 
+def sulfur_crust() -> Image.Image:
+    """Sulphur yellow crystals crusted over dark basalt, as a black smoker's chimney grows them."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            base = 30 + ((x * 7 + y * 11) % 6)
+            img.putpixel((x, y), (base + 6, base, base - 2, 255))
+    for y in range(16):
+        for x in range(16):
+            patch = (x * 5 + y * 3 + (x * y) % 5) % 9
+            if patch < 6 or (x + 2 * y) % 7 == 0:
+                shade = (x * 3 + y * 7) % 4
+                img.putpixel((x, y), ((226, 196, 38), (240, 214, 64), (200, 168, 28), (252, 232, 110))[shade] + (255,))
+    for x, y in ((2, 3), (9, 1), (13, 6), (5, 10), (11, 13), (1, 14)):
+        img.putpixel((x, y), (255, 244, 150, 255))
+    return img
+
+
 def vent_core() -> Image.Image:
     """Black basalt cracked by a glowing seam: the heart of a hydrothermal vent."""
     img = Image.new("RGBA", (16, 16))
@@ -530,6 +548,7 @@ if __name__ == "__main__":
     rich_sediment().save(OUT / "rich_sea_sediment.png")
     vent_core().save(OUT / "vent_core.png")
     vent_nozzle().save(OUT / "vent_nozzle.png")
+    sulfur_crust().save(OUT / "sulfur_crust.png")
     fish_trap().save(OUT / "fish_trap.png")
     fish_trap_net().save(OUT / "fish_trap_net.png")
     fish_trap_funnel().save(OUT / "fish_trap_funnel.png")
