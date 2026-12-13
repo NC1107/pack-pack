@@ -666,7 +666,8 @@ def hull_config_text(current: str) -> str:
 # ---- the golden numbers the Java copy of the ravine arithmetic is tested against -------------------------------------------
 
 def ravine_golden() -> list[dict[str, float]]:
-    """A few hundred columns, most of them on or near a ravine, with what the arithmetic says of each."""
+    """A few hundred columns, most of them on or near a ravine, with what the arithmetic says of each. The values are rounded
+    inside the Java test's tolerance, since the last digits of sin and sqrt differ between the platforms the lint runs on."""
     points = []
     for cell_x, cell_z in ((0, 0), (0, -1), (1, 0), (-2, 0), (2, 3), (-3, -2)):
         path = ravine_path(cell_x, cell_z, 12)
@@ -677,8 +678,8 @@ def ravine_golden() -> list[dict[str, float]]:
         if site:
             points += [(site[0] + 20.0 * k, site[1] - 30.0 * k) for k in range(-2, 3)]
     points += [(-3000.0 + 619.0 * k, 2100.0 - 541.0 * k) for k in range(12)]
-    return [{"x": round(x, 3), "z": round(z, 3), "profile": ravine_profile(round(x, 3), round(z, 3)),
-             "edge": min(ravine_edge_distance(round(x, 3), round(z, 3)), 1.0e9)} for x, z in points]
+    return [{"x": round(x, 3), "z": round(z, 3), "profile": round(ravine_profile(round(x, 3), round(z, 3)), 11),
+             "edge": round(min(ravine_edge_distance(round(x, 3), round(z, 3)), 1.0e9), 6)} for x, z in points]
 
 
 def ravine_golden_text() -> str:
