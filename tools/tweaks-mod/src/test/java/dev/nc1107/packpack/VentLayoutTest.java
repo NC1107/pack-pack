@@ -96,6 +96,44 @@ class VentLayoutTest {
     }
 
     @Test
+    void everyFieldHasItsFourteenSulfurCrustsOnChimneyFlanksApartFromEachOtherAndFromTheOre() {
+        for (long i = -4; i <= 4; i++) {
+            for (long j = -4; j <= 4; j++) {
+                VentLayout.Site site = VentLayout.site(i, j).orElse(null);
+                if (site == null) {
+                    continue;
+                }
+                VentLayout.Plan plan = VentLayout.plan(site);
+                assertEquals(VentLayout.CRUSTS, plan.crusts().size(), site.toString());
+                for (VentLayout.CrustSpot spot : plan.crusts()) {
+                    int rock = plan.rockHeight(spot.dx(), spot.dz());
+                    assertTrue(spot.dy() >= 3 && spot.dy() < rock, spot + " in a column " + rock + " high");
+                    assertTrue(plan.ores().stream().noneMatch(o -> o.dx() == spot.dx() && o.dz() == spot.dz()), spot.toString());
+                    boolean open = plan.rockHeight(spot.dx() + 1, spot.dz()) < spot.dy() || plan.rockHeight(spot.dx() - 1, spot.dz()) < spot.dy()
+                            || plan.rockHeight(spot.dx(), spot.dz() + 1) < spot.dy() || plan.rockHeight(spot.dx(), spot.dz() - 1) < spot.dy();
+                    assertTrue(open, "water reaches " + spot);
+                }
+                assertEquals(plan.crusts().size(), new HashSet<>(plan.crusts()).size());
+            }
+        }
+    }
+
+    @Test
+    void sulfurCrustsLeaveTheOreWhereItWas() {
+        VentLayout.Plan plan = VentLayout.plan(VentLayout.site(0, 0).orElseThrow());
+        assertEquals(plan, VentLayout.plan(VentLayout.site(0, 0).orElseThrow()));
+        assertTrue(plan.ores().size() >= 30);
+    }
+
+    @Test
+    void aWholeFieldOfCrustsAndWhatACoreMakesUpAfterAnAbsenceSupplyAnLvKitOfSulfurInThreeVisits() {
+        int kit = 109;
+        int first = VentLayout.CRUSTS * VentFields.CRUST_DUST;
+        int later = VentFields.CRUST_MAX_CATCH_UP * VentFields.CRUST_DUST;
+        assertTrue(first < kit && first + later < kit && first + 2 * later >= kit, first + " " + later);
+    }
+
+    @Test
     void chimneysDifferInHeightAndLeanAndOnlyTheCentralOneCarriesTheCore() {
         VentLayout.Plan plan = VentLayout.plan(VentLayout.site(0, 0).orElseThrow());
         assertEquals(1, plan.chimneys().stream().filter(c -> c.top() == VentLayout.Top.CORE).count());

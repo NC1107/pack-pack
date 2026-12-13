@@ -592,7 +592,7 @@
 		}
 		{
 			dependencies: ["2AD1913D8E117AF6", "49B4C50102DC8ACF"]
-			description: ["A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber." "Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The sulfur is the sifter's grains: 6 in 100 sifts, nine to a dust."]
+			description: ["A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber." "Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The first ingots' sulfur is the sifter's grains: 6 in 100 sifts, nine to a dust. The vents' sulfur crusts are the real supply."]
 			icon: { count: 1, id: "gtceu:rubber_ingot" }
 			id: "21F8E084D190803B"
 			rewards: [{
@@ -649,6 +649,26 @@
 			title: "The Vents"
 			x: 24.0d
 			y: 8.0d
+		}
+		{
+			dependencies: ["224465AB08728986"]
+			description: ["Yellow crusts cling to the flanks of the taller chimneys, 14 to a field. Each one breaks into four sulfur dust, with any pickaxe or bare-handed." "A crust grows back every eight minutes, slower than the ore, and a core makes up for at most ten of them after you have been away." "An LV kit's rubber takes about 109 sulfur: a whole field and two returns, where the sifter's grains would take thousands of sifts."]
+			icon: { count: 1, id: "gtceu:sulfur_dust" }
+			id: "21923129EB2F775C"
+			rewards: [{
+				id: "1D0955DF4952BA1B"
+				type: "xp"
+				xp: 100
+			}]
+			tasks: [{
+				id: "22B3AF706515E9B4"
+				item: { count: 1, id: "gtceu:sulfur_dust" }
+				count: 8L
+				type: "item"
+			}]
+			title: "Sulfur Crust"
+			x: 24.0d
+			y: 10.0d
 		}
 		{
 			dependencies: ["224465AB08728986"]
@@ -781,6 +801,98 @@
 			title: "Vent Chart"
 			x: 20.0d
 			y: 10.0d
+		}
+		{
+			dependencies: ["780EA72AC9867E17"]
+			description: ["The Council's fabricator sells sealed supply bags, one kind for each tier you have shown the machinery of: hold a steel ingot for the steam age, an LV machine hull for LV, an MV machine hull for MV." "A steam bag costs 25 coins, an LV bag 60 and an MV bag 140, two, two and one a day." "Each holds a few of the tier's scarce dusts, the quartzite, apatite, cadmium and stibnite of LV and the nickel and silver of MV, and a few circuit parts. Never anything of a higher tier. Use a bag to open it."]
+			icon: { count: 1, id: "packpack_tweaks:supply_bag_steam" }
+			id: "7B6CFEB4B2BAA2B4"
+			rewards: [{
+				id: "1584B47248F31316"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "18966734D84E40EE"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "5CCDE595EB81593E"
+				title: "Open a supply bag"
+				type: "checkmark"
+			}]
+			title: "Supply Bags"
+			x: 14.0d
+			y: 12.0d
+		}
+		{
+			dependencies: ["55C134F0C5D2958C", "7B6CFEB4B2BAA2B4"]
+			description: ["For 50 coins and 2 vacuum tubes the fabricator sells a sonar module, once a day. Use it and your helm readout, on any sub, lists the nearest dome and the nearest vent field from the first day." "It is yours for good, and kept through death."]
+			icon: { count: 1, id: "packpack_tweaks:sonar_module" }
+			id: "5FFF66BE13C08471"
+			rewards: [{
+				id: "00172D5368ACAB8B"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "2997B5B003436A5B"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "255D6CD563B60A6A"
+				title: "Fit a sonar module"
+				type: "checkmark"
+			}]
+			title: "Sonar Module"
+			x: 16.0d
+			y: 12.0d
+		}
+		{
+			dependencies: ["2A7E75FFD09E9384", "7B6CFEB4B2BAA2B4"]
+			description: ["A tank that holds more air: 80 coins and 4 steel plates for a copper backtank with the Capacity enchantment, 15 minutes of air against the usual 10." "With the LV tier proven, 200 coins and 4 basic electronic circuits buy a second level, 20 minutes."]
+			icon: { count: 1, id: "create:copper_backtank" }
+			id: "24B7449E03A1E215"
+			rewards: [{
+				id: "2AAA808F3546E4E3"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "412AE5A821D7F3FB"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "59B726588F10D38E"
+				title: "Buy a deeper tank"
+				type: "checkmark"
+			}]
+			title: "A Deeper Tank"
+			x: 18.0d
+			y: 12.0d
+		}
+		{
+			dependencies: ["151B46BBC7E56797", "5FFF66BE13C08471"]
+			description: ["If the sub is lost, sunk or broken past boarding, the Council keeps a way back: a new keel, laid on clear sea floor near the dome with the helm, computer, battery, thruster and screw all seated." "It costs 150 coins and 8 steel plates, and a compass points at it. The lost sub is struck from the register: the new one is the sub you respawn in and dock." "The terminal only offers it while your sub is gone or cannot be boarded."]
+			icon: { count: 1, id: "minecraft:compass" }
+			id: "110B309C58F209D2"
+			rewards: [{
+				id: "2670FCB6509E1880"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "2131777BF61C10BF"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			tasks: [{
+				id: "5CFA33D2409F1897"
+				title: "Lay a new keel"
+				type: "checkmark"
+			}]
+			title: "Relic Keel Kit"
+			x: 20.0d
+			y: 12.0d
 		}
 	]
 	title: "Chapter 1: Lost Below"
