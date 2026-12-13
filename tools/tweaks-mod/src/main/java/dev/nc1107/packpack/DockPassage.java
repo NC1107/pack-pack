@@ -41,7 +41,11 @@ final class DockPassage {
         }
     }
 
+    /** How long the readout leaves the action bar alone after the side door has said something. */
+    private static final long SPOKE_TICKS = 70;
+
     private static final Map<UUID, Berth> BERTHS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> SPOKE = new ConcurrentHashMap<>();
 
     private DockPassage() {
     }
@@ -52,6 +56,17 @@ final class DockPassage {
         } else {
             BERTHS.remove(ship.getUniqueId());
         }
+    }
+
+    /** The readout writes to the same action bar line, so while a message from the door is being read it keeps quiet. */
+    static boolean speaking(ServerPlayer player) {
+        Long until = SPOKE.get(player.getUUID());
+        return until != null && until > player.serverLevel().getGameTime();
+    }
+
+    private static void say(ServerPlayer player, Component message) {
+        SPOKE.put(player.getUUID(), player.serverLevel().getGameTime() + SPOKE_TICKS);
+        player.displayClientMessage(message, true);
     }
 
     static void unberth(UUID ship) {
@@ -98,7 +113,7 @@ final class DockPassage {
         }
         AirlockRule.Outcome outcome = AirlockRule.outcome(true, DomeAirlock.AirlockDoor.holdsKeycard(player),
                 player.getInventory().contains(stack -> stack.is(RelicSystems.KEYCARD.get())));
-        player.displayClientMessage(Component.translatable(outcome.messageKey()), true);
+        say(player, Component.translatable(outcome.messageKey()));
         if (!outcome.cycles()) {
             return;
         }

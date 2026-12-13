@@ -33,6 +33,7 @@
     python3 tools/e2e_run.py launch-crush --java /path/to/java21 [--launches 5] [--control]
     python3 tools/e2e_run.py fish-trap --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py milestones --java /path/to/java21 [--skip-voyage] [--copy-to DIR]
+    python3 tools/e2e_run.py dock-views --java /path/to/java21 [--copy-to DIR]
     python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer]
     python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
     python3 tools/e2e_run.py reap
@@ -292,6 +293,14 @@ def milestones_command(args: argparse.Namespace) -> str:
         java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
         keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
         skip_voyage=args.skip_voyage, server_jvm=tuple(args.server_jvm_flag or ())))
+
+
+def dock_views_command(args: argparse.Namespace) -> str:
+    from e2e import client_tier, dock_views
+    return dock_views.run_dock_views(client_tier.Options(
+        java=args.java, memory=args.memory, seed=args.seed, instance=args.instance, route_name=args.route,
+        keep=args.keep, allow_software=args.allow_software, copy_to=Path(args.copy_to) if args.copy_to else None,
+        server_jvm=tuple(args.server_jvm_flag or ())))
 
 
 def respawn_probe_command(args: argparse.Namespace) -> str:
@@ -558,6 +567,20 @@ def build_parser() -> argparse.ArgumentParser:
     milestones.add_argument("--copy-to", help="copy the frames to this directory")
     milestones.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server (repeatable)")
     milestones.set_defaults(handler=milestones_command)
+    dock_views = commands.add_parser(
+        "dock-views", help="the real client docks the sub at the first airlock: the readout, the berth from outside and the way through")
+    dock_views.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    dock_views.add_argument("--memory", default="3G", help="server heap")
+    dock_views.add_argument("--seed", help="world seed")
+    dock_views.add_argument("--instance", default="pack-pack-world-shot",
+                            help="the Prism instance whose mods and config the client is a copy of")
+    dock_views.add_argument("--route", default="straight", type=argument(route.parse_route),
+                            help="the voyage's route: a name from tests/e2e/routes.toml or waypoints")
+    dock_views.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    dock_views.add_argument("--allow-software", action="store_true", help="accept a software OpenGL renderer")
+    dock_views.add_argument("--copy-to", help="copy the frames and the montage to this directory")
+    dock_views.add_argument("--server-jvm-flag", action="append", help="an extra JVM flag for the server (repeatable)")
+    dock_views.set_defaults(handler=dock_views_command)
     probe = commands.add_parser("respawn-probe", help="a real client dies and respawns on a dedicated server: the JVM must survive")
     probe.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     probe.add_argument("--memory", default="3G", help="server heap")

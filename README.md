@@ -63,7 +63,7 @@ Steam-age tin is scarce everywhere else, and the diamonds are what the steam mac
 The ore does not run out: the unbreakable vent core grows it back slowly, one ore a quarter of an in-game day, so a field is worth coming back to after a few days.
 The helm's readout points to the nearest field once you have found a dome, and `/packpack find vents` does for the lost.
 The way to a dome is down in the sub, moored right in front of its airlock.
-Docking is optional: within 25 m of the airlock, with her beam-on to the glass, press X at the wheel and the helm eases her in and locks her at the door; her side door then opens into the airlock tube (with the keycard in hand), the airlock door leads back into her cabin, and X again casts her off.
+Docking is optional: within 35 m of the airlock, with her beam-on to the glass, press X at the wheel and the helm eases her in and locks her at the door; her side door then opens into the airlock tube (with the keycard in hand), the airlock door leads back into her cabin, and X again casts her off.
 Without docking the swim still works, but out of the sub the pressure hurts at once, so have the keycard in hand and key in quickly.
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
 Create and create deep seas are in, so submarines with pressure and oxygen are a thing.

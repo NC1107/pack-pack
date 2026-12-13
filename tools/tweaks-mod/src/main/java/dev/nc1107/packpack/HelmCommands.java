@@ -55,6 +55,7 @@ public final class HelmCommands {
     private static final Map<String, Integer> KEYS = Map.of("W", 87, "S", 83, "A", 65, "D", 68, "SPACE", 32, "LSHIFT", 340, "X", 88);
     /** A press that is already down is refused until it is released, so a test that forgets a release finds out. */
     private static final Set<String> PRESSED = new HashSet<>();
+    private static final int CELL_SAMPLE = 60;
 
     /** A helm in the world, and the ship it is on if it has been launched. */
     private record Found(BlockPos pos, UUID ship, double distanceSqr) {
@@ -165,13 +166,13 @@ public final class HelmCommands {
             json.addProperty("underway", ready);
         }
         if (level.getBlockEntity(pos) instanceof HelmBlockEntity entity) {
-            json.add("helm_state", helmState(entity));
+            json.add("helm_state", helmState(entity, level, ship));
         }
         source.sendSuccess(() -> Component.literal(json.toString()), false);
         return 1;
     }
 
-    private static JsonObject helmState(HelmBlockEntity entity) {
+    private static JsonObject helmState(HelmBlockEntity entity, ServerLevel level, ServerSubLevel ship) {
         JsonObject out = new JsonObject();
         out.addProperty("mode", entity.mode());
         out.addProperty("governor_on", entity.governorOn());
@@ -185,6 +186,12 @@ public final class HelmCommands {
         dock.addProperty("on", entity.dockOn());
         dock.addProperty("phase", entity.dockState().phase().key());
         dock.addProperty("distance", Double.isNaN(entity.dockState().distance()) ? -1 : entity.dockState().distance());
+        dock.addProperty("plan_contacts", entity.planContacts());
+        if (ship != null && entity.dockOn()) {
+            dock.add("hull_overlap", cells(level, entity.hullContacts(level, ship, 0)));
+            dock.add("hull_touching", cells(level, entity.hullContacts(level, ship, 1)));
+            dock.add("hull_plants", cells(level, entity.plantsInHull(level, ship)));
+        }
         out.add("dock", dock);
         JsonObject diag = new JsonObject();
         entity.servoDiag().forEach(diag::addProperty);
@@ -192,6 +199,16 @@ public final class HelmCommands {
         JsonObject orders = new JsonObject();
         entity.orders().forEach(orders::addProperty);
         out.add("orders", orders);
+        return out;
+    }
+
+    /** The first few cells of a list, with how many there are, for a test to read. */
+    private static JsonObject cells(ServerLevel level, List<BlockPos> cells) {
+        JsonObject out = new JsonObject();
+        out.addProperty("count", cells.size());
+        JsonArray sample = new JsonArray();
+        cells.stream().limit(CELL_SAMPLE).forEach(cell -> sample.add(cell.toShortString() + " " + BuiltInRegistries.BLOCK.getKey(level.getBlockState(cell).getBlock())));
+        out.add("sample", sample);
         return out;
     }
 
