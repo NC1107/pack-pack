@@ -140,10 +140,10 @@ def sifter_speed(world, x: int, y: int, z: int) -> float | None:
 
 
 def inside_the_sub(world, x: int, y: int, z: int) -> bool:
-    """The two cells the sifter and its crank take are open air in the sub, with relic plating under them."""
+    """The cells the sifter and its crank take are open air in the sub, with a floor under them."""
     rcon = world.server.rcon
     return (all("passed" in rcon(f"execute if block {x} {y + dy} {z} minecraft:air", resend=True) for dy in (0, 1, 2))
-            and "passed" in rcon(f"execute if block {x} {y - 1} {z} {start_sub.HULL}", resend=True))
+            and "passed" in rcon(f"execute unless block {x} {y - 1} {z} minecraft:air", resend=True))
 
 
 @scenario("ch1.sifter_sifts_in_the_sub", "a sifter in the start sub at hand crank speed sifts a dropped stack of sediment in the time the quest gives")

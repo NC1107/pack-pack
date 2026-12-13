@@ -66,6 +66,18 @@ class ServerDied(RuntimeError):
     pass
 
 
+# Create runs AllAdvancements.register() on the trigger-type RegisterEvent and expects its items bound by then. Which
+# registry the loader fires first is not fixed (it depends on identity hashes), so about one boot in ten dies there
+# before the world loads. Nothing is wrong with the pack, and a fresh boot orders them again.
+REGISTRY_ORDER_RACE = "Trying to access unbound value"
+REGISTRY_ORDER_RACE_RETRIES = 3
+
+
+def is_registry_order_race(crash: str) -> bool:
+    return "Create (create)" in crash and "ExceptionInInitializerError" in crash and (
+        REGISTRY_ORDER_RACE in crash or "RegisterEvent" in crash)
+
+
 @functools.cache
 def main_checkout() -> Path:
     """The main checkout of this repo, which worktrees share; this checkout when git cannot say."""
@@ -360,7 +372,17 @@ class ServerInstance:
 
     def _start(self, timeout: float) -> float:
         self.prepare()
-        return self._launch(timeout)
+        for boot in range(1, REGISTRY_ORDER_RACE_RETRIES + 1):
+            try:
+                return self._launch(timeout)
+            except ServerDied as died:
+                if boot == REGISTRY_ORDER_RACE_RETRIES or not is_registry_order_race(str(died)):
+                    raise
+                print(f"boot {boot} lost the registry order race in Create's advancements, booting again", flush=True)
+                self.kill()
+                self.proc = None
+                self._lease_ports()
+        raise AssertionError("unreachable")
 
     def _launch(self, timeout: float) -> float:
         command = boot_server.server_command(self.java, neoforge_version(self.base))
