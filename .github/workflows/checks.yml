@@ -107,9 +107,29 @@ jobs:
   worldgen:
     # Generates a patch of the ocean with four domes and checks them, since a broken dome or an
     # air pocket only shows up in generated chunks.
+    # Each world runs in its own job: runners generate anywhere from 13 to 23 chunks a second, and on a slow one
+    # both seeds and the routes in series overran the timeout.
     needs: repo-hygiene
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - world: default
+            # The pack's benchmark seed
+            check: python tools/check_worldgen.py --java java
+          - world: reef
+            # A second seed with warm ocean between its domes, so reefs are covered too
+            check: python tools/check_worldgen.py --java java --seed 5512634387803135143
+          - world: routes
+            # The routes the voyage scenarios fly must have floor the helm can get over, in the world this pack
+            # generates. Each pregenerates its own corridor on an isolated server, because the dome slots are far off
+            # the route.
+            check: >-
+              python tools/e2e_run.py route-check --route south --mode follow --pregen --java java &&
+              python tools/e2e_run.py route-check --route straight --mode follow --pregen --java java
+    name: worldgen (${{ matrix.world }})
     steps:
       - uses: actions/checkout@v7
         with:
@@ -131,17 +151,11 @@ jobs:
       # Every generated file in the repo has to be what tools/regen.py writes (the tweaks jar is the tweaks-mod job's),
       # and the patched Lost Cities and Lost Worlds jars what tools/patched_jars.json says they were built from.
       - run: python tools/regen.py --check --skip tweaks
-      - run: python tools/check_worldgen.py --java java
-      # A second seed with warm ocean between its domes, so reefs are covered too
-      - run: python tools/check_worldgen.py --java java --seed 5512634387803135143
-      # The routes the voyage scenarios fly must have floor the helm can get over, in the world this pack generates.
-      # Each pregenerates its own corridor on an isolated server, because the dome slots above are far off the route.
-      - run: python tools/e2e_run.py route-check --route south --mode follow --pregen --java java
-      - run: python tools/e2e_run.py route-check --route straight --mode follow --pregen --java java
+      - run: ${{ matrix.check }}
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: worldgen
+          name: worldgen-${{ matrix.world }}
           path: |
             run/worldgen-report.json
             run/server/logs/
