@@ -836,11 +836,14 @@ def vent_structure_failures(starts: list[worldgen_scan.Start], sites: list[tuple
     return failures
 
 
-RAVINE_ROCK = {"stone", "basalt", "deepslate", "tuff", "ochre_froglight", "magma_block", "blackstone", "smooth_basalt", "polished_blackstone"}
+RAVINE_ROCK = {"stone", "basalt", "deepslate", "tuff", "ochre_froglight", "magma_block", "blackstone", "smooth_basalt", "polished_blackstone",
+              "andesite", "diorite", "granite"}
 RAVINE_OPEN = {"water", "air", "cave_air", "void_air", "bubble_column"}
 LOOSE_GROUND = {"sand", "gravel", "red_sand", "clay"}
 # The columns of a ravine's floor, wall and rock: the profile has taken at least this much off the plain.
 RAVINE_COLUMN = 0.997
+# Vanilla lays patches of gravel on the sea floor, ravine floors included; a ravine of sand would be the generator's fault.
+MAX_RAVINE_SOFT_SHARE = 0.02
 # A column's surface may differ this much from the arithmetic's: the plain it is carved from is estimated from its far side.
 RAVINE_FLOOR_TOLERANCE = 1
 RAVINE_WALL_TOLERANCE = 9
@@ -851,6 +854,17 @@ MIN_RAVINE_FLOOR_WIDTH = 2 * world_layers.RAVINE_FLOOR_HALF - 2
 RAVINE_TOP_WIDTH = (2 * world_layers.RAVINE_RIM_MIN - 14, 2 * world_layers.RAVINE_RIM_MAX)
 # Where a ravine's wall is within this of the plain beside it, its top.
 RAVINE_TOP_BELOW_PLAIN = 3
+# The plain beside a ravine is read this far past its rim, on either side, since the plain itself slopes.
+RAVINE_PLAIN_GAP = 4
+# The wall is compared with the arithmetic only where the plain on both sides is level to this much: a carve scales with the
+# plain it is cut from, which the region files do not tell where the plain climbs across the ravine.
+RAVINE_LEVEL_PLAIN = 6
+
+
+def is_ravine_open(name: str) -> bool:
+    """Whether a block is no part of the ravine's rock: water, plants, and the tubes that cross the ravines at the plain's height."""
+    return (name in RAVINE_OPEN or needs_ground(name) or name.startswith(("packpack_tweaks:", "hybrid_aquatic:"))
+            and name != "hybrid_aquatic:oyster_block")
 
 
 def ravine_chunks(area: Area) -> list[tuple[int, int]]:
@@ -883,8 +897,7 @@ def ravine_columns(region: Region, area: Area) -> dict[str, object]:
         if not chunk:
             continue
         names = chunk_names(chunk, RAVINE_Y_MIN, top_y)
-        open_mask = np.vectorize(lambda n: n in RAVINE_OPEN or needs_ground(n) or n.startswith("hybrid_aquatic:") and n != "hybrid_aquatic:oyster_block",
-                                 otypes=[bool])(names)
+        open_mask = np.vectorize(is_ravine_open, otypes=[bool])(names)
         loose = np.vectorize(lambda n: n in LOOSE_GROUND, otypes=[bool])(names)
         for z in range(16):
             for x in range(16):
@@ -900,7 +913,8 @@ def ravine_columns(region: Region, area: Area) -> dict[str, object]:
                 name = names[top, z, x]
                 if name not in RAVINE_ROCK and not name.startswith(("gtceu:", "packpack_tweaks:")):
                     stats["soft_surface"][name] += 1
-                holes = int(open_mask[:top, z, x].sum())
+                tube = any(n.startswith("packpack_tweaks:") for n in names[:top + 1, z, x])
+                holes = 0 if tube else int(open_mask[:top, z, x].sum())
                 if holes and not stats["holes"]:
                     stats["first_hole"] = [wx, int(np.nonzero(open_mask[:top, z, x])[0][0]) + RAVINE_Y_MIN, wz]
                 stats["holes"] += holes
@@ -938,15 +952,22 @@ def ravine_sections(region: Region, area: Area) -> list[dict]:
                     tops[off] = top
             if len(tops) < 2 * RAVINE_REACH:
                 continue
-            plain = float(np.median([tops[o] for o in tops if abs(o) >= RAVINE_REACH - 4]))
+            inside = [o for o in tops if world_layers.ravine_profile(round(x + nx * o), round(z + nz * o)) < 1.0]
+            if not inside:
+                continue
+            sides = (min(inside), max(inside))
+            plains = [float(np.median([tops[o] for o in tops if RAVINE_PLAIN_GAP <= (side - o if o < 0 else o - side) <= RAVINE_PLAIN_GAP + 8]))
+                      for side in sides]
+            plain = (plains[0] + plains[1]) / 2
             floor_cols = [o for o in tops if tops[o] <= world_layers.VENT_FLOOR_Y]
             floor_width = (max(floor_cols) - min(floor_cols) + 1) if floor_cols else 0
-            high = [o for o in tops if tops[o] < plain - RAVINE_TOP_BELOW_PLAIN]
+            high = [o for o in tops if tops[o] < min(plains) - RAVINE_TOP_BELOW_PLAIN and sides[0] - RAVINE_PLAIN_GAP < o < sides[1] + RAVINE_PLAIN_GAP]
             top_width = (max(high) - min(high) + 1) if high else 0
             worst = 0
-            for off, top in tops.items():
+            for off, top in tops.items() if abs(plains[0] - plains[1]) <= RAVINE_LEVEL_PLAIN and sides[0] - RAVINE_PLAIN_GAP < off < sides[1] + RAVINE_PLAIN_GAP else ():
                 column = (round(x + nx * off), round(z + nz * off))
-                expected = world_layers.ravine_floor_y(plain + 1, *column) - 1
+                side_plain = plains[0] if off < 0 else plains[1]
+                expected = world_layers.ravine_floor_y(side_plain + 1, *column) - 1
                 worst = max(worst, abs(top - expected))
             found.append({"at": [round(x), round(z)], "floor_width": floor_width, "top_width": top_width,
                           "deepest": min(tops.values()), "worst_error": int(worst)})
@@ -959,7 +980,7 @@ def column_top(region: Region, x: int, z: int) -> int | None:
     if not chunk:
         return None
     names = chunk_names(chunk, RAVINE_Y_MIN, RAVINE_TOP_Y)[:, z & 15, x & 15]
-    solid = [i for i, n in enumerate(names) if not (n in RAVINE_OPEN or needs_ground(n) or n.startswith("hybrid_aquatic:") and n != "hybrid_aquatic:oyster_block")]
+    solid = [i for i, n in enumerate(names) if not is_ravine_open(n)]
     return solid[-1] + RAVINE_Y_MIN if solid else None
 
 
@@ -983,8 +1004,9 @@ def check_ravines(region: Region, area: Area, starts: list[worldgen_scan.Start])
     problems = []
     if not sections:
         problems.append("no ravine lies whole in the test area")
-    if columns["soft_surface"]:
-        problems.append(f"{sum(columns['soft_surface'].values())} ravine columns have sand, gravel or something other than rock on top: "
+    soft = sum(n for name, n in columns["soft_surface"].items() if name in LOOSE_GROUND)
+    if soft > MAX_RAVINE_SOFT_SHARE * max(columns["columns"], 1):
+        problems.append(f"{soft} of {columns['columns']} ravine columns have sand, gravel or clay on top, at most {MAX_RAVINE_SOFT_SHARE:.0%} expected: "
                         f"{dict(columns['soft_surface'].most_common(4))}")
     if columns["holes"]:
         problems.append(f"{columns['holes']} blocks of water or air in the rock under the ravine's walls and floor, the first at {columns['first_hole']}")

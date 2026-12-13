@@ -20,7 +20,9 @@ from e2e.result import Run
 
 NOON, MIDNIGHT = 6000, 18000
 SETTLE_S = 4.0
-RIM_STANDOFF = 6
+RIM_STANDOFF = 3
+EYE_ABOVE_PLAIN = 7
+FIRST_FRAME_S = 12.0
 SEARCH_FROM = 60
 CHAMBER_REACH = 130
 
@@ -32,6 +34,8 @@ def yaw_to(frm: tuple[float, float], to: tuple[float, float]) -> float:
 
 def floor_under(tier: Tier, x: int, z: int, top: int = SEARCH_FROM, bottom: int = world_layers.VENT_FLOOR_Y - 4) -> int | None:
     """The y of the first water block over the floor in a column, read off the server."""
+    tier.rcon(f"forceload add {x} {z}", resend=True)
+    time.sleep(2.0)
     for y in range(top, bottom, -1):
         reply = tier.rcon(f"execute if block {x} {y} {z} minecraft:water", resend=True)
         if "passed" in reply:
@@ -90,9 +94,11 @@ def execute(tier: Tier) -> None:
     tier.run.check(f"the plain at the ravine's rim {tuple(round(v) for v in stand)} has a floor", rim_y is not None, f"floor {rim_y}")
     if rim_y is None:
         return
-    at_both_times(tier, "rim_looking_down", (stand[0], rim_y, stand[1]), yaw, 35.0)
+    time.sleep(FIRST_FRAME_S)
+    stand_at = (stand[0], rim_y + EYE_ABOVE_PLAIN, stand[1])
+    at_both_times(tier, "rim_looking_down", stand_at, yaw, 40.0)
     along = yaw_to(path[mid], path[mid + 4])
-    at_both_times(tier, "rim_looking_along", (stand[0], rim_y, stand[1]), along, 12.0)
+    at_both_times(tier, "rim_looking_along", stand_at, along, 20.0)
     for depth, pitch in ((-110, 55.0), (-110, 0.0)):
         snap(tier, f"in_the_ravine_{abs(depth)}_pitch{int(pitch)}", (centre[0], depth, centre[1]), along, pitch)
     snap(tier, "in_the_ravine_wall", (centre[0], -150, centre[1]), yaw + 90.0, 0.0)
