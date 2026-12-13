@@ -49,28 +49,44 @@ class DockRuleTest {
 
     @Test
     void outOfCaptureRangeIsFarWhateverDockSays() {
-        assertEquals(DockRule.Phase.FAR, DockRule.phase(at(40, 0, 0, 0), BERTH, 0, true, false, false));
+        assertEquals(DockRule.Phase.FAR, DockRule.phase(at(40, 0, 0, 0), BERTH, 0, true, false, false, true));
     }
 
     @Test
     void dockOnInRangeAndSlowStartsEasingAndDockOffOnlyShowsAlignment() {
-        assertEquals(DockRule.Phase.EASING, DockRule.phase(at(20, 0, 5, 0.5), BERTH, 1.0, true, false, false));
-        assertEquals(DockRule.Phase.CLOSING, DockRule.phase(at(20, 0, 5, 1.0), BERTH, 1.0, false, false, false));
-        assertEquals(DockRule.Phase.ALIGNED, DockRule.phase(at(1, 0, 0, 0), BERTH, 1.0, false, false, false));
+        assertEquals(DockRule.Phase.EASING, DockRule.phase(at(20, 0, 5, 0.5), BERTH, 1.0, true, false, false, true));
+        assertEquals(DockRule.Phase.CLOSING, DockRule.phase(at(20, 0, 5, 1.0), BERTH, 1.0, false, false, false, true));
+        assertEquals(DockRule.Phase.ALIGNED, DockRule.phase(at(1, 0, 0, 0), BERTH, 1.0, false, false, false, true));
     }
 
     @Test
     void aSubGoingTooFastIsNotTakenHoldOf() {
-        assertEquals(DockRule.Phase.CLOSING, DockRule.phase(at(10, 0, 0, 0), BERTH, 6.0, true, false, false));
+        assertEquals(DockRule.Phase.CLOSING, DockRule.phase(at(10, 0, 0, 0), BERTH, 6.0, true, false, false, true));
     }
 
     @Test
     void heldAndArrivedIsLockedAndLettingGoOfDockReleases() {
-        assertEquals(DockRule.Phase.LOCKED, DockRule.phase(BERTH, BERTH, 0, true, true, true));
-        assertEquals(DockRule.Phase.EASING, DockRule.phase(at(3, 0, 0, 0), BERTH, 0, true, true, false));
-        assertEquals(DockRule.Phase.ALIGNED, DockRule.phase(BERTH, BERTH, 0, false, true, true));
+        assertEquals(DockRule.Phase.LOCKED, DockRule.phase(BERTH, BERTH, 0, true, true, true, true));
+        assertEquals(DockRule.Phase.EASING, DockRule.phase(at(3, 0, 0, 0), BERTH, 0, true, true, false, true));
+        assertEquals(DockRule.Phase.ALIGNED, DockRule.phase(BERTH, BERTH, 0, false, true, true, true));
         assertTrue(DockRule.Phase.LOCKED.holding());
         assertFalse(DockRule.Phase.ALIGNED.holding());
+    }
+
+    @Test
+    void aBerthThatLeavesHullBlocksInTheWorldIsNoBerthWhateverElseHolds() {
+        assertEquals(DockRule.Phase.NO_BERTH, DockRule.phase(at(20, 0, 5, 0.5), BERTH, 1.0, true, false, false, false));
+        assertEquals(DockRule.Phase.NO_BERTH, DockRule.phase(at(1, 0, 0, 0), BERTH, 0.0, false, false, false, false));
+        assertEquals(DockRule.Phase.FAR, DockRule.phase(at(40, 0, 0, 0), BERTH, 0, true, false, false, false), "out of range there is nothing to say yet");
+        assertFalse(DockRule.Phase.NO_BERTH.holding());
+    }
+
+    @Test
+    void whenEveryGapAndLiftIsBlockedThePlanIsNotClearAndKeepsTheFewestContacts() {
+        DockRule.Plan plan = DockRule.plan(0, 0, 0, -1, 0, new double[][] {{0, 0, 0}, {1, 0, 0}}, (x, y, z) -> true);
+        assertFalse(plan.clear());
+        assertEquals(2, plan.contacts());
+        assertTrue(DockRule.plan(0, 0, 0, -1, 0, new double[][] {{0, 0, 0}}, (x, y, z) -> false).clear());
     }
 
     private static double length(DockRule.Pose a, DockRule.Pose b) {
@@ -122,8 +138,8 @@ class DockRuleTest {
 
     @Test
     void theHelmOnlyTakesHoldOfASubPointingNearlyBeamOn() {
-        assertEquals(DockRule.Phase.CLOSING, DockRule.phase(at(-10, 0, 0, Math.toRadians(80)), BERTH, 0.5, true, false, false));
-        assertEquals(DockRule.Phase.EASING, DockRule.phase(at(-10, 0, 0, Math.toRadians(40)), BERTH, 0.5, true, false, false));
+        assertEquals(DockRule.Phase.CLOSING, DockRule.phase(at(-10, 0, 0, Math.toRadians(80)), BERTH, 0.5, true, false, false, true));
+        assertEquals(DockRule.Phase.EASING, DockRule.phase(at(-10, 0, 0, Math.toRadians(40)), BERTH, 0.5, true, false, false, true));
     }
 
     @Test
@@ -150,6 +166,33 @@ class DockRuleTest {
         double[][] hull = {{0, 0, 0}, {0, 0, 6}};
         DockRule.Plan plan = DockRule.plan(100, 60, 50, -1, 0, hull, (x, y, z) -> z >= 56 && z <= 57);
         assertEquals(1, plan.contacts());
+    }
+
+    @Test
+    void aStandoffPointInsideSomethingSolidMakesHerComeInFromAboveInstead() {
+        double[][] hull = {{0, 0, 0}, {0, 0, 6}, {0, 0, -6}};
+        DockRule.Pose over = new DockRule.Pose(DockRule.berth(100, 60, 50, -1, 0, DockRule.GAP, 0).x(), 100, 50.5, BERTH.yaw());
+        DockRule.Blocked ledge = (x, y, z) -> x == 88 && y >= 70 && y <= 80;
+        DockRule.Plan plan = DockRule.plan(100, 60, 50, -1, 0, hull, (x, y, z) -> false, over, ledge);
+        assertTrue(plan.clear());
+        assertEquals(DockRule.Approach.FROM_ABOVE, plan.approach());
+        assertEquals(DockRule.GAP, plan.gap(), 1e-9);
+        assertEquals(DockRule.Approach.STANDOFF, DockRule.plan(100, 60, 50, -1, 0, hull, (x, y, z) -> false, over, (x, y, z) -> false).approach());
+    }
+
+    @Test
+    void whenEveryWayInIsThroughSomethingSolidThePlanIsNotClear() {
+        double[][] hull = {{0, 0, 0}};
+        DockRule.Pose over = new DockRule.Pose(BERTH.x(), 100, 50.5, BERTH.yaw());
+        DockRule.Plan plan = DockRule.plan(100, 60, 50, -1, 0, hull, (x, y, z) -> false, over, (x, y, z) -> y == 80);
+        assertFalse(plan.clear());
+    }
+
+    @Test
+    void aWayInThatStartsInsideSomethingSolidIgnoresThatSolid() {
+        double[][] hull = {{0, 0, 0}};
+        DockRule.Pose inside = new DockRule.Pose(BERTH.x(), 100.2, 50.5, BERTH.yaw());
+        assertTrue(DockRule.plan(100, 60, 50, -1, 0, hull, (x, y, z) -> false, inside, (x, y, z) -> y == 100).clear());
     }
 
     @Test

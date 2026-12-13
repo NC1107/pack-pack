@@ -1,5 +1,6 @@
 package dev.nc1107.packpack;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.logging.LogUtils;
 import mcjty.lostcities.api.ILostCities;
@@ -201,7 +202,9 @@ public final class FirstAirlock {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("packpack").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("start")
-                        .then(Commands.literal("airlock").executes(FirstAirlock::airlock))
+                        .then(Commands.literal("airlock").executes(FirstAirlock::airlock)
+                                .then(Commands.argument("x", DoubleArgumentType.doubleArg())
+                                        .then(Commands.argument("z", DoubleArgumentType.doubleArg()).executes(FirstAirlock::airlockNear))))
                         .then(Commands.literal("dome_line").executes(FirstAirlock::domeLine))));
     }
 
@@ -214,6 +217,15 @@ public final class FirstAirlock {
         storage.putString(StartLog.KEY, line);
         server.getCommandStorage().set(StartStorage.ID, storage);
         context.getSource().sendSuccess(() -> Component.literal(line), false);
+        return 1;
+    }
+
+    /** What "/packpack start airlock x z" prints: the airlock door of the dome nearest a point, as the docking looks for it. */
+    private static int airlockNear(CommandContext<CommandSourceStack> context) {
+        double x = DoubleArgumentType.getDouble(context, "x");
+        double z = DoubleArgumentType.getDouble(context, "z");
+        String text = "airlock near " + cell(locateDome(context.getSource().getServer().overworld(), x, z).map(Dome::door));
+        context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }
 

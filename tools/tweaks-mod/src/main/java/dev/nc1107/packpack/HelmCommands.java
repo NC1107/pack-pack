@@ -187,10 +187,16 @@ public final class HelmCommands {
         dock.addProperty("phase", entity.dockState().phase().key());
         dock.addProperty("distance", Double.isNaN(entity.dockState().distance()) ? -1 : entity.dockState().distance());
         dock.addProperty("plan_contacts", entity.planContacts());
+        dock.addProperty("plan_gap", entity.planGap());
+        dock.addProperty("plan_lift", entity.planLift());
+        dock.addProperty("plan_way", entity.planWay());
+        dock.add("off_berth", ShipJson.array(entity.offBerth()));
         if (ship != null && entity.dockOn()) {
             dock.add("hull_overlap", cells(level, entity.hullContacts(level, ship, 0)));
             dock.add("hull_touching", cells(level, entity.hullContacts(level, ship, 1)));
             dock.add("hull_plants", cells(level, entity.plantsInHull(level, ship)));
+            dock.add("near_anything", cells(level, entity.anythingNear(level, ship, 2)));
+            dock.add("plan_blockers", cells(level, entity.planBlockers(level, ship)));
         }
         out.add("dock", dock);
         JsonObject diag = new JsonObject();
@@ -209,6 +215,11 @@ public final class HelmCommands {
         JsonArray sample = new JsonArray();
         cells.stream().limit(CELL_SAMPLE).forEach(cell -> sample.add(cell.toShortString() + " " + BuiltInRegistries.BLOCK.getKey(level.getBlockState(cell).getBlock())));
         out.add("sample", sample);
+        JsonObject kinds = new JsonObject();
+        cells.stream().map(cell -> BuiltInRegistries.BLOCK.getKey(level.getBlockState(cell).getBlock()).toString())
+                .collect(java.util.stream.Collectors.groupingBy(id -> id, java.util.TreeMap::new, java.util.stream.Collectors.counting()))
+                .forEach(kinds::addProperty);
+        out.add("kinds", kinds);
         return out;
     }
 
