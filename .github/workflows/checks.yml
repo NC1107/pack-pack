@@ -117,7 +117,7 @@ jobs:
     # spawn rules name. A pull request does not run it, since the pack's mods only change in the update branch; the nightly
     # e2e suite runs the same checks in its ch1.recipe_closure scenario.
     needs: repo-hygiene
-    if: ${{ always() }}
+    if: inputs.live_recipes
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -138,11 +138,7 @@ jobs:
           restore-keys: live-recipes-
       - run: "python -m pip install --quiet --only-binary=:all: numpy==2.5.5"
       - run: python tools/boot_server.py --java java --quiet
-      - run: python tools/e2e_run.py recipes --update --java java
-      - uses: actions/upload-artifact@v7
-        with:
-          name: fixtures
-          path: tests/fixtures/
+      - run: python tools/e2e_run.py recipes --java java
       - if: always()
         uses: actions/upload-artifact@v7
         with:
