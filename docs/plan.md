@@ -238,6 +238,7 @@ Tick things off when they're handled, add new ones when they come up.
   Two causes are fixed since: one quit hang was xaero's world map (gone), and lost cities growing saplings into chunks that weren't loaded stalled exploring (patched).
   The quit hang came back without xaero: client-boot sat 900 s after "Successfully finished." in 6 of 149 runs (2026-11-28 to 12-01), the server thread spinning in `ChunkMap.processUnloads` while stopping.
   The cause is vanilla's stop loop (an unload of a chunk a generation task still holds re-queues itself on the queue it is draining), and `ChunkMapShutdownMixin` in the tweaks mod bounds it; `boot_client.py` now fails such a hang after 120 s as `shutdown_hang` with a thread dump.
+  A second stall (2026-12-12, PR #226 and #231 client-boot) had the loop bounded but the stop loop itself never ending, because a chunk's generation task was never released; the mixin now also stops waiting after 30 s and logs it.
   Leave this open until a long soak comes back clean.
 - [x] **Worldgen is slow.**
   It was 11 to 22 chunks a second before C2ME, the worldgen check now reports about 60 a second for its test square (2026-11-25, same machine).
