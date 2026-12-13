@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.39.0](https://github.com/NC1107/pack-pack/compare/v0.38.0...v0.39.0) (2026-12-13)
+
+
+### Features
+
+* **sub:** dock the sub at a dome airlock with the helm's X key, a Sable constraint to the world and a way through the side door ([#230](https://github.com/NC1107/pack-pack/issues/230)) ([fb560d5](https://github.com/NC1107/pack-pack/commit/fb560d526b7f31e3dabeafbe2d406fa54e192bab))
+* **sub:** remove the escape pod, wake on the sea floor at the crash scar when the sub is lost ([#231](https://github.com/NC1107/pack-pack/issues/231)) ([8f658d1](https://github.com/NC1107/pack-pack/commit/8f658d1742e57447e2ac8cc89774b4b2b3590d4c))
+* **worldgen:** ravines between the vent sites, the vent fields at the bottom, 400 m down ([bc5f3c7](https://github.com/NC1107/pack-pack/commit/bc5f3c7b240d819e8f8d65fd208695686a4987cb))
+* **worldgen:** ravines between the vent sites, the vent fields at the bottom, 400 m down ([ebd4dbe](https://github.com/NC1107/pack-pack/commit/ebd4dbe5fc1593c155e36268ac99ff3cf964060b))
+* **worldgen:** the world runs from y -416, 672 blocks tall, nothing above the plain moves ([#229](https://github.com/NC1107/pack-pack/issues/229)) ([6db5134](https://github.com/NC1107/pack-pack/commit/6db5134807f4a8258add3ee733cb907e65ff5e58))
+
+
+### Bug Fixes
+
+* **e2e:** refresh the soft block list, level the ramp's approach and follow the redesigned cabin ([#226](https://github.com/NC1107/pack-pack/issues/226)) ([f7b80d4](https://github.com/NC1107/pack-pack/commit/f7b80d426a9a0ff74690a4ea296f6306af954736))
+* **layers:** round the ravine golden fixture so it is the same on every platform ([c031610](https://github.com/NC1107/pack-pack/commit/c031610ca2d77f7294ea1a0e7b57bf1769ea38dc))
+* **sub:** crash site in sea floor colours, lower berms, plants cleared along the skid ([#227](https://github.com/NC1107/pack-pack/issues/227)) ([a7f2314](https://github.com/NC1107/pack-pack/commit/a7f23149d3a22efa6ac8a1f4afb5948da0b825a5))
+* **sub:** dock berth from the hull's real blocks, safe approach, door clicks that land ([#233](https://github.com/NC1107/pack-pack/issues/233)) ([f52cf48](https://github.com/NC1107/pack-pack/commit/f52cf48a208b56436f66be1bfeb148134a0dcb56))
+
 ## [0.38.0](https://github.com/NC1107/pack-pack/compare/v0.37.0...v0.38.0) (2026-12-12)
 
 
