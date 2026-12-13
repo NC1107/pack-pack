@@ -308,7 +308,7 @@ final class Docking {
     }
 
     /**
-     * The plants of the sea floor that stand where she lies, in the cabin's air as well as her hull: they have no collision, but a
+     * The collisionless blocks (the sea floor's plants) that stand where she lies, in the cabin's air as well as her hull: they have no collision, but a
      * player's right-click on the side door from inside is taken by the plant in front of their eyes instead.
      */
     List<BlockPos> plantsInHull(ServerLevel level, ServerSubLevel ship) {
@@ -331,7 +331,7 @@ final class Docking {
         }
         BlockState state = level.getBlockState(pos);
         return !state.isAir() && !(state.getBlock() instanceof LiquidBlock) && state.getCollisionShape(level, pos).isEmpty()
-                && state.getDestroySpeed(level, pos) == 0.0f && !state.hasBlockEntity();
+                && !state.hasBlockEntity();
     }
 
     private void clearPlants(ServerLevel level, ServerSubLevel ship) {
