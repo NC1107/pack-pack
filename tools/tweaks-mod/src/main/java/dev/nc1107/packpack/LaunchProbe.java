@@ -117,7 +117,7 @@ public final class LaunchProbe {
         return 1;
     }
 
-    /** Makes the launched sub read as one that cannot take a respawning player in, which is how a lost sub reaches the pod and the domes. */
+    /** Makes the launched sub read as one that cannot take a respawning player in, which is how a lost sub reaches the crash scar and the domes. */
     private static int cabin(CommandSourceStack source, boolean closed) {
         LostSub.cabinClosedForTest = closed;
         source.sendSuccess(() -> Component.literal("the launched sub's cabin: " + (closed ? "closed" : "open")), false);

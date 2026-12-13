@@ -55,9 +55,6 @@ class Site:
     hull: Collection[Cell]
     box: tuple[Cell, Cell]
     skid_length: int
-    pod_x: range
-    pod_z: range
-    door_front: Cell
     ladder_column: tuple[int, int]
     screw: Iterable[Cell]
 
@@ -87,8 +84,6 @@ def heights(site: Site) -> dict[tuple[int, int], int]:
     """The surface of every column of the crash site, as the number of solid cells in it."""
     (x0, _, _), (x1, _, _) = site.box
     reach = reach_of(site)
-    px0, px1 = site.pod_x[0], site.pod_x[-1]
-    pz0, pz1 = site.pod_z[0], site.pod_z[-1]
     ladder_x, ladder_z = site.ladder_column
     surface: dict[tuple[int, int], int] = {}
 
@@ -114,11 +109,6 @@ def heights(site: Site) -> dict[tuple[int, int], int]:
         if approach <= SCOUR_CORE:
             return 0.0
         level = min(level, 0.5 * (approach - SCOUR_CORE))
-        beyond_x = max(px0 - x, 0, x - px1)
-        beyond_z = max(pz0 - 1 - z, 0, z - (pz1 + 1))
-        level = max(level, site.sink - 1 - 0.5 * math.hypot(beyond_x, beyond_z))
-        step = math.hypot(x - site.door_front[0], z - site.door_front[2])
-        level = max(level, site.sink - 0.5 * step)
         level += (NOISE * (2 * _noise(x, z, 3.2, 41) - 1) + 0.3 * (2 * _noise(x, z, 1.8, 43) - 1)) * min(1.0, abs(level - site.sink) / 0.8)
         return max(level, 0.0)
 

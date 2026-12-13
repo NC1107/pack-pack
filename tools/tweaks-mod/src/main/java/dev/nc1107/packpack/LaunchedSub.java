@@ -22,7 +22,7 @@ import java.util.UUID;
 /**
  * Remembers the ship the start sub became when the helm launched her, and where she was last seen, in the
  * {@code launched} compound of the command storage packpack:start. The start's own spot is open water after the
- * launch, so a player who dies and wakes in the escape pod has to be told that the sub left and where she is now, and
+ * launch, so a player who dies and wakes on the sea floor has to be told that the sub left and where she is now, and
  * a ship that has unloaded (nobody near her) can only be found from what was written down while she was loaded.
  */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)

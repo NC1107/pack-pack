@@ -22,15 +22,13 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * Applies {@link PressureRule} where air is used in the open sea: once a second for a player whose eyes are out of
  * the water, so a swimmer costs one fluid lookup, and once a second for a placed backtank that is turning, so a tank
  * hidden in a box with something to turn it is judged without anyone inside. Subs that Sable carries, the start sub
- * before it launches (and the pod beside it) and the domes are other hulls' business, and so is any pocket that
+ * before it launches and the domes are other hulls' business, and so is any pocket that
  * touches a dome's glass or airlock, tower and tube included, whatever they are built from. A room past the rule's
  * cap is judged by the walls nearest the player.
  */
 public final class PressurePockets {
 
     private static final int EVERY_TICKS = 20;
-    /** The start sub's pod stays a place to wake up in; its door is wood. */
-    private static final int POD_RADIUS = 5;
     private static final int TELL_RADIUS = 8;
 
     private PressurePockets() {
@@ -100,12 +98,7 @@ public final class PressurePockets {
     private static boolean isStartSub(ServerLevel level, BlockPos pos) {
         Start start = StartStorage.current(level.getServer());
         BlockPos origin = StartStorage.origin(level);
-        if (start.launchBox().offset(origin).contains(pos)) {
-            return true;
-        }
-        BlockPos pod = start.pod().offset(origin);
-        return Math.abs(pos.getX() - pod.getX()) <= POD_RADIUS && Math.abs(pos.getY() - pod.getY()) <= POD_RADIUS
-                && Math.abs(pos.getZ() - pod.getZ()) <= POD_RADIUS;
+        return start.launchBox().offset(origin).contains(pos);
     }
 
     /** The world as the rule reads it. */

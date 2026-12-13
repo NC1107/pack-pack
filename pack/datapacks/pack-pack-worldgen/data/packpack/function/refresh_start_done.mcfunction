@@ -16,8 +16,8 @@ execute if block -23 16 16 minecraft:light run setblock -23 16 16 minecraft:wate
 execute if block -22 -13 -18 minecraft:light run setblock -22 -13 -18 minecraft:water
 execute if block -22 0 -18 minecraft:light run setblock -22 0 -18 minecraft:water
 execute if block -22 16 -18 minecraft:light run setblock -22 16 -18 minecraft:water
+execute if block -16 -15 -1 minecraft:light run setblock -16 -15 -1 minecraft:water
 execute if block -16 -15 0 minecraft:light run setblock -16 -15 0 minecraft:water
-execute if block -16 -14 -4 minecraft:light run setblock -16 -14 -4 minecraft:water
 execute if block -16 -13 -18 minecraft:light run setblock -16 -13 -18 minecraft:water
 execute if block -16 -13 16 minecraft:light run setblock -16 -13 16 minecraft:water
 execute if block -16 0 -18 minecraft:light run setblock -16 0 -18 minecraft:water
