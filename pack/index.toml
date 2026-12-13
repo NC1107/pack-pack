@@ -54,7 +54,7 @@ hash = "41f16e2f38a1de5e86cd71718379126b9b0bc8c2aacc33f021d2435e42448901"
 
 [[files]]
 file = "config/hybrid_aquatic.json"
-hash = "7c5d7f1871a3d027d01584652e27ed143bdffc2063082f7666c31c5fe3286a4c"
+hash = "42e1cba5294faec6477c5e06296fc3c50e22c55c2996eab344cd3c6a6ec13b62"
 
 [[files]]
 file = "config/incontrol/spawn.json"

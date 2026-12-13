@@ -1,14 +1,21 @@
 {
   "add_fishing_loot": true,
   "biomes": {
-    "generateSeagrassBed": true,
+    "generateWarmTrench": true,
+    "generateLukewarmTrench": true,
+    "generateColdTrench": true,
+    "generateFrozenTrench": true,
     "generateTropicalRiver": true,
     "generateTidePools": true,
     "generateSulfuricCave": true,
+    "generateTrench": true,
+    "generateCoralReef": true,
+    "generateTropicalDeepCoralReef": true,
+    "generateRedMeadow": true,
+    "generateSeagrassBed": true,
     "enableBiomes": false,
-    "generateDeepWarmOcaen": true,
-    "generateDeepCoralReef": true,
-    "generateRedMeadow": true
+    "generateDeepWarmOcean": true,
+    "generateDeepCoralReef": true
   },
   "worldgen_features": {
     "generateRiverPlants": true,
@@ -3038,7 +3045,7 @@
       "group": "hybrid_aquatic:critter"
     }
   ],
-  "data_version": 8,
+  "data_version": 9,
   "enable_wandering_trader_trades": true,
   "enable_villager_trades": true
 }
