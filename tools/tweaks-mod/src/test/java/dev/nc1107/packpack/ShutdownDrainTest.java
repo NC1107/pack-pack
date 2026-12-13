@@ -46,4 +46,21 @@ class ShutdownDrainTest {
 
         assertFalse(bounded.getAsBoolean());
     }
+
+    @Test
+    void aRunningServerNeverGivesUp() {
+        ShutdownDrain drain = new ShutdownDrain();
+
+        assertFalse(drain.giveUp(true, 0L));
+        assertFalse(drain.giveUp(true, 10 * ShutdownDrain.GRACE_NANOS));
+    }
+
+    @Test
+    void aStoppingServerGivesUpOnceTheGraceHasPassed() {
+        ShutdownDrain drain = new ShutdownDrain();
+
+        assertFalse(drain.giveUp(false, 5_000L));
+        assertFalse(drain.giveUp(false, 5_000L + ShutdownDrain.GRACE_NANOS - 1));
+        assertTrue(drain.giveUp(false, 5_000L + ShutdownDrain.GRACE_NANOS));
+    }
 }

@@ -419,12 +419,18 @@ ANGLER = "packpack probe angler"
 HARPOON_QUARRY = ("tide:ocean_perch", "aquaculture:pink_salmon")
 
 
+# The crash piled mounds of sand and gravel round the sub, and a bolt that stops in one never reaches the creature behind it.
+CLEAR_SIDE = 4
+CLEAR_AHEAD = 14
+
+
 def angler_on_the_floor(world) -> tuple[float, float, float]:
     """The angler stands on the sea floor beside the start sub's door ladder, facing south into open water."""
     x, _, z = start_sub.named_blocks()["door_ladder"]
     fx, fy, fz = world_pos((x, 0, z + 2))
     floor = next(y for y in range(fy + 4, fy - 12, -1)
                  if "Test passed" not in world.server.rcon(f"execute if block {fx} {y} {fz} minecraft:water", resend=True))
+    world.server.rcon(f"fill {fx - CLEAR_SIDE} {floor + 1} {fz} {fx + CLEAR_SIDE} {floor + 4} {fz + CLEAR_AHEAD} minecraft:water", resend=True)
     world.server.rcon(f"{ANGLER} stand {fx + 0.5} {floor + 1} {fz + 0.5} 0 20")
     return fx + 0.5, floor + 1.0, fz + 0.5
 
@@ -488,11 +494,11 @@ def harpoon_every_fish(ctx: Context) -> None:
     rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
     census = parse_json(rcon(f"{ANGLER} census"))["types"]
     modded = [row for row in census if row["type"].split(":")[0] in ("tide", "aquaculture") and "health" in row]
-    refused = [row for row in modded if not row["lands"]]
+    refused = [row for row in modded if not row["lands"] and row["health"] <= HARPOON_LANDS_UP_TO_HEALTH]
     ctx.note(harpoon_census=census)
     ctx.check("the census finds Tide's and Aquaculture's fish among the world's spawns",
               {row["type"].split(":")[0] for row in modded} == {"tide", "aquaculture"}, str([row["type"] for row in modded]))
-    ctx.check("the harpoon lands every Tide and Aquaculture fish that can spawn", not refused, str(refused))
+    ctx.check("the harpoon lands every Tide and Aquaculture fish of 12 health or less that can spawn", not refused, str(refused))
     ctx.check("the harpoon never lands a dolphin", not any(row["lands"] for row in census if row["type"] == "minecraft:dolphin"))
     x, feet, z = angler_on_the_floor(world)
     rcon(f"{ANGLER} stand {x} {feet} {z} 0 0")
@@ -522,6 +528,8 @@ def harpoon_every_fish(ctx: Context) -> None:
 # (entity, NoAI): held still, a creature moves only as the line drags it; swimming, it fights the line.
 HARPOON_DRAG_QUARRY = (("minecraft:cod", True), ("minecraft:turtle", True), ("minecraft:dolphin", True),
                        ("hybrid_aquatic:bull_shark", True), ("minecraft:turtle", False), ("hybrid_aquatic:bull_shark", False))
+# HarpoonLine.MAX_QUARRY_HEALTH: sharks and monsters above it are dragged, not landed.
+HARPOON_LANDS_UP_TO_HEALTH = 12.0
 HARPOON_DRAG_AHEAD = 8.0
 HARPOON_DRAG_TICKS = 120
 HARPOON_DRAG_STEP = 2

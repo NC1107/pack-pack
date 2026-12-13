@@ -162,7 +162,7 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   One line in the log says it is installed; where it cannot be (not HotSpot, no management module) it warns and the game runs as it did.
   A directive that matches nothing is installed just the same, so when loading completes (in a client as well as a server) the guard also looks for a method of `ItemStack` the pattern names and logs `JIT guard target found`, or `JIT guard target absent` when nothing matches, which is what a GregTech CEu build without the handler shows (every build after 2026-11-25 does, and it is the pack's state since the update to `4b71606`); the end to end tiers require one of the two lines.
   `-Dpackpack.jitGuard=false` switches it off, which is what the negative control of `respawn-probe` uses.
-- `ChunkMapShutdownMixin` bounds vanilla's unload loop once the server is stopping (`ShutdownDrain`).
+- `ChunkMapShutdownMixin` bounds vanilla's unload loop once the server is stopping and stops waiting for a chunk that is never released after 30 s (`ShutdownDrain`).
   Vanilla stops by ticking the chunk sources with "always time left", and an unload whose chunk a generation task still holds queues itself again on the queue it is draining, so the call never returns and the tasks that would release the chunk never run.
   The server thread then spins for as long as the process lives: client-boot hung 900 s after "Successfully finished." in 6 of 149 runs, and a player who quits a singleplayer world right after joining can hit it.
   Each call now gets 25 ms, and the stop loop pumps the main thread's tasks between calls.

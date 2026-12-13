@@ -180,6 +180,7 @@ def launch(hmc_java: str, game_java: str, hmc: Path, env: dict, minecraft: str, 
     jvm = f"-Djava.awt.headless=true -DMcRuntimeGameTest=false -Xmx{memory}"
     cmd = ["xvfb-run", "-a", "-s", XVFB_SCREEN, hmc_java, "-Dhmc.xvfb.check=true", "-jar", str(hmc),
            "launch", "--offline", "--jvm", jvm, "neoforge", minecraft]
+    shutil.rmtree(GAME_DIR / "logs", ignore_errors=True)
     log("launching the client on a virtual display")
     started = time.monotonic()
     launcher_log = RUN / "client-launcher.log"

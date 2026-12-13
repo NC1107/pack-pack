@@ -524,6 +524,9 @@ def main() -> int:
     log(f"physics: {json.dumps(report['physics'])}")
     for f in failures:
         log(f"FAIL: {f}")
+    if failures:
+        for line in report["error_lines"][:20]:
+            log(f"error line: {line}")
     return 1 if failures else 0
 
 

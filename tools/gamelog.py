@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import re
 from pathlib import Path
 
@@ -67,8 +68,12 @@ KNOWN_UPSTREAM_ERRORS = {
 
 
 def read_log(game_dir: Path) -> str:
-    latest = game_dir / "logs" / "latest.log"
-    return latest.read_text("utf-8", errors="replace") if latest.is_file() else ""
+    """The whole run's log: Minecraft rolls latest.log into a dated archive at midnight UTC, so a run that crosses it
+    keeps its first half in logs/<date>-<n>.log.gz (rolled files sort by date and number, which is their age)."""
+    logs = game_dir / "logs"
+    rolled = [gzip.decompress(path.read_bytes()).decode("utf-8", errors="replace") for path in sorted(logs.glob("*.log.gz"))]
+    latest = logs / "latest.log"
+    return "".join([*rolled, latest.read_text("utf-8", errors="replace") if latest.is_file() else ""])
 
 
 def error_lines(log: str) -> list[str]:

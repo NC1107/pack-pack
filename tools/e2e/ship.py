@@ -34,6 +34,7 @@ GAMERULES = {"doDaylightCycle": "false", "doWeatherCycle": "false", "doMobSpawni
 NOON = 6000
 CHUNK_TICKS = 20
 FOLLOW_EVERY_BLOCKS = FOLLOW_STEP
+FOLLOW_TURN_COS = math.cos(math.radians(15))
 LEVER_KEYS = {"AHEAD": "ahead", "ASTERN": "astern", "PORT": "port", "STBD": "stbd", "RISE": "rise", "DIVE": "dive"}
 HELM_COMMAND = re.compile(r"/packpack helm \(?([a-z|]+)\)?")
 CLEARANCE_LAUNCH = 3.0
@@ -199,6 +200,7 @@ class Flight:
     sampler: Sampler
     command: dict = field(default_factory=dict)
     followed_at: tuple[float, float] | None = None
+    followed_dir: tuple[float, float] | None = None
 
     @classmethod
     def begin(cls, world: World, run_id: str | None = None, log: Path | None = None) -> Flight:
@@ -258,11 +260,19 @@ class Flight:
         if not sample.get("loaded"):
             return
         here = (sample["pos"][0], sample["pos"][2])
-        if self.followed_at is not None and math.dist(here, self.followed_at) < FOLLOW_EVERY_BLOCKS:
-            return
         direction = tuple(sample.get("ahead_dir") or (1.0, 0.0))
+        if self.followed_at is not None and math.dist(here, self.followed_at) < FOLLOW_EVERY_BLOCKS and not self.turned_since_follow(direction):
+            return
         self.world.corridor.follow(tuple(sample["pos"]), direction, clock=self.world.clock)
         self.followed_at = here
+        self.followed_dir = direction
+
+    def turned_since_follow(self, direction: tuple[float, float]) -> bool:
+        """The window reaches ahead along the heading it was last set for, so a ship that has turned is outrunning it."""
+        if self.followed_dir is None:
+            return False
+        cosine = (direction[0] * self.followed_dir[0] + direction[1] * self.followed_dir[1]) / (math.hypot(*direction) * math.hypot(*self.followed_dir) or 1.0)
+        return cosine < FOLLOW_TURN_COS
 
     def advance(self, ticks: int) -> dict:
         self.world.clock.advance(ticks)
@@ -290,6 +300,7 @@ class Flight:
         world.clock.primed = False
         world.clock.freeze()
         self.followed_at = None
+        self.followed_dir = None
         deadline = time.monotonic() + timeout_s
         while True:
             try:

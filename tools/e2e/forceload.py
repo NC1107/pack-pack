@@ -36,13 +36,21 @@ def reach(consts: helmsim.Constants | None = None) -> float:
     return consts.governor.lookahead_max + hull + FOLLOW_STEP + CHUNK
 
 
+def turn_reach(consts: helmsim.Constants | None = None) -> float:
+    """How far round the ship the window must hold chunks, whatever its heading: the helm's look-ahead measured from
+    the leading end. A ship that turns looks along a heading the window was not laid for until the next move of it."""
+    consts = consts or helmsim.load_constants()
+    return consts.governor.lookahead_max + max(consts.hull.bow, consts.hull.stern)
+
+
 def chunk_of(x: float, z: float) -> Chunk:
     return math.floor(x) >> 4, math.floor(z) >> 4
 
 
 def window(pos: tuple[float, float], direction: tuple[float, float], behind: float, ahead: float,
-           half_width: float) -> set[Chunk]:
-    """Every chunk within half_width blocks of the line from `behind` blocks back to `ahead` blocks along direction."""
+           half_width: float, around: float = 0.0) -> set[Chunk]:
+    """Every chunk within half_width blocks of the line from `behind` blocks back to `ahead` blocks along direction, and
+    every chunk within `around` blocks of the position."""
     length = math.hypot(*direction)
     ux, uz = (direction[0] / length, direction[1] / length) if length > 1e-9 else (1.0, 0.0)
     chunks: set[Chunk] = set()
@@ -52,6 +60,10 @@ def window(pos: tuple[float, float], direction: tuple[float, float], behind: flo
         cx, cz = pos[0] + ux * along, pos[1] + uz * along
         low, high = chunk_of(cx - half_width, cz - half_width), chunk_of(cx + half_width, cz + half_width)
         chunks.update((x, z) for x in range(low[0], high[0] + 1) for z in range(low[1], high[1] + 1))
+    if around > 0:
+        low, high = chunk_of(pos[0] - around, pos[1] - around), chunk_of(pos[0] + around, pos[1] + around)
+        chunks.update((x, z) for x in range(low[0], high[0] + 1) for z in range(low[1], high[1] + 1)
+                      if math.dist((x * 16 + 8, z * 16 + 8), pos) <= around + CHUNK)
     return chunks
 
 
@@ -99,13 +111,14 @@ class Corridor:
     behind: float = field(default_factory=reach)
     ahead: float = field(default_factory=reach)
     half_width: float = 40.0
+    around: float = field(default_factory=turn_reach)
     held: set[Chunk] = field(default_factory=set)
     commands: list[str] = field(default_factory=list)
 
     def follow(self, pos: tuple[float, float, float], direction: tuple[float, float], clock=None,
                wait: bool = True) -> None:
         """Move the window to the ship's position and heading; return once the new chunks are loaded."""
-        wanted = window((pos[0], pos[2]), direction, self.behind, self.ahead, self.half_width)
+        wanted = window((pos[0], pos[2]), direction, self.behind, self.ahead, self.half_width, self.around)
         self.change(wanted - self.held, self.held - wanted)
         if wait:
             self.wait_loaded(wanted, clock)
