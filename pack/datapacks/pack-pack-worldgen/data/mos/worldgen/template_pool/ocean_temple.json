@@ -1,0 +1,77 @@
+{
+  "name": "mos:ocean_temple",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "moogs_structures:versioned_single_pool_element",
+        "location": "mos:1_21_0/ocean_temple/main",
+        "locations": {
+          "1.21-26.3": "mos:1_21_0/ocean_temple/main"
+        },
+        "projection": "rigid",
+        "processors": {
+          "processors": [
+            {
+              "processor_type": "moogs_structures:flood_with_water_processor",
+              "flood_level": 62
+            },
+            {
+              "processor_type": "moogs_structures:spawner_randomizing_processor",
+              "weighted_entities": [
+                {
+                  "entity": "minecraft:guardian",
+                  "weight": 1
+                }
+              ],
+              "min_spawn_delay": 200,
+              "max_spawn_delay": 800,
+              "spawn_count": 4,
+              "spawn_range": 4,
+              "max_nearby_entities": 6,
+              "required_player_range": 16
+            },
+            {
+              "processor_type": "minecraft:block_ignore",
+              "blocks": [
+                {
+                  "Name": "minecraft:air"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores_in_ground/deepslate"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:deepslate"
+                  }
+                },
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:tag_match",
+                    "tag": "c:ores"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:stone"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
