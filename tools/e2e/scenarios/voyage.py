@@ -28,7 +28,9 @@ def steer(flight: Flight, waypoints: helmsman.Waypoints):
     return keeper
 
 
-def voyage(ctx: Context, name: str) -> None:
+def sail_to_airlock(ctx: Context, name: str):
+    """Boots, launches and drives the named route until the ship is within ARRIVE_BLOCKS of the first airlock.
+    Returns the flight, the airlock's x and z and the route-check report, or None when the preflight refuses the route."""
     world = ctx.boot()
     airlock = airlock_mod.stored(world.server)[0::2]
     spec = route.to_airlock(route.parse_route(name), airlock)
@@ -39,7 +41,7 @@ def voyage(ctx: Context, name: str) -> None:
     print(report.line, flush=True)
     ctx.check("route-check preflight: the floor allows the route to this seed's airlock", report.ok, report.line)
     if not report.ok:
-        return
+        return None
     flight = ctx.start_flight(world)
     launch_phase(ctx, flight)
     waypoints = helmsman.Waypoints([*(tuple(p) for p in spec.points[1:-1]), airlock])
@@ -49,6 +51,14 @@ def voyage(ctx: Context, name: str) -> None:
     limit = report.sim.eta_s * PATIENCE + EXTRA_S
     flight.run(limit, on_sample=steer(flight, waypoints),
                until=lambda s: waypoints.arrived((s["pos"][0], s["pos"][2]), ARRIVE_BLOCKS))
+    return flight, airlock, report
+
+
+def voyage(ctx: Context, name: str) -> None:
+    sailed = sail_to_airlock(ctx, name)
+    if sailed is None:
+        return
+    flight, airlock, report = sailed
     here = (flight.last["pos"][0], flight.last["pos"][2])
     gap = ((here[0] - airlock[0]) ** 2 + (here[1] - airlock[1]) ** 2) ** 0.5
     ctx.check(f"the ship arrives within {ARRIVE_BLOCKS:g} blocks of the first airlock", gap <= ARRIVE_BLOCKS,

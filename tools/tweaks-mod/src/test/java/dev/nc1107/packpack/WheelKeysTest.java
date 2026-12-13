@@ -11,7 +11,7 @@ class WheelKeysTest {
 
     @Test
     void everyOrderHasItsOwnBitAndItsKey() {
-        assertEquals(6, WheelKeys.ORDERS.size());
+        assertEquals(7, WheelKeys.ORDERS.size());
         assertEquals(WheelKeys.ORDERS.size(), WheelKeys.GLFW.size());
         int all = 0;
         for (String order : WheelKeys.ORDERS) {

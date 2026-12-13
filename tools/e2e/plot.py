@@ -25,7 +25,7 @@ class PlotError(RuntimeError):
 
 
 # The movement orders have no lever on the sub; they are the wheel's keys, and a test presses the same keys.
-ORDER_KEYS = {"AHEAD": "W", "ASTERN": "S", "PORT": "A", "STBD": "D", "RISE": "SPACE", "DIVE": "LSHIFT"}
+ORDER_KEYS = {"AHEAD": "W", "ASTERN": "S", "PORT": "A", "STBD": "D", "RISE": "SPACE", "DIVE": "LSHIFT", "DOCK": "X"}
 
 
 @dataclass(frozen=True)

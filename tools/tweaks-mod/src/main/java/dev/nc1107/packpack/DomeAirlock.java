@@ -79,6 +79,11 @@ public final class DomeAirlock {
     private DomeAirlock() {
     }
 
+    /** The cell in the tube a player is put in when they come through the airlock door at the given lower half, facing out to sea. */
+    static BlockPos insideOf(BlockPos lower, Direction out) {
+        return lower.relative(out.getOpposite(), INSIDE_STEPS);
+    }
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }
@@ -127,7 +132,7 @@ public final class DomeAirlock {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        private static boolean holdsKeycard(Player player) {
+        static boolean holdsKeycard(Player player) {
             return player.getMainHandItem().is(RelicSystems.KEYCARD.get()) || player.getOffhandItem().is(RelicSystems.KEYCARD.get());
         }
 
@@ -142,7 +147,11 @@ public final class DomeAirlock {
             if (!outcome.cycles()) {
                 return;
             }
-            BlockPos to = outside ? lower.relative(out.getOpposite(), INSIDE_STEPS) : lower.relative(out);
+            if (!outside && DockPassage.boardDockedSub(level, lower, player)) {
+                level.playSound(null, lower, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0f, 0.8f);
+                return;
+            }
+            BlockPos to = outside ? insideOf(lower, out) : lower.relative(out);
             player.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
             level.playSound(null, lower, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0f, 0.8f);
         }

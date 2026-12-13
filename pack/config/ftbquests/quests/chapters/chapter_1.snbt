@@ -491,6 +491,27 @@
 			y: 2.0d
 		}
 		{
+			dependencies: ["2220081ED3F6B9FF"]
+			description: ["Bring her beam-on to the airlock, within 25 m, and press X at the wheel: the helm eases her in and holds her." "Her side door then opens into the airlock tube instead of the sea. Press X again to cast off."]
+			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
+			id: "7E50E3C49E453608"
+			optional: true
+			rewards: [{
+				id: "19BA36833BDA6C05"
+				type: "xp"
+				xp: 100
+			}]
+			tasks: [{
+				advancement: "packpack:chapter1/dock"
+				criterion: ""
+				id: "701898004D125446"
+				type: "advancement"
+			}]
+			title: "Dock at the Dome"
+			x: 18.0d
+			y: 2.0d
+		}
+		{
 			dependencies: ["1D67DAADD871F608"]
 			description: ["GregTech's steam age starts under the glass, and the sea floor has no coal. A dried kelp block burns for 4000 ticks, the same as coal, so a steam boiler runs on kelp." "A kelp block smelts into charcoal in a furnace, or in a coke oven that keeps the creosote. Two charcoal cook into a coke gem." "A kelp farm is the steam age's coal mine: the fuel and the steel both come out of it."]
 			icon: { count: 1, id: "minecraft:charcoal" }
