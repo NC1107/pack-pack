@@ -34,7 +34,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "1d608ecdc7b15cb2e89073257b7c13ca016d256bf09111a74997b0264a228adb"
+hash = "e5593ecb6d9458f20842abc6e6890536ee52a517661b801108a49cbae2ad4992"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -62,11 +62,11 @@ hash = "42e1cba5294faec6477c5e06296fc3c50e22c55c2996eab344cd3c6a6ec13b62"
 
 [[files]]
 file = "config/incontrol/spawn.json"
-hash = "936b622de443db685d1e2c1bc38f823f278c65c97024d00b75f802ce5ef2e927"
+hash = "c7c2d50f4508e8ef8012ade4924ac268c2514cfbf04c1c3d0210b8ed7d409972"
 
 [[files]]
 file = "config/incontrol/spawner.json"
-hash = "a8f4ca5f2ac91a42b709d6a2b162746f067c1055d1e2b18df5247e1370fbe855"
+hash = "d40e6eaa2fee0589de7303a11cbb7eac88739852db07563fddfac01f97105cb1"
 
 [[files]]
 file = "config/lostcities/common.toml"
@@ -3757,7 +3757,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "d32c9e0769cb647e26271b1d9da209108895507c2ff33f5d087b7997511b921a"
+hash = "883322e7da8cd208cfb7844f25e5c4dd234a767d2363a63709857730a85d67ef"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

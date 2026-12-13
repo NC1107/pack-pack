@@ -48,6 +48,11 @@ public final class VentLayout {
     private static final long EDGE_SALT = 0x5c07c4edL;
     /** Magma stays this many blocks from an ore, so its top face reads and no bubble column drags at it. */
     public static final int ORE_CLEARANCE = 2;
+    /** Sulfur crusts a field has, set on the flanks of its taller chimneys. */
+    public static final int CRUSTS = 14;
+    private static final int CRUST_ATTEMPTS = 600;
+    private static final int CRUST_MIN_LAYER = 3;
+    private static final int CRUST_SPACING = 2;
 
     private VentLayout() {
     }
@@ -143,6 +148,10 @@ public final class VentLayout {
     public record OreSpot(int dx, int dz, int dy, Ore ore) {
     }
 
+    /** A sulfur crust block {@code dy} over the floor's top block, in the flank of a chimney where the open water touches it. */
+    public record CrustSpot(int dx, int dz, int dy) {
+    }
+
     /** How far the scorched floor reaches in each direction, and the glowing seams that run out of the central spire. */
     public record Scorch(double base, List<Double> phases, List<Double> seams) {
         public double reach(int dx, int dz) {
@@ -175,8 +184,8 @@ public final class VentLayout {
         }
     }
 
-    /** A field's chimneys, outcrops, scorched floor and ore spots, offsets from its site's centre. */
-    public record Plan(List<Chimney> chimneys, List<Mound> mounds, Scorch scorch, List<OreSpot> ores) {
+    /** A field's chimneys, outcrops, scorched floor, ore spots and sulfur crusts, offsets from its site's centre. */
+    public record Plan(List<Chimney> chimneys, List<Mound> mounds, Scorch scorch, List<OreSpot> ores, List<CrustSpot> crusts) {
         /** Blocks of rock over the floor's top block at an offset, whatever raises them. */
         public int rockHeight(int dx, int dz) {
             return VentLayout.rockHeight(chimneys, mounds, dx, dz);
@@ -286,7 +295,42 @@ public final class VentLayout {
             seams.add((i + random.next(100) / 160.0) * 2 * Math.PI / SEAMS);
         }
         Scorch scorch = new Scorch(SCORCH_BASE, phases, seams);
-        return new Plan(List.copyOf(chimneys), List.copyOf(mounds), scorch, ores(random, chimneys, mounds));
+        List<OreSpot> ores = ores(random, chimneys, mounds);
+        return new Plan(List.copyOf(chimneys), List.copyOf(mounds), scorch, ores, crusts(random, chimneys, mounds, ores));
+    }
+
+    /** Crusts sit under the top of a tall chimney's column, on a face the water reaches, apart from each other and from the ore. */
+    private static List<CrustSpot> crusts(Stream random, List<Chimney> chimneys, List<Mound> mounds, List<OreSpot> ores) {
+        List<Chimney> tall = chimneys.stream().filter(c -> c.top() != Top.BROKEN && c.height() >= 8).toList();
+        Set<Long> oreColumns = new HashSet<>();
+        ores.forEach(o -> oreColumns.add(((long) o.dx() << 32) ^ (o.dz() & 0xffffffffL)));
+        List<CrustSpot> crusts = new ArrayList<>();
+        for (int attempt = 0; attempt < CRUST_ATTEMPTS && crusts.size() < CRUSTS; attempt++) {
+            Chimney host = tall.get(random.next(tall.size()));
+            int reach = host.radius() + 1;
+            int dx = host.dx() + random.next(2 * reach + 1) - reach;
+            int dz = host.dz() + random.next(2 * reach + 1) - reach;
+            int dy = CRUST_MIN_LAYER + random.next(Math.max(1, host.height() - CRUST_MIN_LAYER - 1));
+            CrustSpot spot = new CrustSpot(dx, dz, dy);
+            if (!oreColumns.contains(((long) dx << 32) ^ (dz & 0xffffffffL)) && isFlank(chimneys, mounds, spot)
+                    && crusts.stream().noneMatch(c -> crowds(c, spot))) {
+                crusts.add(spot);
+            }
+        }
+        return List.copyOf(crusts);
+    }
+
+    private static boolean crowds(CrustSpot a, CrustSpot b) {
+        return Math.abs(a.dx() - b.dx()) < CRUST_SPACING && Math.abs(a.dz() - b.dz()) < CRUST_SPACING && Math.abs(a.dy() - b.dy()) < CRUST_SPACING;
+    }
+
+    /** Solid rock with a shorter column beside it, so water touches the block, and not the top block of its column. */
+    private static boolean isFlank(List<Chimney> chimneys, List<Mound> mounds, CrustSpot spot) {
+        if (rockHeight(chimneys, mounds, spot.dx(), spot.dz()) <= spot.dy()) {
+            return false;
+        }
+        return rockHeight(chimneys, mounds, spot.dx() + 1, spot.dz()) < spot.dy() || rockHeight(chimneys, mounds, spot.dx() - 1, spot.dz()) < spot.dy()
+                || rockHeight(chimneys, mounds, spot.dx(), spot.dz() + 1) < spot.dy() || rockHeight(chimneys, mounds, spot.dx(), spot.dz() - 1) < spot.dy();
     }
 
     private static List<Chimney> chimneys(Stream random) {

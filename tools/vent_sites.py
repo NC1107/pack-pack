@@ -31,9 +31,17 @@ site = world_layers.vent_site
 sites = world_layers.vent_sites
 
 
-def _grow_ticks() -> int:
-    source = REPO / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentFields.java"
-    return int(re.search(r"\bGROW_TICKS = (\d+);", source.read_text()).group(1))
+JAVA = REPO / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack"
 
 
-GROW_MINUTES = _grow_ticks() // 1200
+def _java_int(file: str, name: str) -> int:
+    return int(re.search(rf"\b{name} = (\d+);", (JAVA / file).read_text()).group(1))
+
+
+GROW_MINUTES = _java_int("VentFields.java", "GROW_TICKS") // 1200
+# Sulfur crusts on the chimneys' flanks: how many a field has, the dust one breaks into, how long one takes to grow back
+# and how many a core makes up for after an absence.
+CRUSTS = _java_int("VentLayout.java", "CRUSTS")
+CRUST_DUST = _java_int("VentFields.java", "CRUST_DUST")
+CRUST_GROW_MINUTES = _java_int("VentFields.java", "CRUST_GROW_TICKS") // 1200
+CRUST_MAX_CATCH_UP = _java_int("VentFields.java", "CRUST_MAX_CATCH_UP")

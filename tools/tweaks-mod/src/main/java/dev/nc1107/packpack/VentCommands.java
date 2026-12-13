@@ -17,8 +17,8 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /**
- * {@code /packpack vents status} counts what the nearest loaded vent field holds, ore spot by ore, and
- * {@code /packpack vents age <ticks>} sets its core's clock back, so a test need not run days of ticks for the ore to grow.
+ * {@code /packpack vents status} counts what the nearest loaded vent field holds, ore spot by ore and sulfur crusts, and
+ * {@code /packpack vents age <ticks>} sets its core's clocks back, so a test need not run days of ticks for the ore to grow.
  */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
 public final class VentCommands {
@@ -62,10 +62,21 @@ public final class VentCommands {
                 grown.merge(spot.ore().name(), 1, Integer::sum);
             }
         }
+        int crustSpots = 0;
+        int crusts = 0;
+        int crustGaps = 0;
+        for (VentLayout.CrustSpot spot : VentLayout.plan(site.get()).crusts()) {
+            BlockPos pos = new BlockPos(site.get().x() + spot.dx(), VentFields.floorTop() + spot.dy(), site.get().z() + spot.dz());
+            crustSpots++;
+            if (level.hasChunkAt(pos)) {
+                crusts += level.getBlockState(pos).is(VentFields.CRUST.get()) ? 1 : 0;
+                crustGaps += VentFields.VentCoreEntity.isCrustGap(level, pos) ? 1 : 0;
+            }
+        }
         boolean core = level.hasChunkAt(new BlockPos(site.get().x(), VentLayout.coreY(), site.get().z()))
                 && level.getBlockState(new BlockPos(site.get().x(), VentLayout.coreY(), site.get().z())).is(VentFields.CORE.get());
         String json = "{\"x\":" + site.get().x() + ",\"z\":" + site.get().z() + ",\"core\":" + core
-                + ",\"unloaded\":" + unloaded + ",\"empty\":" + empty + ",\"spots\":" + GSON.toJson(spots) + ",\"grown\":" + GSON.toJson(grown) + "}";
+                + ",\"crust_spots\":" + crustSpots + ",\"crusts\":" + crusts + ",\"crust_gaps\":" + crustGaps + ",\"unloaded\":" + unloaded + ",\"empty\":" + empty + ",\"spots\":" + GSON.toJson(spots) + ",\"grown\":" + GSON.toJson(grown) + "}";
         source.sendSuccess(() -> Component.literal(json), false);
         return 1;
     }

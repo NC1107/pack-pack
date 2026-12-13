@@ -136,9 +136,13 @@ def water_span() -> tuple[int, int]:
 
 
 def incontrol_mobs() -> set[str]:
+    """The bosses of the spawner. The deep band's animals are left out: they live in the vent chambers, which the
+    catalogue has no chapter for, and a tab of new fish would pay out coins the vents were not designed around."""
     rules = json.loads(INCONTROL_SPAWNER.read_text(encoding="utf-8"))
     mobs: set[str] = set()
     for rule in rules:
+        if rule["conditions"]["maxheight"] == build_worldgen.DEEP_BAND_TOP_Y:
+            continue
         mob = rule.get("mob", [])
         mobs.update([mob] if isinstance(mob, str) else mob)
     return mobs
