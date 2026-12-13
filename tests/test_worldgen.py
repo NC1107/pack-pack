@@ -407,7 +407,8 @@ def test_the_vent_chambers_in_the_sea_floor_are_the_fields_the_tweaks_mod_places
     layout_source = source_of("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentLayout.java")
     assert "0x9e3779b97f4a7c15L" not in floor_source, "the hash lives in the generated Layers and WorldLayers only"
     assert "mix(mix(" not in layout_source
-    assert "Layers.ventJitter" in floor_source and "WorldLayers.ventJitter" in layout_source
+    assert "Layers.ravineProfile" in floor_source and "WorldLayers.ravineProfile" in source_of("tools/tweaks-mod/src/main/java/dev/nc1107/packpack/VentFields.java")
+    assert "WorldLayers.ventJitter" in layout_source
 
 
 def test_the_patched_lost_cities_keeps_cities_off_the_chambers_and_ravines_the_sea_floor_digs():
