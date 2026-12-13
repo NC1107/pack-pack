@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import start_sub
 from e2e import diagnose
 from e2e.scenarios import scenario
 from e2e.scenarios.context import Context, rebase_contacts
 from e2e.scenarios.sub import first_contact, launch_phase
-from e2e.ship import ORIGIN, reverse_lever
+from e2e.ship import reverse_lever
 
 WALL_X = (-34, -32)
 WALL_HALF_WIDTH = 24
@@ -15,15 +14,6 @@ WALL_Y = (-40, 24)
 DRIVE_S = 60
 SETTLE_S = 3
 RELIC = "packpack_tweaks:"
-
-
-def clear_pod(world) -> None:
-    """The escape pod stays in the world when the sub launches, 4 blocks behind the screw, and would be the first
-    thing a sub backing out touches; the wall is what this scenario is about."""
-    cells = start_sub.escape_pod()
-    low = [min(c[i] for c in cells) + ORIGIN[i] for i in range(3)]
-    high = [max(c[i] for c in cells) + ORIGIN[i] for i in range(3)]
-    world.server.rcon(f"fill {low[0]} {low[1]} {low[2]} {high[0]} {high[1]} {high[2]} minecraft:water", resend=True)
 
 
 def build_wall(world) -> None:
@@ -38,7 +28,6 @@ def wall_contacts(ctx: Context) -> None:
     """The stern carries the screw's nine propellers, which are not relic blocks. Before the contact log heard every
     block the hull wore, a sub backed into a wall reported no contact at all."""
     world = ctx.boot()
-    clear_pod(world)
     build_wall(world)
     flight = ctx.start_flight(world)
     launch_phase(ctx, flight)

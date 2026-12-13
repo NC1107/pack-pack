@@ -23,7 +23,7 @@ import com.mojang.logging.LogUtils;
 /**
  * Nothing hostile spawns by itself around the start sub. A new player has no weapon and no way to make one for a
  * while, and the first playtest had monsters crowding the outer door before anyone could leave it. The radius
- * covers the whole start (the cigar, the escape pod behind the screw and the ladder under the door reach 22 blocks
+ * covers the whole start (the cigar, the crash scar behind the screw and the ladder under the door reach 22 blocks
  * from the origin) and leaves room to see what is coming before it is at the glass; everywhere else in the sea
  * spawns as it always did.
  */

@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * The start is never in a frozen ocean (Nick's call after the 0.33.0 playtest, where his sub woke under the ice of one).
- * Within {@link #RADIUS} of the world's origin, where the start sub, its escape pod and the three quest wrecks lie, a
+ * Within {@link #RADIUS} of the world's origin, where the start sub, its crash scar and the three quest wrecks lie, a
  * frozen ocean becomes the cold ocean of the same depth class. Frozen oceans stay everywhere else, and the deep and
  * shallow classes stay as they were, so no ocean monument can take a deep ocean that was not there before.
  */

@@ -132,14 +132,14 @@ class FindTest {
     }
 
     @Test
-    void theStartIsItsOriginAndThePodUntilTheSubLaunches() {
+    void theStartIsItsOriginAndTheCrashScarUntilTheSubLaunches() {
         List<Find.Place> places = Find.start(new BlockPos(0, -10, 0), new BlockPos(-16, -11, 0), Optional.empty());
-        assertEquals(List.of("start sub", "escape pod"), places.stream().map(Find.Place::name).toList());
+        assertEquals(List.of("start sub", "crash scar"), places.stream().map(Find.Place::name).toList());
         assertEquals(Optional.of(new BlockPos(-16, -11, 0)), places.get(1).at());
     }
 
     @Test
-    void aLaunchedSubIsWhereShePassedLastAndThePodStaysPut() {
+    void aLaunchedSubIsWhereShePassedLastAndTheCrashScarStaysPut() {
         UUID ship = UUID.randomUUID();
         List<Find.Place> seen = Find.start(new BlockPos(0, -10, 0), new BlockPos(-16, -11, 0),
                 Optional.of(new LaunchedSub.Launched(ship, Optional.of(new Vec3(300.7, -40.2, -9.5)), false)));

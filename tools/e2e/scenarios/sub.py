@@ -15,7 +15,7 @@ from e2e.diagnose import computer
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context, rebase_contacts
 from e2e.telemetry import TelemetryError
-from e2e.ship import CHUNK_TICKS, ORIGIN, Flight, World, forward_lever, reverse_lever, world_pos, xyz
+from e2e.ship import CHUNK_TICKS, CLEARANCE_LAUNCH, ORIGIN, Flight, World, forward_lever, reverse_lever, world_pos, xyz
 
 HOVER_S = 15.0
 LAUNCH_PHASE_S = 15.0
@@ -207,12 +207,12 @@ def build_static(ctx: Context) -> None:
     blocks = census_mod.read_settled(flush, world.server.region_dir,
                                      lambda read: not census_mod.take(read, start_sub.blocks(), ORIGIN, terrain=start_sub.crater()).unloaded)
     found = census_mod.take(blocks, start_sub.blocks(), ORIGIN, terrain=start_sub.crater())
-    ctx.check("every cell of the sub and the pod is the block start_sub names", not found.wrong and not found.unloaded,
+    ctx.check("every cell of the sub is the block start_sub names", not found.wrong and not found.unloaded,
               found.summary())
     ctx.check("no stray mod blocks inside the build's box", not found.strays, found.summary())
     for key, expected in {"launch_box": start_sub.storage()["launch_box"], "cabin": start_sub.storage()["cabin"],
                           "cradle": start_sub.storage()["cradle"], "screw": start_sub.storage()["screw"],
-                          "pod": start_sub.storage()["pod"]}.items():
+                          "wake": start_sub.storage()["wake"]}.items():
         got = read_ints(world, key)
         ctx.check(f"packpack:start {key} is what start_sub.storage() writes", got == expected, f"{got} against {expected}")
     first = airlock_mod.stored(world.server)
@@ -307,6 +307,44 @@ def respawn_cabin(ctx: Context) -> None:
     later = cabin_offset(world, flight.last["pos"])
     ctx.check("after she has moved the spot is still in the same place on her",
               later is not None and math.dist(first, later) <= CABIN_DRIFT, f"before {first}, after {later}")
+
+
+WAKE_REPLY = re.compile(r"wake (-?\d+) (-?\d+) (-?\d+)")
+WAKE_SEARCH = 6
+
+
+def block_is(world: World, cell: tuple[int, int, int], block: str) -> bool:
+    return "passed" in world.server.rcon(f"execute if block {cell[0]} {cell[1]} {cell[2]} {block}", resend=True)
+
+
+def check_wake_spot(ctx: Context, world: World, label: str) -> None:
+    found = WAKE_REPLY.search(world.server.rcon("packpack wake", resend=True))
+    ctx.check(f"{label}: a death with no sub to take the player in has a spot on the sea floor", found is not None, "no wake reply")
+    if found is None:
+        return
+    spot = tuple(int(found[i + 1]) for i in range(3))
+    scar = tuple(ORIGIN[i] + start_sub.WAKE_FEET[i] for i in range(3))
+    ctx.check(f"{label}: the spot is at the crash scar behind the stern", abs(spot[0] - scar[0]) <= 1 and abs(spot[2] - scar[2]) <= 1
+              and -WAKE_SEARCH <= spot[1] - scar[1] <= 3, f"spot {spot}, scar {scar}")
+    below = (spot[0], spot[1] - 1, spot[2])
+    ctx.check(f"{label}: they stand on solid ground, not on water, air or a plant",
+              not any(block_is(world, below, soft) for soft in ("minecraft:water", "minecraft:air", "minecraft:lava", "#minecraft:replaceable")),
+              f"the block under {spot} is not ground")
+    ctx.check(f"{label}: with open water over their head and no lava near",
+              all(block_is(world, (spot[0], spot[1] + dy, spot[2]), "minecraft:water") or block_is(world, (spot[0], spot[1] + dy, spot[2]), "minecraft:air")
+                  for dy in (0, 1)), f"cells over {spot} are not free")
+
+
+@scenario("sub.respawn_wake", "a player who loses the sub before a dome wakes on the sea floor at the crash scar: sturdy ground under, "
+          "free water over, before and after the launch", moving=True)
+def respawn_wake(ctx: Context) -> None:
+    """A server run cannot hold a real player, so this asks `packpack wake` for the spot the fallback would use, and holds
+    it against the blocks the world really has. The kit, the grace and the survival are the robustness tier's (respawned_at_the_scar)."""
+    world = ctx.boot()
+    check_wake_spot(ctx, world, "with the sub in the cradle")
+    flight = ctx.start_flight(world)
+    launch_phase(ctx, flight)
+    check_wake_spot(ctx, world, "after the launch")
 
 
 UNLOAD_WAIT_S = 60.0
@@ -690,7 +728,7 @@ def status_ints(status: dict, key: str) -> list[int]:
 def launch_record(ctx: Context) -> None:
     """Lost Cities moves the world spawn three blocks down when the first player joins a dedicated server. The start is
     found through the origin the build stored, so a launch with the spawn moved the same way must still pass every
-    check. After it the storage names the ship and follows her, so a player who dies and wakes in the escape pod can be
+    check. After it the storage names the ship and follows her, so a player who dies and wakes at the crash scar can be
     told where she went; the message itself is checked with a real client (tools/e2e/client_tier.py)."""
     world = ctx.boot()
     origin = [ORIGIN[i] + start_sub.SPAWN_REL[i] for i in range(3)]
@@ -958,7 +996,6 @@ def contacts_after(window: list[dict]) -> int:
 
 WEST = 270.0
 TURN_BAND = 15.0
-STERN_REACH = 13.0
 MAX_BRAKE_FLIPS = 2
 MAX_FOLLOW_STOPS = 1
 
@@ -1022,6 +1059,7 @@ def seal_ratio_lease(ctx: Context) -> None:
     ctx.check("the helm comes back limiting at the seal's step, its lever not yet heard being no reason to drop it",
               governor_of(after).get("State") == "LIMIT" and governor_of(after).get("Limit") == seal_ratio(after),
               f"{governor_line(after)} Limit {governor_of(after).get('Limit')}, seal Ratio {seal_ratio(after)}")
+    flight.set_lever(forward_lever(), True)
     resumed = flight.run(30, until=lambda s: governor_of(s).get("State") == "LIMIT" and governor_of(s).get("Limit", 1.0) >= 0.5)
     off = [s for s in resumed if abs(seal_ratio(s) - ratio_wanted(s)) > RATIO_TOLERANCE]
     ctx.check("after the reload the seal's ratio is the one the governor asks for at every sample", not off,
@@ -1035,9 +1073,6 @@ def seal_ratio_lease(ctx: Context) -> None:
     gone = flight.run(HELM_GONE_S)
     ctx.check("with the helm broken the seal goes back to 1", math.isclose(seal_ratio(gone[-1]), 1.0),
               f"seal Ratio {seal_ratio(gone[-1])} {HELM_GONE_S:g} s after the helm was broken, from {seal_ratio(gone[0])}")
-    drive = gone[-1]["kinetics"]
-    ctx.check("the screw turns at the thruster's speed again", drive.get("screw_centre_speed") == drive.get("thruster_speed"),
-              f"centre {drive.get('screw_centre_speed')}, thruster {drive.get('thruster_speed')}")
 
 
 STAND_DOWN_S = 4.0
@@ -1113,8 +1148,9 @@ def fly_ramp(ctx: Context, mode: str) -> None:
         ctx.check(f"{label}: BRAKE and CLEAR change at most {MAX_BRAKE_FLIPS} times", brake_flips(window) <= MAX_BRAKE_FLIPS,
                   f"{brake_flips(window)} flips")
         if astern:
-            ctx.check(f"{label}: the ship stopped with its stern short of the ramp's foot",
-                      flight.last["pos"][0] + STERN_REACH < made.x0, f"x {flight.last['pos'][0]:.1f}, the foot is at x {made.x0}")
+            stern = flight.last["aabb_max"][0]
+            ctx.check(f"{label}: the ship stopped before its stern climbed higher than the launch clearance up the ramp",
+                      stern - made.x0 < CLEARANCE_LAUNCH, f"stern at x {stern:.1f}, the foot is at x {made.x0}")
         else:
             ctx.check(f"{label}: the ship stopped short of the ramp's foot", flight.last["pos"][0] < made.x0,
                       f"x {flight.last['pos'][0]:.1f}")

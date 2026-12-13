@@ -48,6 +48,9 @@ jobs:
         with:
           name: e2e-suite
           path: |
+            run/boot-report.json
+            run/server/logs/latest.log
+            run/server/crash-reports/
             run/e2e/runs/*/result.json
             run/e2e/runs/*/*/result.json
             run/e2e/runs/*/*/samples.jsonl

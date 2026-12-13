@@ -109,22 +109,22 @@ def test_a_safe_player_is_left_alone_only_when_there_is_no_line_at_all():
     assert not ok and "trigger depth at tick 5" in why and "teleport depth at tick 5" in why
 
 
-POD = {"the escape pod": (-18.5, -12.0, 0.5)}
+SCAR = {"the crash scar": (-18.5, -12.0, 0.5)}
 
 
-def test_a_respawn_the_server_put_in_the_pod_passes():
+def test_a_respawn_the_server_put_at_the_scar_passes():
     read = events(line(10, "respawned", trigger="none", pos=[-18.5, -12.0, 0.5]))
-    assert rescue.judge_respawned_at(read, POD)[0]
+    assert rescue.judge_respawned_at(read, SCAR)[0]
 
 
 def test_a_respawn_left_at_the_world_spawn_in_the_sea_fails_and_says_where():
     read = events(line(10, "respawned", trigger="none", pos=[0.5, -13.0, 0.5], depth=199.0))
-    ok, why = rescue.judge_respawned_at(read, POD)
+    ok, why = rescue.judge_respawned_at(read, SCAR)
     assert not ok and "[0.5, -13.0, 0.5]" in why
 
 
 def test_no_respawn_line_is_not_a_pass():
-    assert not rescue.judge_respawned_at(events(line(10, "trigger")), POD)[0]
+    assert not rescue.judge_respawned_at(events(line(10, "trigger")), SCAR)[0]
 
 
 def test_a_depth_trigger_after_a_respawn_is_caught_and_one_before_is_not():

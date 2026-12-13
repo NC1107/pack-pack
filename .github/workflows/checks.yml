@@ -100,7 +100,7 @@ jobs:
           path: |
             run/boot-report.json
             run/server-threads.txt
-            run/server/logs/latest.log
+            run/server/logs/
             run/server/crash-reports/
           if-no-files-found: ignore
 
@@ -144,7 +144,7 @@ jobs:
           name: worldgen
           path: |
             run/worldgen-report.json
-            run/server/logs/latest.log
+            run/server/logs/
             run/server/crash-reports/
             run/e2e/runs/*/result.json
             run/e2e/runs/*/route.json
@@ -190,6 +190,6 @@ jobs:
             run/client-report.json
             run/client-launcher.log
             run/client-threads.txt
-            run/client/logs/latest.log
+            run/client/logs/
             run/client/crash-reports/
           if-no-files-found: ignore

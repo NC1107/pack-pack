@@ -10,7 +10,7 @@ A real client on the invisible display (the client tier's display, server and cl
 2. the helm's launch with an assembly that fails after Sable really made a ship out of the sub with the player in it (the
    test probe makes the launch read the assembly as failed): the player is told and is where they stood, the ship is
    gone, the sub is block for block as it was, and a second real click on the helm launches her once the assembly works;
-3. a join after the launch: a second player who has never been on this world is put in the escape pod with the kit and
+3. a join after the launch: a second player who has never been on this world is put on the sea floor at the crash scar with the kit and
    told so, where the sub was is open water;
 4. place_new_player puts a new player at the origin the build stored, x and z as well: the stored origin is moved before
    the first player has ever joined, so it is the real first join of a world whose build is not at 0 0 that is checked.
@@ -458,8 +458,8 @@ class Robustness:
                        str(rescue.actions(events)))
         self.run.notes["rescue_act_lines"] = [vars(e) for e in events]
 
-    def respawned_in_the_pod(self) -> None:
-        """The case the stale eye-in-fluid flag broke: an unsuited agent dies in the sea and respawns in the dry escape pod.
+    def respawned_at_the_scar(self) -> None:
+        """The case the stale eye-in-fluid flag broke: an unsuited agent dies in the sea and respawns on the floor at the crash scar in a fresh suit.
 
         The rescue reads the world at the start of the tick the respawn teleport happened in, before the player's own tick
         refreshes the cached flag, so it used to see the sea of the death spot and rescue a player who was safe."""
@@ -468,7 +468,7 @@ class Robustness:
         self.rcon(f"clear {PLAYER}", setup="the agent's inventory cleared, so it wears no suit")
         self.settle_in_a_sealed_cell()
         time.sleep(2.0)
-        if not self.precondition("the respawn in the pod", "act", suited=False, sealed=True):
+        if not self.precondition("the respawn at the crash scar", "act", suited=False, sealed=True):
             return
         self.put_outside_at_depth()
         self.rcon(f"kill {PLAYER}", setup="the agent killed in the open sea, as the pressure would")
@@ -478,27 +478,27 @@ class Robustness:
         tier.press_respawn_until_alive()
         time.sleep(RESPAWN_QUIET_S)
         events = self.rescue_events(mark)
-        tier.snapshot("rescue-respawn-pod")
-        pod = tier.cell_world(start_sub.pod_feet())
+        tier.snapshot("rescue-respawn-scar")
+        scar = tier.cell_world(start_sub.WAKE_FEET)
         at = self.position_of(PLAYER)
-        in_pod = abs(at[0] - (pod[0] + 0.5)) < 2 and abs(at[2] - (pod[2] + 0.5)) < 2 and abs(at[1] - pod[1]) < 2
-        self.run.check("it respawns in the dry escape pod", in_pod and tier.alive(), f"at {at}, the pod is at {pod}")
-        self.check_respawned_in_the_pod(events)
+        at_scar = abs(at[0] - (scar[0] + 0.5)) < 2 and abs(at[2] - (scar[2] + 0.5)) < 2 and abs(at[1] - scar[1]) < 6
+        self.run.check("it respawns on the sea floor at the crash scar", at_scar and tier.alive(), f"at {at}, the crash scar is at {scar}")
+        self.check_respawned_at_the_scar(events)
         ok, why = rescue.judge_left_alone([e for e in events if e.action != "respawned"])
-        self.run.check(f"and gets no PPRESCUE line for {RESPAWN_QUIET_S:.0f} s: the pod is safe, the sea it died in is not read", ok, why)
+        self.run.check(f"and gets no PPRESCUE line for {RESPAWN_QUIET_S:.0f} s: the fresh suit makes the scar safe, the sea it died in is not read", ok, why)
         self.run.check("and stays unhurt", tier.health() >= 20.0, f"health {tier.health()}")
         self.run.notes["rescue_respawn_lines"] = [vars(e) for e in events]
         self.rcon(f"clear {PLAYER}")
         self.settle_in_a_sealed_cell()
 
-    def pod_spot(self) -> dict[str, tuple[float, float, float]]:
-        pod = self.tier.cell_world(start_sub.pod_feet())
-        return {"the escape pod": (pod[0] + 0.5, pod[1], pod[2] + 0.5)}
+    def scar_spot(self) -> dict[str, tuple[float, float, float]]:
+        scar = self.tier.cell_world(start_sub.WAKE_FEET)
+        return {"the crash scar": (scar[0] + 0.5, scar[1], scar[2] + 0.5)}
 
-    def check_respawned_in_the_pod(self, events: list[rescue.RescueEvent]) -> None:
-        """The server itself put the new player in the pod: the line after every respawn handler has run, not the client's view."""
-        ok, why = rescue.judge_respawned_at(events, self.pod_spot())
-        self.run.check("the server has the respawned agent in the escape pod at once, with no stop in the sea first", ok, why)
+    def check_respawned_at_the_scar(self, events: list[rescue.RescueEvent]) -> None:
+        """The server itself put the new player at the crash scar: the line after every respawn handler has run, not the client's view."""
+        ok, why = rescue.judge_respawned_at(events, self.scar_spot())
+        self.run.check("the server has the respawned agent at the crash scar at once, with no stop in the sea first", ok, why)
         ok, why = rescue.judge_no_depth_after_respawn(events)
         self.run.check("and no depth trigger follows the respawn", ok, why)
 
@@ -526,7 +526,7 @@ class Robustness:
         """Back to a live, unsuited agent in act mode in the cabin, ready for the next scenario.
 
         The mode goes back to act before the respawn: the respawn lands an unsuited player in the open water of the old
-        spawn or the escape pod, 195 m down, where observe_only would let them be crushed a second time. The kit the
+        spawn or the crash scar, 195 m down, where observe_only would let them be crushed a second time. The kit the
         respawn hands out is taken off again so the next scenario starts unsuited."""
         tier = self.tier
         self.agent("mode act")
@@ -534,7 +534,7 @@ class Robustness:
         tier.press_respawn_until_alive()
         self.run.check("after the death the player is alive again, through a real click on Respawn", tier.alive(), "")
         time.sleep(2.0)
-        self.check_respawned_in_the_pod(self.rescue_events(mark))
+        self.check_respawned_at_the_scar(self.rescue_events(mark))
         self.rcon(f"clear {PLAYER}")
         self.settle_in_a_sealed_cell()
 
@@ -686,9 +686,9 @@ class Robustness:
         self.agent("reset")
         mark = tier.server.mark()
         self.rcon("packpack probe cabin closed", setup="the launched sub's cabin closed to a respawn by the test probe, so a death "
-                  "reaches the pod and the dome the scenarios below are about; respawned_in_the_sub opens it")
+                  "reaches the crash scar and the dome the scenarios below are about; respawned_in_the_sub opens it")
         self.rescued_to_a_sealed_cell()
-        self.respawned_in_the_pod()
+        self.respawned_at_the_scar()
         self.observed_and_died()
         self.leased_stuck_and_walking()
         self.suited_at_a_safe_depth()
@@ -842,10 +842,10 @@ class Robustness:
         time.sleep(3.0)
         at = self.position_of(SECOND_PLAYER)
         game.screenshot(tier.frames / "newcomer-arrival.png")
-        pod = tier.cell_world(start_sub.pod_feet())
-        near = abs(at[0] - (pod[0] + 0.5)) < 2 and abs(at[2] - (pod[2] + 0.5)) < 2 and abs(at[1] - pod[1]) < 2
-        self.run.check("a player who joins for the first time after the launch comes to in the escape pod", near,
-                       f"at {at[0]:.1f} {at[1]:.1f} {at[2]:.1f}, the pod is at {pod}")
+        scar = tier.cell_world(start_sub.WAKE_FEET)
+        near = abs(at[0] - (scar[0] + 0.5)) < 2 and abs(at[2] - (scar[2] + 0.5)) < 2 and abs(at[1] - scar[1]) < 6
+        self.run.check("a player who joins for the first time after the launch comes to at the crash scar", near,
+                       f"at {at[0]:.1f} {at[1]:.1f} {at[2]:.1f}, the crash scar is at {scar}")
         carried = [item for item in KIT if self.holds(SECOND_PLAYER, item)]
         self.run.check("they carry the diving suit and the backtank", len(carried) == len(KIT), f"carrying {carried}")
         inventory = self.entity_of(SECOND_PLAYER, "Inventory")
@@ -861,10 +861,10 @@ class Robustness:
                 time.sleep(1.0)
         self.run.notes["newcomer_message"] = told
         self.run.check("they are told the sub has launched, with a distance and a bearing to her",
-                       bool(told) and "escape pod" in told[0] and bool(re.search(r"blocks? to the [a-z-]+, bearing \d{3}", told[0])),
+                       bool(told) and "crash scar" in told[0] and bool(re.search(r"blocks? to the [a-z-]+, bearing \d{3}", told[0])),
                        told[0] if told else f"chat {lines[-3:]}")
         time.sleep(5.0)
-        tier.snapshot("newcomer-in-the-pod")
+        tier.snapshot("newcomer-at-the-scar")
         health = float(re.search(r"(-?[\d.]+)f", self.entity_of(SECOND_PLAYER, "Health"))[1])
         air_now = int(re.search(r"\d+", self.entity_of(SECOND_PLAYER, "Air"))[0])
         self.run.check("six seconds later they are alive, unhurt and breathing", health >= 20.0 and air_now >= 300,

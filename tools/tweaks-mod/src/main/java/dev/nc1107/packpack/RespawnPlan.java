@@ -13,8 +13,8 @@ final class RespawnPlan {
         STAY,
         /** Inside the launched sub's cabin, which holds the sea back at any depth she is rated for. */
         SUB,
-        /** The escape pod beside the start sub. */
-        POD,
+        /** The sea floor at the crash scar behind the start sub, in a fresh suit: a sub that cannot take the player in, before a dome. */
+        WAKE,
         /** A random place in the dome nearest the sub, which becomes the player's respawn position. */
         DOME
     }
@@ -35,14 +35,14 @@ final class RespawnPlan {
      * wherever she is: it is the only place the player's gear is not the limit. A dome is the last resort, since
      * the domes lie past the suit's rating and the way out of one is only as good as the sub waiting outside it.
      */
-    static Choice choose(boolean fromEndFight, boolean waterAtEye, boolean subBoardable, boolean reachedDome, boolean podDry) {
+    static Choice choose(boolean fromEndFight, boolean waterAtEye, boolean subBoardable, boolean reachedDome, boolean wakeStands) {
         if (fromEndFight || !waterAtEye) {
             return Choice.STAY;
         }
         if (subBoardable) {
             return Choice.SUB;
         }
-        return !reachedDome && podDry ? Choice.POD : Choice.DOME;
+        return !reachedDome && wakeStands ? Choice.WAKE : Choice.DOME;
     }
 
     /** Whether the player is where the plan put them, in the level it chose. */

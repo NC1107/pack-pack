@@ -11,7 +11,7 @@ class StartSanctuaryTest {
     @Test
     void aHostileMobThatWouldSpawnAtTheDoorIsDenied() {
         assertTrue(StartSanctuary.denies(MobSpawnType.NATURAL, true, 0, 0, 6));
-        assertTrue(StartSanctuary.denies(MobSpawnType.NATURAL, true, -20, 3, 0), "the escape pod is inside it");
+        assertTrue(StartSanctuary.denies(MobSpawnType.NATURAL, true, -20, 3, 0), "the crash scar is inside it");
     }
 
     @Test
