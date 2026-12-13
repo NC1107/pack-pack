@@ -844,6 +844,8 @@ LOOSE_GROUND = {"sand", "gravel", "red_sand", "clay"}
 RAVINE_COLUMN = 0.997
 # Vanilla lays patches of gravel on the sea floor, ravine floors included; a ravine of sand would be the generator's fault.
 MAX_RAVINE_SOFT_SHARE = 0.02
+# A hollow in the top blocks of a column is vanilla's own surface (a spring, a pocket where a feature stood), not a hole in the rock.
+RAVINE_SURFACE_SKIN = 3
 # A column's surface may differ this much from the arithmetic's: the plain it is carved from is estimated from its far side.
 RAVINE_FLOOR_TOLERANCE = 1
 RAVINE_WALL_TOLERANCE = 9
@@ -914,7 +916,7 @@ def ravine_columns(region: Region, area: Area) -> dict[str, object]:
                 if name not in RAVINE_ROCK and not name.startswith(("gtceu:", "packpack_tweaks:")):
                     stats["soft_surface"][name] += 1
                 tube = any(n.startswith("packpack_tweaks:") for n in names[:top + 1, z, x])
-                holes = 0 if tube else int(open_mask[:top, z, x].sum())
+                holes = 0 if tube else int(open_mask[:max(top - RAVINE_SURFACE_SKIN, 0), z, x].sum())
                 if holes and not stats["holes"]:
                     stats["first_hole"] = [wx, int(np.nonzero(open_mask[:top, z, x])[0][0]) + RAVINE_Y_MIN, wz]
                 stats["holes"] += holes
