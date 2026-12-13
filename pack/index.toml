@@ -1021,6 +1021,10 @@ file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/ruined_por
 hash = "9847419863184a5cab5f2dd8763915370704f14ef8eb43216779f84f60f53ee6"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/shipwreck_map.json"
+hash = "0188987eb66bcdedfae25c75ab2e3799dfc511f6a699c2fdbc740755829c82f8"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/shipwreck_supply.json"
 hash = "94a40cd344cfe2d4d246baf1e6d723a3aa5a170abb9d81b784f9867dd47ecd79"
 
