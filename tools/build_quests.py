@@ -430,6 +430,10 @@ def build_chapter() -> tuple[Quest, ...]:
             "Sail her to the dome's airlock: the Council Bearing compass points at it.",
             f"Pull alongside the airlock, step out of the sub and cycle through with the keycard within {VOYAGE_WINDOW_MINUTES_TEXT} minutes.",
         ), 16, 2, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/voyage"),), after=("helmsman",), optional=True, xp=200),
+        Quest("dock", "Dock at the Dome", (
+            "Bring her beam-on to the airlock, within 25 m, and press X at the wheel: the helm eases her in and holds her.",
+            "Her side door then opens into the airlock tube instead of the sea. Press X again to cast off.",
+        ), 18, 2, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dock"),), after=("voyage",), optional=True, xp=100),
     )
 
 

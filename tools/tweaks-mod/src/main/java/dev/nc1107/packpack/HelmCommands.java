@@ -52,7 +52,7 @@ public final class HelmCommands {
     private static final ResourceLocation REDSTONE_LINK = ResourceLocation.parse("create:redstone_link");
     private static final ResourceLocation PROPELLER = ResourceLocation.parse("create_submarine:submarine_propeller");
     /** GLFW key codes of the wheel's six keys. */
-    private static final Map<String, Integer> KEYS = Map.of("W", 87, "S", 83, "A", 65, "D", 68, "SPACE", 32, "LSHIFT", 340);
+    private static final Map<String, Integer> KEYS = Map.of("W", 87, "S", 83, "A", 65, "D", 68, "SPACE", 32, "LSHIFT", 340, "X", 88);
     /** A press that is already down is refused until it is released, so a test that forgets a release finds out. */
     private static final Set<String> PRESSED = new HashSet<>();
 
@@ -79,6 +79,9 @@ public final class HelmCommands {
                         .then(Commands.literal("follow").executes(c -> withHelm(c, h -> h.overrideMode(HelmBlockEntity.FOLLOW))))
                         .then(Commands.literal("hold").executes(c -> withHelm(c, h -> h.overrideMode(HelmBlockEntity.HOLD))))
                         .then(Commands.literal("lever").executes(c -> withHelm(c, h -> h.overrideMode(null)))))
+                .then(Commands.literal("dock")
+                        .then(Commands.literal("on").executes(c -> withHelm(c, h -> h.setDock(true))))
+                        .then(Commands.literal("off").executes(c -> withHelm(c, h -> h.setDock(false)))))
                 .then(Commands.literal("clearance").then(Commands.argument("blocks", DoubleArgumentType.doubleArg(0, 100))
                         .executes(c -> withHelm(c, h -> h.setClearance(DoubleArgumentType.getDouble(c, "blocks"))))))
                 .then(Commands.literal("hold").then(Commands.argument("metres", DoubleArgumentType.doubleArg(0, 1000))
@@ -178,6 +181,11 @@ public final class HelmCommands {
         out.addProperty("servo_active", entity.servoActive());
         out.addProperty("links", entity.linkCount());
         out.addProperty("live_inertia", Double.isNaN(entity.liveInertia()) ? -1 : entity.liveInertia());
+        JsonObject dock = new JsonObject();
+        dock.addProperty("on", entity.dockOn());
+        dock.addProperty("phase", entity.dockState().phase().key());
+        dock.addProperty("distance", Double.isNaN(entity.dockState().distance()) ? -1 : entity.dockState().distance());
+        out.add("dock", dock);
         JsonObject diag = new JsonObject();
         entity.servoDiag().forEach(diag::addProperty);
         out.add("servo", diag);

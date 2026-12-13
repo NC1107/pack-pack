@@ -55,7 +55,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** The telegraph orders the helm listens for. AHEAD and ASTERN are read only for the readout and the governor. */
-    static final List<String> INPUTS = List.of("AHEAD", "ASTERN", "PORT", "STBD", "RISE", "DIVE", "FOLLOW", "GOVERNOR");
+    static final List<String> INPUTS = List.of("AHEAD", "ASTERN", "PORT", "STBD", "RISE", "DIVE", "FOLLOW", "GOVERNOR", "DOCK");
     static final String FOLLOW = "FOLLOW";
     static final String HOLD = "HOLD";
     private static final int BATTERY_CHECK_TICKS = 20;
@@ -133,6 +133,9 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
     private final HelmLaws.YawServo servo = new HelmLaws.YawServo(YAW);
     private volatile boolean servoActive;
     private double liveInertia = Double.NaN;
+    private final Docking dock = new Docking();
+    private boolean dockKeyDown;
+    private UUID berthedShip;
 
     private long ticks;
     /** Ticks spent as an active helm, which restart the cadence of checks and writes on the first. */
@@ -256,12 +259,14 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
 
     @Override
     public void setRemoved() {
+        letGoOfDock();
         unlink();
         super.setRemoved();
     }
 
     @Override
     public void onChunkUnloaded() {
+        letGoOfDock();
         unlink();
         super.onChunkUnloaded();
     }
@@ -316,6 +321,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         governorOn = governorOverride != null ? governorOverride
                 : HelmLaws.governorSwitch(governorOn, held("GOVERNOR"), active && settling, governor);
         if (!active) {
+            letGoOfDock();
             setBrake(server, false);
             governor = HelmLaws.State.CLEAR;
             activeTicks = 0;
@@ -330,6 +336,9 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         }
         activeTicks++;
         travel(ship);
+        if (dockTick(server, ship)) {
+            return;
+        }
         boolean check = settling || ticks % GOVERNOR.checkEveryTicks() == 0;
         boolean write = settling || ticks % DEPTH.writeEveryTicks() == 0;
         boolean nudge = ticks % DEPTH.nudgeEveryTicks() == 0;
@@ -355,6 +364,52 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         }
         if (ticks % AWARD_TICKS == 0 && distanceUnderWay >= HelmConstants.integer("chapter1", "helmsman_blocks")) {
             awardHelmsman(server, ship);
+        }
+    }
+
+    /** The DOCK key toggles the dock, and while the helm holds her at her berth it stands down: true when it has. */
+    private boolean dockTick(ServerLevel server, ServerSubLevel ship) {
+        boolean pressed = held("DOCK");
+        if (pressed && !dockKeyDown) {
+            dock.switchTo(!dock.on());
+            setChanged();
+        }
+        dockKeyDown = pressed;
+        if (dock.holding() || dock.on() || ticks % READOUT_TICKS == 0) {
+            dock.update(server, ship, snapshot.speed());
+            berthedShip = ship.getUniqueId();
+            DockPassage.berth(ship, dock);
+        }
+        if (!dock.holding()) {
+            return false;
+        }
+        servoActive = false;
+        governor = HelmLaws.State.CLEAR;
+        setBrake(server, true);
+        if (ticks % READOUT_TICKS == 0) {
+            refreshReaders(server, ship);
+            setChanged();
+        }
+        if (dock.locked()) {
+            awardDock(server, ship);
+        }
+        return true;
+    }
+
+    private void letGoOfDock() {
+        dock.release();
+        if (berthedShip != null) {
+            DockPassage.unberth(berthedShip);
+            berthedShip = null;
+        }
+    }
+
+    private void awardDock(ServerLevel server, ServerSubLevel ship) {
+        Vector3dc at = ship.logicalPose().position();
+        for (ServerPlayer player : server.players()) {
+            if (Sable.HELPER.getTrackingSubLevel(player) == ship || player.position().distanceToSqr(at.x(), at.y(), at.z()) < AWARD_REACH * AWARD_REACH) {
+                Chapter1.award(player, Chapter1.DOCK);
+            }
         }
     }
 
@@ -566,9 +621,18 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
                 depth, keel,
                 Component.translatable("hud.packpack_tweaks.mode." + mode.toLowerCase(java.util.Locale.ROOT)),
                 governorLine);
-        Optional<Component> dome = player == null ? Optional.empty() : ventBearing(player).or(() -> domeBearing(player));
+        Optional<Component> dome = dockLine().or(() -> player == null ? Optional.empty() : ventBearing(player).or(() -> domeBearing(player)));
         dome.ifPresent(d -> line.append(Component.literal("  ")).append(d));
         return line;
+    }
+
+    /** Near the airlock, or held at it, the readout is about the dock instead of the bearing. */
+    private Optional<Component> dockLine() {
+        Docking.State state = dock.state();
+        if (Double.isNaN(state.distance()) || state.phase() == DockRule.Phase.FAR && state.distance() > DockRule.CAPTURE * 2) {
+            return Optional.empty();
+        }
+        return Optional.of(Component.translatable("hud.packpack_tweaks.dock." + state.phase().key(), Math.round(state.distance())));
     }
 
     /** Once a player has been through the first dome the readout points at the nearest vent field instead, the next place to go. */
@@ -648,6 +712,20 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         return out;
     }
 
+    /** Switches the dock for tests, as a press of the DOCK key does. */
+    void setDock(boolean on) {
+        dock.switchTo(on);
+        setChanged();
+    }
+
+    Docking.State dockState() {
+        return dock.state();
+    }
+
+    boolean dockOn() {
+        return dock.on();
+    }
+
     String mode() {
         return mode;
     }
@@ -708,6 +786,7 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
         }
         tag.put("Governor", gov);
         tag.putBoolean("Launching", launching);
+        dock.save(tag);
     }
 
     @Override
@@ -729,5 +808,6 @@ public final class HelmBlockEntity extends BlockEntity implements BlockEntitySub
             governor = gov.contains("Limit") ? new HelmLaws.State(gov.getDouble("Limit"), reason.isEmpty() ? null : reason, 0) : HelmLaws.State.CLEAR;
         }
         launching = !tag.contains("Launching") || tag.getBoolean("Launching");
+        dock.load(tag);
     }
 }
