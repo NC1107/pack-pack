@@ -1,0 +1,314 @@
+{
+ "outputs": {
+  "gtceu:amethyst_plate": {
+   "reason": "A gem block cut into plates: not a metal, listed only because every GregTech plate counts as gated",
+   "producers": [
+    "gtceu:cutter/cut_amethyst_block_to_plate_water"
+   ]
+  },
+  "gtceu:annealed_copper_ingot": {
+   "reason": "Create's brass, zinc and copper sheets, blocks and nuggets stand in for GregTech's, so these only change a metal's form; the quest book counts those metals as chapter 1's own",
+   "producers": [
+    "gtceu:arc_furnace/arc_copper_plate"
+   ]
+  },
+  "gtceu:brass_ingot": {
+   "reason": "Create's brass, zinc and copper sheets, blocks and nuggets stand in for GregTech's, so these only change a metal's form; the quest book counts those metals as chapter 1's own",
+   "producers": [
+    "gtceu:alloy_smelter/alloy_smelt_brass_nugget_to_ingot",
+    "gtceu:alloy_smelter/alloy_smelt_brass_to_ingot",
+    "gtceu:arc_furnace/arc_brass_block",
+    "gtceu:arc_furnace/arc_brass_plate",
+    "gtceu:compressor/compress_brass_nugget_to_ingot"
+   ]
+  },
+  "gtceu:brass_plate": {
+   "reason": "Create's brass, zinc and copper sheets, blocks and nuggets stand in for GregTech's, so these only change a metal's form; the quest book counts those metals as chapter 1's own",
+   "producers": [
+    "gtceu:bender/bend_brass_to_plate",
+    "gtceu:cutter/cut_brass_block_to_plate_water",
+    "gtceu:extruder/extrude_brass_to_plate",
+    "gtceu:forge_hammer/hammer_brass_to_plate",
+    "gtceu:shaped/plate_brass"
+   ]
+  },
+  "gtceu:dense_obsidian_plate": {
+   "reason": "Bent from obsidian plates, which come from obsidian: gated by its own producers below",
+   "producers": [
+    "gtceu:bender/bend_obsidian_plate_to_dense_plate"
+   ]
+  },
+  "gtceu:double_brass_plate": {
+   "reason": "Create's brass, zinc and copper sheets, blocks and nuggets stand in for GregTech's, so these only change a metal's form; the quest book counts those metals as chapter 1's own",
+   "producers": [
+    "gtceu:bender/bend_brass_ingot_to_double_plate",
+    "gtceu:bender/bend_brass_plate_to_double_plate",
+    "gtceu:shaped/plate_double_brass"
+   ]
+  },
+  "gtceu:double_copper_plate": {
+   "reason": "Create's brass, zinc and copper sheets, blocks and nuggets stand in for GregTech's, so these only change a metal's form; the quest book counts those metals as chapter 1's own",
+   "producers": [
+    "gtceu:bender/bend_copper_plate_to_double_plate",
+    "gtceu:shaped/plate_double_copper"
+   ]
+  },
+  "gtceu:double_gold_plate": {
+   "reason": "A Create golden sheet stands in for GregTech's gold plate in the slot; it needs the sheet, itself made from gold",
+   "producers": [
+    "gtceu:bender/bend_gold_plate_to_double_plate",
+    "gtceu:shaped/plate_double_gold"
+   ]
+  },
+  "gtceu:double_iron_plate": {
+   "reason": "A Create iron sheet stands in for GregTech's iron plate in the slot; it needs the sheet, itself made from iron",
+   "producers": [
+    "gtceu:bender/bend_iron_plate_to_double_plate",
+    "gtceu:shaped/plate_double_iron"
+   ]
+  },
+  "gtceu:double_zinc_plate": {
+   "reason": "Create's brass, zinc and copper sheets, blocks and nuggets stand in for GregTech's, so these only change a metal's form; the quest book counts those metals as chapter 1's own",
+   "producers": [
+    "gtceu:bender/bend_zinc_ingot_to_double_plate",
+    "gtceu:bender/bend_zinc_plate_to_double_plate",
+    "gtceu:shaped/plate_double_zinc"
+   ]
+  },
+  "gtceu:emerald_plate": {
+   "reason": "A gem block cut into plates: not a metal, listed only because every GregTech plate counts as gated",
+   "producers": [
+    "gtceu:cutter/cut_emerald_block_to_plate_water"
+   ]
+  },
+  "gtceu:glowstone_plate": {
+   "reason": "A gem block cut into plates: not a metal, listed only because every GregTech plate counts as gated",
+   "producers": [
+    "gtceu:cutter/cut_glowstone_block_to_plate_water"
+   ]
+  },
+  "gtceu:lapis_plate": {
+   "reason": "A gem block cut into plates: not a metal, listed only because every GregTech plate counts as gated",
+   "producers": [
+    "gtceu:cutter/cut_lapis_block_to_plate_water"
+   ]
+  },
+  "gtceu:nether_quartz_plate": {
+   "reason": "A gem block cut into plates: not a metal, listed only because every GregTech plate counts as gated",
+   "producers": [
+    "gtceu:cutter/cut_nether_quartz_block_to_plate_water"
+   ]
+  },
+  "gtceu:redstone_plate": {
+   "reason": "A gem block cut into plates: not a metal, listed only because every GregTech plate counts as gated",
+   "producers": [
+    "gtceu:cutter/cut_redstone_block_to_plate_water"
+   ]
+  },
+  "gtceu:zinc_ingot": {
+   "reason": "Create's brass, zinc and copper sheets, blocks and nuggets stand in for GregTech's, so these only change a metal's form; the quest book counts those metals as chapter 1's own",
+   "producers": [
+    "gtceu:alloy_smelter/alloy_smelt_zinc_nugget_to_ingot",
+    "gtceu:alloy_smelter/alloy_smelt_zinc_to_ingot",
+    "gtceu:arc_furnace/arc_zinc_block",
+    "gtceu:arc_furnace/arc_zinc_plate",
+    "gtceu:compressor/compress_zinc_nugget_to_ingot"
+   ]
+  },
+  "gtceu:zinc_plate": {
+   "reason": "Create's brass, zinc and copper sheets, blocks and nuggets stand in for GregTech's, so these only change a metal's form; the quest book counts those metals as chapter 1's own",
+   "producers": [
+    "gtceu:bender/bend_zinc_to_plate",
+    "gtceu:cutter/cut_zinc_block_to_plate_water",
+    "gtceu:extruder/extrude_zinc_to_plate",
+    "gtceu:forge_hammer/hammer_zinc_to_plate",
+    "gtceu:shaped/plate_zinc"
+   ]
+  },
+  "minecraft:chainmail_boots": {
+   "reason": "GregTech's recipe from vanilla chain, which is itself made of iron: the check does not see through it",
+   "producers": [
+    "gtceu:shaped/chainmail_boots"
+   ]
+  },
+  "minecraft:chainmail_chestplate": {
+   "reason": "GregTech's recipe from vanilla chain, which is itself made of iron: the check does not see through it",
+   "producers": [
+    "gtceu:shaped/chainmail_chestplate"
+   ]
+  },
+  "minecraft:chainmail_helmet": {
+   "reason": "GregTech's recipe from vanilla chain, which is itself made of iron: the check does not see through it",
+   "producers": [
+    "gtceu:shaped/chainmail_helmet"
+   ]
+  },
+  "minecraft:chainmail_leggings": {
+   "reason": "GregTech's recipe from vanilla chain, which is itself made of iron: the check does not see through it",
+   "producers": [
+    "gtceu:shaped/chainmail_leggings"
+   ]
+  },
+  "minecraft:copper_block": {
+   "reason": "Create's deoxidising and wax removal of a copper block that already exists, not a new source",
+   "producers": [
+    "create:deploying/copper_block_from_deoxidising",
+    "create:deploying/copper_block_from_removing_wax"
+   ]
+  },
+  "minecraft:copper_ingot": {
+   "reason": "Smelting or crushing an ore block: the world places no ore (check_worldgen fails on any), so nothing reaches these but vent field ore and the sifter; Create's and GregTech's nugget and crushed ore recipes need nuggets or crushed ore from the same sources",
+   "producers": [
+    "create:blasting/copper_ingot_from_crushed",
+    "create:crafting/materials/copper_ingot",
+    "create:smelting/copper_ingot_from_crushed",
+    "gtceu:alloy_smelter/alloy_smelt_copper_nugget_to_ingot",
+    "gtceu:compressor/compress_copper_nugget_to_ingot",
+    "gtceu:smelting/smelt_copper_ore_to_ingot",
+    "gtceu:smelting/smelt_deepslate_copper_ore_to_ingot",
+    "minecraft:copper_ingot_from_blasting_copper_ore",
+    "minecraft:copper_ingot_from_blasting_deepslate_copper_ore",
+    "minecraft:copper_ingot_from_smelting_copper_ore",
+    "minecraft:copper_ingot_from_smelting_deepslate_copper_ore"
+   ]
+  },
+  "minecraft:diamond": {
+   "reason": "Smelting or crushing an ore block: the world places no ore (check_worldgen fails on any), so nothing reaches these but vent field ore and the sifter",
+   "producers": [
+    "create:crushing/deepslate_diamond_ore",
+    "create:crushing/diamond_ore",
+    "gtceu:forge_hammer/hammer_deepslate_diamond_ore_to_crushed_ore",
+    "gtceu:forge_hammer/hammer_diamond_ore_to_crushed_ore",
+    "gtceu:smelting/smelt_deepslate_diamond_ore_to_ingot",
+    "gtceu:smelting/smelt_diamond_ore_to_ingot",
+    "minecraft:diamond_from_blasting_deepslate_diamond_ore",
+    "minecraft:diamond_from_blasting_diamond_ore",
+    "minecraft:diamond_from_smelting_deepslate_diamond_ore",
+    "minecraft:diamond_from_smelting_diamond_ore"
+   ]
+  },
+  "minecraft:ender_eye": {
+   "reason": "Vanilla's recipe from an ender pearl and blaze powder, and Tide's endergazer fish: neither makes a metal",
+   "producers": [
+    "minecraft:ender_eye",
+    "tide:eye_from_endergazer"
+   ]
+  },
+  "minecraft:gold_ingot": {
+   "reason": "Smelting or crushing an ore block: the world places no ore (check_worldgen fails on any), so nothing reaches these but vent field ore and the sifter",
+   "producers": [
+    "create:blasting/gold_ingot_from_crushed",
+    "create:smelting/gold_ingot_from_crushed",
+    "gtceu:arc_furnace/arc_gold_plate",
+    "gtceu:smelting/smelt_deepslate_gold_ore_to_ingot",
+    "gtceu:smelting/smelt_gold_ore_to_ingot",
+    "gtceu:smelting/smelt_netherrack_gold_ore_to_ingot",
+    "minecraft:gold_ingot_from_blasting_deepslate_gold_ore",
+    "minecraft:gold_ingot_from_blasting_gold_ore",
+    "minecraft:gold_ingot_from_blasting_nether_gold_ore",
+    "minecraft:gold_ingot_from_smelting_deepslate_gold_ore",
+    "minecraft:gold_ingot_from_smelting_gold_ore",
+    "minecraft:gold_ingot_from_smelting_nether_gold_ore"
+   ]
+  },
+  "minecraft:gold_nugget": {
+   "reason": "The sifter's brass meshes, the minnow, Aquaculture's gold fish and Create's crushing and washing of ore-bearing blocks: small, slow gold from the sea",
+   "producers": [
+    "aquaculture:gold_nugget_from_blasting",
+    "aquaculture:gold_nugget_from_gold_fish",
+    "aquaculture:gold_nugget_from_smelting",
+    "create:crushing/gilded_blackstone",
+    "create:crushing/nether_gold_ore",
+    "create:crushing/ochrum",
+    "create:crushing/ochrum_recycling",
+    "create:crushing/tuff",
+    "create:crushing/tuff_recycling",
+    "create:splashing/crushed_raw_gold",
+    "create:splashing/red_sand",
+    "create:splashing/soul_sand",
+    "farmersdelight:gold_nugget_from_blasting_knife",
+    "farmersdelight:gold_nugget_from_smelting_knife",
+    "gtceu:centrifuge/lava_separation",
+    "gtceu:macerator/macerate_netherrack",
+    "packpack:gold_nuggets_from_minnow",
+    "packpack:sift_rich_sediment_advanced_brass",
+    "packpack:sift_rich_sediment_brass",
+    "packpack:sift_sediment_advanced_brass",
+    "packpack:sift_sediment_brass"
+   ]
+  },
+  "minecraft:iron_ingot": {
+   "reason": "Smelting or crushing an ore block: the world places no ore (check_worldgen fails on any), so nothing reaches these but vent field ore and the sifter",
+   "producers": [
+    "create:blasting/iron_ingot_from_crushed",
+    "create:smelting/iron_ingot_from_crushed",
+    "gtceu:arc_furnace/arc_iron_plate",
+    "gtceu:smelting/smelt_deepslate_iron_ore_to_ingot",
+    "gtceu:smelting/smelt_iron_ore_to_ingot",
+    "minecraft:iron_ingot_from_blasting_deepslate_iron_ore",
+    "minecraft:iron_ingot_from_blasting_iron_ore",
+    "minecraft:iron_ingot_from_smelting_deepslate_iron_ore",
+    "minecraft:iron_ingot_from_smelting_iron_ore"
+   ]
+  },
+  "minecraft:iron_nugget": {
+   "reason": "Chapter 1's own iron: the sifter on sea sediment (packpack:sift_*), Tetra and Aquaculture's tin cans, plus Create's washing and crushing of gravel and ore-bearing blocks",
+   "producers": [
+    "aquaculture:iron_nugget_from_blasting",
+    "aquaculture:iron_nugget_from_smelting",
+    "aquaculture:tin_can_to_iron_nugget",
+    "aquaculture:tin_can_to_iron_nugget_from_blasting",
+    "create:crushing/crimsite",
+    "create:crushing/crimsite_recycling",
+    "create:crushing/tuff",
+    "create:crushing/tuff_recycling",
+    "create:splashing/crushed_raw_iron",
+    "create:splashing/gravel",
+    "farmersdelight:iron_nugget_from_blasting_knife",
+    "farmersdelight:iron_nugget_from_smelting_knife",
+    "packpack:iron_nuggets_from_tetra",
+    "packpack:sift_rich_sediment",
+    "packpack:sift_rich_sediment_advanced_brass",
+    "packpack:sift_rich_sediment_brass",
+    "packpack:sift_sediment",
+    "packpack:sift_sediment_advanced_brass",
+    "packpack:sift_sediment_brass"
+   ]
+  },
+  "minecraft:netherite_ingot": {
+   "reason": "Made from netherite nuggets (Create Deco's and GregTech's), which come from netherite itself",
+   "producers": [
+    "createdeco:netherite_ingot",
+    "gtceu:alloy_smelter/alloy_smelt_netherite_nugget_to_ingot",
+    "gtceu:compressor/compress_netherite_nugget_to_ingot"
+   ]
+  },
+  "minecraft:obsidian": {
+   "reason": "Made from lava and water, a magma block or obsidian itself (Create, GregTech's rock breaker and solidifier, Tide's fragments): none is a source of metal",
+   "producers": [
+    "create:crushing/obsidian",
+    "create:splashing/magma_block",
+    "gtceu:fluid_solidifier/obsidian",
+    "gtceu:rock_breaker/obsidian",
+    "tide:obsidian_from_fragments"
+   ]
+  },
+  "minecraft:raw_iron": {
+   "reason": "The sifter on sea sediment: chapter 1's deliberate iron source, whose odds the quest book quotes",
+   "producers": [
+    "packpack:sift_rich_sediment",
+    "packpack:sift_rich_sediment_advanced_brass",
+    "packpack:sift_rich_sediment_brass",
+    "packpack:sift_sediment",
+    "packpack:sift_sediment_advanced_brass",
+    "packpack:sift_sediment_brass"
+   ]
+  },
+  "minecraft:trident": {
+   "reason": "Hybrid Aquatic's recipe from shark teeth and prismarine rods, the deep sea's own trident",
+   "producers": [
+    "hybrid_aquatic:trident"
+   ]
+  }
+ }
+}

@@ -39,6 +39,7 @@ jobs:
     uses: ./.github/workflows/checks.yml
     with:
       ref: bot/mod-updates
+      live_recipes: true
 
   pull-request:
     # Opened only after the full checks pass on the branch. Updates can be betas, so a person

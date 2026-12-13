@@ -7,11 +7,12 @@ import math
 import re
 
 import build_quests as bq
+import pack_registry
 import start_sub
 
 from chapter1 import analysis, seabed, steam
 from chapter1 import recipes as rc
-from e2e import recipelist
+from e2e import livechecks, recipelist
 from e2e.forceload import chunk_of
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context
@@ -203,6 +204,8 @@ def recipe_closure(ctx: Context) -> None:
               steam_drift + REFRESH if steam_drift else f"{len(age.relevant())} recipes")
     for finding in age.findings():
         ctx.check(f"live recipes: {finding.name}", finding.ok, finding.detail)
+    for name, ok, detail in livechecks.checks(live, pack_registry.live(world.server)):
+        ctx.check(name, ok, detail)
     world.server.rcon("save-all flush", resend=True)
     counts, kelp, chunks = seabed.census(world.server.region_dir, is_soft)
     if chunks < MIN_CHUNKS:
