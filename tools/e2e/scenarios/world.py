@@ -96,7 +96,7 @@ def wrecks_on_floor(ctx: Context) -> None:
 @scenario("world.find_command", "/packpack find names the coordinates of the blocks the world really has: each wreck's loot barrel and the start")
 def find_command(ctx: Context) -> None:
     """`packpack find` is how a tester gets to the quest places, so its numbers are held against the region files: the
-    block at each wreck's reported position is the loot barrel, and the start and its pod are where the storage says."""
+    block at each wreck's reported position is the loot barrel, and the start and the crash scar are where the storage says."""
     world = ctx.boot()
     rcon = lambda command: world.server.rcon(command, resend=True)  # noqa: E731
     chunks: set[tuple[int, int]] = set()
@@ -120,9 +120,11 @@ def find_command(ctx: Context) -> None:
     origin = tuple(int(snbt.number(snbt.payload(rcon(f"data get storage packpack:start {axis}")))) for axis in "xyz")
     ctx.check("the start sub is reported at the stored origin", start.get("start sub") is not None and start["start sub"].cell == origin,
               f"reported {start.get('start sub')}, stored {origin}")
-    pod = start.get("escape pod")
-    ctx.check("the escape pod is reported where a player wakes in it, in air", pod is not None
-              and "passed" in rcon(f"execute if block {pod.cell[0]} {pod.cell[1]} {pod.cell[2]} minecraft:air"), f"reported {pod}")
+    scar = start.get("crash scar")
+    ctx.check("the crash scar is reported where a player wakes: open water over ground", scar is not None
+              and "passed" in rcon(f"execute if block {scar.cell[0]} {scar.cell[1]} {scar.cell[2]} minecraft:water")
+              and all("failed" in rcon(f"execute if block {scar.cell[0]} {scar.cell[1] - 1} {scar.cell[2]} {fluid}")
+                      for fluid in ("minecraft:water", "minecraft:air")), f"reported {scar}")
 
 
 @scenario("world.wreck_settles_through_plants", "a wreck laid over plants and corals stands on the ground under them, "

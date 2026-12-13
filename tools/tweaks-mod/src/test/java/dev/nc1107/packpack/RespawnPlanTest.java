@@ -8,12 +8,12 @@ import dev.nc1107.packpack.RespawnPlan.Choice;
 import org.junit.jupiter.api.Test;
 
 class RespawnPlanTest {
-    private static Choice choose(boolean endFight, boolean water, boolean dome, boolean podDry) {
-        return RespawnPlan.choose(endFight, water, false, dome, podDry);
+    private static Choice choose(boolean endFight, boolean water, boolean dome, boolean wakeStands) {
+        return RespawnPlan.choose(endFight, water, false, dome, wakeStands);
     }
 
-    private static Choice chooseWithSub(boolean endFight, boolean water, boolean dome, boolean podDry) {
-        return RespawnPlan.choose(endFight, water, true, dome, podDry);
+    private static Choice chooseWithSub(boolean endFight, boolean water, boolean dome, boolean wakeStands) {
+        return RespawnPlan.choose(endFight, water, true, dome, wakeStands);
     }
 
     @Test
@@ -23,17 +23,17 @@ class RespawnPlanTest {
     }
 
     @Test
-    void waterAtTheEyesSendsAPlayerWhoHasNotReachedADomeToThePod() {
-        assertEquals(Choice.POD, choose(false, true, false, true));
+    void waterAtTheEyesSendsAPlayerWhoHasNotReachedADomeToTheCrashScar() {
+        assertEquals(Choice.WAKE, choose(false, true, false, true));
     }
 
     @Test
-    void aPlayerWhoReachedADomeGoesToADomeEvenWhenThePodIsDry() {
+    void aPlayerWhoReachedADomeGoesToADomeEvenWhenTheCrashScarHasGround() {
         assertEquals(Choice.DOME, choose(false, true, true, true));
     }
 
     @Test
-    void aFloodedPodSendsEveryoneToADome() {
+    void aCrashScarWithNoGroundSendsEveryoneToADome() {
         assertEquals(Choice.DOME, choose(false, true, false, false));
         assertEquals(Choice.DOME, choose(false, true, true, false));
     }
@@ -53,10 +53,10 @@ class RespawnPlanTest {
     }
 
     @Test
-    void aSubThatCanBeBoardedComesBeforeThePodAndTheDomeWhateverThePlayerHasDone() {
+    void aSubThatCanBeBoardedComesBeforeTheCrashScarAndTheDomeWhateverThePlayerHasDone() {
         for (boolean dome : new boolean[]{false, true}) {
-            for (boolean podDry : new boolean[]{false, true}) {
-                assertEquals(Choice.SUB, chooseWithSub(false, true, dome, podDry));
+            for (boolean wakeStands : new boolean[]{false, true}) {
+                assertEquals(Choice.SUB, chooseWithSub(false, true, dome, wakeStands));
             }
         }
     }

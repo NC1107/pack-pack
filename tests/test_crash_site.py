@@ -150,15 +150,13 @@ def test_the_screw_and_the_propellers_are_clear_of_the_ground(terrain, site):
                     assert terrain.get((x + dx, y + dy, z + dz), WATER) in (WATER,) or (x + dx, y + dy, z + dz) in site.occupied
 
 
-def test_the_escape_pod_rests_on_the_floor_with_its_door_clear(terrain, site):
-    pod = sub.escape_pod()
-    for x in site.pod_x:
-        for z in site.pod_z:
-            assert solid_at(terrain, site, (x, sub.POD_Y[0] - 1, z)), "the pod does not hang over a hollow"
-    front = (sub.POD_X[0] - 1, sub.POD_Y[0] + 1, 0)
-    for dy in (0, 1):
-        assert not solid_at(terrain, site, (front[0], front[1] + dy, 0)), "the pod's door opens onto open water"
-    assert all(cell not in terrain for cell in pod)
+def test_the_crash_scar_has_ground_to_wake_on_with_room_above(terrain, site):
+    """LostSub.wakeSpot looks 3 blocks up and 6 down from the stored cell for ground with two free cells over it."""
+    x, y, z = sub.WAKE_FEET
+    standing = [feet for feet in range(y + 3, y - 7, -1)
+                if solid_at(terrain, site, (x, feet - 1, z)) and not solid_at(terrain, site, (x, feet, z)) and not solid_at(terrain, site, (x, feet + 1, z))]
+    assert standing, "nowhere to stand at the crash scar"
+    assert all((x, feet, z) not in site.occupied for feet in standing[:1])
 
 
 def test_the_crash_site_covers_no_more_than_the_forceloaded_area(terrain):

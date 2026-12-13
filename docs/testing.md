@@ -9,7 +9,7 @@ Nothing here uses prism's launcher or touches a game you are playing.
 
 No moving-ship result is reported, and no stall is blamed on a mod, until terrain contact has been ruled out by two independent sources.
 The two sources are the mod's own clearance and contact log, and the oracle in `tools/e2e/oracle.py`, which computes clearance from the ship's pose, its hull shape and the region files on disk and shares no code with the mod.
-The oracle takes the hull's underside from the bottom corners of the lowest block of every column of `start_sub.sub_blocks()`, and its centre of mass from the mod's `com_local` and `plot_min` when a sample has them, else from `tools/hull_model.py`.
+The oracle takes the hull's underside from the bottom corners of the lowest block of every column of `start_sub.blocks()`, and its centre of mass from the mod's `com_local` and `plot_min` when a sample has them, else from `tools/hull_model.py`.
 Both sides count floors the same way: a floor y is the y of the highest hard block of a column, and clearance counts from its top face, floor y + 1.
 A hard block is one with a collision shape, which is what Sable's hull collides with, and the mod and the oracle get that from one list (see "What counts as floor").
 A scan that starts inside a wall (a dome shell, a cliff face) climbs it to the first open block, no higher than the sea surface, as the oracle's heightfield reads a column.
@@ -101,7 +101,7 @@ That floor was 96 percent gravel until the cold oceans lost their gravel cover: 
 The mod's `TerrainProbe` asks the world for the collision shape of the block itself, so the two cannot disagree except where a block's shape depends on its state or its neighbours, and only the id is known to the oracle.
 It never uses the ocean floor heightmap.
 Hybrid Aquatic's delesseria is a kelp that grows 10 blocks tall on the ridge: a heightfield that counts it as ground, like the old `floor_top.npy` from the first corridor scan, shows a ridge about 20 blocks higher than the real one and phantom spikes near spawn.
-The start sub and its pod are masked out when a world is read, because they are not terrain.
+The start sub is masked out when a world is read, because it is not terrain.
 Heightfields are cached in `run/e2e/cache` by the mtime of the region files under them and the digest of the soft list.
 A blocked route names the block it hit, so a block that is unexpectedly hard or soft shows up as a name.
 
@@ -266,7 +266,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 
 | scenario | what it checks | needs the helm's `set` command |
 | --- | --- | --- |
-| `sub.build_static` | every cell of `start_sub.blocks()` (sub and pod) is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
+| `sub.build_static` | every cell of `start_sub.blocks()` is in the world as the build wrote it, from the region files; no stray mod blocks in the box; `packpack:start` and the containers match | no |
 | `sub.launch_record` | the world spawn moved three blocks down (what Lost Cities does on a join) and the launch still passes every check from the stored origin; the storage names the launched ship, follows her while she drives, and keeps her through a restart | yes |
 | `sub.launch_hover` | launch with the helm's own command; mass against the hull model; one ship, loaded, Pumps > 0; the hull gate (sealed, limit >= 260, no cracks) from the telemetry's `deep_seas` block when it has one; the launch phase reaches clearance 3 within 15 s; no contacts after it | the launch phase check |
 | `sub.cabin_sealed_everywhere` | `packpack probe sealed` asks Deep Seas about every air block in the band of cells above the deck where a walking player's eye can be (the deck, a step, the top of a jump), at the launch and after 15 s under way: every air block the build placed there counts as sealed, and the cells it leaves out are only the open sea in the box's corners, which is also the control that the scan can see an unsealed cell | no |
@@ -274,13 +274,14 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.launch_failure` | the test probe makes Sable's assembly do nothing: the launch says she would not come free, the helm is not marked launched, every cell of the launch box (water around the hull, plants, the dry cabin) is as it was, the helm is ready again, and once the assembly works it launches her. Before the fix the same run launched, flooded 1026 cells of the cabin and engine bay and answered "already under way" to a second try | no |
 | `sub.launch_door_open` | with the side door open the helm's status and launch refuse and name "the side door"; shut, she launches sealed and lifts with the thruster aboard. Then at depth, the door opened leaves the cabin air inside it sealed and dry (`packpack probe sealed`), the bed, furnace, chest, lectern and life support where they were, and no crack or breach; shut again, still sealed. A control at the end puts air where the door was, and Deep Seas must then count the cabin open to the sea | no |
 | `sub.respawn_cabin` | `/packpack cabin`, the spot a player who dies at sea is respawned at in the launched sub, is within 12 blocks of her position and stays at the same place on her after she has moved 15 s: the dry floor by her helm, taken through her pose (the real respawn is the robustness tier's `respawned_in_the_sub`) | yes |
+| `sub.respawn_wake` | `/packpack wake`, the spot a player who loses the sub before a dome wakes at, is at the crash scar behind the stern, on solid ground with free water over it, before and after the launch (the kit, the grace and the 30 s survival are the robustness tier's `respawned_at_the_scar`) | yes |
 | `sub.launch_scan` | the first telemetry sample, taken in the launch tick itself with the clock frozen, already shows the cabin sealed and the hull rated: Deep Seas has scanned the new ship before any player in it can be ticked (the launch crush) | no |
 | `sub.kinetics` | the helm's launch phase ends (the governor leaves `ballast_blow`), the screw's centre joins the network within 2 s of that (and within 2 s of the lever after a reload), the governor steps the seal back up to full drive (`Governor.Limit` 1) within 15 s, the nine propellers are aboard, the centre turns with the thruster and the network carries nine blades' stress, the ballast pump controller turns at least 3.5 times the thruster's rpm and the same way (read from the telemetry's kinetic blocks, which include the pump), stress under capacity, fresh and after a reload | no |
 | `sub.reload` | save, stop, restart: pose within a block, same uuid and mass, helm state restored, sealed again, the drive works and the screw stays on the network unless the governor braked (its state and reason are in the check's detail) | the helm NBT and hull checks |
 | `sub.battery_after_assembly` | a battery that goes aboard in the launch keeps ticking (Bug A) | no |
 | `sub.controls` | PORT and STBD pivot at 10 to 14 deg/s and stop on release, RISE and DIVE in HOLD, the cruise speed band, heading hold, the stop distance, backwards, an arc | yes |
 | `sub.governor_ramp` | a 20 high ramp: HOLD slows through the drive steps and stops short of it with no contact and at most 2 BRAKE/CLEAR flips, FOLLOW climbs it with clearance >= 2 and at most one stop, and the same backing stern first at it after a turn to the west; the screw turns at the step's share of the thruster's rpm and the network's stress drops with it | yes |
-| `sub.wall_contacts` | the escape pod cleared, a 3 thick stone wall 20 blocks behind the stern, the governor off and the sub backed into it: the contact log names a ship block that is not relic plating (the screw's propeller) against `minecraft:stone` at the wall, the oracle's own 3D check sees the touch, and the diagnosis is `TERRAIN_CONTACT` | yes |
+| `sub.wall_contacts` | a 3 thick stone wall 20 blocks behind the stern, the governor off and the sub backed into it: the contact log names a ship block that is not relic plating (the screw's propeller) against `minecraft:stone` at the wall, the oracle's own 3D check sees the touch, and the diagnosis is `TERRAIN_CONTACT` | yes |
 | `sub.seal_ratio` | a restart under LIMIT brings the seal back at the step it held (or one step up after the governor's own release) with the helm limiting at the same step, then the seal follows the governor's step at every sample, and with the helm broken it goes back to 1 and the screw to the thruster's speed. The helm's lever is not heard on its first tick after a load, and that silence used to read as the governor switched off: the saved step was dropped and the seal given 1 at once (`HelmLaws.governorSwitch` keeps the last word while a limiting helm settles) | yes |
 | `sub.seal_helm_stands_down` | a helm that is still aboard but no longer launched stops renewing the seal: it keeps the step for the lease (a second's sample later) and is back at 1 within the next. The build before the lease reset it at once. A ship taken apart cannot be tested live: Sable's `assemble shatter` makes one ship of every block, so only `RatioLeaseTest` covers the ship going away | yes |
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
@@ -288,7 +289,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `ch1.fish_trap` | `/packpack probe fishtrap interval 20` shortens the trap's attempts, the chances stay the real ones: a baited trap 12 blocks under the surface lands a fish within 3000 ticks (every fish on the loot table, one kelp of bait used per fish), a trap in air and a waterlogged one with no water over it land nothing and keep their bait, and nine traps in one cluster land under 60 fish where nine alone would land about 225 | no |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, every column of its template stands whole on the sea floor as it is (none over water), and its barrel has open water over it | no |
-| `world.find_command` | `/packpack find wrecks` reports each wreck's loot barrel at the block the region files hold a barrel in, and `/packpack find start` the stored origin and an escape pod cell that is air | no |
+| `world.find_command` | `/packpack find wrecks` reports each wreck's loot barrel at the block the region files hold a barrel in, and `/packpack find start` the stored origin and a crash scar cell with open water over ground | no |
 | `world.unique_blocks_drop` | the game's own answer (`/packpack probe drops`, test only) for every mod block the start sub and the wrecks place: the thruster, helm, battery, computer and shaft seal drop themselves to an empty hand and in every one of 300 simulated blasts; the others are reported in the run's notes (`drop_audit`) | no |
 | `world.rich_sediment_at_wrecks` | each quest wreck has at least 12 blocks of rich sea sediment in the floor around it, none under its hull and none buried or covered | no |
 | `world.wreck_settles_through_plants` | the supply skiff is laid again high in open water on a stepped stone floor, with a coral under two Hybrid Aquatic delesseria on its barrel column and on a hull column: every column stands whole on the stone, the barrel on its own column's stone, and nothing beside the wreck is filled or built on | no |
@@ -457,7 +458,7 @@ A line a player can click runs `/execute in minecraft:overworld run tp @s x y z`
 - `dome` is the first dome (nearest the origin) and the dome nearest the caller, by the dome's centre; the click goes to its airlock door.
   Both are worked out from the seed through the Lost Cities API (`FirstAirlock.locateDome`), which makes and loads no chunk.
 - `airlock` is the stored `packpack:start first_airlock`, the one the Council Bearing compass points at.
-- `start` is the start sub's origin and the escape pod's cell from the start storage; after a launch the sub's line is where she was last seen, or says nobody has seen where she went.
+- `start` is the start sub's origin and the crash scar's cell (where a player who lost the sub wakes) from the start storage; after a launch the sub's line is where she was last seen, or says nobody has seen where she went.
 - `all` is all of these.
 
 `world.find_command` boots a server, waits for the three wrecks, and holds the reported coordinates against the region files (a loot barrel at each reported block) and the stored start origin.
@@ -517,8 +518,8 @@ What it checks:
 4. A real right-click on the helm switches the action bar readout on.
    The frames are grabbed from the display, the text is found by its white pixels and cropped to `crops/readout.png` (and `readout-x3.png`, enlarged), and the run checks that it is centred, not clipped and as wide as the server's own `packpack helm readout` text for its length (a raw lang key would be far narrower).
    Whether it is legible is a judgement of the crop, which no check makes.
-5. A real death after the launch: the player is killed in the water outside, presses Respawn, comes to in the launched sub's cabin (not in the escape pod and not in a dome, which the 0.34.0 playtest was sent to after sailing to the first dome and dying beside the sub moored there), and the chat line the client prints is "You came to in your sub."
-   The pod and the domes are for a sub that is not loaded or has no dry floor by her helm; the robustness tier closes her cabin with `packpack probe cabin closed` to reach them.
+5. A real death after the launch: the player is killed in the water outside, presses Respawn, comes to in the launched sub's cabin (not at the crash scar and not in a dome, which the 0.34.0 playtest was sent to after sailing to the first dome and dying beside the sub moored there), and the chat line the client prints is "You came to in your sub."
+   The crash scar and the domes are for a sub that is not loaded or has no dry floor by her helm; the robustness tier closes her cabin with `packpack probe cabin closed` to reach them.
    The player is then put back in the cabin, sits with a real click, and a right-click on the wheel must still take control with what the respawn left in the hand.
 6. The voyage: from the launch, FOLLOW and GOVERNOR on and AHEAD latched, with the PORT and STBD levers steering as in `ch1.voyage_*`, to within 20 blocks of the first airlock.
    The whole run is recorded from the launch, repaired, and cut to `voyage.mp4` (1280x720, 25 fps, H.264, 60 to 120 s) from the launch, the typewriter, the readout, every stretch where the governor slows the ship and the arrival.
@@ -1024,8 +1025,8 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
 3. `launch`: the battery repaired and the thruster and screw in place, the test probe makes the launch read its assembly as failed after Sable really made a ship out of the sub with the player in it (`/packpack probe assembly ship`), and the player right-clicks the helm.
    The chat says she would not come free, the helm is not launched, no ship is left, the player is where they stood, every one of the box's 6426 cells is as the world had saved it before (`sub.box_states`), the cabin is dry and the helm is ready; with the assembly working again a second right-click launches her.
 4. `newcomer`: the first client is closed and a second one, with another name, joins the launched world.
-   They must come to in the escape pod, carry the suit and a half-full backtank, be told the sub has launched with a distance and a bearing, and be alive, unhurt and breathing six seconds later.
-   Before the fix they were put in the open water where the sub had been (0.5 and 0.5, the pod is at -19 0), with no suit and no message.
+   They must come to on the sea floor at the crash scar, carry the suit and a half-full backtank, be told the sub has launched with a distance and a bearing, and be alive, unhurt and breathing six seconds later.
+   Before the fix they were put in the open water where the sub had been (0.5 and 0.5, the scar is at -19 0), with no suit and no message.
    The server JVM can crash on the inventory change this makes for a new player, which is the known issue below: the run is given `--server-jvm-flag=-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate` until the pack protects every JVM itself.
 5. `rescue`: the agent rescue, which runs on the launched sub before `newcomer` (see "The agent rescue" below).
    It is written and has not been run yet.
@@ -1116,7 +1117,7 @@ It needs a real client, because a server run cannot hold a player that takes dam
 Each scenario first asserts its own start, as a check of its own: the player is alive, the mode is the one it needs, the suit is worn or off, and the player stands in a sealed cell (the rescue's `anchor` command names the nearest sealed cell, and the player must be within a block and a half of it).
 So a broken start fails as "before ...", not as the scenario.
 The cabin is found through the launched ship's pose (`packpack ship json`), never through the build's own coordinates: the hull floats away from where it was built, and those coordinates are open water 195 m down afterwards.
-After the observe_only death the mode goes back to `act` before the player presses Respawn, because the respawn (`LostSub.onRespawn`) puts an unsuited player in the escape pod, which Deep Seas does not count as sealed, and the kit it hands out is not worn.
+After the observe_only death the mode goes back to `act` before the player presses Respawn, because the respawn (`LostSub.onRespawn`) puts an unsuited player on the sea floor at the crash scar, and the kit it hands out is worn.
 
 - (a) The player is tagged and has no suit.
   They stand in the cabin of the launched sub for 3 s, and are then put 22 blocks above the build's origin, in open water 177 m down.

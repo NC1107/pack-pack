@@ -38,7 +38,7 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   The hand pump in the start sub is the only air at first. Fast shafts fill as quickly as before.
   `BacktankIntake` stops a tank whose block or the block above it is in water from taking in air at all, and tells the players near it "Intake under water: no air" on the action bar.
   A turning tank in a dry pocket is judged by `PressurePockets` once a second like a breathing player, so a tank sealed in a box of stone with a motor or wheel to turn it floods with the box.
-- `PressurePockets` and `PressureRule` close the ways to breathe in the open sea: once a second per player whose eyes are out of the water at depth, and per turning backtank, they flood-fill the connected dry cells (at most 256, outside Sable subs, the start sub and its pod, and the domes' spheres), break every wall block or air-holding block of the pocket that touches the sea and is rated by Deep Seas for less than the water above it (natural sand and gravel just break, the rest drops), and flood the pocket when such weak material reaches the sea within 8 blocks, which is how a door, a box and a burrow in the floor all end.
+- `PressurePockets` and `PressureRule` close the ways to breathe in the open sea: once a second per player whose eyes are out of the water at depth, and per turning backtank, they flood-fill the connected dry cells (at most 256, outside Sable subs, the start sub, and the domes' spheres), break every wall block or air-holding block of the pocket that touches the sea and is rated by Deep Seas for less than the water above it (natural sand and gravel just break, the rest drops), and flood the pocket when such weak material reaches the sea within 8 blocks, which is how a door, a box and a burrow in the floor all end.
   The sea is water at least four cells deep in a column, so a farm's channel or a pond inside a rated base is not.
   The players nearby see what gave way on the action bar.
 - `SeaLife` runs when a mob enters the world:
@@ -50,13 +50,13 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   Spawners, eggs and commands are not affected, nor is the rest of the sea.
 - The block tag `minecraft:impermeable` holds the relic plating and the dome glass, so vanilla spawns no dripping water under the ceiling of a room with sea above it.
 - `/packpack kit` (the datapack's `place_new_player` runs it) hands a new player their own suit and a full backtank, once.
-- `LostSub` runs when a player respawns: if they come back under the sea (the start sub is flooded or gone, or has launched and left) they are moved to the escape pod beside the sub with a diving suit and a full backtank.
+- `LostSub` runs when a player respawns: if they come back under the sea (the start sub is flooded or gone, or has launched and left) they are moved to the sea floor at the crash scar behind the sub (`LostSub.wakeSpot`: sturdy ground with two free cells over it, searched around the stored `wake` cell), wearing a fresh diving suit with a full backtank in the pack and a minute of `PressureMargin`.
   After a launch the message says the sub launched and left, and gives the distance and compass bearing from where the player came to to the sub's current position (`RespawnText`, `Compass`), or says it cannot tell.
   `LaunchedSub` is where that comes from: the launch writes the ship's id into the `launched` compound of `packpack:start`, and once a second a loaded ship's position is written there when it has moved a block, so an unloaded ship is found by where she was last seen.
-  A player who joins for the first time after the launch is placed there too (`/packpack arrive`, which the world datapack's `place_new_player` runs once `launched` is on record): where the sub was is open water, so they come to in the pod with the kit and a message saying the sub has launched and where she is (`RespawnText.arrival`), or in a dome when the pod is flooded.
+  A player who joins for the first time after the launch is placed there too (`/packpack arrive`, which the world datapack's `place_new_player` runs once `launched` is on record): where the sub was is open water, so they come to at the crash scar with the kit and a message saying the sub has launched and where she is (`RespawnText.arrival`), or in a dome when the scar has no ground to stand on.
   A latched AHEAD lever is not stopped when nobody is aboard: the governor stops the ship at terrain, a sub that stopped whenever you stepped out to the airlock would be a nuisance, and the respawn message and the last seen position are there for the one that drove off without you.
-  Once they've been inside a dome (checked every 5 seconds, the `packpack_reached_dome` tag), or if the pod is flooded too, they go to a random spot in one of the nearest domes instead, and that becomes their spawn.
-  The pod first means wrecking your own sub isn't a free trip to the domes.
+  Once they've been inside a dome (checked every 5 seconds, the `packpack_reached_dome` tag), or if the crash scar has no ground to stand on, they go to a random spot in one of the nearest domes instead, and that becomes their spawn.
+  The crash scar first means wrecking your own sub isn't a free trip to the domes.
   Someone whose own bed is under water is moved the same way but gets no suit, or a wet bed would hand one out on every death.
   It asks Lost Cities where the domes are through its API.
 - `SeaweedParticleMixin` keeps 30% of vanilla's underwater specks (`SuspendedParticle`, `minecraft:underwater`) that spawn next to kelp or seagrass (`SeaweedParticles`).
@@ -118,15 +118,15 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   The sediment and sea plants of the crash site that lie in the box (the tag `packpack_tweaks:left_behind`) are lifted out for the assembly by `LeftBehind` and put back afterwards, so the scar she leaves is shaped like her hull and not like the box.
   The commands run through the dispatcher and not the command queue, which holds one back until the command that is running has finished.
   `Chapter1` completes the chapter's advancements it knows about (the launch, and reaching a dome).
-  The footprint, the cabin box, the thruster's cradle and the centre of the screw come from the command storage `packpack:start` (`StartStorage`, written by `tools/build_worldgen.py`): `version`, `launch_box`, `cabin`, `cradle`, `screw` and `pod`.
+  The footprint, the cabin box, the thruster's cradle and the centre of the screw come from the command storage `packpack:start` (`StartStorage`, written by `tools/build_worldgen.py`): `version`, `launch_box`, `cabin`, `cradle`, `screw` and `wake`.
   Boxes are `[I; x1, y1, z1, x2, y2, z2]` and points `[I; x, y, z]`, all relative to the start's origin.
   The origin is `x`, `y` and `z` in the same storage, written by the build from the spawn cell it made (`StartStorage.origin`).
   The shared world spawn is not what finds the start, so a spawn that something moves does not move the launch checks, and the helm status reports both (`origin`, `world_spawn`).
   A world built before `x` and `z` were stored has the build at 0,0 and its height in `y`; one with no start storage at all uses the world spawn, as the saucer did.
-  A world without it falls back to `Start.LEGACY`, the old saucer's box and pod offset, and then skips the cradle, screw and cabin box checks, so old worlds launch as before.
+  A world without it falls back to `Start.LEGACY`, the old saucer's box and wake offset, and then skips the cradle, screw and cabin box checks, so old worlds launch as before.
   With a cradle stored, the launch needs a relic thruster in it (`thruster_not_seated` otherwise, `no_thruster` if there is none aboard at all).
   With a screw stored, it needs all nine `create_submarine:submarine_propeller` in the 3x3 of cells across the ship's length around the stored centre (`screw_incomplete`, with the count as n/9).
-  `LostSub` reads the pod offset from the same storage.
+  `LostSub` reads the wake offset from the same storage.
 - `Harpoon` adds the harpoon gun (`packpack_tweaks:harpoon_gun`), the way a diver in the suit, who cannot swim, catches fish.
   Use fires a `HarpoonBolt` that flies 2.5 blocks a tick in a straight line (it moves by hand each tick, so the water does not slow it like an arrow), up to 16 blocks.
   It hooks the first fish in its way (`HarpoonLine.huntable`: any `WaterAnimal` but the dolphin, which takes in every vanilla, Tide and Aquaculture fish, or an entity type on the tag `packpack_tweaks:harpoonable`, with at most 12 health and not tagged `packpack:enlarged`; Hybrid Aquatic's animals are not `WaterAnimal`s, so the tag is written from its jar by `tools/harpoonable.py` and `tests/test_harpoonable.py` keeps it current, and it leaves out sharks, mammals, jellyfish and bosses) and stops in the first block it meets.

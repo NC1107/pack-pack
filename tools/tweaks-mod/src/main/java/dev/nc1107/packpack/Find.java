@@ -123,15 +123,15 @@ public final class Find {
                 .orElseGet(() -> Place.unknown("first airlock", "not known, the world has no dome with an airlock"));
     }
 
-    /** The start's origin, or where the launched ship was last seen, and the escape pod beside it. */
-    static List<Place> start(BlockPos origin, BlockPos pod, Optional<LaunchedSub.Launched> launched) {
+    /** The start's origin, or where the launched ship was last seen, and the crash scar behind it, where a player who lost the sub wakes. */
+    static List<Place> start(BlockPos origin, BlockPos wake, Optional<LaunchedSub.Launched> launched) {
         Place sub = Place.at("start sub", origin, origin, "");
         if (launched.isPresent()) {
             sub = launched.get().position().map(BlockPos::containing)
                     .map(seen -> Place.at("start sub", seen, seen, "launched, last seen here"))
                     .orElseGet(() -> Place.unknown("start sub", "launched, and nobody has seen where she went"));
         }
-        return List.of(sub, Place.at("escape pod", pod, pod, ""));
+        return List.of(sub, Place.at("crash scar", wake, wake, ""));
     }
 
     static MutableComponent component(Place place, double fromX, double fromZ, boolean canTeleport) {
@@ -196,7 +196,8 @@ public final class Find {
     private static List<Place> start(MinecraftServer server) {
         ServerLevel level = server.overworld();
         BlockPos origin = StartStorage.origin(level);
-        return start(origin, origin.offset(StartStorage.current(server).pod()), LaunchedSub.locate(level));
+        BlockPos stored = origin.offset(StartStorage.current(server).wake());
+        return start(origin, LostSub.wakeSpot(level).orElse(stored), LaunchedSub.locate(level));
     }
 
     private static List<Place> all(CommandSourceStack source) {

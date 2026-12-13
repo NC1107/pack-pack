@@ -724,13 +724,13 @@ class Tier:
         self.run.notes["respawn"] = {"message": line, "player_position": position, "ship_position": after["pos"],
                                      "distance": round(distance, 1)}
         self.run.check("the message says the player came to in the sub", line == "You came to in your sub.", line)
-        self.run.check("the player came to in the sub's cabin, not in the pod or the water outside",
-                       distance <= CABIN_SPAN_BLOCKS and not self.near_pod(position),
+        self.run.check("the player came to in the sub's cabin, not at the crash scar or in the water outside",
+                       distance <= CABIN_SPAN_BLOCKS and not self.near_scar(position),
                        f"{distance:.1f} blocks from the ship's centre at {position}")
 
-    def near_pod(self, position: tuple[float, float, float]) -> bool:
-        pod = self.cell_world(start_sub.pod_feet())
-        return abs(position[0] - (pod[0] + 0.5)) < 2 and abs(position[2] - (pod[2] + 0.5)) < 2 and abs(position[1] - pod[1]) < 2
+    def near_scar(self, position: tuple[float, float, float]) -> bool:
+        scar = self.cell_world(start_sub.WAKE_FEET)
+        return abs(position[0] - (scar[0] + 0.5)) < 2 and abs(position[2] - (scar[2] + 0.5)) < 2 and abs(position[1] - scar[1]) < 6
 
     def board_again(self) -> None:
         """Back aboard after the respawn, the way a person gets back: put in the cabin, then sit with a real click."""

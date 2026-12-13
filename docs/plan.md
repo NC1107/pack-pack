@@ -82,7 +82,7 @@ Tick things off when they're handled, add new ones when they come up.
     This needs a mixin, since deep seas hardcodes 120 and 280 m.
   - Air pockets in the open sea need rated walls (`PressurePockets`, `PressureRule`): once a second, for a player breathing air at depth, the connected dry cells are flooded to a cap of 256, and any wall or door that is rated for less than the water above it and touches the sea gives way, with a pocket that weak sand or wood connects to the sea within 8 blocks flooding too.
     Deep Seas' per-block ratings decide (`submarine_hull.json`), so at the 200 m floor only relic plating and what we rate by hand holds; copper and iron doors (85 and 99 m) give way like wood.
-    Sable subs, the start sub before it launches, its pod, the domes (inside the sphere Lost Cities reports, and any pocket that touches dome glass or an airlock) are not touched, and a room over 256 cells is judged by the walls nearest the player.
+    Sable subs, the start sub before it launches, the domes (inside the sphere Lost Cities reports, and any pocket that touches dome glass or an airlock) are not touched, and a room over 256 cells is judged by the walls nearest the player.
     The sea is water at least four deep in a column, so a farm's water inside a rated base breaks nothing.
     The owner chose this over leaving the sand burrow alone, 2026-12-05.
   - Above the waterline your breath doesn't refill and you take slow damage.
@@ -171,7 +171,12 @@ Tick things off when they're handled, add new ones when they come up.
     - Right-clicking the helm toggles an action bar readout.
   - Depth authority: Deep Seas' default ballast climbed about 0.4 m/s after a 19 s lag, far too slow for the ridges, so the pump runs at four times the thruster through cogs, and the pack sets ballastForceMultiplier and ballastVerticalSpeed to 3.0.
     She now climbs at about 1.5 m/s with a lag of about 5 s, and cruises at about 4 blocks a second at the thruster's 48 rpm.
-  - Where the launch box, cabin, cradle, screw and escape pod are is written to the command storage `packpack:start` at world creation, and the tweaks mod reads it there, measured from the absolute origin it stores (never the world spawn, which Lost Cities moves on a dedicated server's first join); worlds from before it fall back to the saucer's numbers.
+  - Where the launch box, cabin, cradle, screw and crash scar are is written to the command storage `packpack:start` at world creation, and the tweaks mod reads it there, measured from the absolute origin it stores (never the world spawn, which Lost Cities moves on a dedicated server's first join); worlds from before it fall back to the saucer's numbers.
+- **2026-12-12, the escape pod is gone.**
+  Since the cabin respawn (#208) a death puts the player in the sub's cabin, so the pod only covered a flooded or missing sub before the first dome.
+  That case now wakes the player on the sea floor at the crash scar behind the start (not beside the launched sub, whose last position can be past the suit's rating), standing on sturdy ground, wearing a fresh copper suit with a filled backtank in the pack and a minute of pressure margin.
+  The kit is handed out exactly as the pod did: only when the player has no bed of their own to wake in, and the one-time spare suit from the optional "Lost at Depth" quest is a separate claim.
+  After a dome is reached the nearest dome rule stays.
   - The e2e engine (`docs/testing.md`) checks routes against the real floor before anyone flies them and has telemetry from the mod to diagnose a run that goes wrong.
 
 ## Open questions and gaps

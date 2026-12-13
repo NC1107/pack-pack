@@ -252,7 +252,7 @@ def test_a_new_player_is_placed_at_the_stored_origin_in_x_and_z(tmp_path, monkey
     assert not any("0.5" in line for line in placed)
 
 
-def test_a_player_who_joins_after_the_launch_goes_to_the_pod_with_the_kit(tmp_path, monkeypatch):
+def test_a_player_who_joins_after_the_launch_goes_to_the_crash_scar_with_the_kit(tmp_path, monkeypatch):
     functions = start_functions(tmp_path, monkeypatch)
     placed = (functions / "place_new_player.mcfunction").read_text().splitlines()
     launched = "execute if data storage packpack:start launched run return run function packpack:arrive_after_launch"
@@ -261,7 +261,7 @@ def test_a_player_who_joins_after_the_launch_goes_to_the_pod_with_the_kit(tmp_pa
     arrival = (functions / "arrive_after_launch.mcfunction").read_text().splitlines()
     assert "packpack arrive" in arrival and "tag @s add packpack_started" in arrival
     assert f"item replace entity @s hotbar.{wg.QUEST_BOOK_SLOT} with ftbquests:book" in arrival
-    assert not any(line.startswith("$tp") for line in arrival), "the pod is placed by the mod, the cabin by the function"
+    assert not any(line.startswith("$tp") for line in arrival), "the crash scar is placed by the mod, the cabin by the function"
 
 
 def test_the_arrival_command_and_its_message_exist_in_the_mod():
