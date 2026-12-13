@@ -8,9 +8,9 @@ import java.util.Map;
  * mask that the client sends whenever it changes, and the wheel turns to the side the helm is being told to steer.
  */
 final class WheelKeys {
-    /** The orders in bit order, with the GLFW key that gives each: W, S, A, D, space and left shift. */
-    static final List<String> ORDERS = List.of("AHEAD", "ASTERN", "PORT", "STBD", "RISE", "DIVE");
-    static final Map<String, Integer> GLFW = Map.of("AHEAD", 87, "ASTERN", 83, "PORT", 65, "STBD", 68, "RISE", 32, "DIVE", 340);
+    /** The orders in bit order, with the GLFW key that gives each: W, S, A, D, space, left shift and X (a toggle for the dock). */
+    static final List<String> ORDERS = List.of("AHEAD", "ASTERN", "PORT", "STBD", "RISE", "DIVE", "DOCK");
+    static final Map<String, Integer> GLFW = Map.of("AHEAD", 87, "ASTERN", 83, "PORT", 65, "STBD", 68, "RISE", 32, "DIVE", 340, "DOCK", 88);
     /** The mask that tells the wheel its captain has let go. */
     static final int RELEASE = -1;
     /** How far the wheel turns at full rudder, and how fast it gets there, in degrees and degrees a second. */

@@ -367,7 +367,7 @@ def test_the_wheel_stands_in_front_of_the_seat_facing_it_on_the_dais_plate():
 
 def test_the_wheel_reads_the_keys_the_helm_listens_for():
     from_wheel_java = (Path(__file__).resolve().parents[1] / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/WheelKeys.java").read_text()
-    assert sub.WHEEL_KEYS == {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
+    assert sub.WHEEL_KEYS == {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340, "DOCK": 88}
     found = dict(re.findall(r'"([A-Z]+)", (\d+)', from_wheel_java.split("GLFW = Map.of(")[1].split(");")[0]))
     assert {name: int(key) for name, key in found.items()} == sub.WHEEL_KEYS
     assert set(sub.WHEEL_KEYS) <= set(sub.FREQUENCIES)

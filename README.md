@@ -62,7 +62,9 @@ A field is a ring of dark chimneys round a vent core, with the world's only ore 
 Steam-age tin is scarce everywhere else, and the diamonds are what the steam macerator needs.
 The ore does not run out: the unbreakable vent core grows it back slowly, one ore a quarter of an in-game day, so a field is worth coming back to after a few days.
 The helm's readout points to the nearest field once you have found a dome, and `/packpack find vents` does for the lost.
-The way to a dome is down in the sub, moored right in front of its airlock: out of the sub the pressure hurts at once, so have the keycard in hand and key in quickly.
+The way to a dome is down in the sub, moored right in front of its airlock.
+Docking is optional: within 25 m of the airlock, with her beam-on to the glass, press X at the wheel and the helm eases her in and locks her at the door; her side door then opens into the airlock tube (with the keycard in hand), the airlock door leads back into her cabin, and X again casts her off.
+Without docking the swim still works, but out of the sub the pressure hurts at once, so have the keycard in hand and key in quickly.
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
 Create and create deep seas are in, so submarines with pressure and oxygen are a thing.
 GregTech Modern is in too as the tech backbone, the 8.0 beta for 1.21.1, but nothing is gated around it yet either.
@@ -98,7 +100,7 @@ The screw costs about 34 iron ingots, 9 of them in the survey sub's barrel, so r
 It also takes about 9 andesite alloy, more than the wrecks hold, so the stone branch (sediment, then andesite) is worth doing.
 The sub has relic shaft seals where the drive meets the hull, so nothing has to be cut through it.
 With the battery repaired, the thruster in its cradle and the screw mounted, the relic helm on the bridge frees her from the bottom, and her relic life support keeps the cabin dry once she's under way.
-You drive from the ship's wheel in front of the pilot's seat: right-click it, then W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives, and Esc lets go.
+You drive from the ship's wheel in front of the pilot's seat: right-click it, then W and S go ahead and astern, A and D turn to port and starboard, Space rises and Left Shift dives, X docks and undocks at a dome's airlock, and Esc lets go.
 Two levers beside the seat, FOLLOW and GOVERNOR, each with a sign, are the only other controls.
 FOLLOW, on from the start, keeps the keel about five blocks over the floor ahead, and GOVERNOR, also on, slows her down for rising ground and walls and stops her short of them; you can switch it off at your own risk.
 The depth itself is Deep Seas' onboard computer, pump and ballast tanks in the bilge, and its screen also sets a depth by hand.

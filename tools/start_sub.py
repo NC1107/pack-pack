@@ -99,8 +99,8 @@ FREQUENCIES: dict[str, tuple[str, str]] = {
 # Flipping it swaps the AHEAD and ASTERN conductors.
 BANK_FORWARD_SIDE = "right"
 
-# GLFW key codes the ship's wheel reads: W, S, A, D, space and left shift (WheelKeys.java).
-WHEEL_KEYS = {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340}
+# GLFW key codes the ship's wheel reads: W, S, A, D, space, left shift and X (the dock toggle) (WheelKeys.java).
+WHEEL_KEYS = {"AHEAD": 87, "ASTERN": 83, "PORT": 65, "STBD": 68, "RISE": 32, "DIVE": 340, "DOCK": 88}
 # The bridge is a dais one deck up at the bow (the captain's bubble): the seat on the middle line with the ship's wheel on
 # the plate right in front of it and the helm at its left hand, the instrument consoles aft of them and wide steps up
 # from the cabin. The seated eye sits in the glass with the sea around and overhead. The wheel is low, so the pilot
