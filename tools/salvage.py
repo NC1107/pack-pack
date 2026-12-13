@@ -389,3 +389,47 @@ def _entries(node):
             yield node
         for value in node.values():
             yield from _entries(value)
+
+
+# ---- what mobs and blocks drop -------------------------------------------------------------------------------------------
+
+DROP_TABLE_FILE = re.compile(r"^data/([^/]+)/loot_table/((?:entities|blocks)/.+)\.json$")
+COMPOSITE_ENTRIES = ("minecraft:alternatives", "minecraft:group", "minecraft:sequence")
+
+
+def drop_table_files(sources: DataSources) -> list[str]:
+    return sorted(name for name in sources.index if DROP_TABLE_FILE.match(name))
+
+
+def _drop_chance(conditions: list[dict]) -> float:
+    """The product of the conditions' fixed chances: a plain random chance, or the unenchanted chance of a mob's rare drop."""
+    chance = _chance(conditions)
+    for condition in conditions:
+        if condition.get("condition") == "minecraft:random_chance_with_enchanted_bonus" \
+                and isinstance(condition.get("unenchanted_chance"), (int, float)):
+            chance *= condition["unenchanted_chance"]
+    return chance
+
+
+def early_tier_drops(table: dict, gated=is_early_tier) -> dict[str, float]:
+    """Each item `gated` (by default the early tier) a table can drop, with the most often it does: the chance that one kill or one break gives
+    at least one, out of the pool's rolls, conditions and the entry's weight, before Looting or Fortune add to it."""
+    found: dict[str, float] = {}
+
+    def entry(node: dict, share: float) -> None:
+        share *= _drop_chance(node.get("conditions", []))
+        if node.get("type") == "minecraft:item" and gated(node.get("name", "")):
+            found[node["name"]] = max(found.get(node["name"], 0.0), share)
+        if node.get("type") in COMPOSITE_ENTRIES:
+            for child in node.get("children", []):
+                if isinstance(child, dict):
+                    entry(child, share)
+
+    for pool in _pools(table):
+        entries = [e for e in pool["entries"] if isinstance(e, dict)]
+        total = sum(_weight(e) for e in entries) or 1
+        gate = _drop_chance(pool.get("conditions", []))
+        for e in entries:
+            per_roll = gate * _weight(e) / total
+            entry(e, 1 - (1 - per_roll) ** _rolls(pool))
+    return {item: round(chance, 4) for item, chance in sorted(found.items())}
