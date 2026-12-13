@@ -35,6 +35,7 @@
             },
             {
               "processor_type": "moogs_structures:trial_spawner_randomizing_processor",
+              "nbt_version": "1.21",
               "normal_config": "mos:atlantis_tribune/normal",
               "ominous_config": "mos:atlantis_tribune/ominous"
             },

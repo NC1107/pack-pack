@@ -404,6 +404,8 @@ def test_a_clone_gets_the_checkouts_server_mods_whatever_pack_the_shared_base_wa
                        ("Chunky-NeoForge-1.4.jar", "both")):
         (root / "mods" / f"{name[:-4]}.pw.toml").write_text(
             f'filename = "{name}"\nside = "{side}"\n[download]\nurl = "https://x/{name}"\nhash-format = "sha1"\nhash = "0"\n')
+    (root / "mods" / "boids.pw.toml").write_text(
+        'filename = "boids-2.0.jar"\nside = "both"\n[download]\nhash-format = "sha1"\nhash = "0"\nmode = "metadata:curseforge"\n')
     cache = tmp_path / "cache-new.jar"
     cache.write_bytes(b"fetched")
     fetched = []

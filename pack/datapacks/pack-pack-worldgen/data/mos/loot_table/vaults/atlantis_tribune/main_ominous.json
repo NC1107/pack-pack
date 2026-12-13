@@ -70,7 +70,15 @@
                 "max": 40
               }
             }
-          ]
+          ],
+          "modifier": {
+            "type": "minecraft:enchant_with_levels",
+            "options": "#minecraft:on_random_loot",
+            "levels": {
+              "min": 30,
+              "max": 40
+            }
+          }
         },
         {
           "type": "minecraft:item",
@@ -84,7 +92,14 @@
                 "max": 12
               }
             }
-          ]
+          ],
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "min": 5,
+              "max": 12
+            }
+          }
         },
         {
           "type": "minecraft:item",
