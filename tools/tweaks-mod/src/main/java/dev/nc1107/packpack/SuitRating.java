@@ -20,6 +20,15 @@ public final class SuitRating {
     /** The flag in a helmet's custom data that the recipe in steel_suit.js sets, which is all the lining is. */
     public static final String STEEL_LINING = "packpack_steel_lined";
 
+    /**
+     * Deep Seas sends a "Too deep. Everything is closing in." thought at 90 percent of the limit, which for the pack's 220 m suit is
+     * 198 m, the depth of the plain a diver walks on; this share puts it a few metres under the rating instead, where it warns of
+     * the crush that is coming and not of the sea floor.
+     */
+    public static final double THOUGHT_SHARE = 0.97;
+    /** What a player's eyes are above their feet, which Deep Seas measures the depth at. */
+    public static final double EYE_HEIGHT = 1.62;
+
     private static Player measured;
 
     private SuitRating() {
@@ -32,6 +41,11 @@ public final class SuitRating {
     /** The depth a player in a whole copper suit holds: the helmet's lining decides. */
     public static int metres(boolean suited, ItemStack helmet) {
         return suited && steelLined(helmet) ? STEEL_DEPTH_METRES : metres(suited);
+    }
+
+    /** The depth, in metres at the eyes, from which a player held to {@code limit} is sent the thought. */
+    public static double thoughtDepth(int limit) {
+        return limit * THOUGHT_SHARE;
     }
 
     public static boolean steelLined(ItemStack helmet) {

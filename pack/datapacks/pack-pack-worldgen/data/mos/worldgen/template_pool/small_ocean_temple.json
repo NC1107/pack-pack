@@ -6,12 +6,13 @@
       "weight": 1,
       "element": {
         "element_type": "moogs_structures:versioned_single_pool_element",
-        "location": "mos:1_21_9/small_ocean_temple",
+        "location": "mos:26_3_0/small_ocean_temple",
         "locations": {
           "1.21-1.21.1": "mos:1_21_0/small_ocean_temple",
           "1.21.2-1.21.4": "mos:1_21_2/small_ocean_temple",
           "1.21.5-1.21.8": "mos:1_21_5/small_ocean_temple",
-          "1.21.9-26.3": "mos:1_21_9/small_ocean_temple"
+          "1.21.9-26.2": "mos:1_21_9/small_ocean_temple",
+          "26.3": "mos:26_3_0/small_ocean_temple"
         },
         "projection": "rigid",
         "processors": {
@@ -37,6 +38,7 @@
             },
             {
               "processor_type": "moogs_structures:trial_spawner_randomizing_processor",
+              "nbt_version": "1.21",
               "normal_config": "mos:small_ocean_temple/normal",
               "ominous_config": "mos:small_ocean_temple/ominous"
             },

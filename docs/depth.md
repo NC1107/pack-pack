@@ -304,7 +304,7 @@ Everything below is one source, `tools/world_layers.py`, which generates the sam
 | Ravines | every site has one ravine to its east or south neighbour (a hash bit, the other direction as a fallback), so a site has one to three; the path is the straight line between the two sites with a lateral sway of 20 to 40 blocks (two sines), the rim half width varies along it between 30 and 45 (60 to 90 across) |
 | Floor | flat, 32 wide (half width 16), at the same y -214 |
 | Wall | an S profile, `smoothstep(sqrt(t))` over the wall width, so the lower part is near vertical and the top rolls over to the plain; the sea floor is the minimum of the plain and every chamber and ravine near it |
-| Rock | strata of stone, basalt, deepslate and tuff (`SeaFloor.ravineRock`, by y and noise) from 30 blocks under the floor to the plain, sand only under that; a faint glow of ochre froglight (2.5 percent at the floor, falling to nothing 80 blocks up) so a ravine reads from its rim |
+| Rock | strata of stone, basalt, deepslate and tuff (`SeaFloor.ravineRock`, by y and noise) from 30 blocks under the floor to the plain, sand only under that; veins of froglight (mostly ochre, with patches of pearlescent and verdant) on the surface of the wall, found by a 3D noise so they run as streaks, 3.6 percent of the exposed blocks at the floor thinning to 2.4 percent at the rim, glow lichen on 6 percent of the floor and ledges, and in a chamber three times the veins on the wall and, round the vent field, magma and ochre froglight on the floor, so a ravine reads from its rim and a chamber from above without being lit |
 | Ratings | relic hull and glass 450, the steel-lined suit 450 (band depth plus 50, `HULL_RATING_METRES` and `STEEL_SUIT_DEPTH_METRES`), the copper suit stays 220 |
 | Structures | none within 96 blocks of a rim: Lost Worlds' `overRavine` samples a structure's box every 16 blocks, `VentLayout.crowds` keeps sediment patches and vanilla starts off, and Lost Cities' `VentHollows.reaches` keeps drowned cities 44 blocks off |
 
@@ -318,6 +318,14 @@ Three hooks in the patched `LWChunkGenerator` now put the rock back: the sphere-
 A per-chunk mask of the columns that lie in a ravine keeps the cost to the ravine chunks.
 Lost Cities' drowned buildings also ran across the ravines (the pack's dome profile is a `space` landscape, which the exclusion only covered for `spheres`), so `isCityRaw` keeps both off.
 `VentFields` sweeps the plants of a ravine's columns (kelp, sargassum, delesseria and coral grew down the walls from the plain's biomes) and the vent field moved to the chamber floor with its regrowth and plant sweep.
+
+### The glow
+
+The first client frames of the ravines were nearly black: a seam block in 2.5 percent of the rock, and only in the first 80 blocks over the floor, with most of those buried in the rock where no water touches them.
+The glow is now placed on the exposed blocks only (a block with water over it or beside it, from a per-chunk ring of ground heights), by a 3D vein noise that runs as streaks along the wall, from the floor to the rim.
+`RAVINE_GLOW_PER_MILLE` to `RAVINE_CHAMBER_MAGMA_PER_MILLE` in `tools/world_layers.py` are the knobs.
+Glow lichen is laid after the features by an `applyBiomeDecoration` override, because vanilla's features take a lichen placed during terrain for the water it stands in.
+Block light read back from the region files (water touching rock, inside the rim): median 6 to 7 at every height of a ravine and 7 to 8 in a chamber, a fifth of the wall in the dark between seams, and on the floor's centre line a mean of 2.9 at the floor falling to nothing by 125 blocks up, so the middle of the water stays dark.
 
 ### The helm in a ravine
 
@@ -334,6 +342,7 @@ The plain beside a ravine is read just past each rim, since the plain itself slo
 The headless scenario `sub.ravine_descent` flies the start sub from the launch to the nearest chamber with FOLLOW and GOVERNOR on: the governor stopped once on the way (2 samples of BRAKE, 175 of LIMIT), the ship settled over the field, and a diver stood at 400 m in the steel-lined suit (limit 450) while the copper suit (limit 220) was crushed.
 It passes 15 of 15 after #226's sensing fix; the diagnosis allows `DEPTH`, since the helm's target runs ahead of a ship that can only sink so fast and the servo sits at full ballast for the descent.
 `ravine-look` (a real client in creative mode, no night vision) took frames from the rim at noon and midnight, from the water in the ravine at 110 m, and from the chamber.
+The first frames were nearly black below the first 80 blocks, so the glow was reworked (see "The glow" below), and the same command now also boards the start sub and takes frames from its seat at the rim, half way down and over the field.
 
 Generation speed, same seed, Chunky over (1000, 0) to (1500, 700) on a private server including its boot: 73 s with the ravines against 71 s on main, and 31 MB of region files against 33 MB.
 

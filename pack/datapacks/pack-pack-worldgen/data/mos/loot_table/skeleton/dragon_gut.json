@@ -19,7 +19,14 @@
                 "max": 8
               }
             }
-          ]
+          ],
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "min": 3,
+              "max": 8
+            }
+          }
         },
         {
           "type": "minecraft:item",
@@ -33,7 +40,14 @@
                 "max": 6
               }
             }
-          ]
+          ],
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "min": 2,
+              "max": 6
+            }
+          }
         },
         {
           "type": "minecraft:item",
@@ -62,7 +76,14 @@
                 "max": 4
               }
             }
-          ]
+          ],
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "min": 1,
+              "max": 4
+            }
+          }
         },
         {
           "type": "minecraft:empty",
@@ -100,7 +121,14 @@
                 "max": 0.85
               }
             }
-          ]
+          ],
+          "modifier": {
+            "type": "minecraft:set_damage",
+            "damage": {
+              "min": 0.4,
+              "max": 0.85
+            }
+          }
         },
         {
           "type": "minecraft:item",

@@ -1,9 +1,12 @@
 package mcjty.lostworlds.worldgen;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.GlowLichenBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
@@ -60,6 +63,8 @@ public final class SeaFloor {
     private static final ImprovedNoise HILL = noise(19);
     private static final ImprovedNoise WARP_X = noise(17);
     private static final ImprovedNoise WARP_Z = noise(18);
+    private static final ImprovedNoise VEIN = noise(20);
+    private static final ImprovedNoise VEIN_KIND = noise(21);
 
     /** A column is rock rather than sand once the ravine has taken more than half a block off the floor over a plain this deep. */
     private static final double ROCK_BELOW_PROFILE = 0.997;
@@ -67,23 +72,61 @@ public final class SeaFloor {
         Blocks.STONE.defaultBlockState(), Blocks.BASALT.defaultBlockState(), Blocks.DEEPSLATE.defaultBlockState(),
         Blocks.TUFF.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.DEEPSLATE.defaultBlockState(),
     };
-    private static final BlockState GLOW = Blocks.OCHRE_FROGLIGHT.defaultBlockState();
+    private static final BlockState OCHRE = Blocks.OCHRE_FROGLIGHT.defaultBlockState();
+    private static final BlockState PEARLESCENT = Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState();
+    private static final BlockState VERDANT = Blocks.VERDANT_FROGLIGHT.defaultBlockState();
+    private static final BlockState MAGMA = Blocks.MAGMA_BLOCK.defaultBlockState();
+    private static final BlockState LICHEN = Blocks.GLOW_LICHEN.defaultBlockState()
+            .setValue(GlowLichenBlock.getFaceProperty(Direction.DOWN), true).setValue(BlockStateProperties.WATERLOGGED, true);
+    /** A vein is where the vein noise is within this of zero; its share of the blocks it is sampled over is about this times 2.85, whatever the noise's scale. */
+    private static final double VEIN_BAND_PER_SHARE = 1.0 / 2.85;
+    /** The ring of warm floor round a vent field reaches this far past the chamber's flat floor, up the foot of its wall. */
+    private static final int FLOOR_WARMTH_PAST_FLAT = 14;
+    private static final double VEIN_SCALE_XZ = 22.0;
+    private static final double VEIN_SCALE_Y = 11.0;
+    private static final double KIND_SCALE = 50.0;
+    private static final double PEARLESCENT_ABOVE = 0.3;
+    private static final double VERDANT_BELOW = -0.45;
     private static final ThreadLocal<RockChunk> ROCK = ThreadLocal.withInitial(RockChunk::new);
 
-    /** Which columns of the chunk that was asked about last are rock: a chunk's blocks are asked one after another. */
+    /**
+     * Which columns of the chunk that was asked about last are rock and where the water starts over each, with a block's
+     * ring of neighbours, since a block is only lit if water touches it: a chunk's blocks are asked one after another.
+     */
     private static final class RockChunk {
+        private static final int SIDE = 18;
         private int chunkX = Integer.MIN_VALUE;
         private int chunkZ;
         private boolean any;
         private final boolean[] rock = new boolean[256];
+        private final int[] ground = new int[SIDE * SIDE];
 
         private void load(int x, int z) {
             chunkX = x >> 4;
             chunkZ = z >> 4;
             any = Layers.nearRavine(chunkX * 16 + 8, chunkZ * 16 + 8, 12);
-            for (int i = 0; any && i < 256; i++) {
-                rock[i] = Layers.ravineProfile(chunkX * 16 + (i & 15), chunkZ * 16 + (i >> 4)) < ROCK_BELOW_PROFILE;
+            if (!any) {
+                return;
             }
+            for (int i = 0; i < SIDE * SIDE; i++) {
+                int blockX = chunkX * 16 + (i % SIDE) - 1;
+                int blockZ = chunkZ * 16 + (i / SIDE) - 1;
+                double carve = Layers.ravineProfile(blockX, blockZ);
+                ground[i] = groundOf(blockX, blockZ, carve);
+                int column = (blockX - chunkX * 16) + (blockZ - chunkZ * 16) * 16;
+                if (column >= 0 && column < 256 && blockX >> 4 == chunkX && blockZ >> 4 == chunkZ) {
+                    rock[column] = carve < ROCK_BELOW_PROFILE;
+                }
+            }
+        }
+
+        private int groundAt(int x, int z) {
+            return ground[(x - chunkX * 16 + 1) + (z - chunkZ * 16 + 1) * SIDE];
+        }
+
+        /** Whether the water touches the block, over it or beside it. */
+        private boolean exposed(int x, int y, int z) {
+            return y >= groundAt(x, z) - 1 || y >= groundAt(x - 1, z) || y >= groundAt(x + 1, z) || y >= groundAt(x, z - 1) || y >= groundAt(x, z + 1);
         }
     }
 
@@ -106,7 +149,7 @@ public final class SeaFloor {
                 if (ravineRock(x, RAVINE_FLOOR, z) == null) {
                     continue;
                 }
-                int ground = height(x, z);
+                int ground = ROCK.get().groundAt(x, z);
                 for (int y = RAVINE_FLOOR - SAND_DEPTH; y < ground; y++) {
                     chunk.setBlockState(pos.set(x, y, z), ravineRock(x, y, z), false);
                 }
@@ -128,10 +171,11 @@ public final class SeaFloor {
             return null;
         }
         long h = Layers.mix(((long) (x & 0xFFFFF) << 40) ^ ((long) (z & 0xFFFFF) << 20) ^ (y & 0xFFFFF));
-        int height = y - RAVINE_FLOOR;
-        double glow = Layers.RAVINE_GLOW_PER_MILLE * (1.0 - height / (double) Layers.RAVINE_GLOW_HEIGHT);
-        if (height >= 0 && Math.floorMod(h >>> 8, 1000L) < glow) {
-            return GLOW;
+        if (y >= RAVINE_FLOOR && chunk.exposed(x, y, z)) {
+            BlockState lit = glow(x, y, z, h, chunk.groundAt(x, z));
+            if (lit != null) {
+                return lit;
+            }
         }
         int layer = Math.floorDiv(y + (int) Math.round(fbm(DETAIL, x, z, 40, 2) * 9), 5);
         long layerHash = Layers.mix(layer * 0x2545f4914f6cdd1dL);
@@ -140,6 +184,65 @@ public final class SeaFloor {
             pick = (int) Math.floorMod(h >>> 20, (long) STRATA.length);
         }
         return STRATA[pick];
+    }
+
+    /** Lays glow lichen on some of the floor and the ledges of the ravines in the chunk, in the water that is the first block over the rock. */
+    public static void growLichen(ChunkAccess chunk) {
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        if (!Layers.nearRavine(minX + 8, minZ + 8, 12)) {
+            return;
+        }
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = minX; x < minX + 16; x++) {
+            for (int z = minZ; z < minZ + 16; z++) {
+                if (ravineRock(x, RAVINE_FLOOR, z) == null) {
+                    continue;
+                }
+                int ground = ROCK.get().groundAt(x, z);
+                if (hashPerMille(x, z, ground) < Layers.RAVINE_LICHEN_PER_MILLE && chamberDistance(x, z) > Layers.VENT_FIELD_RADIUS
+                        && chunk.getBlockState(pos.set(x, ground, z)).is(Blocks.WATER)) {
+                    chunk.setBlockState(pos, LICHEN, false);
+                }
+            }
+        }
+    }
+
+    /** The froglight or magma that lights the rock at this exposed block, or null where it is plain rock. */
+    private static BlockState glow(int x, int y, int z, long hash, int ground) {
+        double chamber = chamberDistance(x, z);
+        boolean inChamber = chamber < Layers.VENT_RIM_RADIUS;
+        if (y == ground - 1 && chamber > Layers.VENT_FIELD_RADIUS + 3 && chamber < Layers.VENT_FLAT_RADIUS + FLOOR_WARMTH_PAST_FLAT) {
+            long roll = Math.floorMod(hash >>> 8, 1000L);
+            if (roll < Layers.RAVINE_CHAMBER_MAGMA_PER_MILLE) {
+                return MAGMA;
+            }
+            if (roll < Layers.RAVINE_CHAMBER_MAGMA_PER_MILLE + Layers.RAVINE_GLOW_PER_MILLE) {
+                return OCHRE;
+            }
+        }
+        double height = Mth.clamp((y - RAVINE_FLOOR) / (double) Layers.RAVINE_GLOW_HEIGHT, 0.0, 1.0);
+        double perMille = Mth.lerp(height, Layers.RAVINE_GLOW_PER_MILLE, Layers.RAVINE_GLOW_TOP_PER_MILLE) * (inChamber ? Layers.RAVINE_CHAMBER_GLOW : 1);
+        double band = perMille / 1000.0 * VEIN_BAND_PER_SHARE;
+        if (Math.abs(VEIN.noise(x / VEIN_SCALE_XZ, y / VEIN_SCALE_Y, z / VEIN_SCALE_XZ)) >= band) {
+            return null;
+        }
+        double kind = VEIN_KIND.noise(x / KIND_SCALE, y / KIND_SCALE, z / KIND_SCALE);
+        if (inChamber) {
+            return OCHRE;
+        }
+        return kind > PEARLESCENT_ABOVE ? PEARLESCENT : kind < VERDANT_BELOW ? VERDANT : OCHRE;
+    }
+
+    private static long hashPerMille(int x, int z, int y) {
+        return Math.floorMod(Layers.mix(((long) (x & 0xFFFFF) << 40) ^ ((long) (z & 0xFFFFF) << 20) ^ (y & 0xFFFFF) ^ 0x1C4E7L), 1000L);
+    }
+
+    /** Blocks from a column to the centre of the vent chamber of the nearest site, infinite where there is none. */
+    private static double chamberDistance(int x, int z) {
+        long cellX = Math.round((x - (double) Layers.VENT_X) / Layers.VENT_GRID);
+        long cellZ = Math.round((z - (double) Layers.VENT_Z) / Layers.VENT_GRID);
+        return Layers.hasSite(cellX, cellZ) ? Math.hypot(x - Layers.siteX(cellX, cellZ), z - Layers.siteZ(cellX, cellZ)) : Double.POSITIVE_INFINITY;
     }
 
     private static ImprovedNoise noise(long seed) {
@@ -188,8 +291,11 @@ public final class SeaFloor {
 
     /** The y of the first water block above the sea floor at this column (the floor's top block is one below). */
     public static int height(int blockX, int blockZ) {
+        return groundOf(blockX, blockZ, Layers.ravineProfile(blockX, blockZ));
+    }
+
+    private static int groundOf(int blockX, int blockZ, double carve) {
         int plain = plainHeight(blockX, blockZ);
-        double carve = Layers.ravineProfile(blockX, blockZ);
         return carve >= 1.0 ? plain : (int) Math.floor(RAVINE_FLOOR + (plain - RAVINE_FLOOR) * carve + 0.5);
     }
 

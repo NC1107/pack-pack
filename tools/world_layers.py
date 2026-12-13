@@ -149,10 +149,18 @@ RAVINE_SWAY_MIN = 20
 RAVINE_SWAY_MAX = 40
 # No structure starts, no wreck or sediment patch and no drowned city within this many blocks of a ravine's rim or a chamber's.
 RAVINE_STRUCTURE_CLEAR = 96
-# The rock walls and floor of a ravine, and the rock glow seams on them: a seam block lies in one of this many columns per
-# thousand at the floor, thinning out over the first RAVINE_GLOW_HEIGHT blocks over it.
-RAVINE_GLOW_PER_MILLE = 25
-RAVINE_GLOW_HEIGHT = 80
+# The glow of a ravine's rock: veins of froglight in the wall, as many in a thousand of the blocks of its surface as
+# RAVINE_GLOW_PER_MILLE at the floor, thinning out to RAVINE_GLOW_TOP_PER_MILLE over RAVINE_GLOW_HEIGHT blocks, so a ravine
+# is lit from its rim to its floor and still dark between the seams. Glow lichen grows on RAVINE_LICHEN_PER_MILLE of the
+# ledges and floor columns. A vent chamber glows warmer: RAVINE_CHAMBER_GLOW times the veins on its wall, and on the floor
+# between the vent field and the wall magma in RAVINE_CHAMBER_MAGMA_PER_MILLE of the blocks, ochre froglight in as many more
+# as RAVINE_GLOW_PER_MILLE.
+RAVINE_GLOW_PER_MILLE = 36
+RAVINE_GLOW_TOP_PER_MILLE = 24
+RAVINE_GLOW_HEIGHT = 200
+RAVINE_LICHEN_PER_MILLE = 60
+RAVINE_CHAMBER_GLOW = 3
+RAVINE_CHAMBER_MAGMA_PER_MILLE = 110
 
 # Half the diagonal of a chunk, rounded up: every chunk the rim touches counts.
 CHUNK_REACH = 12
@@ -448,7 +456,10 @@ LOSTWORLDS = (
     _c("BASIN_RELIEF_RADIUS", BASIN_RELIEF_RADIUS),
     _c("TUBE_WIDTH", TUBE_WIDTH),
     _c("RAVINE_FLOOR_Y", VENT_FLOOR_Y, doc="The y of the first water block over every ravine's and chamber's floor."),
-    _c("RAVINE_GLOW_PER_MILLE", RAVINE_GLOW_PER_MILLE), _c("RAVINE_GLOW_HEIGHT", RAVINE_GLOW_HEIGHT),
+    _c("RAVINE_GLOW_PER_MILLE", RAVINE_GLOW_PER_MILLE), _c("RAVINE_GLOW_TOP_PER_MILLE", RAVINE_GLOW_TOP_PER_MILLE),
+    _c("RAVINE_GLOW_HEIGHT", RAVINE_GLOW_HEIGHT), _c("RAVINE_LICHEN_PER_MILLE", RAVINE_LICHEN_PER_MILLE),
+    _c("RAVINE_CHAMBER_GLOW", RAVINE_CHAMBER_GLOW), _c("RAVINE_CHAMBER_MAGMA_PER_MILLE", RAVINE_CHAMBER_MAGMA_PER_MILLE),
+    _c("VENT_FIELD_RADIUS", VENT_FIELD_RADIUS),
     *RAVINES,
 )
 
