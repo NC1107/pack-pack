@@ -30,7 +30,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "f7796f0d09066e068fedf2730619678bf71906c88e36be03a61e46e2011f6c78"
+hash = "3d05e5fb45d0d606da0f8535480db50ed368b685f381c953e80b434773e87279"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -3677,7 +3677,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "95b5f18fee86ec2e0fb8bd647fff687d9b3b0eadbeac4694248b7fb2c510b744"
+hash = "723695dd3e4340aff2cfcf14320aa305ef3b32fdb1bcf1d3ba81b4c575345a1a"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

@@ -285,6 +285,7 @@ What a run leaves behind, next to `result.json`: `samples.jsonl` (every telemetr
 | `sub.seal_helm_stands_down` | a helm that is still aboard but no longer launched stops renewing the seal: it keeps the step for the lease (a second's sample later) and is back at 1 within the next. The build before the lease reset it at once. A ship taken apart cannot be tested live: Sable's `assemble shatter` makes one ship of every block, so only `RatioLeaseTest` covers the ship going away | yes |
 | `sub.negative_control` | the GOVERNOR lever off, HOLD at floor + 3 and the keel within 1.5 m of it before the ramp (otherwise the control is INVALID, not a pass), the forward lever latched: it must diagnose TERRAIN_CONTACT, at the first contact on the ramp | yes |
 | `ch1.voyage_south`, `ch1.voyage_straight` | route-check preflight, FOLLOW with the forward lever latched and a heading keeper, arrive within 20 blocks of the first airlock; the governor's state changes, stops and BRAKE flips are counted and printed, and the stops are bounded | yes |
+| `ch1.dock` | beam-on within 35 m of the first airlock, DOCK eases her in and locks her within 90 s with no hull block in the glass, the tube or the floor at any step (`hull_overlap` in `packpack helm status`) and a berth planned one cell clear of them (`plan_contacts`), she holds across 600 ticks and a reload, and DOCK off lets her go | yes |
 | `ch1.fish_trap` | `/packpack probe fishtrap interval 20` shortens the trap's attempts, the chances stay the real ones: a baited trap 12 blocks under the surface lands a fish within 3000 ticks (every fish on the loot table, one kelp of bait used per fish), a trap in air and a waterlogged one with no water over it land nothing and keep their bait, and nine traps in one cluster land under 60 fish where nine alone would land about 225 | no |
 | `ch1.drill_dome_glass` | a 64 rpm Create drill works dome glass for 2400 ticks and leaves it intact, with a stone wall beside it as the control that a drill here does break blocks | no |
 | `world.wrecks_on_floor` | each salvage wreck is built, every column of its template stands whole on the sea floor as it is (none over water), and its barrel has open water over it | no |
@@ -749,6 +750,37 @@ What it found:
   The server crash hits this run's death too, so the runs here were made with the known server flag.
   A retry of the client crash passed.
   The crashing hs_err shows a keycard in the hand, and the keycard was then an `Item` subclass of its own; that class overrode nothing the arm pose reads, and is gone (the keycard is a plain item), but the crash is a null base plus 0x11c in C2 code, as in the server one, so it is the jit guard's to cover on the client JVM.
+
+### Docking, with a real client
+
+```
+python3 tools/e2e_run.py dock-views --java /path/to/java21 [--copy-to DIR]
+```
+
+`tools/e2e/dock_views.py` runs the client tier's set-up, launches and sails to the first airlock, turns the sub beam-on with the telegraph and then, with real clicks and keys:
+
+1. the helm's action bar says "Press X to dock" in range, in a frame that is centred and not clipped (`readout-aligned`), and a real X at the wheel switches the dock on;
+2. the helm locks her at the berth (`readout-locked`), and a spectator camera photographs the berth from along the glass and from above (`locked-outside`, `locked-above`) and the player stands in the cabin looking at the side door (`locked-cabin`);
+3. a right-click on the side door with no keycard refuses and says the airlock wants one (`door-refuses`), and the player stays in the cabin;
+4. with the keycard in hand the same click brings the player into the airlock tube, dry, at full health and air (`tube-after-passage`), and a right-click on the dome's door from inside brings them back into the cabin the same way (`back-in-cabin`);
+5. X again casts her off.
+
+Its `montage.png` lays out the approach, the berth from outside and from the cabin, the readout, the tube and the cabin again.
+The berth is planned from the hull's real blocks (`DockRule.plan`): the nearest gap out from the airlock and the lowest lift at which no hull block lies in a cell within one cell of anything solid in the world.
+The keycard, the quests the launch waits behind and the player's place for each frame are set up over RCON and listed at the end of the run.
+
+What the first runs found:
+
+- The berth was two blocks out from the airlock at the door's height, which put her hull into the curved glass at both ends and the ladder against it, and the constraint then fought the collision (the helm read her locked 4 m from her berth).
+  The side door now lies as far out and as high as `DockRule.plan` finds clear, 8 out and 5 up on the first seed: her door is five blocks above the airlock's because her keel is four and a half below it.
+  `clearance_below` reads the dome's glass over the floor under her footprint, so its negative reading at the berth said nothing about the floor; `packpack helm status` now lists the world blocks her hull lies in (`hull_overlap`), within a cell of (`hull_touching`) and the plants standing in her (`hull_plants`) while the dock is on.
+- FOLLOW read the dome's own roof ahead as ground and carried her 40 m over the glass before she docked, so the ease started high.
+  Holding the berth's depth was tried and cannot work here: rocks and coral on the basin floor stand above it, and the governor holds her short of them.
+  The ease now goes to a point `STANDOFF` out from the berth at its height first (backing out first when she is closer in and off the line), changes height only there, and then goes straight in, and every step of it is checked for hull blocks in the world (`ch1.dock`).
+- A plant standing where the cabin is has no collision but takes a right-click on the door: the click landed on a delesseria plant of the world at the player's feet, with the door behind it.
+  The helm clears the plants in her volume when she locks.
+- The refusal from the door was wiped by the readout within half a second, which writes the same action bar line; the readout now keeps quiet for 3.5 s after the door speaks.
+- The readout kept the depth and keel it had when the dock took hold; it now reads her while she is held.
 
 ### The cabin at night, with a real client
 

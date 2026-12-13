@@ -51,12 +51,29 @@ def turn_beam_on(flight) -> float:
     return abs(helmsman.wrap(BEAM_ON_HEADING - flight.last["heading"]))
 
 
-def wait_for(flight, phase: str, seconds: float) -> bool:
+def wait_for(flight, phase: str, seconds: float, overlaps: list[int] | None = None) -> bool:
+    """Advances until the dock reaches the phase; the hull blocks lying in the world at each step are added to `overlaps`."""
     for _ in range(round(seconds * 20 / STEP_TICKS)):
         flight.advance(STEP_TICKS)
-        if dock_state(flight)["phase"] == phase:
+        state = dock_state(flight)
+        if overlaps is not None and "hull_overlap" in state:
+            overlaps.append(state["hull_overlap"]["count"])
+        if state["phase"] == phase:
             return True
     return False
+
+
+def check_clear_of_the_world(ctx: Context, flight) -> None:
+    """Docked, no hull block lies in a block of the world (the basin floor, the glass, the tube), and the berth was planned
+    with every hull block a cell clear of anything solid."""
+    dock = dock_state(flight)
+    print(f"docked at {flight.last['pos']} keel {flight.last['keel_min_y']} plan_contacts {dock.get('plan_contacts')} "
+          f"overlap {dock.get('hull_overlap')} touching {dock.get('hull_touching')}", flush=True)
+    overlap = dock.get("hull_overlap", {})
+    ctx.check("docked, no hull block lies inside a block of the world", overlap.get("count") == 0, str(overlap))
+    plants = dock.get("hull_plants", {})
+    ctx.check("docked, no plant stands in the cabin or the hull (a click on the side door would hit it)", plants.get("count") == 0, str(plants))
+    ctx.check("the berth was planned with no hull block within a cell of the world", dock.get("plan_contacts") == 0, str(dock))
 
 
 def drift_over(flight, ticks: int) -> float:
@@ -68,7 +85,7 @@ def drift_over(flight, ticks: int) -> float:
     return worst
 
 
-@scenario("ch1.dock", "turned beam-on within 25 m of the first airlock, DOCK eases her in and locks her: she holds for 600 ticks, "
+@scenario("ch1.dock", "turned beam-on within 35 m of the first airlock, DOCK eases her in and locks her: she holds for 600 ticks, "
           "holds across a reload, and lets go on DOCK off", requires=("helm_set",), moving=True)
 def dock(ctx: Context) -> None:
     sailed = sail_to_airlock(ctx, "south")
@@ -79,14 +96,19 @@ def dock(ctx: Context) -> None:
     ctx.check("the ship lies beam-on to the airlock (within 10 degrees)", error <= 10.0, f"{error:.0f} degrees off, heading {flight.last['heading']:.0f}")
     state = dock_state(flight)
     ctx.check("within the capture range the helm reads closing or aligned", state["phase"] in ("closing", "aligned"), str(state))
+    print(f"before DOCK: keel {flight.last['keel_min_y']} pos {flight.last['pos']} {dock_state(flight)}", flush=True)
     press_dock(flight)
     ctx.check("DOCK is on", dock_state(flight)["on"], str(dock_state(flight)))
-    locked = wait_for(flight, "locked", DOCK_LIMIT_S)
+    overlaps: list[int] = []
+    locked = wait_for(flight, "locked", DOCK_LIMIT_S, overlaps)
+    ctx.check("easing in, no hull block lies in the glass, the tube or the floor", bool(overlaps) and max(overlaps) == 0,
+              f"{len(overlaps)} samples, worst {max(overlaps, default=-1)}")
     ctx.check(f"the helm eases her in and locks her within {DOCK_LIMIT_S:g} s", locked, str(dock_state(flight)))
     if not locked:
         return
     ctx.check("locked, the side door lies within 0.5 m of its berth", 0 <= dock_state(flight)["distance"] <= 0.5, str(dock_state(flight)))
     flight.advance(100)
+    check_clear_of_the_world(ctx, flight)
     worst = drift_over(flight, HOLD_TICKS)
     ctx.check(f"she holds within {HOLD_TOLERANCE_M} m for {HOLD_TICKS} ticks", worst <= HOLD_TOLERANCE_M, f"strayed {worst:.3f} m")
     flight.reload()
