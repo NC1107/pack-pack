@@ -60,7 +60,7 @@ Every dome stands on the bottom of a basin about 229 m down, past what the suit 
 Between the domes, a trip from the first one, ravines between the domes lead to hydrothermal vent fields about 400 m down, about a thousand blocks apart.
 A field is a ring of dark chimneys round a vent core, with the world's only ore on its floor: tin (cassiterite), lead (galena), zinc (sphalerite), pyrite and a few diamonds.
 Steam-age tin is scarce everywhere else, and the diamonds are what the steam macerator needs.
-The ore does not run out: the unbreakable vent core grows it back slowly, one ore every five minutes, so a field is worth coming back to after a few days.
+The ore does not run out: the unbreakable vent core grows it back slowly, one ore a quarter of an in-game day (five real minutes), so a field is worth coming back to after a few days.
 The helm's readout points to the nearest field once you have found a dome, and the vent chart from a council terminal does for anyone.
 `/packpack find` is an operator's tool and not part of the way a player plays.
 The way to a dome is down in the sub, and docking is the way in: within 35 m of the airlock, with her beam-on to the glass, press X at the wheel and the helm eases her in and locks her at the door; her side door then opens into the airlock tube (with the keycard in hand), the airlock door leads back into her cabin, and X again casts her off.
