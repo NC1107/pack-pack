@@ -636,7 +636,7 @@
 		}
 		{
 			dependencies: ["21F8E084D190803B"]
-			description: ["The copper suit holds 220 m. The ravines between the domes lie about 400 m down, past it." "Craft a copper helmet with four steel plates and one rubber ingot, and the whole suit holds 450 m." "The lining only counts on the helmet of the full copper suit."]
+			description: ["The copper suit holds 220 m. The ravines between the domes lie about 400 m down, past it." "Craft a copper helmet with four steel plates, one rubber ingot and one council lining plate, and the whole suit holds 450 m." "The terminal in a dome sells the plate for 6 coins. The helmet keeps its damage and enchantments." "The lining only counts on the helmet of the full copper suit."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "7CA5358CD9C499D8"
 			rewards: [{

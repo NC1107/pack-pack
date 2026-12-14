@@ -34,8 +34,8 @@ ServerEvents.recipes(event => {
   event.remove({ id: 'createsifter:crafting/sturdy_mesh' })
   event.remove({ id: 'createsifter:crafting/advanced_sturdy_mesh' })
 
-  // GregTech removes nugget compression, so iron nuggets can no longer become ingots: they only
-  // feed andesite alloy. Raw iron is what smelts to an ingot in the furnace.
+  // GregTech removes nugget compression, so iron nuggets can no longer become ingots: they only feed andesite
+  // alloy and the copper suit's recipe. Raw iron is what smelts to an ingot in the furnace.
   const sift = (id, input, mesh, results) => event.custom({
     type: 'createsifter:sifting',
     input: { item: input },

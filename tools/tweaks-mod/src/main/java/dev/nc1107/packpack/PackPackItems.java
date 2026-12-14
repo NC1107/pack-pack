@@ -10,6 +10,9 @@ final class PackPackItems {
 
     static final DeferredItem<Item> PP_COIN = ITEMS.register("pp_coin", PpCoin::new);
 
+    /** Sold only at a dome's requisition terminal, so it exists nowhere before the first dome (a test holds the loot tables to that). */
+    static final DeferredItem<Item> COUNCIL_PLATE = ITEMS.register("council_plate", () -> new Item(new Item.Properties()));
+
     private PackPackItems() {
     }
 }

@@ -19,7 +19,7 @@
 	#Per-block values are stored in config/submarine_hull.json.
 	# Default: 400
 	# Range: 1 ~ 10000
-	globalMaxDepthCap = 400
+	globalMaxDepthCap = 450
 	#Multiplier on every block's effective maxWaterDepth at runtime.
 	#Lower = more fragile hulls, higher = tougher hulls.
 	# Default: 1.0

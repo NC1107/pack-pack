@@ -228,6 +228,22 @@ def keycard() -> Image.Image:
     return img
 
 
+def council_plate() -> Image.Image:
+    """A dark relic plate with the council's teal stripe and a rivet in each corner."""
+    img = Image.new("RGBA", (16, 16))
+    outline, plate, light = (24, 30, 38, 255), (62, 74, 86, 255), (96, 112, 124, 255)
+    for y in range(3, 13):
+        for x in range(2, 14):
+            edge = x in (2, 13) or y in (3, 12)
+            img.putpixel((x, y), outline if edge else light if y == 4 or x == 3 else plate)
+    for x in range(4, 12):
+        img.putpixel((x, 7), (40, 140, 150, 255))
+        img.putpixel((x, 8), (28, 100, 110, 255))
+    for x, y in ((4, 5), (11, 5), (4, 10), (11, 10)):
+        img.putpixel((x, y), (150, 160, 168, 255))
+    return img
+
+
 PP_MARK = ("###.###",
            "#.#.#.#",
            "###.###",
@@ -623,6 +639,7 @@ if __name__ == "__main__":
     power_cell().save(items / "relic_power_cell.png")
     keycard().save(items / "council_keycard.png")
     pp_coin().save(items / "pp_coin.png")
+    council_plate().save(items / "council_plate.png")
     diving_lamp().save(items / "diving_lamp.png")
     supply_bag((150, 124, 92), (170, 120, 60)).save(items / "supply_bag_steam.png")
     supply_bag((70, 110, 150), (60, 170, 180)).save(items / "supply_bag_lv.png")
