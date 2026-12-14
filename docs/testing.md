@@ -132,6 +132,39 @@ The closure checks the same numbers against the recipes the game really holds, s
   `python3 tools/e2e_run.py recipes` boots a server and fails, naming recipes, when the live ones differ from it, and `--update` rewrites it.
   The `ch1.recipe_closure` scenario makes the same comparison in a suite and runs the findings on the live data.
 
+## Mod updates
+
+The weekly update branch (`update-mods.yml`) changes mods nothing else has looked at, and the offline fixtures only say what the pack looked like before.
+Five checks stand between an update and the branch's pull request.
+Each is data driven: another change that legitimately moves a recipe, a drop or a rule updates a fixture or an allowlist, and never the check.
+
+- **Recipe drift, live.**
+  `python3 tools/e2e_run.py recipes` boots a server, dumps its recipes and fails, naming recipe ids, when the live ones the quest book (`chapter1_recipes.json`), the steam age (`steam_age_recipes.json`) or the progression analysis (`progression_recipes.json`) use differ from the committed copies.
+  `--update` rewrites all of them, the allowlist below and the registry fixture together.
+- **The bypass check over the whole dump.**
+  `tools/recipe_producers.py` takes every one of the roughly 39,500 recipes and lists the ones that make an early tier item (`tools/early_tier.py`, plus obsidian and GregTech's ingots and plates) while every item slot has an alternative that is not early tier and every fluid slot takes water, lava or a fluid of another mod.
+  A kept slot (a mold, a tool) is ignored, and a recipe the dump lists no inputs for (smithing, Create's sequenced assembly) says nothing about what it takes and is skipped.
+  `tests/fixtures/recipe_producers.json` lists the known ones per gated item with a reason.
+  A recipe that is not in it fails the check naming the recipe id and its mod (`evil:dirt_to_iron (mod evil) makes minecraft:iron_ingot from non-gated inputs`), and so does an entry whose recipe the dump no longer has.
+  A new entry needs a reason: `--update` leaves it empty and `tests/test_recipe_producers.py` fails until someone writes why the recipe may make the item.
+- **Drops.**
+  `python3 tools/drop_leaks.py [--server DIR] [--update]` reads every `loot_table/entities/**` and `loot_table/blocks/**` file of the server's mod jars and vanilla (with the world datapack over them) and finds the early tier items they can drop, with the chance of one kill or break giving it (pool rolls, random chances, entry weight, before Looting or Fortune).
+  A block that drops itself or an ore is not counted.
+  `tests/fixtures/mob_drop_allowlist.json` lists the deliberate ones with their chance and a reason; a leak, a changed chance or an entry nothing drops any more fails.
+  It needs the jars, so the `default` worldgen job runs it after `boot_server.py`, where the server's mods are.
+  Locally pass `--server` a server directory whose `mods` are the pack's (a clone made by `e2e_run.py`), since `run/server` is routinely from an older pack.
+- **The registry.**
+  `/packpack items dump` (op level 2) writes `logs/packpack/items.json`: every item, entity type and advancement the game registers.
+  `tests/fixtures/registry.json` is its committed copy, and `tests/test_registry.py` fails when a task, reward or icon of the quest book, a kill task, an advancement a task waits on, or a mob id of an InControl rule is not in it.
+  The same references are checked against the live dump in the boot above, so a renamed item fails the update branch even before the fixture is refreshed.
+  The test also holds every `minheight` and `maxheight` of the InControl rules to a y of `tools/world_layers.py` (a layer's own y or the block either side of it), so moving a layer without moving the rule fails.
+- **Vent regrowth.**
+  `VentRegrowthTest` (JUnit) pins `GROW_TICKS` and `MAX_CATCH_UP`, and `tests/test_vent_regrowth.py` holds the README sentence, the quest text and the tooltip to them.
+
+Where they run: `live-recipes` in `checks.yml` runs the live recipe comparison, the bypass check and the live registry comparison, only when `update-mods.yml` calls it with `live_recipes: true`, so a pull request does not pay for a second server boot; the nightly `e2e.yml` suite runs the same checks inside `ch1.recipe_closure`, which now covers the progression snapshot too.
+The drop check runs on every push in the `worldgen (default)` job.
+The pytest parts run in `repo-hygiene` on both operating systems.
+
 ## Field guide
 
 The Completionist folder of the quest book (fish catalogue, harpoon trophies, recipes) and the Spice of Life config are written by `tools/build_quests.py` from `tools/field_guide/`, never by hand.
@@ -1199,6 +1232,7 @@ The pure rules, the log format, the harness parser and the static proof that the
 ## CI
 
 - `checks.yml`, `repo-hygiene` (Linux and Windows): the engine's unit tests run as their own step, `pytest -q tests/e2e`, with no Java and no network.
+- `checks.yml`, `live-recipes`: only for the mod update branch; boots a server and runs `e2e_run.py recipes` (see "Mod updates").
 - `checks.yml`, `worldgen`: after its dome checks it runs `route-check` for `south` and `straight` in FOLLOW mode with `--pregen`, each on an isolated server with its own Chunky corridor, so a route the helm cannot get over fails the job.
 - `e2e.yml`: the server-tier suite, `tools/e2e_run.py suite`, every night and on a pull request that carries the `e2e` label (again on each push to it).
   It boots the base install first, runs the negative control first, and uploads each scenario's `result.json`, samples, terrain picture and server console.
