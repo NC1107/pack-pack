@@ -191,8 +191,23 @@ def script_constant(script: str, name: str) -> int:
     return int(re.search(rf"const {name} = (\d+)", (SCRIPTS / script).read_text())[1])
 
 
+COUNCIL_RULES = ROOT / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/CouncilRules.java"
+
+
+def council_constant(name: str) -> int:
+    """A number the requisition terminal's rules name at their top (CouncilRules.java), so the text follows the terminal."""
+    return int(re.search(rf"static final \w+ {name} = (\d+)", COUNCIL_RULES.read_text())[1])
+
+
+def council_ware(key: str) -> tuple[int, int, int]:
+    """What the terminal sells under this key: the count a purchase gives, its price in coins and the purchases a day."""
+    found = re.search(rf'new Ware\("{key}", "[^"]+", (\d+), (\d+), (\d+),', COUNCIL_RULES.read_text())
+    return int(found[1]), int(found[2]), int(found[3])
+
+
 STEEL_PLATES = script_constant("steel_suit.js", "STEEL_PLATES")
 STEEL_RUBBER = script_constant("steel_suit.js", "RUBBER_INGOTS")
+STEEL_COUNCIL_PLATES = script_constant("steel_suit.js", "COUNCIL_PLATES")
 STEEL_SUIT_DEPTH = build_worldgen.steel_suit_depth_metres()
 # The vent chambers' and ravines' bottom at the eyes, rounded the way the text says it.
 VENT_DEPTH = round(world_layers.depth_of(world_layers.VENT_FLOOR_Y) / 10) * 10
@@ -490,7 +505,8 @@ def build_steam() -> tuple[Quest, ...]:
         ), 20, 8, "gtceu:rubber_ingot", (item("gtceu:rubber_ingot", 2),), after=("steam_crush", "steam_steel")),
         Quest("vent_suit", "Steel Lining", (
             f"The copper suit holds {SUIT_DEPTH} m. The ravines between the domes lie about {VENT_DEPTH} m down, past it.",
-            f"Craft a copper helmet with {NUMBER_WORDS[STEEL_PLATES]} steel plates and {NUMBER_WORDS[STEEL_RUBBER]} rubber ingot, and the whole suit holds {STEEL_SUIT_DEPTH} m.",
+            f"Craft a copper helmet with {NUMBER_WORDS[STEEL_PLATES]} steel plates, {NUMBER_WORDS[STEEL_RUBBER]} rubber ingot and {NUMBER_WORDS[STEEL_COUNCIL_PLATES]} council lining plate, and the whole suit holds {STEEL_SUIT_DEPTH} m.",
+            f"The terminal in a dome sells the plate for {council_ware('plate')[1]} coins. The helmet keeps its damage and enchantments.",
             "The lining only counts on the helmet of the full copper suit.",
         ), 22, 8, "create:copper_diving_helmet", (advancement("packpack:chapter1/steel_suit"),), after=("steam_rubber",), xp=50),
         Quest("vent_find", "The Vents", (
@@ -512,20 +528,6 @@ def build_steam() -> tuple[Quest, ...]:
 
 
 STEAM = build_steam()
-
-
-COUNCIL_RULES = ROOT / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/CouncilRules.java"
-
-
-def council_constant(name: str) -> int:
-    """A number the requisition terminal's rules name at their top (CouncilRules.java), so the text follows the terminal."""
-    return int(re.search(rf"static final \w+ {name} = (\d+)", COUNCIL_RULES.read_text())[1])
-
-
-def council_ware(key: str) -> tuple[int, int, int]:
-    """What the terminal sells under this key: the count a purchase gives, its price in coins and the purchases a day."""
-    found = re.search(rf'new Ware\("{key}", "[^"]+", (\d+), (\d+), (\d+),', COUNCIL_RULES.read_text())
-    return int(found[1]), int(found[2]), int(found[3])
 
 
 # Create's enchantedBacktankCapacity (300 air a level of Capacity) at the pack's one air a second.

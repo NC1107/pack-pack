@@ -9,11 +9,11 @@ import org.junit.jupiter.api.Test;
 
 class RespawnPlanTest {
     private static Choice choose(boolean endFight, boolean water, boolean dome, boolean wakeStands) {
-        return RespawnPlan.choose(endFight, water, false, dome, wakeStands);
+        return RespawnPlan.choose(endFight, water, false, false, dome, wakeStands);
     }
 
     private static Choice chooseWithSub(boolean endFight, boolean water, boolean dome, boolean wakeStands) {
-        return RespawnPlan.choose(endFight, water, true, dome, wakeStands);
+        return RespawnPlan.choose(endFight, water, false, true, dome, wakeStands);
     }
 
     @Test
@@ -64,6 +64,21 @@ class RespawnPlanTest {
     @Test
     void aPlayerOnDryLandIsLeftAloneEvenWithABoardableSub() {
         assertEquals(Choice.STAY, chooseWithSub(false, false, true, true));
+    }
+
+    /** The cabin respawn stuck in a dome: a death set the dome as a forced spawn, and later deaths read it as dry and stayed. */
+    @Test
+    void aForcedDomeSpotNeverKeepsAPlayerOutOfABoardableCabin() {
+        assertEquals(Choice.SUB, RespawnPlan.choose(false, false, true, true, true, true));
+        assertEquals(Choice.STAY, RespawnPlan.choose(false, false, true, false, true, true), "a dry dome with no sub is fine");
+        assertEquals(Choice.DOME, RespawnPlan.choose(false, true, true, false, true, true), "a flooded dome spot still moves them");
+    }
+
+    @Test
+    void floodedThenRestoredAndDeathsAreDecidedFreshEachTime() {
+        assertEquals(Choice.DOME, RespawnPlan.choose(false, true, false, false, true, false), "first death, sub flooded");
+        assertEquals(Choice.SUB, RespawnPlan.choose(false, true, false, true, true, false), "second death, sub restored");
+        assertEquals(Choice.SUB, RespawnPlan.choose(false, false, true, true, true, false), "same, from a legacy forced dome spot");
     }
 
     @Test

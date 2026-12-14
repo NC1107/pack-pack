@@ -12,14 +12,14 @@
       "delay": -1.0,
       "maxHomeCount": 3.0,
       "interDimTP": true,
-      "disableHomes": false
+      "disableHomes": true
     },
     "tpas": {
       "cooldown": -1.0,
       "delay": -1.0,
       "duration": 6000.0,
       "interDimTP": true,
-      "disableTpas": false
+      "disableTpas": true
     },
     "tpr": {
       "cooldown": 24000.0,
@@ -31,9 +31,9 @@
     "warp": {
       "cooldown": -1.0,
       "delay": -1.0,
-      "disableSpawnWarp": false,
+      "disableSpawnWarp": true,
       "interDimTP": true,
-      "disableWarps": false
+      "disableWarps": true
     },
     "back": {
       "cooldown": -1.0,
@@ -42,7 +42,7 @@
       "mode": "BackBack",
       "backOnDeath": false,
       "interDimTP": true,
-      "disableBack": false
+      "disableBack": true
     },
     "effects": {
       "chargeEffect": "RisingRing",
