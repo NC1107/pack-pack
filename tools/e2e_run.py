@@ -27,6 +27,7 @@
     python3 tools/e2e_run.py ravine-look --java /path/to/java21
     python3 tools/e2e_run.py cabin-light --java /path/to/java21
     python3 tools/e2e_run.py quest-book-look --java /path/to/java21
+    python3 tools/e2e_run.py council-look --java /path/to/java21
     python3 tools/e2e_run.py shark-fight --java /path/to/java21 [--hit SPECIES...] [--hunt SPECIES...]
     python3 tools/e2e_run.py harpoon-catch --java /path/to/java21
     python3 tools/e2e_run.py hull-repair --java /path/to/java21
@@ -372,6 +373,11 @@ def quest_book_look_command(args: argparse.Namespace) -> str:
     return quest_book_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
 
 
+def council_look_command(args: argparse.Namespace) -> str:
+    from e2e import council_look, hatch_climb
+    return council_look.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
+
+
 def cabin_light_command(args: argparse.Namespace) -> str:
     from e2e import cabin_light, hatch_climb
     return cabin_light.run_probe(hatch_climb.ProbeOptions(java=args.java, memory=args.memory, keep=args.keep))
@@ -670,6 +676,12 @@ def build_parser() -> argparse.ArgumentParser:
     book.add_argument("--memory", default="3G", help="server heap")
     book.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     book.set_defaults(handler=quest_book_look_command)
+    council = commands.add_parser("council-look", help="a real client opens the Council's terminal by tier, looks at the bags, the sonar "
+                                  "and the keel kit, and holds a steel ingot, an LV hull and an MV hull for the advancements")
+    council.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    council.add_argument("--memory", default="3G", help="server heap")
+    council.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    council.set_defaults(handler=council_look_command)
     sharks = commands.add_parser("shark-fight", help="a suited client on the sea floor hits sharks and is hunted by them")
     sharks.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     sharks.add_argument("--memory", default="3G", help="server heap")

@@ -40,13 +40,20 @@ final class Keel {
     /** The most the floor may rise and fall across the crash site: the crater the build digs and the mounds it piles assume a flat one. */
     static final int FLAT = 1;
     static final int GRID = 4;
-    private static final int[] DISTANCES = {60, 90, 130, 180};
-    private static final int[] LATERAL = {0, 45, -45, 90, -90};
+    /** How far past the dome's basin the candidate sites lie along the way out from its door, and how far to each side. */
+    private static final int[] REACH = {30, 90, 180, 300};
+    private static final int[] LATERAL = {0, 60, -60, 120, -120, 180, -180};
+    /** The relief the generator may promise for a site to be loaded and looked at, its sampling grid, and how many sites are loaded at most. */
+    private static final int ROUGH_RELIEF = 4;
+    /** The first water block over the plain the start sub stands on (world_layers.START_FLOOR_Y; a test checks it), and how far a site's floor may be from it. */
+    static final int START_FLOOR_Y = -13;
+    private static final int FLOOR_TOLERANCE = 3;
+    private static final int NO_FLOOR = Integer.MIN_VALUE;
+    private static final int ROUGH_GRID = 8;
+    private static final int MAX_LOADED = 6;
+    private static final java.util.Map<BlockPos, Optional<BlockPos>> remembered = new java.util.concurrent.ConcurrentHashMap<>();
     private static final ResourceLocation BUILD = ResourceLocation.fromNamespaceAndPath("packpack", "build_start_now");
     private static final String[] READY = {"thruster", "battery", "screw"};
-
-    /** Set only by the e2e harness's probe, whose terminal has no player near it to have loaded the chunks round the dome. */
-    static volatile boolean loadChunksForTest;
 
     private Keel() {
     }
@@ -70,21 +77,127 @@ final class Keel {
         return true;
     }
 
-    /** Where the new sub's build origin would go for a terminal at {@code terminal}: the first clear flat site out from its dome. */
+    /**
+     * Where the new sub's build origin would go for a terminal at {@code terminal}: the first clear flat site out from
+     * the dome whose terminal it is, past the basin the dome sits in. Candidates are ranked by how flat the generator
+     * says their floor will be, which loads nothing, and only the flattest few are loaded and judged by their real blocks.
+     */
     static Optional<BlockPos> site(ServerLevel level, BlockPos terminal) {
-        Direction out = outOf(level, terminal);
+        return search(level, terminal, null);
+    }
+
+    /** Every candidate site with the reason it was turned down, for the e2e harness's survey. */
+    static java.util.List<String> survey(ServerLevel level, BlockPos terminal) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        search(level, terminal, lines);
+        return lines;
+    }
+
+    private record Candidate(int x, int z, int relief) {
+    }
+
+    /** What the generator says about the floor across a site: how far it rises and falls, and its highest block. */
+    private record Floor(int relief, int top) {
+    }
+
+    private static Optional<BlockPos> search(ServerLevel level, BlockPos terminal, @org.jetbrains.annotations.Nullable java.util.List<String> report) {
+        Optional<BlockPos> known = remembered.getOrDefault(terminal, Optional.empty());
+        if (known.isPresent() && report == null && fits(level, known.get())) {
+            return known;
+        }
+        Optional<FirstAirlock.Dome> dome = FirstAirlock.locateDome(level, terminal.getX(), terminal.getZ());
+        if (dome.isEmpty()) {
+            return Optional.empty();
+        }
+        Direction out = CouncilSite.out(dome.get().centre(), dome.get().door());
         Direction across = out.getClockWise();
-        for (int distance : DISTANCES) {
+        java.util.List<Candidate> candidates = new java.util.ArrayList<>();
+        for (int reach : REACH) {
             for (int lateral : LATERAL) {
-                int x = terminal.getX() + out.getStepX() * distance + across.getStepX() * lateral;
-                int z = terminal.getZ() + out.getStepZ() * distance + across.getStepZ() * lateral;
-                Optional<BlockPos> origin = originAt(level, x, z);
-                if (origin.isPresent()) {
-                    return origin;
+                int x = dome.get().centre().getX() + out.getStepX() * (WorldLayers.DOME_CLEARANCE + reach) + across.getStepX() * lateral;
+                int z = dome.get().centre().getZ() + out.getStepZ() * (WorldLayers.DOME_CLEARANCE + reach) + across.getStepZ() * lateral;
+                String refusal = outOfTheWay(x, z);
+                if (refusal != null) {
+                    note(report, x, z, refusal);
+                    continue;
                 }
+                Floor floor = floorAhead(level, x, z);
+                if (Math.abs(floor.top() - START_FLOOR_Y) > FLOOR_TOLERANCE) {
+                    note(report, x, z, "floor at " + floor.top() + ", not on the plain the start stands on");
+                    continue;
+                }
+                if (floor.relief() > ROUGH_RELIEF) {
+                    note(report, x, z, "generator relief " + floor.relief());
+                    continue;
+                }
+                candidates.add(new Candidate(x, z, floor.relief()));
+            }
+        }
+        candidates.sort(java.util.Comparator.comparingInt(Candidate::relief));
+        for (Candidate candidate : candidates.subList(0, Math.min(MAX_LOADED, candidates.size()))) {
+            StringBuilder why = new StringBuilder();
+            Optional<BlockPos> origin = originAt(level, candidate.x(), candidate.z(), why);
+            note(report, candidate.x(), candidate.z(), origin.isPresent() ? "clear (generator relief " + candidate.relief() + ")" : why.toString());
+            if (origin.isPresent()) {
+                remembered.put(terminal, origin);
+                return origin;
             }
         }
         return Optional.empty();
+    }
+
+    private static void note(@org.jetbrains.annotations.Nullable java.util.List<String> report, int x, int z, String what) {
+        if (report != null) {
+            report.add(x + "," + z + ": " + what);
+        }
+    }
+
+    /** Why a place is out for good (a dome's basin or a vent field is in the way), or null. Loads nothing. */
+    @org.jetbrains.annotations.Nullable
+    private static String outOfTheWay(int x, int z) {
+        for (int cx = (x + AREA_MIN_X) >> 4; cx <= (x + AREA_MAX_X) >> 4; cx++) {
+            for (int cz = (z - AREA_Z) >> 4; cz <= (z + AREA_Z) >> 4; cz++) {
+                if (DomeClearance.reaches(new ChunkPos(cx, cz))) {
+                    return "chunk " + cx + "," + cz + " near a dome";
+                }
+            }
+        }
+        return VentLayout.crowds(x, z) || VentLayout.crowds(x + AREA_MIN_X, z) || VentLayout.crowds(x + AREA_MAX_X, z) ? "vents crowd it" : null;
+    }
+
+    /**
+     * The first water block over the sea floor in a column, found by looking at the blocks round the plain's level: the
+     * chunk's own height map was seen to say the sea's surface for columns whose blocks were solid sand a sea deep down.
+     */
+    private static int floorAt(ServerLevel level, int x, int z) {
+        BlockPos.MutableBlockPos cell = new BlockPos.MutableBlockPos();
+        for (int y = START_FLOOR_Y + FLOOR_TOLERANCE; y >= START_FLOOR_Y - FLOOR_TOLERANCE; y--) {
+            if (level.getBlockState(cell.set(x, y, z)).blocksMotion()) {
+                return y + 1;
+            }
+        }
+        return NO_FLOOR;
+    }
+
+    /** How much the floor rises and falls across the crash site according to the chunk generator, without making a chunk. */
+    private static Floor floorAhead(ServerLevel level, int x, int z) {
+        var generator = level.getChunkSource().getGenerator();
+        var random = level.getChunkSource().randomState();
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
+        for (int dx = AREA_MIN_X; dx <= AREA_MAX_X; dx += ROUGH_GRID) {
+            for (int dz = -AREA_Z; dz <= AREA_Z; dz += ROUGH_GRID) {
+                int floor = generator.getBaseHeight(x + dx, z + dz, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+                low = Math.min(low, floor);
+                high = Math.max(high, floor);
+            }
+        }
+        return new Floor(high - low, high);
+    }
+
+    /** Whether a site found before still has what the build needs, judged on the chunks that are loaded now. */
+    private static boolean fits(ServerLevel level, BlockPos origin) {
+        return originAt(level, origin.getX(), origin.getZ(), new StringBuilder()).map(origin::equals).orElse(false);
     }
 
     /** The terminal looks into the tube, which runs out to the door at its side: out is a quarter turn from the way it faces. */
@@ -95,32 +208,27 @@ final class Keel {
         return facing.getOpposite().getCounterClockWise();
     }
 
-    /** The origin for a build centred here if its whole crash site is loaded, flat, clear of domes and vents, and has sea above it. */
-    private static Optional<BlockPos> originAt(ServerLevel level, int x, int z) {
+    /** The origin for a build centred here if its whole crash site is flat, clear of solid blocks above the floor, and has sea above it. Loads its chunks. */
+    private static Optional<BlockPos> originAt(ServerLevel level, int x, int z, StringBuilder why) {
         for (int cx = (x + AREA_MIN_X) >> 4; cx <= (x + AREA_MAX_X) >> 4; cx++) {
             for (int cz = (z - AREA_Z) >> 4; cz <= (z + AREA_Z) >> 4; cz++) {
-                if (loadChunksForTest) {
-                    level.getChunk(cx, cz);
-                }
-                if (level.getChunkSource().getChunkNow(cx, cz) == null || DomeClearance.reaches(new ChunkPos(cx, cz))) {
-                    return Optional.empty();
-                }
+                level.getChunk(cx, cz);
             }
-        }
-        if (VentLayout.crowds(x, z) || VentLayout.crowds(x + AREA_MIN_X, z) || VentLayout.crowds(x + AREA_MAX_X, z)) {
-            return Optional.empty();
         }
         int low = Integer.MAX_VALUE;
         int high = Integer.MIN_VALUE;
         for (int dx = AREA_MIN_X; dx <= AREA_MAX_X; dx += GRID) {
             for (int dz = -AREA_Z; dz <= AREA_Z; dz += GRID) {
-                int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x + dx, z + dz);
+                int floor = floorAt(level, x + dx, z + dz);
+                if (floor == NO_FLOOR) {
+                    return refuse(why, "no sea floor within reach of the plain at " + (x + dx) + "," + (z + dz));
+                }
                 low = Math.min(low, floor);
                 high = Math.max(high, floor);
             }
         }
         if (high - low > FLAT) {
-            return Optional.empty();
+            return refuse(why, "floor relief " + (high - low) + " (" + low + ".." + high + ")");
         }
         int floor = high;
         BlockPos origin = new BlockPos(x, floor - SINK, z);
@@ -130,12 +238,17 @@ final class Keel {
                 for (int y = floor; y <= origin.getY() + HULL_HEIGHT; y++) {
                     BlockState state = level.getBlockState(cell.set(x + dx, y, z + dz));
                     if (!state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && state.blocksMotion()) {
-                        return Optional.empty();
+                        return refuse(why, "solid " + state.getBlock() + " in the hull's box");
                     }
                 }
             }
         }
         return Optional.of(origin);
+    }
+
+    private static Optional<BlockPos> refuse(StringBuilder why, String reason) {
+        why.append(reason);
+        return Optional.empty();
     }
 
     /**
@@ -163,9 +276,7 @@ final class Keel {
             server.getFunctions().get(ResourceLocation.fromNamespaceAndPath("packpack", "sub_ready_" + part))
                     .ifPresent(function -> server.getFunctions().execute(function, readyAt));
         }
-        boolean built = StartStorage.origin(level).equals(spawn)
-                && !server.getCommandStorage().get(StartStorage.ID).contains(LaunchedSub.KEY);
-        LOGGER.info("A keel was laid at {}: {}", origin, built ? "the start storage follows it" : "the storage did not take it");
-        return built;
+        LOGGER.info("A keel was laid at {}", origin);
+        return true;
     }
 }

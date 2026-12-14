@@ -40,6 +40,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class CouncilTrader implements Merchant {
     private static final ResourceLocation BACKTANK_AIR = ResourceLocation.parse("create:banktank_air");
+    private static final int COIN_SLOT_MAX = 64;
     private static final int FULL_BACKTANK_AIR = WorldLayers.BACKTANK_AIR;
     private static final ResourceKey<Enchantment> CAPACITY = ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.parse("create:capacity"));
 
@@ -92,7 +93,8 @@ final class CouncilTrader implements Merchant {
                 boolean open = CouncilRules.open(ware, proven) && (ware.kind() != CouncilRules.Kind.KEEL || keelSite.isPresent());
                 int uses = open ? ledger.bought(ware.key()) : ware.limit();
                 Optional<ItemCost> part = Optional.ofNullable(ware.part()).map(p -> new ItemCost(item(p.item()), p.count()));
-                add(new ItemCost(item(CouncilRules.COIN), ware.price()), part, goods, uses, ware.limit(), () -> {
+                int slotCoins = Math.min(ware.price(), COIN_SLOT_MAX);
+                add(new ItemCost(item(CouncilRules.COIN), slotCoins), part, goods, uses, ware.limit(), ware.price() - slotCoins, () -> {
                     ledger.bought.merge(ware.key(), 1, Integer::sum);
                     if (ware.kind() == CouncilRules.Kind.KEEL) {
                         layKeel();
@@ -103,11 +105,42 @@ final class CouncilTrader implements Merchant {
     }
 
     private void add(ItemCost cost, ItemStack result, int uses, int maxUses, Runnable count) {
-        add(cost, Optional.empty(), result, uses, maxUses, count);
+        add(cost, Optional.empty(), result, uses, maxUses, 0, count);
     }
 
-    private void add(ItemCost cost, Optional<ItemCost> second, ItemStack result, int uses, int maxUses, Runnable count) {
-        MerchantOffer offer = new MerchantOffer(cost, second, result, 0, maxUses, 0, 0.0f);
+    /**
+     * A pay slot holds one stack, and the merchant menu caps what an offer asks of it there, so a price above a stack of
+     * coins is a stack in the slot and the rest taken from the buyer's pockets when the trade goes through.
+     */
+    private final class Priced extends MerchantOffer {
+        private final int surcharge;
+
+        Priced(ItemCost cost, Optional<ItemCost> second, ItemStack result, int maxUses, int surcharge) {
+            super(cost, second, result, 0, maxUses, 0, 0.0f);
+            this.surcharge = surcharge;
+        }
+
+        @Override
+        public boolean satisfiedBy(ItemStack first, ItemStack second) {
+            return super.satisfiedBy(first, second) && (surcharge == 0 || customer != null && customer.getInventory().countItem(item(CouncilRules.COIN)) >= surcharge);
+        }
+
+        void collect() {
+            int owed = surcharge;
+            var inventory = customer.getInventory();
+            for (int slot = 0; slot < inventory.getContainerSize() && owed > 0; slot++) {
+                ItemStack held = inventory.getItem(slot);
+                if (held.is(item(CouncilRules.COIN))) {
+                    int taken = Math.min(owed, held.getCount());
+                    held.shrink(taken);
+                    owed -= taken;
+                }
+            }
+        }
+    }
+
+    private void add(ItemCost cost, Optional<ItemCost> second, ItemStack result, int uses, int maxUses, int surcharge, Runnable count) {
+        MerchantOffer offer = new Priced(cost, second, result, maxUses, surcharge);
         for (int i = 0; i < uses; i++) {
             offer.increaseUses();
         }
@@ -210,6 +243,9 @@ final class CouncilTrader implements Merchant {
     @Override
     public void notifyTrade(MerchantOffer offer) {
         offer.increaseUses();
+        if (offer instanceof Priced priced && customer != null) {
+            priced.collect();
+        }
         Runnable count = counted.get(offer);
         if (count != null) {
             count.run();
