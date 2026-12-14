@@ -94,7 +94,7 @@ def test_no_quest_sends_a_player_to_a_command_only_an_operator_may_run():
 
 def test_the_vents_quest_says_how_to_get_there_and_what_to_mine_with():
     vents = text("vent_find")
-    assert f"rated {bq.HULL_RATING} m" in vents and "steel-lined suit" in vents and "iron pickaxe" in vents
+    assert f"rated {bq.HULL_RATING} m" in vents and "steel-lined suit" in vents and "with a pickaxe" in vents and "iron pickaxe" not in vents
     assert f"{bq.VENT_DEPTH} m down" in vents and "Vent Chart" in vents
     assert "vent_suit" in ALL["council_chart"].after
     assert recipes("steam_age_recipes")["gtceu:smelting/smelt_raw_cassiterite_ore_to_ingot"]["results"][0]["count"] == bq.CASSITERITE_TIN_INGOTS
