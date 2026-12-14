@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import downloads
 import numpy as np
 import pytest
 from e2e import client, client_tier, display, video
@@ -391,7 +392,10 @@ def test_a_client_mod_the_instance_lacks_is_fetched_into_the_base_and_checked_ag
     meta("present", "both", good)
     meta("server-only", "server", good)
     (pack / "mods" / "curseforge.pw.toml").write_text(
-        'filename = "curseforge.jar"\nside = "both"\n[download]\nhash-format = "sha1"\nhash = "00"\nmode = "metadata:curseforge"\n')
+        'filename = "curseforge.jar"\nside = "both"\n[download]\nhash-format = "sha512"\n'
+        f'hash = "{good}"\nmode = "metadata:curseforge"\n[update.curseforge]\nfile-id = 9966272\nproject-id = 1\n')
+    (pack / "mods" / "keyless.pw.toml").write_text(
+        'filename = "keyless.jar"\nside = "both"\n[download]\nhash-format = "sha1"\nhash = "00"\nmode = "metadata:curseforge"\n')
     base = tmp_path / "base"
     (base / "mods").mkdir(parents=True)
     (base / "mods" / "present.jar").write_bytes(b"installed")
@@ -401,12 +405,13 @@ def test_a_client_mod_the_instance_lacks_is_fetched_into_the_base_and_checked_ag
         asked.append(url)
         return body
 
-    assert client.complete_base(base, pack, fetch) == ["wanted.jar"]
-    assert asked == ["https://example.invalid/wanted.jar"]
+    assert client.complete_base(base, pack, fetch) == ["curseforge.jar", "wanted.jar"]
+    assert asked == ["https://edge.forgecdn.net/files/9966/272/curseforge.jar", "https://example.invalid/wanted.jar"]
     assert (base / "mods" / "wanted.jar").read_bytes() == body
     assert (base / "mods" / "present.jar").read_bytes() == b"installed"
     assert not (base / "mods" / "server-only.jar").exists()
-    assert not (base / "mods" / "curseforge.jar").exists()
+    assert (base / "mods" / "curseforge.jar").read_bytes() == body
+    assert not (base / "mods" / "keyless.jar").exists()
 
     meta("tampered", "client", "0" * 128)
     with pytest.raises(client.ClientError, match="tampered.jar"):
@@ -511,3 +516,10 @@ def test_a_move_that_never_draws_is_noted(tmp_path, monkeypatch):
 def test_a_move_expected_to_look_the_same_settles_without_a_change(tmp_path, monkeypatch):
     tier = glancing_tier(tmp_path, monkeypatch, [40])
     assert tier.after_move(lambda: None, stale_s=0.0) is not None
+
+
+def test_a_curseforge_only_mod_resolves_to_the_cdn_path_of_its_file_id():
+    meta = {"filename": "boids.jar", "download": {"mode": "metadata:curseforge"}, "update": {"curseforge": {"file-id": 9966272}}}
+    assert downloads.mod_url(meta) == "https://edge.forgecdn.net/files/9966/272/boids.jar"
+    assert downloads.mod_url({"filename": "x.jar", "download": {"url": "https://x/x.jar"}}) == "https://x/x.jar"
+    assert downloads.mod_url({"filename": "x.jar", "download": {"mode": "metadata:curseforge"}}) is None

@@ -40,10 +40,25 @@ def cached_download(url: str, digest: str, hash_format: str = "sha256", name: st
     return target
 
 
+CURSEFORGE_CDN = "https://edge.forgecdn.net/files/{head}/{tail}/{filename}"
+
+
+def mod_url(meta: dict) -> str | None:
+    """Where a packwiz mod's jar can be downloaded without an API key: its url, or for a metadata:curseforge mod the
+    CurseForge CDN path its file id gives (the same bytes packwiz-installer fetches, checked against the hash anyway)."""
+    table = meta.get("download", {})
+    if "url" in table:
+        return table["url"]
+    file_id = meta.get("update", {}).get("curseforge", {}).get("file-id")
+    if table.get("mode") != "metadata:curseforge" or file_id is None:
+        return None
+    return CURSEFORGE_CDN.format(head=file_id // 1000, tail=file_id % 1000, filename=meta["filename"])
+
+
 def pack_mod(meta: dict) -> Path:
     """A mod the pack lists, from its parsed packwiz .pw.toml, downloaded once into the cache."""
     table = meta["download"]
-    return cached_download(table["url"], table["hash"], table["hash-format"], meta["filename"])
+    return cached_download(mod_url(meta), table["hash"], table["hash-format"], meta["filename"])
 
 
 def packwiz_installer() -> Path:
