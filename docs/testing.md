@@ -1083,7 +1083,7 @@ What it found (2026-12-07):
 ## The robustness tier
 
 ```
-python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,newcomer] [--keep]
+python3 tools/e2e_run.py robustness-tier --java /path/to/java21 [--phases origin,hand,launch,rescue,agent_look,gates,newcomer] [--keep]
 ```
 
 The same display, server and client as the client tier (see "How it stays off the real desktop"), for what chapter 1 does to a player who breaks something or is not there for the launch.
@@ -1102,12 +1102,13 @@ What is set up over RCON is listed in the result's `notes.set_up_over_rcon`.
 3. `launch`: the battery repaired and the thruster and screw in place, the test probe makes the launch read its assembly as failed after Sable really made a ship out of the sub with the player in it (`/packpack probe assembly ship`), and the player right-clicks the helm.
    The chat says she would not come free, the helm is not launched, no ship is left, the player is where they stood, every one of the box's 6426 cells is as the world had saved it before (`sub.box_states`), the cabin is dry and the helm is ready; with the assembly working again a second right-click launches her.
 4. `newcomer`: the first client is closed and a second one, with another name, joins the launched world.
-   They must come to on the sea floor at the crash scar, carry the suit and a half-full backtank, be told the sub has launched with a distance and a bearing, and be alive, unhurt and breathing six seconds later.
-   Before the fix they were put in the open water where the sub had been (0.5 and 0.5, the scar is at -19 0), with no suit and no message.
+   With the launched sub's cabin open they must come to in her cabin, carry the suit and a half-full backtank, hold the council keycard and the Council Bearing, be told so, and be alive, unhurt and breathing six seconds later.
+   The crash scar arrival for a sub that is not loaded and dry is covered by `respawned_at_the_scar` and the tweaks mod's unit tests.
    The server JVM can crash on the inventory change this makes for a new player, which is the known issue below: the run is given `--server-jvm-flag=-XX:CompileCommand=dontinline,net.minecraft.world.item.ItemStack::*injectedFreshnessUpdate` until the pack protects every JVM itself.
 5. `rescue`: the agent rescue, which runs on the launched sub before `newcomer` (see "The agent rescue" below).
    It is written and has not been run yet.
 6. `agent_look`: the agent look and fair mode (see "The agent look and fair mode" below), on the start sub before the launch and on the launched ship after it.
+7. `gates`: in the first dome, the real client types `/home`, `/tpa`, `/warp` and `/back` (nothing moves it), lights an obsidian frame with flint and steel (the Nether portal must not light and the action bar says the way is shut), and opens the inventory with a Council Lining Plate and a steel-lined helmet for the icon and the tooltip frames.
 
 `--phases` runs only some of them: `newcomer`, `rescue` and `agent_look` alone launch over RCON first.
 
