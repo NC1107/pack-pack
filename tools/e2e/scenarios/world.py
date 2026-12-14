@@ -734,7 +734,8 @@ def vent_sulfur_regrows(ctx: Context) -> None:
               and before["crusts"] >= check_worldgen.MIN_VENT_CRUSTS, str(before))
     box = vent_sites.FIELD_RADIUS + 4
     y0, y1 = vent_sites.FLOOR_Y, vent_sites.FLOOR_Y + vent_sites.CENTRAL_HEIGHT
-    world.server.rcon(f"fill {site[0] - box} {y0} {site[1] - box} {site[0] + box} {y1} minecraft:water replace packpack_tweaks:sulfur_crust", resend=True)
+    for y in range(y0, y1 + 1):
+        world.server.rcon(f"fill {site[0] - box} {y} {site[1] - box} {site[0] + box} {y} {site[1] + box} minecraft:water replace packpack_tweaks:sulfur_crust", resend=True)
     mined = vent_status(world, site)
     ctx.check("mining every crust leaves none", mined["crusts"] == 0, str(mined))
     world.clock.advance(300)
