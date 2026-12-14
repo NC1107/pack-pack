@@ -724,6 +724,9 @@ def structure_patch_share(scan: worldgen_scan.Scan, counts: dict[tuple[int, int]
 VENT_CORE = "packpack_tweaks:vent_core"
 VENT_ORES = {"cassiterite": 12, "galena": 4, "sphalerite": 2, "pyrite": 2, "diamond": 1}
 MIN_VENT_ORE = 30
+VENT_CRUST = "packpack_tweaks:sulfur_crust"
+# Of a field's crusts, the ones a chimney's flank can lose to the chunk edge or a neighbour's reef.
+MIN_VENT_CRUSTS = vent_sites.CRUSTS * 3 // 4
 # A field is a real trip from the first dome and from the start: the dome basins' relief ends 432 blocks from their centres.
 MIN_VENT_FROM_DOME, MAX_VENT_FROM_FIRST_DOME, MIN_VENT_FROM_START = 520, 1000, 1000
 VENT_FLOOR_RING = 40
@@ -1045,6 +1048,7 @@ def check_vent(region: Region, site: tuple[int, int], domes: list[tuple[int, int
     ores: collections.Counter = collections.Counter()
     radius = vent_sites.FIELD_RADIUS + 6
     ore_outside = 0
+    crusts = 0
     plants = 0
     for x in range(site[0] - radius, site[0] + radius + 1):
         for z in range(site[1] - radius, site[1] + radius + 1):
@@ -1054,6 +1058,7 @@ def check_vent(region: Region, site: tuple[int, int], domes: list[tuple[int, int
                 name = reader.block(x, y, z)
                 if name.removeprefix("minecraft:") in VENT_PLANTS and math.hypot(x - site[0], z - site[1]) <= vent_sites.FIELD_RADIUS:
                     plants += 1
+                crusts += name == VENT_CRUST
                 if is_ore_block(name):
                     kind = name.split(":", 1)[1].removeprefix("basalt_").removesuffix("_ore")
                     ores[kind] += 1
@@ -1077,6 +1082,8 @@ def check_vent(region: Region, site: tuple[int, int], domes: list[tuple[int, int
         problems.append(f"{sum(ores.values())} ore blocks in all, at least {MIN_VENT_ORE} expected")
     if ore_outside:
         problems.append(f"{ore_outside} ore blocks beyond the field's radius")
+    if crusts < MIN_VENT_CRUSTS:
+        problems.append(f"{crusts} sulfur crusts, at least {MIN_VENT_CRUSTS} of the field's {vent_sites.CRUSTS} expected")
     if plants:
         problems.append(f"{plants} kelp or seagrass blocks on the field's bare floor")
     hanging = floating_plants(region, site, VENT_REACH, vent_sites.FLOOR_Y - 16, vent_sites.FLOOR_Y + RAVINE_PLANT_HEIGHT)
@@ -1086,7 +1093,7 @@ def check_vent(region: Region, site: tuple[int, int], domes: list[tuple[int, int
         problems.append(f"{dome_gap:.0f} blocks from a dome, at least {MIN_VENT_FROM_DOME} expected")
     if from_start < MIN_VENT_FROM_START:
         problems.append(f"{from_start:.0f} blocks from the start, at least {MIN_VENT_FROM_START} expected")
-    return {"site": list(site), "floor_y": floor, "depth_m": round(depth, 1), "ores": dict(ores), "core": reader.block(site[0], core_y, site[1]) == VENT_CORE,
+    return {"site": list(site), "floor_y": floor, "depth_m": round(depth, 1), "ores": dict(ores), "sulfur_crusts": crusts, "core": reader.block(site[0], core_y, site[1]) == VENT_CORE,
             "from_start": round(from_start), "from_first_dome": round(first_dome), "nearest_dome": round(dome_gap), "problems": problems}
 
 

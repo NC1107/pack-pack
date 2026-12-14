@@ -95,8 +95,20 @@ Every airlock tube has a barrel of relic hull plating, glass and a relic door, t
 The same barrel holds the Council's seed bank: wheat, carrots, potatoes, beetroot, pumpkins, melons, sugar cane, cabbage, tomatoes, onions and rice.
 No land crop grows in the open sea, so a dome's grass floor, tilled with a hoe, is where the Farmer's Delight and Ocean's Delight dishes that need them begin.
 Over each cache barrel stands the Council's requisition terminal, the reason to come back to a dome.
-It posts four requests a day (dried kelp blocks, cooked fish, bread, Farmer's Delight stews, tin dust, charcoal, resin, then bronze and steel plates, rubber and vent ore), each fillable twice, and pays PP Coins.
+It posts four requests, each fillable twice a day and each staying up for three days on a turnover of its own, so goods that take a while to make are still wanted when they are ready: dried kelp blocks, cooked fish, bread, Farmer's Delight stews, tin dust, charcoal, resin, then bronze and steel plates, rubber and vent ore.
+Every request pays its goods' worth at about 80 kelp plants to the coin, so a rubber ingot pays what ninety kelp do and no hand-in loop makes coins: nothing a terminal or a villager sells costs less than the board pays for it.
 Coins buy relic hull, glass and doors for the sub to grow, the seed bank's crops, a full spare backtank and a vent chart, a compass that points at the nearest vent field.
+Below those is the fabricator's work, which takes a GregTech part as well as coins and opens a tier at a time.
+A tier is proven by holding a piece of its machinery once, which earns an advancement: a steel ingot for the steam age, an LV machine hull for LV, an MV machine hull for MV.
+Until then its wares are listed used up.
+Steam age: a sonar module (50 coins and 2 vacuum tubes) that, used once, fits your helm readout for good with the nearest dome and vent field from the first day; a deep tank (80 coins and 4 steel plates), a copper backtank with Capacity that holds 15 minutes; a relic keel kit (150 coins and 8 steel plates); and a steam supply bag (25 coins).
+LV: the deeper tank (200 coins and 4 LV circuits, 20 minutes) and the LV supply bag (60 coins).
+MV: the MV supply bag (140 coins).
+A supply bag opens into a roll of its tier's loot table, so what it holds is data (`data/packpack_tweaks/loot_table/bags`) and never reaches past the tier: the steam bag has tin and sulfur dust, resin, rubber, red alloy and vacuum tubes, the LV bag the quartzite, apatite, cadmium and stibnite dust that nothing else gives plus resistors and circuits, the MV bag nickel, silver, aluminium and chromite dust plus circuits.
+They sell a few times a day.
+The keel kit is for the day the sub is lost, which is the day the first launch is on record and she is no longer loaded with dry standing room at her helm (sunk, crushed, flooded or left far behind), or, before the first launch, the day her helm is gone from the crash site.
+The terminal then lays a new keel on a flat, clear stretch of sea floor 60 to 180 blocks outside the dome with everything a launch needs seated, and the compass it sells points at her.
+She becomes the start sub for good: the launch, the respawn cabin, the wake spot and the dock follow her, and the old ship is forgotten.
 Nothing it sells is a metal or a diamond, and each dome keeps its own board, so the ledger is shared by everyone in it and survives a restart.
 The villagers of the village domes trade in coins as well: fishermen buy fish, farmers buy grain and smiths sell stone tools.
 The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal, and once it sits in the engine bay's cradle it seats itself on the drive, a gearbox and a gearshift that turns a 3 by 3 screw of nine submarine propellers on the transom, at about four blocks a second.
@@ -116,6 +128,7 @@ The quest book (chapter 1, lost below) walks through all of it.
 Past the airlock, GregTech's steam age is built from the sea, since the floor has no ore, coal or rubber tree.
 A dried kelp block burns for 4000 ticks in a steam boiler, smelts into charcoal, and two charcoal cook into coke, so a kelp farm is the coal mine and steel is iron and kelp.
 A steam extractor presses two kelp blocks into sticky resin, which GregTech's own recipes take to rubber with a sulfur dust.
+The sulfur comes from yellow sulfur crusts on the vent chimneys (14 to a field, 4 dust each, regrowing one every 8 minutes up to 10 after an absence).
 Tin is the limit: every sift leaves grains of it, about 240 sifts for the first boiler, and a steam forge hammer then crushes sediment for a little more, about 400 sediment for the first steam kit.
 If you die down there your stuff goes into a gravestone you can find again.
 Cod, salmon, tropical fish and the schooling Hybrid Aquatic fish gather in schools of dozens that flock and swim in the open water around you, not only over the floor.

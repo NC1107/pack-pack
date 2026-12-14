@@ -34,7 +34,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "497a41929d362cb2708c42cffa722d186d53834b13f2cddff270cf72932dc2a0"
+hash = "35581945cc27935ce9000619f1f657c69aaec009401812f0bcf1c6048c7acdc8"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -62,11 +62,11 @@ hash = "42e1cba5294faec6477c5e06296fc3c50e22c55c2996eab344cd3c6a6ec13b62"
 
 [[files]]
 file = "config/incontrol/spawn.json"
-hash = "936b622de443db685d1e2c1bc38f823f278c65c97024d00b75f802ce5ef2e927"
+hash = "c7c2d50f4508e8ef8012ade4924ac268c2514cfbf04c1c3d0210b8ed7d409972"
 
 [[files]]
 file = "config/incontrol/spawner.json"
-hash = "a8f4ca5f2ac91a42b709d6a2b162746f067c1055d1e2b18df5247e1370fbe855"
+hash = "d40e6eaa2fee0589de7303a11cbb7eac88739852db07563fddfac01f97105cb1"
 
 [[files]]
 file = "config/lostcities/common.toml"
@@ -1619,6 +1619,18 @@ hash = "c3f551df09e7450b50438156a9dba088acbfb8ea824093c56fa2affb556e435c"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/voyage.json"
 hash = "eb98ba4066d80063c11bb1ec46045952b09098cbc8dd22e9240c534490beb084"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/council/lv.json"
+hash = "49732d927d06e3ecccb8758fbd327059d112dc83da5942f12772e7e1d08845c7"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/council/mv.json"
+hash = "f6e8cc22d8899f4eab72434f06469c2c52af908f2acdc76133094f7f21b46527"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/council/steam.json"
+hash = "cce4f1b046f230562bd65d3969bf1bf88072b6d58ef52f067cd5277bb880b5a3"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/arrive_after_launch.mcfunction"
@@ -3765,7 +3777,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "2be90b62891d24350be7203985112a15a6fe7aeae18ddca5993331c4fa07023a"
+hash = "889fdcbafd002845f9d50787d7fad1a2c9e2c92631a298047a5994dcc554fe3c"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

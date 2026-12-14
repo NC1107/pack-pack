@@ -78,7 +78,9 @@ WORLD: tuple[Resource, ...] = (
         have("hammered or ground from sea sediment on the steam machines", TRICKLE, STEAM),
         have("smelted from vent cassiterite", STEADY, VENTS))),
     Resource("i:gtceu:gold_dust", "gold", (have(SIFTED + " on the brass meshes (5 to 13 percent a sift), city loot nuggets", TRICKLE, SEDIMENT, WORLDGEN),)),
-    Resource("i:gtceu:sulfur_dust", "sulfur", (have(SIFTED + " (tiny dust), vent pyrite", TRICKLE, SEDIMENT, VENTS),)),
+    Resource("i:gtceu:sulfur_dust", "sulfur", (
+        have("sulfur crusts on the vent chimneys' flanks (a field's 14 crusts give 56 dust, a return after a long absence 40)", STEADY, VENTS),
+        have(SIFTED + " (tiny dust)", TRICKLE, SEDIMENT))),
     Resource("i:minecraft:redstone", "redstone", (have(SIFTED + " on the advanced brass mesh, city loot", TRICKLE, SEDIMENT, WORLDGEN),), unit="item"),
     Resource("i:minecraft:kelp", "kelp", (have("grows on every sea floor", PLENTIFUL, STEAM),), unit="item"),
     Resource("i:minecraft:sand", "sand", (have("dug from the floor", PLENTIFUL, SEDIMENT),), unit="item"),

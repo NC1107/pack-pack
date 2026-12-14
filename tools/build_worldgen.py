@@ -32,6 +32,8 @@ from world_layers import (
     DOME_FLOOR_Y,
     DOME_GRID_CHUNKS,
     DOME_GRID_OFFSET,
+    DEEP_BAND_TOP_Y,
+    MIN_Y,
     SEA_FLOOR_MIN_Y,
     SEA_LEVEL,
     SEABED_Y,
@@ -423,6 +425,26 @@ CHAPTER1_ADVANCEMENTS = {
 }
 
 
+# The tiers the Council's fabricator and supply bags open with, each proven by holding a piece of that tier's own
+# machinery: steel for the steam age, a machine hull for LV and for MV. The terminal reads them (CouncilRules.PROOFS).
+COUNCIL_ADVANCEMENTS = {
+    "steam": ("gtceu:steel_ingot", "Steam Age", "Hold a steel ingot: the Council opens its steam tier wares and supply bags", "gtceu:steel_ingot"),
+    "lv": ("gtceu:lv_machine_hull", "Low Voltage", "Hold an LV machine hull: the Council opens its LV wares and supply bags", "gtceu:lv_machine_hull"),
+    "mv": ("gtceu:mv_machine_hull", "Medium Voltage", "Hold an MV machine hull: the Council opens its MV wares and supply bags", "gtceu:mv_machine_hull"),
+}
+
+
+def write_council_advancements() -> None:
+    parent = "packpack:chapter1/dome"
+    for name, (icon, title, description, proof) in COUNCIL_ADVANCEMENTS.items():
+        advancement = {"display": {"icon": {"id": icon}, "title": title, "description": description,
+                                   "announce_to_chat": True, "show_toast": True},
+                       "criteria": {"done": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": proof}]}}},
+                       "parent": parent}
+        write_json(DATAPACK / f"data/packpack/advancement/council/{name}.json", advancement)
+        parent = f"packpack:council/{name}"
+
+
 def write_chapter1_advancements() -> None:
     for name, (icon, title, description, parent, criteria) in CHAPTER1_ADVANCEMENTS.items():
         display = {"icon": {"id": icon}, "title": title, "description": description,
@@ -433,6 +455,7 @@ def write_chapter1_advancements() -> None:
         else:
             display["background"] = "minecraft:textures/block/deepslate_tiles.png"
         write_json(DATAPACK / f"data/packpack/advancement/chapter1/{name}.json", advancement)
+    write_council_advancements()
 
 
 def int_array(values: list[int]) -> str:
@@ -1180,6 +1203,20 @@ DEEP_SEA_MONSTERS = [f"myths_of_the_sea:{name}" for name in MYTHS_SPAWNS] + [
     f"tide:{name}" for name in ("moretidefish_reaver_shark", "moretidefish_electric_eel")]
 MONSTER_START_SAFE_RADIUS = 600
 
+# The deep band (world_layers.DEEP_BAND_TOP_Y down): deep-sea animals in the ravines and vent chambers, where a biome's
+# spawn list gives nothing. The biters can hurt a diver and keep to the band; the rest are what lives at a vent and
+# scavenges. Their drops are Hybrid Aquatic's raw fish, meat and claws, none of it metal (test_worldgen reads the tables).
+DEEP_BAND_BITERS = ("goblin_shark", "sixgill_shark", "fangtooth")
+DEEP_BAND_GRAZERS = ("yeti_crab", "giant_isopod", "spider_crab", "hagfish", "vampire_squid")
+# Sharks are the monsters of the band, so like Myths of the Sea's they are not met above it. The kinds that the
+# trenches' own spawn lists already hold (viperfish, anglerfish, tripod fish, snailfish) are left to those lists: a first
+# run with them in the band had 19 to 29 animals in range of a diver, snailfish alone 11.
+DEEP_BAND_SHARKS = ("goblin_shark", "sixgill_shark")
+# Per rule: the chance a second for a player in the band, the group, how far from the player, and the most of one kind
+# in the loaded world. A group of grazers is a few animals on the floor; a biter shows up now and then, alone.
+DEEP_BAND_BITER_RULE = {"per_second": 0.03, "amount": (1, 1), "distance": (24, 56), "max_this": 1}
+DEEP_BAND_GRAZER_RULE = {"per_second": 0.1, "amount": (1, 1), "distance": (12, 48), "max_this": 2}
+
 
 def write_deep_sea_monsters() -> None:
     for name, (biomes, weight, low, high) in MYTHS_SPAWNS.items():
@@ -1234,6 +1271,8 @@ def write_incontrol_spawn_rules() -> None:
         {"dimension": "minecraft:overworld", "mob": DEEP_SEA_MONSTERS, "minheight": TRENCH_TOP_Y + 1, "result": "deny"},
         {"dimension": "minecraft:overworld", "mob": DEEP_SEA_MONSTERS, "maxspawndist": MONSTER_START_SAFE_RADIUS,
          "result": "deny"},
+        {"dimension": "minecraft:overworld", "mob": [f"hybrid_aquatic:{name}" for name in DEEP_BAND_SHARKS],
+         "minheight": DEEP_BAND_TOP_Y + 1, "result": "deny"},
         # The whole sea floor is dark, so drowned spawn everywhere and pile up around a player
         # (12 to 22 within 64 blocks after a few minutes in testing). Most spawn attempts are
         # refused so despawning keeps it to a handful. A count limit does not work here: it
@@ -1249,7 +1288,7 @@ def write_incontrol_spawner() -> None:
     # HapiSpawnRulesMixin). In Control's spawner ignores biomes, so it only handles the bosses.
     # max_this caps a species across the whole world, but only for rules that name their mobs.
     def rule(category: str | list, per_second: float, amount: tuple[int, int], max_this: int, max_height: int,
-             distance: tuple[int, int] = (16, 48)) -> dict:
+             distance: tuple[int, int] = (16, 48), min_height: int = SEA_FLOOR_MIN_Y) -> dict:
         return {
             **({"mob": category} if isinstance(category, list) else {"mobsfrombiome": category}),
             "persecond": per_second,
@@ -1260,13 +1299,16 @@ def write_incontrol_spawner() -> None:
                 "inwater": True,
                 "norestrictions": True,
                 "mindist": distance[0], "maxdist": distance[1],
-                "minheight": SEA_FLOOR_MIN_Y, "maxheight": max_height,
+                "minheight": min_height, "maxheight": max_height,
                 "maxthis": max_this,
             },
         }
     write_json(INCONTROL_SPAWNER, [
         # A boss now and then, only down in the trenches, one at a time
         rule([f"hybrid_aquatic:{b}" for b in LAIR_BOSSES], 0.002, (1, 1), 1, TRENCH_TOP_Y, distance=(48, 96)),
+        *(rule([f"hybrid_aquatic:{name}" for name in names], settings["per_second"], settings["amount"], settings["max_this"],
+               DEEP_BAND_TOP_Y, distance=settings["distance"], min_height=MIN_Y)
+          for names, settings in ((DEEP_BAND_BITERS, DEEP_BAND_BITER_RULE), (DEEP_BAND_GRAZERS, DEEP_BAND_GRAZER_RULE))),
     ])
 
 

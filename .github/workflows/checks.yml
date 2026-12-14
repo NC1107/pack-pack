@@ -15,6 +15,12 @@ on:
       ref:
         type: string
         required: false
+      # The mod update branch asks for it: an update can rename or drop an item the quest book names, or add a recipe that
+      # makes iron from nothing, and only a booted server's recipe and item dumps show that.
+      live_recipes:
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -104,6 +110,45 @@ jobs:
             run/server/crash-reports/
           if-no-files-found: ignore
 
+  live-recipes:
+    # Boots a server on the mod versions under test and compares what it really holds with the committed copies: the recipes
+    # the quest book, the steam age and the progression analysis use, every recipe that makes an early tier item from
+    # non-gated inputs (tests/fixtures/recipe_producers.json), and the items, mobs and advancements the quest book and the
+    # spawn rules name. A pull request does not run it, since the pack's mods only change in the update branch; the nightly
+    # e2e suite runs the same checks in its ch1.recipe_closure scenario.
+    needs: repo-hygiene
+    if: inputs.live_recipes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: live-recipes-${{ hashFiles('pack/pack.toml', 'tools/*.py') }}
+          restore-keys: live-recipes-
+      - run: "python -m pip install --quiet --only-binary=:all: numpy==2.5.5"
+      - run: python tools/boot_server.py --java java --quiet
+      - run: python tools/e2e_run.py recipes --java java
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-recipes
+          path: |
+            run/e2e/runs/*/result.json
+            run/e2e/runs/*/*/logs/latest.log
+            run/e2e/runs/*/*/crash-reports/
+          if-no-files-found: ignore
+
   worldgen:
     # Generates a patch of the ocean with four domes and checks them, since a broken dome or an
     # air pocket only shows up in generated chunks.
@@ -151,6 +196,9 @@ jobs:
       # Every generated file in the repo has to be what tools/regen.py writes (the tweaks jar is the tweaks-mod job's),
       # and the patched Lost Cities and Lost Worlds jars what tools/patched_jars.json says they were built from.
       - run: python tools/regen.py --check --skip tweaks
+      # Mobs and blocks that drop an early tier item must be on tests/fixtures/mob_drop_allowlist.json; one run covers every world.
+      - if: matrix.world == 'default'
+        run: python tools/drop_leaks.py
       - run: ${{ matrix.check }}
       - if: always()
         uses: actions/upload-artifact@v7

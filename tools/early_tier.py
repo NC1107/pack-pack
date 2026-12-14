@@ -44,3 +44,13 @@ def is_early_tier(item: str) -> bool:
 
 def is_ore_block(block: str) -> bool:
     return _ORE.search(block) is not None
+
+
+# Loot tables the Council sells by the bag: they give out GregTech items on purpose, each tier's own and nothing of a
+# higher one, to a player who has proven the tier (tests/test_council.py). No container or fishing line reaches them, so
+# the scan of the world still finds nothing early tier lying around.
+SUPPLY_BAG_TABLES = {
+    "packpack_tweaks:bags/steam": "bought with coins at a terminal by a player who holds a steel ingot",
+    "packpack_tweaks:bags/lv": "bought with coins at a terminal by a player who holds an LV machine hull",
+    "packpack_tweaks:bags/mv": "bought with coins at a terminal by a player who holds an MV machine hull",
+}

@@ -172,42 +172,52 @@ def soft_blocks_command(args: argparse.Namespace) -> str:
 
 
 def recipes_command(args: argparse.Namespace) -> str:
-    """Boot a server, dump its recipes and compare the ones the quest book and the steam age depend on with the committed snapshots (or rewrite them)."""
+    """Boot a server, dump its recipes and items, and compare them with the committed snapshots (or rewrite them): the recipes the
+    quest book, the steam age and the progression analysis depend on, the recipes that make an early tier item from non-gated inputs
+    (against tests/fixtures/recipe_producers.json), and the items, mobs and advancements the quest book and spawn rules name."""
+    import pack_registry
+    import recipe_producers
     from chapter1 import analysis, steam
     from progression import analysis as progression
     from chapter1 import recipes as rc
-    from e2e import recipelist
+    from e2e import livechecks, recipelist
     from e2e.scenarios.context import prune
     from e2e.server import PACK_DIR, ServerInstance
     run = Run.start("recipes")
     with ServerInstance("recipes", java=args.java, memory=args.memory, overlay=PACK_DIR, run_root=run.artifacts) as server:
         live = recipelist.live_entries(server)
+        registry = pack_registry.live(server)
         server_dir = server.dir
+    fixture = pack_registry.read_fixture()
     relevant = analysis.book_relevant(live)
     steam_relevant = steam.SteamAge(live).relevant()
     added, removed, changed = recipelist.compare(live)
     steam_diff = rc.difference(steam_relevant, recipelist.committed(steam.SNAPSHOT))
     progression_relevant = progression.snapshot(live)
-    progression_diff = rc.difference(progression_relevant, recipelist.committed(progression.FIXTURE))
     run.notes.update({"recipes": len(live), "chapter1_recipes": len(relevant), "added": added, "removed": removed,
                       "changed": changed, "steam_recipes": len(steam_relevant), "steam_difference": steam_diff,
-                      "progression_recipes": len(progression_relevant), "progression_difference": progression_diff})
+                      "progression_recipes": len(progression_relevant)})
     if args.update:
         analysis.SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
         analysis.SNAPSHOT.write_text(rc.render(relevant), encoding="utf-8")
         steam.SNAPSHOT.write_text(rc.render(steam_relevant), encoding="utf-8")
         progression.FIXTURE.write_text(rc.render(progression_relevant), encoding="utf-8")
+        recipe_producers.ALLOWLIST.write_text(
+            recipe_producers.render(recipe_producers.producers(live), recipe_producers.read_allowlist()), encoding="utf-8")
+        pack_registry.FIXTURE.write_text(pack_registry.render(registry), encoding="utf-8")
         print(f"wrote {analysis.SNAPSHOT} with {len(relevant)} and {steam.SNAPSHOT} with {len(steam_relevant)} of {len(live)} recipes"
               + (f" ({rc.report(added, removed, changed)})" if added or removed or changed else ""))
         added, removed, changed = recipelist.compare(live)
         steam_diff = ([], [], [])
-        progression_diff = ([], [], [])
     run.check("the committed quest book recipes are the server's", not (added or removed or changed),
               rc.report(added, removed, changed) or f"{len(relevant)} of {len(live)} recipes")
     run.check("the committed steam age recipes are the server's", not any(steam_diff),
               rc.report(*steam_diff) or f"{len(steam_relevant)} of {len(live)} recipes")
-    run.check("the committed progression recipes are the server's", not any(progression_diff),
-              rc.report(*progression_diff) or f"{len(progression_relevant)} of {len(live)} recipes")
+    for name, ok, detail in livechecks.checks(live, registry):
+        run.check(name, ok, detail)
+    run.notes.update({f"registry_{kind}": len(registry[kind]) for kind in pack_registry.KINDS},
+                     registry_added={kind: sorted(set(registry[kind]) - set(fixture[kind]))[:50] for kind in pack_registry.KINDS},
+                     registry_removed={kind: sorted(set(fixture[kind]) - set(registry[kind]))[:50] for kind in pack_registry.KINDS})
     verdict = run.finish()
     if verdict == "PASS":
         prune(server_dir)
@@ -415,6 +425,12 @@ def fish_census_command(args: argparse.Namespace) -> str:
     return fish_census.run_census(fish_census.CensusOptions(
         java=args.java, memory=args.memory, keep=args.keep, label=args.label, samples=args.samples,
         only=tuple(args.station or ())))
+
+
+def deep_census_command(args: argparse.Namespace) -> str:
+    from e2e import deep_census
+    return deep_census.run_deep_census(deep_census.DeepOptions(
+        java=args.java, memory=args.memory, keep=args.keep, samples=args.samples, survival_s=args.survival_seconds))
 
 
 def kelp_trap_command(args: argparse.Namespace) -> str:
@@ -715,6 +731,13 @@ def build_parser() -> argparse.ArgumentParser:
     census.add_argument("--samples", type=int, default=4, help="samples per station, 20 s apart")
     census.add_argument("--station", action="append", help="only this station (floor, plus_35, plus_70, plus_120); repeatable")
     census.set_defaults(handler=fish_census_command)
+    deep = commands.add_parser("deep-census", help="a real client counts the deep band's animals over and in a vent chamber, and what bites a diver there")
+    deep.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    deep.add_argument("--memory", default="3G", help="server heap")
+    deep.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    deep.add_argument("--samples", type=int, default=6, help="samples per station, 30 s apart")
+    deep.add_argument("--survival-seconds", type=float, default=120.0, help="how long the survival diver stands on the floor")
+    deep.set_defaults(handler=deep_census_command)
     trap = commands.add_parser("kelp-trap", help="big sea life summoned in seaweed and floor clutter must swim out of it (dedicated server, no client)")
     trap.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
     trap.add_argument("--memory", default="3G", help="server heap")

@@ -63,6 +63,11 @@ public final class VentFields {
     /** Game ticks one ore takes to grow back, and how many a core makes up for after being away: a field is whole after a couple of weeks. */
     public static final int GROW_TICKS = 6000;
     public static final int MAX_CATCH_UP = 16;
+    /** A sulfur crust takes longer to grow back than an ore does, and a core makes up for fewer of them after an absence: ten of the fourteen. */
+    public static final int CRUST_GROW_TICKS = 9600;
+    public static final int CRUST_MAX_CATCH_UP = 10;
+    /** Sulfur dust one crust gives, so a whole field's fourteen are 56 and a return after a long absence 40. */
+    public static final int CRUST_DUST = 4;
     private static final int CHECK_TICKS = 100;
     private static final int PLUME_TICKS = 2;
     private static final int PLUME_RANGE = 48;
@@ -92,6 +97,19 @@ public final class VentFields {
                     .lightLevel(state -> 12)
                     .sound(SoundType.BASALT)
                     .noLootTable()));
+
+    public static final DeferredBlock<Block> CRUST = BLOCKS.register("sulfur_crust", () -> new Block(
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_YELLOW)
+                    .strength(1.5f, 6.0f)
+                    .sound(SoundType.BASALT)));
+
+    public static final DeferredItem<BlockItem> CRUST_ITEM = PackPackItems.ITEMS.register("sulfur_crust", () -> new BlockItem(CRUST.get(), new Item.Properties()) {
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable("block.packpack_tweaks.sulfur_crust.tooltip", CRUST_DUST).withStyle(ChatFormatting.GRAY));
+        }
+    });
 
     public static final DeferredItem<BlockItem> CORE_ITEM = PackPackItems.ITEMS.register("vent_core", () -> new BlockItem(CORE.get(), new Item.Properties()) {
         @Override
@@ -128,6 +146,12 @@ public final class VentFields {
     /** The core is only one when a field's site is at its column, so a placed one grows nothing. */
     public static boolean isCoreSite(BlockPos pos) {
         return pos.getY() == VentLayout.coreY() && VentLayout.isSite(pos.getX(), pos.getZ());
+    }
+
+    /** The rock a field's floor and chimneys are made of. */
+    static boolean isScorched(BlockState state) {
+        return state.is(Blocks.BLACKSTONE) || state.is(Blocks.BASALT) || state.is(Blocks.SMOOTH_BASALT) || state.is(Blocks.TUFF)
+                || state.is(Blocks.DEEPSLATE) || state.is(Blocks.POLISHED_BLACKSTONE);
     }
 
     @Nullable
@@ -219,10 +243,11 @@ public final class VentFields {
         }
     }
 
-    /** Keeps when it last grew, and puts ore back into the field's empty spots as the game's days pass. */
+    /** Keeps when it last grew, and puts ore and sulfur crusts back into the field's empty spots as the game's days pass. */
     public static final class VentCoreEntity extends BlockEntity {
         private static final long UNSET = Long.MIN_VALUE;
         private long lastCheck = UNSET;
+        private long lastCrustCheck = UNSET;
 
         public VentCoreEntity(BlockPos pos, BlockState state) {
             super(CORE_ENTITY.get(), pos, state);
@@ -232,56 +257,70 @@ public final class VentFields {
         protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
             super.saveAdditional(tag, registries);
             tag.putLong("last_check", lastCheck);
+            tag.putLong("last_crust_check", lastCrustCheck);
         }
 
         @Override
         protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
             super.loadAdditional(tag, registries);
             lastCheck = tag.contains("last_check") ? tag.getLong("last_check") : UNSET;
+            lastCrustCheck = tag.contains("last_crust_check") ? tag.getLong("last_crust_check") : UNSET;
         }
 
         void tick(ServerLevel level) {
             long now = level.getGameTime();
             if (now % CHECK_TICKS == 0 && isCoreSite(worldPosition)) {
-                grow(level, now);
+                lastCheck = regrow(lastCheck, now, GROW_TICKS, MAX_CATCH_UP, () -> hasEmptyOre(level), () -> growOre(level));
+                lastCrustCheck = regrow(lastCrustCheck, now, CRUST_GROW_TICKS, CRUST_MAX_CATCH_UP, () -> hasEmptyCrust(level), () -> growCrust(level));
             }
         }
 
-        /** Ore that grew back since the last check, at most {@link #MAX_CATCH_UP}; the clock keeps still while the field is whole. */
-        void grow(ServerLevel level, long now) {
-            if (lastCheck == UNSET) {
-                lastCheck = now;
+        /**
+         * The new clock of one kind of growth: what grew back since {@code last}, at most {@code cap}; the clock keeps still while the
+         * field is whole, so a visit that finds it whole starts the wait over only when something is mined.
+         */
+        private long regrow(long last, long now, int period, int cap, java.util.function.BooleanSupplier hasEmpty, java.util.function.BooleanSupplier growOne) {
+            if (last == UNSET) {
                 setChanged();
-                return;
+                return now;
             }
-            int due = (int) Math.min(MAX_CATCH_UP, (now - lastCheck) / GROW_TICKS);
+            int due = (int) Math.min(cap, (now - last) / period);
             if (due == 0) {
-                lastCheck = hasEmptySpot(level) ? lastCheck : now;
-                return;
+                return hasEmpty.getAsBoolean() ? last : now;
             }
             int grown = 0;
             for (int i = 0; i < due; i++) {
-                grown += growOne(level) ? 1 : 0;
+                grown += growOne.getAsBoolean() ? 1 : 0;
             }
-            lastCheck = grown < due || due == MAX_CATCH_UP ? now : lastCheck + (long) due * GROW_TICKS;
             setChanged();
+            return grown < due || due == cap ? now : last + (long) due * period;
         }
 
-        /** Rewinds the clock, so a test or an operator need not wait days for a field to grow. */
+        /** Rewinds the clocks, so a test or an operator need not wait days for a field to grow. */
         public void age(long ticks) {
-            lastCheck = (lastCheck == UNSET ? level.getGameTime() : lastCheck) - ticks;
+            long now = level.getGameTime();
+            lastCheck = (lastCheck == UNSET ? now : lastCheck) - ticks;
+            lastCrustCheck = (lastCrustCheck == UNSET ? now : lastCrustCheck) - ticks;
             setChanged();
         }
 
-        private boolean hasEmptySpot(ServerLevel level) {
-            return VentLayout.plan(site()).ores().stream().anyMatch(spot -> isEmpty(level, spotPos(spot)) && oreBlock(spot.ore()) != null);
+        private boolean hasEmptyOre(ServerLevel level) {
+            return VentLayout.plan(site()).ores().stream().anyMatch(spot -> isEmpty(level, orePos(spot)) && oreBlock(spot.ore()) != null);
+        }
+
+        private boolean hasEmptyCrust(ServerLevel level) {
+            return VentLayout.plan(site()).crusts().stream().anyMatch(spot -> isCrustGap(level, crustPos(spot)));
         }
 
         private VentLayout.Site site() {
             return new VentLayout.Site(worldPosition.getX(), worldPosition.getZ());
         }
 
-        private BlockPos spotPos(VentLayout.OreSpot spot) {
+        private BlockPos orePos(VentLayout.OreSpot spot) {
+            return new BlockPos(worldPosition.getX() + spot.dx(), floorTop() + spot.dy(), worldPosition.getZ() + spot.dz());
+        }
+
+        BlockPos crustPos(VentLayout.CrustSpot spot) {
             return new BlockPos(worldPosition.getX() + spot.dx(), floorTop() + spot.dy(), worldPosition.getZ() + spot.dz());
         }
 
@@ -290,15 +329,52 @@ public final class VentFields {
                     && level.getFluidState(pos.above()).is(FluidTags.WATER);
         }
 
-        private boolean growOne(ServerLevel level) {
+        /**
+         * A crust's spot that has none: mined out, which leaves open water with rock against it since a crust grows out of a chimney's flank,
+         * or still the plain rock of a field that was made before crusts were.
+         */
+        static boolean isCrustGap(ServerLevel level, BlockPos pos) {
+            if (!level.hasChunkAt(pos)) {
+                return false;
+            }
+            if (isScorched(level.getBlockState(pos))) {
+                return true;
+            }
+            if (!level.getBlockState(pos).is(Blocks.WATER)) {
+                return false;
+            }
+            for (Direction side : Direction.values()) {
+                BlockPos beside = pos.relative(side);
+                if (level.getBlockState(beside).isFaceSturdy(level, beside, side.getOpposite())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private boolean growOre(ServerLevel level) {
             List<VentLayout.OreSpot> spots = new java.util.ArrayList<>(VentLayout.plan(site()).ores());
             java.util.Collections.shuffle(spots, new java.util.Random(level.random.nextLong()));
             for (VentLayout.OreSpot spot : spots) {
-                BlockPos pos = spotPos(spot);
+                BlockPos pos = orePos(spot);
                 Block ore = oreBlock(spot.ore());
                 if (ore != null && level.hasChunkAt(pos) && isEmpty(level, pos)) {
                     level.setBlockAndUpdate(pos, ore.defaultBlockState());
                     level.sendParticles(ParticleTypes.BUBBLE_POP, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0.02);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private boolean growCrust(ServerLevel level) {
+            List<VentLayout.CrustSpot> spots = new java.util.ArrayList<>(VentLayout.plan(site()).crusts());
+            java.util.Collections.shuffle(spots, new java.util.Random(level.random.nextLong()));
+            for (VentLayout.CrustSpot spot : spots) {
+                BlockPos pos = crustPos(spot);
+                if (isCrustGap(level, pos)) {
+                    level.setBlockAndUpdate(pos, CRUST.get().defaultBlockState());
+                    level.sendParticles(ParticleTypes.BUBBLE_POP, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.4, 0.4, 0.4, 0.02);
                     return true;
                 }
             }
@@ -447,6 +523,14 @@ public final class VentFields {
                     }
                 }
             }
+            for (VentLayout.CrustSpot spot : plan.crusts()) {
+                if (spot.dx() == dx && spot.dz() == dz) {
+                    pos.setY(floor + spot.dy());
+                    if (isScorched(level.getBlockState(pos))) {
+                        level.setBlock(pos, CRUST.get().defaultBlockState(), 2);
+                    }
+                }
+            }
             return true;
         }
 
@@ -578,11 +662,6 @@ public final class VentFields {
             String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
             return state.is(BlockTags.CORAL_BLOCKS) || state.is(BlockTags.CORALS) || state.is(BlockTags.WALL_CORALS)
                     || path.contains("coral") || path.contains("sponge");
-        }
-
-        private static boolean isScorched(BlockState state) {
-            return state.is(Blocks.BLACKSTONE) || state.is(Blocks.BASALT) || state.is(Blocks.SMOOTH_BASALT) || state.is(Blocks.TUFF)
-                    || state.is(Blocks.DEEPSLATE) || state.is(Blocks.POLISHED_BLACKSTONE);
         }
 
         private static boolean isLooseGround(BlockState state) {

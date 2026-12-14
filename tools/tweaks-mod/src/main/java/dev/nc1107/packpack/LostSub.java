@@ -509,6 +509,11 @@ public final class LostSub {
         }
     }
 
+    /** Whether the launched sub is loaded and has dry standing room by her helm: one that has not is one nobody can board. */
+    static boolean hasCabin(ServerLevel level) {
+        return cabin(level, LaunchedSub.locate(level)).isPresent();
+    }
+
     /** The cabin of the launched ship if she is loaded and has dry standing room by her helm. */
     private static Optional<Cabin> cabin(ServerLevel level, Optional<LaunchedSub.Launched> launched) {
         if (launched.isEmpty() || !launched.get().live() || cabinClosedForTest) {

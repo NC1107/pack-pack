@@ -390,6 +390,8 @@ def test_a_client_mod_the_instance_lacks_is_fetched_into_the_base_and_checked_ag
     meta("wanted", "client", good)
     meta("present", "both", good)
     meta("server-only", "server", good)
+    (pack / "mods" / "curseforge.pw.toml").write_text(
+        'filename = "curseforge.jar"\nside = "both"\n[download]\nhash-format = "sha1"\nhash = "00"\nmode = "metadata:curseforge"\n')
     base = tmp_path / "base"
     (base / "mods").mkdir(parents=True)
     (base / "mods" / "present.jar").write_bytes(b"installed")
@@ -404,6 +406,7 @@ def test_a_client_mod_the_instance_lacks_is_fetched_into_the_base_and_checked_ag
     assert (base / "mods" / "wanted.jar").read_bytes() == body
     assert (base / "mods" / "present.jar").read_bytes() == b"installed"
     assert not (base / "mods" / "server-only.jar").exists()
+    assert not (base / "mods" / "curseforge.jar").exists()
 
     meta("tampered", "client", "0" * 128)
     with pytest.raises(client.ClientError, match="tampered.jar"):
