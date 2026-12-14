@@ -10,7 +10,6 @@ beyond what the server can say: spacing, clipping, textures and untranslated key
 from __future__ import annotations
 
 import json
-import re
 import time
 
 from e2e import client_tier
@@ -130,7 +129,7 @@ def terminal_by_tier(tier: Tier, cell: tuple[int, int, int]) -> None:
 
 def real_path(tier: Tier) -> None:
     tier.rcon(f"clear {PLAYER}")
-    for step, item in TIERS.items():
+    for step in TIERS:
         revoke(tier, f"packpack:council/{step}")
     for step, item in TIERS.items():
         tier.run.check(f"{step} is not awarded before its machine is held", not has(tier, f"packpack:council/{step}"), step)
