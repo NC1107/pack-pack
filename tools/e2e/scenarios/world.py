@@ -910,6 +910,7 @@ def council_terminal(ctx: Context) -> None:
     again = council_probe(world, "trade 0")
     ctx.check("a third fill is refused and the goods stay", not again["ready"] and again["inventory"].get(item) == count, str(again))
 
+    council_probe(world, "unlock dome")
     index, ware = wares["packpack_tweaks:relic_hull"]
     price, hull = ware[0], ware[2]
     council_probe(world, f"give {COUNCIL_COIN} {price * 3}")
@@ -934,7 +935,8 @@ def council_terminal(ctx: Context) -> None:
         council_probe(world, "skip 1")
         boards.append([o["cost"] for o in council_probe(world, "status")["offers"][:COUNCIL_SLOTS]])
     fresh = council_probe(world, "status")
-    ctx.check("a new day empties the ledger", all(o["uses"] == 0 for o in fresh["offers"]), str(fresh["offers"][:6]))
+    open_offers = fresh["offers"][:COUNCIL_SLOTS + council_ware_keys().index("sonar")]
+    ctx.check("a new day empties the ledger of the requests and the wares that are open", all(o["uses"] == 0 for o in open_offers), str(open_offers))
     ctx.check("and the board is a new one on some of the next days", any(b != [o["cost"] for o in day_one["offers"][:COUNCIL_SLOTS]] for b in boards), str(boards))
     ctx.check("the day counter moved on", fresh["epoch"] == day_one["epoch"] + 6, f"{day_one['epoch']} -> {fresh['epoch']}")
 
@@ -944,13 +946,14 @@ def council_terminal(ctx: Context) -> None:
     filled = council_probe(world, "status")
     world.server.rcon("save-all flush", resend=True)
     world.server.restart()
+    world.clock.freeze()
     after = council_probe(world, "status")
     ctx.check("a restart keeps the day and the filled request", after["epoch"] >= filled["epoch"]
               and after["offers"][0]["uses"] == filled["offers"][0]["uses"] == 1 and after["offers"][0]["cost"] == filled["offers"][0]["cost"],
               f"{filled['offers'][0]} -> {after['offers'][0]}")
 
     seen = {}
-    for profession, wants in (("fisherman", "minecraft:cod"), ("farmer", ("minecraft:wheat", "minecraft:potato", "minecraft:carrot", "minecraft:beetroot")), ("toolsmith", "minecraft:stone_pickaxe"),
+    for profession, wants in (("fisherman", ("minecraft:cod", "minecraft:salmon", "minecraft:fishing_rod")), ("farmer", ("minecraft:wheat", "minecraft:potato", "minecraft:carrot", "minecraft:beetroot")), ("toolsmith", ("minecraft:stone_pickaxe", "minecraft:stone_axe", "minecraft:stone_shovel")),
                               ("cleric", "minecraft:dried_kelp_block")):
         reply = council_probe(world, f"villager {profession}")
         seen[profession] = reply["offers"]
@@ -994,8 +997,8 @@ def council_fabricator(ctx: Context, world) -> None:
     for key in ("sonar", "deep", "deeper", "keel"):
         offer = offers[COUNCIL_SLOTS + keys.index(key)]
         item, count = bq.council_part(key)
-        ctx.check(f"the {key} ware costs {bq.council_ware(key)[1]} coins and {count} {item}", council_offer(offer)[0] == bq.council_ware(key)[1]
-                  and offer.get("cost_b") == f"{count} {item}", str(offer))
+        ctx.check(f"the {key} ware costs {bq.council_ware(key)[1]} coins (a stack in the pay slot, the rest from the pockets) and {count} {item}",
+                  council_offer(offer)[0] == min(bq.council_ware(key)[1], 64) and offer.get("cost_b") == f"{count} {item}", str(offer))
     ctx.check("every ware but the plain ones shows used up before a tier is proven (the list keeps its places)",
               all(offers[COUNCIL_SLOTS + keys.index(k)]["uses"] == offers[COUNCIL_SLOTS + keys.index(k)]["max"]
                   for k in ("sonar", "deep", "deeper", "keel", "bag_steam", "bag_lv", "bag_mv")), str(offers[COUNCIL_SLOTS + 10:]))
@@ -1016,6 +1019,12 @@ def council_fabricator(ctx: Context, world) -> None:
     ctx.check("a second sonar is not sold the same day", not again["ready"], str(again))
     council_probe(world, "clear")
 
+    short = council_probe(world, f"give {COUNCIL_COIN} 64")
+    council_probe(world, f"give {bq.council_part('deep')[0]} {bq.council_part('deep')[1]}")
+    index = COUNCIL_SLOTS + keys.index("deep")
+    ctx.check("a buyer holding only a stack of coins cannot buy an 80 coin tank (the pay slot caps what the offer asks)",
+              not council_probe(world, f"trade {index}")["ready"] and short[COUNCIL_COIN] == 64)
+    council_probe(world, "clear")
     deep = council_buy(world, "deep")
     tanks = deep["tanks"]
     ctx.check(f"a deep tank holds 900 air, a full copper tank and the Capacity enchantment's 300 over the usual {world_layers.BACKTANK_AIR}",
@@ -1023,6 +1032,7 @@ def council_fabricator(ctx: Context, world) -> None:
     council_probe(world, "clear")
     deeper_locked = council_buy(world, "deeper")
     ctx.check("the deeper tank waits for the LV tier", not deeper_locked["ready"], str(deeper_locked))
+    council_probe(world, "clear")
     council_probe(world, "clear")
     council_probe(world, "unlock lv")
     deeper = council_buy(world, "deeper")
@@ -1091,8 +1101,9 @@ def council_keel(ctx: Context, world) -> None:
     world.server.rcon("sable remove @e", resend=True)
     world.clock.advance(5)
     gone = council_probe(world, "keel")
-    ctx.check("with her gone the sub counts as lost and the Council has clear floor to lay a keel on", gone["lost"] is True and "site" in gone, str(gone))
-    ctx.note(keel_site=gone.get("site"), origin_before=gone["origin"])
+    survey = council_probe(world, "survey")["sites"]
+    ctx.check("with her gone the sub counts as lost and the Council has clear floor to lay a keel on", gone["lost"] is True and "site" in gone, f"{gone}: {survey}")
+    ctx.note(keel_site=gone.get("site"), origin_before=gone["origin"], survey=survey)
 
     bought = council_buy(world, "keel")
     after = council_probe(world, "keel")
@@ -1122,4 +1133,6 @@ def council_keel(ctx: Context, world) -> None:
     wake = world.server.rcon("packpack wake", resend=True)
     numbers = [int(n) for n in re.findall(r"-?\d+", wake)]
     rel = [after["origin"][0] + start_sub.WAKE_FEET[0], after["origin"][2] + start_sub.WAKE_FEET[2]]
-    ctx.check("with her gone the wake spot is the new sub's crash scar, not the first one's", len(numbers) == 3 and abs(numbers[0] - rel[0]) <= 2 and abs(numbers[2] - rel[1]) <= 2, f"{wake} against {rel}")
+    column = {} if len(numbers) == 3 else {**council_probe(world, f"column {rel[0]} {rel[1]}"), **{f"origin {k}": v for k, v in council_probe(world, f"column {after['origin'][0]} {after['origin'][2]}").items()}}
+    ctx.check("with her gone the wake spot is the new sub's crash scar, not the first one's", len(numbers) == 3 and abs(numbers[0] - rel[0]) <= 2 and abs(numbers[2] - rel[1]) <= 2,
+              f"{wake} against {rel}, the column there {column}")

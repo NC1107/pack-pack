@@ -133,6 +133,7 @@ def test_the_keel_follows_the_start_sub_it_rebuilds():
     assert (constant("AREA_MIN_X"), constant("AREA_MAX_X"), constant("AREA_Z")) == (x0, x1, z1)
     assert (constant("HULL_MIN_X"), constant("HULL_MAX_X"), constant("HULL_Z"), constant("HULL_HEIGHT")) == (low[0], high[0], high[2], high[1])
     assert wg.START_ORIGIN_Y == wg.START_FLOOR_Y - constant("SINK")
+    assert constant("START_FLOOR_Y") == wg.START_FLOOR_Y
 
 
 def test_the_keel_kit_is_sold_for_coins_and_a_steel_part():
