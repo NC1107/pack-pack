@@ -632,7 +632,7 @@
 		}
 		{
 			dependencies: ["7CA5358CD9C499D8"]
-			description: ["Hot water rises from cracks in the ravines between the domes, 400 m down, and the ore around the chimneys is the only ore in the sea." "Take the sub, whose hull is rated 450 m, leave her at the ravine and step out in the steel-lined suit." "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field, and the Vent Chart from the council terminal points at one too." "Mine the ore with an iron pickaxe or better and bring back eight raw cassiterite, which a furnace smelts into two tin ingots each." "The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every five minutes into the emptied spots."]
+			description: ["Hot water rises from cracks in the ravines between the domes, 400 m down, and the ore around the chimneys is the only ore in the sea." "Take the sub, whose hull is rated 450 m, leave her at the ravine and step out in the steel-lined suit." "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field, and the Vent Chart from the council terminal points at one too." "Mine the ore with a pickaxe, bare hands will not do, and bring back eight raw cassiterite, which a furnace smelts into two tin ingots each." "The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every five minutes into the emptied spots."]
 			icon: { count: 1, id: "gtceu:raw_cassiterite" }
 			id: "224465AB08728986"
 			rewards: [{
@@ -804,7 +804,7 @@
 		}
 		{
 			dependencies: ["780EA72AC9867E17"]
-			description: ["The Council's fabricator sells sealed supply bags, one kind for each tier you have shown the machinery of: hold a steel ingot for the steam age, an LV machine hull for LV, an MV machine hull for MV." "A steam bag costs 25 coins, an LV bag 60 and an MV bag 140, two, two and one a day." "Each holds a few of the tier's scarce dusts, the quartzite, apatite, cadmium and stibnite of LV and the nickel and silver of MV, and a few circuit parts. Never anything of a higher tier. Use a bag to open it."]
+			description: ["The Council's fabricator sells sealed supply bags, one kind for each tier you have shown the machinery of: hold a steel ingot for the steam age, an LV machine hull for LV, an MV machine hull for MV." "A steam bag costs 25 coins, an LV bag 60 and an MV bag 140. The terminal sells up to two steam, two LV and one MV a day." "Each holds a few of the tier's scarce dusts, the quartzite, apatite, cadmium and stibnite of LV and the nickel and silver of MV, and a few circuit parts. Never anything of a higher tier. Use a bag to open it."]
 			icon: { count: 1, id: "packpack_tweaks:supply_bag_steam" }
 			id: "7B6CFEB4B2BAA2B4"
 			rewards: [{

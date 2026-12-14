@@ -34,7 +34,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "3a46675b93e77ac2cd1d09d358bbe4d632da1402ef47d3422cf617d148d0f664"
+hash = "bb4d1203f8cb4680fc967b903c5d3ab00e24ff522c0519101ffffb1df3838197"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -2030,7 +2030,7 @@ hash = "baba5ae55992c155ce2459f8959561f48f1ff1ec4abbccec17e85dd41375fc82"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
-hash = "d4e5af9bb5aac9fa3f047ffc194175734688056eda1cac47c59a4fd22e2b76e4"
+hash = "ec5796d4a41ca3025f5ee7a6779c27800c96ca5c5c2db9c72ba2dd3d1a1ec1bd"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/refresh_start.mcfunction"

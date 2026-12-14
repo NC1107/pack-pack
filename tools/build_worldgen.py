@@ -355,7 +355,7 @@ QUEST_BOOK_SLOT = 8
 # What a new player is told once, where the way forward is: the log on the sub's lectern and the quest book in the hotbar.
 WELCOME = (
     "title @s times 10 100 20",
-    'title @s subtitle {"text":"Read the expedition log on the lectern, then open the quest book","color":"gray"}',
+    'title @s subtitle {"text":"The log on the lectern tells you where to start","color":"gray"}',
     'title @s title {"text":"Lost Below"}',
     'tellraw @s [{"text":"The expedition log lies on the lectern just aft of the door. ","color":"gray"},'
     '{"text":"The quest book is in the last slot of your hotbar: right-click it for what to do next.","color":"gray"}]',

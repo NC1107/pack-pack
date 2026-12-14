@@ -519,7 +519,7 @@ def build_steam() -> tuple[Quest, ...]:
             f"Hot water rises from cracks in the ravines between the domes, {VENT_DEPTH} m down, and the ore around the chimneys is the only ore in the sea.",
             f"Take the sub, whose hull is rated {HULL_RATING} m, leave her at the ravine and step out in the steel-lined suit.",
             "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field, and the Vent Chart from the council terminal points at one too.",
-            f"Mine the ore with an iron pickaxe or better and bring back {NUMBER_WORDS[VENT_CASSITERITE]} raw cassiterite, which a furnace smelts into {NUMBER_WORDS[CASSITERITE_TIN_INGOTS]} tin ingots each.",
+            f"Mine the ore with a pickaxe, bare hands will not do, and bring back {NUMBER_WORDS[VENT_CASSITERITE]} raw cassiterite, which a furnace smelts into {NUMBER_WORDS[CASSITERITE_TIN_INGOTS]} tin ingots each.",
             f"The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every {NUMBER_WORDS[vent_sites.GROW_MINUTES]} minutes into the emptied spots.",
         ), 24, 8, "gtceu:raw_cassiterite", (item("gtceu:raw_cassiterite", VENT_CASSITERITE),), after=("vent_suit",), xp=100),
         Quest("vent_sulfur", "Sulfur Crust", (
@@ -599,7 +599,7 @@ def build_council() -> tuple[Quest, ...]:
         ), 20, 10, "minecraft:compass", (checkmark("Buy a vent chart"),), after=("council_stores", "vent_suit"), coins=3),
         Quest("council_bags", "Supply Bags", (
             "The Council's fabricator sells sealed supply bags, one kind for each tier you have shown the machinery of: hold a steel ingot for the steam age, an LV machine hull for LV, an MV machine hull for MV.",
-            f"A steam bag costs {steam[1]} coins, an LV bag {lv[1]} and an MV bag {mv[1]}, {NUMBER_WORDS[steam[2]]}, {NUMBER_WORDS[lv[2]]} and {NUMBER_WORDS[mv[2]]} a day.",
+            f"A steam bag costs {steam[1]} coins, an LV bag {lv[1]} and an MV bag {mv[1]}. The terminal sells up to {NUMBER_WORDS[steam[2]]} steam, {NUMBER_WORDS[lv[2]]} LV and {NUMBER_WORDS[mv[2]]} MV a day.",
             "Each holds a few of the tier's scarce dusts, the quartzite, apatite, cadmium and stibnite of LV and the nickel and silver of MV, and a few circuit parts. Never anything of a higher tier. Use a bag to open it.",
         ), 14, 12, "packpack_tweaks:supply_bag_steam", (checkmark("Open a supply bag"),), after=("council_terminal",), coins=3),
         Quest("council_sonar", "Sonar Module", (

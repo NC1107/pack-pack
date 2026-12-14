@@ -178,6 +178,25 @@ def sifter_sifts_in_the_sub(ctx: Context) -> None:
     ctx.note(sifted=sifted)
 
 
+FAN_TICKS = 400
+FAN_KELP = 16
+
+
+@scenario("ch1.fan_dries_kelp", "an encased fan blowing up through a lit campfire turns dropped kelp into dried kelp, as the Kelp Fire quest says")
+def fan_dries_kelp(ctx: Context) -> None:
+    world = ctx.boot()
+    x, y, z = sifter_spot()
+    rcon = world.server.rcon
+    rcon(f"setblock {x} {y} {z} create:creative_motor[facing=up]{{ScrollValue:{bq.CRANK_RPM}}}", resend=True)
+    rcon(f"setblock {x} {y + 1} {z} create:encased_fan[facing=up]", resend=True)
+    rcon(f"setblock {x} {y + 2} {z} minecraft:campfire[lit=true]", resend=True)
+    world.clock.advance(20)
+    rcon(f'summon minecraft:item {x + 0.5} {y + 3.1} {z + 0.5} {{Item:{{id:"minecraft:kelp",count:{FAN_KELP}}},PickupDelay:32767}}', resend=True)
+    world.clock.advance(FAN_TICKS)
+    dried = rcon('execute if entity @e[type=item,nbt={Item:{id:"minecraft:dried_kelp"}}]', resend=True)
+    ctx.check("kelp blown through a lit campfire by an encased fan comes out as dried kelp", "passed" in dried, dried.strip())
+
+
 # A fresh world's floor within 3 chunks of the start sub, dug 8 blocks down. The closure solver takes sand, gravel and
 # kelp as digs, and a sub that rests on a floor with none of them near would leave a player stuck at the first recipe.
 MIN_DIGGABLE = {"minecraft:sand": 100, "minecraft:gravel": 100}

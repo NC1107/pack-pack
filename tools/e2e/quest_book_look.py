@@ -14,11 +14,15 @@ import time
 
 import build_quests
 import build_worldgen
+import start_sub
 import world_layers
 from e2e import client_tier
+from e2e.air_cheeses import BLOCK_AIR, USE_BUTTON
+from e2e.boarding_climb import suit_up
 from e2e.client_tier import PLAYER, Options, Tier
 from e2e.hatch_climb import ProbeOptions
 from e2e.result import Run
+from e2e.ship import ORIGIN
 
 REFUSAL = re.compile(r"Incorrect|Unknown|[Ee]rror|must be|[Nn]o player")
 TABS = {"field_guide_fish": "fish/minecraft:cod", "field_guide_trophies": "trophy/hybrid_aquatic:orca",
@@ -28,8 +32,13 @@ COIN = build_quests.COIN
 COINS = 37
 SETTLE_S = 2.5
 CENTRE = (640, 360)
+CRANK_SLACK_S = 8.0
+CRANK_HOLDS = 3
+MINE_S = 6.0
+VENT_ORE = "gtceu:basalt_cassiterite_ore"
 # The opened quest sits a little up and left of the centre once its page is closed (measured on a first run).
 OPENED_QUEST = (612, 333)
+NEXT_PAGE = (810, 519)
 # Top middle of the book: no quest, button or tooltip there.
 OUT_OF_THE_WAY = (660, 6)
 ZOOM_OUT_STEPS = 3
@@ -37,7 +46,8 @@ ZOOM_OUT_STEPS = 3
 REWARD_SPOTS = ((740, 330), (740, 320))
 BOOK_SLOT = 8
 ONBOARDING_QUESTS = ("wake", "air", "kelp", "tools", "sediment", "andesite", "alloy", "helmsman", "dome", "plating",
-                     "steam_fuel", "steam_tin", "steam_steel", "vent_find", "vent_diamond", "vent_end", "council_chart")
+                     "steam_fuel", "steam_tin", "steam_steel", "vent_find", "vent_sulfur", "vent_diamond", "vent_end", "council_chart",
+                     "council_bags", "council_sonar", "council_deep_tank", "council_keel")
 FULL_BACKTANK = f"create:copper_backtank[create:banktank_air={world_layers.BACKTANK_AIR}]"
 # The survival inventory at GUI scale 2: its left and top edge, and the last hotbar slot's centre in the GUI's pixels.
 INVENTORY_ORIGIN = (464, 194)
@@ -115,6 +125,30 @@ def coin(tier: Tier) -> None:
     escape(tier)
 
 
+def under_glass_second_page(tier: Tier) -> None:
+    """The dome quest's description has two pages: the arrow in the page's corner (measured on a first run) turns it."""
+    assert tier.game
+    open_book(tier, build_quests.object_id("chapter_1", "dome"))
+    tier.game.move_mouse(*NEXT_PAGE)
+    time.sleep(0.3)
+    tier.game.click(1)
+    time.sleep(1.0)
+    frame(tier, "quest-dome-page-2")
+    escape(tier)
+    escape(tier)
+
+
+def chapter_overview(tier: Tier) -> None:
+    """The chapter's graph, centred on the plating quest and zoomed out, to judge the dependency lines by eye."""
+    open_book(tier, build_quests.object_id("chapter_1", "plating"))
+    escape(tier)
+    frame(tier, "chapter-1")
+    zoom(tier, 5)
+    frame(tier, "chapter-1-whole")
+    zoom(tier, 4)
+    escape(tier)
+
+
 def onboarding_quests(tier: Tier) -> None:
     """The quests the onboarding pass rewrote, each opened on its own page, and the first-join lines as a player sees them."""
     replies = {}
@@ -130,8 +164,69 @@ def onboarding_quests(tier: Tier) -> None:
     tier.snapshot("first-join-title")
     tier.rcon(f"give {PLAYER} {FULL_BACKTANK}", resend=True)
     time.sleep(1.5)
-    reply = tier.rcon(f"advancement test {PLAYER} only packpack:chapter1/air", resend=True)
-    tier.run.check("a full backtank in the pack completes the Air advancement", "true" in reply.lower(), reply.strip())
+    reply = tier.rcon(f"execute if entity @a[name={PLAYER},advancements={{packpack:chapter1/air=true}}]", resend=True)
+    tier.run.check("a full backtank in the pack completes the Air advancement", "passed" in reply.lower(), reply.strip())
+
+
+def cranked_full_tank(tier: Tier) -> None:
+    """The sub's own crank fills the placed tank, and the tank picked up full completes the Air advancement."""
+    assert tier.game
+    named = start_sub.named_blocks()
+    tank, crank = tier.cell_world(named["backtank"]), tier.cell_world(named["crank"])
+    tier.rcon(f"gamemode survival {PLAYER}")
+    suit_up(tier)
+    tier.rcon(f"advancement revoke {PLAYER} only packpack:chapter1/air", resend=True)
+    x, y, z = crank
+    tier.rcon(f"tp {PLAYER} {x + 0.5} {y - 1} {z - 0.5} 0 30")
+    time.sleep(2.0)
+    tier.game.focus()
+    tier.look_at((x + 0.5, y + 0.5, z + 0.5))
+    air = None
+    for _ in range(CRANK_HOLDS):
+        tier.game.click(USE_BUTTON, hold_s=world_layers.BACKTANK_FILL_SECONDS + CRANK_SLACK_S)
+        match = BLOCK_AIR.search(tier.rcon(f"data get block {tank[0]} {tank[1]} {tank[2]}", resend=True))
+        air = int(match[1]) if match else None
+        if air == world_layers.BACKTANK_AIR:
+            break
+    tier.run.check(f"the placed tank is full ({world_layers.BACKTANK_AIR}) after {world_layers.BACKTANK_FILL_SECONDS} s of cranking",
+                   air == world_layers.BACKTANK_AIR, f"air {air}")
+    tier.rcon(f"tp {PLAYER} {tank[0] + 0.5} {tank[1]} {tank[2] + 0.5}")
+    tier.rcon(f"setblock {tank[0]} {tank[1]} {tank[2]} minecraft:air destroy", resend=True)
+    time.sleep(2.0)
+    reply = tier.rcon(f"execute if entity @a[name={PLAYER},advancements={{packpack:chapter1/air=true}}]", resend=True)
+    tier.run.check("picking up the cranked full tank completes the Air advancement", "passed" in reply.lower(), reply.strip())
+    tier.snapshot("air-advancement")
+    tier.rcon(f"advancement revoke {PLAYER} only packpack:chapter1/air", resend=True)
+    tier.rcon(f"gamemode creative {PLAYER}")
+
+
+def vent_ore_tiers(tier: Tier) -> None:
+    """Real mining of a vent ore block, bare handed and with each pickaxe: what the Vents quest says a pickaxe must be."""
+    assert tier.game
+    x, y, z = (a + o for a, o in zip(start_sub.sifter_spot(), ORIGIN, strict=True))
+    tier.rcon(f"gamemode survival {PLAYER}")
+    drops = {}
+    for tool in ("none", "wooden_pickaxe", "stone_pickaxe", "iron_pickaxe"):
+        tier.rcon("kill @e[type=item]", resend=True)
+        tier.rcon(f"setblock {x} {y + 1} {z} {VENT_ORE}", resend=True)
+        tier.rcon(f"item replace entity {PLAYER} hotbar.0 with " + ("minecraft:air" if tool == "none" else f"minecraft:{tool}"), resend=True)
+        tier.rcon(f"tp {PLAYER} {x + 0.5} {y} {z + 2.5} 180 0")
+        time.sleep(1.5)
+        tier.game.focus()
+        tier.look_at((x + 0.5, y + 1.5, z + 0.5))
+        tier.game.click(1, hold_s=MINE_S)
+        time.sleep(1.0)
+        gone = "passed" in tier.rcon(f"execute unless block {x} {y + 1} {z} {VENT_ORE}", resend=True)
+        on_the_floor = "passed" in tier.rcon("execute if entity @e[type=item,nbt={Item:{id:\"gtceu:raw_cassiterite\"}}]", resend=True)
+        picked_up = "raw_cassiterite" in tier.rcon(f"data get entity {PLAYER} Inventory", resend=True)
+        dropped = on_the_floor or picked_up
+        tier.rcon(f"clear {PLAYER} gtceu:raw_cassiterite", resend=True)
+        drops[tool] = {"broken": gone, "raw_cassiterite": dropped}
+    tier.run.notes["vent_ore_by_tool"] = drops
+    tier.run.check("mining the vent ore: any pickaxe gives raw cassiterite and bare hands do not, as the quest says",
+                   all(drops[tool]["raw_cassiterite"] for tool in drops if tool != "none") and not drops["none"]["raw_cassiterite"],
+                   str(drops))
+    tier.rcon(f"gamemode creative {PLAYER}")
 
 
 def warm_up(tier: Tier) -> None:
@@ -149,11 +244,15 @@ def execute(tier: Tier) -> None:
     tier.start_client()
     tier.check_join()
     tier.rcon("time set 6000", resend=True)
+    cranked_full_tank(tier)
+    vent_ore_tiers(tier)
     tier.rcon(f"gamemode creative {PLAYER}")
     assert tier.game
     tier.game.focus()
     warm_up(tier)
     onboarding_quests(tier)
+    under_glass_second_page(tier)
+    chapter_overview(tier)
     tabs(tier)
     trophy(tier)
     coin(tier)
