@@ -43,7 +43,7 @@ Notes on the numbers:
 - Section count is 42 against 24, but below a floor every section is one block (sand, then bedrock), so it costs next to nothing in the save (measured below).
 - The relic hull is rated 400 today (`config/submarine_hull.json`, 12 blocks), exactly the ravine's floor.
   Rating should be the band's depth plus 50: relic hull and glass 450 for the first ravine, a new hull material at 500 for tier 2, 550 for the abyssal plain and 600 for the trenches.
-- Suits: the copper suit holds 220 m and the steel-lined 300 m (`SuitRating`).
+- Suits: the copper suit holds 220 m and the steel-lined 450 m (`SuitRating`).
   Neither reaches 400, so the first ravine is a sub trip by design (the same rule the domes already use).
   A pressure suit tier at 450 or more is an open product question, not needed for phase 3.
 - The 120 and 280 m limits of Create Deep Seas are handled already: 120 is its unsuited limit (`SuitRating.UNSUITED_DEPTH_METRES`) and `DiverDepthMixin` swaps the 280 constant.
@@ -395,7 +395,7 @@ Not measured and still open:
    Every reference to `FLOOR_Y` -52 and the 236 m, the copper-versus-steel suit gating (the steel suit's whole reason is the hollow's 236 m) and the quest text change at once.
    The steel lining then gates the plain's trenches rather than the vents; decide what it is for.
 6. **Hull rating arithmetic.**
-   The relic hull at 400 sits exactly on the ravine's floor (400 m), so it needs 450 before the first ravine or the first descent implodes the sub.
+   The relic hull at 400 sat exactly on the ravine's floor (400 m), so it is rated 450 (`submarine_hull.json`), and `globalMaxDepthCap` in `create_submarine-server.toml` is 450 too: it was left at 400, which capped every relic block at 400 whatever the file said.
 7. **The air layer is now 70 blocks.**
    Anything built above y 256 (a ship climbing past it, a very tall build) fails.
    The toxic air makes that a place nobody wants to be, which matches the owner's note.

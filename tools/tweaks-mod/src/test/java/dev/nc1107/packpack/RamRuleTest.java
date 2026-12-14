@@ -69,11 +69,11 @@ class RamRuleTest {
 
     @Test
     void everyCrackLowersTheDepthABlockHolds() {
-        assertEquals(400, RamRule.crackedRating(400, 0));
-        assertEquals(340, RamRule.crackedRating(400, 1));
-        assertEquals(280, RamRule.crackedRating(400, 2));
-        assertEquals(220, RamRule.crackedRating(400, RamRule.LAST_CRACK));
-        assertEquals(220, RamRule.crackedRating(400, RamRule.LAST_CRACK + 1));
+        assertEquals(450, RamRule.crackedRating(450, 0));
+        assertEquals(383, RamRule.crackedRating(450, 1));
+        assertEquals(315, RamRule.crackedRating(450, 2));
+        assertEquals(248, RamRule.crackedRating(450, RamRule.LAST_CRACK));
+        assertEquals(248, RamRule.crackedRating(450, RamRule.LAST_CRACK + 1));
         assertEquals(1, RamRule.crackedRating(1, RamRule.LAST_CRACK));
     }
 

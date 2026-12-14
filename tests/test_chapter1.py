@@ -30,7 +30,7 @@ LEGACY_IDS = {
 
 
 def text(key: str) -> str:
-    return " ".join(QUESTS[key].description)
+    return " ".join(bq.plain(line) for line in QUESTS[key].description)
 
 
 def numbers(key: str) -> set[int]:
@@ -455,20 +455,39 @@ def test_the_quests_that_leave_recipes_to_the_recipe_viewer_carry_no_numbers():
     assert numbers("plating") == {bq.HULL_RATING}
 
 
-def test_every_page_of_quest_text_fits_the_panel():
-    for q in bq.CHAPTER1:
-        page = 0
-        for line in (*q.description, bq.PAGEBREAK):
+BOOK = bq.CHAPTER1 + bq.STEAM + bq.COUNCIL
+
+
+def test_every_page_of_quest_text_fits_the_panel_and_the_first_page_reads_at_a_glance():
+    for q in BOOK:
+        pages = bq.pages(q.description)
+        assert all(sum(len(line) + 1 for line in page) <= bq.PAGE_CHARS for page in pages), q.key
+        assert all(pages), f"{q.key} has an empty page"
+        assert 2 <= len(pages[0]) <= bq.FIRST_PAGE_LINES or len(pages[0]) == 1 and len(pages) == 1, q.key
+        assert all(len(line) <= 170 for page in pages for line in page), q.key
+
+
+def test_every_quest_states_its_goal_in_a_short_subtitle():
+    for q in BOOK:
+        assert q.subtitle and len(q.subtitle) <= 60 and q.subtitle == q.subtitle.strip() and "&" not in q.subtitle, q.key
+        assert f"subtitle: {bq.snbt_string(q.subtitle)}" in bq.quest_snbt("chapter_1", q)
+
+
+def test_colour_codes_are_the_book_vocabulary_and_every_span_is_closed():
+    allowed = {code[1] for code in bq.COLOURS.values()} | {"r"}
+    for q in BOOK:
+        for line in q.description:
             if line == bq.PAGEBREAK:
-                assert page <= bq.PAGE_CHARS, (q.key, page)
-                page = 0
-            else:
-                page += len(line) + 1
+                continue
+            codes = re.findall(r"&(.)", line)
+            assert set(codes) <= allowed, (q.key, line)
+            assert "&" not in bq.plain(line), (q.key, line)
+            assert codes.count("r") == len(codes) - codes.count("r"), (q.key, line)
 
 
 def test_quest_text_follows_the_house_style():
-    for q in bq.CHAPTER1:
-        for line in (q.title, *q.description):
+    for q in BOOK:
+        for line in (q.title, q.subtitle, *(bq.plain(d) for d in q.description)):
             assert "—" not in line and "–" not in line, q.key
             assert line == line.strip() and "  " not in line, q.key
 

@@ -48,9 +48,16 @@ class RespawnTextTest {
     void aNewcomerAfterTheLaunchIsToldTheSubLeftWithoutThem() {
         String text = RespawnText.arrival(at(300, -300, true), 0, 0);
         assertEquals("The sub has already launched. " + WOKE + " "
-                + "Your sub is 424 blocks to the north-east, bearing 045.", text);
+                + "Your sub is 424 blocks to the north-east, bearing 045." + RespawnText.KEYCARD, text);
         assertFalse(text.contains("flooded"));
-        assertTrue(RespawnText.arrival(Optional.empty(), 0, 0).endsWith("backtank in your pack."));
+        assertTrue(RespawnText.arrival(Optional.empty(), 0, 0).contains("backtank in your pack."));
+    }
+
+    @Test
+    void aNewcomerTakenIntoTheCabinIsToldAboutTheirKeycard() {
+        String text = RespawnText.arrivalInCabin();
+        assertTrue(text.contains("came to in her cabin"));
+        assertTrue(text.endsWith("keycard and the bearing to the first dome's airlock are in your pack."), text);
     }
 
     @Test

@@ -721,7 +721,7 @@ def write_dome_loot() -> None:
 # Aquaculture's boxes and Tide's crates are fished up from the open sea, and Supplementaries' galleon sails on it.
 SALVAGED_NAMESPACES = ("hopo", "mos", "underwater_village", "hybrid_aquatic", "aquaculture", "tide", "supplementaries")
 SALVAGED_VANILLA = (
-    "minecraft:chests/shipwreck_supply", "minecraft:chests/shipwreck_treasure", "minecraft:chests/buried_treasure",
+    "minecraft:chests/shipwreck_supply", "minecraft:chests/shipwreck_treasure", "minecraft:chests/shipwreck_map", "minecraft:chests/buried_treasure",
     "minecraft:chests/underwater_ruin_big", "minecraft:chests/underwater_ruin_small", "minecraft:chests/ruined_portal",
     "minecraft:archaeology/ocean_ruin_cold", "minecraft:archaeology/ocean_ruin_warm",
     "minecraft:chests/stronghold_corridor", "minecraft:chests/stronghold_crossing", "minecraft:chests/stronghold_library",

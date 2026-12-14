@@ -30,7 +30,7 @@ def test_the_readme_says_how_often_the_core_grows_an_ore_back():
 def test_the_quest_book_quotes_the_minutes_the_core_takes():
     grow = java_constant("GROW_TICKS")
     assert vent_sites.GROW_MINUTES == grow // 1200
-    text = " ".join(" ".join(q.description) for chapter in bq.chapters() for q in chapter.quests)
+    text = " ".join(" ".join(bq.plain(line) for line in q.description) for chapter in bq.chapters() for q in chapter.quests)
     assert f"one ore grows back every {bq.NUMBER_WORDS[vent_sites.GROW_MINUTES]} minutes" in text
 
 

@@ -20,6 +20,12 @@ _EARLY_TIER = re.compile(
     r"|minecraft:raw_(?:iron|gold|copper)(?:_block)?"
     r"|minecraft:(?:diamond|diamond_block|netherite_scrap|ancient_debris|netherite_upgrade_smithing_template"
     r"|trident|tnt|ender_eye)"
+    r"|minecraft:(?:deepslate_)?(?:copper|emerald|coal)_ore|minecraft:(?:emerald|coal)_block"
+    r"|minecraft:(?:waxed_)?(?:(?:exposed|weathered|oxidized)_)?(?:cut_)?copper(?:_block)?"
+    r"|minecraft:(?:obsidian|crying_obsidian)"
+    r"|minecraft:(?:(?:water|lava|powder_snow|milk)_)?bucket|minecraft:(?:flint_and_steel|shears|clock)"
+    r"|minecraft:(?:iron_door|iron_trapdoor|iron_bars|chain|hopper|cauldron|(?:chipped_|damaged_)?anvil|minecart)"
+    r"|minecraft:(?:powered_|detector_|activator_)?rail"
     r"|gtceu:.+"
     r")$"
 )

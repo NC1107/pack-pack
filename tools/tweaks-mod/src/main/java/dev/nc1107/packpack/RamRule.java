@@ -24,7 +24,7 @@ public final class RamRule {
     static final int LAST_CRACK = 3;
     private static final int SPREAD = 2;
     /**
-     * The share of a block's depth rating each crack level takes. Relic plating (400 m) at its last crack holds 220 m:
+     * The share of a block's depth rating each crack level takes. Relic plating (450 m) at its last crack holds 248 m:
      * still the 200 m floor of the start, not the trenches, so a cracked sub is safe where she was hit and must be
      * mended before she goes deeper.
      */

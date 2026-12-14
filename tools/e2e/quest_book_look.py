@@ -45,9 +45,7 @@ ZOOM_OUT_STEPS = 3
 # Where an opened quest's page shows its reward (measured on a first run), with a little slack.
 REWARD_SPOTS = ((740, 330), (740, 320))
 BOOK_SLOT = 8
-ONBOARDING_QUESTS = ("wake", "air", "kelp", "tools", "sediment", "andesite", "alloy", "helmsman", "dome", "plating",
-                     "steam_fuel", "steam_tin", "steam_steel", "vent_find", "vent_sulfur", "vent_diamond", "vent_end", "council_chart",
-                     "council_bags", "council_sonar", "council_deep_tank", "council_keel")
+BOOK_QUESTS = {q.key: q for q in build_quests.CHAPTER1 + build_quests.STEAM + build_quests.COUNCIL}
 FULL_BACKTANK = f"create:copper_backtank[create:banktank_air={world_layers.BACKTANK_AIR}]"
 # The survival inventory at GUI scale 2: its left and top edge, and the last hotbar slot's centre in the GUI's pixels.
 INVENTORY_ORIGIN = (464, 194)
@@ -125,19 +123,6 @@ def coin(tier: Tier) -> None:
     escape(tier)
 
 
-def under_glass_second_page(tier: Tier) -> None:
-    """The dome quest's description has two pages: the arrow in the page's corner (measured on a first run) turns it."""
-    assert tier.game
-    open_book(tier, build_quests.object_id("chapter_1", "dome"))
-    tier.game.move_mouse(*NEXT_PAGE)
-    time.sleep(0.3)
-    tier.game.click(1)
-    time.sleep(1.0)
-    frame(tier, "quest-dome-page-2")
-    escape(tier)
-    escape(tier)
-
-
 def chapter_overview(tier: Tier) -> None:
     """The chapter's graph, centred on the plating quest and zoomed out, to judge the dependency lines by eye."""
     open_book(tier, build_quests.object_id("chapter_1", "plating"))
@@ -150,11 +135,18 @@ def chapter_overview(tier: Tier) -> None:
 
 
 def onboarding_quests(tier: Tier) -> None:
-    """The quests the onboarding pass rewrote, each opened on its own page, and the first-join lines as a player sees them."""
+    """Every quest of the story chapter, each opened on its own page and turned through its pages, and the first-join lines as a player sees them."""
+    assert tier.game
     replies = {}
-    for key in ONBOARDING_QUESTS:
+    for key, quest in BOOK_QUESTS.items():
         replies[key] = open_book(tier, build_quests.object_id("chapter_1", key))
         frame(tier, f"quest-{key}")
+        for page in range(2, len(build_quests.pages(quest.description)) + 1):
+            tier.game.move_mouse(*NEXT_PAGE)
+            time.sleep(0.3)
+            tier.game.click(1)
+            time.sleep(1.0)
+            frame(tier, f"quest-{key}-p{page}")
         escape(tier)
         escape(tier)
     tier.run.notes["open_onboarding"] = replies
@@ -251,7 +243,6 @@ def execute(tier: Tier) -> None:
     tier.game.focus()
     warm_up(tier)
     onboarding_quests(tier)
-    under_glass_second_page(tier)
     chapter_overview(tier)
     tabs(tier)
     trophy(tier)

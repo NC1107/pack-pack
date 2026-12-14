@@ -18,7 +18,7 @@ ALL = {q.key: q for q in bq.CHAPTER1 + bq.STEAM + bq.COUNCIL}
 
 
 def text(key: str) -> str:
-    return " ".join(ALL[key].description)
+    return " ".join(bq.plain(line) for line in ALL[key].description)
 
 
 def recipes(name: str) -> dict[str, dict]:
@@ -53,7 +53,7 @@ def test_under_glass_teaches_docking_first_and_the_keycard_on_foot_as_the_fallba
 def test_one_name_for_the_helm_modes_everywhere():
     modes = {LANG["hud.packpack_tweaks.mode.follow"], LANG["hud.packpack_tweaks.mode.hold"]}
     assert modes == {"FOLLOW", "HOLD"}
-    sources = {"quests": " ".join(" ".join(q.description) for q in bq.CHAPTER1), "log": " ".join(start_sub.LOG_PAGES),
+    sources = {"quests": " ".join(" ".join(bq.plain(line) for line in q.description) for q in bq.CHAPTER1), "log": " ".join(start_sub.LOG_PAGES),
                "lang": " ".join(LANG.values()), "readme": README}
     for name, words in sources.items():
         assert not re.search(r"(?i)\b(follow|hold) mode\b", words), name
@@ -132,7 +132,7 @@ def test_the_kelp_quest_asks_for_one_block_more_than_the_sub_holds_and_says_to_p
     assert bq.KELP_TASK_BLOCKS == bq.START_FUEL_BLOCKS + bq.BARREL_KELP_BLOCKS + 1
     assert ALL["kelp"].tasks == (bq.item("minecraft:dried_kelp_block", bq.KELP_TASK_BLOCKS),)
     assert f"pack {bq.KELP_PER_BLOCK} dried kelp into a block" in text("kelp")
-    assert "chest" not in text("kelp") and "starting kit holds a harpoon gun" in text("kelp")
+    assert "chest" not in text("kelp") and "kit's harpoon gun" in text("kelp")
 
 
 def test_the_tools_quest_teaches_only_the_recipes_the_pack_has():
@@ -163,8 +163,8 @@ def test_the_air_quest_waits_on_a_full_tank_and_its_numbers_are_the_generated_on
     assert criteria["trigger"] == "minecraft:inventory_changed"
     tank = criteria["conditions"]["items"][0]
     assert tank["components"] == {"create:banktank_air": world_layers.BACKTANK_AIR}
-    assert f"{world_layers.BACKTANK_MINUTES} minutes of breath and about {world_layers.BACKTANK_FILL_SECONDS} seconds" in text("air")
-    assert "place yours" in text("air") and "hold the crank" in text("air")
+    assert f"{world_layers.BACKTANK_FILL_SECONDS} seconds fill {world_layers.BACKTANK_MINUTES} minutes of breath" in text("air")
+    assert "place yours" in text("air") and "Hold the crank" in text("air")
 
 
 def test_the_hand_crank_fills_a_tank_in_the_seconds_the_book_says():

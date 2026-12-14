@@ -292,7 +292,7 @@ def test_the_wrecks_need_no_settling_functions_or_sinks_tag(tmp_path, monkeypatc
 def quest_text(key: str) -> str:
     import build_quests
     (quest,) = [q for q in build_quests.CHAPTER1 if q.key == key]
-    return " ".join(quest.description)
+    return " ".join(build_quests.plain(line) for line in quest.description)
 
 
 def test_the_sifter_text_does_not_say_all_nuggets_feed_only_the_alloy():

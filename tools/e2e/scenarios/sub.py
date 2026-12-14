@@ -391,6 +391,14 @@ def respawn_unloaded(ctx: Context) -> None:
     world.server.rcon("packpack probe cabin closed", resend=True)
     closed = world.server.rcon("packpack cabin", resend=True)
     ctx.check("a sub that cannot take her in (control) still sends the player on to a dome", not CABIN_REPLY.search(closed), closed[:120])
+    ctx.check("with the sub flooded a death in the sea is decided as the dome", "decide DOME" in world.server.rcon("packpack decide sea", resend=True))
+    world.server.rcon("packpack probe cabin open", resend=True)
+    world.server.rcon("packpack probe hold", resend=True)
+    world.clock.advance(HOLD_SETTLE_TICKS)
+    for who in ("sea", "forced_dome"):
+        decided = world.server.rcon(f"packpack decide {who}", resend=True)
+        ctx.check(f"with the sub restored the next death ({who}) is decided as the cabin, not the dome", "decide SUB" in decided, decided[:120])
+    world.server.rcon("packpack probe unhold", resend=True)
 
 
 UNSEALED_CELL = re.compile(r"(-?\d+),(-?\d+),(-?\d+):c(\d)s(\d)a(\d)")

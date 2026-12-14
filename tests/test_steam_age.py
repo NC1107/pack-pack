@@ -20,7 +20,7 @@ def age() -> steam.SteamAge:
 
 
 def text(key: str) -> str:
-    return " ".join(next(q for q in bq.STEAM if q.key == key).description)
+    return " ".join(bq.plain(line) for line in next(q for q in bq.STEAM if q.key == key).description)
 
 
 def test_every_finding_on_the_committed_snapshot_holds(age):
@@ -133,7 +133,7 @@ def test_the_steam_quests_are_short_and_follow_the_arrival():
     bq.check_graph(bq.CHAPTER1 + bq.STEAM)
     assert next(q for q in bq.STEAM if q.key == "steam_fuel").after == ("dome",)
     for quest in bq.STEAM:
-        sentences = re.findall(r"[.!?](?:\s|$)", " ".join(quest.description))
+        sentences = re.findall(r"[.!?](?:\s|$)", text(quest.key))
         assert len(sentences) <= 6, quest.key
-        assert sum(len(d) for d in quest.description) <= bq.PAGE_CHARS, quest.key
-        assert chr(0x2014) not in " ".join(quest.description)
+        assert all(sum(len(line) + 1 for line in page) <= bq.PAGE_CHARS for page in bq.pages(quest.description)), quest.key
+        assert chr(0x2014) not in text(quest.key)

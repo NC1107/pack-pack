@@ -42,7 +42,7 @@ def test_the_ram_messages_and_the_launch_quest_say_where_the_wrench_and_the_plat
     lang = json.loads(LANG.read_text())
     assert "kit's wrench" in lang["message.packpack_tweaks.ram.cracked"]
     assert not any("gave_way" in key for key in lang)
-    launch = " ".join(next(q for q in build_quests.CHAPTER1 if q.key == "launch").description)
+    launch = " ".join(build_quests.plain(line) for line in next(q for q in build_quests.CHAPTER1 if q.key == "launch").description)
     assert "wrench from your kit" in launch and "relic hull plating" in launch
     for wreck in wrecks.WRECKS:
         if PLATING in dict(wreck.loot):

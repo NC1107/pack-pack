@@ -8,6 +8,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +17,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
@@ -34,6 +36,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class SuitProbe {
     private static final GameProfile PROFILE = new GameProfile(UUID.fromString("0c7a59d4-6e21-4a9b-8d33-2f6c41b7e9a2"), "[PackPackDiver]");
     private static final int CHECKS = 8;
+    private static final int WORN_DAMAGE = 7;
+    private static final int ENCHANT_LEVEL = 3;
     /** The tag Deep Seas sets when it sends a player the "Too deep. Everything is closing in." thought. */
     private static final String DEEP_SEAS_THOUGHT = "PressureThought";
 
@@ -49,6 +53,7 @@ public final class SuitProbe {
                 .then(Commands.literal("probe").requires(source -> source.hasPermission(4))
                         .then(Commands.literal("suit")
                                 .then(Commands.literal("recipe").executes(SuitProbe::recipe))
+                                .then(Commands.literal("craft").executes(SuitProbe::craft))
                                 .then(Commands.argument("lined", BoolArgumentType.bool()).executes(SuitProbe::judge)))));
     }
 
@@ -85,6 +90,29 @@ public final class SuitProbe {
         ItemStack result = holder.get().value().getResultItem(source.registryAccess());
         String json = "{\"item\":\"" + BuiltInRegistries.ITEM.getKey(result.getItem()) + "\",\"lined\":" + SuitRating.steelLined(result)
                 + ",\"name\":\"" + result.getHoverName().getString() + "\",\"ingredients\":" + holder.get().value().getIngredients().size() + "}";
+        source.sendSuccess(() -> Component.literal(json), false);
+        return 1;
+    }
+
+    /**
+     * What the lining keeps of a worn, enchanted copper helmet: the helmet goes through the same carry-over as the
+     * crafting event and the JSON says what the lined one came out with.
+     */
+    private static int craft(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        var enchantments = source.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        ItemStack copper = new ItemStack(BuiltInRegistries.ITEM.get(LinedHelmet.COPPER_HELMET));
+        copper.setDamageValue(WORN_DAMAGE);
+        copper.enchant(enchantments.getOrThrow(Enchantments.PROTECTION), ENCHANT_LEVEL);
+        var holder = source.getServer().getRecipeManager().byKey(ResourceLocation.parse("packpack:steel_lined_helmet"));
+        if (holder.isEmpty()) {
+            source.sendFailure(Component.literal("no recipe packpack:steel_lined_helmet"));
+            return 0;
+        }
+        ItemStack lined = holder.get().value().getResultItem(source.registryAccess()).copy();
+        LinedHelmet.carryOver(copper, lined);
+        String json = "{\"lined\":" + SuitRating.steelLined(lined) + ",\"damage\":" + lined.getDamageValue()
+                + ",\"protection\":" + lined.getEnchantmentLevel(enchantments.getOrThrow(Enchantments.PROTECTION)) + "}";
         source.sendSuccess(() -> Component.literal(json), false);
         return 1;
     }

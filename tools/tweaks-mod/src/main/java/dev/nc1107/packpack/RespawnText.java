@@ -6,6 +6,8 @@ import java.util.Optional;
 final class RespawnText {
     private static final String WOKE = "You came to on the sea floor at the crash scar, in a fresh diving suit with a half-full backtank in your pack.";
 
+    static final String KEYCARD = " The council keycard and the bearing to the first dome's airlock are in your pack.";
+
     private RespawnText() {
     }
 
@@ -18,10 +20,15 @@ final class RespawnText {
         return cause + " " + WOKE + " " + subWhere(launched, fromX, fromZ, startX, startZ);
     }
 
-    /** What a player who joins after the launch is told: they did not launch with her, and where she went. */
+    /** What a player who joins after the launch is told when the sub cannot take them in: they did not launch with her, and where she went. */
     static String arrival(Optional<LaunchedSub.Launched> launched, double fromX, double fromZ) {
         String where = launched.map(sub -> " " + subLine(sub, fromX, fromZ)).orElse("");
-        return "The sub has already launched. " + WOKE + where;
+        return "The sub has already launched. " + WOKE + where + KEYCARD;
+    }
+
+    /** What a player who joins after the launch is told when the cabin takes them in. */
+    static String arrivalInCabin() {
+        return "The sub has already launched. You came to in her cabin, with a diving suit and a half-full backtank." + KEYCARD;
     }
 
     private static String subWhere(Optional<LaunchedSub.Launched> launched, double fromX, double fromZ, double startX, double startZ) {

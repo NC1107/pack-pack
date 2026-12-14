@@ -55,6 +55,10 @@ public final class CouncilProbe {
                                 .then(Commands.literal("unlock")
                                         .then(Commands.argument("proof", StringArgumentType.word()).executes(CouncilProbe::unlock)))
                                 .then(Commands.literal("keel").executes(CouncilProbe::keel))
+                                .then(Commands.literal("survey").executes(CouncilProbe::survey))
+                                .then(Commands.literal("column")
+                                        .then(Commands.argument("x", IntegerArgumentType.integer())
+                                                .then(Commands.argument("z", IntegerArgumentType.integer()).executes(CouncilProbe::column))))
                                 .then(Commands.literal("clear").executes(CouncilProbe::clear))
                                 .then(Commands.literal("use")
                                         .then(Commands.argument("item", ResourceLocationArgument.id()).executes(CouncilProbe::use)))
@@ -176,10 +180,11 @@ public final class CouncilProbe {
         return say(context.getSource(), json);
     }
 
-    /** Awards the angler a tier's advancement by its short name (steam, lv, mv), which is what a player does to open that tier's wares. */
+    /** Awards the angler an advancement by its short name (dome, steam, lv, mv), which is what a player does to open the wares behind it. */
     private static int unlock(CommandContext<CommandSourceStack> context) {
         ServerLevel level = context.getSource().getLevel();
-        String proof = "packpack:council/" + StringArgumentType.getString(context, "proof");
+        String name = StringArgumentType.getString(context, "proof");
+        String proof = name.equals("dome") ? CouncilRules.DOME : "packpack:council/" + name;
         CouncilGoods.FAKE_PROOFS.add(proof);
         JsonObject json = new JsonObject();
         json.addProperty("reached", CouncilGoods.proven(AnglerProbe.angler(level), proof));
@@ -190,11 +195,42 @@ public final class CouncilProbe {
     private static int keel(CommandContext<CommandSourceStack> context) {
         ServerLevel level = context.getSource().getLevel();
         JsonObject json = new JsonObject();
-        Keel.loadChunksForTest = true;
         json.addProperty("lost", Keel.lost(level));
         firstSpot(level).flatMap(spot -> Keel.site(level, spot.pos())).ifPresent(site -> json.add("site", cell(site)));
         json.add("origin", cell(StartStorage.origin(level)));
         json.addProperty("launched", level.getServer().getCommandStorage().get(StartStorage.ID).contains(LaunchedSub.KEY));
+        return say(context.getSource(), json);
+    }
+
+    /** The blocks of the column at x and z from the sea floor's neighbourhood up, to see what a spot stands on. */
+    private static int column(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        int x = IntegerArgumentType.getInteger(context, "x");
+        int z = IntegerArgumentType.getInteger(context, "z");
+        JsonObject json = new JsonObject();
+        for (var type : net.minecraft.world.level.levelgen.Heightmap.Types.values()) {
+            if (type.sendToClient() || type.name().contains("WG") || type.name().contains("FLOOR")) {
+                json.addProperty("height " + type.name(), level.getHeight(type, x, z));
+            }
+        }
+        int[] bands = {-30, 180};
+        for (int from : bands) {
+            for (int y = from; y <= from + 12; y++) {
+                BlockPos pos = new BlockPos(x, y, z);
+                json.addProperty(Integer.toString(y), BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString()
+                        + (level.getBlockState(pos).isFaceSturdy(level, pos, net.minecraft.core.Direction.UP) ? " sturdy" : ""));
+            }
+        }
+        return say(context.getSource(), json);
+    }
+
+    /** Every place the keel kit would be tried and why each was turned down. */
+    private static int survey(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        JsonObject json = new JsonObject();
+        JsonArray lines = new JsonArray();
+        firstSpot(level).ifPresent(spot -> Keel.survey(level, spot.pos()).forEach(lines::add));
+        json.add("sites", lines);
         return say(context.getSource(), json);
     }
 
