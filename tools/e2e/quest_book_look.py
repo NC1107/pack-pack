@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import time
+from pathlib import Path
 
 import build_quests
 import build_worldgen
@@ -38,7 +39,8 @@ MINE_S = 6.0
 VENT_ORE = "gtceu:basalt_cassiterite_ore"
 # The opened quest sits a little up and left of the centre once its page is closed (measured on a first run).
 OPENED_QUEST = (612, 333)
-NEXT_PAGE = (810, 519)
+ARROW_COLOUR = (152, 198, 0)
+ARROW_COLUMNS, ARROW_ROWS = (790, 835), (300, 700)
 # Top middle of the book: no quest, button or tooltip there.
 OUT_OF_THE_WAY = (660, 6)
 ZOOM_OUT_STEPS = 3
@@ -76,11 +78,20 @@ def escape(tier: Tier) -> None:
     time.sleep(1.0)
 
 
-def frame(tier: Tier, name: str, mouse: tuple[int, int] = OUT_OF_THE_WAY) -> None:
+def frame(tier: Tier, name: str, mouse: tuple[int, int] = OUT_OF_THE_WAY) -> Path:
     assert tier.game
     tier.game.move_mouse(*mouse)
     time.sleep(0.8)
-    tier.snapshot(name)
+    return tier.snapshot(name)
+
+
+def next_page_arrow(shot: Path) -> tuple[int, int]:
+    """The page arrow sits at the panel's bottom right, so its height follows the page's text: found by its colour."""
+    from PIL import Image
+    pixels = Image.open(shot).convert("RGB").load()
+    hits = [(x, y) for x in range(*ARROW_COLUMNS) for y in range(*ARROW_ROWS) if pixels[x, y] == ARROW_COLOUR]
+    assert hits, f"no page arrow in {shot.name}"
+    return round(sum(x for x, _ in hits) / len(hits)), round(sum(y for _, y in hits) / len(hits))
 
 
 def tabs(tier: Tier) -> None:
@@ -140,13 +151,13 @@ def onboarding_quests(tier: Tier) -> None:
     replies = {}
     for key, quest in BOOK_QUESTS.items():
         replies[key] = open_book(tier, build_quests.object_id("chapter_1", key))
-        frame(tier, f"quest-{key}")
+        shot = frame(tier, f"quest-{key}")
         for page in range(2, len(build_quests.pages(quest.description)) + 1):
-            tier.game.move_mouse(*NEXT_PAGE)
+            tier.game.move_mouse(*next_page_arrow(shot))
             time.sleep(0.3)
             tier.game.click(1)
             time.sleep(1.0)
-            frame(tier, f"quest-{key}-p{page}")
+            shot = frame(tier, f"quest-{key}-p{page}")
         escape(tier)
         escape(tier)
     tier.run.notes["open_onboarding"] = replies
