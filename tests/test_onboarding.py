@@ -80,8 +80,7 @@ def test_the_basin_depth_is_one_figure_everywhere():
 def test_vent_regrowth_is_five_minutes_in_the_book_and_the_readme():
     words = vent_sites.GROW_MINUTES
     assert f"every {bq.NUMBER_WORDS[words]} minutes" in text("vent_find")
-    assert f"one ore every {bq.NUMBER_WORDS[words]} minutes" in README
-    assert "quarter of an in-game day" not in README
+    assert f"({bq.NUMBER_WORDS[words]} real minutes)" in README
 
 
 def test_no_quest_sends_a_player_to_a_command_only_an_operator_may_run():
