@@ -41,7 +41,7 @@ final class Keel {
     static final int FLAT = 1;
     static final int GRID = 4;
     /** How far past the dome's basin the candidate sites lie along the way out from its door, and how far to each side. */
-    private static final int[] REACH = {30, 90, 180, 300};
+    private static final int[] OUTWARD = {30, 90, 180, 300};
     private static final int[] LATERAL = {0, 60, -60, 120, -120, 180, -180};
     /** The relief the generator may promise for a site to be loaded and looked at, its sampling grid, and how many sites are loaded at most. */
     private static final int ROUGH_RELIEF = 4;
@@ -112,7 +112,7 @@ final class Keel {
         Direction out = CouncilSite.out(dome.get().centre(), dome.get().door());
         Direction across = out.getClockWise();
         java.util.List<Candidate> candidates = new java.util.ArrayList<>();
-        for (int reach : REACH) {
+        for (int reach : OUTWARD) {
             for (int lateral : LATERAL) {
                 int x = dome.get().centre().getX() + out.getStepX() * (WorldLayers.DOME_CLEARANCE + reach) + across.getStepX() * lateral;
                 int z = dome.get().centre().getZ() + out.getStepZ() * (WorldLayers.DOME_CLEARANCE + reach) + across.getStepZ() * lateral;
