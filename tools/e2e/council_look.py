@@ -26,7 +26,7 @@ SCALE = 2
 LEFT, TOP = (1280 - 276 * SCALE) // 2, (720 - 166 * SCALE) // 2
 LIST_CENTRE = (LEFT + (5 + 44) * SCALE, TOP + (18 + 10) * SCALE)
 ROW_HEIGHT = 20 * SCALE
-RESULT_SLOT = (LEFT + 224 * SCALE, TOP + 41 * SCALE)
+RESULT_SLOT = (LEFT + 228 * SCALE, TOP + 45 * SCALE)
 OUT_OF_THE_WAY = (1270, 710)
 
 
@@ -44,24 +44,51 @@ def revoke(tier: Tier, advancement: str) -> None:
 
 
 def has(tier: Tier, advancement: str) -> bool:
-    return "passed" in tier.rcon(f"advancement test {PLAYER} {advancement}", resend=True).lower()
+    reply = tier.rcon(f"execute as {PLAYER} if entity @s[advancements={{{advancement}=true}}]", resend=True)
+    return "passed" in reply.lower()
+
+
+# The yaw of a player standing in front of a terminal that faces this way, looking back at it.
+YAW_TOWARDS = {"north": 0, "south": 180, "east": 90, "west": -90}
+
+
+FACING = [0, 0, 0]
 
 
 def stand_at_terminal(tier: Tier, spot: dict) -> tuple[int, int, int]:
     x, y, z = spot["terminal"]
     dx, dz = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}[spot["facing"]]
+    FACING[:] = [dx, dz, YAW_TOWARDS[spot["facing"]]]
     tier.rcon(f"gamemode creative {PLAYER}")
-    tier.rcon(f"tp {PLAYER} {x + 0.5 + 1.4 * dx} {y} {z + 0.5 + 1.4 * dz}")
+    tier.rcon(f"tp {PLAYER} {x + 0.5 + dx} {y - 1} {z + 0.5 + dz} {YAW_TOWARDS[spot['facing']]} 0")
     time.sleep(8.0)
-    tier.face_block((x, y, z))
     return x, y, z
 
 
+PANEL_PIXEL = (LEFT + 262 * SCALE, TOP + 8 * SCALE)
+OPEN_TRIES = 4
+
+
+def screen_is_open(tier: Tier) -> bool:
+    from PIL import Image
+    path = tier.snapshot("probe-screen")
+    red, green, blue = Image.open(path).convert("RGB").getpixel(PANEL_PIXEL)
+    return abs(red - 198) < 12 and abs(green - 198) < 12 and abs(blue - 198) < 12
+
+
 def open_terminal(tier: Tier, cell: tuple[int, int, int]) -> None:
+    """A right-click on the terminal, repeated until the merchant screen's panel is on the frame: the first click after a
+    teleport may only grab the mouse, and a mouse move with no screen open turns the camera."""
     assert tier.game
-    tier.face_block(cell)
-    tier.game.click(3)
-    time.sleep(SETTLE_S)
+    for _ in range(OPEN_TRIES):
+        tier.rcon(f"tp {PLAYER} {cell[0] + 0.5 + FACING[0]} {cell[1] - 1} {cell[2] + 0.5 + FACING[1]} {FACING[2]} 0")
+        time.sleep(1.0)
+        tier.game.click(3)
+        time.sleep(SETTLE_S)
+        if screen_is_open(tier):
+            return
+    tier.run.check("the terminal's screen opens on a right-click", False, str(cell))
+    raise RuntimeError("the terminal did not open")
 
 
 def close_screen(tier: Tier) -> None:
@@ -164,15 +191,33 @@ def keel_purchase(tier: Tier, cell: tuple[int, int, int]) -> None:
     tier.rcon(f"clear {PLAYER}")
     tier.rcon(f"give {PLAYER} {COIN} 150")
     tier.rcon(f"give {PLAYER} gtceu:steel_plate 8")
-    tier.rcon(f"gamemode creative {PLAYER}")
+    tier.rcon(f"gamemode survival {PLAYER}")
     open_terminal(tier, cell)
     list_pages(tier, "keel")
-    names = probe(tier, "status")["offers"]
-    index = next(i for i, o in enumerate(names) if o["result"].endswith("minecraft:compass") and o.get("cost_b", "").endswith("steel_plate"))
-    tier.run.notes["keel_offer"] = names[index]
-    scroll(tier, -30)
-    scroll(tier, max(0, index - 3))
-    frame(tier, "keel-offer-listed", (LIST_CENTRE[0], LIST_CENTRE[1]))
+    scroll(tier, 30)
+    keel_row = (LIST_CENTRE[0], LIST_CENTRE[1] + 3 * ROW_HEIGHT)
+    tier.game.move_mouse(*keel_row)
+    tier.game.click(1)
+    time.sleep(0.8)
+    frame(tier, "keel-selected", keel_row)
+    tier.game.key_down("Shift_L")
+    tier.game.move_mouse(*RESULT_SLOT)
+    time.sleep(0.4)
+    tier.game.click(1)
+    tier.game.key_up("Shift_L")
+    time.sleep(1.5)
+    frame(tier, "keel-bought", keel_row)
+    close_screen(tier)
+    slots = tier.inventory_slots()
+    tier.run.check("a real shift-click on the keel offer pays for it and hands over the bearing compass",
+                   "minecraft:compass" in slots.values() and COIN not in slots.values(), str(slots))
+    tier.run.check("the Council laid the new keel (the helm's origin moved away from the first sub's)",
+                   probe(tier, "keel")["origin"] != [0, -11, 0], str(probe(tier, "keel")))
+    tier.game.tap("e")
+    time.sleep(1.2)
+    compass_slot = next(slot for slot, item in slots.items() if item == "minecraft:compass")
+    hotbar_x = (1280 - 352) // 2 + (8 + 18 * compass_slot + 9) * SCALE
+    frame(tier, "keel-compass-tooltip", (hotbar_x, (720 - 332) // 2 + (142 + 9) * SCALE))
     close_screen(tier)
 
 
@@ -181,7 +226,18 @@ def launch_with_sonar(tier: Tier) -> None:
     tier.launch()
     tier.check_carried(tier.wait_for_liftoff())
     tier.sit()
-    tier.readout()
+    tier.game.move_relative(1, 0)
+    tier.look(client_tier.HELM_YAW, client_tier.HELM_PITCH)
+    tier.game.click(3)
+    for i in range(6):
+        time.sleep(0.6)
+        path = tier.snapshot(f"readout-{i}")
+        band = client_tier.text_band(path)
+        if band:
+            tier.run.check("the readout with the sonar fitted lists the dome and fits the window", band[0] >= 8 and band[2] <= 1272, f"spans x {band[0]}..{band[2]}")
+            break
+    else:
+        tier.run.check("a frame shows the action bar readout", False)
 
 
 def execute(tier: Tier) -> None:

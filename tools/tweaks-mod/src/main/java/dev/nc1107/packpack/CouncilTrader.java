@@ -122,7 +122,17 @@ final class CouncilTrader implements Merchant {
 
         @Override
         public boolean satisfiedBy(ItemStack first, ItemStack second) {
-            return super.satisfiedBy(first, second) && (surcharge == 0 || customer != null && customer.getInventory().countItem(item(CouncilRules.COIN)) >= surcharge);
+            if (!super.satisfiedBy(first, second) || surcharge == 0) {
+                return super.satisfiedBy(first, second);
+            }
+            int carried = customer == null ? 0 : customer.getInventory().countItem(item(CouncilRules.COIN));
+            if (carried >= surcharge) {
+                return true;
+            }
+            if (customer instanceof ServerPlayer player) {
+                player.displayClientMessage(Component.translatable("message.packpack_tweaks.council.more_coins", getBaseCostA().getCount() + surcharge, surcharge - carried), true);
+            }
+            return false;
         }
 
         void collect() {
