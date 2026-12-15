@@ -890,7 +890,8 @@ def council_terminal(ctx: Context) -> None:
     requests = [council_offer(o) for o in offers[:COUNCIL_SLOTS]]
     wares = {}
     for i, o in enumerate(offers[COUNCIL_SLOTS:]):
-        wares.setdefault(council_offer(o)[3], (i + COUNCIL_SLOTS, council_offer(o)))
+        if council_offer(o)[3] != COUNCIL_COIN:
+            wares.setdefault(council_offer(o)[3], (i + COUNCIL_SLOTS, council_offer(o)))
     ctx.note(board=status)
     ctx.check(f"the board lists {COUNCIL_SLOTS} different requests, each paying coins", len({r[1] for r in requests}) == COUNCIL_SLOTS
               and all(r[3] == COUNCIL_COIN and r[1] != COUNCIL_COIN for r in requests), str(requests))
