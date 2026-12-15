@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "packpack_tweaks:block/cargo_winch_side",
+    "up": "packpack_tweaks:block/cargo_winch_front_off",
+    "down": "packpack_tweaks:block/cargo_winch_back",
+    "north": "packpack_tweaks:block/cargo_winch_side",
+    "south": "packpack_tweaks:block/cargo_winch_side",
+    "east": "packpack_tweaks:block/cargo_winch_side",
+    "west": "packpack_tweaks:block/cargo_winch_side"
+  }
+}
