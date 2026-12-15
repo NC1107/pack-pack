@@ -112,6 +112,29 @@ class CouncilRulesTest {
     }
 
     @Test
+    void aPriceAboveOneStackIsAStackInTheSlotAndTheRestFromThePockets() {
+        for (CouncilRules.Ware ware : CouncilRules.WARES) {
+            assertEquals(ware.price(), CouncilRules.slotCoins(ware.price()) + CouncilRules.surcharge(ware.price()), ware.key());
+            assertTrue(CouncilRules.slotCoins(ware.price()) <= CouncilRules.COIN_SLOT_MAX, ware.key());
+        }
+        assertEquals(64, CouncilRules.slotCoins(140));
+        assertEquals(76, CouncilRules.surcharge(140));
+        assertEquals(26, CouncilRules.surcharge(90));
+        assertEquals(0, CouncilRules.surcharge(64));
+        assertEquals(0, CouncilRules.surcharge(25));
+        assertTrue(CouncilRules.WARES.stream().anyMatch(w -> CouncilRules.surcharge(w.price()) > 0));
+        assertEquals(128, CouncilRules.slotCoins(256) + 64);
+        assertEquals(236, CouncilRules.surcharge(300));
+        assertEquals(CouncilRules.COIN_SLOT_MAX, CouncilRules.slotCoins(300));
+    }
+
+    @Test
+    void theMvBagStaysOffTheTerminalWhileTheSwitchIsOff() {
+        assertEquals(CouncilRules.MV_WARES_LISTED, CouncilRules.WARES.stream().anyMatch(w -> w.kind() == CouncilRules.Kind.BAG_MV));
+        assertEquals(CouncilRules.MV_WARES_LISTED, everyWare().stream().anyMatch(w -> CouncilRules.MV.equals(w.needs())));
+    }
+
+    @Test
     void waresHaveUniqueKeysAndRealLimits() {
         HashSet<String> keys = new HashSet<>();
         for (CouncilRules.Ware ware : everyWare()) {

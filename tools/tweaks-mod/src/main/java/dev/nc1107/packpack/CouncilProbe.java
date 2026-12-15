@@ -95,9 +95,17 @@ public final class CouncilProbe {
     private static BlockPos aimed;
 
     private static int aim(CommandContext<CommandSourceStack> context, CouncilSpecialties.Cell cell) {
-        aimed = cell == null ? null : new BlockPos(CouncilSpecialties.centreX(cell) - TERMINAL_OFFSET, TERMINAL_Y, CouncilSpecialties.centreZ(cell));
         JsonObject json = new JsonObject();
+        Optional<CouncilSite.Spot> real = cell == null ? Optional.empty()
+                : FirstAirlock.locateDome(context.getSource().getLevel(), CouncilSpecialties.centreX(cell), CouncilSpecialties.centreZ(cell))
+                        .map(dome -> CouncilSite.of(dome.centre(), dome.door())).filter(spot -> CouncilSpecialties.cellOf(spot.pos().asLong()).equals(cell));
+        aimed = cell == null ? null : real.map(CouncilSite.Spot::pos).orElseGet(() -> new BlockPos(CouncilSpecialties.centreX(cell) - TERMINAL_OFFSET, TERMINAL_Y, CouncilSpecialties.centreZ(cell)));
         json.addProperty("aimed", aimed != null);
+        json.addProperty("airlock", real.isPresent());
+        real.ifPresent(spot -> {
+            json.add("terminal", cell(spot.pos()));
+            json.addProperty("facing", spot.facing().getName());
+        });
         return say(context.getSource(), json);
     }
 
@@ -139,6 +147,7 @@ public final class CouncilProbe {
         for (MerchantOffer offer : trader.offers()) {
             JsonObject entry = new JsonObject();
             entry.addProperty("cost", describe(offer.getBaseCostA()));
+            entry.addProperty("shown", describe(CouncilPrice.shown(offer, offer.getCostA())));
             offer.getItemCostB().ifPresent(part -> entry.addProperty("cost_b", part.count() + " " + BuiltInRegistries.ITEM.getKey(part.item().value())));
             entry.addProperty("result", describe(offer.getResult()));
             entry.addProperty("uses", offer.getUses());

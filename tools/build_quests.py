@@ -756,7 +756,7 @@ def build_council() -> tuple[Quest, ...]:
     hull, glass, door = council_ware("hull"), council_ware("glass"), council_ware("door")
     tank, chart = council_ware("tank"), council_ware("chart")
     sonar, deep, deeper, keel = council_ware("sonar"), council_ware("deep"), council_ware("deeper"), council_ware("keel")
-    steam, lv, mv = council_ware("bag_steam"), council_ware("bag_lv"), council_ware("bag_mv")
+    steam, lv = council_ware("bag_steam"), council_ware("bag_lv")
     return (
         Quest("council_terminal", "Requisitions", (
             f"Set into the wall of every airlock tube, over the cache barrel, a {gold('Council terminal')} posts what the dome needs.",
@@ -785,10 +785,10 @@ def build_council() -> tuple[Quest, ...]:
             subtitle="Buy a chart that points at a vent field."),
         Quest("council_bags", "Supply Bags", (
             f"The Council's fabricator sells sealed {gold('supply bags')}, one kind for each tier you have shown the machinery of.",
-            bullet(f"Hold a {gold('steel ingot')} for the steam age, an {gold('LV machine hull')} for LV, an {gold('MV machine hull')} for MV."),
-            bullet(f"A steam bag costs {steam[1]} coins, an LV bag {lv[1]} and an MV bag {mv[1]}. The terminal sells up to {NUMBER_WORDS[steam[2]]} steam, {NUMBER_WORDS[lv[2]]} LV and {NUMBER_WORDS[mv[2]]} MV a day."),
+            bullet(f"Hold a {gold('steel ingot')} for the steam age or an {gold('LV machine hull')} for LV."),
+            bullet(f"A steam bag costs {steam[1]} coins and an LV bag {lv[1]}. The terminal sells up to {NUMBER_WORDS[steam[2]]} of each a day."),
             PAGEBREAK,
-            bullet("Each holds a few of the tier's scarce dusts (LV: quartzite, apatite, cadmium, stibnite; MV: nickel, silver) and circuit parts."),
+            bullet("Each holds a few of the tier's scarce dusts (LV: quartzite, apatite, cadmium, stibnite) and circuit parts."),
             gray("Never anything of a higher tier. Use a bag to open it."),
         ), 14, 12, "packpack_tweaks:supply_bag_steam", (checkmark("Open a supply bag"),), after=("council_terminal",), coins=3,
             subtitle="Buy scarce dusts and circuit parts."),

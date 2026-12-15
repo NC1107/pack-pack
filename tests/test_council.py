@@ -169,7 +169,8 @@ def test_the_quests_name_the_fabricator_prices():
     assert f"{bq.council_ware('sonar')[1]} coins" in text("council_sonar")
     assert f"{bq.council_ware('deep')[1]} coins" in text("council_deep_tank")
     bags = text("council_bags")
-    assert all(f"{bq.council_ware(k)[1]}" in bags for k in ("bag_steam", "bag_lv", "bag_mv"))
+    assert all(f"{bq.council_ware(k)[1]}" in bags for k in ("bag_steam", "bag_lv"))
+    assert "MV" not in bags and "MV_WARES_LISTED = false" in RULES
 
 
 def test_every_item_a_ware_gives_has_a_model_a_texture_and_a_name():
