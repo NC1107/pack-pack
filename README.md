@@ -97,6 +97,7 @@ No land crop grows in the open sea, so a dome's grass floor, tilled with a hoe, 
 Over each cache barrel stands the Council's requisition terminal, the reason to come back to a dome.
 It posts four requests, each fillable twice a day and each staying up for three days on a turnover of its own, so goods that take a while to make are still wanted when they are ready: dried kelp blocks, cooked fish, bread, Farmer's Delight stews, tin dust, charcoal, resin, then bronze and steel plates, rubber and vent ore.
 Every request pays its goods' worth at about 80 kelp plants to the coin, so a rubber ingot pays what ninety kelp do and no hand-in loop makes coins: nothing a terminal or a villager sells costs less than the board pays for it.
+The main story quests pay coins too, about 140 in all: one or two early, a few at the launch and the voyage, five to eight in the steam age and up to fifteen at the vents.
 Coins buy relic hull, glass and doors for the sub to grow, the seed bank's crops, a full spare backtank and a vent chart, a compass that points at the nearest vent field.
 Below those is the fabricator's work, which takes a GregTech part as well as coins and opens a tier at a time.
 A tier is proven by holding a piece of its machinery once, which earns an advancement: a steel ingot for the steam age, an LV machine hull for LV, an MV machine hull for MV.

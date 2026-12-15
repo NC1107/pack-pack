@@ -567,7 +567,22 @@ def build_chapter() -> tuple[Quest, ...]:
     )
 
 
-CHAPTER1 = build_chapter()
+# PP Coins the main story pays besides its XP: small early, larger at the vents. The council quests carry their own.
+STORY_COINS = {
+    "wake": 1, "suit": 1, "air": 1, "kelp": 1, "tools": 1, "sediment": 1,
+    "salvage": 2, "alloy": 2, "dredge": 2, "andesite": 2, "zinc": 2,
+    "fish_trap": 1, "lamp": 1,
+    "cell": 3, "keycard": 3, "thruster": 3, "iron": 4, "screw": 4, "launch": 5, "helmsman": 3, "dome": 5, "plating": 3,
+    "steam_fuel": 5, "steam_tin": 5, "steam_boiler": 6, "steam_crush": 6, "steam_steel": 6, "steam_rubber": 6, "vent_suit": 8,
+    "vent_find": 12, "vent_sulfur": 10, "vent_diamond": 10, "vent_end": 15,
+}
+
+
+def paid(quests: tuple[Quest, ...]) -> tuple[Quest, ...]:
+    return tuple(replace(q, coins=STORY_COINS.get(q.key, q.coins)) for q in quests)
+
+
+CHAPTER1 = paid(build_chapter())
 
 
 def build_steam() -> tuple[Quest, ...]:
@@ -651,7 +666,7 @@ def build_steam() -> tuple[Quest, ...]:
     )
 
 
-STEAM = build_steam()
+STEAM = paid(build_steam())
 
 
 # Create's enchantedBacktankCapacity (300 air a level of Capacity) at the pack's one air a second.

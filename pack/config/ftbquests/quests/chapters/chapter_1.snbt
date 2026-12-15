@@ -16,6 +16,10 @@
 				id: "2F4EEF5D5702B0BB"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "77E2B4C614F9C6E1"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			shape: "hexagon"
 			subtitle: "Read the log, then climb outside."
@@ -36,6 +40,10 @@
 				id: "42DFD5C6948782A1"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "2B159D253E96D5BA"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Wear all four pieces before you open the door."
 			tasks: [{
@@ -101,6 +109,10 @@
 				id: "7EEBE13419B9AEBC"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "64AD098A6ED25C76"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Fill your own backtank at the crank."
 			tasks: [{
@@ -122,6 +134,10 @@
 				id: "0BB38855DFF1C4EA"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "7901E844E6DB7EDC"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Pack up 4 dried kelp blocks."
 			tasks: [{
@@ -143,6 +159,10 @@
 				id: "6A7B76394BF0E71A"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "428DDE43CEE24C1D"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Make a wooden shovel from kelp."
 			tasks: [{
@@ -164,6 +184,10 @@
 				id: "5CF479ACDAD7672F"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "6B8D7307A411A644"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Fish without a line."
 			tasks: [{
@@ -184,6 +208,10 @@
 				id: "56053FF25F1C2664"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "252C59691CD5DCE5"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Three wrecks hold the parts you need."
 			tasks: [{
@@ -205,6 +233,10 @@
 				id: "3F615E0F48AF28A7"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "56847197E4E72055"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "A lamp for the dark water."
 			tasks: [{
@@ -225,6 +257,10 @@
 				id: "417E921118B26708"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "1A8BF77A647627B7"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Dig sediment, the raw stuff of everything."
 			tasks: [{
@@ -246,6 +282,10 @@
 				id: "665515D599EEE12A"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "5D2E20019A37BFF7"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Craft andesite from stone, gravel and clay."
 			tasks: [{
@@ -267,6 +307,10 @@
 				id: "3F90F6EA6F822E69"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "7BCA431C8644861F"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Craft andesite alloy."
 			tasks: [{
@@ -288,6 +332,10 @@
 				id: "0FCF00A72D783C54"
 				type: "xp"
 				xp: 50
+			}, {
+				id: "1432B546879F8D37"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Build a sifter in the sub and crank it."
 			tasks: [{
@@ -308,6 +356,10 @@
 				id: "66BCC6D90FE1E7D1"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "5EA472B4F00CC6C5"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Sift 2 zinc ingots for the battery."
 			tasks: [{
@@ -329,6 +381,10 @@
 				id: "066D11A4E7AA0F49"
 				type: "xp"
 				xp: 50
+			}, {
+				id: "3519ADE184C0FBA4"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Replace the flat battery's cell."
 			tasks: [{
@@ -349,6 +405,10 @@
 				id: "4A9793F499BE74F7"
 				type: "xp"
 				xp: 100
+			}, {
+				id: "40944B6BA3A8F63E"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Get the keycard and the Council Bearing."
 			tasks: [{
@@ -370,6 +430,10 @@
 				id: "111F5A918EDA528C"
 				type: "xp"
 				xp: 200
+			}, {
+				id: "0B40F3C966BBC0BC"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			shape: "hexagon"
 			subtitle: "Take the sub to the dome and dock."
@@ -392,6 +456,10 @@
 				id: "2CDC8A690841C666"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "284867151424D462"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Collect relic plating to grow the sub."
 			tasks: [{
@@ -413,6 +481,10 @@
 				id: "56AC5E8E7E49A892"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "6D95BBA076068AAA"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Salvage the thruster from the courier."
 			tasks: [{
@@ -433,6 +505,10 @@
 				id: "0EACCCF6EC46E1A0"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "06473D35805BEAD6"
+				item: { count: 4, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Press 28 iron sheets for the propellers."
 			tasks: [{
@@ -457,6 +533,10 @@
 				id: "0F030E2A45C501C4"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "3EF65043193867F8"
+				item: { count: 4, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Mount the propellers on the transom."
 			tasks: [{
@@ -477,6 +557,10 @@
 				id: "37E9F00077B6F984"
 				type: "xp"
 				xp: 100
+			}, {
+				id: "5ED09DBB9F32826C"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Free the sub at the helm."
 			tasks: [{
@@ -498,6 +582,10 @@
 				id: "704503303A5B0E23"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "3173E9C85A8349E5"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Drive her 256 blocks."
 			tasks: [{
@@ -519,6 +607,10 @@
 				id: "18DF79B8E9DC09D0"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "5805B4CC688889D5"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Burn kelp for charcoal and fuel."
 			tasks: [{
@@ -540,6 +632,10 @@
 				id: "60FC82B2953A1EEE"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "0964904B009B296C"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Make 10 bronze ingots from sifted tin."
 			tasks: [{
@@ -561,6 +657,10 @@
 				id: "27D3C7B8E3D49DBD"
 				type: "xp"
 				xp: 50
+			}, {
+				id: "7B6A3A49F5C0F051"
+				item: { count: 6, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Build a steam boiler."
 			tasks: [{
@@ -581,6 +681,10 @@
 				id: "0F3A57BDE26F4FCE"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "628ACF0FE83C2EB2"
+				item: { count: 6, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Crush sediment for tin dust."
 			tasks: [{
@@ -606,6 +710,10 @@
 				id: "59F01C83D10C32AA"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "3E26626685DB4EA0"
+				item: { count: 6, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Smelt steel from kelp charcoal."
 			tasks: [{
@@ -627,6 +735,10 @@
 				id: "4A0CB4802DCFA6F3"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "23EAB75AEDF1A774"
+				item: { count: 6, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Make 2 rubber ingots."
 			tasks: [{
@@ -648,6 +760,10 @@
 				id: "6FC77C4825E29F0E"
 				type: "xp"
 				xp: 50
+			}, {
+				id: "5C198CD56879B474"
+				item: { count: 8, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Line the helmet to dive 450 m."
 			tasks: [{
@@ -669,6 +785,10 @@
 				id: "55D1F091737D9297"
 				type: "xp"
 				xp: 100
+			}, {
+				id: "7175B1A389F15642"
+				item: { count: 12, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Dive to the vents and mine 8 raw cassiterite."
 			tasks: [{
@@ -690,6 +810,10 @@
 				id: "1D0955DF4952BA1B"
 				type: "xp"
 				xp: 100
+			}, {
+				id: "0A3B2FF7028D0A4F"
+				item: { count: 10, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Break crusts for 8 sulfur dust."
 			tasks: [{
@@ -711,6 +835,10 @@
 				id: "7276AB8BF0F8F271"
 				type: "xp"
 				xp: 100
+			}, {
+				id: "2C046316D4096F73"
+				item: { count: 10, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			subtitle: "Bring back 2 diamonds."
 			tasks: [{
@@ -732,6 +860,10 @@
 				id: "4BE15303BC40DF57"
 				type: "xp"
 				xp: 200
+			}, {
+				id: "5E8F3386F45AD72B"
+				item: { count: 15, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			shape: "hexagon"
 			subtitle: "The end of the book, for now."
