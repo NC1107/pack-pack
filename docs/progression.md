@@ -42,10 +42,10 @@ Everything outside them is prose: some of it reads off those numbers, the rest i
 | --- | --- | --- | --- | --- |
 | Steam | bronze | LV | steel (ULV) | none |
 | LV | steel | LV | aluminium (MV, 1700 K) | oil, raw oil, salt water, apatite, cadmium, quartzite, stibnite |
-| MV | aluminium | HV | stainless steel (HV, 1700 K) | natural gas, oil, raw oil, salt water, cadmium, emerald, nickel, oilsands, realgar, silver, stibnite |
-| HV | stainless steel | HV | titanium (HV, 2141 K) | natural gas, oil, raw oil, salt water, beryllium, cadmium, chromite, nickel, oilsands, pyrolusite, realgar, rock salt, silver, stibnite |
-| EV | titanium | IV | tungsten steel (EV, 3000 K) | natural gas, oil, raw oil, salt water, apatite, bastnasite, beryllium, chromite, electrotine, neodymium, nickel, oilsands, platinum, pyrolusite, realgar, rock salt, rutile, silver, stibnite, vanadium magnetite |
-| IV | tungsten steel | LuV | rhodium plated palladium (IV, 4500 K) | natural gas, oil, raw oil, salt water, apatite, bastnasite, graphite, iridium, lapis, lithium, neodymium, nickel, oilsands, osmium, platinum, realgar, rock salt, rutile, scheelite, silver, stibnite, vanadium magnetite |
+| MV | aluminium | HV | stainless steel (HV, 1700 K) | natural gas, oil, raw oil, salt water, cadmium, emerald, oilsands, platinum, realgar, rutile, stibnite |
+| HV | stainless steel | HV | titanium (HV, 2141 K) | natural gas, oil, raw oil, salt water, beryllium, cadmium, chromite, oilsands, pyrolusite, realgar, rock salt, stibnite |
+| EV | titanium | IV | tungsten steel (EV, 3000 K) | natural gas, oil, raw oil, salt water, apatite, bastnasite, beryllium, chromite, electrotine, neodymium, oilsands, platinum, pyrolusite, realgar, rock salt, rutile, stibnite, vanadium magnetite |
+| IV | tungsten steel | LuV | rhodium plated palladium (IV, 4500 K) | natural gas, oil, raw oil, salt water, apatite, bastnasite, graphite, iridium, lapis, lithium, neodymium, oilsands, osmium, platinum, realgar, rock salt, rutile, scheelite, stibnite, vanadium magnetite |
 <!-- /computed:summary -->
 
 How the world supplies things today:
@@ -53,7 +53,7 @@ How the world supplies things today:
 - **Sediment sifting** (sand and gravel dug anywhere, crafted into sea sediment, sifted with Create's sifter) gives iron, copper, zinc, gold, redstone, clay, flint and a little sulfur; the steam hammer and macerator turn sediment into tin dust.
   `pack/kubejs/server_scripts/sediment.js`, `steam_age.js`.
 - **Kelp** gives charcoal, coke and, through the extractor, sticky resin and so rubber.
-- **Vent fields** give raw cassiterite, galena, sphalerite, pyrite and diamond, one-shot per outcrop but plentiful per field.
+- **Vent fields** give raw cassiterite, galena, sphalerite, pyrite, garnierite (nickel) and diamond, one-shot per outcrop but plentiful per field.
   `VentLayout.java`.
 - **Fish nuggets, wreck and city loot, the Council's requests** top up iron, copper, gold and redstone, and none of them is a supply to build on.
 - **Water and air** are unlimited, and GregTech's gas collector makes air anywhere in the overworld.
@@ -221,58 +221,65 @@ Kit parts (15 of 15 found a path; machines of tier HV or below build them):
 | Part | Built with | Cost (base units) |
 | --- | --- | ---: |
 | machine hull | MV | 115 |
-| electric motor | MV | 84 |
-| electric pump | MV | 178 |
-| electric piston | MV | 182 |
-| conveyor module | MV | 220 |
-| robot arm | MV | 552 |
-| sensor | HV | 261 |
-| emitter | HV | 347 |
-| circuit | MV | 105 |
+| electric motor | MV | 76 |
+| electric pump | MV | 170 |
+| electric piston | MV | 174 |
+| conveyor module | MV | 204 |
+| robot arm | MV | 520 |
+| sensor | HV | 252 |
+| emitter | HV | 325 |
+| circuit | MV | 97 |
 | cable | MV | 28 |
 | battery | MV | 94 |
 | energy input hatch | MV | 397 |
-| electrolyzer | MV | 366 |
-| centrifuge | MV | 757 |
-| chemical reactor | MV | 472 |
+| electrolyzer | MV | 342 |
+| centrifuge | MV | 709 |
+| chemical reactor | MV | 448 |
 
 Bill of the whole kit:
 
 | Base resource | Amount | World today |
 | --- | ---: | --- |
-| clay ball | 535 | supplied |
-| copper | 109 | supplied |
+| clay ball | 533 | supplied |
+| copper | 107 | supplied |
 | salt water | 72 buckets | verify |
-| kelp | 45 | supplied |
-| redstone | 43 | supplied |
+| kelp | 52 | supplied |
+| redstone | 40 | supplied |
 | flint | 33 | supplied |
 | natural gas | 29 buckets | verify |
-| nickel | 22 | GAP |
+| nickel | 22 | supplied |
 | iron | 19 | supplied |
-| silver | 15 | GAP |
+| silver | 18 | supplied |
 | sand | 12 | supplied |
 | flowing water | 11 buckets | supplied |
-| *12 more* | | tin 8.6, cadmium 8.0, raw galena 5.6, raw oil 5.5 buckets, emerald 5.3, raw sphalerite 4.0, sulfur 3.7, gold 2.6, realgar 2.5, stibnite 1.7, oilsands 0.1, oil 0.0 buckets |
+| *15 more* | | tin 9.1, cadmium 8.0, raw galena 5.8, raw oil 5.4 buckets, emerald 5.3, raw sphalerite 4.0, sulfur 3.7, gold 3.3, realgar 2.7, stibnite 1.8, raw cassiterite 0.4, platinum 0.2, oilsands 0.1, oil 0.0 buckets, rutile 0.0 |
 
-Machine steps (runs): macerator x605, electrolyzer x156, electric blast furnace x100, smelting x95, distillation tower x91, bender x85, assembler x76, distillery x67.
-GregTech ingots made on the paths: aluminium 82, cupronickel 44, steel 18, silver 12, annealed copper 11, red alloy 11, bronze 8.8, lead 5.6, electrum 5.2.
+Machine steps (runs): macerator x606, electrolyzer x154, electric blast furnace x100, smelting x99, distillation tower x90, bender x84, assembler x79, distillery x67.
+GregTech ingots made on the paths: aluminium 82, cupronickel 44, steel 18, silver 15, annealed copper 11, red alloy 10, bronze 8.8, lead 5.8, electrum 5.2.
 
 Highest machine voltage on the paths: HV; blast furnace heat: 1784 K; special needs: lava.
-One-time tools and molds on the paths: ball casting mold, diamond lens, glass lens, ingot casting mold, normal pipe extruder mold, plate casting mold, programmed circuit, ring extruder mold, sapphire lens, small gear casting mold, wire extruder mold.
+One-time tools and molds on the paths: ball casting mold, glass lens, ingot casting mold, normal pipe extruder mold, programmed circuit, red glass lens, ring extruder mold, sapphire lens, small gear casting mold, wire extruder mold.
 
 Next metal, stainless steel: one ingot made with machines of tier HV.
 It needs a blast furnace at 1700 K.
 The furnace's coils: 16 x cupronickel coil (1800 K).
-Per ingot: iron 0.7 (supplied), chromite 0.4 (GAP), nickel 0.1 (GAP), pyrolusite 0.1 (GAP); steps: electric blast furnace x1.0.
+Per ingot: iron 0.7 (supplied), chromite 0.4 (GAP), nickel 0.1 (supplied), pyrolusite 0.1 (GAP); steps: electric blast furnace x1.0.
 <!-- /computed:tier-mv -->
 
 - The aluminium comes from clay (535 clay for one kit, the biggest item on the list), so the sifter bank decides how fast MV arrives.
-- Silver has no source of its own in the model, and nickel only a thin one: the live recipe set's macerator gives nickel dust as a 14 percent byproduct (a review reading, which the recipe fixture does not hold), so the table's nickel GAP is a trickle, not a wall.
-  GregTech's ore line also gives silver as a byproduct of crushed galena (a 70 percent chance in the chemical bath), so vent galena is probably the silver source.
-  The model folds the whole ore line into one dust, which is why the table still counts silver as a gap; test the real path before trusting it.
+- **Silver (built, no new block):** vent galena already gives it.
+  The thermal centrifuge (30 EU/t, an LV machine) takes 33 percent silver dust off crushed galena, and the macerator takes another 14 percent off the refined ore, so a crushed ore is about 0.47 dust.
+  A raw galena macerates into 2 crushed ore, so about 0.9 silver dust each, and the field's 12 galena are about 11 dust.
+  The kit's 15 silver is 17 raw galena: a field and a half, two trips.
+  The chemical bath's 70 percent needs mercury and the blast furnace's six nuggets a dust need an MV furnace and oxygen, so neither is the route.
+  The table counted silver as a gap only because the model folds the ore line into one dust.
+- **Nickel (built):** a fifth ore in the vent fields, GregTech's basalt garnierite, 3 clusters of 3 (6 to 9 blocks, regrowing like the rest).
+  A raw garnierite macerates into 2 crushed ore; each gives 0.33 nickel dust in the thermal centrifuge, then a refined ore of which the macerator gives a garnierite dust and 14 percent more nickel, and the electrolyzer (30 EU/t, LV) turns the dust into 1 nickel.
+  That is about 1.47 per crushed ore and 2.9 per raw ore, so a field's 8 or 9 blocks (the live field has 8) are about 23 to 26 nickel and the kit's 22 is 8 raw ore: one full field, or two trips when a field has only 6 spots.
+  Nothing here skips LV (the electrolyzer and the thermal centrifuge are its machines) and the ore needs the vent trip.
+  The macerator's 14 percent nickel on raw iron stays a trickle, about 0.28 a raw iron, and the Council's MV bag a convenience (2 to 3 dust for 140 coins).
+  A field holds 55 older ore blocks and up to 9 nickel ones, and the nickel moved none of the 55: the nickel is drawn after the crusts from a stream of its own.
 - Sensors and emitters need emerald and an HV machine, so they are the MV parts that reach up a tier.
-- **Proposal, nickel:** the macerator byproduct above is the floor, and a richer source would be pentlandite from the ultramafic vent chimneys of a deeper vent biome, or a scrap trade through the Council.
-  Nickel is also cupronickel, the first alloy that needs no vent.
 - **Proposal, automation:** salt water from a fluid drilling rig (if the bedrock veins are confirmed) is the first reason to build an MV machine on purpose: it is the supply of chlorine, sodium hydroxide and hydrogen for everything above.
 - **Proposal, passive:** a rock breaker line (stone to diorite to clay dust) as a second clay source that no one sifts for.
 
@@ -287,20 +294,20 @@ Kit parts (15 of 15 found a path; machines of tier HV or below build them):
 | Part | Built with | Cost (base units) |
 | --- | --- | ---: |
 | machine hull | HV | 130 |
-| electric motor | HV | 78 |
-| electric pump | HV | 166 |
-| electric piston | HV | 184 |
-| conveyor module | HV | 195 |
-| robot arm | HV | 593 |
+| electric motor | HV | 70 |
+| electric pump | HV | 157 |
+| electric piston | HV | 176 |
+| conveyor module | HV | 179 |
+| robot arm | HV | 569 |
 | sensor | HV | 307 |
 | emitter | HV | 507 |
 | circuit | HV | 168 |
 | cable | HV | 21 |
 | battery | HV | 168 |
-| energy input hatch | HV | 475 |
-| electrolyzer | HV | 501 |
-| centrifuge | HV | 1000 |
-| chemical reactor | HV | 602 |
+| energy input hatch | HV | 445 |
+| electrolyzer | HV | 493 |
+| centrifuge | HV | 984 |
+| chemical reactor | HV | 594 |
 
 Bill of the whole kit:
 
@@ -309,7 +316,7 @@ Bill of the whole kit:
 | iron | 84 | supplied |
 | salt water | 73 buckets | verify |
 | chromite | 50 | GAP |
-| silver | 45 | GAP |
+| silver | 45 | supplied |
 | copper | 41 | supplied |
 | gold | 40 | supplied |
 | redstone | 39 | supplied |
@@ -354,16 +361,16 @@ Kit parts (15 of 15 found a path; machines of tier IV or below build them):
 | electric pump | EV | 263 |
 | electric piston | EV | 206 |
 | conveyor module | EV | 254 |
-| robot arm | EV | 1353 |
-| sensor | IV | 981 |
-| emitter | IV | 1845 |
-| circuit | EV | 850 |
+| robot arm | EV | 1289 |
+| sensor | IV | 917 |
+| emitter | IV | 1717 |
+| circuit | EV | 786 |
 | cable | EV | 21 |
 | battery | EV | 105 |
 | energy input hatch | EV | 1058 |
-| electrolyzer | EV | 1853 |
-| centrifuge | EV | 3774 |
-| chemical reactor | EV | 2031 |
+| electrolyzer | EV | 1725 |
+| centrifuge | EV | 3518 |
+| chemical reactor | EV | 1903 |
 
 Bill of the whole kit:
 
@@ -375,7 +382,7 @@ Bill of the whole kit:
 | copper | 108 | supplied |
 | rutile | 83 | GAP |
 | redstone | 79 | supplied |
-| silver | 66 | GAP |
+| silver | 66 | supplied |
 | chromite | 55 | GAP |
 | iron | 38 | supplied |
 | natural gas | 30 buckets | verify |
@@ -423,7 +430,7 @@ Kit parts (13 of 15 found a path; machines of tier LuV or below build them):
 | cable | IV | 21 |
 | battery | IV | 141 |
 | energy input hatch | IV | 2032 |
-| electrolyzer | LuV | 3656 |
+| electrolyzer | LuV | 3642 |
 | centrifuge | IV | 7441 |
 | chemical reactor | IV | 3996 |
 | sensor | no path in the dump | |

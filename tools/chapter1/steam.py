@@ -61,7 +61,7 @@ TARGETS = (*KIT, "gtceu:coke_oven", "gtceu:primitive_blast_furnace", BRONZE, STE
 # Out of reach until the vents: the steam macerator takes two diamonds, which only a vent field gives.
 GAP_TYPES = ("gtceu:macerator",)
 # What a vent field's ore blocks drop (GregTech's basalt ore variants, tweaks mod VentLayout.Ore), the only ore in the world.
-VENT_ORES = ("gtceu:raw_cassiterite", "gtceu:raw_galena", "gtceu:raw_sphalerite", "gtceu:raw_pyrite", "gtceu:raw_diamond")
+VENT_ORES = ("gtceu:raw_cassiterite", "gtceu:raw_galena", "gtceu:raw_sphalerite", "gtceu:raw_pyrite", "gtceu:raw_garnierite", "gtceu:raw_diamond")
 STEAM_MACERATOR = "gtceu:lp_steam_macerator"
 LEAD, DIAMOND = "gtceu:lead_ingot", "minecraft:diamond"
 LINED_HELMET = "packpack:steel_lined_helmet"
