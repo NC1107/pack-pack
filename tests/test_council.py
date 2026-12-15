@@ -168,3 +168,20 @@ def test_every_item_a_ware_gives_has_a_model_a_texture_and_a_name():
         assert (MOD / f"resources/assets/packpack_tweaks/textures/item/{item}.png").is_file()
         assert f"item.packpack_tweaks.{item}" in lang
         assert item in (JAVA / "TabOrder.java").read_text()
+
+
+def test_the_allowance_is_each_players_and_no_text_says_it_is_shared():
+    board = (JAVA / "CouncilBoard.java").read_text()
+    assert "UUID player" in board and 'entry.putUUID("player"' in board
+    for doc in (ROOT / "README.md", ROOT / "docs/plan.md"):
+        assert "shared by everyone in" not in doc.read_text(), doc
+    lang = (MOD / "resources/assets/packpack_tweaks/lang/en_us.json").read_text()
+    assert not re.search(r"council[^\"]*\": \"[^\"]*shared", lang)
+    quests = " ".join(text(q.key) for q in bq.COUNCIL)
+    assert "shared" not in quests
+
+
+def test_the_keel_kit_is_the_only_ware_whose_sale_depends_on_the_world():
+    trader = (JAVA / "CouncilTrader.java").read_text()
+    assert trader.count("Kind.KEEL") >= 2
+    assert re.findall(r"Keel\.lost", trader) and "Keel.lost" not in (JAVA / "CouncilRules.java").read_text()

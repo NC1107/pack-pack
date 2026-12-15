@@ -95,7 +95,7 @@ Every airlock tube has a barrel of relic hull plating, glass and a relic door, t
 The same barrel holds the Council's seed bank: wheat, carrots, potatoes, beetroot, pumpkins, melons, sugar cane, cabbage, tomatoes, onions and rice.
 No land crop grows in the open sea, so a dome's grass floor, tilled with a hoe, is where the Farmer's Delight and Ocean's Delight dishes that need them begin.
 Over each cache barrel stands the Council's requisition terminal, the reason to come back to a dome.
-It posts four requests, each fillable twice a day and each staying up for three days on a turnover of its own, so goods that take a while to make are still wanted when they are ready: dried kelp blocks, cooked fish, bread, Farmer's Delight stews, tin dust, charcoal, resin, then bronze and steel plates, rubber and vent ore.
+It posts four requests, each fillable twice a day by each player and each staying up for three days on a turnover of its own, so goods that take a while to make are still wanted when they are ready: dried kelp blocks, cooked fish, bread, Farmer's Delight stews, tin dust, charcoal, resin, then bronze and steel plates, rubber and vent ore.
 Every request pays its goods' worth at about 80 kelp plants to the coin, so a rubber ingot pays what ninety kelp do and no hand-in loop makes coins: nothing a terminal or a villager sells costs less than the board pays for it.
 The main story quests pay coins too, about 140 in all: one or two early, a few at the launch and the voyage, five to eight in the steam age and up to fifteen at the vents.
 Coins buy relic hull, glass and doors for the sub to grow, the seed bank's crops, a full spare backtank and a vent chart, a compass that points at the nearest vent field.
@@ -110,7 +110,8 @@ They sell a few times a day.
 The keel kit is for the day the sub is lost, which is the day the first launch is on record and she is destroyed or has no dry standing room at her helm (sunk, crushed or flooded); a sub that is only parked with nobody near her is not lost, and the terminal looks at her last place before it says so, or, before the first launch, the day her helm is gone from the crash site.
 The terminal then lays a new keel on a flat, clear stretch of sea floor 60 to 180 blocks outside the dome with everything a launch needs seated, and the compass it sells points at her.
 She becomes the start sub for good: the launch, the respawn cabin, the wake spot and the dock follow her, and the old ship is forgotten.
-Nothing it sells is a metal or a diamond, and each dome keeps its own board, so the ledger is shared by everyone in it and survives a restart.
+Nothing it sells is a metal or a diamond, and each dome keeps its own board, which everyone at the dome sees, while the fills and the daily limits are counted for each player at each terminal and survive a restart.
+A player who goes to another dome has that dome's allowance, and the keel kit is the one thing that is the world's, since there is one sub and it is only sold while she is lost.
 The villagers of the village domes trade in coins as well: fishermen buy fish, farmers buy grain and smiths sell stone tools.
 The sub can also get moving again: the relic thruster turns a shaft while it has a redstone signal, and once it sits in the engine bay's cradle it seats itself on the drive, a gearbox and a gearshift that turns a 3 by 3 screw of nine submarine propellers on the transom, at about four blocks a second.
 The screw costs about 34 iron ingots, 9 of them in the survey sub's barrel, so roughly 125 sifts of raw iron; the mechanical press from the wreck turns the ingots into the sheets for the propellers, and GregTech's iron hammer plates are the by-hand alternative at about twice the iron.
