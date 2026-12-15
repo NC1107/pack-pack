@@ -7,8 +7,6 @@ hide that stay visible, each with the reason: a wrongly hidden item is worse tha
 
     python3 tools/jei_hidden.py --write     rewrite the script from the fixture (regen runs this)
     python3 tools/jei_hidden.py --check     fail when the script is not the fixture's
-    python3 tools/jei_hidden.py --dump recipes.json [--server DIR] --update
-                                            recompute the fixture from a saved recipe dump and a server install
 
 `python3 tools/e2e_run.py recipes --update` recomputes it from a live boot.
 """
@@ -107,16 +105,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--update", action="store_true")
-    parser.add_argument("--dump", type=Path)
-    parser.add_argument("--server", type=Path, default=ROOT / "run/server")
     args = parser.parse_args()
-    if args.update:
-        recipes = json.loads(args.dump.read_text(encoding="utf-8"))
-        registry = pack_registry.read_fixture()["items"]
-        hidden = update(recipes, registry, args.server)
-        print(f"wrote {len(hidden)} hidden items {categories(hidden)}")
-        return 0
     hidden = read_fixture()["hidden"]
     if args.write:
         SCRIPT.parent.mkdir(parents=True, exist_ok=True)
