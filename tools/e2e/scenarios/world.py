@@ -655,7 +655,7 @@ def harpoon_drag(ctx: Context) -> None:
 
 
 VENT_BOX = vent_sites.FIELD_RADIUS + 4
-VENT_ORE_BLOCKS = ("basalt_cassiterite", "basalt_galena", "basalt_sphalerite", "basalt_pyrite", "basalt_diamond")
+VENT_ORE_BLOCKS = ("basalt_cassiterite", "basalt_galena", "basalt_sphalerite", "basalt_pyrite", "basalt_diamond", "basalt_garnierite")
 # A field's spots that a placed ore did not take (a building, a plant on the floor) are few.
 VENT_MIN_FILLED = 0.75
 VENT_ORE_HEIGHT = 6
@@ -708,6 +708,8 @@ def vent_regrows(ctx: Context) -> None:
     ctx.note(before=before)
     ctx.check("the field's core stands and every chunk of its ore is loaded", before["core"] and before["unloaded"] == 0, str(before))
     ctx.check(f"the field starts with its ore in {VENT_MIN_FILLED:.0%} or more of its {spots} spots", filled >= VENT_MIN_FILLED * spots, f"{filled} of {spots}")
+    ctx.check("the field has spots for the nickel and the silver ore: garnierite and galena", before["spots"].get("GARNIERITE", 0) >= 6
+              and before["spots"].get("GALENA", 0) >= 4, str(before["spots"]))
     y = vent_sites.FLOOR_Y - 1
     for ore in VENT_ORE_BLOCKS:
         for z0, z1 in ((site[1] - VENT_BOX, site[1]), (site[1] + 1, site[1] + VENT_BOX)):
