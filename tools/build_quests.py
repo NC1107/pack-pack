@@ -672,7 +672,7 @@ def build_steam() -> tuple[Quest, ...]:
             subtitle=f"Bring back {VENT_DIAMONDS} diamonds."),
         Quest("lv_harvest", "Kelp Cutters", (
             f"One LV kit takes about {aqua(f'{LV_KIT_KELP:,} kelp')}, in steel and rubber both: too much to cut by hand.",
-            bullet(f"Put a {gold('mechanical harvester')} on a contraption that sweeps a kelp bed and let it fill a chest."),
+            bullet(f"A {gold('mechanical bearing')} turns a {gold('linear chassis')} arm, a {gold('chest')} in line and a {gold('mechanical harvester')} at its tip: it cuts the kelp it sweeps through."),
             bullet("Kelp cut above its base grows back, so a wide bed is a standing supply."),
             gray("Kelp grows slowly, so plant a wide bed."),
         ), 22, 6, "create:mechanical_harvester", (item("create:mechanical_harvester"),), after=("steam_steel",),
@@ -713,7 +713,7 @@ def build_steam() -> tuple[Quest, ...]:
             f"An {gold('LV steam turbine')} turns steam into electricity: the first generator, on the same kelp the boiler burns.",
             bullet(f"It takes the hull, two {gold('electric motors')}, two {gold('tin rotors')}, two {gold('bronze pipes')}, a {gold('basic circuit')} and a tin cable."),
             bullet("All of them craft by hand. The circuit wants vacuum tubes, resistors and a resin board."),
-            gray("Feed it steam from a boiler through a pipe."),
+            gray("Feed it steam from a boiler through a pipe. A cold boiler takes about two minutes to make steam, and one boiler runs a single furnace slowly."),
         ), 32, 8, "gtceu:lv_steam_turbine", (item("gtceu:lv_steam_turbine"),), after=("lv_hull",), xp=100,
             subtitle="Build an LV steam turbine."),
         Quest("lv_machine", "Plugged In", (

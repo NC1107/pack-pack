@@ -133,10 +133,12 @@ class World:
 
     def close(self) -> None:
         """Give the forceloaded window back, then save and stop the server."""
-        try:
-            self.corridor.release()
-        except (RconError, OSError):
-            pass
+        proc = self.server.proc
+        if proc is not None and proc.poll() is None:
+            try:
+                self.corridor.release()
+            except (RconError, OSError):
+                pass
         self.server.stop()
 
     def kill(self) -> None:
