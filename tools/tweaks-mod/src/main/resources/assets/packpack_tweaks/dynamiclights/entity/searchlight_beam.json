@@ -1,0 +1,6 @@
+{
+  "match": {
+    "type": "packpack_tweaks:searchlight_beam"
+  },
+  "luminance": 15
+}
