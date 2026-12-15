@@ -20,8 +20,8 @@ import org.slf4j.Logger;
  * new sub's place into the start storage the way the first build did and forgets the launched ship, so the respawn,
  * the wake spot, the helm's launch and the dock all follow the new sub and the old one is only a ship in the sea.
  * <p>
- * Lost means no launched ship that is loaded with dry standing room by her helm, or, before the first launch, no helm
- * left in the start's box.
+ * Lost means a launched ship that is destroyed or has no dry standing room by her helm, or, before the first launch,
+ * no helm left in the start's box. A ship that is only unloaded is not lost ({@link KeelWatch}).
  */
 final class Keel {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -58,23 +58,35 @@ final class Keel {
     private Keel() {
     }
 
-    /** Whether the player's sub is gone or cannot be boarded, so that a kit may be sold. */
-    static boolean lost(ServerLevel level) {
+    /** What is known of the player's sub: whole, lost for good, or not yet found out. */
+    enum Standing { INTACT, LOST, UNKNOWN }
+
+    /**
+     * Whether the player's sub is gone or cannot be boarded, so that a kit may be sold. A launched sub that is not
+     * loaded is only unloaded until a search of her last place says otherwise, and a kit is never sold on unknown.
+     */
+    static Standing standing(ServerLevel level) {
         if (StartStorage.read(level.getServer()).isEmpty()) {
-            return false;
+            return Standing.INTACT;
         }
         if (level.getServer().getCommandStorage().get(StartStorage.ID).contains(LaunchedSub.KEY, Tag.TAG_COMPOUND)) {
-            return LaunchedSub.locate(level).map(sub -> !sub.live() || !LostSub.hasCabin(level)).orElse(false);
+            return LaunchedSub.locate(level).map(sub -> sub.live()
+                    ? (LostSub.hasCabin(level) ? Standing.INTACT : Standing.LOST)
+                    : KeelWatch.ask(level, sub)).orElse(Standing.INTACT);
         }
         Start start = StartStorage.current(level.getServer());
         BlockPos origin = StartStorage.origin(level);
         Start.IntBox box = start.launchBox().offset(origin);
         for (BlockPos pos : BlockPos.betweenClosed(box.min(), box.max())) {
             if (level.getBlockState(pos).is(RelicHelm.BLOCK.get())) {
-                return false;
+                return Standing.INTACT;
             }
         }
-        return true;
+        return Standing.LOST;
+    }
+
+    static boolean lost(ServerLevel level) {
+        return standing(level) == Standing.LOST;
     }
 
     /**
