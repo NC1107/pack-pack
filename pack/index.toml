@@ -3310,7 +3310,7 @@ hash = "fc33f3a4a19aa0e4395467d02f8a62f278ea37e6aaec4248b095f7475bba670c"
 
 [[files]]
 file = "kubejs/client_scripts/jei_hidden.js"
-hash = "736c9f13e4690aeec510b2c28e877758f1c22d7f3d03d5477a1e13386493ba41"
+hash = "5c1f96c035d2dbb325d593e5402a501a399a90443279788ef46cf2d3d2d4affd"
 
 [[files]]
 file = "kubejs/config/web_server.json"
