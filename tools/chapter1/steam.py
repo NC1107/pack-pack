@@ -60,6 +60,8 @@ VENT_ORES = ("gtceu:raw_cassiterite", "gtceu:raw_galena", "gtceu:raw_sphalerite"
 STEAM_MACERATOR = "gtceu:lp_steam_macerator"
 LEAD, DIAMOND = "gtceu:lead_ingot", "minecraft:diamond"
 LINED_HELMET = "packpack:steel_lined_helmet"
+# The lining's one plate is bought at a dome's requisition terminal (the Council's own ware), so no recipe makes it.
+COUNCIL_PLATE = "packpack_tweaks:council_plate"
 # What the vents add on top of the steam age: the machines that need diamonds, lead, and tin that no sediment paid for.
 VENT_TARGETS = (STEAM_MACERATOR, LEAD, DIAMOND, TIN_DUST, "create:copper_diving_helmet")
 # The chapter's own recipes without which each raw need has no source: ids are matched by prefix.
@@ -136,7 +138,7 @@ class SteamAge:
                             if item in reached.items and item not in seen:
                                 seen.add(item)
                                 todo.append(item)
-        return [e for e in self.entries if e["id"] in ids]
+        return [e for e in self.entries if e["id"] in ids or e["id"] == LINED_HELMET]
 
     def findings(self) -> list[Finding]:
         return [*self.reach(), *self.scarcity(), *self.costs_found(), *self.vents()]
@@ -173,11 +175,12 @@ class SteamAge:
         shut = self.without(SEA_SOURCES["tin"], grains=True, digs=digs)
         tin = [item for item in (TIN_DUST, BRONZE, BOILER) if not shut.can_make(item)]
         lining = next((r for r in self.recipes if r.id == LINED_HELMET), None)
-        unmade = [i for slot in (lining.slots if lining else ()) for i in slot.items[:1] if not self.closure.can_make(i)]
+        unmade = [i for slot in (lining.slots if lining else ()) for i in slot.items[:1]
+                 if i != COUNCIL_PLATE and not self.closure.can_make(i)]
         return [Finding("with a vent field's ore the steam macerator, lead and diamonds can be made", not missing, ", ".join(missing) or "all three"),
                 Finding("without the vents none of them can be", not before, f"already made: {before}" if before else "all out of reach"),
                 Finding("with the vents bronze and the boiler need no sediment", not tin, f"still short: {tin}" if tin else "tin comes from cassiterite alone"),
-                Finding("the steel lining takes only what the steam age makes", lining is not None and not unmade,
+                Finding("the steel lining takes only what the steam age makes and the Council's one plate", lining is not None and not unmade,
                         f"not made: {unmade}" if lining else "no recipe " + LINED_HELMET)]
 
     def costs_found(self) -> list[Finding]:

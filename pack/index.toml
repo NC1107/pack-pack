@@ -3353,6 +3353,206 @@ file = "kubejs/data/createdeco/recipe/placard.json"
 hash = "ddc3d0dd56b604d914bedbf2f985a2f0b5f7374eac79aad668a8a2cfd7cc154c"
 
 [[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_compacting_upgrade.json"
+hash = "69b9050a62456e50198d60636277b11d1defd0194ebb05fec6b68d0314e552aa"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_deposit_upgrade.json"
+hash = "181cf51ddbbb653c633d8be2a19f4ef101910d97cfefa24788b7145d262fc21a"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_feeding_upgrade.json"
+hash = "d2bc7832a017f913867e05f3d3ce736fb676efdadee459ff38c4bc311f7fd051"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_filter_upgrade.json"
+hash = "bc51820b15e62ed152e1ee6b7f4c7d3386d2897c8f385057ca89aa4910a069c7"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_jukebox_upgrade.json"
+hash = "3477c8a9c7ccf8f99133960e214507728b747ff7af0186c7aafb94cca571a019"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_magnet_upgrade.json"
+hash = "4f560eeed48b6ecfd90e537f947d2c0e9f62eee5a176e4ab018a9f4c5d6f4237"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_magnet_upgrade_from_basic.json"
+hash = "1d78af54a0c5922d1b5acffcabf18d4ddf02145a69ce42934bd3b8c8fd98c0dd"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_pickup_upgrade.json"
+hash = "85a3ece2666a48594d52d7d4c5cd00ea926524ac8c38e63861bddadda5df7381"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_pump_upgrade.json"
+hash = "23dc3e182a0340da315e8ac137bfd92429cb9008c15f2f638212d696863ab535"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_refill_upgrade.json"
+hash = "236f078631b871ef65f84354e093813c9276447aeb4737693867f6e1ad1f25db"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_restock_upgrade.json"
+hash = "8c0d5e811b62ae6ad5842eecc7dfece844b7fb1be68c4dc5b0aab218f4467989"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_tool_swapper_upgrade.json"
+hash = "5ccfc0c92077eae559477d668af0272ddcf3eff48ec33b2466044d2935649be2"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_void_upgrade.json"
+hash = "12ceeb9287aa4a969d2289a083cbf058c43f9aa9d2d7237bf9cacf347d0317db"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/anvil_upgrade.json"
+hash = "3b43372330878c1506eb2260a1822bebd2130687bcc9a68d377247baa627d0e8"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/auto_blasting_upgrade.json"
+hash = "fe037e9a84eeb88c051097f745be9d733d698953af28391e9d93a0a0874d5d98"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/auto_blasting_upgrade_from_auto_smelting_upgrade.json"
+hash = "1314b208830c87dc65932f81b9893b0a38b6cd63165471556b3796731130e98d"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/auto_smelting_upgrade.json"
+hash = "11e42bd2cd76c831df72cd8f760adb04fca05f5f17fc09f5d5877177e1b4912d"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/auto_smoking_upgrade.json"
+hash = "687cde7e49fd006fab21f72f901ca003d4f95f1218e3c72d12ba7ceb82b782b4"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/battery_upgrade.json"
+hash = "bf3ffad6e2625a5a945f623ad402219b6407e52c6ed484813b1c92ee5021c85b"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/blasting_upgrade.json"
+hash = "194b1b4cfe7347912ffe65717e646e15e141bc4ae714d60c23901daeef093d56"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/blasting_upgrade_from_smelting_upgrade.json"
+hash = "2c8190a94254af47503abaf9718275fd5848aa47b90df04c1c773839b7abd8d1"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/compacting_upgrade.json"
+hash = "fe1c74bf912160410bdf958a3b56885b8973f364ff435bb19f4fbd5d53509876"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/crafting_upgrade.json"
+hash = "ff51a903d6344c11d3c2c01f0684e25ea72ad26b56abe32611297ec59add733a"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/deposit_upgrade.json"
+hash = "f411aa3d3c7c34bb37a53efacef9458af6677c8a36a3c33765ec454e01746725"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/diamond_backpack.json"
+hash = "237d09210cc52d37b5567f45e7276c999989a26fa31b45d48edef5d892e40772"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/feeding_upgrade.json"
+hash = "7fc9727500b382c71a3b89a321ba826a412e7412409760326f155ba5bfc3f53a"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/gold_backpack.json"
+hash = "440d024458072f72d2771d4e1a87772883b1924586a0dbea9f821a09fe709ee4"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/iron_backpack.json"
+hash = "5c3dd03a28da628dd6e2f3cf86f1c38b587a8fac22c3a507fb5afd1cc097c2f0"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/iron_backpack_from_copper.json"
+hash = "b3d755fa2097d0fd70ab27f7187bac13f85f0b6bc1b1941872ac965db48ad65e"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/jukebox_upgrade.json"
+hash = "ddb0f107b130ca3cceeb14c56779ce610a79194635a3262d6c40525045a7cfa7"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/magnet_upgrade.json"
+hash = "5179dc689570de296063c5ea2d0d7531a643ea42ce1f4a2c2ffb8c6c2dc2c88c"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/mob_catcher_upgrade.json"
+hash = "a6941f9b323ae07857d2988bbbaff32f7a107ada67f22d99e2be7e6f6f9a0f54"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/refill_upgrade.json"
+hash = "00f7341053fbae42459984f51c71041e232afb475d3480a3acf03933514b7433"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/restock_upgrade.json"
+hash = "98d938e9f871e7c68f6c03f1df33fd982d9f8614527c87a6ad0480e6d9d0e480"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/smelting_upgrade.json"
+hash = "a9f76228565b740eb57b8b993103b68e5cb0569025138a68b2474303d254bbd3"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/smithing_upgrade.json"
+hash = "15a3d131823c80076ce03dbf9efde91b03dae03a95279174a44baff79bd5e3f0"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/smoking_upgrade.json"
+hash = "cfa672a480f37ea3916d92a242e581e0fa93f4e4726b7243404ef4b0394b15e3"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_starter_tier_to_tier_1_conversion.json"
+hash = "b57c5254c3f5d70c7ee06597a730e6046781513214108dd370b22ac84b93aab8"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_starter_tier_to_tier_2_conversion.json"
+hash = "26ca2bec4c6ae6786d17fae32c0a88d284a359e2cba17c04d631c025626fba03"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_starter_tier_to_tier_3_conversion.json"
+hash = "cd71f37c518c10c448d277fa20a6d1202e047dfc856e5c9416e213337b35d229"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_1.json"
+hash = "de299d2c5b9ba68e09ec497687e75a2d66bfaec99a23a39d459b2271aa48e79a"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_1_from_starter.json"
+hash = "f2c4dc80de08d7a2c65344d17048751888205e4e8d7d9f33c14d1f4c2cc7a31d"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_1_to_tier_2_conversion.json"
+hash = "5b27b126997e0df33c1c78f260cab06c099e00add665c767c740a9c31d978083"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_1_to_tier_3_conversion.json"
+hash = "7b2adbb3ab2c47586d8769e5f7a15d55b00bf443c6ac24d6ea25a8b6ff66ff6c"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_2.json"
+hash = "305c5ab4246dd4706046850134fac258932e4016dad49694de8ff3fff8ed5a47"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_2_to_tier_3_conversion.json"
+hash = "f603dbc1f0c1887a082924ff254dfca0d39045ac29035053fcf7f18429e2aad6"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_3.json"
+hash = "ea09087f3cbff7ede8360f5d1df5c46a5014fc8f6f9f0175b79f19f7fcf50d75"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stonecutter_upgrade.json"
+hash = "c753c812af10b7e29ce7525fc92778a124a2120fe15ee112def6a13ea44e4fe5"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/tool_swapper_upgrade.json"
+hash = "19884045f40719084c5159f26c19de60f46af73db334cb9cfe3bcfd7c4307b84"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/void_upgrade.json"
+hash = "e66798502ccd493f7bb03e1b44179b3cb02b01136d8d00ab1414682862097365"
+
+[[files]]
 file = "kubejs/server_scripts/diving_helmet.js"
 hash = "72b84ee94c7a410a112a0ced90ca733de5fea87ce59a050c00db327f347eb4a0"
 
@@ -3386,7 +3586,7 @@ hash = "f311c71b4e99cd19d66884406d2b3fdf507278c1d8501d0bd829bc4e7ab470eb"
 
 [[files]]
 file = "kubejs/server_scripts/kelp_twine.js"
-hash = "0e76a9e7b5b860c003c100ac5807deaf57af0830f5c04397d08306bf8b845b76"
+hash = "28546b185f9679ac6a7efaedc32642677ea318b7fc4a6fa5e4590f33cc60c7bf"
 
 [[files]]
 file = "kubejs/server_scripts/no_ore_veins.js"

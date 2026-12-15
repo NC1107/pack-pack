@@ -71,7 +71,8 @@ def test_the_steel_lining_is_a_helmet_with_plates_and_rubber(age):
     lining = next(r for r in age.recipes if r.id == steam.LINED_HELMET)
     assert [(s.items, s.count) for s in lining.slots] == [(("create:copper_diving_helmet",), 1), (("gtceu:steel_plate",), 1),
                                                          (("gtceu:steel_plate",), 1), (("gtceu:steel_plate",), 1),
-                                                         (("gtceu:steel_plate",), 1), (("gtceu:rubber_ingot",), 1)]
+                                                         (("gtceu:steel_plate",), 1), (("gtceu:rubber_ingot",), 1),
+                                                         ((steam.COUNCIL_PLATE,), 1)]
     assert (bq.STEEL_PLATES, bq.STEEL_RUBBER) == (4, 1)
 
 

@@ -75,12 +75,6 @@
     "gtceu:shaped/plate_double_zinc"
    ]
   },
-  "gtceu:emerald_plate": {
-   "reason": "A gem block cut into plates: not a metal, listed only because every GregTech plate counts as gated",
-   "producers": [
-    "gtceu:cutter/cut_emerald_block_to_plate_water"
-   ]
-  },
   "gtceu:glowstone_plate": {
    "reason": "A gem block cut into plates: not a metal, listed only because every GregTech plate counts as gated",
    "producers": [
@@ -125,35 +119,36 @@
     "gtceu:shaped/plate_zinc"
    ]
   },
-  "minecraft:chainmail_boots": {
-   "reason": "GregTech's recipe from vanilla chain, which is itself made of iron: the check does not see through it",
+  "minecraft:bucket": {
+   "reason": "Made from Create's iron or gold sheets, which are pressed ingots the player already has: the check cannot see the metal inside a sheet",
    "producers": [
-    "gtceu:shaped/chainmail_boots"
+    "gtceu:bender/bucket",
+    "gtceu:shaped/iron_bucket"
    ]
   },
-  "minecraft:chainmail_chestplate": {
-   "reason": "GregTech's recipe from vanilla chain, which is itself made of iron: the check does not see through it",
+  "minecraft:cauldron": {
+   "reason": "Made from Create's iron or gold sheets, which are pressed ingots the player already has: the check cannot see the metal inside a sheet",
    "producers": [
-    "gtceu:shaped/chainmail_chestplate"
+    "gtceu:assembler/cauldron",
+    "gtceu:shaped/cauldron"
    ]
   },
-  "minecraft:chainmail_helmet": {
-   "reason": "GregTech's recipe from vanilla chain, which is itself made of iron: the check does not see through it",
+  "minecraft:chain": {
+   "reason": "Create's chain from zinc nuggets, which the sifter gives: vanilla's chain is iron, this one is not",
    "producers": [
-    "gtceu:shaped/chainmail_helmet"
+    "create:crafting/appliances/chain_from_zinc"
    ]
   },
-  "minecraft:chainmail_leggings": {
-   "reason": "GregTech's recipe from vanilla chain, which is itself made of iron: the check does not see through it",
+  "minecraft:clock": {
+   "reason": "Made from Create's iron or gold sheets, which are pressed ingots the player already has: the check cannot see the metal inside a sheet",
    "producers": [
-    "gtceu:shaped/chainmail_leggings"
+    "gtceu:assembler/clock"
    ]
   },
-  "minecraft:copper_block": {
-   "reason": "Create's deoxidising and wax removal of a copper block that already exists, not a new source",
+  "minecraft:coal_block": {
+   "reason": "GregTech's compressor squeezes coal gems the player already has into a block, and coal comes from kelp here, not from a coal ore",
    "producers": [
-    "create:deploying/copper_block_from_deoxidising",
-    "create:deploying/copper_block_from_removing_wax"
+    "gtceu:compressor/compress_coal_gem_to_block"
    ]
   },
   "minecraft:copper_ingot": {
@@ -163,13 +158,7 @@
     "create:crafting/materials/copper_ingot",
     "create:smelting/copper_ingot_from_crushed",
     "gtceu:alloy_smelter/alloy_smelt_copper_nugget_to_ingot",
-    "gtceu:compressor/compress_copper_nugget_to_ingot",
-    "gtceu:smelting/smelt_copper_ore_to_ingot",
-    "gtceu:smelting/smelt_deepslate_copper_ore_to_ingot",
-    "minecraft:copper_ingot_from_blasting_copper_ore",
-    "minecraft:copper_ingot_from_blasting_deepslate_copper_ore",
-    "minecraft:copper_ingot_from_smelting_copper_ore",
-    "minecraft:copper_ingot_from_smelting_deepslate_copper_ore"
+    "gtceu:compressor/compress_copper_nugget_to_ingot"
    ]
   },
   "minecraft:diamond": {
@@ -185,6 +174,12 @@
     "minecraft:diamond_from_blasting_diamond_ore",
     "minecraft:diamond_from_smelting_deepslate_diamond_ore",
     "minecraft:diamond_from_smelting_diamond_ore"
+   ]
+  },
+  "minecraft:emerald_block": {
+   "reason": "Compressing emeralds the player already holds into a block: not a new source",
+   "producers": [
+    "gtceu:compressor/compress_emerald_gem_to_block"
    ]
   },
   "minecraft:ender_eye": {
@@ -215,7 +210,6 @@
    "reason": "The sifter's brass meshes, the minnow, Aquaculture's gold fish and Create's crushing and washing of ore-bearing blocks: small, slow gold from the sea",
    "producers": [
     "aquaculture:gold_nugget_from_blasting",
-    "aquaculture:gold_nugget_from_gold_fish",
     "aquaculture:gold_nugget_from_smelting",
     "create:crushing/gilded_blackstone",
     "create:crushing/nether_gold_ore",
@@ -237,6 +231,12 @@
     "packpack:sift_sediment_brass"
    ]
   },
+  "minecraft:hopper": {
+   "reason": "Made from Create's iron or gold sheets, which are pressed ingots the player already has: the check cannot see the metal inside a sheet",
+   "producers": [
+    "gtceu:assembler/hopper_iron"
+   ]
+  },
   "minecraft:iron_ingot": {
    "reason": "Smelting or crushing an ore block: the world places no ore (check_worldgen fails on any), so nothing reaches these but vent field ore and the sifter",
    "producers": [
@@ -256,14 +256,11 @@
    "producers": [
     "aquaculture:iron_nugget_from_blasting",
     "aquaculture:iron_nugget_from_smelting",
-    "aquaculture:tin_can_to_iron_nugget",
-    "aquaculture:tin_can_to_iron_nugget_from_blasting",
     "create:crushing/crimsite",
     "create:crushing/crimsite_recycling",
     "create:crushing/tuff",
     "create:crushing/tuff_recycling",
     "create:splashing/crushed_raw_iron",
-    "create:splashing/gravel",
     "farmersdelight:iron_nugget_from_blasting_knife",
     "farmersdelight:iron_nugget_from_smelting_knife",
     "packpack:iron_nuggets_from_tetra",
@@ -273,6 +270,23 @@
     "packpack:sift_sediment",
     "packpack:sift_sediment_advanced_brass",
     "packpack:sift_sediment_brass"
+   ]
+  },
+  "minecraft:iron_trapdoor": {
+   "reason": "Made from Create's iron or gold sheets, which are pressed ingots the player already has: the check cannot see the metal inside a sheet",
+   "producers": [
+    "gtceu:assembler/iron_trapdoor"
+   ]
+  },
+  "minecraft:minecart": {
+   "reason": "Taking apart or converting a minecart or contraption cart that already exists: no new iron comes out of it",
+   "producers": [
+    "create:crafting/kinetics/minecart_from_contraption_cart",
+    "farmersdelight:salvaging/chest_minecart",
+    "farmersdelight:salvaging/furnace_minecart",
+    "farmersdelight:salvaging/hopper_minecart",
+    "farmersdelight:salvaging/tnt_minecart",
+    "supplementaries:integration/dispenser_minecart_salvaging_fd"
    ]
   },
   "minecraft:netherite_ingot": {
@@ -286,7 +300,6 @@
   "minecraft:obsidian": {
    "reason": "Made from lava and water, a magma block or obsidian itself (Create, GregTech's rock breaker and solidifier, Tide's fragments): none is a source of metal",
    "producers": [
-    "create:crushing/obsidian",
     "create:splashing/magma_block",
     "gtceu:fluid_solidifier/obsidian",
     "gtceu:rock_breaker/obsidian",
