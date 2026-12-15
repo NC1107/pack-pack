@@ -193,6 +193,12 @@ The furnace's coils: 16 x cupronickel coil (1800 K).
 Per ingot: clay ball 6.5 (supplied); steps: macerator x6.5, electric blast furnace x1.0, electrolyzer x0.5.
 <!-- /computed:tier-lv -->
 
+- **The book's LV line (built):** eight quests after Kelp Steel and Resin and Rubber lead to the first LV machine: Kelp Cutters (a Create mechanical harvester on a kelp bed), Fan and Flame (an encased fan through a campfire into dried kelp blocks), Ovens and Furnaces (a coke oven and a second blast furnace), Steel by the Stack (32 ingots), Rubber by the Bale (16 ingots, which needs the vents' sulfur), Low Voltage (a machine hull), First Current (an LV steam turbine) and Plugged In (an LV electric furnace).
+  Past the Vents closes the book after the diamonds and the first machine.
+  The recipe closure over a live dump makes the hull from the steam age alone, and the turbine and the furnace only once the vents' diamonds have given the steam macerator, because the basic circuit's board needs wood plates and wood dust.
+- **Volume with automation, an estimate:** a kelp head grows about 7 segments an hour at the default random tick speed (3 ticks in 4,096 a block a tick, 14 percent growth a tick), so a bed of 100 stalks cuts about 740 kelp an hour and the kit's 3,400 kelp is about 4.6 hours of it, or 2.3 hours with 200.
+  One primitive blast furnace makes a steel ingot in 75 seconds on coke (64 steel is 80 minutes in one furnace, 20 in four), a coke oven takes 45 seconds a charcoal (128 charcoal is 96 minutes in one oven, 24 in four), and the rubber's 216 blocks of kelp go through the extractors at the same pace.
+  That is heavy but not a wall: the player's time goes into building the bed and the lines, not into waiting at them.
 - The tier's three signature machines cost 700 to 1,450 base units each, so a player builds the electrolyzer first and uses it on everything else.
 - Aluminium from clay is the exit: 6.5 clay and a macerator pass per ingot, an electrolyzer, and an MV furnace at 1700 K with 16 cupronickel coils (nickel is a gap, see MV).
 - **Proposal, passive:** a sediment sifter bank feeding a clay chest (clay is 25 percent of a sift).
