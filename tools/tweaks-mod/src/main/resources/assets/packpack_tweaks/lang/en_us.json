@@ -158,7 +158,7 @@
   "block.packpack_tweaks.fish_trap.tooltip.bait": "Bait: kelp or dried kelp in the first slot, for more fish",
   "container.packpack_tweaks.fish_trap.bait": "Bait: kelp or dried kelp",
   "block.packpack_tweaks.hull_searchlight": "Hull Searchlight",
-  "item.packpack_tweaks.hull_searchlight.tooltip.lights": "Lights the sea ahead of its lens while it is on",
+  "item.packpack_tweaks.hull_searchlight.tooltip.lights": "Lights the sea up to 30 blocks ahead of its lens, to the first wall or floor",
   "item.packpack_tweaks.hull_searchlight.tooltip.mount": "Set it on the hull and its lens looks away from the plate it is set on",
   "item.packpack_tweaks.hull_searchlight.tooltip.switch": "Right-click it with an empty hand to switch it on or off",
   "message.packpack_tweaks.searchlight.on": "Searchlight on",

@@ -8,7 +8,11 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -24,7 +28,8 @@ import java.util.List;
 /**
  * Test only, op level 4. "/packpack probe use &lt;pos&gt;" clicks the block there with an empty hand, as a player's right-click
  * does, and "/packpack probe modules cost &lt;ticks&gt;" runs the tick of every searchlight and winch in the world's ships
- * for that many game ticks and says what each took on average, in nanoseconds a tick.
+ * for that many game ticks and says what each took on average, in nanoseconds a tick. "/packpack probe water &lt;pos&gt; &lt;radius&gt;"
+ * counts the cells holding any fluid in the box around a position, which in a ship's plot is every cell water has got into.
  */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
 public final class SubModuleProbe {
@@ -40,6 +45,13 @@ public final class SubModuleProbe {
                 .then(Commands.literal("probe").requires(source -> source.hasPermission(4))
                         .then(Commands.literal("use").then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(c -> use(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos")))))
+                        .then(Commands.literal("beams").executes(c -> beams(c.getSource())))
+                        .then(Commands.literal("place").then(Commands.argument("on", BlockPosArgument.blockPos())
+                                .executes(c -> place(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "on")))))
+                        .then(Commands.literal("water").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(1, 16))
+                                        .executes(c -> water(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"),
+                                                IntegerArgumentType.getInteger(c, "radius"))))))
                         .then(Commands.literal("modules").then(Commands.literal("cost")
                                 .then(Commands.argument("ticks", IntegerArgumentType.integer(1, 100000))
                                         .executes(c -> cost(c.getSource(), IntegerArgumentType.getInteger(c, "ticks"))))))));
@@ -49,9 +61,47 @@ public final class SubModuleProbe {
         ServerLevel level = source.getLevel();
         BlockState state = level.getBlockState(pos);
         InteractionResult result = state.useWithoutItem(level, FakePlayerFactory.getMinecraft(level),
-                new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
         source.sendSuccess(() -> Component.literal("use " + result + " " + level.getBlockState(pos)), false);
         return result.consumesAction() ? 1 : 0;
+    }
+
+    private static int beams(CommandSourceStack source) {
+        StringBuilder points = new StringBuilder();
+        for (SearchlightBeam beam : source.getLevel().getEntities(HullSearchlight.BEAM.get(), b -> true)) {
+            points.append(points.isEmpty() ? "" : ",").append(String.format(java.util.Locale.ROOT, "[%.3f,%.3f,%.3f]", beam.getX(), beam.getY(), beam.getZ()));
+        }
+        String reply = "{\"beams\":[" + points + "]}";
+        source.sendSuccess(() -> Component.literal(reply), false);
+        return 1;
+    }
+
+    private static int place(CommandSourceStack source, BlockPos on) {
+        ServerLevel level = source.getLevel();
+        var player = FakePlayerFactory.getMinecraft(level);
+        ItemStack lamp = new ItemStack(HullSearchlight.ITEM.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, lamp);
+        InteractionResult result = lamp.useOn(new UseOnContext(level, player, InteractionHand.MAIN_HAND, lamp,
+                new BlockHitResult(Vec3.atCenterOf(on).add(0, 0.5, 0), Direction.UP, on, false)));
+        source.sendSuccess(() -> Component.literal("place " + result + " " + level.getBlockState(on.above())), false);
+        return result.consumesAction() ? 1 : 0;
+    }
+
+    private static int water(CommandSourceStack source, BlockPos centre, int radius) {
+        ServerLevel level = source.getLevel();
+        int cells = 0;
+        StringBuilder first = new StringBuilder();
+        for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-radius, -radius, -radius), centre.offset(radius, radius, radius))) {
+            if (!level.getFluidState(pos).isEmpty()) {
+                cells++;
+                if (cells <= 6) {
+                    first.append(" ").append(pos.toShortString()).append("=").append(level.getBlockState(pos));
+                }
+            }
+        }
+        int found = cells;
+        source.sendSuccess(() -> Component.literal("water " + found + first), false);
+        return found;
     }
 
     private static int cost(CommandSourceStack source, int ticks) {

@@ -9,7 +9,7 @@ import net.minecraft.world.level.Level;
 import javax.annotation.Nullable;
 
 /**
- * The glow of a hull searchlight, held in the world ahead of the lamp. It draws nothing and does nothing; the client's
+ * One of the glows of a hull searchlight, held in the world along its lens's line. It draws nothing and does nothing; the client's
  * dynamic lights give the water around it light (assets/packpack_tweaks/dynamiclights/entity/searchlight_beam.json).
  * Its type is never saved, so a restart cannot leave one behind, and it ends itself as soon as its lamp does not hold it.
  */
