@@ -340,7 +340,7 @@ def scan_logs(server: Path) -> dict:
     errors = gamelog.error_lines(log)
     return {
         "first_airlock": gamelog.first_airlock(log),
-        "error_lines": [line for line in errors if not gamelog.known_upstream(line)],
+        "error_lines": [line for line in errors if not gamelog.known_upstream(line) and not gamelog.network_error(line)],
         "known_upstream_error_lines": [line for line in errors if gamelog.known_upstream(line)],
         "crash_reports": gamelog.crash_reports(server),
         "server_mods": gamelog.mod_jars(server),

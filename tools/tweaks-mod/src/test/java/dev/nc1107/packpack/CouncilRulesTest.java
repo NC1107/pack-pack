@@ -513,4 +513,38 @@ class CouncilRulesTest {
             }
         }
     }
+
+    @Test
+    void theBlackBoxIsBoughtOutsideTheRequestsAndNothingSellsItOrAsksForIt() {
+        assertEquals(1, CouncilRules.BUYBACKS.size());
+        CouncilRules.Buyback box = CouncilRules.BUYBACKS.get(0);
+        assertEquals("packpack_tweaks:black_box", box.item());
+        assertTrue(box.coins() >= 10 && box.coins() <= 14, "a good sum, a few requests' worth");
+        assertTrue(box.coins() < CouncilRules.WARES.stream().filter(w -> w.key().equals("bag_steam")).findFirst().orElseThrow().price());
+        assertTrue(box.limit() >= 1 && box.limit() <= 8);
+        assertTrue(everyWare().stream().noneMatch(w -> w.item().equals(box.item())));
+        assertTrue(everyRequest().stream().noneMatch(r -> r.item().equals(box.item())));
+        CouncilRules.VILLAGER_TRADES.values().stream().flatMap(List::stream).flatMap(List::stream)
+                .forEach(t -> assertFalse(t.give().equals(box.item()) || t.get().equals(box.item())));
+        assertFalse(CouncilRules.VALUES.containsKey(box.item()));
+        assertNotEquals(box.ledgerKey(), CouncilRules.WARES.get(0).key());
+        assertTrue(everyWare().stream().noneMatch(w -> w.key().equals(box.ledgerKey())));
+    }
+
+    @Test
+    void aBlackBoxSaleCountsAgainstItsOwnDailyLimitAndNeverAgainstARequest() {
+        CouncilRules.Buyback box = CouncilRules.BUYBACKS.get(0);
+        CouncilRules.Ledger ledger = new CouncilRules.Ledger();
+        ledger.roll(3);
+        for (int sold = 0; sold < box.limit(); sold++) {
+            assertTrue(ledger.canBuy(box.ledgerKey(), box.limit()));
+            ledger.buy(box.ledgerKey());
+        }
+        assertFalse(ledger.canBuy(box.ledgerKey(), box.limit()));
+        for (int slot = 0; slot < CouncilRules.REQUEST_SLOTS; slot++) {
+            assertTrue(ledger.canFill(slot));
+        }
+        ledger.roll(4);
+        assertTrue(ledger.canBuy(box.ledgerKey(), box.limit()));
+    }
 }

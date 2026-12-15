@@ -177,6 +177,7 @@ public final class CouncilProbe {
         List<String> ids = new ArrayList<>();
         CouncilRules.TIERS.forEach(tier -> tier.forEach(request -> ids.add(request.item())));
         CouncilRules.WARES.forEach(ware -> ids.add(ware.item()));
+        CouncilRules.BUYBACKS.forEach(buyback -> ids.add(buyback.item()));
         CouncilSpecialties.ALL.forEach(specialty -> {
             specialty.wares().forEach(ware -> ids.add(ware.item()));
             ids.add(specialty.wanted().item());
