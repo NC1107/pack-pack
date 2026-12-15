@@ -852,8 +852,213 @@
 			y: 8.0d
 		}
 		{
-			dependencies: ["7CEF0C9DCD5ACC06"]
-			description: ["That is the end of the book for now: you have a sub, a dome, a steam age and the only ore in the sea." "&7•&r A vent chart from any dome finds another field." "&7Whatever is flooding the world lies deeper still, and the book has no chapter for it yet.&r"]
+			dependencies: ["49B4C50102DC8ACF"]
+			description: ["One LV kit takes about &b3,400 kelp&r, in steel and rubber both: too much to cut by hand." "&7•&r Put a &6mechanical harvester&r on a contraption that sweeps a kelp bed and let it fill a chest." "&7•&r Kelp cut above its base grows back, so a wide bed is a standing supply." "&7Kelp grows slowly, so plant a wide bed.&r"]
+			icon: { count: 1, id: "create:mechanical_harvester" }
+			id: "19481F74F2CB7CE9"
+			rewards: [{
+				id: "09B16D29E4444C26"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "282D28357E259060"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			subtitle: "Cut kelp with a Create harvester."
+			tasks: [{
+				id: "4A1ADDAB3B0EBEC2"
+				item: { count: 1, id: "create:mechanical_harvester" }
+				type: "item"
+			}]
+			title: "Kelp Cutters"
+			x: 22.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["19481F74F2CB7CE9"]
+			description: ["An &6encased fan&r blowing through a &6campfire&r dries kelp as it passes, a stack at a time." "&7•&r Build it &bin the dome&r: a campfire will not light under water." "&7•&r Nine dried kelp press into a &6dried kelp block&r, which is the fuel and the charcoal." "&7A stack of 64 blocks is 576 kelp.&r"]
+			icon: { count: 1, id: "create:encased_fan" }
+			id: "12041CE5F7B02265"
+			rewards: [{
+				id: "4A156181A0BB7E2D"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "122EAE1A0A56A48F"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			subtitle: "Dry 64 kelp blocks with a fan."
+			tasks: [{
+				id: "22FDE86DE4B49175"
+				item: { count: 1, id: "create:encased_fan" }
+				type: "item"
+			}, {
+				id: "20BA3ED669F4B361"
+				item: { count: 1, id: "minecraft:dried_kelp_block" }
+				count: 64L
+				type: "item"
+			}]
+			title: "Fan and Flame"
+			x: 24.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["12041CE5F7B02265", "49B4C50102DC8ACF"]
+			description: ["A &6primitive blast furnace&r makes one steel ingot every &b75 seconds&r on coke, and a kit wants 64." "&7•&r A &6coke oven&r turns a kelp block into charcoal in &b45 seconds&r and two charcoal into coke in &b90 seconds&r." "&7•&r Build a second of each and keep them stocked from a chest: two furnaces halve the wait."]
+			icon: { count: 1, id: "gtceu:coke_oven" }
+			id: "60E1CE8492A9BBF3"
+			rewards: [{
+				id: "3D8EBD189873C79C"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "330890E00D7C4D34"
+				item: { count: 6, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			subtitle: "Build a coke oven and a second blast furnace."
+			tasks: [{
+				id: "62DE8C205C8CD4C8"
+				item: { count: 1, id: "gtceu:coke_oven" }
+				type: "item"
+			}, {
+				id: "397E004282C05322"
+				item: { count: 1, id: "gtceu:primitive_blast_furnace" }
+				count: 2L
+				type: "item"
+			}]
+			title: "Ovens and Furnaces"
+			x: 26.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["60E1CE8492A9BBF3"]
+			description: ["An LV machine hull takes &6nine steel plates&r, and the whole LV kit about &664 steel ingots&r." "&7•&r Two ingots hammer into a plate, so a hull is about &618 steel&r." "&7•&r Each ingot is &b18 kelp&r: this stack is &b576 kelp&r."]
+			icon: { count: 1, id: "gtceu:steel_ingot" }
+			id: "27177B7ACA2B6247"
+			rewards: [{
+				id: "50E6F97161D467F2"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "2C3720D41C7EB32E"
+				item: { count: 6, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			subtitle: "Hold 32 steel ingots."
+			tasks: [{
+				id: "6D24AF862AFE9C98"
+				item: { count: 1, id: "gtceu:steel_ingot" }
+				count: 32L
+				type: "item"
+			}]
+			title: "Steel by the Stack"
+			x: 28.0d
+			y: 6.0d
+		}
+		{
+			dependencies: ["21F8E084D190803B", "21923129EB2F775C"]
+			description: ["A kit's rubber is &6108 ingots&r: about &b1,944 kelp&r and as much &6sulfur&r." "&7•&r Two dried kelp blocks make a &6sticky resin&r, and a steam extractor presses it into three raw rubber dust." "&7•&r The alloy smelter cooks three dust and a &6sulfur dust&r into one ingot." "&7•&r Sulfur is the pinch: the &bvent crusts&r grow back, 14 to a field."]
+			icon: { count: 1, id: "gtceu:rubber_ingot" }
+			id: "7A42D841A0889FF1"
+			rewards: [{
+				id: "09B11D5C563BE232"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "6B9907A4F87BA3F7"
+				item: { count: 7, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			subtitle: "Hold 16 rubber ingots."
+			tasks: [{
+				id: "02AD3E70D7D62EE5"
+				item: { count: 1, id: "gtceu:rubber_ingot" }
+				count: 16L
+				type: "item"
+			}]
+			title: "Rubber by the Bale"
+			x: 28.0d
+			y: 10.0d
+		}
+		{
+			dependencies: ["27177B7ACA2B6247", "7A42D841A0889FF1"]
+			description: ["Hold an &6LV machine hull&r: the Council opens its LV wares and supply bags to anyone who has one." "&7•&r The casing is &6eight steel plates&r round a wrench. The hull adds a ninth, &6two wrought iron plates&r and &6two tin cables&r." "&7•&r A tin cable is tin wire in a rubber plate. Smelt an iron ingot again for wrought iron."]
+			icon: { count: 1, id: "gtceu:lv_machine_hull" }
+			id: "15EE2E2FA1E0E0D4"
+			rewards: [{
+				id: "087D4FDE7D63DB64"
+				type: "xp"
+				xp: 100
+			}, {
+				id: "2561688CB8203DD2"
+				item: { count: 8, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			subtitle: "Make an LV machine hull."
+			tasks: [{
+				advancement: "packpack:council/lv"
+				criterion: ""
+				id: "44B3960001C79B79"
+				type: "advancement"
+			}]
+			title: "Low Voltage"
+			x: 30.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["15EE2E2FA1E0E0D4"]
+			description: ["An &6LV steam turbine&r turns steam into electricity: the first generator, on the same kelp the boiler burns." "&7•&r It takes the hull, two &6electric motors&r, two &6tin rotors&r, two &6bronze pipes&r, a &6basic circuit&r and a tin cable." "&7•&r All of them craft by hand. The circuit wants vacuum tubes, resistors and a resin board." "&7Feed it steam from a boiler through a pipe.&r"]
+			icon: { count: 1, id: "gtceu:lv_steam_turbine" }
+			id: "3C72307A1D59D707"
+			rewards: [{
+				id: "0471F5922C3A72C0"
+				type: "xp"
+				xp: 100
+			}, {
+				id: "4F14B51C5F482A70"
+				item: { count: 7, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			subtitle: "Build an LV steam turbine."
+			tasks: [{
+				id: "1A3D80CBD5BFD982"
+				item: { count: 1, id: "gtceu:lv_steam_turbine" }
+				type: "item"
+			}]
+			title: "First Current"
+			x: 32.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["3C72307A1D59D707"]
+			description: ["Any LV machine proves the tier. The &6electric furnace&r is the cheapest: a hull, two circuits, four copper wires and two cables." "&7•&r Run cable from the turbine to it, and it smelts on current instead of fuel." "&7The whole LV kit is about 64 steel and 108 rubber: these lines, run longer.&r"]
+			icon: { count: 1, id: "gtceu:lv_electric_furnace" }
+			id: "1DEF3F01B7511AF9"
+			rewards: [{
+				id: "679A0C4B1A240D14"
+				type: "xp"
+				xp: 100
+			}, {
+				id: "177BFE03BA91B32D"
+				item: { count: 8, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			subtitle: "Build your first LV machine."
+			tasks: [{
+				id: "2CFC40322886C997"
+				item: { count: 1, id: "gtceu:lv_electric_furnace" }
+				type: "item"
+			}]
+			title: "Plugged In"
+			x: 34.0d
+			y: 8.0d
+		}
+		{
+			dependencies: ["7CEF0C9DCD5ACC06", "1DEF3F01B7511AF9"]
+			description: ["That is the end of the book for now: you have a sub, a dome, a steam age, the only ore in the sea and a first LV machine." "&7•&r A vent chart from any dome finds another field." "&7Whatever is flooding the world lies deeper still, and the book has no chapter for it yet.&r"]
 			icon: { count: 1, id: "packpack_tweaks:relic_computer" }
 			id: "3246EDB4F8AE00C7"
 			rewards: [{
@@ -873,8 +1078,8 @@
 				type: "checkmark"
 			}]
 			title: "Past the Vents"
-			x: 28.0d
-			y: 8.0d
+			x: 36.0d
+			y: 6.0d
 		}
 		{
 			dependencies: ["1D67DAADD871F608"]

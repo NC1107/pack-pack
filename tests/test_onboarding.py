@@ -108,9 +108,11 @@ def test_deep_heat_names_only_the_machine_that_takes_the_diamonds():
     assert f"macerator takes {bq.NUMBER_WORDS[bq.VENT_DIAMONDS]}" in text("vent_diamond")
 
 
-def test_the_book_closes_after_the_vents():
-    assert ALL["vent_end"].after == ("vent_diamond",)
+def test_the_book_closes_after_the_vents_and_the_first_lv_machine():
+    assert ALL["vent_end"].after == ("vent_diamond", "lv_machine")
     assert not any("vent_end" in q.after for q in ALL.values())
+    assert {"steam_steel", "steam_rubber", "vent_sulfur"} <= ancestors("lv_hull")
+    assert "lv_hull" in ancestors("lv_machine") and "lv_dry" in ancestors("lv_ovens")
 
 
 def test_sediment_and_andesite_are_required_because_the_iron_needs_them():
