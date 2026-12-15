@@ -22,6 +22,17 @@ GT_TIER = {
 }
 
 
+SPECIALTIES = (JAVA / "CouncilSpecialties.java").read_text()
+
+
+def specialty_wares() -> list[str]:
+    return re.findall(r'ware\("\w+", "\w+", "([^"]+)"', SPECIALTIES)
+
+
+def specialty_requests() -> list[tuple[str, int, int]]:
+    return [(m[1], int(m[2]), int(m[3])) for m in re.finditer(r'new CouncilRules\.Request\("([^"]+)", (\d+), (\d+)\)', SPECIALTIES)]
+
+
 def text(key: str) -> str:
     return " ".join(bq.plain(line) for line in next(q for q in bq.COUNCIL if q.key == key).description)
 
@@ -43,7 +54,7 @@ def test_the_quest_prices_are_the_wares_prices():
 
 
 def test_the_terminal_sells_nothing_the_early_tier_holds_back():
-    sold = re.findall(r'new Ware\("[^"]+", "([^"]+)"', RULES) + re.findall(r'(?:sells)\("([^"]+)"', RULES)
+    sold = re.findall(r'new Ware\("[^"]+", "([^"]+)"', RULES) + re.findall(r'(?:sells)\("([^"]+)"', RULES) + specialty_wares()
     assert sold
     assert [item for item in sold if early_tier.is_early_tier(item)] == []
 
@@ -185,3 +196,29 @@ def test_the_keel_kit_is_the_only_ware_whose_sale_depends_on_the_world():
     trader = (JAVA / "CouncilTrader.java").read_text()
     assert trader.count("Kind.KEEL") >= 2
     assert re.findall(r"Keel\.lost", trader) and "Keel.lost" not in (JAVA / "CouncilRules.java").read_text()
+
+
+def test_every_dome_kind_has_wares_of_its_own_and_a_request_the_core_never_posts():
+    assert 4 <= len(re.findall(r'new Specialty\("', SPECIALTIES)) <= 6
+    wares, requests = specialty_wares(), specialty_requests()
+    assert len(set(wares)) == len(wares) >= 4 * 3
+    asked_by_core = set(re.findall(r'new Request\("([^"]+)"', RULES))
+    core_sold = set(re.findall(r'new Ware\("[^"]+", "([^"]+)"', RULES)) | set(re.findall(r'(?:sells)\("([^"]+)"', RULES))
+    assert not set(wares) & (asked_by_core | {item for item, _, _ in requests})
+    assert not {item for item, _, _ in requests} & (asked_by_core | core_sold | set(wares))
+    assert not set(wares) & core_sold
+
+
+def test_the_specialty_goods_are_items_of_mods_the_pack_ships():
+    namespaces = {item.split(":")[0] for item in specialty_wares() + [item for item, _, _ in specialty_requests()]}
+    shipped = {"minecraft", "gtceu", "create", "farmersdelight", "oceansdelight", "aquaculture", "tide", "supplementaries"}
+    assert namespaces <= shipped, namespaces - shipped
+    for namespace in namespaces - {"minecraft", "gtceu"}:
+        assert any((ROOT / "pack/mods").glob(f"*{namespace.replace('_', '-')}*")) or namespace in {"create", "farmersdelight", "oceansdelight"}, namespace
+
+
+def test_the_first_dome_keeps_every_core_ware_the_quests_name():
+    core_keys = set(re.findall(r'new Ware\("(\w+)"', RULES))
+    assert {"hull", "glass", "door", "tank", "chart", "sonar", "deep", "deeper", "keel", "bag_steam", "bag_lv", "bag_mv"} <= core_keys
+    assert "new ArrayList<>(WARES)" in RULES
+    assert re.search(r"static List<Ware> waresAt.*?wares\.addAll\(CouncilSpecialties", RULES, re.S)

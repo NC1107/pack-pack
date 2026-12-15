@@ -102,7 +102,7 @@ class CouncilRulesTest {
 
     @Test
     void noWareIsAnEarlyMetalOrADiamond() {
-        for (CouncilRules.Ware ware : CouncilRules.WARES) {
+        for (CouncilRules.Ware ware : everyWare()) {
             assertFalse(EARLY_METAL.matcher(ware.item()).matches(), ware.item());
         }
         for (var levels : CouncilRules.VILLAGER_TRADES.values()) {
@@ -114,7 +114,7 @@ class CouncilRulesTest {
     @Test
     void waresHaveUniqueKeysAndRealLimits() {
         HashSet<String> keys = new HashSet<>();
-        for (CouncilRules.Ware ware : CouncilRules.WARES) {
+        for (CouncilRules.Ware ware : everyWare()) {
             assertTrue(keys.add(ware.key()));
             assertTrue(ware.limit() > 0 && ware.price() > 0 && ware.count() > 0);
         }
@@ -204,16 +204,29 @@ class CouncilRulesTest {
         assertTrue(rubber > 5 * kelp && tin > 5 * kelp, "rubber " + rubber + " and tin " + tin + " against a kelp block's " + kelp);
     }
 
-    /** The coins an item costs to buy, per piece, from the wares and the villagers' sales; the board's and villagers' buying prices are what it earns. */
+    private static List<CouncilRules.Ware> everyWare() {
+        List<CouncilRules.Ware> wares = new java.util.ArrayList<>(CouncilRules.WARES);
+        CouncilSpecialties.ALL.forEach(specialty -> wares.addAll(specialty.wares()));
+        return wares;
+    }
+
+    private static List<CouncilRules.Request> everyRequest() {
+        List<CouncilRules.Request> requests = new java.util.ArrayList<>();
+        CouncilRules.TIERS.forEach(requests::addAll);
+        CouncilSpecialties.ALL.forEach(specialty -> requests.add(specialty.wanted()));
+        return requests;
+    }
+
+    /** The coins an item costs to buy, per piece, at any dome or from any villager; what the board and the villagers pay for it is what it earns. */
     @Test
-    void noLoopOfBuyingAndHandingInMakesCoins() {
+    void noLoopOfBuyingAndHandingInMakesCoinsAtOneDomeOrAcrossDomes() {
         Map<String, Double> cheapestBuy = new HashMap<>();
         Map<String, Double> dearestSell = new HashMap<>();
-        for (CouncilRules.Ware ware : CouncilRules.WARES) {
+        for (CouncilRules.Ware ware : everyWare()) {
             cheapestBuy.merge(ware.item(), ware.price() / (double) ware.count(), Math::min);
         }
-        for (var tier : CouncilRules.TIERS) {
-            tier.forEach(r -> dearestSell.merge(r.item(), r.coins() / (double) r.count(), Math::max));
+        for (CouncilRules.Request r : everyRequest()) {
+            dearestSell.merge(r.item(), r.coins() / (double) r.count(), Math::max);
         }
         java.util.stream.Stream.concat(CouncilRules.VILLAGER_TRADES.values().stream().flatMap(List::stream).flatMap(List::stream),
                 CouncilRules.OTHER_TRADES.stream().flatMap(List::stream)).forEach(t -> {
@@ -234,7 +247,7 @@ class CouncilRulesTest {
 
     @Test
     void everyWareNamesTheTierItBelongsToAndItsPartIsNotOfAHigherOne() {
-        for (CouncilRules.Ware ware : CouncilRules.WARES) {
+        for (CouncilRules.Ware ware : everyWare()) {
             int rank = CouncilRules.PROOFS.indexOf(ware.needs());
             assertTrue(rank >= 0, ware.key() + " needs " + ware.needs());
             if (ware.part() != null) {
@@ -295,21 +308,209 @@ class CouncilRulesTest {
 
     @Test
     void whatAPlayerCanEarnInADayAtOneTerminalIsWhatTheTerminalAlwaysAllowedOne() {
-        int ceiling = 0;
+        int core = 0;
         for (int slot = 0; slot < CouncilRules.SLOTS; slot++) {
-            ceiling += CouncilRules.TIERS.get(CouncilRules.SLOT_TIERS[slot]).stream().mapToInt(CouncilRules.Request::coins).max().orElseThrow() * CouncilRules.FILLS;
+            core += CouncilRules.TIERS.get(CouncilRules.SLOT_TIERS[slot]).stream().mapToInt(CouncilRules.Request::coins).max().orElseThrow() * CouncilRules.FILLS;
         }
+        int special = CouncilSpecialties.ALL.stream().mapToInt(s -> s.wanted().coins()).max().orElseThrow() * CouncilRules.FILLS;
         for (long epoch = 0; epoch < 60; epoch++) {
             int income = CouncilRules.requests(31L, epoch).stream().mapToInt(r -> r.coins() * CouncilRules.FILLS).sum();
-            assertTrue(income <= ceiling, "income " + income);
+            assertTrue(income <= core + special, "income " + income);
         }
-        assertEquals(28, ceiling);
+        assertEquals(28, core);
+        assertEquals(16, special);
+    }
+
+    private static long terminalOf(CouncilSpecialties.Cell cell) {
+        return new BlockPos(CouncilSpecialties.centreX(cell) - 70, -40, CouncilSpecialties.centreZ(cell)).asLong();
+    }
+
+    private static final CouncilSpecialties.Cell FIRST = new CouncilSpecialties.Cell(0, 0);
+
+    @Test
+    void theBoardIsTheSameForEveryPlayerAndTheDomeHasTheCoreRequestsAndItsSpecialtys() {
+        List<CouncilRules.Request> requests = CouncilRules.requests(5L, 40);
+        assertEquals(CouncilRules.REQUEST_SLOTS, requests.size());
+        assertEquals(CouncilRules.board(5L, 40), requests.subList(0, CouncilRules.SLOTS));
+        assertEquals(CouncilSpecialties.at(5L).wanted(), requests.get(CouncilRules.SLOTS));
+        assertEquals(requests, CouncilRules.requests(5L, 40));
     }
 
     @Test
-    void theDomesBoardIsTheSameForEveryPlayerAndTheWaresAreTheSameAtEveryTerminalForNow() {
-        assertEquals(CouncilRules.board(5L, 40), CouncilRules.requests(5L, 40));
-        assertEquals(CouncilRules.WARES, CouncilRules.waresAt(5L));
-        assertEquals(CouncilRules.WARES, CouncilRules.waresAt(6L));
+    void everyDomeSellsTheCoreWaresFirstAndInOrderThenItsOwn() {
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
+                long terminal = terminalOf(new CouncilSpecialties.Cell(x, z));
+                List<CouncilRules.Ware> wares = CouncilRules.waresAt(terminal);
+                assertEquals(CouncilRules.WARES, wares.subList(0, CouncilRules.WARES.size()));
+                assertEquals(CouncilSpecialties.at(terminal).wares(), wares.subList(CouncilRules.WARES.size(), wares.size()));
+            }
+        }
+    }
+
+    @Test
+    void aTerminalBelongsToTheDomeItStandsIn() {
+        assertEquals(FIRST, CouncilSpecialties.cellOf(new BlockPos(602, -40, 119).asLong()));
+        assertEquals(new CouncilSpecialties.Cell(1, 0), CouncilSpecialties.cellOf(terminalOf(new CouncilSpecialties.Cell(1, 0))));
+        assertEquals(new CouncilSpecialties.Cell(-2, 3), CouncilSpecialties.cellOf(terminalOf(new CouncilSpecialties.Cell(-2, 3))));
+        assertTrue(CouncilSpecialties.hasDome(FIRST));
+        assertFalse(CouncilSpecialties.hasDome(new CouncilSpecialties.Cell(-1, 0)));
+    }
+
+    private static final int[][] EIGHT = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+    private static final int[][] FOUR = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    @Test
+    void aDomeDiffersFromEveryOneRoundItInSpecialtyWhateverTheSalt() {
+        for (long salt = 0; salt < 200; salt++) {
+            for (int x = -12; x <= 12; x++) {
+                for (int z = -12; z <= 12; z++) {
+                    String here = CouncilSpecialties.specialtyOf(new CouncilSpecialties.Cell(x, z), salt).key();
+                    for (int[] step : EIGHT) {
+                        assertNotEquals(here, CouncilSpecialties.specialtyOf(new CouncilSpecialties.Cell(x + step[0], z + step[1]), salt).key(), "salt " + salt + " at " + x + "," + z);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void theFourDomesBesideADomeHaveTheFourOtherSpecialties() {
+        for (long salt = 0; salt < 200; salt++) {
+            for (int x = -6; x <= 6; x++) {
+                for (int z = -6; z <= 6; z++) {
+                    java.util.Set<String> seen = new HashSet<>();
+                    seen.add(CouncilSpecialties.specialtyOf(new CouncilSpecialties.Cell(x, z), salt).key());
+                    for (int[] step : FOUR) {
+                        seen.add(CouncilSpecialties.specialtyOf(new CouncilSpecialties.Cell(x + step[0], z + step[1]), salt).key());
+                    }
+                    assertEquals(CouncilSpecialties.ALL.size(), seen.size());
+                }
+            }
+        }
+    }
+
+    @Test
+    void everySpecialtyIsMetWithinTwoDomesOfAnyDomeThatExists() {
+        for (int x = -15; x <= 15; x++) {
+            for (int z = -15; z <= 15; z++) {
+                CouncilSpecialties.Cell here = new CouncilSpecialties.Cell(x, z);
+                if (!CouncilSpecialties.hasDome(here)) {
+                    continue;
+                }
+                java.util.Set<String> met = new HashSet<>();
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        CouncilSpecialties.Cell there = new CouncilSpecialties.Cell(x + dx, z + dz);
+                        if (Math.abs(dx) + Math.abs(dz) <= 2 && CouncilSpecialties.hasDome(there)) {
+                            met.add(CouncilSpecialties.specialtyOf(there, CouncilSpecialties.SALT).key());
+                        }
+                    }
+                }
+                assertEquals(CouncilSpecialties.ALL.size(), met.size(), "at " + x + "," + z);
+            }
+        }
+    }
+
+    @Test
+    void theSpecialtiesAreSharedOutEvenly() {
+        for (long salt : new long[] {CouncilSpecialties.SALT, 1, 77, 123456789}) {
+            Map<String, Integer> counts = new HashMap<>();
+            for (int x = -20; x < 20; x++) {
+                for (int z = -20; z < 20; z++) {
+                    counts.merge(CouncilSpecialties.specialtyOf(new CouncilSpecialties.Cell(x, z), salt).key(), 1, Integer::sum);
+                }
+            }
+            assertEquals(CouncilSpecialties.ALL.size(), counts.size());
+            counts.values().forEach(count -> assertTrue(count >= 300 && count <= 340, "a specialty has " + count + " of 1600"));
+        }
+    }
+
+    @Test
+    void aDomesNameAndSpecialtyDoNotChangeAndSaltsDealThemDifferently() {
+        assertEquals(CouncilSpecialties.nameAt(terminalOf(FIRST)), CouncilSpecialties.nameAt(terminalOf(FIRST)));
+        HashSet<String> firstDomes = new HashSet<>();
+        for (long salt = 0; salt < 50; salt++) {
+            firstDomes.add(CouncilSpecialties.specialtyOf(FIRST, salt).key());
+        }
+        assertTrue(firstDomes.size() >= 4, "first domes " + firstDomes);
+    }
+
+    @Test
+    void domesBesideEachOtherHaveDifferentNames() {
+        HashSet<String> names = new HashSet<>();
+        for (int x = -12; x <= 12; x++) {
+            for (int z = -12; z <= 12; z++) {
+                CouncilSpecialties.Cell here = new CouncilSpecialties.Cell(x, z);
+                names.add(CouncilSpecialties.nameOf(here, CouncilSpecialties.SALT));
+                for (int[] step : EIGHT) {
+                    assertNotEquals(CouncilSpecialties.nameOf(here, CouncilSpecialties.SALT),
+                            CouncilSpecialties.nameOf(new CouncilSpecialties.Cell(x + step[0], z + step[1]), CouncilSpecialties.SALT), x + "," + z);
+                }
+            }
+        }
+        assertTrue(names.size() > 100, "names " + names.size());
+    }
+
+    @Test
+    void theNeighboursListedAreTheFourSidesWithTheirBearingAndDistance() {
+        long terminal = terminalOf(FIRST);
+        List<CouncilSpecialties.Neighbour> near = CouncilSpecialties.neighbours(terminal);
+        assertEquals(3, near.size(), "the domes west of the first are inside the free radius of the origin");
+        assertTrue(near.stream().allMatch(n -> n.distance() >= 1000 && n.distance() <= 1200), near.toString());
+        CouncilSpecialties.Neighbour east = near.stream().filter(n -> n.name().equals(CouncilSpecialties.nameOf(new CouncilSpecialties.Cell(1, 0), CouncilSpecialties.SALT))).findFirst().orElseThrow();
+        assertEquals(CouncilSpecialties.specialtyOf(new CouncilSpecialties.Cell(1, 0), CouncilSpecialties.SALT), east.specialty());
+        assertTrue(east.bearing() >= 85 && east.bearing() <= 95, "east is " + east.bearing());
+        assertEquals(4, CouncilSpecialties.neighbours(terminalOf(new CouncilSpecialties.Cell(5, 5))).size());
+    }
+
+    @Test
+    void aSpecialtysWaresAreItsAloneAndCoreRequestsNeverAskForThem() {
+        java.util.Set<String> core = new HashSet<>();
+        CouncilRules.WARES.forEach(w -> core.add(w.item()));
+        java.util.Set<String> asked = new HashSet<>();
+        everyRequest().forEach(r -> asked.add(r.item()));
+        java.util.Set<String> sold = new HashSet<>();
+        for (CouncilSpecialties.Specialty specialty : CouncilSpecialties.ALL) {
+            assertFalse(specialty.wares().isEmpty());
+            for (CouncilRules.Ware ware : specialty.wares()) {
+                assertTrue(ware.key().startsWith(specialty.key() + "_"), ware.key());
+                assertEquals(CouncilRules.Kind.PLAIN, ware.kind());
+                assertEquals(CouncilRules.DOME, ware.needs());
+                assertTrue(sold.add(ware.item()), ware.item() + " is sold by two specialties");
+                assertFalse(core.contains(ware.item()), ware.item() + " is a core ware");
+                assertFalse(asked.contains(ware.item()), ware.item() + " is asked for by a request");
+            }
+            assertFalse(sold.contains(specialty.wanted().item()), specialty.wanted().item());
+        }
+        CouncilRules.VILLAGER_TRADES.values().stream().flatMap(List::stream).flatMap(List::stream)
+                .filter(t -> t.give().equals(CouncilRules.COIN)).forEach(t -> assertFalse(sold.contains(t.get())));
+    }
+
+    @Test
+    void aSpecialtyRequestPaysMoreThanTheCoreWouldForTheSameEffortButNotWildlyMore() {
+        java.util.Set<String> wanted = new HashSet<>();
+        for (CouncilSpecialties.Specialty specialty : CouncilSpecialties.ALL) {
+            CouncilRules.Request request = specialty.wanted();
+            assertTrue(wanted.add(request.item()), "two specialties want " + request.item());
+            Integer unit = CouncilRules.VALUES.get(request.item());
+            assertTrue(unit != null, request.item() + " has no value");
+            double fair = request.count() * unit / (double) CouncilRules.UNITS_PER_COIN;
+            assertTrue(request.coins() >= fair * 1.2 && request.coins() <= fair * 1.6, request.item() + " pays " + request.coins() + " for " + fair);
+            for (List<CouncilRules.Request> tier : CouncilRules.TIERS) {
+                assertFalse(tier.stream().anyMatch(r -> r.item().equals(request.item())), request.item() + " is a core request");
+            }
+        }
+    }
+
+    @Test
+    void aSpecialtyBoardNeverRepeatsARequest() {
+        for (long epoch = 0; epoch < 50; epoch++) {
+            for (CouncilSpecialties.Specialty specialty : CouncilSpecialties.ALL) {
+                List<CouncilRules.Request> board = new java.util.ArrayList<>(CouncilRules.board(9L, epoch));
+                board.add(specialty.wanted());
+                assertEquals(board.size(), new HashSet<>(board).size());
+            }
+        }
     }
 }
