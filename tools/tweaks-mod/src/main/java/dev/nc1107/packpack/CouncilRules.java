@@ -98,6 +98,7 @@ final class CouncilRules {
             new Ware("deeper", "create:copper_backtank", 1, 200, 1, Kind.DEEP_TANK_II, LV, new Part("gtceu:basic_electronic_circuit", 4)),
             new Ware("keel", "minecraft:compass", 1, 150, 1, Kind.KEEL, STEAM, new Part("gtceu:steel_plate", 8)),
             new Ware("searchlight", "packpack_tweaks:hull_searchlight", 1, 40, 2, Kind.PLAIN, STEAM, new Part("gtceu:vacuum_tube", 1)),
+            new Ware("winch", "packpack_tweaks:cargo_winch", 1, 90, 1, Kind.PLAIN, LV, new Part("gtceu:basic_electronic_circuit", 2)),
             new Ware("bag_steam", "packpack_tweaks:supply_bag_steam", 1, 25, 2, Kind.BAG_STEAM, STEAM, null),
             new Ware("bag_lv", "packpack_tweaks:supply_bag_lv", 1, 60, 2, Kind.BAG_LV, LV, null),
             new Ware("bag_mv", "packpack_tweaks:supply_bag_mv", 1, 140, 1, Kind.BAG_MV, MV, null));
