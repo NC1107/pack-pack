@@ -82,10 +82,26 @@ final class CouncilTrader implements Merchant {
     static void open(Player player, ServerLevel level, BlockPos pos) {
         CouncilTrader trader = new CouncilTrader(level, pos, player);
         trader.setTradingPlayer(player);
-        var id = player.openMenu(new SimpleMenuProvider((window, inventory, viewer) -> trader.menu(window, inventory),
-                Component.translatable("block.packpack_tweaks.council_terminal")));
+        var id = player.openMenu(new SimpleMenuProvider((window, inventory, viewer) -> trader.menu(window, inventory), title(pos)));
         if (id.isPresent()) {
+            describeDome(player, pos);
             player.sendMerchantOffers(id.getAsInt(), trader.offers, 1, trader.getVillagerXp(), trader.showProgressBar(), trader.canRestock());
+        }
+    }
+
+    /** The dome's name and what it is known for, over the trades. */
+    static Component title(BlockPos pos) {
+        return Component.translatable("container.packpack_tweaks.council_terminal", CouncilSpecialties.nameAt(pos.asLong()), CouncilSpecialties.at(pos.asLong()).name());
+    }
+
+    /** What the dome sells and wants that others do not, and the way to the domes round it, so a player can plan the next trip. */
+    private static void describeDome(Player player, BlockPos pos) {
+        CouncilSpecialties.Specialty specialty = CouncilSpecialties.at(pos.asLong());
+        player.displayClientMessage(Component.translatable("message.packpack_tweaks.council.dome", CouncilSpecialties.nameAt(pos.asLong()), specialty.name(), specialty.sells(),
+                item(specialty.wanted().item()).getDescription()), false);
+        for (CouncilSpecialties.Neighbour near : CouncilSpecialties.neighbours(pos.asLong())) {
+            player.displayClientMessage(Component.translatable("message.packpack_tweaks.council.near", near.name(), near.specialty().name(),
+                    String.format("%03d", near.bearing()), near.distance(), near.specialty().sells()), false);
         }
     }
 
