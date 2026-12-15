@@ -281,8 +281,20 @@ VENT_DIAMONDS = 2
 CASSITERITE_TIN_INGOTS = 2
 MORTAR_FLINT, MORTAR_STONE = 2, 5
 VENT_SULFUR = 8
-# The sulfur the LV kit's rubber takes, from docs/progression.md's solver (tools/progression).
+# What the LV kit takes, from docs/progression.md's solver (tools/progression), which tests/test_steam_age.py holds these to.
 LV_KIT_SULFUR = 109
+LV_KIT_KELP = 3400
+LV_KIT_STEEL = 64
+LV_KIT_RUBBER = 108
+# Kelp in a steel ingot (two charcoal, a block of nine dried kelp each) and in a rubber ingot (a resin, two blocks).
+KELP_PER_STEEL = 2 * KELP_PER_BLOCK
+KELP_PER_RUBBER = 2 * KELP_PER_BLOCK
+# The steel plates of an LV machine hull: eight round the casing and one on the hull.
+HULL_STEEL_PLATES = 9
+# The quests' milestones, short of the kit: what one line holds before the hull.
+LV_STEEL_STACK, LV_RUBBER_STACK = 32, 16
+# Ticks the coke oven and the primitive blast furnace take (the recipes in tests/fixtures/steam_age_recipes.json).
+OVEN_CHARCOAL_SECONDS, OVEN_COKE_SECONDS, BLAST_COKE_SECONDS = 45, 90, 75
 
 # What the steam age costs, which tools/chapter1/steam.py holds to the recipes the game really has.
 STEAM_HAND_SIFTS = 240
@@ -575,6 +587,7 @@ STORY_COINS = {
     "cell": 3, "keycard": 3, "thruster": 3, "iron": 4, "screw": 4, "launch": 5, "helmsman": 3, "dome": 5, "plating": 3,
     "steam_fuel": 5, "steam_tin": 5, "steam_boiler": 6, "steam_crush": 6, "steam_steel": 6, "steam_rubber": 6, "vent_suit": 8,
     "vent_find": 12, "vent_sulfur": 10, "vent_diamond": 10, "vent_end": 15,
+    "lv_harvest": 5, "lv_dry": 5, "lv_ovens": 6, "lv_steel": 6, "lv_rubber": 7, "lv_hull": 8, "lv_power": 7, "lv_machine": 8,
 }
 
 
@@ -657,11 +670,63 @@ def build_steam() -> tuple[Quest, ...]:
             bullet(f"Smelt raw diamond in a furnace and bring {NUMBER_WORDS[VENT_DIAMONDS]} diamonds. Galena in the same fields gives the lead."),
         ), 26, 8, "minecraft:diamond", (item("minecraft:diamond", VENT_DIAMONDS),), after=("vent_find",), xp=100,
             subtitle=f"Bring back {VENT_DIAMONDS} diamonds."),
+        Quest("lv_harvest", "Kelp Cutters", (
+            f"One LV kit takes about {aqua(f'{LV_KIT_KELP:,} kelp')}, in steel and rubber both: too much to cut by hand.",
+            bullet(f"Put a {gold('mechanical harvester')} on a contraption that sweeps a kelp bed and let it fill a chest."),
+            bullet("Kelp cut above its base grows back, so a wide bed is a standing supply."),
+            gray("Kelp grows slowly, so plant a wide bed."),
+        ), 22, 6, "create:mechanical_harvester", (item("create:mechanical_harvester"),), after=("steam_steel",),
+            subtitle="Cut kelp with a Create harvester."),
+        Quest("lv_dry", "Fan and Flame", (
+            f"An {gold('encased fan')} blowing through a {gold('campfire')} dries kelp as it passes, a stack at a time.",
+            bullet(f"Build it {aqua('in the dome')}: a campfire will not light under water."),
+            bullet(f"Nine dried kelp press into a {gold('dried kelp block')}, which is the fuel and the charcoal."),
+            gray(f"A stack of {STACK} blocks is {STACK * KELP_PER_BLOCK} kelp."),
+        ), 24, 6, "create:encased_fan", (item("create:encased_fan"), item("minecraft:dried_kelp_block", STACK)), after=("lv_harvest",),
+            subtitle=f"Dry {STACK} kelp blocks with a fan."),
+        Quest("lv_ovens", "Ovens and Furnaces", (
+            f"A {gold('primitive blast furnace')} makes one steel ingot every {aqua(f'{BLAST_COKE_SECONDS} seconds')} on coke, and a kit wants {LV_KIT_STEEL}.",
+            bullet(f"A {gold('coke oven')} turns a kelp block into charcoal in {aqua(f'{OVEN_CHARCOAL_SECONDS} seconds')} and two charcoal into coke in {aqua(f'{OVEN_COKE_SECONDS} seconds')}."),
+            bullet("Build a second of each and keep them stocked from a chest: two furnaces halve the wait."),
+        ), 26, 6, "gtceu:coke_oven", (item("gtceu:coke_oven"), item("gtceu:primitive_blast_furnace", 2)), after=("lv_dry", "steam_steel"),
+            subtitle="Build a coke oven and a second blast furnace."),
+        Quest("lv_steel", "Steel by the Stack", (
+            f"An LV machine hull takes {gold(f'{NUMBER_WORDS[HULL_STEEL_PLATES]} steel plates')}, and the whole LV kit about {gold(f'{LV_KIT_STEEL} steel ingots')}.",
+            bullet(f"Two ingots hammer into a plate, so a hull is about {gold(f'{HULL_STEEL_PLATES * INGOTS_PER_PLATE_BY_HAND} steel')}."),
+            bullet(f"Each ingot is {aqua(f'{KELP_PER_STEEL} kelp')}: this stack is {aqua(f'{LV_STEEL_STACK * KELP_PER_STEEL} kelp')}."),
+        ), 28, 6, "gtceu:steel_ingot", (item("gtceu:steel_ingot", LV_STEEL_STACK),), after=("lv_ovens",),
+            subtitle=f"Hold {LV_STEEL_STACK} steel ingots."),
+        Quest("lv_rubber", "Rubber by the Bale", (
+            f"A kit's rubber is {gold(f'{LV_KIT_RUBBER} ingots')}: about {aqua(f'{LV_KIT_RUBBER * KELP_PER_RUBBER:,} kelp')} and as much {gold('sulfur')}.",
+            bullet(f"Two dried kelp blocks make a {gold('sticky resin')}, and a steam extractor presses it into three raw rubber dust."),
+            bullet(f"The alloy smelter cooks three dust and a {gold('sulfur dust')} into one ingot."),
+            bullet(f"Sulfur is the pinch: the {aqua('vent crusts')} grow back, {vent_sites.CRUSTS} to a field."),
+        ), 28, 10, "gtceu:rubber_ingot", (item("gtceu:rubber_ingot", LV_RUBBER_STACK),), after=("steam_rubber", "vent_sulfur"),
+            subtitle=f"Hold {LV_RUBBER_STACK} rubber ingots."),
+        Quest("lv_hull", "Low Voltage", (
+            f"Hold an {gold('LV machine hull')}: the Council opens its LV wares and supply bags to anyone who has one.",
+            bullet(f"The casing is {gold('eight steel plates')} round a wrench. The hull adds a ninth, {gold('two wrought iron plates')} and {gold('two tin cables')}."),
+            bullet("A tin cable is tin wire in a rubber plate. Smelt an iron ingot again for wrought iron."),
+        ), 30, 8, "gtceu:lv_machine_hull", (advancement("packpack:council/lv"),), after=("lv_steel", "lv_rubber"), xp=100,
+            subtitle="Make an LV machine hull."),
+        Quest("lv_power", "First Current", (
+            f"An {gold('LV steam turbine')} turns steam into electricity: the first generator, on the same kelp the boiler burns.",
+            bullet(f"It takes the hull, two {gold('electric motors')}, two {gold('tin rotors')}, two {gold('bronze pipes')}, a {gold('basic circuit')} and a tin cable."),
+            bullet("All of them craft by hand. The circuit wants vacuum tubes, resistors and a resin board."),
+            gray("Feed it steam from a boiler through a pipe."),
+        ), 32, 8, "gtceu:lv_steam_turbine", (item("gtceu:lv_steam_turbine"),), after=("lv_hull",), xp=100,
+            subtitle="Build an LV steam turbine."),
+        Quest("lv_machine", "Plugged In", (
+            f"Any LV machine proves the tier. The {gold('electric furnace')} is the cheapest: a hull, two circuits, four copper wires and two cables.",
+            bullet("Run cable from the turbine to it, and it smelts on current instead of fuel."),
+            gray(f"The whole LV kit is about {LV_KIT_STEEL} steel and {LV_KIT_RUBBER} rubber: these lines, run longer."),
+        ), 34, 8, "gtceu:lv_electric_furnace", (item("gtceu:lv_electric_furnace"),), after=("lv_power",), xp=100,
+            subtitle="Build your first LV machine."),
         Quest("vent_end", "Past the Vents", (
-            "That is the end of the book for now: you have a sub, a dome, a steam age and the only ore in the sea.",
+            "That is the end of the book for now: you have a sub, a dome, a steam age, the only ore in the sea and a first LV machine.",
             bullet("A vent chart from any dome finds another field."),
             gray("Whatever is flooding the world lies deeper still, and the book has no chapter for it yet."),
-        ), 28, 8, "packpack_tweaks:relic_computer", (checkmark("Close the chapter"),), after=("vent_diamond",), xp=200, shape="hexagon",
+        ), 36, 6, "packpack_tweaks:relic_computer", (checkmark("Close the chapter"),), after=("vent_diamond", "lv_machine"), xp=200, shape="hexagon",
             subtitle="The end of the book, for now."),
     )
 

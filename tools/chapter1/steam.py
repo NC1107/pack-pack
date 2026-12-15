@@ -52,7 +52,12 @@ RUBBER = "gtceu:rubber_ingot"
 KIT = {BOILER: 1, "gtceu:lp_steam_forge_hammer": 1, "gtceu:lp_steam_extractor": 1, "gtceu:lp_steam_alloy_smelter": 1,
        "gtceu:lp_steam_compressor": 1, "gtceu:lp_steam_furnace": 1}
 # What the steam age is for: everything the first steam kit makes, and the three things its machines then make.
-TARGETS = (*KIT, "gtceu:coke_oven", "gtceu:primitive_blast_furnace", BRONZE, STEEL, COKE, RUBBER)
+# The quest book's line to the first LV machine: the kelp harvest and drying, the hull, and then the generator and the
+# machine, whose circuits need wood plates, which only the steam macerator (a vent diamond) makes.
+LV_LINE = ("create:mechanical_harvester", "create:encased_fan", "minecraft:campfire", "minecraft:dried_kelp_block", "gtceu:lv_machine_hull")
+LV_VENT_LINE = ("gtceu:lv_steam_turbine", "gtceu:lv_electric_furnace")
+COUNCIL_PLATE = "packpack_tweaks:council_plate"
+TARGETS = (*KIT, "gtceu:coke_oven", "gtceu:primitive_blast_furnace", BRONZE, STEEL, COKE, RUBBER, *LV_LINE)
 # Out of reach until the vents: the steam macerator takes two diamonds, which only a vent field gives.
 GAP_TYPES = ("gtceu:macerator",)
 # What a vent field's ore blocks drop (GregTech's basalt ore variants, tweaks mod VentLayout.Ore), the only ore in the world.
@@ -60,10 +65,8 @@ VENT_ORES = ("gtceu:raw_cassiterite", "gtceu:raw_galena", "gtceu:raw_sphalerite"
 STEAM_MACERATOR = "gtceu:lp_steam_macerator"
 LEAD, DIAMOND = "gtceu:lead_ingot", "minecraft:diamond"
 LINED_HELMET = "packpack:steel_lined_helmet"
-# The lining's one plate is bought at a dome's requisition terminal (the Council's own ware), so no recipe makes it.
-COUNCIL_PLATE = "packpack_tweaks:council_plate"
 # What the vents add on top of the steam age: the machines that need diamonds, lead, and tin that no sediment paid for.
-VENT_TARGETS = (STEAM_MACERATOR, LEAD, DIAMOND, TIN_DUST, "create:copper_diving_helmet")
+VENT_TARGETS = (STEAM_MACERATOR, LEAD, DIAMOND, TIN_DUST, "create:copper_diving_helmet", *LV_VENT_LINE)
 # The chapter's own recipes without which each raw need has no source: ids are matched by prefix.
 SEA_SOURCES = {
     "tin": ("packpack:forge_hammer/", "packpack:macerator/"),
@@ -138,14 +141,15 @@ class SteamAge:
                             if item in reached.items and item not in seen:
                                 seen.add(item)
                                 todo.append(item)
-        return [e for e in self.entries if e["id"] in ids or e["id"] == LINED_HELMET]
+        ids.add(LINED_HELMET)
+        return [e for e in self.entries if e["id"] in ids]
 
     def findings(self) -> list[Finding]:
         return [*self.reach(), *self.scarcity(), *self.costs_found(), *self.vents()]
 
     def reach(self) -> list[Finding]:
         missing = [item for item in TARGETS if not self.closure.can_make(item)]
-        found = [Finding("every item of the first steam kit, and coke, steel and rubber, can be made", not missing,
+        found = [Finding("every item of the first steam kit, coke, steel and rubber, and the line up to the LV hull, can be made", not missing,
                          ", ".join(missing) or f"{len(TARGETS)} items")]
         kinds = [kind for kind in STEAM_MACHINES if kind not in self.closure.types and kind not in GAP_TYPES]
         found.append(Finding("every steam machine and multiblock the pack's recipes use works before the vents", not kinds,
@@ -175,12 +179,14 @@ class SteamAge:
         shut = self.without(SEA_SOURCES["tin"], grains=True, digs=digs)
         tin = [item for item in (TIN_DUST, BRONZE, BOILER) if not shut.can_make(item)]
         lining = next((r for r in self.recipes if r.id == LINED_HELMET), None)
-        unmade = [i for slot in (lining.slots if lining else ()) for i in slot.items[:1]
-                 if i != COUNCIL_PLATE and not self.closure.can_make(i)]
+        unmade = [i for slot in (lining.slots if lining else ()) for i in slot.items[:1] if i != COUNCIL_PLATE and not self.closure.can_make(i)]
+        generator = [item for item in LV_VENT_LINE if self.closure.can_make(item) or not self.vent_closure.can_make(item)]
         return [Finding("with a vent field's ore the steam macerator, lead and diamonds can be made", not missing, ", ".join(missing) or "all three"),
+                Finding("the first LV generator and machine can be made with the vents' diamonds and not without", not generator,
+                        f"wrong either way: {generator}" if generator else "wood plates for the circuits wait for the steam macerator"),
                 Finding("without the vents none of them can be", not before, f"already made: {before}" if before else "all out of reach"),
                 Finding("with the vents bronze and the boiler need no sediment", not tin, f"still short: {tin}" if tin else "tin comes from cassiterite alone"),
-                Finding("the steel lining takes only what the steam age makes and the Council's one plate", lining is not None and not unmade,
+                Finding("the steel lining takes only what the steam age makes and the Council's plate", lining is not None and not unmade,
                         f"not made: {unmade}" if lining else "no recipe " + LINED_HELMET)]
 
     def costs_found(self) -> list[Finding]:

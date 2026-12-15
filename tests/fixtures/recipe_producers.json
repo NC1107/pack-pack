@@ -120,33 +120,33 @@
    ]
   },
   "minecraft:bucket": {
-   "reason": "Made from Create's iron or gold sheets, which are pressed ingots the player already has: the check cannot see the metal inside a sheet",
+   "reason": "Made from iron the sifter and the wrecks give, in a form that skips no tier",
    "producers": [
     "gtceu:bender/bucket",
     "gtceu:shaped/iron_bucket"
    ]
   },
   "minecraft:cauldron": {
-   "reason": "Made from Create's iron or gold sheets, which are pressed ingots the player already has: the check cannot see the metal inside a sheet",
+   "reason": "Made from iron the sifter and the wrecks give, in a form that skips no tier",
    "producers": [
     "gtceu:assembler/cauldron",
     "gtceu:shaped/cauldron"
    ]
   },
   "minecraft:chain": {
-   "reason": "Create's chain from zinc nuggets, which the sifter gives: vanilla's chain is iron, this one is not",
+   "reason": "Made from Create's zinc and iron nuggets, which the sifter gives, in a form that skips no tier",
    "producers": [
     "create:crafting/appliances/chain_from_zinc"
    ]
   },
   "minecraft:clock": {
-   "reason": "Made from Create's iron or gold sheets, which are pressed ingots the player already has: the check cannot see the metal inside a sheet",
+   "reason": "Made from gold and redstone the sifter gives, in a form that skips no tier",
    "producers": [
     "gtceu:assembler/clock"
    ]
   },
   "minecraft:coal_block": {
-   "reason": "GregTech's compressor squeezes coal gems the player already has into a block, and coal comes from kelp here, not from a coal ore",
+   "reason": "Compresses coal gems, which the world places no ore for: only loot or a trade reaches it, and charcoal blocks are the sea's own",
    "producers": [
     "gtceu:compressor/compress_coal_gem_to_block"
    ]
@@ -177,7 +177,7 @@
    ]
   },
   "minecraft:emerald_block": {
-   "reason": "Compressing emeralds the player already holds into a block: not a new source",
+   "reason": "Compresses emerald gems, which the world places no ore for: only loot or a trade reaches it",
    "producers": [
     "gtceu:compressor/compress_emerald_gem_to_block"
    ]
@@ -232,7 +232,7 @@
    ]
   },
   "minecraft:hopper": {
-   "reason": "Made from Create's iron or gold sheets, which are pressed ingots the player already has: the check cannot see the metal inside a sheet",
+   "reason": "Made from iron the sifter and the wrecks give, in a form that skips no tier",
    "producers": [
     "gtceu:assembler/hopper_iron"
    ]
@@ -273,13 +273,13 @@
    ]
   },
   "minecraft:iron_trapdoor": {
-   "reason": "Made from Create's iron or gold sheets, which are pressed ingots the player already has: the check cannot see the metal inside a sheet",
+   "reason": "Made from iron the sifter and the wrecks give, in a form that skips no tier",
    "producers": [
     "gtceu:assembler/iron_trapdoor"
    ]
   },
   "minecraft:minecart": {
-   "reason": "Taking apart or converting a minecart or contraption cart that already exists: no new iron comes out of it",
+   "reason": "A minecart is iron, and these only take one apart or put a cart on a contraption: no tier is skipped",
    "producers": [
     "create:crafting/kinetics/minecart_from_contraption_cart",
     "farmersdelight:salvaging/chest_minecart",

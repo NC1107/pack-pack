@@ -1,5 +1,6 @@
 """The steam age: GregTech's first machines made from what the sea gives, against the recipes the game really holds."""
 
+import json
 import re
 from pathlib import Path
 
@@ -73,7 +74,7 @@ def test_the_steel_lining_is_a_helmet_with_plates_and_rubber(age):
                                                          (("gtceu:steel_plate",), 1), (("gtceu:steel_plate",), 1),
                                                          (("gtceu:steel_plate",), 1), (("gtceu:rubber_ingot",), 1),
                                                          ((steam.COUNCIL_PLATE,), 1)]
-    assert (bq.STEEL_PLATES, bq.STEEL_RUBBER) == (4, 1)
+    assert (bq.STEEL_PLATES, bq.STEEL_RUBBER, bq.STEEL_COUNCIL_PLATES) == (4, 1, 1)
 
 
 def test_a_kelp_block_is_a_log_for_charcoal_and_two_charcoal_a_coke():
@@ -138,3 +139,24 @@ def test_the_steam_quests_are_short_and_follow_the_arrival():
         assert len(sentences) <= 6, quest.key
         assert all(sum(len(line) + 1 for line in page) <= bq.PAGE_CHARS for page in bq.pages(quest.description)), quest.key
         assert chr(0x2014) not in text(quest.key)
+
+
+def test_the_lv_line_is_made_from_the_steam_age_and_its_circuits_wait_for_the_vents(age):
+    assert all(age.closure.can_make(item) for item in steam.LV_LINE)
+    assert not any(age.closure.can_make(item) for item in steam.LV_VENT_LINE)
+    assert all(age.vent_closure.can_make(item) for item in steam.LV_VENT_LINE)
+
+
+def test_the_lv_quests_quote_the_kit_the_progression_table_prices():
+    docs = (ROOT / "docs/progression.md").read_text()
+    assert f"| kelp | {bq.LV_KIT_KELP + 3} |" in docs
+    assert f"| sulfur | {bq.LV_KIT_SULFUR} |" in docs
+    assert f"steel {bq.LV_KIT_STEEL}, tin 36" in docs and f"rubber {bq.LV_KIT_RUBBER}," in docs
+
+
+def test_the_ovens_and_furnaces_run_at_the_speeds_the_quest_says():
+    ticks = {r["id"]: r["duration"] for r in json.loads((ROOT / "tests/fixtures/steam_age_recipes.json").read_text()) if "duration" in r}
+    assert ticks["packpack:coke_oven/kelp_to_charcoal"] == bq.OVEN_CHARCOAL_SECONDS * 20
+    assert ticks["packpack:coke_oven/charcoal_to_coke"] == bq.OVEN_COKE_SECONDS * 20
+    assert ticks["gtceu:primitive_blast_furnace/steel_from_coke_gem"] == bq.BLAST_COKE_SECONDS * 20
+    assert bq.KELP_PER_STEEL == 2 * bq.KELP_PER_BLOCK and bq.KELP_PER_RUBBER == 2 * bq.KELP_PER_BLOCK
