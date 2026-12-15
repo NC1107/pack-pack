@@ -48,5 +48,9 @@
   "packpack_tweaks:dome_hull": {
     "maxWaterDepth": 450,
     "implosionChance": 0.02
+  },
+  "packpack_tweaks:hull_searchlight": {
+    "maxWaterDepth": 450,
+    "implosionChance": 0.02
   }
 }
