@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=down,on=true": {
+      "model": "packpack_tweaks:block/cargo_winch",
+      "x": 180
+    },
+    "facing=down,on=false": {
+      "model": "packpack_tweaks:block/cargo_winch_off",
+      "x": 180
+    },
+    "facing=up,on=true": {
+      "model": "packpack_tweaks:block/cargo_winch"
+    },
+    "facing=up,on=false": {
+      "model": "packpack_tweaks:block/cargo_winch_off"
+    },
+    "facing=north,on=true": {
+      "model": "packpack_tweaks:block/cargo_winch",
+      "x": 90
+    },
+    "facing=north,on=false": {
+      "model": "packpack_tweaks:block/cargo_winch_off",
+      "x": 90
+    },
+    "facing=south,on=true": {
+      "model": "packpack_tweaks:block/cargo_winch",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,on=false": {
+      "model": "packpack_tweaks:block/cargo_winch_off",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,on=true": {
+      "model": "packpack_tweaks:block/cargo_winch",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,on=false": {
+      "model": "packpack_tweaks:block/cargo_winch_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,on=true": {
+      "model": "packpack_tweaks:block/cargo_winch",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,on=false": {
+      "model": "packpack_tweaks:block/cargo_winch_off",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

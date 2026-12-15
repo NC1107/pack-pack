@@ -425,6 +425,47 @@ def searchlight_lens(lit: bool) -> Image.Image:
     return img
 
 
+def winch_side() -> Image.Image:
+    """Hull plating with a bolted frame."""
+    img = hull()
+    for x in range(16):
+        img.putpixel((x, 1), (18, 20, 24, 255))
+        img.putpixel((x, 14), (18, 20, 24, 255))
+    for x, y in ((3, 7), (12, 7)):
+        img.putpixel((x, y), (120, 90, 60, 255))
+    return img
+
+
+def winch_back() -> Image.Image:
+    """Plain plating where the winch is bolted to the wall."""
+    img = hull()
+    for x in range(2, 14):
+        img.putpixel((x, 2), (18, 20, 24, 255))
+        img.putpixel((x, 13), (18, 20, 24, 255))
+    return img
+
+
+def winch_front(on: bool) -> Image.Image:
+    """The drum seen end on: rope wound round a brass hub in a dark frame, its cable running into the hull."""
+    img = winch_side()
+    rope, rope_dark, brass, dark = (176, 142, 92, 255), (118, 92, 58, 255), (196, 150, 70, 255), (14, 16, 20, 255)
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+            if d < 1.8:
+                img.putpixel((x, y), brass)
+            elif d < 2.8:
+                img.putpixel((x, y), dark)
+            elif d < 6.2:
+                img.putpixel((x, y), rope if int(d * 1.6) % 2 == 0 else rope_dark)
+            elif d < 7.2:
+                img.putpixel((x, y), dark)
+    pilot = (96, 220, 150, 255) if on else (120, 50, 44, 255)
+    for x, y in ((1, 1), (14, 1)):
+        img.putpixel((x, y), pilot)
+    return img
+
+
 def thruster_back() -> Image.Image:
     """Hull plating with a grille and the teal intake."""
     img = hull()
@@ -657,6 +698,10 @@ if __name__ == "__main__":
     searchlight_housing().save(OUT / "hull_searchlight_housing.png")
     searchlight_lens(True).save(OUT / "hull_searchlight_lens.png")
     searchlight_lens(False).save(OUT / "hull_searchlight_lens_off.png")
+    winch_side().save(OUT / "cargo_winch_side.png")
+    winch_back().save(OUT / "cargo_winch_back.png")
+    winch_front(True).save(OUT / "cargo_winch_front.png")
+    winch_front(False).save(OUT / "cargo_winch_front_off.png")
     helm(False).save(OUT / "relic_helm.png")
     helm(True).save(OUT / "relic_helm_on.png")
     helm_top().save(OUT / "relic_helm_top.png")

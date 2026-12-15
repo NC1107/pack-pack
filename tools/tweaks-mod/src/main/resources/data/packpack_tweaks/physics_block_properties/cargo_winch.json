@@ -1,0 +1,6 @@
+{
+  "selector": "packpack_tweaks:cargo_winch",
+  "properties": {
+    "sable:mass": 0.6
+  }
+}
