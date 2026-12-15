@@ -81,7 +81,8 @@ class VentLayoutTest {
                 assertTrue(counts.getOrDefault(VentLayout.Ore.SPHALERITE, 0) >= 2, site + " " + counts);
                 assertTrue(counts.getOrDefault(VentLayout.Ore.PYRITE, 0) >= 2, site + " " + counts);
                 assertTrue(counts.getOrDefault(VentLayout.Ore.DIAMOND, 0) >= 1, site + " " + counts);
-                assertTrue(counts.values().stream().mapToInt(Integer::intValue).sum() >= 30, site + " " + counts);
+                assertTrue(counts.getOrDefault(VentLayout.Ore.GARNIERITE, 0) >= 6, site + " " + counts);
+                assertTrue(counts.values().stream().mapToInt(Integer::intValue).sum() >= 36, site + " " + counts);
             }
         }
     }
@@ -122,7 +123,7 @@ class VentLayoutTest {
     void sulfurCrustsLeaveTheOreWhereItWas() {
         VentLayout.Plan plan = VentLayout.plan(VentLayout.site(0, 0).orElseThrow());
         assertEquals(plan, VentLayout.plan(VentLayout.site(0, 0).orElseThrow()));
-        assertTrue(plan.ores().size() >= 30);
+        assertTrue(plan.ores().size() >= 36);
     }
 
     @Test
