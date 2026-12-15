@@ -96,6 +96,12 @@ WORLD: tuple[Resource, ...] = (
     Resource("i:gtceu:raw_galena", "raw galena", (have(VENT_ORE, STEADY, VENTS),), unit="item"),
     Resource("i:gtceu:raw_sphalerite", "raw sphalerite", (have(VENT_ORE, TRICKLE, VENTS),), unit="item"),
     Resource("i:gtceu:raw_pyrite", "raw pyrite", (have(VENT_ORE, STEADY, VENTS),), unit="item"),
+    Resource("i:gtceu:nickel_dust", "nickel", (
+        have("raw garnierite from a vent field's basalt ore (6 to 9 blocks), about 2.9 dust each: macerated, centrifuged and electrolysed", STEADY, VENTS),
+        have("the macerator's 14 percent byproduct on raw iron and its crushed ore, about 0.28 a raw iron", TRICKLE, SEDIMENT))),
+    Resource("i:gtceu:silver_dust", "silver", (
+        have("a byproduct of vent galena: the thermal centrifuge gives 33 percent and the refined ore's macerator 14, about 0.9 dust per raw galena",
+             STEADY, VENTS),)),
     Resource("i:minecraft:diamond", "diamond", (have("vent diamond ore", ONE_SHOT, VENTS, renewable=False),), unit="item"),
     Resource("f:minecraft:water", "water", (have("the sea", PLENTIFUL),), unit="bucket"),
     Resource("f:minecraft:flowing_water", "flowing water", (have("the sea", PLENTIFUL),), unit="bucket"),
@@ -119,8 +125,6 @@ CANDIDATES: tuple[Resource, ...] = (
     mineral("graphite", "burned kelp char under pressure, or a vent seam", TRICKLE),
     mineral("lepidolite", "an Abyss vein", ONE_SHOT, label="lepidolite (lithium)"),
     mineral("spodumene", "an Abyss vein", ONE_SHOT, label="spodumene (lithium)"),
-    mineral("pentlandite", "ultramafic vent chimneys", TRICKLE, label="pentlandite (nickel)"),
-    mineral("nickel", "ultramafic vent chimneys", TRICKLE),
     mineral("cobaltite", "an Abyss vein", ONE_SHOT, label="cobaltite (cobalt)"),
     mineral("molybdenite", "a vent crust", TRICKLE, label="molybdenite (molybdenum)"),
     mineral("vanadium_magnetite", "an Abyss vein", ONE_SHOT, label="vanadium magnetite"),

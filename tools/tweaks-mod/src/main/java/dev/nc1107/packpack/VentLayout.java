@@ -53,6 +53,7 @@ public final class VentLayout {
     private static final int CRUST_ATTEMPTS = 600;
     private static final int CRUST_MIN_LAYER = 3;
     private static final int CRUST_SPACING = 2;
+    private static final long GARNIERITE_SALT = 0x6a2d1e55L;
 
     private VentLayout() {
     }
@@ -66,7 +67,9 @@ public final class VentLayout {
         GALENA("gtceu:basalt_galena_ore", 3, 4),
         SPHALERITE("gtceu:basalt_sphalerite_ore", 2, 4),
         PYRITE("gtceu:basalt_pyrite_ore", 2, 4),
-        DIAMOND("gtceu:basalt_diamond_ore", 1, 3);
+        DIAMOND("gtceu:basalt_diamond_ore", 1, 3),
+        /** Nickel, laid after the crusts from its own stream so adding it moved no other spot of a field made before it. */
+        GARNIERITE("gtceu:basalt_garnierite_ore", 3, 3);
 
         private final String block;
         private final int clusters;
@@ -296,7 +299,11 @@ public final class VentLayout {
         }
         Scorch scorch = new Scorch(SCORCH_BASE, phases, seams);
         List<OreSpot> ores = ores(random, chimneys, mounds);
-        return new Plan(List.copyOf(chimneys), List.copyOf(mounds), scorch, ores, crusts(random, chimneys, mounds, ores));
+        List<CrustSpot> crusts = crusts(random, chimneys, mounds, ores);
+        List<OreSpot> nickel = garnierite(new Stream(mix(site.x() * 0x9e3779b97f4a7c15L + site.z() + GARNIERITE_SALT)), chimneys, mounds, ores, crusts);
+        List<OreSpot> allOres = new ArrayList<>(ores);
+        allOres.addAll(nickel);
+        return new Plan(List.copyOf(chimneys), List.copyOf(mounds), scorch, List.copyOf(allOres), crusts);
     }
 
     /** Crusts sit under the top of a tall chimney's column, on a face the water reaches, apart from each other and from the ore. */
@@ -387,6 +394,28 @@ public final class VentLayout {
 
     /** Each cluster is a few ore blocks side by side on one outcrop or chimney foot, on its top surface so it shows. */
     private static List<OreSpot> ores(Stream random, List<Chimney> chimneys, List<Mound> mounds) {
+        List<int[]> hosts = hosts(chimneys, mounds);
+        List<OreSpot> ores = new ArrayList<>();
+        Set<Long> taken = new HashSet<>();
+        for (Ore ore : Ore.values()) {
+            if (ore != Ore.GARNIERITE) {
+                placeClusters(random, ore, hosts, taken, chimneys, mounds, ores);
+            }
+        }
+        return List.copyOf(ores);
+    }
+
+    /** The nickel clusters, on columns neither another ore nor a crust holds. */
+    private static List<OreSpot> garnierite(Stream random, List<Chimney> chimneys, List<Mound> mounds, List<OreSpot> ores, List<CrustSpot> crusts) {
+        Set<Long> taken = new HashSet<>();
+        ores.forEach(o -> taken.add(((long) o.dx() << 32) ^ (o.dz() & 0xffffffffL)));
+        crusts.forEach(c -> taken.add(((long) c.dx() << 32) ^ (c.dz() & 0xffffffffL)));
+        List<OreSpot> nickel = new ArrayList<>();
+        placeClusters(random, Ore.GARNIERITE, hosts(chimneys, mounds), taken, chimneys, mounds, nickel);
+        return nickel;
+    }
+
+    private static List<int[]> hosts(List<Chimney> chimneys, List<Mound> mounds) {
         List<int[]> hosts = new ArrayList<>();
         for (Mound mound : mounds) {
             hosts.add(new int[]{mound.dx(), mound.dz(), mound.radius()});
@@ -396,26 +425,26 @@ public final class VentLayout {
                 hosts.add(new int[]{chimney.dx(), chimney.dz(), chimney.radius() + 1});
             }
         }
-        List<OreSpot> ores = new ArrayList<>();
-        Set<Long> taken = new HashSet<>();
-        for (Ore ore : Ore.values()) {
-            for (int c = 0; c < ore.clusters; c++) {
-                int[] centre = null;
-                int placed = 0;
-                for (int attempt = 0; attempt < CLUSTER_ATTEMPTS && placed < ore.perCluster; attempt++) {
-                    int[] host = hosts.get(random.next(hosts.size()));
-                    int dx = centre == null ? host[0] + random.next(2 * host[2] + 1) - host[2] : centre[0] + random.next(5) - 2;
-                    int dz = centre == null ? host[1] + random.next(2 * host[2] + 1) - host[2] : centre[1] + random.next(5) - 2;
-                    int dy = rockHeight(chimneys, mounds, dx, dz);
-                    if (dy >= 1 && dy <= MAX_ORE_HEIGHT && Math.hypot(dx, dz) <= FIELD_RADIUS && taken.add(((long) dx << 32) ^ (dz & 0xffffffffL))) {
-                        centre = centre == null ? new int[]{dx, dz} : centre;
-                        ores.add(new OreSpot(dx, dz, dy, ore));
-                        placed++;
-                    }
+        return hosts;
+    }
+
+    private static void placeClusters(Stream random, Ore ore, List<int[]> hosts, Set<Long> taken, List<Chimney> chimneys, List<Mound> mounds,
+            List<OreSpot> out) {
+        for (int c = 0; c < ore.clusters; c++) {
+            int[] centre = null;
+            int placed = 0;
+            for (int attempt = 0; attempt < CLUSTER_ATTEMPTS && placed < ore.perCluster; attempt++) {
+                int[] host = hosts.get(random.next(hosts.size()));
+                int dx = centre == null ? host[0] + random.next(2 * host[2] + 1) - host[2] : centre[0] + random.next(5) - 2;
+                int dz = centre == null ? host[1] + random.next(2 * host[2] + 1) - host[2] : centre[1] + random.next(5) - 2;
+                int dy = rockHeight(chimneys, mounds, dx, dz);
+                if (dy >= 1 && dy <= MAX_ORE_HEIGHT && Math.hypot(dx, dz) <= FIELD_RADIUS && taken.add(((long) dx << 32) ^ (dz & 0xffffffffL))) {
+                    centre = centre == null ? new int[]{dx, dz} : centre;
+                    out.add(new OreSpot(dx, dz, dy, ore));
+                    placed++;
                 }
             }
         }
-        return List.copyOf(ores);
     }
 
     private static int round(double value) {
