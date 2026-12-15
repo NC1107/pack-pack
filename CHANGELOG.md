@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.41.0](https://github.com/NC1107/pack-pack/compare/v0.40.0...v0.41.0) (2026-12-15)
+
+
+### Features
+
+* **council:** every dome has a name and a specialty with wares and a request of its own ([#256](https://github.com/NC1107/pack-pack/issues/256)) ([41feb72](https://github.com/NC1107/pack-pack/commit/41feb72274696ae49e92fb4e0cfd1795096b6c8d))
+* **quests:** eight quests from the steam age to the first LV machine ([#252](https://github.com/NC1107/pack-pack/issues/252)) ([76f7666](https://github.com/NC1107/pack-pack/commit/76f7666eb710405b43a44a849c0e623d7d231211))
+* **sub:** cargo winch, reels a diver's haul into the chest beside it ([#258](https://github.com/NC1107/pack-pack/issues/258)) ([30be5e6](https://github.com/NC1107/pack-pack/commit/30be5e67d8ba0baa527d6e1d4952875b7a21d6ff))
+* **sub:** hull searchlight, a beam held ahead of the lens in the world ([#257](https://github.com/NC1107/pack-pack/issues/257)) ([95f7514](https://github.com/NC1107/pack-pack/commit/95f75142b29334ad0fac55645389d4be5091663d))
+* **vents:** garnierite nickel ore in the vent fields, silver counted from galena byproducts ([#250](https://github.com/NC1107/pack-pack/issues/250)) ([a8fc80c](https://github.com/NC1107/pack-pack/commit/a8fc80c789d16c70cea867e3c91499af5104a3b4))
+
+
+### Bug Fixes
+
+* **council:** a parked sub is not a lost one, and a stale terminal screen cannot sell the last of a ware twice ([#251](https://github.com/NC1107/pack-pack/issues/251)) ([83cff28](https://github.com/NC1107/pack-pack/commit/83cff286fbc18303d4077fd30c53f6440631ea65))
+* **council:** show the full price of wares above a stack of coins, unlist the MV bag for chapter 1 ([#263](https://github.com/NC1107/pack-pack/issues/263)) ([8a7639c](https://github.com/NC1107/pack-pack/commit/8a7639c5668b9d038c36e37be178bfa66f28893d))
+* **sub:** launch a modified start sub reliably: refuse unrated hull blocks with a reason, leave a block of room round her in the crater ([#260](https://github.com/NC1107/pack-pack/issues/260)) ([870c862](https://github.com/NC1107/pack-pack/commit/870c86286c5f6ecdf0c3ce6c77f8ea2222061a80))
+
 ## [0.40.0](https://github.com/NC1107/pack-pack/compare/v0.39.1...v0.40.0) (2026-12-15)
 
 
