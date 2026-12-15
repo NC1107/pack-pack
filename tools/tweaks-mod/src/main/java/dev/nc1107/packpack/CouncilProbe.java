@@ -51,6 +51,11 @@ public final class CouncilProbe {
                         .then(Commands.literal("council")
                                 .then(Commands.literal("status").executes(CouncilProbe::status))
                                 .then(Commands.literal("spot").executes(CouncilProbe::spot))
+                                .then(Commands.literal("dome")
+                                        .then(Commands.literal("first").executes(context -> aim(context, null)))
+                                        .then(Commands.argument("cx", IntegerArgumentType.integer(-1000, 1000))
+                                                .then(Commands.argument("cz", IntegerArgumentType.integer(-1000, 1000)).executes(context -> aim(context,
+                                                        new CouncilSpecialties.Cell(IntegerArgumentType.getInteger(context, "cx"), IntegerArgumentType.getInteger(context, "cz")))))))
                                 .then(Commands.literal("catalog").executes(CouncilProbe::catalog))
                                 .then(Commands.literal("unlock")
                                         .then(Commands.argument("proof", StringArgumentType.word()).executes(CouncilProbe::unlock)))
@@ -86,6 +91,23 @@ public final class CouncilProbe {
                                         .then(Commands.argument("profession", StringArgumentType.word()).executes(CouncilProbe::villager))))));
     }
 
+    /** The terminal of another dome's cell, set by "dome", that "status" and "trade" use in place of the first dome's; none for the first. */
+    private static BlockPos aimed;
+
+    private static int aim(CommandContext<CommandSourceStack> context, CouncilSpecialties.Cell cell) {
+        aimed = cell == null ? null : new BlockPos(CouncilSpecialties.centreX(cell) - TERMINAL_OFFSET, TERMINAL_Y, CouncilSpecialties.centreZ(cell));
+        JsonObject json = new JsonObject();
+        json.addProperty("aimed", aimed != null);
+        return say(context.getSource(), json);
+    }
+
+    private static final int TERMINAL_OFFSET = 70;
+    private static final int TERMINAL_Y = -40;
+
+    private static Optional<BlockPos> terminal(ServerLevel level) {
+        return aimed != null ? Optional.of(aimed) : firstSpot(level).map(CouncilSite.Spot::pos);
+    }
+
     private static Optional<CouncilSite.Spot> firstSpot(ServerLevel level) {
         return FirstAirlock.locateDome(level, 0, 0).map(dome -> CouncilSite.of(dome.centre(), dome.door()));
     }
@@ -99,14 +121,20 @@ public final class CouncilProbe {
     private static int status(CommandContext<CommandSourceStack> context) {
         ServerLevel level = context.getSource().getLevel();
         JsonObject json = new JsonObject();
-        Optional<CouncilSite.Spot> spot = firstSpot(level);
-        if (spot.isEmpty()) {
+        Optional<BlockPos> terminal = terminal(level);
+        if (terminal.isEmpty()) {
             return say(context.getSource(), json);
         }
-        BlockPos pos = spot.get().pos();
+        BlockPos pos = terminal.get();
         CouncilTrader trader = new CouncilTrader(level, pos, AnglerProbe.angler(level));
         json.addProperty("epoch", CouncilBoard.of(level).today(level));
         json.add("terminal", cell(pos));
+        json.addProperty("dome", CouncilSpecialties.nameAt(pos.asLong()));
+        json.addProperty("specialty", CouncilSpecialties.at(pos.asLong()).key());
+        json.addProperty("title", CouncilTrader.title(pos).getString());
+        JsonArray near = new JsonArray();
+        CouncilSpecialties.neighbours(pos.asLong()).forEach(n -> near.add(n.name() + "|" + n.specialty().key() + "|" + n.bearing() + "|" + n.distance()));
+        json.add("neighbours", near);
         JsonArray offers = new JsonArray();
         for (MerchantOffer offer : trader.offers()) {
             JsonObject entry = new JsonObject();
@@ -149,6 +177,10 @@ public final class CouncilProbe {
         List<String> ids = new ArrayList<>();
         CouncilRules.TIERS.forEach(tier -> tier.forEach(request -> ids.add(request.item())));
         CouncilRules.WARES.forEach(ware -> ids.add(ware.item()));
+        CouncilSpecialties.ALL.forEach(specialty -> {
+            specialty.wares().forEach(ware -> ids.add(ware.item()));
+            ids.add(specialty.wanted().item());
+        });
         CouncilRules.VILLAGER_TRADES.values().forEach(levels -> levels.forEach(trades -> trades.forEach(trade -> {
             ids.add(trade.give());
             ids.add(trade.get());
@@ -392,13 +424,13 @@ public final class CouncilProbe {
         ServerLevel level = context.getSource().getLevel();
         FakePlayer angler = AnglerProbe.angler(level);
         JsonObject json = new JsonObject();
-        Optional<CouncilSite.Spot> spot = firstSpot(level);
+        Optional<BlockPos> terminal = terminal(level);
         int index = IntegerArgumentType.getInteger(context, "index");
-        if (spot.isEmpty()) {
+        if (terminal.isEmpty()) {
             return say(context.getSource(), json);
         }
         try {
-            return trade(context.getSource(), level, angler, spot.get().pos(), index, json);
+            return trade(context.getSource(), level, angler, terminal.get(), index, json);
         } catch (RuntimeException e) {
             com.mojang.logging.LogUtils.getLogger().error("council trade probe", e);
             throw e;

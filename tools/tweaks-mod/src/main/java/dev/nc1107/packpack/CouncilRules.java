@@ -59,7 +59,9 @@ final class CouncilRules {
             Map.entry("farmersdelight:fish_stew", 50), Map.entry("farmersdelight:baked_cod_stew", 50),
             Map.entry("minecraft:charcoal", 6), Map.entry("gtceu:sticky_resin", 30), Map.entry("gtceu:tin_dust", 80),
             Map.entry("gtceu:raw_cassiterite", 60), Map.entry("gtceu:raw_galena", 60), Map.entry("gtceu:raw_pyrite", 40),
-            Map.entry("gtceu:bronze_plate", 120), Map.entry("gtceu:steel_plate", 160), Map.entry("gtceu:rubber_ingot", 90));
+            Map.entry("gtceu:bronze_plate", 120), Map.entry("gtceu:steel_plate", 160), Map.entry("gtceu:rubber_ingot", 90),
+            Map.entry("oceansdelight:kelp_encrusted_cod", 60), Map.entry("farmersdelight:ratatouille", 60),
+            Map.entry("minecraft:ink_sac", 20), Map.entry("gtceu:bronze_rod", 60), Map.entry("minecraft:book", 45));
 
     /** Which tier each slot of the board draws from: the fish and the kelp, then the steam age's first work, then its hard goods. */
     static final int[] SLOT_TIERS = {0, 0, 1, 2};
@@ -147,17 +149,24 @@ final class CouncilRules {
         return proven.contains(ware.needs());
     }
 
+    /** The requests a terminal posts: the board's slots, then the one its dome's specialty wants. */
+    static final int REQUEST_SLOTS = SLOTS + 1;
+
     /**
-     * The requests up at the terminal under {@code terminal} on {@code epoch}. The board is the dome's, the same for
-     * everyone who comes to it; this and {@link #waresAt} are the two places a dome's own specialty is to be added.
+     * The requests up at the terminal under {@code terminal} on {@code epoch}: the core board and, last, what the dome's
+     * specialty ({@link CouncilSpecialties}) pays more for. The same for everyone who comes to the dome.
      */
     static List<Request> requests(long terminal, long epoch) {
-        return board(terminal, epoch);
+        List<Request> requests = new ArrayList<>(board(terminal, epoch));
+        requests.add(CouncilSpecialties.at(terminal).wanted());
+        return requests;
     }
 
-    /** The wares the terminal under {@code terminal} sells, whoever buys. */
+    /** The wares the terminal under {@code terminal} sells, whoever buys: every dome's, then its specialty's own. */
     static List<Ware> waresAt(long terminal) {
-        return WARES;
+        List<Ware> wares = new ArrayList<>(WARES);
+        wares.addAll(CouncilSpecialties.at(terminal).wares());
+        return wares;
     }
 
     /**

@@ -850,7 +850,7 @@ def steel_suit(ctx: Context) -> None:
 
 
 COUNCIL_COIN = "packpack_tweaks:pp_coin"
-COUNCIL_SLOTS = 4
+COUNCIL_SLOTS = 5
 COUNCIL_RULES_SOURCE = "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/CouncilRules.java"
 BAG_TABLES = "tools/tweaks-mod/src/main/resources/data/packpack_tweaks/loot_table/bags"
 COUNCIL_FILLS = 2
@@ -965,6 +965,99 @@ def council_terminal(ctx: Context) -> None:
     council_fabricator(ctx, world)
 
 
+COUNCIL_SPECIALTIES_SOURCE = "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/CouncilSpecialties.java"
+
+
+def council_specialty_table() -> dict[str, dict]:
+    """Each specialty's wares (item, count, price, limit) and its request (item, count, coins), read from the rules' source."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    source = (root / COUNCIL_SPECIALTIES_SOURCE).read_text()
+    table = {}
+    for block in re.split(r'(?=new Specialty\(")', source)[1:]:
+        key = re.match(r'new Specialty\("(\w+)"', block)[1]
+        wares = [(m[1], int(m[2]), int(m[3]), int(m[4])) for m in re.finditer(r'ware\("\w+", "\w+", "([^"]+)", (\d+), (\d+), (\d+)\)', block)]
+        wanted = re.search(r'new CouncilRules\.Request\("([^"]+)", (\d+), (\d+)\)', block)
+        table[key] = {"wares": wares, "wanted": (wanted[1], int(wanted[2]), int(wanted[3]))}
+    return table
+
+
+def council_dome(world, cx: int, cz: int) -> dict:
+    council_probe(world, f"dome {cx} {cz}")
+    return council_probe(world, "status")
+
+
+@scenario("world.council_specialties", "every dome has a name and a specialty from its place on the grid: its own wares and its own request, the core ones "
+          "everywhere, neighbours that differ, the four sides named with bearing and distance, and the same after a restart")
+def council_specialties(ctx: Context) -> None:
+    world = ctx.boot()
+    world.clock.freeze()
+    table = council_specialty_table()
+    council_probe(world, "unlock dome")
+    core = len(council_ware_keys())
+    catalog = council_probe(world, "catalog")
+    ctx.check(f"every item a specialty sells or wants exists ({catalog['checked']} checked)", not catalog["missing"], str(catalog["missing"]))
+
+    cells = [(0, 0), (1, 0), (0, 1), (2, 1), (-3, 2)]
+    domes = {cell: council_dome(world, *cell) for cell in cells}
+    ctx.note(domes={f"{cell[0]},{cell[1]}": (d["dome"], d["specialty"], d["title"]) for cell, d in domes.items()})
+    for cell, dome in domes.items():
+        spec = table[dome["specialty"]]
+        offers = dome["offers"]
+        results = [council_offer(o)[3] for o in offers[COUNCIL_SLOTS:]]
+        ctx.check(f"dome {cell} is {dome['dome']}, a {dome['specialty']} dome: the core wares in the rules' order, then its own {len(spec['wares'])}",
+                  len(offers) == COUNCIL_SLOTS + core + len(spec["wares"])
+                  and results[core:] == [item for item, *_ in spec["wares"]], str(results))
+        ctx.check(f"the terminal's title names {dome['dome']} and the specialty", dome["title"].startswith(dome["dome"]) and dome["specialty"].capitalize() in dome["title"], dome["title"])
+        item, count, coins = spec["wanted"]
+        request = council_offer(offers[COUNCIL_SLOTS - 1])
+        ctx.check(f"its fifth request is the specialty's: {count} {item} for {coins} coins", request[:2] == (count, item) and request[2:] == (coins, COUNCIL_COIN), str(request))
+    kinds = {cell: d["specialty"] for cell, d in domes.items()}
+    ctx.check("domes side by side have different specialties", len({kinds[(0, 0)], kinds[(1, 0)], kinds[(0, 1)]}) == 3
+              and kinds[(1, 0)] != kinds[(2, 1)] and kinds[(0, 1)] != kinds[(2, 1)], str(kinds))
+
+    first = domes[(0, 0)]
+    ctx.check("the first dome has no dome to its west (the free radius) and so names three", len(first["neighbours"]) == 3, str(first["neighbours"]))
+    east = next(n.split("|") for n in first["neighbours"] if n.split("|")[0] == domes[(1, 0)]["dome"])
+    ctx.check("the dome to the east is named by its specialty, bearing near 090 and about 1000 blocks", east[1] == domes[(1, 0)]["specialty"]
+              and 85 <= int(east[2]) <= 95 and 1000 <= int(east[3]) <= 1100, str(east))
+    inner = domes[(2, 1)]
+    ctx.check("a dome with all four sides lists four, none of its own specialty", len(inner["neighbours"]) == 4
+              and all(n.split("|")[1] != inner["specialty"] for n in inner["neighbours"]), str(inner["neighbours"]))
+
+    for cell in ((1, 0), (2, 1)):
+        dome = domes[cell]
+        spec = table[dome["specialty"]]
+        council_probe(world, "clear")
+        council_dome(world, *cell)
+        item, count, price, _ = spec["wares"][0]
+        council_probe(world, f"give {COUNCIL_COIN} {price}")
+        index = COUNCIL_SLOTS + core
+        bought = council_probe(world, f"trade {index}")
+        ctx.check(f"at {dome['dome']} {price} coins buy {count} {item}", bought["ready"] and bought["inventory"].get(item) == count
+                  and bought["inventory"].get(COUNCIL_COIN, 0) == 0, str(bought))
+        council_probe(world, "clear")
+        wanted, want_count, coins = spec["wanted"]
+        council_probe(world, f"give {wanted} {want_count}")
+        filled = council_probe(world, f"trade {COUNCIL_SLOTS - 1}")
+        ctx.check(f"and {want_count} {wanted} fill the specialty request for {coins} coins", filled["ready"] and filled["inventory"].get(COUNCIL_COIN) == coins
+                  and wanted not in filled["inventory"], str(filled))
+    other = domes[(1, 0)] if domes[(1, 0)]["specialty"] != domes[(2, 1)]["specialty"] else domes[(0, 1)]
+    council_probe(world, "clear")
+    council_dome(world, 2, 1)
+    item = table[other["specialty"]]["wares"][0][0]
+    ctx.check("a ware of another kind of dome is not on this one's list", all(council_offer(o)[3] != item for o in council_probe(world, "status")["offers"]), item)
+
+    world.server.rcon("save-all flush", resend=True)
+    world.server.restart()
+    world.clock.freeze()
+    council_probe(world, "unlock dome")
+    again = {cell: council_dome(world, *cell) for cell in cells}
+    ctx.check("after a restart every dome has the same name, specialty and neighbours", all(
+        (again[c]["dome"], again[c]["specialty"], again[c]["neighbours"]) == (domes[c]["dome"], domes[c]["specialty"], domes[c]["neighbours"]) for c in cells), str(again))
+    council_probe(world, "dome first")
+
+
 def council_ware_keys() -> list[str]:
     """The wares in the order the terminal lists them after the day's requests."""
     from pathlib import Path
@@ -995,7 +1088,7 @@ def council_fabricator(ctx: Context, world) -> None:
     status = council_probe(world, "status")
     offers = status["offers"]
     ctx.check("every fabricator ware is listed after the plain wares, in the order the rules name",
-              len(offers) == COUNCIL_SLOTS + len(keys), f"{len(offers)} offers for {len(keys)} wares")
+              len(offers) >= COUNCIL_SLOTS + len(keys), f"{len(offers)} offers for {len(keys)} wares")
     for key in ("sonar", "deep", "deeper", "keel"):
         offer = offers[COUNCIL_SLOTS + keys.index(key)]
         item, count = bq.council_part(key)
