@@ -11,7 +11,7 @@ import importlib
 from collections.abc import Callable
 from dataclasses import dataclass
 
-MODULES = ("sub", "voyage", "dock", "chapter", "world", "contacts", "ram", "ravine")
+MODULES = ("sub", "voyage", "dock", "chapter", "world", "contacts", "ram", "ravine", "modules")
 
 # What a scenario may require of the build, and the commands that supply it (see ship.helm_subcommands).
 FEATURES = {
