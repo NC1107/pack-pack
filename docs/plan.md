@@ -641,6 +641,11 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
   A specialty adds a few wares only its domes sell and one fifth request only they post, paid about 1.3 times what the same effort fetches in the core board; the core wares and the four core requests stay at every dome.
   The terminal's title and a chat line give the dome's name, specialty and what it wants, and further lines name the domes on its four sides with bearing and distance, so a player can plan the next trip.
   No specialty ware is asked for by any request and no specialty request is sold by any ware, so a ware bought at one dome cannot be handed in at another for a profit.
+- Structure loot (`tools/salvage.py`): every chest of a ruin or wreck of the open sea gets one more pool that rolls once, on top of the salvage: a PP coin or two, relic hull or glass, in the better chests a council lining plate (only for a player who has the dome advancement, so the steel suit's dome gate holds) and, in wrecks only, a rare black box.
+  A small chest gives about 0.24 coins and a large one about 1.1, a wreck chest has a 2 to 5 in 100 chance of a box, and most openings give nothing.
+  The terminal buys a black box for 12 coins up to 6 a day for each player, outside the day's requests; it has no recipe, no ware sells it and no fishing table or crate holds it.
+  Emeralds, which no villager takes any more, became a few coins in the structure chests and salvage in every table that can be rolled again.
+  Lootr hands each player a chest of their own (no refresh, no team loot), so a group earns the same per player as a solo player, and nothing is shared.
 - Villagers: `CouncilVillagers` replaces every profession's trades through `VillagerTradesEvent` with trades in coins (fishermen buy fish, farmers buy grain and sell seeds, smiths sell stone tools, the rest buy kelp and sell seeds or bread), since the land trades ask for emeralds.
 - Quests: Requisitions, Council Stores, A Spare Tank and Vent Chart, after Under Glass.
 - Test only, `/packpack probe council status|trade|give|skip|catalog|villager|spot|dome <cx> <cz>`, behind `packpack.testProbes`.

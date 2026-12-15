@@ -215,6 +215,22 @@ final class CouncilTrader implements Merchant {
                 });
             }
         }
+        stockBuybacks(ledger);
+    }
+
+    private void stockBuybacks(CouncilRules.Ledger ledger) {
+        for (CouncilRules.Buyback buyback : CouncilRules.BUYBACKS) {
+            String key = buyback.ledgerKey();
+            add(new ItemCost(item(buyback.item()), buyback.count()), stack(CouncilRules.COIN, buyback.coins()), ledger.bought(key), buyback.limit(), () -> {
+                CouncilRules.Ledger now = live();
+                return now != null && now.canBuy(key, buyback.limit());
+            }, () -> {
+                CouncilRules.Ledger now = live();
+                if (now != null) {
+                    now.buy(key);
+                }
+            });
+        }
     }
 
     private void add(ItemCost cost, ItemStack result, int uses, int maxUses, BooleanSupplier allowed, Runnable count) {

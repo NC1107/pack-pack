@@ -41,6 +41,8 @@
   "hud.packpack_tweaks.sonar_dome": "Dome %1$s° %2$s m",
   "item.packpack_tweaks.pp_coin": "PP Coin",
   "item.packpack_tweaks.pp_coin.tooltip": "The Council's coin. Hand in requests and spend it at a dome's requisition terminal",
+  "item.packpack_tweaks.black_box": "Black Box",
+  "item.packpack_tweaks.black_box.tooltip": "A wreck's flight recorder. A council terminal buys it for coins, as often as the terminal's day allows",
   "item.packpack_tweaks.council_plate": "Council Lining Plate",
   "block.packpack_tweaks.council_terminal": "Council Requisitions",
   "item.packpack_tweaks.vent_chart": "Vent Chart",

@@ -13,6 +13,9 @@ final class PackPackItems {
     /** Sold only at a dome's requisition terminal, so it exists nowhere before the first dome (a test holds the loot tables to that). */
     static final DeferredItem<Item> COUNCIL_PLATE = ITEMS.register("council_plate", () -> new Item(new Item.Properties()));
 
+    /** Found only in the chests of wrecks (tools/salvage.py): never crafted, sold or fished up. */
+    static final DeferredItem<Item> BLACK_BOX = ITEMS.register("black_box", BlackBox::new);
+
     private PackPackItems() {
     }
 }

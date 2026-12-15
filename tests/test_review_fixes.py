@@ -6,6 +6,7 @@ from pathlib import Path
 
 import early_tier
 import pytest
+import salvage
 import world_layers
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,9 +51,14 @@ def test_the_steel_lining_takes_a_plate_that_only_a_dome_sells():
     assert "'packpack_tweaks:council_plate'" in steel and re.search(r"const COUNCIL_PLATES = [1-9]", steel)
     sellers = [path for path in (ROOT / "tools/tweaks-mod/src").rglob("*.java") if '"packpack_tweaks:council_plate"' in path.read_text(encoding="utf-8")]
     assert [path.name for path in sellers] == ["CouncilRules.java"]
-    elsewhere = [path for root in (ROOT / "pack/datapacks", ROOT / "pack/kubejs", TWEAKS / "resources/data")
+    elsewhere = [path for root in (ROOT / "pack/kubejs", TWEAKS / "resources/data")
                  for path in root.rglob("*.json") if "council_plate" in path.read_text(encoding="utf-8")]
     assert elsewhere == []
+    loot = [path for path in (ROOT / "pack/datapacks").rglob("*.json") if "council_plate" in path.read_text(encoding="utf-8")]
+    for path in loot:
+        table = json.loads(path.read_text(encoding="utf-8"))
+        entries = [e for e in salvage._entries(table) if e.get("name") == "packpack_tweaks:council_plate"]
+        assert entries and all(e["conditions"] == salvage.under_a_dome() for e in entries), f"{path} hands the plate out before a dome"
     others = [path.name for path in SCRIPTS.glob("*.js") if path.name != "steel_suit.js" and "council_plate" in path.read_text(encoding="utf-8")]
     assert others == []
 

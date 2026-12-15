@@ -744,7 +744,9 @@ def write_salvaged_loot() -> int:
         table, swapped = salvage.salvage_table(table_id, sources.read(file, original=True))
         table, logs = salvage.without_logs(table)
         table, saplings = salvage.rare_saplings(table)
-        if swapped or logs or saplings:
+        table, emeralds = salvage.replace_emeralds(table_id, table)
+        table, rewarded = salvage.add_rewards(table_id, table)
+        if swapped or logs or saplings or emeralds or rewarded:
             write_json(DATAPACK / file, table)
             written += 1
     return written
