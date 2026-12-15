@@ -160,5 +160,11 @@
   "item.packpack_tweaks.hull_searchlight.tooltip.mount": "Set it on the hull and its lens looks away from the plate it is set on",
   "item.packpack_tweaks.hull_searchlight.tooltip.switch": "Right-click it with an empty hand to switch it on or off",
   "message.packpack_tweaks.searchlight.on": "Searchlight on",
-  "message.packpack_tweaks.searchlight.off": "Searchlight off"
+  "message.packpack_tweaks.searchlight.off": "Searchlight off",
+  "block.packpack_tweaks.cargo_winch": "Cargo Winch",
+  "item.packpack_tweaks.cargo_winch.tooltip.reels": "Reels loose items up to %1$s blocks out and %2$s either side into a container beside it, at most %3$s stacks a second",
+  "item.packpack_tweaks.cargo_winch.tooltip.mount": "Fit it inside the hull with its drum against the wall, and put a chest on another side of it",
+  "item.packpack_tweaks.cargo_winch.tooltip.switch": "Right-click it with an empty hand to switch it off or on",
+  "message.packpack_tweaks.winch.on": "Winch on",
+  "message.packpack_tweaks.winch.off": "Winch off"
 }
