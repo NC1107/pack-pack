@@ -41,6 +41,10 @@ public final class WorldLayers {
     public static final int RAVINE_SWAY_MAX = 40;
     public static final int RAVINE_STRUCTURE_CLEAR = 96;
     public static final int DOME_CLEARANCE = 380;
+    public static final int DOME_GRID = 1024;
+    public static final int DOME_X = 640;
+    public static final int DOME_Z = 128;
+    public static final int DOME_FREE_RADIUS = 500;
 
     public static long mix(long z) {
         z = (z ^ (z >>> 30)) * 0xbf58476d1ce4e5b9L;

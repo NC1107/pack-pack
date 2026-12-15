@@ -13,6 +13,7 @@
     "packpack_tweaks:relic_hatch",
     "packpack_tweaks:relic_shaft_seal",
     "packpack_tweaks:sulfur_crust",
-    "packpack_tweaks:hull_searchlight"
+    "packpack_tweaks:hull_searchlight",
+    "packpack_tweaks:cargo_winch"
   ]
 }

@@ -639,6 +639,11 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
   The chart is a compass whose lodestone tracker points at the vent field nearest to the terminal.
 - Not sold on purpose: any metal, tool or diamond, which stay the sea's and the vents' to give (`tools/early_tier.py`), and sifter meshes, whose brass needs metal.
   Everything sold is either already in the dome cache (hull, glass, door, seeds) or needs no gated ingredient, so chapter 1's closure is unchanged.
+- Dome specialties (`CouncilSpecialties`): every dome has a name and one of five specialties (fishery, greenhouse, reef, workshop, archive) from its place on the 1024-block dome grid, so they follow from the terminal's position and need no saved data.
+  They are dealt along a lattice (cell x plus twice cell z), so every one of the eight domes round a dome differs from it and the four beside it hold the four other specialties.
+  A specialty adds a few wares only its domes sell and one fifth request only they post, paid about 1.3 times what the same effort fetches in the core board; the core wares and the four core requests stay at every dome.
+  The terminal's title and a chat line give the dome's name, specialty and what it wants, and further lines name the domes on its four sides with bearing and distance, so a player can plan the next trip.
+  No specialty ware is asked for by any request and no specialty request is sold by any ware, so a ware bought at one dome cannot be handed in at another for a profit.
 - Villagers: `CouncilVillagers` replaces every profession's trades through `VillagerTradesEvent` with trades in coins (fishermen buy fish, farmers buy grain and sell seeds, smiths sell stone tools, the rest buy kelp and sell seeds or bread), since the land trades ask for emeralds.
 - Quests: Requisitions, Council Stores, A Spare Tank and Vent Chart, after Under Glass.
-- Test only, `/packpack probe council status|trade|give|skip|catalog|villager|spot`, behind `packpack.testProbes`.
+- Test only, `/packpack probe council status|trade|give|skip|catalog|villager|spot|dome <cx> <cz>`, behind `packpack.testProbes`.
