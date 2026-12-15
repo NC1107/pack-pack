@@ -713,7 +713,7 @@ def build_steam() -> tuple[Quest, ...]:
             f"An {gold('LV steam turbine')} turns steam into electricity: the first generator, on the same kelp the boiler burns.",
             bullet(f"It takes the hull, two {gold('electric motors')}, two {gold('tin rotors')}, two {gold('bronze pipes')}, a {gold('basic circuit')} and a tin cable."),
             bullet("All of them craft by hand. The circuit wants vacuum tubes, resistors and a resin board."),
-            gray("Feed it steam from a boiler through a pipe."),
+            gray("Feed it steam from a boiler through a pipe. A cold boiler takes about two minutes to make steam, and one boiler runs a single furnace slowly."),
         ), 32, 8, "gtceu:lv_steam_turbine", (item("gtceu:lv_steam_turbine"),), after=("lv_hull",), xp=100,
             subtitle="Build an LV steam turbine."),
         Quest("lv_machine", "Plugged In", (

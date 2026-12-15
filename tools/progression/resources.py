@@ -106,10 +106,11 @@ WORLD: tuple[Resource, ...] = (
     Resource("f:minecraft:water", "water", (have("the sea", PLENTIFUL),), unit="bucket"),
     Resource("f:minecraft:flowing_water", "flowing water", (have("the sea", PLENTIFUL),), unit="bucket"),
     Resource("f:gtceu:salt_water", "salt water", (
-        verify("GregTech's bedrock fluid veins weigh salt water at 150 to 350 in oceans (data/gtceu/gtceu/bedrock_fluid), "
-               "taken with a fluid drilling rig; no mod in the pack removes them", STEADY, NO_ORES),), unit="bucket"),
+        verify("GregTech's bedrock fluid veins: salt water is about 60 percent of the veins under this world's oceans (50 to 99 mB a second, "
+               "one in about 1.6 regions of 3 by 3 chunks, 4 seeds, tools/e2e/veinprobe.py), but the cheapest fluid drilling rig is MV and its recipe "
+               "wants vanadium steel gears, so no rig can be built from what the world supplies yet", STEADY, NO_ORES),), unit="bucket"),
     Resource("f:gtceu:oil", "oil", (verify("bedrock fluid vein, ocean biomes add weight; drilling rig", STEADY, NO_ORES),), unit="bucket"),
-    Resource("f:gtceu:natural_gas", "natural gas", (verify("bedrock fluid vein; drilling rig", STEADY, NO_ORES),), unit="bucket"),
+    Resource("f:gtceu:natural_gas", "natural gas", (verify("bedrock fluid vein, about 6 percent of the veins here (100 to 174 mB a second, the nearest 265 to 686 blocks from the start); same MV rig as salt water", STEADY, NO_ORES),), unit="bucket"),
     Resource("f:gtceu:raw_oil", "raw oil", (verify("bedrock fluid vein; drilling rig", STEADY, NO_ORES),), unit="bucket"),
 )
 

@@ -1010,7 +1010,7 @@
 		}
 		{
 			dependencies: ["15EE2E2FA1E0E0D4"]
-			description: ["An &6LV steam turbine&r turns steam into electricity: the first generator, on the same kelp the boiler burns." "&7•&r It takes the hull, two &6electric motors&r, two &6tin rotors&r, two &6bronze pipes&r, a &6basic circuit&r and a tin cable." "&7•&r All of them craft by hand. The circuit wants vacuum tubes, resistors and a resin board." "&7Feed it steam from a boiler through a pipe.&r"]
+			description: ["An &6LV steam turbine&r turns steam into electricity: the first generator, on the same kelp the boiler burns." "&7•&r It takes the hull, two &6electric motors&r, two &6tin rotors&r, two &6bronze pipes&r, a &6basic circuit&r and a tin cable." "&7•&r All of them craft by hand. The circuit wants vacuum tubes, resistors and a resin board." "&7Feed it steam from a boiler through a pipe. A cold boiler takes about two minutes to make steam, and one boiler runs a single furnace slowly.&r"]
 			icon: { count: 1, id: "gtceu:lv_steam_turbine" }
 			id: "3C72307A1D59D707"
 			rewards: [{

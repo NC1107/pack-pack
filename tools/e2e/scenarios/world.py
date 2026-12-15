@@ -17,7 +17,7 @@ from chapter1 import analysis
 from e2e import census as census_mod
 from e2e import find as find_mod
 from e2e import snbt
-from e2e import pregen, recipelist, seabed, softlist, terrain
+from e2e import pregen, recipelist, seabed, softlist, terrain, veinprobe
 from e2e.forceload import chunk_of
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context
@@ -996,6 +996,7 @@ def council_specialties(ctx: Context) -> None:
     table = council_specialty_table()
     council_probe(world, "unlock dome")
     core = len(council_ware_keys())
+    buybacks = len(council_buyback_keys())
     catalog = council_probe(world, "catalog")
     ctx.check(f"every item a specialty sells or wants exists ({catalog['checked']} checked)", not catalog["missing"], str(catalog["missing"]))
 
@@ -1007,8 +1008,8 @@ def council_specialties(ctx: Context) -> None:
         offers = dome["offers"]
         results = [council_offer(o)[3] for o in offers[COUNCIL_SLOTS:]]
         ctx.check(f"dome {cell} is {dome['dome']}, a {dome['specialty']} dome: the core wares in the rules' order, then its own {len(spec['wares'])}",
-                  len(offers) == COUNCIL_SLOTS + core + len(spec["wares"])
-                  and results[core:] == [item for item, *_ in spec["wares"]], str(results))
+                  len(offers) == COUNCIL_SLOTS + core + len(spec["wares"]) + buybacks
+                  and results[core:core + len(spec["wares"])] == [item for item, *_ in spec["wares"]], str(results))
         ctx.check(f"the terminal's title names {dome['dome']} and the specialty", dome["title"].startswith(dome["dome"]) and dome["specialty"].capitalize() in dome["title"], dome["title"])
         item, count, coins = spec["wanted"]
         request = council_offer(offers[COUNCIL_SLOTS - 1])
@@ -1123,6 +1124,13 @@ def council_ware_keys() -> list[str]:
     from pathlib import Path
     root = Path(__file__).resolve().parents[3]
     return re.findall(r'new Ware\("(\w+)"', (root / COUNCIL_RULES_SOURCE).read_text())
+
+
+def council_buyback_keys() -> list[str]:
+    """The sales the terminal lists after the wares."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    return re.findall(r'new Buyback\("(\w+)"', (root / COUNCIL_RULES_SOURCE).read_text())
 
 
 def council_buy(world, key: str, parts: bool = True, coins_extra: int = 0) -> dict:
@@ -1402,3 +1410,20 @@ def council_keel(ctx: Context, world) -> None:
     column = {} if len(numbers) == 3 else {**council_probe(world, f"column {rel[0]} {rel[1]}"), **{f"origin {k}": v for k, v in council_probe(world, f"column {after['origin'][0]} {after['origin'][2]}").items()}}
     ctx.check("with her gone the wake spot is the new sub's crash scar, not the first one's", len(numbers) == 3 and abs(numbers[0] - rel[0]) <= 2 and abs(numbers[2] - rel[1]) <= 2,
               f"{wake} against {rel}, the column there {column}")
+
+
+VEIN_FLUIDS = ("gtceu:salt_water", "gtceu:natural_gas")
+
+
+@scenario("world.gt_fluid_veins", "GregTech's own bedrock fluid data draws salt water and natural gas veins in this world's ocean, and says how often and how far")
+def gt_fluid_veins(ctx: Context) -> None:
+    world = ctx.boot()
+    probe = veinprobe.run(world.server)
+    if probe is None:
+        raise Invalid("the vein probe logged nothing, so GregTech's bedrock fluid data was not read")
+    summary = veinprobe.summarise(probe)
+    ctx.check("every vein region draws a vein", probe["missing"] == 0, f"{probe['missing']} of {probe['regions']} regions have none")
+    for fluid in VEIN_FLUIDS:
+        found = summary.get(fluid)
+        ctx.check(f"{fluid} veins exist in this world", found is not None and found["regions"] > 0, str(found))
+    ctx.note(regions=probe["regions"], veins=summary, biomes=probe["biomes"])

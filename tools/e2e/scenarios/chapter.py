@@ -12,7 +12,7 @@ import start_sub
 
 from chapter1 import analysis, seabed, steam
 from chapter1 import recipes as rc
-from e2e import backpackcheck, livechecks, recipelist
+from e2e import backpackcheck, gtconnect, livechecks, recipelist
 from e2e.forceload import chunk_of
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context
@@ -238,6 +238,87 @@ def recipe_closure(ctx: Context) -> None:
              floor={block: counts[block] for block in (*MIN_DIGGABLE, "minecraft:clay")}, kelp=kelp)
 
 
+HARVEST_RPM = bq.CRANK_RPM
+HARVEST_RADIUS = 5
+KELP_HEIGHT = 8
+HARVEST_TICKS = 600
+BEARING = "create:mechanical_bearing"
+
+
+def ring_columns(cx: int, cz: int) -> list[tuple[int, int]]:
+    """The cells on the circle the harvester's own cell sweeps, which is the block it cuts, but for the one it stands in."""
+    span = range(-HARVEST_RADIUS - 1, HARVEST_RADIUS + 2)
+    return [(cx + dx, cz + dz) for dx in span for dz in span
+            if abs(math.hypot(dx, dz) - HARVEST_RADIUS) <= 0.5 and (dx, dz) != (HARVEST_RADIUS, 0)]
+
+
+def kelp_cut_at(world, column: tuple[int, int], y: int) -> bool:
+    """True when neither kelp nor its stem stands at `y` of the column."""
+    rcon = world.server.rcon
+    return not any("passed" in rcon(f"execute if block {column[0]} {y} {column[1]} minecraft:{block}", resend=True)
+                   for block in ("kelp", "kelp_plant"))
+
+
+def kelp_regrowable(world, column: tuple[int, int], floor: int) -> bool:
+    """A kelp head stands on stems from the floor, and the block over it is water."""
+    rcon = world.server.rcon
+    cx, cz = column
+    top = next((y for y in range(floor + KELP_HEIGHT, floor, -1) if not kelp_cut_at(world, column, y)), None)
+    if top is None:
+        return False
+    head = "passed" in rcon(f"execute if block {cx} {top} {cz} minecraft:kelp", resend=True)
+    stems = all("passed" in rcon(f"execute if block {cx} {y} {cz} minecraft:kelp_plant", resend=True) for y in range(floor + 1, top))
+    return head and stems and "passed" in rcon(f"execute if block {cx} {top + 1} {cz} minecraft:water", resend=True)
+
+
+@scenario("ch1.kelp_harvester", "a Create mechanical harvester on a bearing contraption cuts kelp under water into its chest, and leaves the stems under a head to grow back")
+def kelp_harvester(ctx: Context) -> None:
+    """The Kelp Cutters quest: a hand-crank-speed bearing turns an arm with a harvester at its tip and a chest on it, over a
+    ring of kelp on a stone pad 12 blocks under the surface. A headless server has no player to random tick the chunk, so the
+    regrowth is judged by the state vanilla kelp grows from, not waited for."""
+    world = ctx.boot()
+    x, z = TRAP_SITE
+    world.corridor.change({chunk_of(x, z)} - world.corridor.held, set())
+    world.corridor.wait_loaded({chunk_of(x, z)}, world.clock)
+    rcon = lambda command: world.server.rcon(command, resend=command.startswith(("execute if", "data get")))  # noqa: E731
+    surface = next(top for top in range(200, 100, -1) if "Test passed" in rcon(f"execute if block {x} {top} {z} minecraft:water"))
+    pad = surface - TRAP_DEPTH
+    reach = HARVEST_RADIUS + 3
+    rcon(f"fill {x - reach} {pad} {z - reach} {x + reach} {pad} {z + reach} {STONE}")
+    rcon(f"fill {x - reach} {pad + 1} {z - reach} {x + reach} {pad + KELP_HEIGHT + 4} {z + reach} minecraft:water")
+    columns = ring_columns(x, z)
+    for cx, cz in columns:
+        rcon(f"fill {cx} {pad + 1} {cz} {cx} {pad + KELP_HEIGHT - 1} {cz} minecraft:kelp_plant")
+        rcon(f"setblock {cx} {pad + KELP_HEIGHT} {cz} minecraft:kelp[age=10]")
+    arm_y = pad + 3
+    world.clock.advance(20)
+    missing = [c for c in columns if kelp_cut_at(world, c, arm_y)]
+    ctx.check("the ring stands: every column holds kelp up to the harvester's height", not missing, f"{len(columns)} columns, missing {missing}")
+    rcon(f"setblock {x} {pad + 2} {z} {BEARING}[facing=up]")
+    rcon(f"setblock {x} {arm_y} {z} create:linear_chassis[axis=x,sticky_top=true,sticky_bottom=false]{{ScrollValue:{HARVEST_RADIUS}}}")
+    rcon(f"fill {x + 1} {arm_y} {z} {x + HARVEST_RADIUS - 1} {arm_y} {z} minecraft:oak_planks")
+    rcon(f"setblock {x + 2} {arm_y} {z} minecraft:chest[waterlogged=true]")
+    rcon(f"setblock {x + HARVEST_RADIUS} {arm_y} {z} create:mechanical_harvester[facing=east]")
+    rcon(f"setblock {x + 1} {pad + 2} {z} minecraft:redstone_block")
+    world.clock.advance(20)
+    rcon(f"setblock {x} {pad + 1} {z} create:creative_motor[facing=up]{{ScrollValue:{HARVEST_RPM}}}")
+    world.clock.advance(40)
+    bearing = rcon(f"data get block {x} {pad + 2} {z}")
+    ctx.check("the bearing turned its arm into a contraption", "Running: 1b" in bearing, bearing[:300])
+    world.clock.advance(HARVEST_TICKS)
+    rcon(f"setblock {x} {pad + 2} {z} minecraft:air")
+    world.clock.advance(40)
+    uncut = [c for c in columns if not kelp_cut_at(world, c, arm_y)]
+    ctx.check("one sweep of the arm cut kelp at the harvester's height round the whole ring", len(uncut) <= len(columns) // 10,
+              f"{len(uncut)} of {len(columns)} columns still hold kelp there")
+    chest = machine_items(world, x + 2, arm_y, z, "Items")
+    ctx.check("the harvester's drops went into the chest on the contraption", chest.get("minecraft:kelp", 0) > 0, f"chest {chest}")
+    ctx.note(columns=len(columns), uncut=len(uncut), chest=chest)
+    headed = [c for c in columns if kelp_regrowable(world, c, pad)]
+    ctx.check("every cut column keeps its stem under a kelp head with open water over it, which is all vanilla kelp wants to grow", len(headed) == len(columns),
+              f"{len(headed)} of {len(columns)} columns")
+
+
 # Rich sea sediment against packed over the same sample: two sifters side by side in the sub sift equal piles a
 # stack at a time, and what each sifted is read out of it and counted between stacks. The sample is large enough that
 # the gap between the two recipes' expected raw iron (0.25 against 0.20) is several standard deviations of the count,
@@ -431,3 +512,54 @@ def steam_processing(ctx: Context) -> None:
     burning = "isActive: 1b" in reply and 'item: "minecraft:dried_kelp_block"' in reply
     ctx.check("a solid boiler takes a dried kelp block as fuel and burns it", burning, reply[:400])
     ctx.note(held=held, resin=resin)
+
+
+TURBINE = "gtceu:lv_steam_turbine"
+FURNACE = "gtceu:lv_electric_furnace"
+STEAM_PIPE = "gtceu:bronze_normal_fluid_pipe"
+CABLE = "gtceu:tin_single_cable"
+POWER_TICKS = 12000
+POWER_STEP = 300
+SMELT_ITEMS = 16
+
+
+def block_data(world, pos: tuple[int, int, int], path: str = "") -> str:
+    return world.server.rcon(f"data get block {pos[0]} {pos[1]} {pos[2]} {path}".strip(), resend=True)
+
+
+@scenario("ch1.steam_power", "steam from a solid boiler through a bronze pipe drives the LV steam turbine, which powers the LV electric furnace through a real smelt")
+def steam_power(ctx: Context) -> None:
+    """First Current and Plugged In: nothing is filled by hand but the boiler's water, which a player pours in with a bucket.
+    The boiler burns dried kelp, the pipe carries its steam to the turbine, a cable carries the turbine's current to the
+    furnace, and the furnace smelts raw iron it is fed."""
+    world = ctx.boot()
+    rcon = world.server.rcon
+    x, y, z = sifter_spot()
+    y += 1
+    boiler, pipe, turbine, cable, furnace = ((x + dx, y, z) for dx in range(5))
+    rcon(f"setblock {pipe[0]} {pipe[1]} {pipe[2]} {STEAM_PIPE}", resend=True)
+    rcon(f"setblock {boiler[0]} {boiler[1]} {boiler[2]} {BOILER_BLOCK}[facing=north]", resend=True)
+    rcon(f"setblock {turbine[0]} {turbine[1]} {turbine[2]} {TURBINE}[facing=east]", resend=True)
+    rcon(f"setblock {furnace[0]} {furnace[1]} {furnace[2]} {FURNACE}[facing=north]", resend=True)
+    rcon(f"setblock {cable[0]} {cable[1]} {cable[2]} {CABLE}", resend=True)
+    masks = gtconnect.connect(world.server, [(*line, side) for line in (pipe, cable) for side in ("west", "east")])
+    print("MASKS", masks)
+    rcon(f'data merge block {boiler[0]} {boiler[1]} {boiler[2]} {{waterTank:{{storages:[{{Fluid:{{id:"minecraft:water",amount:16000}},'
+         f"Capacity:16000}}]}}}}", resend=True)
+    world.clock.advance(20)
+    feed(world, *boiler, "minecraft:dried_kelp_block", 4)
+    feed(world, *furnace, "minecraft:raw_iron", SMELT_ITEMS)
+    first_steam = first_current = first_ingot = None
+    for elapsed in range(POWER_STEP, POWER_TICKS + 1, POWER_STEP):
+        world.clock.advance(POWER_STEP)
+        if first_steam is None and "gtceu:steam" in block_data(world, turbine, "importFluids"):
+            first_steam = elapsed
+        if first_current is None and re.search(r"energyStored: [1-9]", block_data(world, furnace, "energyContainer")):
+            first_current = elapsed
+        if machine_items(world, *furnace, "exportItems").get("minecraft:iron_ingot", 0):
+            first_ingot = elapsed
+            break
+    ctx.check("the boiler's steam crossed the pipe into the turbine", first_steam is not None, f"first steam after {first_steam} ticks")
+    ctx.check("the turbine's current crossed the cable into the furnace", first_current is not None, f"first current after {first_current} ticks")
+    ctx.check("the electric furnace smelted raw iron into an ingot on that current", first_ingot is not None, f"first ingot after {first_ingot} ticks")
+    ctx.note(first_steam_ticks=first_steam, first_current_ticks=first_current, first_ingot_ticks=first_ingot)

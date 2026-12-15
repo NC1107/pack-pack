@@ -59,7 +59,11 @@ How the world supplies things today:
 - **Water and air** are unlimited, and GregTech's gas collector makes air anywhere in the overworld.
 - GregTech's **ore veins are off** (`no_ore_veins.js`), and the pack's worldgen switches off oil sprouts.
   GregTech's **bedrock fluid veins** are not removed anywhere in the pack, and the mod's own definitions weight salt water at 150 to 350 in oceans and oil, raw oil and natural gas at 15 to 20.
-  The analysis counts them as `verify`: confirm in a live world that a fluid drilling rig finds them before building a tier on them.
+  The analysis counts them as `verify`.
+  A live probe of GregTech's own vein data (`world.gt_fluid_veins`, 6400 regions of 3 by 3 chunks on each of 4 seeds, all ocean biomes) finds the veins: salt water is 60 to 63 percent of regions (50 to 99 mB a second, one within 34 to 122 blocks of the start) and natural gas 5.3 to 6.1 percent (100 to 174 mB a second, the nearest 265 to 686 blocks out).
+  The drill logic reads only the chunk, so the sea floor depth does not matter.
+  What does not close is the rig: the cheapest fluid drilling rig is MV, and its recipe takes four vanadium steel gears, and vanadium magnetite is an Abyss ore.
+  So both stay `verify` until the owner chooses how the MV rig is reached.
   The mod also defines bedrock *ore* veins for the late bedrock ore miner; nothing removes those either.
 
 ## Surprises against GTNH memory
