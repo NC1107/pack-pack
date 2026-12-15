@@ -26,6 +26,11 @@ SALVAGE = [
 SALVAGE_COUNT = (1, 3)
 
 
+def is_item(node: dict) -> bool:
+    """A loot entry that gives an item: Minecraft reads the type with or without its namespace, and some mods write it without."""
+    return node.get("type") in ("minecraft:item", "item")
+
+
 def replacement(table_id: str, item: str) -> str:
     """The same item always gets the same salvage in a table, so a rebuild changes nothing."""
     return SALVAGE[zlib.crc32(f"{table_id} {item}".encode()) % len(SALVAGE)]
@@ -51,12 +56,138 @@ def salvage_table(table_id: str, table: dict) -> tuple[dict, int]:
             return [walk(item) for item in node]
         if not isinstance(node, dict):
             return node
-        if node.get("type") == "minecraft:item" and is_early_tier(node.get("name", "")):
+        if is_item(node) and is_early_tier(node.get("name", "")):
             swapped += 1
             return salvage_entry(table_id, node)
         return {key: walk(value) for key, value in node.items()}
 
     return walk(table), swapped
+
+
+# ---- what the structure chests hold besides salvage ----------------------------------------------------------------------
+#
+# Salvage alone left most wrecks and ruins holding cogwheels and string. Every chest of a ruin or wreck of the open sea gets
+# one more pool that rolls once: now and then a PP coin, relic hull or glass for repairs, in the better chests a council
+# lining plate (only for a player who has been under a dome, as the terminal's own plates are) and, in a wreck, a rare black
+# box that a council terminal buys. The chests are a place's one reward: nothing here is in a table a fishing line, a brush or a
+# loot refresh can roll again, so none of it can be farmed. Emeralds, which no villager takes since the domes' villagers
+# trade in coins, are turned into a few coins in these chests and into salvage everywhere else.
+
+COIN = "packpack_tweaks:pp_coin"
+HULL = "packpack_tweaks:relic_hull"
+GLASS = "packpack_tweaks:relic_glass"
+PLATE = "packpack_tweaks:council_plate"
+BLACK_BOX = "packpack_tweaks:black_box"
+EMERALD = "minecraft:emerald"
+DOME_PROOF = "packpack:chapter1/dome"
+
+# (item, weight, least, most) of a pool's entries, besides the empty one that makes up the rest of its weight.
+REWARDS = {
+    "small": {"empty": 64, "entries": [(COIN, 16, 1, 2), (HULL, 10, 2, 4), (GLASS, 8, 1, 3)], "box": 2},
+    "large": {"empty": 40, "entries": [(COIN, 28, 2, 4), (HULL, 14, 3, 6), (GLASS, 10, 2, 4)], "plate": 3, "box": 5},
+}
+
+# The chests that are a structure's loot, by table id: (pattern, grade, whether it is a wreck's). The first match wins.
+# Fishing crates, boxes, brushing and trial vaults are not here: they can be rolled again and again.
+REWARD_GRADES = [
+    (r"^minecraft:chests/shipwreck_treasure$", "large", True), (r"^minecraft:chests/shipwreck_(supply|map)$", "small", True),
+    (r"^minecraft:chests/(buried_treasure|underwater_ruin_big)$", "large", False), (r"^minecraft:chests/underwater_ruin_small$", "small", False),
+    (r"^mos:ships/(sunken_captain|travel_ship_captain|sunken_cabin)$", "large", True), (r"^mos:ships/", "small", True),
+    (r"^mos:portal_archway/wreck_hold$", "small", True), (r"^mos:portal_archway/portal_treasure$", "large", False),
+    (r"^mos:houses/(atlantis_rare|atlantis_ultra_rare|ruined_rare)$", "large", False), (r"^mos:houses/", "small", False),
+    (r"^mos:ruins/castle_treasure$", "large", False), (r"^mos:ruins/", "small", False),
+    (r"^mos:church/church_reliquary$", "large", False), (r"^mos:church/", "small", False),
+    (r"^mos:temple/temple_inner$", "large", False), (r"^mos:temple/", "small", False),
+    (r"^mos:rafts/wanderer_valuables$", "large", False), (r"^mos:rafts/", "small", False),
+    (r"^mos:treasure/", "large", False), (r"^mos:skeleton/dragon_hoard$", "large", False), (r"^mos:skeleton/dragon_gut$", "small", False),
+    (r"^mos:(decor/(clam_shell|conduit_arch)|domes/pufferfish_dome|portal_archway/(portal_gold|tree_camp))$", "small", False),
+    (r"^hopo:chests/", "small", False), (r"^underwater_village:chests/", "small", False),
+    (r"^supplementaries:loot/galleon/chest$", "large", True),
+]
+
+
+def reward_grade(table_id: str) -> tuple[str, bool] | None:
+    """The reward grade of a structure chest and whether it is a wreck's, or None for a table that is not one."""
+    for pattern, grade, wreck in REWARD_GRADES:
+        if re.match(pattern, table_id):
+            return grade, wreck
+    return None
+
+
+def _pool_entry(item: str, weight: int, low: int, high: int, conditions: list[dict] | None = None) -> dict:
+    entry: dict = {"type": "minecraft:item", "name": item, "weight": weight}
+    if (low, high) != (1, 1):
+        entry["functions"] = [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}}]
+    if conditions:
+        entry["conditions"] = conditions
+    return entry
+
+
+def under_a_dome() -> list[dict]:
+    return [{"condition": "minecraft:entity_properties", "entity": "this",
+             "predicate": {"type_specific": {"type": "minecraft:player", "advancements": {DOME_PROOF: True}}}}]
+
+
+def reward_pool(grade: str, wreck: bool) -> dict:
+    spec = REWARDS[grade]
+    box = spec["box"] if wreck else 0
+    entries = [{"type": "minecraft:empty", "weight": spec["empty"] - box}]
+    entries += [_pool_entry(*e) for e in spec["entries"]]
+    if "plate" in spec:
+        entries.append(_pool_entry(PLATE, spec["plate"], 1, 1, under_a_dome()))
+    if box:
+        entries.append(_pool_entry(BLACK_BOX, box, 1, 1))
+    return {"rolls": 1, "entries": entries}
+
+
+def add_rewards(table_id: str, table: dict) -> tuple[dict, bool]:
+    """The table with its structure reward pool added, and whether it was one of the structure chests."""
+    graded = reward_grade(table_id)
+    if graded is None or not isinstance(table.get("pools"), list):
+        return table, False
+    return {**table, "pools": [*table["pools"], reward_pool(*graded)]}, True
+
+
+def replace_emeralds(table_id: str, table: dict) -> tuple[dict, int]:
+    """Emeralds swapped for what the sea can use: coins, fewer of them, in a structure's chest, salvage anywhere else."""
+    swapped = 0
+    chest = reward_grade(table_id) is not None
+
+    def walk(node):
+        nonlocal swapped
+        if isinstance(node, list):
+            return [walk(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+        if is_item(node) and node.get("name") == EMERALD:
+            swapped += 1
+            if chest:
+                kept = {key: node[key] for key in ("quality", "conditions") if key in node}
+                return {**_pool_entry(COIN, max(1, -(-node.get("weight", 1) // 4)), 1, 2), **kept}
+            return salvage_entry(table_id, node)
+        return {key: walk(value) for key, value in node.items()}
+
+    return walk(table), swapped
+
+
+def expected_items(table: dict, item: str) -> float:
+    """How many of an item one opening of the chest gives on average, before the conditions a player may not meet (a dome's
+    proof counts as met): every pool's rolls times the entry's share of its weight and its mean count."""
+    total = 0.0
+    for pool in _pools(table):
+        rolls = pool.get("rolls", 1)
+        mean_rolls = (rolls["min"] + rolls["max"]) / 2 if isinstance(rolls, dict) and "min" in rolls else (rolls.get("value", rolls.get("max", 1)) if isinstance(rolls, dict) else rolls)
+        entries = [e for e in pool["entries"] if isinstance(e, dict)]
+        weight = sum(_weight(e) for e in entries) or 1
+        for e in entries:
+            if is_item(e) and e.get("name") == item:
+                count = 1.0
+                for f in e.get("functions", []):
+                    if f.get("function") == "minecraft:set_count":
+                        c = f["count"]
+                        count = (c["min"] + c["max"]) / 2 if isinstance(c, dict) and "min" in c else float(c)
+                total += mean_rolls * _chance(e.get("conditions", [])) * _weight(e) / weight * count
+    return total
 
 
 # The pack has no trees, so wood only comes from the sea's driftwood: a container or a crate that hands out a log
@@ -71,7 +202,7 @@ def is_log(item: str) -> bool:
 def is_log_entry(node: dict) -> bool:
     """A loot entry that gives a log, by item or by a tag of logs."""
     name = node.get("name", "")
-    if node.get("type") == "minecraft:item":
+    if is_item(node):
         return is_log(name)
     return node.get("type") == "minecraft:tag" and name.endswith("logs")
 
@@ -105,7 +236,7 @@ _SAPLING = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]*_(?:sapling|propagule)$")
 
 
 def is_sapling_entry(node: dict) -> bool:
-    return node.get("type") == "minecraft:item" and _SAPLING.match(node.get("name", "")) is not None
+    return is_item(node) and _SAPLING.match(node.get("name", "")) is not None
 
 
 def _rolls(pool: dict) -> int:
@@ -229,7 +360,7 @@ def early_tier_items(table: dict) -> set[str]:
             for item in node:
                 walk(item)
         elif isinstance(node, dict):
-            if node.get("type") == "minecraft:item" and is_early_tier(node.get("name", "")):
+            if is_item(node) and is_early_tier(node.get("name", "")):
                 found.add(node["name"])
             for value in node.values():
                 walk(value)
@@ -368,9 +499,9 @@ def reachable(sources, roots: list[str], wanted) -> dict[str, list[str]]:
             continue
         for entry in _entries(table):
             kind, name = entry.get("type"), entry.get("value") or entry.get("name") or ""
-            if kind == "minecraft:loot_table" and isinstance(name, str):
+            if kind in ("minecraft:loot_table", "loot_table") and isinstance(name, str):
                 queue.append((name, [*chain, name]))
-            elif kind == "minecraft:item":
+            elif kind in ("minecraft:item", "item"):
                 if wanted(name):
                     found.setdefault(name, [*chain, name])
                 elif name in OPENED_IN_HAND:
@@ -418,7 +549,7 @@ def early_tier_drops(table: dict, gated=is_early_tier) -> dict[str, float]:
 
     def entry(node: dict, share: float) -> None:
         share *= _drop_chance(node.get("conditions", []))
-        if node.get("type") == "minecraft:item" and gated(node.get("name", "")):
+        if is_item(node) and gated(node.get("name", "")):
             found[node["name"]] = max(found.get(node["name"], 0.0), share)
         if node.get("type") in COMPOSITE_ENTRIES:
             for child in node.get("children", []):

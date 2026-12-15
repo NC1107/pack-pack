@@ -244,6 +244,26 @@ def council_plate() -> Image.Image:
     return img
 
 
+def black_box() -> Image.Image:
+    """A wreck's flight recorder: a squat orange case with a pale reflective band, a dark window and the council's teal light."""
+    img = Image.new("RGBA", (16, 16))
+    outline, body, light, shade = (52, 22, 10, 255), (214, 98, 30, 255), (244, 150, 70, 255), (150, 60, 18, 255)
+    for y in range(4, 13):
+        for x in range(2, 14):
+            edge = x in (2, 13) or y in (4, 12)
+            img.putpixel((x, y), outline if edge else light if y == 5 or x == 3 else shade if y == 11 or x == 12 else body)
+    for x in range(3, 13):
+        img.putpixel((x, 7), (226, 222, 206, 255))
+        img.putpixel((x, 8), (196, 192, 176, 255))
+    for x in range(5, 11):
+        img.putpixel((x, 10), (30, 34, 40, 255))
+    img.putpixel((11, 10), (40, 190, 200, 255))
+    for x in (6, 9):
+        img.putpixel((x, 3), outline)
+        img.putpixel((x + 1, 3), outline)
+    return img
+
+
 PP_MARK = ("###.###",
            "#.#.#.#",
            "###.###",
@@ -640,6 +660,7 @@ if __name__ == "__main__":
     keycard().save(items / "council_keycard.png")
     pp_coin().save(items / "pp_coin.png")
     council_plate().save(items / "council_plate.png")
+    black_box().save(items / "black_box.png")
     diving_lamp().save(items / "diving_lamp.png")
     supply_bag((150, 124, 92), (170, 120, 60)).save(items / "supply_bag_steam.png")
     supply_bag((70, 110, 150), (60, 170, 180)).save(items / "supply_bag_lv.png")

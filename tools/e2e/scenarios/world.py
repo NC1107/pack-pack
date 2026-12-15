@@ -1058,6 +1058,65 @@ def council_specialties(ctx: Context) -> None:
     council_probe(world, "dome first")
 
 
+COUNCIL_BLACK_BOX = "packpack_tweaks:black_box"
+
+
+@scenario("world.council_black_box", "a council terminal buys a black box for coins outside the day's requests, up to a daily limit for each player, "
+          "and the wreck chests' tables load and hand the box out at about the rate the tables say")
+def council_black_box(ctx: Context) -> None:
+    world = ctx.boot()
+    world.clock.freeze()
+    catalog = council_probe(world, "catalog")
+    ctx.check("the black box is an item and the terminal's catalog knows it", not catalog["missing"], str(catalog["missing"]))
+    council_probe(world, "clear")
+    from pathlib import Path
+    rules = (Path(__file__).resolve().parents[3] / COUNCIL_RULES_SOURCE).read_text()
+    buyback = re.search(r'new Buyback\("black_box", "[^"]+", (\d+), (\d+), (\d+)\)', rules)
+    count, coins, limit = (int(g) for g in buyback.groups())
+    offers = council_probe(world, "status")["offers"]
+    index = next(i for i, o in enumerate(offers) if o["cost"] == f"{count} {COUNCIL_BLACK_BOX}")
+    ctx.check(f"the board lists the sale after the wares: {count} black box for {coins} coins, {limit} a day", index >= COUNCIL_SLOTS + len(council_ware_keys())
+              and council_offer(offers[index])[2:] == (coins, COUNCIL_COIN) and offers[index]["max"] == limit, str(offers[index]))
+    ctx.check("and it is not one of the day's requests", all(o["cost"].split(" ", 1)[1] != COUNCIL_BLACK_BOX for o in offers[:COUNCIL_SLOTS]), str(offers[:COUNCIL_SLOTS]))
+    council_probe(world, f"give {COUNCIL_BLACK_BOX} {limit + 1}")
+    results = [council_probe(world, f"trade {index}") for _ in range(limit + 1)]
+    ctx.check(f"{limit} boxes sell for {coins} coins each and the next is refused with the box kept",
+              [r["ready"] for r in results] == [True] * limit + [False]
+              and results[limit - 1]["inventory"].get(COUNCIL_COIN) == coins * limit and results[limit]["inventory"].get(COUNCIL_BLACK_BOX) == 1, str(results[-2:]))
+    status = council_probe(world, "status")
+    ctx.check("the sale shows used up and no request was touched", status["offers"][index]["uses"] == limit
+              and all(o["uses"] == 0 for o in status["offers"][:COUNCIL_SLOTS]), str(status["offers"][index]))
+    council_probe(world, "skip 1")
+    again = council_probe(world, "trade " + str(index))
+    ctx.check("a new day sells it again", again["ready"] and again["inventory"].get(COUNCIL_COIN) == coins * (limit + 1), str(again["inventory"]))
+
+    tables = ("minecraft:chests/shipwreck_treasure", "mos:ships/sunken_captain", "hopo:chests/coral", "minecraft:chests/buried_treasure")
+    sampled = {}
+    for table in tables:
+        found = {"boxes": 0, "coin_stacks": 0, "rolls": 0}
+        for _ in range(22):
+            for x in range(-26, 27, 4):
+                world.server.rcon(f"loot spawn {x} 100 0 loot {table}", resend=True)
+                found["rolls"] += 1
+            found["boxes"] += killed(world.server.rcon(f'kill @e[type=item,nbt={{Item:{{id:"{COUNCIL_BLACK_BOX}"}}}}]', resend=True))
+            found["coin_stacks"] += killed(world.server.rcon(f'kill @e[type=item,nbt={{Item:{{id:"{COUNCIL_COIN}"}}}}]', resend=True))
+            world.server.rcon("kill @e[type=item]", resend=True)
+        sampled[table] = found
+    ctx.note(sampled=sampled)
+    ctx.check("every wreck and ruin table loads and rolls", all(v["rolls"] == 14 * 22 for v in sampled.values()), str(sampled))
+    ctx.check("about 300 rolls of a wreck's chests hand out a few black boxes (the tables say 5 in 100 for a treasure chest) and the ruin's chests none",
+              2 <= sampled[tables[0]]["boxes"] <= 45 and 1 <= sampled[tables[1]]["boxes"] <= 45 and sampled[tables[2]]["boxes"] == 0 and sampled[tables[3]]["boxes"] == 0, str(sampled))
+    ctx.check("and coins come out of every one of them", all(v["coin_stacks"] > 0 for v in sampled.values()), str(sampled))
+
+
+def killed(reply: str) -> int:
+    """How many entities a /kill reply says it removed: a number, one named entity, or none."""
+    found = re.search(r"Killed (\d+) entities", reply)
+    if found:
+        return int(found[1])
+    return 0 if "No entity" in reply else 1
+
+
 def council_ware_keys() -> list[str]:
     """The wares in the order the terminal lists them after the day's requests."""
     from pathlib import Path
