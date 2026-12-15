@@ -398,6 +398,33 @@ def thruster_side() -> Image.Image:
     return img
 
 
+def searchlight_housing() -> Image.Image:
+    """Gunmetal casing with a bolted band, a lamp's body on the hull."""
+    img = hull()
+    for x in range(16):
+        img.putpixel((x, 3), (18, 20, 24, 255))
+        img.putpixel((x, 12), (18, 20, 24, 255))
+        img.putpixel((x, 4), (70, 78, 88, 255))
+    for x in (2, 13):
+        img.putpixel((x, 8), (70, 78, 88, 255))
+    return img
+
+
+def searchlight_lens(lit: bool) -> Image.Image:
+    """A round lens in a dark rim: pale and warm when it is on, a dull grey-teal when it is off."""
+    img = Image.new("RGBA", (16, 16), (18, 20, 24, 255))
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+            if d < 3.0:
+                img.putpixel((x, y), (255, 250, 220, 255) if lit else (70, 96, 100, 255))
+            elif d < 5.6:
+                img.putpixel((x, y), (214, 226, 170, 255) if lit else (44, 62, 66, 255))
+            elif d < 6.8:
+                img.putpixel((x, y), (60, 66, 76, 255))
+    return img
+
+
 def thruster_back() -> Image.Image:
     """Hull plating with a grille and the teal intake."""
     img = hull()
@@ -627,6 +654,9 @@ if __name__ == "__main__":
     thruster_back().save(OUT / "relic_thruster_back.png")
     seal_end().save(OUT / "relic_shaft_seal_end.png")
     seal_side().save(OUT / "relic_shaft_seal_side.png")
+    searchlight_housing().save(OUT / "hull_searchlight_housing.png")
+    searchlight_lens(True).save(OUT / "hull_searchlight_lens.png")
+    searchlight_lens(False).save(OUT / "hull_searchlight_lens_off.png")
     helm(False).save(OUT / "relic_helm.png")
     helm(True).save(OUT / "relic_helm_on.png")
     helm_top().save(OUT / "relic_helm_top.png")
