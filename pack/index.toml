@@ -94,7 +94,7 @@ hash = "8acd025dc9b42b8e78612b2539f481378029e734e0bd4ee09c9d0fc4fd2c3d05"
 
 [[files]]
 file = "config/submarine_hull.json"
-hash = "5a1bc2b36cd30ea74d67c8c5cea7c0f72e1f562d94319673ce748208c6195d60"
+hash = "44cef0879a20be057d47e706f7ea7da70ccc6da69dbfb2512fb3364f98e30582"
 
 [[files]]
 file = "config/subtle_effects/entities.toml"
@@ -3781,7 +3781,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "6e8e03a18eaf89f93e5468083e82f381bf7c337e5683b996a8e7cfa97a0d7fa8"
+hash = "78b116fcb55262b1f3364e1471f96b0391ff4290204513ca4977620302f91a8f"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
