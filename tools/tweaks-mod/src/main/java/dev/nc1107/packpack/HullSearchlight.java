@@ -53,9 +53,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.List;
 
 /**
- * A searchlight for the sub's hull, sold by the Council's fabricator. Placed on the hull it lights the sea ahead of its
- * lens, so night and the deep are easier to read; a bare-handed click switches it on and off. The light is a world-side
- * beam entity ({@link SearchlightRule} says why a light block would not do), so the lamp itself leaves nothing in the
+ * A searchlight for the sub's hull, sold by the Council's fabricator. Placed on the hull it lights the sea along its lens's
+ * line to the first solid surface, so night and the deep are easier to read; a bare-handed click switches it on and off. The light is a string of world-side
+ * beam entities ({@link SearchlightRule} says why a light block would not do), so the lamp itself leaves nothing in the
  * world that could outlast it.
  */
 public final class HullSearchlight {
@@ -159,11 +159,13 @@ public final class HullSearchlight {
             builder.add(FACING, LIT, WATERLOGGED);
         }
 
-        /** The lens looks away from the face it is mounted on. */
+        /**
+         * The lens looks away from the face it is mounted on. A lamp is never set waterlogged: one set in the sea before the
+         * launch would carry a source of water into the ship's plot, where it spreads into the air around the hull.
+         */
         @Override
         public BlockState getStateForPlacement(BlockPlaceContext context) {
-            FluidState fluid = context.getLevel().getFluidState(context.getClickedPos());
-            return defaultBlockState().setValue(FACING, context.getClickedFace()).setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);
+            return defaultBlockState().setValue(FACING, context.getClickedFace());
         }
 
         @Override

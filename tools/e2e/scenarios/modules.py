@@ -15,7 +15,15 @@ from e2e.scenarios.sub import HOVER_S, HULL_LIMIT_MIN, hull_gate, launch_phase, 
 from e2e.ship import World, forward_lever, world_pos, xyz
 
 BEAM = "packpack_tweaks:searchlight_beam"
-REACH = 7.0
+BEAMS = 6
+FLOOR_CLEARANCE = 1.5
+REACH = 30.0
+CLEARANCE = 0.9
+SURFACE_MARGIN = 1.5
+MIN_LENGTH = 0.5
+FRACTIONS = (1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1.0)
+TILT_SLOPE = 0.18
+LEVEL_LIMIT = 0.5
 LAMP_CELL = (0, start_sub.CY + 6, 0)
 LAMP = "packpack_tweaks:hull_searchlight[facing=up,lit=true,waterlogged=true]"
 BEAM_SETTLE_TICKS = 6
@@ -23,6 +31,10 @@ POSITION_TOLERANCE = 0.75
 # What the lamp's tick may cost on the server, in nanoseconds a tick; the measured figure is far below it.
 LAMP_BUDGET_NS = 20_000
 COST_TICKS = 2000
+WATER_RADIUS = 4
+STONE_AHEAD = 13
+HIGH = 24
+WATER_SETTLE_TICKS = 40
 GRID_STEP = 6
 GRID_SPAN = 12
 FLIGHT_S = 8.0
@@ -35,10 +47,46 @@ def beam_count(world: World) -> int:
     return int(found[1]) if found else 0
 
 
-def beam_pos(world: World) -> tuple[float, float, float] | None:
-    reply = world.server.rcon(f"data get entity @e[type={BEAM},limit=1] Pos", resend=True)
-    values = re.findall(r"-?\d+\.\d+", reply.split("data:", 1)[-1])
-    return (float(values[0]), float(values[1]), float(values[2])) if len(values) >= 3 else None
+def beam_positions(world: World) -> list[tuple[float, float, float]]:
+    reply = world.server.rcon("packpack probe beams", resend=True)
+    return [tuple(p) for p in json.loads(reply[reply.index("{"):reply.rindex("}") + 1])["beams"]]
+
+
+def aim(direction: tuple[float, float, float]) -> tuple[float, float, float]:
+    """The unit direction the line is cast in for a lens looking along `direction`: a level lens is tipped down."""
+    x, y, z = direction
+    lean = TILT_SLOPE * math.hypot(x, z) if abs(y) / math.sqrt(x * x + y * y + z * z) < LEVEL_LIMIT else 0.0
+    scale = math.sqrt(x * x + (y - lean) ** 2 + z * z)
+    return (x / scale, (y - lean) / scale, z / scale)
+
+
+def beams_wanted(lens: tuple[float, float, float], direction: tuple[float, float, float], hit: float | None = None,
+                 floors: dict[int, float] | None = None) -> list[tuple[float, float, float]]:
+    """Where the lamp's beams are to be: along the aimed line from the lens, the last just in front of what the line hits `hit` blocks out (from the lens centre)."""
+    unit = aim(direction)
+    cast = REACH if hit is None else hit - CLEARANCE
+    length = max(MIN_LENGTH, cast - SURFACE_MARGIN if hit is not None else cast)
+    points = [[lens[i] + unit[i] * (CLEARANCE + f * length) for i in range(3)] for f in FRACTIONS]
+    for index, top in (floors or {}).items():
+        points[index][1] = min(points[index][1], top + FLOOR_CLEARANCE)
+    return [tuple(p) for p in points]
+
+
+def beams_match(found: list[tuple[float, float, float]], wanted: list[tuple[float, float, float]], tolerance: float) -> tuple[bool, str]:
+    """Whether the beams are where they are wanted, taken in order of their distance from the first wanted point's lens side."""
+    if len(found) != len(wanted):
+        return False, f"{len(found)} beams, wanted {len(wanted)}"
+    origin = wanted[0]
+    ordered = sorted(found, key=lambda p: gap(p, origin))
+    gaps = [gap(a, b) for a, b in zip(ordered, wanted, strict=True)]
+    return max(gaps) < tolerance, f"gaps {[round(g, 2) for g in gaps]}"
+
+
+def beams_wanted_in_plot(sample: dict, plot_cell: tuple[int, int, int], direction: tuple[float, float, float] = (0.0, 1.0, 0.0)) -> list[tuple[float, float, float]]:
+    """The lamp's beams from the ship's pose: the lens and the direction it looks (in the plot) turned into the world."""
+    lens = plot_to_world(sample, (plot_cell[0] + 0.5, plot_cell[1] + 0.5, plot_cell[2] + 0.5))
+    turned = rotate(sample["quat"], direction)
+    return beams_wanted(lens, turned)
 
 
 def rotate(quat: list[float], v: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -46,14 +94,6 @@ def rotate(quat: list[float], v: tuple[float, float, float]) -> tuple[float, flo
     x, y, z, w = quat
     tx, ty, tz = (2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0]))
     return (v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx))
-
-
-def beam_wanted_in_plot(sample: dict, plot_cell: tuple[int, int, int]) -> tuple[float, float, float]:
-    """Where the lamp's beam is to be, from the ship's pose: the point REACH blocks above the lens, in the world."""
-    local = (plot_cell[0] + 0.5 - sample["com_local"][0], plot_cell[1] + 0.5 + REACH - sample["com_local"][1],
-             plot_cell[2] + 0.5 - sample["com_local"][2])
-    turned = rotate(sample["quat"], local)
-    return (sample["pos"][0] + turned[0], sample["pos"][1] + turned[1], sample["pos"][2] + turned[2])
 
 
 def plot_to_world(sample: dict, point: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -110,6 +150,17 @@ def plot_light(world: World, cell: tuple[int, int, int]) -> int:
     return best
 
 
+def water_report(world: World, cell: tuple[int, int, int]) -> str:
+    return world.server.rcon(f"packpack probe water {xyz(cell)} {WATER_RADIUS}", resend=True)
+
+
+def water_around(world: World, cell: tuple[int, int, int]) -> int:
+    """How many cells within WATER_RADIUS of a cell in the ship's plot hold any water; the plot is air outside the hull, so any near a lamp (the ladder's own water is further off) is a leak."""
+    reply = world.server.rcon(f"packpack probe water {xyz(cell)} {WATER_RADIUS}", resend=True)
+    found = re.search(r"water (\d+)", reply)
+    return int(found[1]) if found else -1
+
+
 def use(world: World, at: tuple[int, int, int]) -> str:
     return world.server.rcon(f"packpack probe use {xyz(at)}", resend=True)
 
@@ -119,10 +170,10 @@ def lit_state(world: World, at: tuple[int, int, int]) -> str | None:
     return reply if "packpack_tweaks:hull_searchlight" in reply else None
 
 
-@scenario("sub.searchlight", "a hull searchlight holds a beam ahead of its lens in the world: off a ship before the launch, then fitted to the launched sub "
+@scenario("sub.searchlight", "a hull searchlight holds a string of beams along its lens's line in the world, to the first solid surface: off a ship before the launch, then fitted to the launched sub "
           "through a flight, a switch, a break, a save and a restart, and once she unloads; the beam is never saved and the hull stays sealed", moving=True)
 def searchlight(ctx: Context) -> None:
-    """A light block in a ship's plot lights only the plot, so the lamp's glow is a beam entity in the world that the client's
+    """A light block in a ship's plot lights only the plot, so the lamp's glow is a string of beam entities in the world that the client's
     dynamic lights read. What only a client can say is whether the sea around the beam is brighter; every claim the server can
     make is made here: where the beam is, that there is one, and that nothing of it is left behind.
 
@@ -130,23 +181,54 @@ def searchlight(ctx: Context) -> None:
     the lamp before the launch and says what becomes of it, and `sub.launch_modified` that she lifts with it aboard."""
     world = ctx.boot()
     lamp_world = world_pos(LAMP_CELL)
-    wanted_world = (lamp_world[0] + 0.5, lamp_world[1] + 0.5 + REACH, lamp_world[2] + 0.5)
+    lens_world = (lamp_world[0] + 0.5, lamp_world[1] + 0.5, lamp_world[2] + 0.5)
 
     def try_the_lamp_off_a_ship(w: World) -> None:
         w.place(LAMP_CELL, LAMP)
         settle(w)
-        ctx.check("a lamp set on the hull before the launch (off a ship) holds one beam", beam_count(w) == 1, f"{beam_count(w)} beams")
-        where = beam_pos(w)
-        ctx.check(f"the beam is {REACH:g} blocks ahead of the lens in the world", where is not None and gap(where, wanted_world) < 0.1, f"{where} against {wanted_world}")
+        ctx.check(f"a lamp set on the hull before the launch (off a ship) holds {BEAMS} beams", beam_count(w) == BEAMS, f"{beam_count(w)} beams")
+        ok, detail = beams_match(beam_positions(w), beams_wanted(lens_world, (0, 1, 0)), 0.1)
+        ctx.check(f"in open water the beams run up from the lens to {REACH:g} blocks out, the last at the end of the line", ok, detail)
+        stone = (LAMP_CELL[0], LAMP_CELL[1] + STONE_AHEAD, LAMP_CELL[2])
+        w.place(stone, "minecraft:stone")
+        settle(w)
+        ok, detail = beams_match(beam_positions(w), beams_wanted(lens_world, (0, 1, 0), hit=STONE_AHEAD - 0.5), 0.1)
+        ctx.check("a stone across the line ends it: the last beam is held 1.5 blocks short of the stone's face and the rest are gathered nearer the lens", ok, detail)
+        w.place(stone, "minecraft:water")
+        settle(w)
+        ok, detail = beams_match(beam_positions(w), beams_wanted(lens_world, (0, 1, 0)), 0.1)
+        ctx.check("with the stone gone the beams are back to the full line, none left short", ok, detail)
         use(w, lamp_world)
         settle(w)
-        ctx.check("a click switches it off and the beam goes", beam_count(w) == 0, f"{beam_count(w)} beams")
+        ctx.check("a click switches it off and every beam goes", beam_count(w) == 0, f"{beam_count(w)} beams")
         use(w, lamp_world)
         settle(w)
-        ctx.check("a second click switches it on and the beam is back", beam_count(w) == 1, f"{beam_count(w)} beams")
+        ctx.check("a second click switches it on and the beams are back", beam_count(w) == BEAMS, f"{beam_count(w)} beams")
         w.place(LAMP_CELL, "minecraft:water")
         settle(w)
-        ctx.check("taking the lamp away takes its beam", beam_count(w) == 0, f"{beam_count(w)} beams")
+        ctx.check("taking the lamp away takes its beams", beam_count(w) == 0, f"{beam_count(w)} beams")
+        side = (LAMP_CELL[0] + 14, LAMP_CELL[1] + HIGH, LAMP_CELL[2])
+        w.place(side, LAMP.replace("facing=up", "facing=east"))
+        settle(w)
+        side_lens = (lens_world[0] + 14, lens_world[1] + HIGH, lens_world[2])
+        ok, detail = beams_match(beam_positions(w), beams_wanted(side_lens, (1, 0, 0)), 0.1)
+        ctx.check("a lamp looking level is tipped down so its line reaches a floor below the sub: the beams sink about 10 degrees", ok, f"{detail}; found {beam_positions(w)}")
+        free = beams_wanted(side_lens, (1, 0, 0))[2]
+        shelf = [math.floor(free[0]), math.floor(free[1]) - 5, math.floor(free[2])]
+        w.server.rcon(f"setblock {shelf[0]} {shelf[1]} {shelf[2]} minecraft:stone", resend=True)
+        settle(w)
+        ok, detail = beams_match(beam_positions(w), beams_wanted(side_lens, (1, 0, 0), floors={2: shelf[1] + 1}), 0.1)
+        ctx.check("a beam on a level line is held 1.5 blocks above a floor under it, and only that beam is lowered", ok, f"{detail}; found {beam_positions(w)}")
+        w.server.rcon(f"setblock {shelf[0]} {shelf[1]} {shelf[2]} minecraft:water", resend=True)
+        w.place(side, "minecraft:water")
+        settle(w)
+        floor = (LAMP_CELL[0] + 3, LAMP_CELL[1] + HIGH - 1, LAMP_CELL[2])
+        w.place(floor, "minecraft:stone")
+        w.place((floor[0], floor[1] + 1, floor[2]), "minecraft:water")
+        placed = w.server.rcon(f"packpack probe place {xyz(world_pos(floor))}", resend=True)
+        ctx.check("a lamp a player sets in water is not waterlogged, so no water goes aboard with it", "waterlogged=false" in placed, placed)
+        for cell in (floor, (floor[0], floor[1] + 1, floor[2])):
+            w.place(cell, "minecraft:water")
 
     flight = ctx.start_flight(world, before_launch=try_the_lamp_off_a_ship)
     launch_phase(ctx, flight)
@@ -155,37 +237,36 @@ def searchlight(ctx: Context) -> None:
     world.server.rcon(f"setblock {xyz(lamp_plot)} {LAMP}", resend=True)
     flight.run(1)
     settle(world)
-    ctx.check("a lamp fitted to the launched ship in her plot holds exactly one beam", beam_count(world) == 1, f"{beam_count(world)} beams")
-    where, wanted = beam_pos(world), beam_wanted_in_plot(flight.sample(), lamp_plot)
-    ctx.check("the beam is where the ship's pose puts the point ahead of the lens", where is not None and gap(where, wanted) < POSITION_TOLERANCE,
-              f"{where} against {wanted}")
-    ctx.check("the beam is as far from the ship's centre as the point is in the plot (the pose is the only thing that moved it)",
-              where is not None and abs(gap(where, tuple(flight.last["pos"])) - gap(wanted, tuple(flight.last["pos"]))) < POSITION_TOLERANCE, "")
+    ctx.check(f"a lamp fitted to the launched ship in her plot holds exactly {BEAMS} beams", beam_count(world) == BEAMS, f"{beam_count(world)} beams")
+    ok, detail = beams_match(beam_positions(world), beams_wanted_in_plot(flight.sample(), lamp_plot), POSITION_TOLERANCE)
+    ctx.check("the beams are where the ship's pose puts the line from the lens", ok, detail)
     glow = plot_light(world, lamp_plot)
     around = world_light(world, tuple(flight.last["pos"]))
     ctx.note(plot_light_at_lamp=glow, world_light_around_ship=around)
+    world.clock.advance(WATER_SETTLE_TICKS)
+    ctx.check("a waterlogged lamp set in the ship's plot lets no water into it", water_around(world, lamp_plot) == 0, water_report(world, lamp_plot))
     ctx.check("the lit lamp lights its own plot (block light at the lens)", glow >= 7, f"light {glow}")
     ctx.check("the lit lamp lights none of the sea around the ship: block light there is the beam's job, on the client, not the server's", around == 0,
               f"the most block light on the grid is {around}")
 
     flight.set_lever(forward_lever(), True)
     flight.run(FLIGHT_S)
-    errors = []
+    worst = 0.0
     for _ in range(3):
-        errors.append(gap(beam_pos(world) or (0, 0, 0), beam_wanted_in_plot(flight.last, lamp_plot)))
+        found, wanted = beam_positions(world), beams_wanted_in_plot(flight.last, lamp_plot)
+        worst = max(worst, max(gap(a, b) for a, b in zip(sorted(found, key=lambda p: gap(p, wanted[0])), wanted, strict=True)) if len(found) == BEAMS else 99.0)
         flight.advance(2)
-    ctx.check("under way the beam keeps up with the ship", max(errors) < POSITION_TOLERANCE * 2,
-              f"gaps {[round(e, 2) for e in errors]} at {flight.last['hspeed']:.2f} m/s")
-    ctx.check("there is still one beam, not a trail of them", beam_count(world) == 1, f"{beam_count(world)} beams")
+    ctx.check("under way the beams keep up with the ship", worst < POSITION_TOLERANCE * 2, f"worst gap {worst:.2f} at {flight.last['hspeed']:.2f} m/s")
+    ctx.check("there are still only the lamp's beams, not a trail of them", beam_count(world) == BEAMS, f"{beam_count(world)} beams")
     flight.release_all()
     flight.run(HOVER_S / 3)
 
     use(world, lamp_plot)
     settle(world)
-    ctx.check("a click on the ship's lamp switches it off and the beam goes", beam_count(world) == 0, f"{beam_count(world)} beams")
+    ctx.check("a click on the ship's lamp switches it off and every beam goes", beam_count(world) == 0, f"{beam_count(world)} beams")
     use(world, lamp_plot)
     settle(world)
-    ctx.check("and on again, with the beam back", beam_count(world) == 1, f"{beam_count(world)} beams")
+    ctx.check("and on again, with the beams back", beam_count(world) == BEAMS, f"{beam_count(world)} beams")
 
     reply = world.server.rcon(f"packpack probe modules cost {COST_TICKS}", resend=True)
     measured = json.loads(reply[reply.index("{"):reply.rindex("}") + 1])
@@ -194,10 +275,11 @@ def searchlight(ctx: Context) -> None:
 
     world.server.rcon(f"setblock {xyz(lamp_plot)} minecraft:air", resend=True)
     settle(world)
-    ctx.check("a lamp that is broken takes its beam with it", beam_count(world) == 0, f"{beam_count(world)} beams")
+    ctx.check("a lamp that is broken takes its beams with it", beam_count(world) == 0, f"{beam_count(world)} beams")
+    ctx.check("and leaves no water in the plot", water_around(world, lamp_plot) == 0, water_report(world, lamp_plot))
     world.server.rcon(f"setblock {xyz(lamp_plot)} {LAMP}", resend=True)
     settle(world)
-    ctx.check("a lamp put back lights a beam again", beam_count(world) == 1, f"{beam_count(world)} beams")
+    ctx.check("a lamp put back lights its beams again", beam_count(world) == BEAMS, f"{beam_count(world)} beams")
 
     world.server.rcon("summon minecraft:armor_stand 0 200 0 {NoGravity:1b,Invulnerable:1b}", resend=True)
     world.clock.advance(4)
@@ -212,10 +294,10 @@ def searchlight(ctx: Context) -> None:
     for _ in range(6):
         counts.append(beam_count(world))
         flight.advance(2)
-    ctx.check("after a restart the lamp is still lit and holds exactly one beam, and no beam survived the restart to make two",
-              max(counts) <= 1 and counts[-1] == 1, f"counts {counts}")
-    where, wanted = beam_pos(world), beam_wanted_in_plot(flight.sample(), lamp_plot)
-    ctx.check("and it is where the pose puts it", where is not None and gap(where, wanted) < POSITION_TOLERANCE, f"{where} against {wanted}")
+    ctx.check("after a restart the lamp is still lit and holds exactly its beams, and none survived the restart to make more",
+              max(counts) <= BEAMS and counts[-1] == BEAMS, f"counts {counts}")
+    ok, detail = beams_match(beam_positions(world), beams_wanted_in_plot(flight.sample(), lamp_plot), POSITION_TOLERANCE)
+    ctx.check("and they are where the pose puts them", ok, detail)
     flight.run(10)
     hull_gate(ctx, flight.samples[-4:], label="with the lamp fitted")
     ctx.check("the ship still holds her depth with the lamp fitted (no floor contact after the launch phase)", bool(flight.after_launch_phase()), "")
@@ -227,7 +309,7 @@ def searchlight(ctx: Context) -> None:
 
 
 
-@scenario("sub.searchlight_launch", "a lamp fitted before the launch goes aboard with the ship: one beam after it, where her pose puts it, and the cabin sealed "
+@scenario("sub.searchlight_launch", "a lamp fitted before the launch goes aboard with the ship: its beams after it, where her pose puts them, no water brought into the plot, and the cabin sealed "
           "and the hull rated as before", moving=True)
 def searchlight_launch(ctx: Context) -> None:
     """Assembly moves the lamp's block entity into the ship's plot: the old one goes (and takes its beam), the new one holds its own.
@@ -238,9 +320,12 @@ def searchlight_launch(ctx: Context) -> None:
     flight.run(1)
     settle(world)
     ctx.check("the lamp went aboard with the ship", lit_state(world, lamp_plot) is not None, str(lamp_plot))
-    ctx.check("after the launch there is exactly one beam, not the old lamp's and the new one's", beam_count(world) == 1, f"{beam_count(world)} beams")
-    where, wanted = beam_pos(world), beam_wanted_in_plot(flight.sample(), lamp_plot)
-    ctx.check("and it is where the ship's pose puts it", where is not None and gap(where, wanted) < POSITION_TOLERANCE, f"{where} against {wanted}")
+    world.clock.advance(WATER_SETTLE_TICKS)
+    ctx.check("a lamp set in the sea and carried into the ship's plot brings no water with it", water_around(world, lamp_plot) == 0,
+              water_report(world, lamp_plot))
+    ctx.check("after the launch there are exactly the lamp's beams, not the old lamp's and the new one's", beam_count(world) == BEAMS, f"{beam_count(world)} beams")
+    ok, detail = beams_match(beam_positions(world), beams_wanted_in_plot(flight.sample(), lamp_plot), POSITION_TOLERANCE)
+    ctx.check("and they are where the ship's pose puts them", ok, detail)
     flight.run(HOVER_S / 2)
     ctx.note(lifted_with_the_lamp_aboard=(flight.last.get("clearance_below") or 0.0) >= 3.0, clearance=flight.last.get("clearance_below"))
     hull = flight.last.get("hull") or {}
