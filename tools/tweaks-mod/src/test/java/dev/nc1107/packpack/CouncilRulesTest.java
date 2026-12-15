@@ -265,4 +265,30 @@ class CouncilRulesTest {
         assertFalse(CouncilRules.open(lv, java.util.Set.of(CouncilRules.DOME, CouncilRules.STEAM)));
         assertTrue(CouncilRules.open(lv, java.util.Set.of(CouncilRules.LV)));
     }
+
+    @Test
+    void aLedgerCopiedBeforeAnotherBuyerSpentTheLastOfAWareIsNotTheLiveOne() {
+        CouncilRules.Ware tank = CouncilRules.WARES.stream().filter(w -> w.limit() == 1).findFirst().orElseThrow();
+        CouncilRules.Ledger live = new CouncilRules.Ledger();
+        live.roll(5);
+        int shown = live.bought(tank.key());
+        assertTrue(live.canBuy(tank));
+        live.bought.merge(tank.key(), 1, Integer::sum);
+        assertEquals(0, shown);
+        assertFalse(live.canBuy(tank));
+    }
+
+    @Test
+    void aRequestIsFilledAtMostFillsTimesAndANewDayOpensItAgain() {
+        CouncilRules.Ledger live = new CouncilRules.Ledger();
+        live.roll(1);
+        for (int fill = 0; fill < CouncilRules.FILLS; fill++) {
+            assertTrue(live.canFill(0));
+            live.filled[0]++;
+        }
+        assertFalse(live.canFill(0));
+        assertTrue(live.canFill(1));
+        live.roll(2);
+        assertTrue(live.canFill(0));
+    }
 }

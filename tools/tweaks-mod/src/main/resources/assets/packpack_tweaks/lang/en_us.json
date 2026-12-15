@@ -27,6 +27,7 @@
   "item.packpack_tweaks.supply_bag_mv": "MV Supply Bag",
   "item.packpack_tweaks.supply_bag.tooltip": "Use it to open it: GregTech supplies of the tier, never of a higher one",
   "item.packpack_tweaks.keel_bearing": "Keel Bearing",
+  "message.packpack_tweaks.council.gone": "Someone else just took that. The board is shown again as it stands",
   "message.packpack_tweaks.council.more_coins": "This ware costs %1$s coins in all: the slot takes a stack, so carry %2$s more coins",
   "message.packpack_tweaks.sonar.fitted": "The sonar module clicks into your helm readout. It will list the nearest dome and vent field aboard any sub",
   "message.packpack_tweaks.sonar.have": "Your helm readout has a sonar already",

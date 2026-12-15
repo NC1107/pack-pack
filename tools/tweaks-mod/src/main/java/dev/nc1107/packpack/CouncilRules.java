@@ -166,6 +166,14 @@ final class CouncilRules {
         int bought(String key) {
             return bought.getOrDefault(key, 0);
         }
+
+        boolean canFill(int slot) {
+            return filled[slot] < FILLS;
+        }
+
+        boolean canBuy(Ware ware) {
+            return bought(ware.key()) < ware.limit();
+        }
     }
 
     /** Trades a village's villagers offer in place of the ones of the land: coins for the sea's goods and the dome's own. */

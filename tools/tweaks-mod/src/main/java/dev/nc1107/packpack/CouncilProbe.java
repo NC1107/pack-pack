@@ -55,6 +55,12 @@ public final class CouncilProbe {
                                 .then(Commands.literal("unlock")
                                         .then(Commands.argument("proof", StringArgumentType.word()).executes(CouncilProbe::unlock)))
                                 .then(Commands.literal("keel").executes(CouncilProbe::keel))
+                                .then(Commands.literal("sub").executes(CouncilProbe::sub))
+                                .then(Commands.literal("orphan").executes(CouncilProbe::orphan))
+                                .then(Commands.literal("reclaim")
+                                        .then(Commands.argument("ship", StringArgumentType.word()).executes(CouncilProbe::reclaim)))
+                                .then(Commands.literal("race")
+                                        .then(Commands.argument("index", IntegerArgumentType.integer(0, 64)).executes(CouncilProbe::race)))
                                 .then(Commands.literal("survey").executes(CouncilProbe::survey))
                                 .then(Commands.literal("column")
                                         .then(Commands.argument("x", IntegerArgumentType.integer())
@@ -195,10 +201,93 @@ public final class CouncilProbe {
     private static int keel(CommandContext<CommandSourceStack> context) {
         ServerLevel level = context.getSource().getLevel();
         JsonObject json = new JsonObject();
-        json.addProperty("lost", Keel.lost(level));
+        Keel.Standing standing = Keel.standing(level);
+        json.addProperty("lost", standing == Keel.Standing.LOST);
+        json.addProperty("standing", standing.name());
+        LaunchedSub.locate(level).ifPresent(sub -> json.addProperty("live", sub.live()));
         firstSpot(level).flatMap(spot -> Keel.site(level, spot.pos())).ifPresent(site -> json.add("site", cell(site)));
         json.add("origin", cell(StartStorage.origin(level)));
         json.addProperty("launched", level.getServer().getCommandStorage().get(StartStorage.ID).contains(LaunchedSub.KEY));
+        return say(context.getSource(), json);
+    }
+
+    /** The launch record as it stands and whether Sable has the ship loaded, which asks nothing of her and holds nothing. */
+    private static int sub(CommandContext<CommandSourceStack> context) {
+        JsonObject json = new JsonObject();
+        LaunchedSub.locate(context.getSource().getLevel()).ifPresent(sub -> {
+            json.addProperty("ship", sub.ship().toString());
+            json.addProperty("live", sub.live());
+            sub.position().ifPresent(at -> json.add("position", cell(BlockPos.containing(at))));
+        });
+        return say(context.getSource(), json);
+    }
+
+    /** Makes the launch record name a ship that does not exist, as a sub destroyed while nobody was near would leave it. */
+    private static int orphan(CommandContext<CommandSourceStack> context) {
+        JsonObject json = new JsonObject();
+        LaunchedSub.locate(context.getSource().getLevel()).ifPresent(sub -> json.addProperty("was", sub.ship().toString()));
+        return rename(context, java.util.UUID.randomUUID().toString(), json);
+    }
+
+    private static int reclaim(CommandContext<CommandSourceStack> context) {
+        return rename(context, StringArgumentType.getString(context, "ship"), new JsonObject());
+    }
+
+    private static int rename(CommandContext<CommandSourceStack> context, String ship, JsonObject json) {
+        var server = context.getSource().getServer();
+        var storage = server.getCommandStorage().get(StartStorage.ID).copy();
+        var note = storage.getCompound(LaunchedSub.KEY);
+        note.putString("ship", ship);
+        storage.put(LaunchedSub.KEY, note);
+        server.getCommandStorage().set(StartStorage.ID, storage);
+        return say(context.getSource(), json);
+    }
+
+    private static final com.mojang.authlib.GameProfile RIVAL = new com.mojang.authlib.GameProfile(
+            java.util.UUID.fromString("0d8f3a52-6b1c-4e7a-8f20-5a9c1e4b7d33"), "[PackPackRival]");
+
+    /**
+     * Two players with a screen each open at one terminal, the rival holding what the angler holds, both with the offer's
+     * goods in the result slot; the angler takes them by a shift click and the rival then tries to. Reports what each
+     * holds at the end.
+     */
+    private static int race(CommandContext<CommandSourceStack> context) {
+        ServerLevel level = context.getSource().getLevel();
+        FakePlayer angler = AnglerProbe.angler(level);
+        FakePlayer rival = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, RIVAL);
+        JsonObject json = new JsonObject();
+        Optional<CouncilSite.Spot> spot = firstSpot(level);
+        if (spot.isEmpty()) {
+            return say(context.getSource(), json);
+        }
+        rival.getInventory().clearContent();
+        for (ItemStack stack : angler.getInventory().items) {
+            rival.getInventory().add(stack.copy());
+        }
+        int index = IntegerArgumentType.getInteger(context, "index");
+        FakePlayer[] players = {angler, rival};
+        MerchantMenu[] menus = new MerchantMenu[2];
+        JsonArray shown = new JsonArray();
+        for (int i = 0; i < 2; i++) {
+            CouncilTrader trader = new CouncilTrader(level, spot.get().pos(), players[i]);
+            trader.setTradingPlayer(players[i]);
+            menus[i] = trader.menu(i + 1, players[i].getInventory());
+            if (index < menus[i].getOffers().size()) {
+                menus[i].setSelectionHint(index);
+                menus[i].tryMoveItems(index);
+            }
+            shown.add(menus[i].getSlot(2).hasItem());
+        }
+        json.add("shown", shown);
+        for (int i = 0; i < 2; i++) {
+            menus[i].clicked(2, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, players[i]);
+        }
+        for (int i = 0; i < 2; i++) {
+            menus[i].removed(players[i]);
+        }
+        json.add("inventory", inventory(angler));
+        json.add("rival", inventory(rival));
+        rival.getInventory().clearContent();
         return say(context.getSource(), json);
     }
 

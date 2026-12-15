@@ -1006,6 +1006,7 @@ def council_fabricator(ctx: Context, world) -> None:
     locked = council_buy(world, "sonar")
     ctx.check("the sonar is refused with the coins and the part in hand while the steam age is not proven", not locked["ready"], str(locked))
     council_probe(world, "clear")
+    council_two_screens(ctx, world, keys)
 
     ctx.check("holding what proves the steam age opens the steam wares", council_probe(world, "unlock steam")["reached"] is True)
     sonar = council_buy(world, "sonar")
@@ -1079,6 +1080,96 @@ def council_fabricator(ctx: Context, world) -> None:
     council_keel(ctx, world)
 
 
+def council_two_screens(ctx: Context, world, keys: list[str]) -> None:
+    """Two players with a screen each open at one terminal, both showing the last of an offer: the first takes it and the second
+    is refused with nothing paid, for the last fill of a request and for the last of a limited ware."""
+    count, item, pay, _ = council_offer(council_probe(world, "status")["offers"][0])
+    council_probe(world, f"give {item} {count * 2}")
+    council_probe(world, "trade 0")
+    raced = council_probe(world, "race 0")
+    ctx.check("two screens both show the last fill of a request", raced["shown"] == [True, True], str(raced))
+    ctx.check("the first takes the last fill and is paid", item not in raced["inventory"] and raced["inventory"].get(COUNCIL_COIN) == pay * 2, str(raced))
+    ctx.check("the second is refused with its goods in hand and nothing paid", raced["rival"] == {item: count, COUNCIL_COIN: pay}, str(raced))
+    council_probe(world, "clear")
+
+    council_probe(world, "unlock dome")
+    index = COUNCIL_SLOTS + keys.index("tank")
+    council_probe(world, f"give {COUNCIL_COIN} 40")
+    raced = council_probe(world, f"race {index}")
+    ctx.check("two screens both show the last tank of the day", raced["shown"] == [True, True], str(raced))
+    ctx.check("the first buys it for 10 coins", raced["inventory"].get("create:copper_backtank") == 1 and raced["inventory"].get(COUNCIL_COIN) == 30, str(raced))
+    ctx.check("the second is refused with its coins back: one tank sold, not two", raced["rival"] == {COUNCIL_COIN: 40}, str(raced))
+    council_probe(world, "clear")
+
+
+def keel_standing(world, ticks: int = 400) -> dict:
+    """Asks the terminal's question about the sub, and asks again while the search for an unloaded one is under way."""
+    answer = council_probe(world, "keel")
+    for _ in range(ticks // 20):
+        if answer["standing"] != "UNKNOWN":
+            break
+        world.clock.advance(20)
+        answer = council_probe(world, "keel")
+    return answer
+
+
+def let_the_sub_unload(world) -> dict:
+    world.corridor.release()
+    sub = council_probe(world, "sub")
+    for _ in range(60):
+        if not sub["live"]:
+            break
+        world.clock.advance(20)
+        sub = council_probe(world, "sub")
+    return sub
+
+
+def hold_the_sub(world, sub: dict) -> None:
+    """Holds the chunks round the sub's last place, as a player standing there would, until she is loaded."""
+    x, _, z = sub["position"]
+    chunks = {(cx, cz) for cx in ((x - 16) >> 4, (x + 16) >> 4) for cz in ((z - 16) >> 4, (z + 16) >> 4)}
+    world.corridor.change(chunks - world.corridor.held, set())
+    world.corridor.wait_loaded(chunks, world.clock)
+    for _ in range(20):
+        world.clock.advance(20)
+        if council_probe(world, "sub")["live"]:
+            break
+
+
+def council_parked_sub(ctx: Context, world, keys: list[str]) -> None:
+    """A launched sub with nobody near her is unloaded, not lost: the terminal does not sell a kit for her, a kit bought
+    anyway is refused, and her launch record and her ship are what they were. Then a record whose ship is no longer anywhere
+    is lost once the chunks round it have been loaded and she did not come back."""
+    world.server.rcon("gamerule spawnChunkRadius 0", resend=True)
+    parked = let_the_sub_unload(world)
+    ctx.check("with nobody holding her chunks the launched sub is unloaded", parked["live"] is False, str(parked))
+    index = COUNCIL_SLOTS + keys.index("keel")
+    listed = council_probe(world, "status")["offers"][index]
+    ctx.check("the keel kit is listed used up while she is only unloaded", listed["uses"] == listed["max"], str(listed))
+    answer = keel_standing(world)
+    ctx.check("the search loads her chunks and finds her whole, so she is not lost", answer["lost"] is False and answer["standing"] == "INTACT", str(answer))
+    after = council_probe(world, "sub")
+    ctx.check("her launch record is the one it was", after["ship"] == parked["ship"] and after["position"] == parked["position"], f"{parked} -> {after}")
+    origin = council_probe(world, "keel")["origin"]
+    refused = council_buy(world, "keel")
+    ctx.check("a kit bought anyway is refused", not refused["ready"], str(refused))
+    council_probe(world, "clear")
+    ctx.check("the start storage is where it was", council_probe(world, "keel")["origin"] == origin and council_probe(world, "sub")["ship"] == parked["ship"])
+    hold_the_sub(world, parked)
+    back = council_probe(world, "sub")
+    ctx.check("and she is still in the world: her chunks bring her back", back["live"] is True and back["ship"] == parked["ship"], str(back))
+
+    let_the_sub_unload(world)
+    gone = council_probe(world, "orphan")["was"]
+    lost = keel_standing(world)
+    ctx.check("a record whose ship is nowhere is lost once her place has been looked at", lost["lost"] is True, str(lost))
+    council_probe(world, f"reclaim {gone}")
+    hold_the_sub(world, parked)
+    back = council_probe(world, "sub")
+    ctx.check("with the record put back she is found and loaded again", back["live"] is True and back["ship"] == gone, str(back))
+    world.server.rcon("gamerule spawnChunkRadius 2", resend=True)
+
+
 def council_keel(ctx: Context, world) -> None:
     """The keel kit: not for sale while the sub stands, for sale when she is gone, and what it builds launches, is the sub of
     the respawn and the wake, and the old one is forgotten."""
@@ -1098,21 +1189,28 @@ def council_keel(ctx: Context, world) -> None:
     ctx.check("the launch is on record and the ship is loaded", first.get("live") is True and bool(first.get("ship")), str(first))
     afloat = council_probe(world, "keel")
     ctx.check("a loaded sub with a dry cabin is not lost", afloat["lost"] is False and afloat["launched"] is True, str(afloat))
+    council_parked_sub(ctx, world, council_ware_keys())
     world.server.rcon("sable remove @e", resend=True)
     world.clock.advance(5)
-    gone = council_probe(world, "keel")
+    gone = keel_standing(world)
     survey = council_probe(world, "survey")["sites"]
     ctx.check("with her gone the sub counts as lost and the Council has clear floor to lay a keel on", gone["lost"] is True and "site" in gone, f"{gone}: {survey}")
     ctx.note(keel_site=gone.get("site"), origin_before=gone["origin"], survey=survey)
 
-    bought = council_buy(world, "keel")
+    council_probe(world, f"give {COUNCIL_COIN} {bq.council_ware('keel')[1] * 2}")
+    council_probe(world, f"give {bq.council_part('keel')[0]} {bq.council_part('keel')[1] * 2}")
+    raced = council_probe(world, f"race {COUNCIL_SLOTS + council_ware_keys().index('keel')}")
+    bought = raced["inventory"]
     after = council_probe(world, "keel")
     moved = sum((after["origin"][i] - gone["origin"][i]) ** 2 for i in (0, 2)) ** 0.5
-    ctx.check(f"{bq.council_ware('keel')[1]} coins and 8 steel plates buy the keel kit and a bearing compass", bought["ready"]
-              and bought["inventory"].get("minecraft:compass") == 1 and bought["inventory"].get(COUNCIL_COIN, 0) == 0
-              and bought["inventory"].get("gtceu:steel_plate", 0) == 0, str(bought))
+    ctx.check("two screens both show the kit while she is lost", raced["shown"] == [True, True], str(raced))
+    ctx.check("the second screen is refused with its coins and plates in hand: one keel is laid, not two",
+              raced["rival"] == {COUNCIL_COIN: bq.council_ware("keel")[1] * 2, "gtceu:steel_plate": bq.council_part("keel")[1] * 2}, str(raced["rival"]))
+    ctx.check(f"{bq.council_ware('keel')[1]} coins and 8 steel plates buy the keel kit and a bearing compass", bought.get("minecraft:compass") == 1
+              and bought.get(COUNCIL_COIN, 0) == bq.council_ware("keel")[1] and bought.get("gtceu:steel_plate", 0) == bq.council_part("keel")[1], f"one kit paid and the other screen refused: {bought}")
     ctx.check("the start storage follows the new sub (her origin moved) and the old launch is struck from it",
               moved > 20 and after["launched"] is False and after["origin"][1] == gone["site"][1] + 4, f"{gone['origin']} -> {after['origin']} (moved {moved:.0f})")
+    council_probe(world, "clear")
     status = world.helm_status()
     ctx.check("the new helm stands at the new origin and every launch check passes", bool(status.get("ready")) and status.get("origin") == after["origin"],
               str([c for c in status.get("checks", []) if not c["ok"]]) or str(status.get("origin")))
