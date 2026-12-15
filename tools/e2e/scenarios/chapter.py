@@ -223,7 +223,7 @@ def recipe_closure(ctx: Context) -> None:
               steam_drift + REFRESH if steam_drift else f"{len(age.relevant())} recipes")
     for finding in age.findings():
         ctx.check(f"live recipes: {finding.name}", finding.ok, finding.detail)
-    for name, ok, detail in [*livechecks.checks(live, pack_registry.live(world.server)),
+    for name, ok, detail in [*livechecks.checks(live, pack_registry.live(world.server), world.server.dir),
                              *backpackcheck.run(world.server)]:
         ctx.check(name, ok, detail)
     world.server.rcon("save-all flush", resend=True)

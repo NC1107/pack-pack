@@ -3281,6 +3281,10 @@ file = "kubejs/assets/create_submarine/lang/en_us.json"
 hash = "fc33f3a4a19aa0e4395467d02f8a62f278ea37e6aaec4248b095f7475bba670c"
 
 [[files]]
+file = "kubejs/client_scripts/jei_hidden.js"
+hash = "736c9f13e4690aeec510b2c28e877758f1c22d7f3d03d5477a1e13386493ba41"
+
+[[files]]
 file = "kubejs/config/web_server.json"
 hash = "31cd1319ffa7a1ef3c029b40f3e8fe7141a2016acb29eb71df4cc8b25cd04cc4"
 
