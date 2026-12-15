@@ -268,9 +268,8 @@ def build_base(instance: Path, base: Path = CLIENT_BASE) -> Path:
 def complete_base(base: Path, pack: Path = PACK_DIR, fetch=None) -> list[str]:
     """Download the pack's client mods that the copied instance lacks into the base, checked against the hash in each
     mod's packwiz file, and return their file names. The instance is a person's install, which only has a new mod
-    after their next launch, so without this a mod added to the pack fails every client run until then. A mod whose
-    metadata has no url (metadata:curseforge) is only resolved by packwiz-installer, so it is left to the install, as the
-    server tier leaves it."""
+    after their next launch, so without this a mod added to the pack fails every client run until then. A
+    metadata:curseforge mod is fetched from the CurseForge CDN by its file id."""
     fetch = fetch or downloads.fetch
     mods = base / "mods"
     fetched = []
@@ -278,9 +277,10 @@ def complete_base(base: Path, pack: Path = PACK_DIR, fetch=None) -> list[str]:
         data = tomllib.loads(meta.read_text("utf-8"))
         target = mods / data["filename"]
         table = data.get("download", {})
-        if data.get("side", "both") == "server" or target.exists() or "url" not in table:
+        url = downloads.mod_url(data)
+        if data.get("side", "both") == "server" or target.exists() or url is None:
             continue
-        body = fetch(table["url"])
+        body = fetch(url)
         digest = hashlib.new(table["hash-format"], body).hexdigest()
         if digest != table["hash"]:
             raise ClientError(f"{data['filename']} came back with {table['hash-format']} {digest}, expected {table['hash']}")

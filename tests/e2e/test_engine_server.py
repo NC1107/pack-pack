@@ -405,7 +405,7 @@ def test_a_clone_gets_the_checkouts_server_mods_whatever_pack_the_shared_base_wa
         (root / "mods" / f"{name[:-4]}.pw.toml").write_text(
             f'filename = "{name}"\nside = "{side}"\n[download]\nurl = "https://x/{name}"\nhash-format = "sha1"\nhash = "0"\n')
     (root / "mods" / "boids.pw.toml").write_text(
-        'filename = "boids-2.0.jar"\nside = "both"\n[download]\nhash-format = "sha1"\nhash = "0"\nmode = "metadata:curseforge"\n')
+        'filename = "boids-2.0.jar"\nside = "both"\n[download]\nhash-format = "sha1"\nhash = "0"\nmode = "metadata:curseforge"\n[update.curseforge]\nfile-id = 9966272\nproject-id = 1\n')
     cache = tmp_path / "cache-new.jar"
     cache.write_bytes(b"fetched")
     fetched = []
@@ -414,10 +414,10 @@ def test_a_clone_gets_the_checkouts_server_mods_whatever_pack_the_shared_base_wa
     s = instance(base, tmp_path, overlay=root)
     s.prepare()
     mods = s.dir / "mods"
-    assert fetched == ["new-2.0.jar"] and (mods / "new-2.0.jar").read_bytes() == b"fetched"
+    assert fetched == ["boids-2.0.jar", "new-2.0.jar"] and (mods / "new-2.0.jar").read_bytes() == b"fetched"
     assert not (mods / "dropped-1.0.jar").exists() and (base / "mods" / "dropped-1.0.jar").exists()
     assert not (mods / "shader.jar").exists() and (mods / "ship.jar").exists()
-    assert s.mods_synced == (["new-2.0.jar"], ["dropped-1.0.jar"])
+    assert s.mods_synced == (["boids-2.0.jar", "new-2.0.jar"], ["dropped-1.0.jar"])
 
 
 def test_a_newer_tweaks_build_is_adopted_into_the_checkouts_pack_once(tmp_path, monkeypatch):

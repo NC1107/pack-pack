@@ -26,6 +26,7 @@ import tomllib
 from pathlib import Path
 
 import boot_server
+import downloads
 from downloads import cached_download, pack_mod
 from e2e.rcon import Rcon, RconError
 from e2e.result import REPO, new_run_id
@@ -562,8 +563,7 @@ def sync_server_mods(pack: Path, server_dir: Path, fetch=pack_mod) -> tuple[list
 
     The base install is shared by every worktree and only changes when somebody reinstalls it, so it is routinely from
     an older or newer pack than the checkout under test, and a run would otherwise test a different mod list. A pack
-    without packwiz metadata says nothing about its mod list, so the clone's is kept. A mod whose metadata has no url
-    (metadata:curseforge) is only resolved by packwiz-installer, so it is not fetched here."""
+    without packwiz metadata says nothing about its mod list, so the clone's is kept."""
     mods = server_dir / "mods"
     if not any((pack / "mods").glob("*.pw.toml")):
         return [], []
@@ -571,7 +571,7 @@ def sync_server_mods(pack: Path, server_dir: Path, fetch=pack_mod) -> tuple[list
     have = {jar.name for jar in mods.glob("*.jar")}
     added = []
     for name, meta in sorted(wanted.items()):
-        if name not in have and meta is not None and "url" in meta.get("download", {}) and not TEST_ONLY_MODS.match(name):
+        if name not in have and meta is not None and downloads.mod_url(meta) is not None and not TEST_ONLY_MODS.match(name):
             link_or_copy(fetch(meta), mods / name)
             added.append(name)
     removed = sorted(name for name in have if name not in wanted and not TEST_ONLY_MODS.match(name))

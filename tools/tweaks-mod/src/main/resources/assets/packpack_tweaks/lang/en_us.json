@@ -100,6 +100,7 @@
   "message.packpack_tweaks.helm.screw_incomplete": "The screw is not finished: %1$s propellers are mounted on the transom",
   "message.packpack_tweaks.computer.reprint": "The computer prints a fresh keycard and a council bearing, a compass tuned to the first dome's airlock",
   "message.packpack_tweaks.computer.cooldown": "The printer is still cooling. Try again in %1$s seconds",
+  "message.packpack_tweaks.shortcut_closed": "There is no shortcut. The sea is crossed by sub",
   "message.packpack_tweaks.dimension_closed": "The way is shut. Nothing down here can open it yet",
   "item.packpack_tweaks.council_bearing": "Council Bearing",
   "message.packpack_tweaks.helm.readout_on": "Helm readout on. Use the helm again to switch it off",

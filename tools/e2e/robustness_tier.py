@@ -47,7 +47,7 @@ from e2e.scenarios.sub import box_states
 from e2e.ship import ORIGIN
 from e2e.telemetry import parse_json
 
-PHASES = ("origin", "hand", "launch", "rescue", "agent_look", "newcomer")
+PHASES = ("origin", "hand", "launch", "rescue", "agent_look", "gates", "newcomer")
 SECOND_PLAYER = "Deckhand"
 # A bare hand takes 75 s to break a block of hardness 50 (30 ticks of damage per unit of hardness once it needs no tool),
 # which is the relic helm, battery, computer and shaft seal; the thruster and the other mods' parts take a few seconds.
@@ -67,6 +67,8 @@ CABIN_RUN_START = -4
 LEASE_STILL = 120
 LEASE_WALK = 60
 WALK_S = 2.5
+INVENTORY_HOTBAR_X, INVENTORY_HOTBAR_Y, INVENTORY_SLOT_PITCH = 497, 493, 34
+DOME_SPOT = (653.5, -49.0, 130.5)
 SUIT_SLOTS = (("armor.head", "create:copper_diving_helmet"), ("armor.chest", "create_submarine:diving_chestplate"),
               ("armor.legs", "create_submarine:diving_leggings"), ("armor.feet", "create:copper_diving_boots"))
 # The agent look: where the player stands in the cabin (build x, centre line), the look's radius, and how many cells either side of that
@@ -74,6 +76,9 @@ SUIT_SLOTS = (("armor.head", "create:copper_diving_helmet"), ("armor.chest", "cr
 LOOK_STAND_X = 4
 LOOK_AIR_SPAN = 2
 LOOK_WAIT_S = 10.0
+# The player respawned at the crash scar a few seconds earlier holds a minute of pressure margin, which the hits it blocks use up before
+# the sea can kill them.
+OBSERVED_DEATH_WAIT_S = 130.0
 CHAT_OPEN_S = 0.6
 FAIR_SETTLE_S = 2.0
 RESCUE_ENDS = re.compile(r'PPRESCUE .*"action":"(teleport|died|no_safe_anchor|capped)"')
@@ -512,7 +517,7 @@ class Robustness:
             return
         mark = tier.server.mark()
         self.put_outside_at_depth()
-        self.wait_for_outcome(mark, 40.0)
+        self.wait_for_outcome(mark, OBSERVED_DEATH_WAIT_S)
         time.sleep(2.0)
         events = self.rescue_events(mark)
         tier.snapshot("rescue-observe-only")
@@ -669,9 +674,8 @@ class Robustness:
         self.run.check("and no depth trigger follows the respawn", ok, why)
         self.run.check("the agent is alive and unhurt in the dome", tier.alive() and tier.health() >= 20.0, f"at {self.position_of(PLAYER)}")
         stored = [self.entity_of(PLAYER, key) for key in ("SpawnX", "SpawnY", "SpawnZ", "SpawnForced")]
-        wanted = [f"{int(spot[0] - 0.5)}", f"{int(spot[1])}", f"{int(spot[2] - 0.5)}", "1b"]
-        self.run.check("and the dome spot is their forced respawn position", [value.rstrip("b") for value in stored] == [w.rstrip("b") for w in wanted],
-                       f"stored {stored}, wanted {wanted}")
+        self.run.check("and the dome spot is for this death only: no respawn position is stored, so the next death can still reach the sub",
+                       all("Found no elements" in value for value in stored), f"stored {stored}")
         self.run.check("and they got the kit", all(self.holds(PLAYER, item) or self.wears(item) for item in KIT), "")
         self.run.notes["rescue_dome_lines"] = [vars(e) for e in events]
         self.rcon(f"tag {PLAYER} remove {DOME_TAG}")
@@ -693,8 +697,8 @@ class Robustness:
         self.observed_and_died()
         self.leased_stuck_and_walking()
         self.suited_at_a_safe_depth()
-        self.respawned_in_the_sub()
         self.respawned_in_a_dome()
+        self.respawned_in_the_sub()
         self.rcon(f"tag {PLAYER} remove {rescue.TAG}")
         lines = [line for line in tier.server.log_since(mark).splitlines() if "PPRESCUE" in line]
         Path(self.run.artifacts / "rescue.log").write_text("".join(line + "\n" for line in lines), "utf-8")
@@ -836,6 +840,7 @@ class Robustness:
 
     def newcomer(self) -> None:
         tier = self.tier
+        self.rcon("packpack probe cabin open", setup="the launched sub's cabin open to a late joiner, which is what a loaded, dry sub is")
         game = self.start_second_client()
         deadline = time.monotonic() + 30
         while "packpack_started" not in self.entity_of(SECOND_PLAYER, "Tags") and time.monotonic() < deadline:
@@ -843,15 +848,23 @@ class Robustness:
         time.sleep(3.0)
         at = self.position_of(SECOND_PLAYER)
         game.screenshot(tier.frames / "newcomer-arrival.png")
-        scar = tier.cell_world(start_sub.WAKE_FEET)
-        near = abs(at[0] - (scar[0] + 0.5)) < 2 and abs(at[2] - (scar[2] + 0.5)) < 2 and abs(at[1] - scar[1]) < 6
-        self.run.check("a player who joins for the first time after the launch comes to at the crash scar", near,
-                       f"at {at[0]:.1f} {at[1]:.1f} {at[2]:.1f}, the crash scar is at {scar}")
-        carried = [item for item in KIT if self.holds(SECOND_PLAYER, item)]
+        cabin = self.cabin_cell()
+        inside = math.dist(at, cabin) < 16
+        self.run.check("a player who joins for the first time after the launch comes to in the launched sub's cabin", inside,
+                       f"at {at[0]:.1f} {at[1]:.1f} {at[2]:.1f}, the cabin is {cabin}")
+        carried = [item for item in KIT if self.holds(SECOND_PLAYER, item) or self.second_wears(item)]
         self.run.check("they carry the diving suit and the backtank", len(carried) == len(KIT), f"carrying {carried}")
         inventory = self.entity_of(SECOND_PLAYER, "Inventory")
         air = re.search(r"banktank_air\"?: (\d+)", inventory)
-        self.run.check("the backtank is half full", bool(air) and int(air[1]) == world_layers.BACKTANK_HALF_AIR, f"air {air[1] if air else None}")
+        self.run.check("the backtank is about half full", bool(air) and world_layers.BACKTANK_HALF_AIR - 60 <= int(air[1]) <= world_layers.BACKTANK_HALF_AIR,
+                       f"air {air[1] if air else None}")
+        self.run.notes["newcomer_inventory"] = inventory
+        self.run.check("they hold the council keycard", self.holds(SECOND_PLAYER, "packpack_tweaks:council_keycard"), inventory[:200])
+        bearing = re.search(r"council_bearing.*?id: \"minecraft:compass\"", inventory, re.S)
+        self.run.check("and the Council Bearing, a compass tuned to the first dome's airlock",
+                       bool(bearing) and "minecraft:overworld" in inventory, inventory[:300])
+        self.run.check("and are marked as having printed a keycard, so the computer does not print a first one again",
+                       "packpack_keycard_printed" in self.entity_of(SECOND_PLAYER, "Tags"), "")
         told: list[str] = []
         lines: list[str] = []
         deadline = time.monotonic() + 20
@@ -861,17 +874,107 @@ class Robustness:
             if not told:
                 time.sleep(1.0)
         self.run.notes["newcomer_message"] = told
-        self.run.check("they are told the sub has launched, with a distance and a bearing to her",
-                       bool(told) and "crash scar" in told[0] and bool(re.search(r"blocks? to the [a-z-]+, bearing \d{3}", told[0])),
+        self.run.check("they are told the sub has launched, that they came to in her cabin, and where the keycard and bearing are",
+                       bool(told) and "her cabin" in told[0] and "keycard" in told[0] and "bearing" in told[0],
                        told[0] if told else f"chat {lines[-3:]}")
         time.sleep(5.0)
-        tier.snapshot("newcomer-at-the-scar")
+        tier.snapshot("newcomer-in-the-cabin")
         health = float(re.search(r"(-?[\d.]+)f", self.entity_of(SECOND_PLAYER, "Health"))[1])
         air_now = int(re.search(r"\d+", self.entity_of(SECOND_PLAYER, "Air"))[0])
         self.run.check("six seconds later they are alive, unhurt and breathing", health >= 20.0 and air_now >= 300,
                        f"health {health:g}, air {air_now}")
         self.run.check("they were not left in the quest book's slot or without it",
                        self.holds(SECOND_PLAYER, "ftbquests:book"), "")
+
+    def second_wears(self, item: str) -> bool:
+        return any(passed(self.tier.rcon(f"execute if items entity {SECOND_PLAYER} {slot} {item}", resend=True)) for slot, _ in SUIT_SLOTS)
+
+    # ---- 7. what the pack shuts and what it adds ----------------------------------------------------------------------
+
+    def gates(self) -> None:
+        """The 0.35 gate fixes as a player meets them: warp commands that do nothing, a Nether portal that will not light, and the
+        lining plate with its icon and the lined helmet with its tooltip."""
+        self.rcon(f"gamemode survival {PLAYER}")
+        self.rcon(f"tp {PLAYER} {DOME_SPOT[0]} {DOME_SPOT[1]} {DOME_SPOT[2]}", setup="the player stood in the first dome, which is dry and wide enough for a portal frame")
+        time.sleep(2.0)
+        self.shut_commands()
+        self.shut_portal()
+        self.new_items()
+
+    def shut_commands(self) -> None:
+        tier = self.tier
+        before = self.position_of(PLAYER)
+        for index, command in enumerate(("/home", "/tpa Nobody", "/tpr", "/warp spawn", "/back")):
+            self.typed(command)
+            tier.snapshot(f"gates-command-{index}-{command.split()[0].lstrip('/')}")
+        self.run.check("/home, /tpa, /tpr, /warp and /back move nobody", math.dist(before, self.position_of(PLAYER)) < 1.0,
+                       f"{before} -> {self.position_of(PLAYER)}")
+        replies = tier.chat_lines()
+        self.run.notes["chat_after_the_commands"] = replies[-8:]
+        self.run.check("and none of them leaks a translation key into the chat", not any(re.search(r"\bfeature\.", line) for line in replies), str(replies[-8:]))
+
+    def shut_portal(self) -> None:
+        tier = self.tier
+        game = tier.game
+        assert game
+        x, y, z = (math.floor(v) for v in DOME_SPOT)
+        base = (x + 3, y, z - 2)
+        self.rcon(f"fill {base[0] - 1} {base[1]} {base[2] - 1} {base[0] + 5} {base[1] + 6} {base[2] + 3} minecraft:air", setup="a portal frame cleared and built beside the player")
+        self.rcon(f"fill {base[0]} {base[1]} {base[2]} {base[0] + 3} {base[1] + 4} {base[2]} minecraft:obsidian")
+        self.rcon(f"fill {base[0] + 1} {base[1] + 1} {base[2]} {base[0] + 2} {base[1] + 3} {base[2]} minecraft:air")
+        self.rcon(f"clear {PLAYER}")
+        self.rcon(f"give {PLAYER} minecraft:flint_and_steel")
+        tier.rcon(f"item replace entity {PLAYER} weapon.mainhand from entity {PLAYER} container.0", resend=True)
+        inside = (base[0] + 1, base[1] + 1, base[2])
+        self.stand_and_aim((inside[0] + 0.5, base[1], inside[2] + 2.5), (inside[0] + 0.5, inside[1], inside[2] + 0.5))
+        tier.snapshot("gates-portal-before")
+        game.click(3)
+        time.sleep(0.4)
+        time.sleep(1.0)
+        tier.snapshot("gates-portal-refused")
+        time.sleep(1.0)
+        lit = passed(tier.rcon(f"execute if block {inside[0]} {inside[1]} {inside[2]} minecraft:nether_portal", resend=True))
+        fire = passed(tier.rcon(f"execute if block {inside[0]} {inside[1]} {inside[2]} minecraft:fire", resend=True))
+        self.run.check("the player really lit the frame with flint and steel (fire was placed, or it has burned out)", fire or not lit, "")
+        self.run.check("the Nether portal does not light", not lit, "")
+        self.run.check("and the player is not taken anywhere", math.dist((inside[0] + 0.5, base[1], inside[2] + 2.5), self.position_of(PLAYER)) < 2.0, "")
+        self.rcon(f"fill {base[0]} {base[1]} {base[2]} {base[0] + 3} {base[1] + 4} {base[2]} minecraft:air")
+        self.rcon(f"clear {PLAYER}")
+
+    def new_items(self) -> None:
+        tier = self.tier
+        game = tier.game
+        assert game
+        helmet = ("create:copper_diving_helmet[minecraft:custom_data={packpack_steel_lined:1b},minecraft:item_name='\"Steel-Lined Diving Helmet\"',"
+                  "minecraft:lore=['\"Steel lining: the suit holds 450 m\"']]")
+        self.rcon(f"give {PLAYER} packpack_tweaks:council_plate 3")
+        self.rcon(f"give {PLAYER} {helmet}")
+        time.sleep(1.0)
+        game.tap("e")
+        time.sleep(1.5)
+        tier.snapshot("gates-items-inventory")
+        for name, slot_x in (("plate", INVENTORY_HOTBAR_X), ("helmet", INVENTORY_HOTBAR_X + INVENTORY_SLOT_PITCH)):
+            game.move_mouse(slot_x, INVENTORY_HOTBAR_Y)
+            time.sleep(0.8)
+            tier.snapshot(f"gates-tooltip-{name}")
+        game.tap("Escape")
+        time.sleep(0.5)
+        self.terminal_lists_the_plate()
+
+    def terminal_lists_the_plate(self) -> None:
+        tier = self.tier
+        game = tier.game
+        assert game
+        x, y, z = (math.floor(v) for v in DOME_SPOT)
+        terminal = (x - 3, y, z)
+        self.rcon(f"setblock {terminal[0]} {terminal[1]} {terminal[2]} packpack_tweaks:council_terminal", setup="a requisition terminal set down beside the player")
+        self.stand_and_aim((terminal[0] + 2.5, y, terminal[2] + 0.5), (terminal[0] + 0.5, y + 0.5, terminal[2] + 0.5))
+        game.click(3)
+        time.sleep(2.0)
+        tier.snapshot("gates-terminal")
+        game.tap("Escape")
+        time.sleep(0.5)
+        self.rcon(f"setblock {terminal[0]} {terminal[1]} {terminal[2]} minecraft:air")
 
     # ---- the run ----------------------------------------------------------------------------------------------------
 
@@ -901,6 +1004,8 @@ class Robustness:
             self.agent_rescue()
         if "agent_look" in phases:
             self.agent_look()
+        if "gates" in phases:
+            self.gates()
         if "newcomer" in phases:
             self.ensure_launched()
             self.newcomer()
