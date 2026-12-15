@@ -49,7 +49,8 @@ Tick things off when they're handled, add new ones when they come up.
 - **2026-11-24, QoL mods most packs ship.**
   Picked from the actual mod lists of the 20 most downloaded 1.21.1 neoforge packs on modrinth (61 to 311 mods each), only stuff that doesn't change gameplay:
   jei, jade, appleskin, mouse tweaks, controlling, FTB Chunks map and minimap (replaced Xaero's, see below), reese's sodium options, better advancements, shulker box tooltip, clumps, badoptimizations, no chat reports, and lootr so loot chests in the cities are per player in multiplayer.
-  Left out on purpose since they're design calls: waystones, backpacks, curios, voice chat.
+  Left out on purpose since they're design calls: waystones, curios.
+  Backpacks and voice chat were design calls too and came in on 2026-12-08, see below.
   Jade Sable Compat (client only, MIT, 1.3.0 for jade 15.10.x and sable 2.x) was added on 2026-12-01: aboard the launched sub Jade named the Onboard Computer whatever the crosshair was on, and with the mod it names the block under it (the client tier showed both, six views each).
 - **2026-11-24, iris with three shader packs to try.**
   Complementary reimagined, photon, and makeup ultra fast for weaker machines, all off by default, you pick one in video settings.
@@ -288,6 +289,8 @@ Tick things off when they're handled, add new ones when they come up.
 - [x] **Cooking, fishing, backpacks, decor, voice chat and backups (2026-12-08).**
   Farmer's Delight, Ocean's Delight, Tide, Aquaculture 2, Sophisticated Backpacks, Supplementaries, Create Deco, Create: Connected, Simple Voice Chat and Simple Backups.
   Kelp twists into string, rotten flesh cures into leather, and a campfire takes dried kelp blocks for logs, so backpacks, rods and the cooking pot can be made in the sea.
+  Backpacks follow the machine tiers (2026-12-14): the basic and copper ones stay early, iron needs steam age steel plates, gold an LV electric motor and diamond an MV one, and the stack and advanced upgrades climb the same ladder (`tools/backpack_tiers.py`, overrides in `pack/kubejs/data/sophisticatedbackpacks`).
+  The upgrades that wanted an ender pearl take a magnetic steel rod, dried kelp, ink or a slime ball instead, and Supplementaries' rope and sack are made from twine because wild flax is off.
   Tide's ocean fish bite at every depth, Aquaculture's copies of the sea's fish come up as the sea's own fish, and their fished crates and boxes are salvaged like the ruins.
   Land generation is off: wild crops and flax, road signs, cave urns and Supplementaries' galleon.
 - [x] **Sea monsters, deep fish, a second trap and limited draining (2026-12-12).**
@@ -641,6 +644,11 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
   A specialty adds a few wares only its domes sell and one fifth request only they post, paid about 1.3 times what the same effort fetches in the core board; the core wares and the four core requests stay at every dome.
   The terminal's title and a chat line give the dome's name, specialty and what it wants, and further lines name the domes on its four sides with bearing and distance, so a player can plan the next trip.
   No specialty ware is asked for by any request and no specialty request is sold by any ware, so a ware bought at one dome cannot be handed in at another for a profit.
+- Structure loot (`tools/salvage.py`): every chest of a ruin or wreck of the open sea gets one more pool that rolls once, on top of the salvage: a PP coin or two, relic hull or glass, in the better chests a council lining plate (only for a player who has the dome advancement, so the steel suit's dome gate holds) and, in wrecks only, a rare black box.
+  A small chest gives about 0.24 coins and a large one about 1.1, a wreck chest has a 2 to 5 in 100 chance of a box, and most openings give nothing.
+  The terminal buys a black box for 12 coins up to 6 a day for each player, outside the day's requests; it has no recipe, no ware sells it and no fishing table or crate holds it.
+  Emeralds, which no villager takes any more, became a few coins in the structure chests and salvage in every table that can be rolled again.
+  Lootr hands each player a chest of their own (no refresh, no team loot), so a group earns the same per player as a solo player, and nothing is shared.
 - Villagers: `CouncilVillagers` replaces every profession's trades through `VillagerTradesEvent` with trades in coins (fishermen buy fish, farmers buy grain and sell seeds, smiths sell stone tools, the rest buy kelp and sell seeds or bread), since the land trades ask for emeralds.
 - Quests: Requisitions, Council Stores, A Spare Tank and Vent Chart, after Under Glass.
 - Test only, `/packpack probe council status|trade|give|skip|catalog|villager|spot|dome <cx> <cz>`, behind `packpack.testProbes`.

@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:anvil_upgrade"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "minecraft:anvil"
+    },
+    "B": {
+      "item": "sophisticatedbackpacks:upgrade_base"
+    },
+    "C": {
+      "tag": "c:chests/wooden"
+    },
+    "D": {
+      "tag": "c:gems/diamond"
+    },
+    "I": {
+      "item": "gtceu:steel_plate"
+    },
+    "Q": {
+      "item": "gtceu:mv_electric_motor"
+    }
+  },
+  "pattern": [
+    "ADA",
+    "IBI",
+    "QC "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sophisticatedbackpacks:anvil_upgrade"
+  }
+}

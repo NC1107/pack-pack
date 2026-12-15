@@ -94,24 +94,18 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:emerald",
-          "weight": 16,
+          "name": "packpack_tweaks:pp_coin",
+          "weight": 4,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
-                "min": 2,
-                "max": 6
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
               }
             }
-          ],
-          "modifier": {
-            "type": "minecraft:set_count",
-            "count": {
-              "min": 2,
-              "max": 6
-            }
-          }
+          ]
         },
         {
           "type": "minecraft:item",
@@ -301,6 +295,65 @@
         {
           "type": "minecraft:empty",
           "weight": 18
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 62
+        },
+        {
+          "type": "minecraft:item",
+          "name": "packpack_tweaks:pp_coin",
+          "weight": 16,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "packpack_tweaks:relic_hull",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "packpack_tweaks:relic_glass",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "packpack_tweaks:black_box",
+          "weight": 2
         }
       ]
     }

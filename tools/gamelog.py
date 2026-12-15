@@ -89,5 +89,14 @@ def first_airlock(log: str) -> list[int] | None:
     return [int(match[i]) for i in (1, 2, 3)] if match else None
 
 
+# Errors a runner's network causes, not the pack: CreateSubmarine checks Modrinth for updates at boot and logs an
+# error when the request fails. Exact text, so any other CreateSubmarine error still fails a boot.
+NETWORK_ERRORS = ("[CDS] Failed to check for updates from Modrinth",)
+
+
+def network_error(line: str) -> bool:
+    return any(text in line for text in NETWORK_ERRORS)
+
+
 def known_upstream(line: str) -> str | None:
     return next((issue for text, issue in KNOWN_UPSTREAM_ERRORS.items() if text in line), None)

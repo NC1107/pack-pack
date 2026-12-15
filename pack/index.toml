@@ -126,7 +126,7 @@ hash = "e250c8a482247d5bd379843f393718dbefd51c7b0aedb13b980531d2bcabb7ee"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/aquaculture/loot_table/box/treasure_chest.json"
-hash = "235559f9f032dffd9b2550dfbe80e5c66b700695cdcca8e5605b955e458b2d59"
+hash = "50b99fc392b83534be7c2fe0fd5ea4b6161c0f23ac28a81aa16a7295569805b8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/aquaculture/loot_table/gameplay/fishing/fish.json"
@@ -286,43 +286,43 @@ hash = "4714f5cf4d3a2316f574d89511fd6374f31e712d699c85204859c22b2254bf9c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/archaeology/small_ruins.json"
-hash = "21f06e27526e99ec0b310c0f6515121ce0cd96cded24b7ad5f20b0f8a197750e"
+hash = "c564843bbc53cfdba342180b5b7630d3c36dad89b6b21d2dfc84324774f4ce3d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/archaeology/warm_small_ruins.json"
-hash = "7e8d7e599fe0566f9ec708955f1165045785bb75f6961a27fb2d65df29ae5336"
+hash = "f495b959dde96745f12d45a466aad72d3ea47219ee1e8f6d56b5ce34382f444b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/copper.json"
-hash = "5486e3c459b5b910cc92f1e4f49c08acfa167bd9d7c375c1c568570c94155908"
+hash = "18a1ce815647ec23e6fa655c1640251f236f2e6302f814d7472897b5cbbc30a8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/coral.json"
-hash = "7d9b4d9b4c67a1b3d3d5bca2b3d8f3612a12465b029736797986a67651fb5ff1"
+hash = "e42e07d812bb6a6887debca1eaef82fb1f61f77679c9cdfe2c440dd6dfb5e39f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/food.json"
-hash = "4a8fc22c5bff8ca0cf96ec958ae355315f39482186c67537b8213c68a0e4a252"
+hash = "80dcbb7a55e423b857b50e337cde7194a24da86959b6fac9e99a6a6ce86eead7"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/materials.json"
-hash = "d0cf708248a4e1620c744058d424c3d4d0fbcca814ed276608efd352995da332"
+hash = "ea6c59618f636d38569514b48038d2fd73e5f9cce26a216f4b8693a0e37d20b9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/prismarine.json"
-hash = "91b81251a181a2eef7933c9ff53e9c4ac8e3b77596c80eb5ba24530f7be79122"
+hash = "e886dcb8c240a3b0e630f7f8430d9b697767cc0a1883bece0c90ce582fc0ad56"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/small_ruin_cold.json"
-hash = "2dcfdebc8f34f8e51cb81d0679a0c0ab7549a0936983e4500d97aa7f6a9baaad"
+hash = "0037180332fbfbddf944d7a433d472a5b027437453bfa3e308975f9638d14dd9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/chests/small_ruin_warm.json"
-hash = "d13b3bceff433d5356c3b335aea2ba05c8402433696f39206d40a2f54dec762e"
+hash = "2be793e23fbddc2b5db57a0bb23d11cf2d0385fd30566dfb418251affd69b151"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/loot_table/pots/underwater_ruins/small_ruins.json"
-hash = "d10a0eaef0b8a50ef249b5f9d4477afece13c4ca4ba018cfbc5d9f522a852704"
+hash = "327f28a70985a7d6ea68186c36c9990145d35bcb009e0019aac721e25b8ad070"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hopo/worldgen/template_pool/features/coral.json"
@@ -482,35 +482,35 @@ hash = "30cb5f673a76dd0135cfe158bee872787ce478e938b6496bcc2a7d8116ad2080"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/acacia_crate_treasure.json"
-hash = "2d2e6ec5bc3a29d6c30a42f5c514b07b46e068b65bf91d0a67be3c9a17b6227b"
+hash = "3f28c180077640e989889fddb8cf2c684f119e704480b439a1f96a6856e38a81"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/bamboo_crate_treasure.json"
-hash = "55457b2e9925bd5880a8a0ada7e0411377a5d995fb7707e13050502b2d8ead8d"
+hash = "f65d80f3c39de222ac779f08ff3c8029ca94bbe5c82bd0d5b74eded7c293091e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/birch_crate_treasure.json"
-hash = "9d481a154d0a0b69c1de79372b023b74f6eb65080c6a5a6350fb6aff66a54a8c"
+hash = "14b5991e8778e82e085c8511066b1a6b0fcb4c556f14c9fc0c8f4567a8d3f72d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/cherry_crate_treasure.json"
-hash = "ebd9a23a1e321abe651dd6434c71374efe221bbbfcd2703ca48840b8eae70742"
+hash = "a6ad7ccb23a062cb1733469c141aa155c5c1e6de71903d8385129b3f0b8976d5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/dark_oak_crate_treasure.json"
-hash = "b8ad3eddfa8d38a77ba4ae35f3002413c6c80157a6e49e14e6e01480bba7525c"
+hash = "cff48337cc7a34d8d0f7d941b14fa9d43741f3b7f28dad8ad52ea8da2d2b1885"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/jungle_crate_treasure.json"
-hash = "a7104a44237d7bff2154501254f446934ec6a93b73f2d6a1d072c422c770199e"
+hash = "67ee6531ac2cbfb41241363f7113671faa883cfedca3defd842ec7636078e09a"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/mangrove_crate_treasure.json"
-hash = "7cbc188c92e37e31cf71de21f431d5ce26b0387c2969c93968103a6504424e28"
+hash = "21a2a4816c3a4659b0b4483ccfecfbfbf53de9c709ae9c68bc6d9e6339e8543f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/oak_crate_treasure.json"
-hash = "703f23051d3ea0e6670555141181fe268da2c87c23d0d371441863e9e00f38d2"
+hash = "8cc275de5453b042e4b581806b6d0491b8cb6d170c9ee1d53649c622569f5f52"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/placer_river_archaeology.json"
@@ -518,7 +518,7 @@ hash = "3405740ec5f0612be8571c170b43858602c5605d0bd79bd003cc71db93f223be"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/spruce_crate_treasure.json"
-hash = "1116c4e642599e3cdf11a40a98d311af7dee474b9804a0134dff0d766471b94c"
+hash = "3c379b5032b506b96184e776650ac187fc97ba79495f3d406a9edec9bf540f68"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/hybrid_aquatic/loot_table/gameplay/vent_drops.json"
@@ -1006,15 +1006,15 @@ hash = "c173b83fe1e793264482ebd81c27a9137aff29993a281e9494c3e056f6a2f9b5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/archaeology/ocean_ruin_cold.json"
-hash = "414d08ddd9e6d87616f794cf51d5eaab39c9228589cf198a44da6a6cda7ed5e5"
+hash = "7a5c2c6e45d4b9cbe33dffeca4306c4e3046755f2c9072cde00e2a980a04aa31"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/archaeology/ocean_ruin_warm.json"
-hash = "c696dadaa068e232aa3ebd68817054ab887bac809f3a9c3c221f98473c033e21"
+hash = "9f4baf66f7596f67c3c05d37bc37146d14d4b07b9e55ddb0a791845f476a7bb5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/buried_treasure.json"
-hash = "0ae18fec03abc2f98f119a2b5d16805721436d2953b9af99467d64faf2376371"
+hash = "0ca6b2d45e3e194409607b9244f61e63c0e2ae434a516a547acc5cca14d384f3"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/ruined_portal.json"
@@ -1022,15 +1022,15 @@ hash = "9847419863184a5cab5f2dd8763915370704f14ef8eb43216779f84f60f53ee6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/shipwreck_map.json"
-hash = "0188987eb66bcdedfae25c75ab2e3799dfc511f6a699c2fdbc740755829c82f8"
+hash = "5db74a40d475506b336dc0fe3c7cbafd7d832593e87ed273de228bb794012b14"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/shipwreck_supply.json"
-hash = "94a40cd344cfe2d4d246baf1e6d723a3aa5a170abb9d81b784f9867dd47ecd79"
+hash = "cf12ca764752f10881b707bfe3f8c5a1d66a710669eb1b159ed1b227da0393cd"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/shipwreck_treasure.json"
-hash = "f977f1793d796002d5dec7cb0c4ad26cb101d3d5840a89e051c79d621b450b09"
+hash = "d19d204050bf37eddfdc2e2c12f405f7f4e700d752109094a8e0c5996752f19e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/stronghold_corridor.json"
@@ -1042,11 +1042,11 @@ hash = "85bd371906ee9c656c7da1b09ef357141247f7063d13faabc3d2e3a512a0e08d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/underwater_ruin_big.json"
-hash = "0d4afe41ec8fc8bedebf9f7c2babbfc16896f06d8f6ed06f7c1ad06fda65ef39"
+hash = "750cb80eb54596542dc7e77b8ee7f805b6208df105f3b6adb9e610a7b4dba1d6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/loot_table/chests/underwater_ruin_small.json"
-hash = "b2d052c78d96baca64c3bbbec19149f31890c58e647fc8563ae8edcf0321d7cd"
+hash = "7204b34d4353cd02e8f0391b5ada39c77237b2ad03bb5c6b7d602007ad6fca39"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/tags/function/load.json"
@@ -1118,171 +1118,191 @@ hash = "0656564ce0c351022b8fadb608d1c406c54fb6ec9d5e2c9d26e6b2a6c88f3cdf"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/church/church_alms.json"
-hash = "5061d94606c2ca47b1dbdf72817c20f026bfe70f506d0bb384ca7d6e11aa3a6d"
+hash = "a34030d4c586edf9b761db51a8e9a6749487cb908f68367029efbb07f3e299be"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/church/church_reliquary.json"
-hash = "f7666a3abebab59fa1c52ed153bc82c71e72e048b549d635c915900eca4e20c4"
+hash = "e498b85e37faddc25cb7b70e147941f81fd8d62b0649678d9550fc8c48d2e6ba"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/church/church_sacristy.json"
-hash = "ec33608cb5c477f1590c269fa3a72f003d06654296f2baf739a29af34b0c99ea"
+hash = "790511b38fa6936418adc988935e1d923037143b621a7cfd77dcfb5842acaaac"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/church/church_scriptorium.json"
+hash = "369d83607a7322ebfb07afa2c8cca4b7a82f89fd9779660216b611aed4dad6a8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/decor/clam_shell.json"
-hash = "3f037c1a93df7035592eff30df1e4a4628d83495f7b38894c1f7663285e4f98a"
+hash = "72c6cb4d3df1b9db7bb05f813fd13382e14a4a8d89619dd8c400330740d10b0f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/decor/conduit_arch.json"
-hash = "99ac7f6d94d7d362196c3c5096b9083e7f97de4679e3f4dc5042b863a13aea4f"
+hash = "0997dac6f6132dbc105f105492a8273106658f4114b77444b8c63584a9865879"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/decor/ruined_wall_gravel.json"
-hash = "7df59f1aa354f86e1c2a647a4ab6baea6b1af8b7314895a388fa9d8f459897fa"
+hash = "a15402d90f072d6be4ca728e756243d96b9895542b9568b70ce01b653bcf86e9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/domes/pufferfish_dome.json"
-hash = "21afa74bf427dda427c4d86b422a6ff2bbcd93002255e91cf0e65308b0476acd"
+hash = "6a70bc60c67f600b72a37bcd1635612a918d25a69c3bbb513aef5ea16388dc78"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/atlantis_common.json"
-hash = "b2c248acb7650f01bcd477f7ef27062f0e275699b8a2b55e72acff2f500103d5"
+hash = "d81197a244b898bcfbd9c920c5b899083a65ded8c63cdf4cbe4052958bd9f38e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/atlantis_rare.json"
-hash = "be5456b6a59e3933a7d0bd088d9f3a318ea00f9b2aa0e39ab966fcad54574fb4"
+hash = "82745cc038c3cec96f5e6d0dc8b4a127f38fab4f5a0d1af2fed2b53b4f20db8e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/atlantis_ultra_rare.json"
-hash = "732c57235c0acfa4fef3242ed58af631e5579992c17dc6d84fd47751b3c1d2e2"
+hash = "d209f2e410e2ac20d672f4cc16c3cb4d2342511b27271d53bf79a4327086a66d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/ruined_common.json"
-hash = "58a221e48a3fd0b816f3951c4fb1c89e50388f8636b78c5b46dda56e15f26e15"
+hash = "c3726cf0b1fe0377ed550ce49931648e9a10190904d1c350540493c4ec52b887"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/ruined_furnace.json"
+hash = "da96e5855f965d262595dda60c85c89ed439210206a15f25be76cc1fda43f959"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/ruined_junk.json"
+hash = "5d524170e2b406ad5ac7f1a171976bff849578cd951d201c0b19a73c5d15f875"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/houses/ruined_rare.json"
-hash = "a1cbf251ee3afaecc04865a1c0d0aac0078c63e3296bdb17c55da596d347040e"
+hash = "fdb04d0262885ade67ee2c5041d6711956b6379ffa8b334b7f8411c2202cb40c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/portal_archway/portal_gold.json"
-hash = "99c0055494e8cf6f72bccb89540c969b67e882d5bd1d347bb9d10e9f20e65b2a"
+hash = "3ca6739914fb56287e5e0c4c07700395327e51d239370a4f7d09da2d4c20acc0"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/portal_archway/portal_treasure.json"
-hash = "97c4524d45d3ca37e4c4efced16249eadba4d8ac8536615f8d77dc01e943172c"
+hash = "def5e0574c07de11a2e88792d1ff4bd3b4688059dddf1a83109a86773b576bbd"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/portal_archway/tree_camp.json"
-hash = "0a6c61900e2e19d92e011973a43595d074f738f103e56203fd151513308ad20c"
+hash = "8c9865c381371852963a9660dbfaab0edbb03ea6adfa2ce1d04d2eb2f0b9caf8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/portal_archway/wreck_hold.json"
-hash = "0328c8f3ef9dd0cdd1e1e301b274dd6be6f4041e77d75545398979efdef1b7d4"
+hash = "0d5cb0fc7fffed9fa58aa8c83d615e5a0093d3d54becba101416c0f59fb5b467"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/acacia.json"
-hash = "d724da095cabc83524c127b678b0811994a5f2a0c236237a5dffae40abc81746"
+hash = "42189868efbe49bae4ba6f239690dd6725c537d851b2c3f4ebb8251c8a6753d9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/birch.json"
-hash = "77833f04b616ac530ca4ace8844abe0ce48bcc098bdb1b17fe0f1698ca498da2"
+hash = "38561cca5bb8335c602337a7fe3dab41e0e4bc65368d19768eb28db39e429adc"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/cherry.json"
-hash = "0164d1be32a640dcca47dd21b7735efcf040ad22c6f21db5527d709cc6cea14d"
+hash = "1da1bd42fbc1e79d299292d3a49e762978fd07ebd83c0538a62161217cff0fb4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/dark_oak.json"
-hash = "d435cfd97d552f6261a859d13ec69511993e7ba45db6c5f93c1adcaf9d7b99f3"
+hash = "2cb7e0c364dbd7d9151691b2ccc2a7ae69df6fa2c503cec02750b00524205616"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/jungle.json"
-hash = "496ea0bb8e76c48d3588eaf193284df6d19a9f3d890fca90a15230b24f67c9fa"
+hash = "4f5861f9d13d9fb061ae2f61b09905cbbde3ccb65c21ec7d1af591f2b60a7691"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/mangrove.json"
-hash = "0800005257aedad44b919d418fa7ac651f5eb004d057fd8f2d349919ef40c3e6"
+hash = "b7ac2d588d6dc53d73d0499aef5c09e0accfcaee8dbf9d72167dc8ffad5054fc"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/oak.json"
-hash = "bc4a07de1454c3fb03d12ffa3931c6378e183b0788d1115227fff7ca17f62e16"
+hash = "fc242e874a53f58c36b05eb7a675804aea3ce53819d4dbfe27e9e23ca2df3c2f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/pale_forest.json"
-hash = "b85ba7be76c53d5fe9c3cbd0c27561ed7559c278c26ed5fa4e7c8315d3922fa3"
+hash = "1d8f659f3ebd04ab0693b5ead51c3aeaf17ed376457ff83fda85b7aabd67e4f4"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/snow.json"
+hash = "fe143d0587fe6a8331ce87f0015c17a0ea7bccee811347718264b077ba6e9b9c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/spruce.json"
-hash = "2636aa1b335319fed9f3e5844eaf0d6e4d741ac0fe9217a44f0f7e0e171b6e52"
+hash = "9eab7cb588dd6ea2a802234e24787b3b52b6e78f3b6b5d8f8295bf7429b8b600"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/rafts/wanderer_valuables.json"
-hash = "b4cc244f3dc5206337e1287b61d1a38ddd245eb956e200d6eb5f5bbc8428feb6"
+hash = "efd6be746c0edfbef301dfc0a335e0b95cbecf8726e9291e4db7eadcbe827544"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ruins/castle_common.json"
-hash = "100505150619446c738c86c0c1b25e272708066118348496b6fb7ce9f0e157d9"
+hash = "9f9a391179dca05dffd6adb67a11b36dc8531d299b068a4447ca0ad7cc9583ca"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ruins/castle_treasure.json"
-hash = "2c1ffb074fdc8b8d22cf7f548b27bde4b5b4c73f3d4d19d9c8aa09f5244289f4"
+hash = "140f6cf7bec7bad247fbf529db7d90c17c45b27d1a42a8a9b6e2f7c816aa8b56"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/docked_cargo.json"
-hash = "48a5e89ac6455e44468c389b120e89ddfa7b16f719eafda84a0ec6aad26641b4"
+hash = "8b0700857e4442ef58cc5715e1efa2635a90ca0ecce3690c7e398ce1b8315c33"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/hauling_provisions.json"
+hash = "96cebf2aac959b685ea4dfa6bc6c3096985be0417d7cc20fc18bd50eadaa52e6"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/shipwreck_dark_oak.json"
-hash = "7fd9210f9f7c6641704f03dc5c66ecd587383167d8f1c1b26b424a77407be036"
+hash = "4f484618fcf1bb28f115e6eb7bb9691e45d176af5737019d9cf6890cc5a16c08"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/shipwreck_oak.json"
-hash = "753cc904f199065ec880ddc2073aa53935f427963c2e0e1f54f72307e95f334a"
+hash = "a88e90b3895f4f0a282a24082a00df2e42f5ce93c65a9011c2f4aae72683972c"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/shipwreck_spruce.json"
-hash = "a0f59ec477114e51e784780819f73a05ddf88f6ff847b497d6fa58d2253b24c6"
+hash = "bac3e3f5cb99d61a12928a49962613602fd56b9708f6d4bed2406f1299f1d055"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/small_ship_stores.json"
-hash = "0bbb8ebc25c5b1df24a7a6c5cd4bbcf40757d8ed87b8f2dc8ae2fc4813930af7"
+hash = "2ceda60e9278737db021175a24c3be994618290101c6e1bd591cbaa065837a8b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/sunken_cabin.json"
-hash = "a3ea77b17fd60e6d0f264f272bf4756fc1494a032eff4ef21a97a224480dad1e"
+hash = "08396078c04dc4b6dbb603f41fc499ffa7622b1643d2c23870eb97a0c72f8ca0"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/sunken_captain.json"
-hash = "87e189e41b74951219ca232376a045da6ea247c4de4c295b914cdd2d6b3c1486"
+hash = "5a4f965920b1eb73726ef17719af817e7df420b76bc02113a3b8d174f285d3a0"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/sunken_hold.json"
-hash = "2c2550b66b6ee83574b58d3a6421c22db8444dccd3a49a1038c93832b15d2975"
+hash = "bbc66cb4b795c68cbb0bf691a49338cfcfade189c571f7615608b0a5d658dded"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_cannon.json"
-hash = "e6c27fbc9791bc0f36deb9bda41bfd199afb86f01d2c4dea7a60f37ab897cd54"
+hash = "8fc151b634b193cf226a1a3729e62a5e25bd42214befede86d7a9e5a85880e2d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_captain.json"
-hash = "0c3320bcce3983b64c813c92181df67fbc31ddcfa03ec8221198534b9daff127"
+hash = "6c82b48923fc782d5fe6d0fcd76bcbd3e419a9bd39fa4f9c2d89e33c644b22c8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_cargo.json"
-hash = "b598d29c7b2af62d3ba99d4bda6d495db22d72ce742faa8641c046052d5859ef"
+hash = "b1824b56b4fdccd0bed821e636ce5c6fc5337eafc0472b7c6c659078df9eb297"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_hold.json"
-hash = "9542d9ab39c835a6f9857d7c916d5ad0dd6c1a3413daf532554f5adc24ccbeb0"
+hash = "10c02fc32efd531e82bb9ebd48f8d7708a893b10a4091081ab494f6e17e14a8d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_pot.json"
-hash = "75b4ab2d1abdc8ec82446f7235f3c6b13e187db5af544d91cce8bcdc9102c6e1"
+hash = "9d05223e08b732122a62af634ed21482bd1b5794cdf3988ac31a8d9969894193"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/ships/travel_ship_quarters.json"
-hash = "ff55c25a9827bc113df9f871771426cc014e60e790e16a74d99da6863a66b49c"
+hash = "7e262f4b5183df5704bf25bf4e3a06785f823d6eca8c361c306e76dd70f3f57d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/skeleton/dragon_gravel.json"
@@ -1290,19 +1310,19 @@ hash = "9028b9c821c5326081f6c7fca2d9b01c85a51317db613548497b3ebdd3fbe718"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/skeleton/dragon_gut.json"
-hash = "afb42498eb113d635f0067259cf07ed5ac1411a70dc9f68f93c1dbd9be9ce90e"
+hash = "400b133aa48c0279d6bbc7ad597db01b15d29a09a5b30f58356a0349dc4b7da2"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/skeleton/dragon_hoard.json"
-hash = "e4317e37614aabcdcf4b6c6aacfd0b75b95d7daa97c9153937f64d0ed30d4723"
+hash = "4b8c7d5efbb40541656a7366b0e5c606165abd9256b99e6a14cd7346853b0dfb"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/spawners/atlantis_tribune/trial_reward.json"
-hash = "9bd1bdecd06c54fa95486848a4723b9d9aa05f1d146f7a783e184eea035616a8"
+hash = "ad826e3d4d3e4363f358ae711e7379c7403a209cb479db8c1eedbbd357c10f78"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/spawners/atlantis_tribune/trial_reward_ominous.json"
-hash = "f0e9c1a04d66db4c8cb231ac09af9a983f472b734afcd5dd11e792410978b9bb"
+hash = "137a0266f9bbb25410110e9bebcaec988508f7fa7a873c7a171791e814506448"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/spawners/small_ocean_temple/trial_reward.json"
@@ -1313,28 +1333,36 @@ file = "datapacks/pack-pack-worldgen/data/mos/loot_table/spawners/small_ocean_te
 hash = "b2e6823373c297e17c971f2f7cb23d61b1b7e33f2cec29b3db44b450e18801dc"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/temple/ocean_temple_common.json"
+hash = "21550a641b2e34111bd31d40b22aedd8665c81d8edaa8054c0b4c3f861d9d182"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/mos/loot_table/temple/ocean_temple_treasure.json"
+hash = "980158b96ad57c159763be9c9f1a79b7420bd079f54ccce856dd2107d3542ce7"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/temple/temple_inner.json"
-hash = "35f153f9452579bd43167f8324096d4b38bd53cea8fd5e182eb8cc48a3d09c0f"
+hash = "26021a5264822853fdb918cb8e196cd5d1e53537384969b274b366489c7ca15d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/temple/temple_offering.json"
-hash = "59e2c27d9bb964e841db5590ede83781178c481d99729a1ebac54f4f6c76e3f6"
+hash = "7b54edaa3d78d752479010b42e3304090972d89da32b53d295b7a3fdf775bbdc"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/temple/temple_stores.json"
-hash = "7cd4af0ef21614955a249c6bed00a8041f65e1159c08afb66b511bf6ef820bcc"
+hash = "c1a5d731cb9fb5ad7d7fc02d9fab3b11574abe1cd29435509fac56e7b69134d7"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/treasure/buried_treasure_1.json"
-hash = "2d0a1723a69b6c147642c231090c0a22c07c107944163711baddf62211808354"
+hash = "4ea0b37aa0b26a149d97dd7c27fd3051af8879af7bed53a8d525ef83dbc4e154"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/vaults/atlantis_tribune/main.json"
-hash = "9c4ac42f6f66d9f208bdc7b1b248457eee58b94b8086864c1abd1f8dc0bb13b2"
+hash = "22669161fdf76126c411d6eef6db614af75eff06689e6acf05a7bae6c9d0831f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/loot_table/vaults/atlantis_tribune/main_ominous.json"
-hash = "f8c7ec3a6b48eafcbf00b546357bac03da236cab97e4e4efe3afb26799f10a30"
+hash = "2b8c4a0229bab1ec76a79c5cc835814a88e956529f9a83691d83bf23d11c5311"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/mos/worldgen/structure_set/ocean_oddities.json"
@@ -2954,11 +2982,11 @@ hash = "e64ab81ddd6c358d2a741bcdc3774ebc965672e32583b3b938277c8ede4103a4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/galleon/chest.json"
-hash = "5be51e2e9c433be46372b0348680d19e37203d5130174fd1d2dea8004f80ba90"
+hash = "634601d6e551961239353e758251669692c4d08b89163db2e254eb258cd8e750"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/galleon/safe.json"
-hash = "f56621c37e554f03489db955bb5f9e1bbb4360f0cf0a46d2835e8ffccd8057fd"
+hash = "1a35210e0e793a7dd731108c6f84513237ff6ca726862e0008ddeca7279ce86d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/galleon/safe_armor.json"
@@ -2970,15 +2998,15 @@ hash = "7f923f2b3c154cba8f9ff624c6e965bfd54912be648f1865d0a125282bb94a7f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/urn_loot/epic.json"
-hash = "689ddcc87314ba9c661419f111d3dbd107653e5065845e371d88414861fe0d76"
+hash = "6e5c8407922537d1b4f66f8e13b6c19f116f9f027b09309c095827066a82e755"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/urn_loot/rare.json"
-hash = "f25e37a5d73b6646647e4f7addf214668b0724193d26eb75df40e1c8f4a8976e"
+hash = "32bad7b4a08aef27243db73fe6f21a26f8b7384f3b0b5c66cbbd735d4550ffc7"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/supplementaries/loot_table/loot/urn_loot/uncommon.json"
-hash = "69b7d5385d9086d88177d047c8102c5ec4e36ffe68e66be9792dfe39d69dfd4e"
+hash = "dba6f366612fe2f2b9359649fa05fcfc453b6d751d8dac2e6ec77fb83c8524b9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/tide/fishing/fish/saltwater/anchovy.json"
@@ -3070,7 +3098,7 @@ hash = "f09c7266664d8a9a021df6adf6e22a5b067c96f7386cbbdd0f5924b5dd868bbf"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/deep.json"
-hash = "6e12079454cec11374a8dde3f0d33defc4b17a04a7823976be2163ccfab7ce03"
+hash = "1da143b5515bc3eb7ce7513005e201c2d4295778ca2b88a7e2c15d076a0a8b47"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/deep_lava.json"
@@ -3090,7 +3118,7 @@ hash = "bca9b42ff423f95ea414172b29fde5401774613bf1b7a66120eaaa3ed7371783"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/surface_saltwater.json"
-hash = "84b8be3836d610332e4baafeb7c24a3ab19b4cc37749bc927db4ace21bee27dd"
+hash = "23c6c31e252b6af8c4fbac801eb2e6290837f965c36c0b2aadb5e33b63195dcd"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/tide/loot_table/chests/crates/underground.json"
@@ -3110,11 +3138,11 @@ hash = "1eb45fe05a429c1cdb0cbb6c98e03ac52bc9d5a935c7ab7da6267963c80f95cb"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/tide/loot_table/gameplay/fishing/bonus_village.json"
-hash = "701c85f3a23666951e56fbbb561fa82022812ee4e08b19d17bd3a9f06f09b639"
+hash = "31109735398e2ffc3c33433ed9811095ddbfb072d1582fc098e6b9d41c374ad8"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/tide/loot_table/gameplay/fishing/desert_well.json"
-hash = "b4b6350856327c19ce63e4afce295eccfa9921235ca979b8bfece234c86eb408"
+hash = "4f414e19cfdd406ad78528b4c58a4a25d51bd7cef26ec52adc02a5f7ed639c95"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/tide/loot_table/gameplay/fishing/junk_underground.json"
@@ -3158,11 +3186,11 @@ hash = "99b969132018e9da1071065a8593ba9564928b1ed0aa5ae3ab45f9dac071f7d5"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/loot_table/chests/underwatervillage_loot_common.json"
-hash = "0c2bbebb74ee5c6bc534f2beb7f62c1cf439550102367d397d8b279f601f6d58"
+hash = "7f90bce4c9d468479fcbe1cf911878fbbd0619330c38cf281a950ebbbde8513f"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/loot_table/lib.json"
-hash = "1523fec280128e22cb49a7f826577b1d1b8a18167ebfcb306b30859f75db0aa7"
+hash = "7bff76295d7dfec2206e2bd2edbcb3ef4afe0fced676e5d5be35d5a2ee1acb1d"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/underwater_village/worldgen/template_pool/cold_big_gate.json"
@@ -3281,6 +3309,10 @@ file = "kubejs/assets/create_submarine/lang/en_us.json"
 hash = "fc33f3a4a19aa0e4395467d02f8a62f278ea37e6aaec4248b095f7475bba670c"
 
 [[files]]
+file = "kubejs/client_scripts/jei_hidden.js"
+hash = "736c9f13e4690aeec510b2c28e877758f1c22d7f3d03d5477a1e13386493ba41"
+
+[[files]]
 file = "kubejs/config/web_server.json"
 hash = "31cd1319ffa7a1ef3c029b40f3e8fe7141a2016acb29eb71df4cc8b25cd04cc4"
 
@@ -3353,6 +3385,206 @@ file = "kubejs/data/createdeco/recipe/placard.json"
 hash = "ddc3d0dd56b604d914bedbf2f985a2f0b5f7374eac79aad668a8a2cfd7cc154c"
 
 [[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_compacting_upgrade.json"
+hash = "69b9050a62456e50198d60636277b11d1defd0194ebb05fec6b68d0314e552aa"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_deposit_upgrade.json"
+hash = "181cf51ddbbb653c633d8be2a19f4ef101910d97cfefa24788b7145d262fc21a"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_feeding_upgrade.json"
+hash = "d2bc7832a017f913867e05f3d3ce736fb676efdadee459ff38c4bc311f7fd051"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_filter_upgrade.json"
+hash = "bc51820b15e62ed152e1ee6b7f4c7d3386d2897c8f385057ca89aa4910a069c7"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_jukebox_upgrade.json"
+hash = "3477c8a9c7ccf8f99133960e214507728b747ff7af0186c7aafb94cca571a019"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_magnet_upgrade.json"
+hash = "4f560eeed48b6ecfd90e537f947d2c0e9f62eee5a176e4ab018a9f4c5d6f4237"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_magnet_upgrade_from_basic.json"
+hash = "1d78af54a0c5922d1b5acffcabf18d4ddf02145a69ce42934bd3b8c8fd98c0dd"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_pickup_upgrade.json"
+hash = "85a3ece2666a48594d52d7d4c5cd00ea926524ac8c38e63861bddadda5df7381"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_pump_upgrade.json"
+hash = "23dc3e182a0340da315e8ac137bfd92429cb9008c15f2f638212d696863ab535"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_refill_upgrade.json"
+hash = "236f078631b871ef65f84354e093813c9276447aeb4737693867f6e1ad1f25db"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_restock_upgrade.json"
+hash = "8c0d5e811b62ae6ad5842eecc7dfece844b7fb1be68c4dc5b0aab218f4467989"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_tool_swapper_upgrade.json"
+hash = "5ccfc0c92077eae559477d668af0272ddcf3eff48ec33b2466044d2935649be2"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/advanced_void_upgrade.json"
+hash = "12ceeb9287aa4a969d2289a083cbf058c43f9aa9d2d7237bf9cacf347d0317db"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/anvil_upgrade.json"
+hash = "3b43372330878c1506eb2260a1822bebd2130687bcc9a68d377247baa627d0e8"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/auto_blasting_upgrade.json"
+hash = "fe037e9a84eeb88c051097f745be9d733d698953af28391e9d93a0a0874d5d98"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/auto_blasting_upgrade_from_auto_smelting_upgrade.json"
+hash = "1314b208830c87dc65932f81b9893b0a38b6cd63165471556b3796731130e98d"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/auto_smelting_upgrade.json"
+hash = "11e42bd2cd76c831df72cd8f760adb04fca05f5f17fc09f5d5877177e1b4912d"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/auto_smoking_upgrade.json"
+hash = "687cde7e49fd006fab21f72f901ca003d4f95f1218e3c72d12ba7ceb82b782b4"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/battery_upgrade.json"
+hash = "bf3ffad6e2625a5a945f623ad402219b6407e52c6ed484813b1c92ee5021c85b"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/blasting_upgrade.json"
+hash = "194b1b4cfe7347912ffe65717e646e15e141bc4ae714d60c23901daeef093d56"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/blasting_upgrade_from_smelting_upgrade.json"
+hash = "2c8190a94254af47503abaf9718275fd5848aa47b90df04c1c773839b7abd8d1"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/compacting_upgrade.json"
+hash = "fe1c74bf912160410bdf958a3b56885b8973f364ff435bb19f4fbd5d53509876"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/crafting_upgrade.json"
+hash = "ff51a903d6344c11d3c2c01f0684e25ea72ad26b56abe32611297ec59add733a"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/deposit_upgrade.json"
+hash = "f411aa3d3c7c34bb37a53efacef9458af6677c8a36a3c33765ec454e01746725"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/diamond_backpack.json"
+hash = "237d09210cc52d37b5567f45e7276c999989a26fa31b45d48edef5d892e40772"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/feeding_upgrade.json"
+hash = "7fc9727500b382c71a3b89a321ba826a412e7412409760326f155ba5bfc3f53a"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/gold_backpack.json"
+hash = "440d024458072f72d2771d4e1a87772883b1924586a0dbea9f821a09fe709ee4"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/iron_backpack.json"
+hash = "5c3dd03a28da628dd6e2f3cf86f1c38b587a8fac22c3a507fb5afd1cc097c2f0"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/iron_backpack_from_copper.json"
+hash = "b3d755fa2097d0fd70ab27f7187bac13f85f0b6bc1b1941872ac965db48ad65e"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/jukebox_upgrade.json"
+hash = "ddb0f107b130ca3cceeb14c56779ce610a79194635a3262d6c40525045a7cfa7"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/magnet_upgrade.json"
+hash = "5179dc689570de296063c5ea2d0d7531a643ea42ce1f4a2c2ffb8c6c2dc2c88c"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/mob_catcher_upgrade.json"
+hash = "a6941f9b323ae07857d2988bbbaff32f7a107ada67f22d99e2be7e6f6f9a0f54"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/refill_upgrade.json"
+hash = "00f7341053fbae42459984f51c71041e232afb475d3480a3acf03933514b7433"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/restock_upgrade.json"
+hash = "98d938e9f871e7c68f6c03f1df33fd982d9f8614527c87a6ad0480e6d9d0e480"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/smelting_upgrade.json"
+hash = "a9f76228565b740eb57b8b993103b68e5cb0569025138a68b2474303d254bbd3"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/smithing_upgrade.json"
+hash = "15a3d131823c80076ce03dbf9efde91b03dae03a95279174a44baff79bd5e3f0"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/smoking_upgrade.json"
+hash = "cfa672a480f37ea3916d92a242e581e0fa93f4e4726b7243404ef4b0394b15e3"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_starter_tier_to_tier_1_conversion.json"
+hash = "b57c5254c3f5d70c7ee06597a730e6046781513214108dd370b22ac84b93aab8"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_starter_tier_to_tier_2_conversion.json"
+hash = "26ca2bec4c6ae6786d17fae32c0a88d284a359e2cba17c04d631c025626fba03"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_starter_tier_to_tier_3_conversion.json"
+hash = "cd71f37c518c10c448d277fa20a6d1202e047dfc856e5c9416e213337b35d229"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_1.json"
+hash = "de299d2c5b9ba68e09ec497687e75a2d66bfaec99a23a39d459b2271aa48e79a"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_1_from_starter.json"
+hash = "f2c4dc80de08d7a2c65344d17048751888205e4e8d7d9f33c14d1f4c2cc7a31d"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_1_to_tier_2_conversion.json"
+hash = "5b27b126997e0df33c1c78f260cab06c099e00add665c767c740a9c31d978083"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_1_to_tier_3_conversion.json"
+hash = "7b2adbb3ab2c47586d8769e5f7a15d55b00bf443c6ac24d6ea25a8b6ff66ff6c"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_2.json"
+hash = "305c5ab4246dd4706046850134fac258932e4016dad49694de8ff3fff8ed5a47"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_2_to_tier_3_conversion.json"
+hash = "f603dbc1f0c1887a082924ff254dfca0d39045ac29035053fcf7f18429e2aad6"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stack_upgrade_tier_3.json"
+hash = "ea09087f3cbff7ede8360f5d1df5c46a5014fc8f6f9f0175b79f19f7fcf50d75"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/stonecutter_upgrade.json"
+hash = "c753c812af10b7e29ce7525fc92778a124a2120fe15ee112def6a13ea44e4fe5"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/tool_swapper_upgrade.json"
+hash = "19884045f40719084c5159f26c19de60f46af73db334cb9cfe3bcfd7c4307b84"
+
+[[files]]
+file = "kubejs/data/sophisticatedbackpacks/recipe/void_upgrade.json"
+hash = "e66798502ccd493f7bb03e1b44179b3cb02b01136d8d00ab1414682862097365"
+
+[[files]]
 file = "kubejs/server_scripts/diving_helmet.js"
 hash = "72b84ee94c7a410a112a0ced90ca733de5fea87ce59a050c00db327f347eb4a0"
 
@@ -3386,7 +3618,7 @@ hash = "f311c71b4e99cd19d66884406d2b3fdf507278c1d8501d0bd829bc4e7ab470eb"
 
 [[files]]
 file = "kubejs/server_scripts/kelp_twine.js"
-hash = "0e76a9e7b5b860c003c100ac5807deaf57af0830f5c04397d08306bf8b845b76"
+hash = "28546b185f9679ac6a7efaedc32642677ea318b7fc4a6fa5e4590f33cc60c7bf"
 
 [[files]]
 file = "kubejs/server_scripts/no_ore_veins.js"
@@ -3781,7 +4013,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "11c7f810db5063b0d6c709f38543098bbdef41ba6a5262eeb495bf7246f77ddc"
+hash = "cdcf777cfe3bb812faccdba6dc0466ee41830021b0ac1c7ab96e225fdc274194"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

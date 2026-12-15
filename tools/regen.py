@@ -14,6 +14,8 @@ The steps:
 - worldgen: the datapack, the start sub's functions, Lost Cities profiles and In Control rules (tools/build_worldgen.py,
   which reads tools/start_sub.py);
 - quests: the quest book (tools/build_quests.py);
+- backpacks: Sophisticated Backpacks' recipes on the pack's tiers, from the mod's jar (tools/backpack_tiers.py);
+- jei: the items JEI hides while the Nether and End are shut, from tests/fixtures/jei_hidden.json (tools/jei_hidden.py);
 - tweaks: the tweaks mod's jar, built with Gradle and copied into pack/mods (after worldgen and quests, which write into
   its resources);
 - patched: the Lost Cities and Lost Worlds jars, rebuilt from upstream only when their patches changed
@@ -265,6 +267,18 @@ def quests(ctx: Context) -> None:
     python("build_quests.py")
 
 
+def backpacks(ctx: Context) -> None:
+    assert ctx.server
+    jar = next(iter(sorted((ctx.server / "mods").glob("sophisticatedbackpacks-*.jar"))), None)
+    if jar is None:
+        raise StepFailed("the pack's server mods have no sophisticatedbackpacks jar")
+    python("backpack_tiers.py", "--update", "--jar", str(jar))
+
+
+def jei(ctx: Context) -> None:
+    python("jei_hidden.py", "--write")
+
+
 def tweaks(ctx: Context) -> None:
     gradle(TWEAKS, ctx, "assemble")
     shutil.copy2(TWEAKS / "build" / "libs" / TWEAKS_JAR, PACK / "mods" / TWEAKS_JAR)
@@ -345,6 +359,8 @@ STEPS = (
     Step("layers", layers),
     Step("worldgen", worldgen, needs_server=True),
     Step("quests", quests),
+    Step("backpacks", backpacks, needs_server=True),
+    Step("jei", jei),
     Step("tweaks", tweaks),
     Step("patched", patched),
     Step("packwiz", refresh_packwiz),

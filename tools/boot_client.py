@@ -63,6 +63,7 @@ ENVIRONMENT_ERRORS = (
     "[voicechat] Failed to start microphone thread",
     "Couldn't connect to realms",
     "Failed to retrieve profile key pair",
+    *gamelog.NETWORK_ERRORS,
 )
 XVFB_SCREEN = "-screen 0 1920x1080x24 +extension GLX +render -noreset"
 

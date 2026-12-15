@@ -105,6 +105,20 @@ final class CouncilRules {
             new Ware("bag_lv", "packpack_tweaks:supply_bag_lv", 1, 60, 2, Kind.BAG_LV, LV, null),
             new Ware("bag_mv", "packpack_tweaks:supply_bag_mv", 1, 140, 1, Kind.BAG_MV, MV, null));
 
+    /**
+     * Something the terminal buys outside the day's requests: {@code count} of {@code item} for {@code coins}, up to
+     * {@code limit} times a day by the same player, counted under {@code sell_<key>} in the allowance. These are goods that
+     * can only be found, so the price is not a rate of effort and no ware sells them.
+     */
+    record Buyback(String key, String item, int count, int coins, int limit) {
+        String ledgerKey() {
+            return "sell_" + key;
+        }
+    }
+
+    /** A wreck's black box: found in wreck chests only, never made, sold or fished up. */
+    static final List<Buyback> BUYBACKS = List.of(new Buyback("black_box", "packpack_tweaks:black_box", 1, 12, 6));
+
     private CouncilRules() {
     }
 
@@ -210,7 +224,11 @@ final class CouncilRules {
         }
 
         boolean canBuy(Ware ware) {
-            return bought(ware.key()) < ware.limit();
+            return canBuy(ware.key(), ware.limit());
+        }
+
+        boolean canBuy(String key, int limit) {
+            return bought(key) < limit;
         }
 
         boolean untouched() {
