@@ -851,6 +851,7 @@ def steel_suit(ctx: Context) -> None:
 
 COUNCIL_COIN = "packpack_tweaks:pp_coin"
 COUNCIL_SLOTS = 5
+COUNCIL_COIN_STACK = 64
 COUNCIL_RULES_SOURCE = "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/CouncilRules.java"
 BAG_TABLES = "tools/tweaks-mod/src/main/resources/data/packpack_tweaks/loot_table/bags"
 COUNCIL_FILLS = 2
@@ -1123,7 +1124,9 @@ def council_ware_keys() -> list[str]:
     """The wares in the order the terminal lists them after the day's requests."""
     from pathlib import Path
     root = Path(__file__).resolve().parents[3]
-    return re.findall(r'new Ware\("(\w+)"', (root / COUNCIL_RULES_SOURCE).read_text())
+    source = (root / COUNCIL_RULES_SOURCE).read_text()
+    keys = re.findall(r'new Ware\("(\w+)"', source)
+    return keys if "MV_WARES_LISTED = true" in source else [k for k in keys if k != "bag_mv"]
 
 
 def council_buyback_keys() -> list[str]:
@@ -1145,6 +1148,29 @@ def council_buy(world, key: str, parts: bool = True, coins_extra: int = 0) -> di
     return council_probe(world, f"trade {index}")
 
 
+def council_big_price(ctx: Context, world, key: str, buy: bool) -> None:
+    """A ware above one stack of coins is drawn in the row with its whole price, and 64 coins in the pockets do not buy it."""
+    import build_quests as bq
+    price = bq.council_ware(key)[1]
+    index = COUNCIL_SLOTS + council_ware_keys().index(key)
+    row = council_probe(world, "status")["offers"][index]
+    ctx.check(f"the {key} row shows all {price} coins and not the stack of {COUNCIL_COIN_STACK} the pay slot holds",
+              row["shown"].split(" ", 1)[0] == str(price) and row["cost"].split(" ", 1)[0] == str(COUNCIL_COIN_STACK), str(row))
+    ctx.check("a row priced within a stack shows its price as it is", council_probe(world, "status")["offers"][COUNCIL_SLOTS + council_ware_keys().index("hull")]["shown"].split(" ", 1)[0]
+              == str(bq.council_ware("hull")[1]))
+    council_probe(world, "clear")
+    council_probe(world, f"give {COUNCIL_COIN} {COUNCIL_COIN_STACK}")
+    part, part_count = bq.council_part(key)
+    council_probe(world, f"give {part} {part_count}")
+    refused = council_probe(world, f"trade {index}")
+    ctx.check(f"{COUNCIL_COIN_STACK} coins do not buy the {price} coin {key}", not refused["ready"] and refused["inventory"].get(COUNCIL_COIN) == COUNCIL_COIN_STACK, str(refused))
+    council_probe(world, "clear")
+    if buy:
+        bought = council_buy(world, key)
+        ctx.check(f"{price} coins buy it and no coin is left", bought["ready"] and COUNCIL_COIN not in bought["inventory"], str(bought))
+        council_probe(world, "clear")
+
+
 def council_fabricator(ctx: Context, world) -> None:
     """The fabricator's wares: each is paid in coins and a GregTech part, opens only at its tier, sells to its daily limit,
     and what it gives does what it says: a sonar that stays fitted, a tank that holds more, bags of their tier's supplies
@@ -1164,7 +1190,7 @@ def council_fabricator(ctx: Context, world) -> None:
                   council_offer(offer)[0] == min(bq.council_ware(key)[1], 64) and offer.get("cost_b") == f"{count} {item}", str(offer))
     ctx.check("every ware but the plain ones shows used up before a tier is proven (the list keeps its places)",
               all(offers[COUNCIL_SLOTS + keys.index(k)]["uses"] == offers[COUNCIL_SLOTS + keys.index(k)]["max"]
-                  for k in ("sonar", "deep", "deeper", "keel", "bag_steam", "bag_lv", "bag_mv")), str(offers[COUNCIL_SLOTS + 10:]))
+                  for k in ("sonar", "deep", "deeper", "keel", "bag_steam", "bag_lv")), str(offers[COUNCIL_SLOTS + 10:]))
 
     locked = council_buy(world, "sonar")
     ctx.check("the sonar is refused with the coins and the part in hand while the steam age is not proven", not locked["ready"], str(locked))
@@ -1199,6 +1225,8 @@ def council_fabricator(ctx: Context, world) -> None:
     council_probe(world, "clear")
     council_probe(world, "clear")
     council_probe(world, "unlock lv")
+    council_big_price(ctx, world, "deeper", buy=False)
+    council_big_price(ctx, world, "winch", buy=True)
     deeper = council_buy(world, "deeper")
     ctx.check("with LV proven the deeper tank holds 1200 air", deeper["ready"] and deeper["tanks"][0]["max"] == world_layers.BACKTANK_AIR + 600
               and deeper["tanks"][0]["air"] == deeper["tanks"][0]["max"], str(deeper))
@@ -1207,7 +1235,7 @@ def council_fabricator(ctx: Context, world) -> None:
     import json
     from pathlib import Path
     root = Path(__file__).resolve().parents[3]
-    tiers = {"steam": 1, "lv": 2, "mv": 3}
+    tiers = {"steam": 1, "lv": 2, "mv": 3} if "bag_mv" in keys else {"steam": 1, "lv": 2}
     gt_tier = {"tin_dust": 1, "sulfur_dust": 1, "sticky_resin": 1, "rubber_ingot": 1, "red_alloy_dust": 1, "vacuum_tube": 1,
                "quartzite_dust": 2, "apatite_dust": 2, "cadmium_dust": 2, "stibnite_dust": 2, "resistor": 2, "basic_electronic_circuit": 2,
                "nickel_dust": 3, "silver_dust": 3, "aluminium_dust": 3, "chromite_dust": 3, "good_electronic_circuit": 3}

@@ -1179,7 +1179,7 @@
 		}
 		{
 			dependencies: ["780EA72AC9867E17"]
-			description: ["The Council's fabricator sells sealed &6supply bags&r, one kind for each tier you have shown the machinery of." "&7•&r Hold a &6steel ingot&r for the steam age, an &6LV machine hull&r for LV, an &6MV machine hull&r for MV." "&7•&r A steam bag costs 25 coins, an LV bag 60 and an MV bag 140. The terminal sells up to two steam, two LV and one MV a day." "{@pagebreak}" "&7•&r Each holds a few of the tier's scarce dusts (LV: quartzite, apatite, cadmium, stibnite; MV: nickel, silver) and circuit parts." "&7Never anything of a higher tier. Use a bag to open it.&r"]
+			description: ["The Council's fabricator sells sealed &6supply bags&r, one kind for each tier you have shown the machinery of." "&7•&r Hold a &6steel ingot&r for the steam age or an &6LV machine hull&r for LV." "&7•&r A steam bag costs 25 coins and an LV bag 60. The terminal sells up to two of each a day." "{@pagebreak}" "&7•&r Each holds a few of the tier's scarce dusts (LV: quartzite, apatite, cadmium, stibnite) and circuit parts." "&7Never anything of a higher tier. Use a bag to open it.&r"]
 			icon: { count: 1, id: "packpack_tweaks:supply_bag_steam" }
 			id: "7B6CFEB4B2BAA2B4"
 			rewards: [{

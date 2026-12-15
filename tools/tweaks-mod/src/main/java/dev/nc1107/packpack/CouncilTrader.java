@@ -51,7 +51,6 @@ import org.jetbrains.annotations.Nullable;
  */
 final class CouncilTrader implements Merchant {
     private static final ResourceLocation BACKTANK_AIR = ResourceLocation.parse("create:banktank_air");
-    private static final int COIN_SLOT_MAX = 64;
     private static final int FULL_BACKTANK_AIR = WorldLayers.BACKTANK_AIR;
     private static final ResourceKey<Enchantment> CAPACITY = ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.parse("create:capacity"));
 
@@ -199,12 +198,12 @@ final class CouncilTrader implements Merchant {
                 boolean open = CouncilRules.open(ware, proven) && (ware.kind() != CouncilRules.Kind.KEEL || keelSite.isPresent());
                 int uses = open ? ledger.bought(ware.key()) : ware.limit();
                 Optional<ItemCost> part = Optional.ofNullable(ware.part()).map(p -> new ItemCost(item(p.item()), p.count()));
-                int slotCoins = Math.min(ware.price(), COIN_SLOT_MAX);
+                int slotCoins = CouncilRules.slotCoins(ware.price());
                 BooleanSupplier stillOpen = () -> {
                     CouncilRules.Ledger now = live();
                     return now != null && CouncilRules.open(ware, proven) && now.canBuy(ware) && (ware.kind() != CouncilRules.Kind.KEEL || keelOpen.getAsBoolean());
                 };
-                add(new ItemCost(item(CouncilRules.COIN), slotCoins), part, goods, uses, ware.limit(), ware.price() - slotCoins, stillOpen, () -> {
+                add(new ItemCost(item(CouncilRules.COIN), slotCoins), part, goods, uses, ware.limit(), CouncilRules.surcharge(ware.price()), stillOpen, () -> {
                     CouncilRules.Ledger now = live();
                     if (now != null) {
                         now.buy(ware.key());
@@ -239,7 +238,9 @@ final class CouncilTrader implements Merchant {
 
     /**
      * A pay slot holds one stack, and the merchant menu caps what an offer asks of it there, so a price above a stack of
-     * coins is a stack in the slot and the rest taken from the buyer's pockets when the trade goes through.
+     * coins is a stack in the slot and the rest taken from the buyer's pockets when the trade goes through. The rest is
+     * also sent to the client as the offer's special price difference, which the vanilla price clamps to a stack, and
+     * {@code MerchantScreenMixin} adds it back to the coins drawn in the row.
      */
     private final class Priced extends MerchantOffer {
         private final int surcharge;
@@ -249,6 +250,7 @@ final class CouncilTrader implements Merchant {
             super(cost, second, result, 0, maxUses, 0, 0.0f);
             this.surcharge = surcharge;
             this.allowed = allowed;
+            setSpecialPriceDiff(surcharge);
         }
 
         /** Whether the live ledger still has this offer to give. */

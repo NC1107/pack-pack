@@ -100,12 +100,12 @@ Every request pays its goods' worth at about 80 kelp plants to the coin, so a ru
 The main story quests pay coins too, about 140 in all: one or two early, a few at the launch and the voyage, five to eight in the steam age and up to fifteen at the vents.
 Coins buy relic hull, glass and doors for the sub to grow, the seed bank's crops, a full spare backtank and a vent chart, a compass that points at the nearest vent field.
 Below those is the fabricator's work, which takes a GregTech part as well as coins and opens a tier at a time.
-A tier is proven by holding a piece of its machinery once, which earns an advancement: a steel ingot for the steam age, an LV machine hull for LV, an MV machine hull for MV.
+A tier is proven by holding a piece of its machinery once, which earns an advancement: a steel ingot for the steam age or an LV machine hull for LV.
 Until then its wares are listed used up.
 Steam age: a sonar module (50 coins and 2 vacuum tubes) that, used once, fits your helm readout for good with the nearest dome and vent field from the first day; a deep tank (80 coins and 4 steel plates), a copper backtank with Capacity that holds 15 minutes; a relic keel kit (150 coins and 8 steel plates); and a steam supply bag (25 coins).
 LV: the deeper tank (200 coins and 4 LV circuits, 20 minutes) and the LV supply bag (60 coins).
-MV: the MV supply bag (140 coins).
-A supply bag opens into a roll of its tier's loot table, so what it holds is data (`data/packpack_tweaks/loot_table/bags`) and never reaches past the tier: the steam bag has tin and sulfur dust, resin, rubber, red alloy and vacuum tubes, the LV bag the quartzite, apatite, cadmium and stibnite dust that nothing else gives plus resistors and circuits, the MV bag nickel, silver, aluminium and chromite dust plus circuits.
+The MV supply bag (140 coins) stays off the terminal's list until chapter 2 (`MV_WARES_LISTED` in `CouncilRules`).
+A supply bag opens into a roll of its tier's loot table, so what it holds is data (`data/packpack_tweaks/loot_table/bags`) and never reaches past the tier: the steam bag has tin and sulfur dust, resin, rubber, red alloy and vacuum tubes, the LV bag the quartzite, apatite, cadmium and stibnite dust that nothing else gives plus resistors and circuits, the MV bag, once it is listed, nickel, silver, aluminium and chromite dust plus circuits.
 They sell a few times a day.
 The keel kit is for the day the sub is lost, which is the day the first launch is on record and she is destroyed or has no dry standing room at her helm (sunk, crushed or flooded); a sub that is only parked with nobody near her is not lost, and the terminal looks at her last place before it says so, or, before the first launch, the day her helm is gone from the crash site.
 The terminal then lays a new keel on a flat, clear stretch of sea floor 60 to 180 blocks outside the dome with everything a launch needs seated, and the compass it sells points at her.
