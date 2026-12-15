@@ -113,7 +113,7 @@ def test_the_bags_have_the_scarce_dusts_and_a_daily_limit():
 def test_the_story_pays_coins_in_a_range_that_buys_nothing_gated_early():
     story = bq.CHAPTER1 + bq.STEAM
     assert all(q.coins > 0 for q in story if not q.optional or q.key in ("fish_trap", "lamp"))
-    assert 130 <= sum(q.coins for q in story) <= 170
+    assert 170 <= sum(q.coins for q in story) <= 210
     cheapest_gated = min(bq.council_ware(key)[1] for key in ("sonar", "deep", "deeper", "keel", "bag_steam", "bag_lv", "bag_mv"))
     assert max(q.coins for q in story) < cheapest_gated
     early = ("wake", "suit", "air", "kelp", "tools", "sediment", "salvage", "alloy", "dredge", "andesite", "zinc")
