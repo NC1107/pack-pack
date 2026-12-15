@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:battery_upgrade"
+    }
+  ],
+  "type": "sophisticatedcore:upgrade_next_tier",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "sophisticatedbackpacks:upgrade_base"
+    },
+    "G": {
+      "tag": "c:ingots/gold"
+    },
+    "R": {
+      "tag": "c:storage_blocks/redstone"
+    },
+    "Q": {
+      "item": "gtceu:lv_electric_motor"
+    }
+  },
+  "pattern": [
+    "GRG",
+    "RBR",
+    "GQG"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sophisticatedbackpacks:battery_upgrade"
+  }
+}

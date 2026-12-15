@@ -49,7 +49,8 @@ Tick things off when they're handled, add new ones when they come up.
 - **2026-11-24, QoL mods most packs ship.**
   Picked from the actual mod lists of the 20 most downloaded 1.21.1 neoforge packs on modrinth (61 to 311 mods each), only stuff that doesn't change gameplay:
   jei, jade, appleskin, mouse tweaks, controlling, FTB Chunks map and minimap (replaced Xaero's, see below), reese's sodium options, better advancements, shulker box tooltip, clumps, badoptimizations, no chat reports, and lootr so loot chests in the cities are per player in multiplayer.
-  Left out on purpose since they're design calls: waystones, backpacks, curios, voice chat.
+  Left out on purpose since they're design calls: waystones, curios.
+  Backpacks and voice chat were design calls too and came in on 2026-12-08, see below.
   Jade Sable Compat (client only, MIT, 1.3.0 for jade 15.10.x and sable 2.x) was added on 2026-12-01: aboard the launched sub Jade named the Onboard Computer whatever the crosshair was on, and with the mod it names the block under it (the client tier showed both, six views each).
 - **2026-11-24, iris with three shader packs to try.**
   Complementary reimagined, photon, and makeup ultra fast for weaker machines, all off by default, you pick one in video settings.
@@ -288,6 +289,8 @@ Tick things off when they're handled, add new ones when they come up.
 - [x] **Cooking, fishing, backpacks, decor, voice chat and backups (2026-12-08).**
   Farmer's Delight, Ocean's Delight, Tide, Aquaculture 2, Sophisticated Backpacks, Supplementaries, Create Deco, Create: Connected, Simple Voice Chat and Simple Backups.
   Kelp twists into string, rotten flesh cures into leather, and a campfire takes dried kelp blocks for logs, so backpacks, rods and the cooking pot can be made in the sea.
+  Backpacks follow the machine tiers (2026-12-14): the basic and copper ones stay early, iron needs steam age steel plates, gold an LV electric motor and diamond an MV one, and the stack and advanced upgrades climb the same ladder (`tools/backpack_tiers.py`, overrides in `pack/kubejs/data/sophisticatedbackpacks`).
+  The upgrades that wanted an ender pearl take a magnetic steel rod, dried kelp, ink or a slime ball instead, and Supplementaries' rope and sack are made from twine because wild flax is off.
   Tide's ocean fish bite at every depth, Aquaculture's copies of the sea's fish come up as the sea's own fish, and their fished crates and boxes are salvaged like the ruins.
   Land generation is off: wild crops and flax, road signs, cave urns and Supplementaries' galleon.
 - [x] **Sea monsters, deep fish, a second trap and limited draining (2026-12-12).**

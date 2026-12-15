@@ -177,12 +177,13 @@ def recipes_command(args: argparse.Namespace) -> str:
     """Boot a server, dump its recipes and items, and compare them with the committed snapshots (or rewrite them): the recipes the
     quest book, the steam age and the progression analysis depend on, the recipes that make an early tier item from non-gated inputs
     (against tests/fixtures/recipe_producers.json), and the items, mobs and advancements the quest book and spawn rules name."""
+    import jei_hidden
     import pack_registry
     import recipe_producers
     from chapter1 import analysis, steam
     from progression import analysis as progression
     from chapter1 import recipes as rc
-    from e2e import livechecks, recipelist
+    from e2e import backpackcheck, livechecks, recipelist
     from e2e.scenarios.context import prune
     from e2e.server import PACK_DIR, ServerInstance
     run = Run.start("recipes")
@@ -190,6 +191,7 @@ def recipes_command(args: argparse.Namespace) -> str:
         live = recipelist.live_entries(server)
         registry = pack_registry.live(server)
         server_dir = server.dir
+        backpacks = backpackcheck.run(server)
     fixture = pack_registry.read_fixture()
     relevant = analysis.book_relevant(live)
     steam_relevant = steam.SteamAge(live).relevant()
@@ -207,6 +209,7 @@ def recipes_command(args: argparse.Namespace) -> str:
         recipe_producers.ALLOWLIST.write_text(
             recipe_producers.render(recipe_producers.producers(live), recipe_producers.read_allowlist()), encoding="utf-8")
         pack_registry.FIXTURE.write_text(pack_registry.render(registry), encoding="utf-8")
+        jei_hidden.update(live, registry["items"], server_dir)
         print(f"wrote {analysis.SNAPSHOT} with {len(relevant)} and {steam.SNAPSHOT} with {len(steam_relevant)} of {len(live)} recipes"
               + (f" ({rc.report(added, removed, changed)})" if added or removed or changed else ""))
         added, removed, changed = recipelist.compare(live)
@@ -215,7 +218,7 @@ def recipes_command(args: argparse.Namespace) -> str:
               rc.report(added, removed, changed) or f"{len(relevant)} of {len(live)} recipes")
     run.check("the committed steam age recipes are the server's", not any(steam_diff),
               rc.report(*steam_diff) or f"{len(steam_relevant)} of {len(live)} recipes")
-    for name, ok, detail in livechecks.checks(live, registry):
+    for name, ok, detail in [*livechecks.checks(live, registry, server_dir), *backpacks]:
         run.check(name, ok, detail)
     run.notes.update({f"registry_{kind}": len(registry[kind]) for kind in pack_registry.KINDS},
                      registry_added={kind: sorted(set(registry[kind]) - set(fixture[kind]))[:50] for kind in pack_registry.KINDS},
