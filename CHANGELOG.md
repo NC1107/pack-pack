@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.40.0](https://github.com/NC1107/pack-pack/compare/v0.39.1...v0.40.0) (2026-12-15)
+
+
+### Features
+
+* **air:** a backtank holds 10 minutes, set at every server start so existing worlds get it too ([#240](https://github.com/NC1107/pack-pack/issues/240)) ([7d7e3b4](https://github.com/NC1107/pack-pack/commit/7d7e3b4c4f8057c1e31ae5aa1d6380c3add7fe54))
+* **council:** coin sinks: fabricator wares, relic keel kit, tiered supply bags, fairer requests ([#246](https://github.com/NC1107/pack-pack/issues/246)) ([7ba9fe9](https://github.com/NC1107/pack-pack/commit/7ba9fe94cdc8784e6e52d8e137549be1ed9392ae))
+
+
+### Bug Fixes
+
+* **council:** keel site, big ware prices and readout from a live run of [#246](https://github.com/NC1107/pack-pack/issues/246) ([#248](https://github.com/NC1107/pack-pack/issues/248)) ([44d4310](https://github.com/NC1107/pack-pack/commit/44d4310c18c2b3048df1d108122b3164e7e15597))
+* gate verification fixes - curseforge-only mods fetched by the e2e bases, shut shortcut commands answered, portal refusal said on the action bar ([#249](https://github.com/NC1107/pack-pack/issues/249)) ([fe0f497](https://github.com/NC1107/pack-pack/commit/fe0f4976c825b4b7c383aa7d83f7f8f977474401))
+* review findings - respawn, late joiners, shut dimensions and warps, steel lining, leaks ([#243](https://github.com/NC1107/pack-pack/issues/243)) ([086f54a](https://github.com/NC1107/pack-pack/commit/086f54ae07d879dc5846170791fdffddd75dcaf4))
+
 ## [0.39.1](https://github.com/NC1107/pack-pack/compare/v0.39.0...v0.39.1) (2026-12-13)
 
 
