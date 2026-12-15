@@ -562,7 +562,6 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
   Replaced again after the 0.33.0 playtest, see below.
 - [ ] Nothing makes it clear that nine propellers go on the stern, or where. Show the spots in the world or in the quest.
 - [ ] Nothing makes it clear that the relic helm is where you check whether the sub is ready.
-- [ ] A new player spawns before the start sub has finished building.
 - [ ] Looking through relic glass hides the relic glass behind it.
 - [x] Ramming a dome or the sea floor with the sub at full speed does almost nothing. Decide whether that is intended.
   - Decided: a hard hit cracks the sub's own hull at the impact point with Deep Seas' cracks, and the dome and the floor stay intact (`RamDamage`, e2e `sub.ram_damage` and `sub.soft_landing`).
@@ -591,6 +590,18 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - [x] The tubes between domes were glass all round.
   The 2026-12-07 change made the stock tube parts' shell, rings and floor dome glass so the tubes could not be broken into; the walls and floor are now `packpack_tweaks:dome_hull` (solid, same hardness and tags) and only the roof layers (`TUBE_ROOF_FROM` in `lc_villages.py`) stay glass.
   `check_worldgen` fails on glass below the roof or a tube without hull.
+
+### Asked for on 2026-12-15
+
+- [ ] World start: the player spawns in the open sea before the start sub is there, earns the swimming advancement, and only then does the sub appear.
+  Hold the player (no input, no water, no advancements, a loading screen or a black fade) until the sub is fully built, its chunks are sent and the client has drawn them, then put them in the cabin.
+  This replaces the older entry "A new player spawns before the start sub has finished building".
+  Start from `StartBuild` and `ChunkPreload`; check it in a real client on a fresh world, in single player and on a server, and with a second player joining while the sub is being built.
+- [ ] World start is laggy: generate the chunks round the start ahead of time.
+  Servers first: Chunky is already in the pack, so pregenerate the start, the route to the first dome and the dome itself before the first player joins.
+  Single player: measure what the first minutes cost, then see how much can be generated behind the loading screen.
+- [ ] A real headlight for the sub: the hull searchlight cannot be seen from the helm or the bow bubble, because the deck hides the near floor and the water fog hides everything past about 15 blocks.
+  Idea: the lamp pushes the fog ahead back while a player is at the helm. Find out first whether the fog can be changed per direction.
 
 ### Built but not verified in game or not merged
 

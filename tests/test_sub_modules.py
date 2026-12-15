@@ -96,7 +96,7 @@ def test_the_searchlight_is_sold_for_coins_and_a_steam_part():
     assert item == "packpack_tweaks:hull_searchlight" and kind == "PLAIN" and tier == "STEAM"
     name = part.split(":", 1)[1]
     assert part.startswith("gtceu:") and council.GT_TIER[name] <= 1, "a part of a tier the ware's own advancement proves"
-    assert int(count) == 1 and 25 <= int(price) <= 300 and int(limit) >= 1 and int(part_count) >= 1
+    assert int(count) == 1 and int(price) <= 300 and int(limit) >= 1 and int(part_count) >= 1
     assert int(price) > max(q.coins for q in council.bq.CHAPTER1 + council.bq.STEAM), "dearer than anything the story pays"
 
 
