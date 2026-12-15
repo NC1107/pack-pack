@@ -38,10 +38,19 @@ final class CabinHold {
 
     /** Takes the chunks around a point for a player and loads them now, so the ship is there when the respawn looks. */
     static void take(UUID player, ServerLevel level, Vec3 around) {
+        List<ChunkPos> chunks = request(player, level, around);
+        for (ChunkPos chunk : chunks) {
+            level.getChunk(chunk.x, chunk.z, ChunkStatus.FULL, true);
+        }
+        ((ServerSubLevelContainer) SubLevelContainer.getContainer(level)).getHoldingChunkMap().processChanges();
+    }
+
+    /** Asks for the chunks around a point to be held and leaves their loading to the next ticks, so nothing waits for them. */
+    static List<ChunkPos> request(UUID player, ServerLevel level, Vec3 around) {
         Held existing = HELD.get(player);
         if (existing != null) {
             if (level.getGameTime() < existing.expiresAt()) {
-                return;
+                return existing.chunks();
             }
             release(player);
         }
@@ -55,10 +64,13 @@ final class CabinHold {
             }
         }
         HELD.put(player, new Held(level, chunks, level.getGameTime() + HOLD_TICKS));
-        for (ChunkPos chunk : chunks) {
-            level.getChunk(chunk.x, chunk.z, ChunkStatus.FULL, true);
-        }
-        ((ServerSubLevelContainer) SubLevelContainer.getContainer(level)).getHoldingChunkMap().processChanges();
+        return chunks;
+    }
+
+    /** Whether every chunk held for the player is loaded in full. */
+    static boolean loaded(UUID player) {
+        Held held = HELD.get(player);
+        return held != null && held.chunks().stream().allMatch(chunk -> held.level().getChunkSource().getChunkNow(chunk.x, chunk.z) != null);
     }
 
     static void release(UUID player) {
