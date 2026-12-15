@@ -2,6 +2,7 @@ import gzip
 import json
 from pathlib import Path
 
+import boot_client
 import boot_server
 import gamelog
 
@@ -118,3 +119,12 @@ def test_the_create_connected_and_create_deco_log_errors_are_fixed_by_overrides_
     placard = json.loads((data / "createdeco/recipe/placard.json").read_text())
     assert {"item": "minecraft:white_dye"} in placard["ingredients"]
     assert not any("dye_depot" in text or "placard" in text for text in gamelog.KNOWN_UPSTREAM_ERRORS)
+
+
+def test_a_failed_modrinth_update_check_is_a_network_blip_and_other_createsubmarine_errors_are_not():
+    blip = "[12:00:00] [Render thread/ERROR] [CreateSubmarine/]: [CDS] Failed to check for updates from Modrinth"
+    assert gamelog.network_error(blip)
+    assert any(known in blip for known in boot_client.ENVIRONMENT_ERRORS)
+    other = "[12:00:00] [Render thread/ERROR] [CreateSubmarine/]: [CDS] Failed to load hull data"
+    assert not gamelog.network_error(other)
+    assert not any(known in other for known in boot_client.ENVIRONMENT_ERRORS)
