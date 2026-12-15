@@ -126,9 +126,8 @@ def searchlight(ctx: Context) -> None:
     dynamic lights read. What only a client can say is whether the sea around the beam is brighter; every claim the server can
     make is made here: where the beam is, that there is one, and that nothing of it is left behind.
 
-    The lamp is taken off again before the launch and fitted to the launched ship in her plot: the start sub lifts out of her
-    crater with almost no margin, and any block added to her before the launch (a lamp, a stone, a trapdoor, each tried) made
-    her roll onto the crater wall and stay. `sub.searchlight_launch` fits the lamp before the launch and says what becomes of it."""
+    The lamp is taken off again before the launch and fitted to the launched ship in her plot. `sub.searchlight_launch` fits
+    the lamp before the launch and says what becomes of it, and `sub.launch_modified` that she lifts with it aboard."""
     world = ctx.boot()
     lamp_world = world_pos(LAMP_CELL)
     wanted_world = (lamp_world[0] + 0.5, lamp_world[1] + 0.5 + REACH, lamp_world[2] + 0.5)
@@ -232,9 +231,7 @@ def searchlight(ctx: Context) -> None:
           "and the hull rated as before", moving=True)
 def searchlight_launch(ctx: Context) -> None:
     """Assembly moves the lamp's block entity into the ship's plot: the old one goes (and takes its beam), the new one holds its own.
-    Whether she then lifts out of the crater is not asked: with the lamp, a stone or a trapdoor on her top she does not, which is
-    the start sub's own thin margin and not the lamp's (see `sub.searchlight`), so the lift is only noted, and the cracks a ship
-    that rests rolled on the crater wall takes are not the lamp's either."""
+    That she lifts with the lamp aboard is `sub.launch_modified`'s question, so the lift is only noted here."""
     world = ctx.boot()
     flight = ctx.start_flight(world, before_launch=lambda w: w.place(LAMP_CELL, LAMP))
     lamp_plot = flight.plot.cell(LAMP_CELL)

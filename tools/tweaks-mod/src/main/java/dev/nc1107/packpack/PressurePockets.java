@@ -156,6 +156,12 @@ public final class PressurePockets {
         private Ratings() {
         }
 
+        /** Whether Deep Seas can be asked for ratings at all. */
+        static boolean available() {
+            read(Blocks.AIR.defaultBlockState());
+            return !unavailable;
+        }
+
         static int of(BlockState state) {
             return cache.computeIfAbsent(state.getBlock(), block -> read(block.defaultBlockState()));
         }
