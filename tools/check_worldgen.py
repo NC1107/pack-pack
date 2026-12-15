@@ -722,7 +722,7 @@ def structure_patch_share(scan: worldgen_scan.Scan, counts: dict[tuple[int, int]
 
 
 VENT_CORE = "packpack_tweaks:vent_core"
-VENT_ORES = {"cassiterite": 12, "galena": 4, "sphalerite": 2, "pyrite": 2, "diamond": 1}
+VENT_ORES = {"cassiterite": 12, "galena": 4, "sphalerite": 2, "pyrite": 2, "diamond": 1, "garnierite": 3}
 MIN_VENT_ORE = 30
 VENT_CRUST = "packpack_tweaks:sulfur_crust"
 # Of a field's crusts, the ones a chimney's flank can lose to the chunk edge or a neighbour's reef.
