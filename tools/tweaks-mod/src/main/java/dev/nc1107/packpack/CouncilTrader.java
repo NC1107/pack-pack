@@ -6,6 +6,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -42,10 +43,11 @@ import org.jetbrains.annotations.Nullable;
  * The trading screen of a requisition terminal: the vanilla merchant screen, filled from the terminal's ledger. The
  * day's requests come first, each paying coins for the goods handed in, then the wares coins buy, some with a GregTech
  * part as the second payment. A ware the viewer has not proven the tier of, or the keel kit while the viewer's sub is
- * not lost, is listed used up, so the list keeps its places and the viewer can see what is coming. A trade counts
- * against the ledger as it is taken, so two players at one terminal draw on one board. The offers are a copy of the
- * ledger made when the screen opened, so every offer asks the live ledger again at the moment of the trade
- * ({@link Menu}), before anything is paid.
+ * not lost, is listed used up, so the list keeps its places and the viewer can see what is coming. The requests up are
+ * the dome's and the same for everyone, but a trade counts against the viewer's own allowance at this terminal, so the
+ * players of a dome do not use each other's fills and limits up. The offers are a copy of the allowance made when the
+ * screen opened, so every offer asks the live one again at the moment of the trade ({@link Menu}), before anything is
+ * paid. Only the keel kit is the world's: it is sold while the one sub is lost, and a laid keel ends that for all.
  */
 final class CouncilTrader implements Merchant {
     private static final ResourceLocation BACKTANK_AIR = ResourceLocation.parse("create:banktank_air");
@@ -55,6 +57,7 @@ final class CouncilTrader implements Merchant {
 
     private final ServerLevel level;
     private final BlockPos pos;
+    private final UUID player;
     private final MerchantOffers offers = new MerchantOffers();
     private final Map<MerchantOffer, Runnable> counted = new IdentityHashMap<>();
     private final Set<String> proven = new HashSet<>();
@@ -62,12 +65,13 @@ final class CouncilTrader implements Merchant {
     private Player customer;
     private long stockedEpoch;
 
-    CouncilTrader(ServerLevel level, BlockPos pos, @Nullable Player viewer) {
+    CouncilTrader(ServerLevel level, BlockPos pos, Player viewer) {
         this.level = level;
         this.pos = pos;
-        if (viewer instanceof ServerPlayer player) {
+        this.player = viewer.getUUID();
+        if (viewer instanceof ServerPlayer server) {
             for (String proof : CouncilRules.PROOFS) {
-                if (CouncilGoods.proven(player, proof)) {
+                if (CouncilGoods.proven(server, proof)) {
                     proven.add(proof);
                 }
             }
@@ -143,7 +147,7 @@ final class CouncilTrader implements Merchant {
     /** The ledger as it stands now, or null if the day has turned since the screen was stocked: its board is another one. */
     @Nullable
     private CouncilRules.Ledger live() {
-        CouncilRules.Ledger ledger = CouncilBoard.of(level).ledger(level, pos);
+        CouncilRules.Ledger ledger = CouncilBoard.of(level).ledger(level, pos, player);
         return ledger.epoch == stockedEpoch ? ledger : null;
     }
 
@@ -153,22 +157,27 @@ final class CouncilTrader implements Merchant {
 
     private void stock() {
         CouncilBoard board = CouncilBoard.of(level);
-        CouncilRules.Ledger ledger = board.ledger(level, pos);
+        CouncilRules.Ledger ledger = board.ledger(level, pos, player);
         stockedEpoch = ledger.epoch;
-        var requests = CouncilRules.board(pos.asLong(), ledger.epoch);
+        var requests = CouncilRules.requests(pos.asLong(), ledger.epoch);
         for (int slot = 0; slot < requests.size(); slot++) {
             CouncilRules.Request request = requests.get(slot);
             ItemStack coins = stack(CouncilRules.COIN, request.coins());
             int index = slot;
-            add(new ItemCost(item(request.item()), request.count()), coins, ledger.filled[slot], CouncilRules.FILLS, () -> {
+            add(new ItemCost(item(request.item()), request.count()), coins, ledger.filled(slot), CouncilRules.FILLS, () -> {
                 CouncilRules.Ledger now = live();
                 return now != null && now.canFill(index);
-            }, () -> ledger.filled[index]++);
+            }, () -> {
+                CouncilRules.Ledger now = live();
+                if (now != null) {
+                    now.fill(index);
+                }
+            });
         }
-        boolean lost = CouncilRules.WARES.stream().anyMatch(w -> w.kind() == CouncilRules.Kind.KEEL && CouncilRules.open(w, proven)) && Keel.lost(level);
+        boolean lost = CouncilRules.waresAt(pos.asLong()).stream().anyMatch(w -> w.kind() == CouncilRules.Kind.KEEL && CouncilRules.open(w, proven)) && Keel.lost(level);
         BooleanSupplier keelOpen = () -> Keel.lost(level) && Keel.site(level, pos).isPresent();
         Optional<BlockPos> keelSite = lost ? Keel.site(level, pos) : Optional.empty();
-        for (CouncilRules.Ware ware : CouncilRules.WARES) {
+        for (CouncilRules.Ware ware : CouncilRules.waresAt(pos.asLong())) {
             ItemStack goods = goods(ware, keelSite);
             if (!goods.isEmpty()) {
                 boolean open = CouncilRules.open(ware, proven) && (ware.kind() != CouncilRules.Kind.KEEL || keelSite.isPresent());
@@ -180,7 +189,10 @@ final class CouncilTrader implements Merchant {
                     return now != null && CouncilRules.open(ware, proven) && now.canBuy(ware) && (ware.kind() != CouncilRules.Kind.KEEL || keelOpen.getAsBoolean());
                 };
                 add(new ItemCost(item(CouncilRules.COIN), slotCoins), part, goods, uses, ware.limit(), ware.price() - slotCoins, stillOpen, () -> {
-                    ledger.bought.merge(ware.key(), 1, Integer::sum);
+                    CouncilRules.Ledger now = live();
+                    if (now != null) {
+                        now.buy(ware.key());
+                    }
                     if (ware.kind() == CouncilRules.Kind.KEEL) {
                         layKeel();
                     }

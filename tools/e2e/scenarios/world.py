@@ -1080,25 +1080,38 @@ def council_fabricator(ctx: Context, world) -> None:
     council_keel(ctx, world)
 
 
+def council_race(world, index: int) -> dict:
+    """The angler and a rival each open the terminal on the offer, then each shift-click its goods in turn, a command apiece."""
+    opened = council_probe(world, f"race open {index}")
+    council_probe(world, "race take 0")
+    council_probe(world, "race take 1")
+    return {**opened, **council_probe(world, "race close")}
+
+
 def council_two_screens(ctx: Context, world, keys: list[str]) -> None:
-    """Two players with a screen each open at one terminal, both showing the last of an offer: the first takes it and the second
-    is refused with nothing paid, for the last fill of a request and for the last of a limited ware."""
+    """Two players with a screen each open at one terminal: the board is the dome's but each has an allowance of their own, so
+    the last fill of one is the first of the other, and a ware at its daily limit for one is still for sale to the other."""
     count, item, pay, _ = council_offer(council_probe(world, "status")["offers"][0])
     council_probe(world, f"give {item} {count * 2}")
     council_probe(world, "trade 0")
-    raced = council_probe(world, "race 0")
-    ctx.check("two screens both show the last fill of a request", raced["shown"] == [True, True], str(raced))
-    ctx.check("the first takes the last fill and is paid", item not in raced["inventory"] and raced["inventory"].get(COUNCIL_COIN) == pay * 2, str(raced))
-    ctx.check("the second is refused with its goods in hand and nothing paid", raced["rival"] == {item: count, COUNCIL_COIN: pay}, str(raced))
+    raced = council_race(world, 0)
+    ctx.check("two screens both show the request", raced["shown"] == [True, True], str(raced))
+    ctx.check("the first takes the last of their fills and is paid", item not in raced["inventory"] and raced["inventory"].get(COUNCIL_COIN) == pay * 2, str(raced))
+    ctx.check("the second takes the first of theirs: the other's fills are not theirs", item not in raced["rival"] and raced["rival"].get(COUNCIL_COIN) == pay * 2, str(raced))
     council_probe(world, "clear")
 
     council_probe(world, "unlock dome")
     index = COUNCIL_SLOTS + keys.index("tank")
     council_probe(world, f"give {COUNCIL_COIN} 40")
-    raced = council_probe(world, f"race {index}")
-    ctx.check("two screens both show the last tank of the day", raced["shown"] == [True, True], str(raced))
-    ctx.check("the first buys it for 10 coins", raced["inventory"].get("create:copper_backtank") == 1 and raced["inventory"].get(COUNCIL_COIN) == 30, str(raced))
-    ctx.check("the second is refused with its coins back: one tank sold, not two", raced["rival"] == {COUNCIL_COIN: 40}, str(raced))
+    raced = council_race(world, index)
+    ctx.check("two screens both show the day's tank", raced["shown"] == [True, True], str(raced))
+    ctx.check("each buys their own tank for 10 coins: a limit of one a day is one for each player",
+              raced["inventory"] == raced["rival"] == {"create:copper_backtank": 1, COUNCIL_COIN: 30}, str(raced))
+    council_probe(world, "clear")
+    council_probe(world, f"give {COUNCIL_COIN} 40")
+    again = council_race(world, index)
+    ctx.check("and neither buys a second: both are at their own limit with their coins in hand",
+              again["inventory"] == again["rival"] == {COUNCIL_COIN: 40}, str(again))
     council_probe(world, "clear")
 
 
@@ -1199,7 +1212,7 @@ def council_keel(ctx: Context, world) -> None:
 
     council_probe(world, f"give {COUNCIL_COIN} {bq.council_ware('keel')[1] * 2}")
     council_probe(world, f"give {bq.council_part('keel')[0]} {bq.council_part('keel')[1] * 2}")
-    raced = council_probe(world, f"race {COUNCIL_SLOTS + council_ware_keys().index('keel')}")
+    raced = council_race(world, COUNCIL_SLOTS + council_ware_keys().index("keel"))
     bought = raced["inventory"]
     after = council_probe(world, "keel")
     moved = sum((after["origin"][i] - gone["origin"][i]) ** 2 for i in (0, 2)) ** 0.5

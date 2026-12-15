@@ -71,13 +71,14 @@ class CouncilRulesTest {
     void aLedgerKeepsItsCountsInADayAndClearsThemInTheNext() {
         CouncilRules.Ledger ledger = new CouncilRules.Ledger();
         ledger.roll(4);
-        ledger.filled[1] = 2;
+        ledger.fill(1);
+        ledger.fill(1);
         ledger.bought.put("hull", 3);
         ledger.roll(4);
-        assertEquals(2, ledger.filled[1]);
+        assertEquals(2, ledger.filled(1));
         assertEquals(3, ledger.bought("hull"));
         ledger.roll(5);
-        assertEquals(0, ledger.filled[1]);
+        assertEquals(0, ledger.filled(1));
         assertEquals(0, ledger.bought("hull"));
     }
 
@@ -284,11 +285,31 @@ class CouncilRulesTest {
         live.roll(1);
         for (int fill = 0; fill < CouncilRules.FILLS; fill++) {
             assertTrue(live.canFill(0));
-            live.filled[0]++;
+            live.fill(0);
         }
         assertFalse(live.canFill(0));
         assertTrue(live.canFill(1));
         live.roll(2);
         assertTrue(live.canFill(0));
+    }
+
+    @Test
+    void whatAPlayerCanEarnInADayAtOneTerminalIsWhatTheTerminalAlwaysAllowedOne() {
+        int ceiling = 0;
+        for (int slot = 0; slot < CouncilRules.SLOTS; slot++) {
+            ceiling += CouncilRules.TIERS.get(CouncilRules.SLOT_TIERS[slot]).stream().mapToInt(CouncilRules.Request::coins).max().orElseThrow() * CouncilRules.FILLS;
+        }
+        for (long epoch = 0; epoch < 60; epoch++) {
+            int income = CouncilRules.requests(31L, epoch).stream().mapToInt(r -> r.coins() * CouncilRules.FILLS).sum();
+            assertTrue(income <= ceiling, "income " + income);
+        }
+        assertEquals(28, ceiling);
+    }
+
+    @Test
+    void theDomesBoardIsTheSameForEveryPlayerAndTheWaresAreTheSameAtEveryTerminalForNow() {
+        assertEquals(CouncilRules.board(5L, 40), CouncilRules.requests(5L, 40));
+        assertEquals(CouncilRules.WARES, CouncilRules.waresAt(5L));
+        assertEquals(CouncilRules.WARES, CouncilRules.waresAt(6L));
     }
 }

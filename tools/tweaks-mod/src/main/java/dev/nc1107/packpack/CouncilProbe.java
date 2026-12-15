@@ -60,7 +60,11 @@ public final class CouncilProbe {
                                 .then(Commands.literal("reclaim")
                                         .then(Commands.argument("ship", StringArgumentType.word()).executes(CouncilProbe::reclaim)))
                                 .then(Commands.literal("race")
-                                        .then(Commands.argument("index", IntegerArgumentType.integer(0, 64)).executes(CouncilProbe::race)))
+                                        .then(Commands.literal("open")
+                                                .then(Commands.argument("index", IntegerArgumentType.integer(0, 64)).executes(CouncilProbe::raceOpen)))
+                                        .then(Commands.literal("take")
+                                                .then(Commands.argument("who", IntegerArgumentType.integer(0, 1)).executes(CouncilProbe::raceTake)))
+                                        .then(Commands.literal("close").executes(CouncilProbe::raceClose)))
                                 .then(Commands.literal("survey").executes(CouncilProbe::survey))
                                 .then(Commands.literal("column")
                                         .then(Commands.argument("x", IntegerArgumentType.integer())
@@ -245,49 +249,58 @@ public final class CouncilProbe {
 
     private static final com.mojang.authlib.GameProfile RIVAL = new com.mojang.authlib.GameProfile(
             java.util.UUID.fromString("0d8f3a52-6b1c-4e7a-8f20-5a9c1e4b7d33"), "[PackPackRival]");
+    private static final MerchantMenu[] raceMenus = new MerchantMenu[2];
+    private static final FakePlayer[] racers = new FakePlayer[2];
 
     /**
      * Two players with a screen each open at one terminal, the rival holding what the angler holds, both with the offer's
-     * goods in the result slot; the angler takes them by a shift click and the rival then tries to. Reports what each
-     * holds at the end.
+     * goods in the result slot. The takes are separate commands, as separate players' clicks are separate packets: a
+     * function a trade starts only runs when the command that started it is over.
      */
-    private static int race(CommandContext<CommandSourceStack> context) {
+    private static int raceOpen(CommandContext<CommandSourceStack> context) {
         ServerLevel level = context.getSource().getLevel();
-        FakePlayer angler = AnglerProbe.angler(level);
-        FakePlayer rival = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, RIVAL);
         JsonObject json = new JsonObject();
         Optional<CouncilSite.Spot> spot = firstSpot(level);
         if (spot.isEmpty()) {
             return say(context.getSource(), json);
         }
-        rival.getInventory().clearContent();
-        for (ItemStack stack : angler.getInventory().items) {
-            rival.getInventory().add(stack.copy());
+        racers[0] = AnglerProbe.angler(level);
+        racers[1] = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, RIVAL);
+        racers[1].getInventory().clearContent();
+        for (ItemStack stack : racers[0].getInventory().items) {
+            racers[1].getInventory().add(stack.copy());
         }
         int index = IntegerArgumentType.getInteger(context, "index");
-        FakePlayer[] players = {angler, rival};
-        MerchantMenu[] menus = new MerchantMenu[2];
         JsonArray shown = new JsonArray();
         for (int i = 0; i < 2; i++) {
-            CouncilTrader trader = new CouncilTrader(level, spot.get().pos(), players[i]);
-            trader.setTradingPlayer(players[i]);
-            menus[i] = trader.menu(i + 1, players[i].getInventory());
-            if (index < menus[i].getOffers().size()) {
-                menus[i].setSelectionHint(index);
-                menus[i].tryMoveItems(index);
+            CouncilTrader trader = new CouncilTrader(level, spot.get().pos(), racers[i]);
+            trader.setTradingPlayer(racers[i]);
+            raceMenus[i] = trader.menu(i + 1, racers[i].getInventory());
+            if (index < raceMenus[i].getOffers().size()) {
+                raceMenus[i].setSelectionHint(index);
+                raceMenus[i].tryMoveItems(index);
             }
-            shown.add(menus[i].getSlot(2).hasItem());
+            shown.add(raceMenus[i].getSlot(2).hasItem());
         }
         json.add("shown", shown);
+        return say(context.getSource(), json);
+    }
+
+    private static int raceTake(CommandContext<CommandSourceStack> context) {
+        int who = IntegerArgumentType.getInteger(context, "who");
+        raceMenus[who].clicked(2, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, racers[who]);
+        return say(context.getSource(), new JsonObject());
+    }
+
+    /** Closes both screens and says what each player holds. */
+    private static int raceClose(CommandContext<CommandSourceStack> context) {
+        JsonObject json = new JsonObject();
         for (int i = 0; i < 2; i++) {
-            menus[i].clicked(2, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, players[i]);
+            raceMenus[i].removed(racers[i]);
         }
-        for (int i = 0; i < 2; i++) {
-            menus[i].removed(players[i]);
-        }
-        json.add("inventory", inventory(angler));
-        json.add("rival", inventory(rival));
-        rival.getInventory().clearContent();
+        json.add("inventory", inventory(racers[0]));
+        json.add("rival", inventory(racers[1]));
+        racers[1].getInventory().clearContent();
         return say(context.getSource(), json);
     }
 

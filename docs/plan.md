@@ -626,8 +626,12 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 - Using it opens the vanilla merchant screen (`CouncilTrader`, a `Merchant`), so there is no screen of our own to draw.
   The first four offers are the day's requests (goods in, coins out), the rest are the wares (coins in, goods out).
 - The board is a function of the terminal's position and the day, `gameTime / 24000` (`CouncilRules.board`): slots 1 and 2 draw from tier 1 (kelp blocks, cooked cod and salmon, bread, kelp), slot 3 from tier 2 (fish stew, baked cod stew, tin dust, charcoal, resin) and slot 4 from tier 3 (bronze and steel plates, rubber, raw cassiterite, galena, pyrite).
-  A request pays 1 coin (tier 1), 2 to 3 (tier 2) or 3 to 5 (tier 3) and is fillable twice a day.
-  What a terminal has paid and sold today is kept per terminal in the overworld's saved data (`CouncilBoard`), so it is shared by everyone in the dome and survives a restart.
+  A request pays 1 coin (tier 1), 2 to 3 (tier 2) or 3 to 5 (tier 3) and is fillable twice a day by each player.
+  What a player has paid and sold today at a terminal is kept by terminal and player in the overworld's saved data (`CouncilBoard` over the pure `CouncilAllowances`), so the board is the dome's and everyone's allowance on it is their own, and it survives a restart.
+  An allowance of a past day is dropped at the first look of a new day and one that took nothing is not saved, so the data is bounded by the players and terminals of one day.
+  The saved format before this was one ledger per terminal under `terminals`; it is not read, so an existing world starts the allowances fresh.
+  `CouncilRules.requests(terminal, epoch)` and `waresAt(terminal)` are where a dome's own specialty requests and wares are to be added; the allowance counts requests by slot and wares by key, so it needs no change for them.
+  The keel kit stays the world's: its daily limit is per player like any ware, but it is only sold while the one sub is lost.
 - Wares, per day: relic hull x8 for 2 coins (4 a day), relic glass x4 for 2 (4), a relic door for 3 (2), seeds for 1 each (wheat x8, potato, cabbage, tomato and rice x4, 4 a day), a full backtank for 10 (1) and a vent chart for 6 (2).
   The chart is a compass whose lodestone tracker points at the vent field nearest to the terminal.
 - Not sold on purpose: any metal, tool or diamond, which stay the sea's and the vents' to give (`tools/early_tier.py`), and sifter meshes, whose brass needs metal.
