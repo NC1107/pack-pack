@@ -31,7 +31,7 @@ final class SearchlightRule {
     /** A beam on a level line is held no higher than this above the floor under it, which a light that reaches only a few blocks needs to light the floor at all. */
     static final double FLOOR_CLEARANCE = 1.5;
     /** How far below a beam's place the floor is looked for. */
-    static final double FLOOR_PROBE = 14.0;
+    static final double FLOOR_PROBE = 24.0;
     /** The lamp moves its beams and casts its line this often; the entity tracker smooths the rest on the client. */
     static final int REFRESH_TICKS = 4;
     /** How often a beam checks that its lamp still wants it. */

@@ -33,7 +33,7 @@ LAMP_BUDGET_NS = 20_000
 COST_TICKS = 2000
 WATER_RADIUS = 4
 STONE_AHEAD = 13
-HIGH = 16
+HIGH = 24
 WATER_SETTLE_TICKS = 40
 GRID_STEP = 6
 GRID_SPAN = 12
@@ -207,10 +207,10 @@ def searchlight(ctx: Context) -> None:
         w.place(LAMP_CELL, "minecraft:water")
         settle(w)
         ctx.check("taking the lamp away takes its beams", beam_count(w) == 0, f"{beam_count(w)} beams")
-        side = (LAMP_CELL[0], LAMP_CELL[1] + HIGH, LAMP_CELL[2])
+        side = (LAMP_CELL[0] + 14, LAMP_CELL[1] + HIGH, LAMP_CELL[2])
         w.place(side, LAMP.replace("facing=up", "facing=east"))
         settle(w)
-        side_lens = (lens_world[0], lens_world[1] + HIGH, lens_world[2])
+        side_lens = (lens_world[0] + 14, lens_world[1] + HIGH, lens_world[2])
         ok, detail = beams_match(beam_positions(w), beams_wanted(side_lens, (1, 0, 0)), 0.1)
         ctx.check("a lamp looking level is tipped down so its line reaches a floor below the sub: the beams sink about 10 degrees", ok, f"{detail}; found {beam_positions(w)}")
         free = beams_wanted(side_lens, (1, 0, 0))[2]
