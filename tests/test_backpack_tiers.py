@@ -58,9 +58,10 @@ def test_iron_needs_steam_age_steel_plates_and_no_iron_at_all():
         assert not {i for i in ingredients(name) if "iron" in i and "backpack" not in i}, name
 
 
-def test_gold_needs_an_lv_part_and_diamond_an_mv_part():
+def test_gold_needs_an_lv_motor_and_diamond_an_lv_robot_arm_so_chapter_1_can_make_both():
     assert "gtceu:lv_electric_motor" in ingredients("gold_backpack")
-    assert "gtceu:mv_electric_motor" in ingredients("diamond_backpack")
+    assert "gtceu:lv_robot_arm" in ingredients("diamond_backpack")
+    assert "gtceu:mv_electric_motor" not in ingredients("diamond_backpack")
     for name in bt.STACK_LV:
         assert "gtceu:lv_electric_motor" in ingredients(name), name
     for name in bt.STACK_MV:

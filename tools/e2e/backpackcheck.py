@@ -47,6 +47,7 @@ const plus = (centre, edge) => [null, edge, null, edge, centre, edge, null, edge
 const steel = item('gtceu:steel_plate')
 const lv = item('gtceu:lv_electric_motor')
 const mv = item('gtceu:mv_electric_motor')
+const arm = item('gtceu:lv_robot_arm')
 const gold = item('minecraft:gold_ingot')
 const diamond = item('minecraft:diamond')
 const iron = item('minecraft:iron_ingot')
@@ -54,7 +55,7 @@ const result = {
   copper_to_iron: craft(plus(marked('sophisticatedbackpacks:copper_backpack'), steel)),
   basic_to_iron: craft(ring(marked('sophisticatedbackpacks:backpack'), steel)),
   iron_to_gold: craft(ring(marked('sophisticatedbackpacks:iron_backpack'), gold, lv)),
-  gold_to_diamond: craft(ring(marked('sophisticatedbackpacks:gold_backpack'), diamond, mv)),
+  gold_to_diamond: craft(ring(marked('sophisticatedbackpacks:gold_backpack'), diamond, arm)),
   old_copper_to_iron: craft(plus(marked('sophisticatedbackpacks:copper_backpack'), iron)),
   old_basic_to_iron: craft(ring(marked('sophisticatedbackpacks:backpack'), iron)),
   old_iron_to_gold: craft(ring(marked('sophisticatedbackpacks:iron_backpack'), gold)),

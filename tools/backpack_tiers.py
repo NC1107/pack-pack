@@ -2,7 +2,8 @@
 
 The mod makes every backpack and upgrade out of iron, gold, diamonds and ender pearls, which the sea gives long before
 the steam age. Here the backpack sizes follow the machine tiers: the basic and copper backpacks stay early, iron needs
-steam age steel plates, gold needs an LV part and diamond an MV part (an electric motor each). Stack upgrades and the
+steam age steel plates, gold needs an LV electric motor and diamond an LV robot arm (chapter 1 ends at LV, so the diamond backpack
+stays makeable in it); the upgrades that ask for more follow with an MV part. Stack upgrades and the
 other upgrades follow the same ladder, and the upgrades that asked for an ender pearl take ocean or GregTech goods
 instead. Netherite, Nether star, ghast tear, End crystal and ender eye recipes are left as the mod wrote them.
 
@@ -35,6 +36,7 @@ RECIPES = f"data/{MOD}/recipe/"
 STEEL = {"item": "gtceu:steel_plate"}
 LV_PART = {"item": "gtceu:lv_electric_motor"}
 MV_PART = {"item": "gtceu:mv_electric_motor"}
+LV_ARM = {"item": "gtceu:lv_robot_arm"}
 PART_KEY = "Q"
 IRON = {"tag": "c:ingots/iron"}
 
@@ -76,7 +78,7 @@ BACKPACKS = {
     "iron_backpack": (["SSS", "SBS", "SSS"], {"B": {"item": f"{MOD}:backpack"}, "S": STEEL}),
     "iron_backpack_from_copper": ([" S ", "SBS", " S "], {"B": {"item": f"{MOD}:copper_backpack"}, "S": STEEL}),
     "gold_backpack": (["GQG", "GBG", "GGG"], {"B": {"item": f"{MOD}:iron_backpack"}, "G": {"tag": "c:ingots/gold"}, PART_KEY: LV_PART}),
-    "diamond_backpack": (["DQD", "DBD", "DDD"], {"B": {"item": f"{MOD}:gold_backpack"}, "D": {"tag": "c:gems/diamond"}, PART_KEY: MV_PART}),
+    "diamond_backpack": (["DQD", "DBD", "DDD"], {"B": {"item": f"{MOD}:gold_backpack"}, "D": {"tag": "c:gems/diamond"}, PART_KEY: LV_ARM}),
 }
 CHANGED = sorted({*BACKPACKS, *STEEL_UPGRADES, *LV_UPGRADES, *MV_UPGRADES, *PEARL_SUBSTITUTES, *STACK_STEEL, *STACK_LV, *STACK_MV})
 FILLERS = ("c:dusts/redstone", "c:storage_blocks/redstone")
