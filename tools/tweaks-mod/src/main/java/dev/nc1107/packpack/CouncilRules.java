@@ -42,6 +42,18 @@ final class CouncilRules {
     record Part(String item, int count) {
     }
 
+    /** What the merchant menu's pay slot takes of an offer: one stack of coins. */
+    static final int COIN_SLOT_MAX = 64;
+
+    static int slotCoins(int price) {
+        return Math.min(price, COIN_SLOT_MAX);
+    }
+
+    /** The coins of a price above one stack, taken from the buyer's pockets besides the stack in the slot. */
+    static int surcharge(int price) {
+        return price - slotCoins(price);
+    }
+
     /**
      * A ware: {@code price} coins (and the {@code part}, if any) buy {@code count} of {@code item}, {@code limit} times a
      * day, to a player who has the advancement {@code needs}.
@@ -77,13 +89,16 @@ final class CouncilRules {
                     new Request("gtceu:rubber_ingot", 4, 5), new Request("gtceu:raw_cassiterite", 8, 6),
                     new Request("gtceu:raw_galena", 8, 6), new Request("gtceu:raw_pyrite", 8, 4)));
 
+    /** Chapter 1 ends at LV, so the MV bag stays off the terminal's list until chapter 2 turns this on. */
+    static final boolean MV_WARES_LISTED = false;
+
     /**
      * Plating for the sub to grow, the seed bank's refills, a full spare tank and a chart of the nearest vent field, then
      * the fabricator's work, which takes a GregTech part of the tier it needs as well as coins: a sonar for the helm's
      * readout, tanks that hold more, a keel to lay when the sub is lost, and the supply bags of each tier.
      * No metal, no tool and no diamond is sold: those stay the sea's to give, and the vents' reason to be visited.
      */
-    static final List<Ware> WARES = List.of(
+    private static final List<Ware> ALL_WARES = List.of(
             new Ware("hull", "packpack_tweaks:relic_hull", 8, 2, 4, Kind.PLAIN),
             new Ware("glass", "packpack_tweaks:relic_glass", 4, 2, 4, Kind.PLAIN),
             new Ware("door", "packpack_tweaks:relic_door", 1, 3, 2, Kind.PLAIN),
@@ -104,6 +119,9 @@ final class CouncilRules {
             new Ware("bag_steam", "packpack_tweaks:supply_bag_steam", 1, 25, 2, Kind.BAG_STEAM, STEAM, null),
             new Ware("bag_lv", "packpack_tweaks:supply_bag_lv", 1, 60, 2, Kind.BAG_LV, LV, null),
             new Ware("bag_mv", "packpack_tweaks:supply_bag_mv", 1, 140, 1, Kind.BAG_MV, MV, null));
+
+    /** What a terminal lists: every ware, but the MV bag while {@link #MV_WARES_LISTED} is off. */
+    static final List<Ware> WARES = ALL_WARES.stream().filter(w -> MV_WARES_LISTED || w.kind() != Kind.BAG_MV).toList();
 
     /**
      * Something the terminal buys outside the day's requests: {@code count} of {@code item} for {@code coins}, up to
