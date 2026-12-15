@@ -106,6 +106,81 @@ def test_a_fish_that_bites_only_in_the_nether_or_the_end_is_shut():
     assert not src.is_locked_table("minecraft:entities/enderman", set())
 
 
+def fish_file(fish: str, dimensions: list[str], bucket: str = "") -> dict[str, dict]:
+    data = {"fish": fish, "conditions": [{"type": "tide:dimension", "dimensions": dimensions}]}
+    if bucket:
+        data["bucket"] = bucket
+    return {f"data/tide/fishing/fish/void/{fish.split(':')[1]}.json": data}
+
+
+BAIT_TRAP = {"data/trap/loot_table/gameplay/fishtrap/bread.json":
+             {"type": "minecraft:fishing", "pools": [{"entries": [{"type": "minecraft:tag", "name": "c:raw_fish", "expand": True}]}]},
+             "data/c/tags/item/raw_fish.json": {"values": ["tide:enderfin", "tide:carp"]}}
+
+
+def test_a_trap_that_takes_any_fish_of_a_tag_does_not_give_a_fish_that_only_bites_in_the_end(tmp_path):
+    files = {**fish_file("tide:enderfin", ["minecraft:the_end"]), **BAIT_TRAP}
+    found = hidden(tmp_path, files, [], ["tide:enderfin", "tide:carp"])
+    assert found == {"tide:enderfin": "Nether and End fish"}
+
+
+def test_a_loot_table_that_is_not_a_fishing_one_still_opens_an_item_a_tag_lists(tmp_path):
+    files = {**fish_file("tide:enderfin", ["minecraft:the_end"]), **BAIT_TRAP}
+    files["data/trap/loot_table/gameplay/fishtrap/bread.json"]["type"] = "minecraft:chest"
+    assert hidden(tmp_path, files, [], ["tide:enderfin", "tide:carp"]) == {}
+
+
+def test_the_bucket_and_the_spawn_egg_of_an_end_fish_follow_it(tmp_path):
+    files = {**fish_file("tide:enderfin", ["minecraft:the_end"], "tide:enderfin_bucket")}
+    registry = ["tide:enderfin", "tide:enderfin_bucket", "tide:enderfin_spawn_egg"]
+    assert set(hidden(tmp_path, files, [], registry)) == set(registry)
+
+
+def test_a_lava_fish_keeps_its_bucket_and_spawn_egg_visible(tmp_path):
+    files = {**fish_file("tide:magma_mackerel", ["minecraft:overworld", "minecraft:the_nether"], "tide:magma_mackerel_bucket")}
+    registry = ["tide:magma_mackerel", "tide:magma_mackerel_bucket", "tide:magma_mackerel_spawn_egg"]
+    assert hidden(tmp_path, files, [], registry) == {}
+
+
+def test_the_spawn_egg_of_a_nether_mob_is_hidden(tmp_path):
+    registry = ["minecraft:blaze_spawn_egg", "minecraft:cod_spawn_egg", "minecraft:ghast_spawn_egg"]
+    assert set(hidden(tmp_path, {}, [], registry)) == {"minecraft:blaze_spawn_egg", "minecraft:ghast_spawn_egg"}
+
+
+def test_a_spawn_egg_something_open_gives_stays_visible(tmp_path):
+    chest = {"data/minecraft/loot_table/chests/open.json": table("minecraft:ghast_spawn_egg")}
+    assert set(hidden(tmp_path, chest, [], ["minecraft:blaze_spawn_egg", "minecraft:ghast_spawn_egg"])) == {"minecraft:blaze_spawn_egg"}
+
+
+def test_a_spawn_egg_kept_on_purpose_stays_visible(tmp_path):
+    assert hidden(tmp_path, {}, [], ["minecraft:blaze_spawn_egg"], keep={"minecraft:blaze_spawn_egg"}) == {}
+
+
+def test_netherite_gear_of_any_mod_is_hidden_because_only_a_smithing_recipe_makes_it(tmp_path):
+    smithing = {"id": "c:smith", "type": "minecraft:smithing_transform", "results": [{"item": "create:netherite_diving_helmet", "count": 1}]}
+    registry = ["create:netherite_diving_helmet", "farmersdelight:netherite_knife", "create:copper_diving_helmet"]
+    assert set(hidden(tmp_path, {}, [smithing], registry)) == {"create:netherite_diving_helmet", "farmersdelight:netherite_knife"}
+
+
+def test_a_netherite_named_item_an_open_recipe_makes_stays_visible(tmp_path):
+    recipes = [recipe("x:smelt", [["x:scrap"]], "x:netherite_nugget")]
+    assert hidden(tmp_path, {"data/m/loot_table/chests/c.json": table("x:scrap")}, recipes, ["x:scrap", "x:netherite_nugget"]) == {}
+
+
+def test_a_gregtech_ore_set_in_netherrack_or_end_stone_is_hidden_and_so_is_the_dust_only_it_gives(tmp_path):
+    recipes = [recipe("g:mac_n", [["gtceu:netherrack_tin_ore"]], "gtceu:netherrack_dust"),
+               recipe("g:mac_e", [["gtceu:endstone_tin_ore"]], "gtceu:endstone_dust"),
+               recipe("g:small", [["gtceu:netherrack_dust"]], "gtceu:small_netherrack_dust")]
+    registry = ["gtceu:netherrack_tin_ore", "gtceu:endstone_tin_ore", "gtceu:netherrack_dust", "gtceu:endstone_dust",
+                "gtceu:small_netherrack_dust"]
+    assert set(hidden(tmp_path, {}, recipes, registry)) == set(registry)
+
+
+def test_gregtech_ores_the_worldgen_and_the_vents_place_stay_visible(tmp_path):
+    registry = ["gtceu:basalt_garnierite_ore", "gtceu:basalt_cassiterite_ore", "gtceu:tin_ore", "gtceu:nether_quartz_ore"]
+    assert hidden(tmp_path, {}, [], registry) == {}
+
+
 def test_the_committed_list_is_for_the_committed_registry():
     assert FIXTURE["registry_sha256"] == jei_hidden.registry_digest(REGISTRY), (
         "the registry fixture changed without the hide list: `python3 tools/e2e_run.py recipes --update` recomputes both")
@@ -138,10 +213,14 @@ def test_no_item_a_quest_a_council_trade_or_a_chapter_recipe_uses_is_hidden():
 def test_the_hidden_items_are_the_nether_and_end_ones_the_owner_named():
     hidden_ids = set(FIXTURE["hidden"])
     assert {"minecraft:netherite_ingot", "minecraft:nether_star", "minecraft:end_stone", "minecraft:shulker_box",
-            "minecraft:ghast_tear", "tide:witherfin"} <= hidden_ids
+            "minecraft:ghast_tear", "tide:witherfin", "tide:enderfin", "tide:enderfin_bucket", "tide:enderfin_spawn_egg",
+            "tide:chorus_cod_bucket", "tide:chorus_cod_spawn_egg", "create:netherite_diving_helmet", "create:netherite_diving_boots",
+            "farmersdelight:netherite_knife", "gtceu:netherrack_dust", "gtceu:endstone_dust", "gtceu:netherrack_iron_ore",
+            "gtceu:endstone_iron_ore", "minecraft:blaze_spawn_egg"} <= hidden_ids
     assert not hidden_ids & {"minecraft:iron_ingot", "minecraft:ender_pearl", "minecraft:string", "gtceu:steel_plate",
                              "sophisticatedbackpacks:magnet_upgrade", "supplementaries:rope", "minecraft:kelp",
-                             "tide:magma_mackerel"}
+                             "tide:magma_mackerel", "tide:magma_mackerel_spawn_egg", "minecraft:blaze_rod", "minecraft:soul_sand",
+                             "minecraft:crying_obsidian", "gtceu:basalt_garnierite_ore", "minecraft:enderman_spawn_egg"}
 
 
 @pytest.mark.parametrize("category", sorted(set(FIXTURE["hidden"].values())))

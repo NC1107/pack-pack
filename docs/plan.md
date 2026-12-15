@@ -289,7 +289,7 @@ Tick things off when they're handled, add new ones when they come up.
 - [x] **Cooking, fishing, backpacks, decor, voice chat and backups (2026-12-08).**
   Farmer's Delight, Ocean's Delight, Tide, Aquaculture 2, Sophisticated Backpacks, Supplementaries, Create Deco, Create: Connected, Simple Voice Chat and Simple Backups.
   Kelp twists into string, rotten flesh cures into leather, and a campfire takes dried kelp blocks for logs, so backpacks, rods and the cooking pot can be made in the sea.
-  Backpacks follow the machine tiers (2026-12-14): the basic and copper ones stay early, iron needs steam age steel plates, gold an LV electric motor and diamond an MV one, and the stack and advanced upgrades climb the same ladder (`tools/backpack_tiers.py`, overrides in `pack/kubejs/data/sophisticatedbackpacks`).
+  Backpacks follow the machine tiers (2026-12-14): the basic and copper ones stay early, iron needs steam age steel plates, gold an LV electric motor and diamond an LV robot arm (chapter 1 ends at LV), and the stack and advanced upgrades climb the same ladder (`tools/backpack_tiers.py`, overrides in `pack/kubejs/data/sophisticatedbackpacks`).
   The upgrades that wanted an ender pearl take a magnetic steel rod, dried kelp, ink or a slime ball instead, and Supplementaries' rope and sack are made from twine because wild flax is off.
   Tide's ocean fish bite at every depth, Aquaculture's copies of the sea's fish come up as the sea's own fish, and their fished crates and boxes are salvaged like the ruins.
   Land generation is off: wild crops and flax, road signs, cave urns and Supplementaries' galleon.
