@@ -224,6 +224,7 @@ public final class RelicHelm {
         start.screw().ifPresent(centre -> checks.add(screwCheck(level, origin.offset(centre))));
         checks.add(doorCheck(level, start.door().map(origin::offset), from, to));
         checks.add(new Check("cabin_dry", !cabinFlooded(level, start, origin), new Result("flooded"), ""));
+        checks.add(hullRatedCheck(level, from, to));
         return checks;
     }
 
@@ -308,6 +309,18 @@ public final class RelicHelm {
         }
         return new Check("doors_shut", open.isEmpty(), new Result("door_open", names),
                 open.isEmpty() ? "no door open to the sea" : "open to the sea: " + String.join("; ", where));
+    }
+
+    private static Check hullRatedCheck(Level level, BlockPos from, BlockPos to) {
+        Optional<HullRatings.Weak> weak = HullRatings.weakest(level, from, to);
+        if (weak.isEmpty()) {
+            return new Check("hull_rated", true, new Result("hull_unrated"), "every block on the outside is rated for the depth");
+        }
+        HullRatings.Weak block = weak.get();
+        BlockPos at = block.pos();
+        return new Check("hull_rated", false, new Result("hull_unrated", block.state().getBlock().getName(), at.getX(), at.getY(), at.getZ(),
+                block.rating(), block.depth()), block.state().getBlock().getName().getString() + " at " + at.toShortString()
+                + " is rated " + block.rating() + " m, the sea there is " + block.depth() + " m");
     }
 
     private static int bladesAt(ServerLevel level, BlockPos centre) {

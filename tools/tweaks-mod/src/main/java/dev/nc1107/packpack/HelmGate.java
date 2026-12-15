@@ -16,7 +16,8 @@ final class HelmGate {
             "thruster_not_seated", "message.packpack_tweaks.helm.gap.seated",
             "screw_incomplete", "message.packpack_tweaks.helm.gap.screw",
             "door_open", "message.packpack_tweaks.helm.gap.door",
-            "flooded", "message.packpack_tweaks.helm.gap.flooded");
+            "flooded", "message.packpack_tweaks.helm.gap.flooded",
+            "hull_unrated", "message.packpack_tweaks.helm.gap.unrated");
 
     /** One missing part: the lang key of its phrase and the arguments of that phrase. */
     record Gap(String key, List<Object> args) {

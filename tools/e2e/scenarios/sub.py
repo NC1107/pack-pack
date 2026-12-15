@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import re
 import statistics
 
@@ -15,7 +16,7 @@ from e2e.diagnose import computer
 from e2e.scenarios import Invalid, scenario
 from e2e.scenarios.context import Context, rebase_contacts
 from e2e.telemetry import TelemetryError
-from e2e.ship import CHUNK_TICKS, CLEARANCE_LAUNCH, ORIGIN, Flight, World, forward_lever, reverse_lever, world_pos, xyz
+from e2e.ship import CHUNK_TICKS, CLEARANCE_LAUNCH, ORIGIN, Flight, LaunchRefused, World, forward_lever, reverse_lever, world_pos, xyz
 
 HOVER_S = 15.0
 LAUNCH_PHASE_S = 15.0
@@ -256,6 +257,115 @@ def launch_hover(ctx: Context) -> None:
         ctx.terrain_budget(flight)
     else:
         ctx.skip_check("no contacts after the launch phase", "the hull never reached clearance 3, so no phase follows it")
+
+
+LIFT_TILT_MAX = 25.0
+STONE = "minecraft:stone"
+OAK_TRAPDOOR = "minecraft:oak_trapdoor[facing=north,half=bottom,open=false,waterlogged=true]"
+SEARCHLIGHT = "packpack_tweaks:hull_searchlight[facing=up,lit=true,waterlogged=true]"
+PLATING = "packpack_tweaks:relic_hull"
+CHEST = "minecraft:chest[facing=south,type=single,waterlogged=false]"
+
+
+def on_top(x: int, z: int) -> start_sub.Cell:
+    """The free cell above the highest block of the launched sub in that column."""
+    return (x, max(c[1] for c in start_sub.launched_blocks() if c[0] == x and c[2] == z) + 1, z)
+
+
+def beside(x: int, y: int, side: int) -> start_sub.Cell:
+    """The free cell next to the hull's flank at that height, on the port (-1) or starboard (+1) side."""
+    z = max(abs(c[2]) for c in start_sub.launched_blocks() if c[0] == x and c[1] == y) + 1
+    return (x, y, z * side)
+
+
+def on_the_bow(y: int) -> start_sub.Cell:
+    return (max(c[0] for c in start_sub.launched_blocks() if c[1] == y and c[2] == 0) + 1, y, 0)
+
+
+# What a player adds to the start sub before the launch, and whether the hull check has to turn it away: a block Deep Seas
+# does not rate for the sea at the crater (stone, a trapdoor) keeps her ballast pumps from draining, so she stays on the floor.
+LAUNCH_CASES: dict[str, tuple[bool, list[tuple[start_sub.Cell, str]]]] = {
+    "baseline": (False, []),
+    "plating_on_top": (False, [(on_top(0, 0), PLATING)]),
+    "plating_on_port": (False, [(beside(0, 5, -1), PLATING)]),
+    "plating_row_on_top": (False, [(on_top(x, 0), PLATING) for x in range(-3, 4)]),
+    "lamp_on_top": (False, [(on_top(0, 0), SEARCHLIGHT)]),
+    "lamp_on_port": (False, [(beside(0, 5, -1), SEARCHLIGHT.replace("facing=up", "facing=north"))]),
+    "chest_inside": (False, [(start_sub.named_blocks()["step"], CHEST)]),
+    "stone_on_top": (True, [(on_top(0, 0), STONE)]),
+    "trapdoor_on_top": (True, [(on_top(0, 0), OAK_TRAPDOOR)]),
+    "stone_on_top_aft": (True, [(on_top(-4, 0), STONE)]),
+    "stone_on_port": (True, [(beside(0, 5, -1), STONE)]),
+    "stone_on_bow": (True, [(on_the_bow(5), STONE)]),
+    "stone_on_aft_flank": (True, [(beside(-8, 5, 1), STONE)]),
+    "four_stones_on_top": (True, [(on_top(x, z), STONE) for x, z in ((-3, -2), (-3, 2), (3, -2), (3, 2))]),
+}
+
+
+def lift_record(flight: Flight) -> dict:
+    """How a launch went: how long she took to rise and to clear the floor by 3 blocks, and how far she heeled over."""
+    samples = flight.samples
+    tilts = []
+    for s in samples:
+        x, y, z, w = s["quat"]
+        tilts.append(math.degrees(math.acos(max(-1.0, min(1.0, 1 - 2 * (x * x + z * z))))))
+    first_clear = next((s["tick"] - samples[0]["tick"] for s in samples if (s.get("clearance_below") or 0.0) >= 3.0), None)
+    first_rise = next((s["tick"] - samples[0]["tick"] for s in samples if s["vy"] > 0.1), None)
+    return {"ticks_to_rise": first_rise, "ticks_to_clear": first_clear, "max_tilt": round(max(tilts), 1), "end_tilt": round(tilts[-1], 1),
+            "cracks": (flight.last.get("hull") or {}).get("cracks")}
+
+
+def fit_chest_full(world: World, cell: start_sub.Cell) -> None:
+    for slot in range(SLOT_COUNT):
+        world.server.rcon(f"item replace block {xyz(world_pos(cell))} container.{slot} with minecraft:stone 64", resend=True)
+
+
+SLOT_COUNT = 27
+
+
+@scenario("sub.launch_modified", "a start sub with blocks added before the launch (top, flanks, bow, stern, several, a full chest) lifts out of "
+          "her crater level, or the helm refuses her and says which block; each case tried more than once", moving=True)
+def launch_modified(ctx: Context) -> None:
+    """The cases are the ones that failed before the fix: a stone, a trapdoor or a lamp on her top each kept her on the floor
+    or rolled her onto the crater wall. Blocks Deep Seas rates for the crater's depth lift her as the bare sub does; one it
+    does not rate is turned away by the helm with its name and position, the sub is as she was, and without the block she
+    launches. The cases to run and their repeats are PACKPACK_LAUNCH_CASES (comma separated) and PACKPACK_LAUNCH_REPEATS."""
+    wanted = [n for n in os.environ.get("PACKPACK_LAUNCH_CASES", ",".join(LAUNCH_CASES)).split(",") if n]
+    repeats = int(os.environ.get("PACKPACK_LAUNCH_REPEATS", "2"))
+    for name in wanted:
+        refused, additions = LAUNCH_CASES[name]
+        for attempt in range(repeats):
+            world = ctx.boot(f"{name}-{attempt}")
+            label = f"{name} #{attempt}"
+
+            def add(w: World, additions=additions) -> None:
+                for cell, block in additions:
+                    w.place(cell, block)
+                    if block == CHEST:
+                        fit_chest_full(w, cell)
+
+            if refused:
+                try:
+                    ctx.start_flight(world, before_launch=add)
+                    ctx.check(f"{label}: the helm turns the unrated block away", False, "she launched")
+                    world.kill()
+                    continue
+                except LaunchRefused as refusal:
+                    reply = world.launch()
+                    ctx.check(f"{label}: the helm refuses and names the block and where it is",
+                              reply.get("result") == "hull_unrated" and not reply.get("launched")
+                              and any(f"{c[0] + ORIGIN[0]} {c[1] + ORIGIN[1]} {c[2] + ORIGIN[2]}" in reply.get("message", "")
+                                      for c, _ in additions), f"{reply} ({refusal})")
+                for cell, _ in additions:
+                    world.place(cell, "minecraft:water")
+            flight = ctx.start_flight(world, before_launch=None if refused else add)
+            ok = wait_for_clearance(flight)
+            flight.run(5.0 if ok else 15.0)
+            record = lift_record(flight)
+            ctx.note(**{f"{name}_{attempt}": record})
+            print(f"CASE {name} #{attempt} lifted={ok} {record}", flush=True)
+            ctx.check(f"{label}: lifts clear of the crater and stays level", ok and record["end_tilt"] < LIFT_TILT_MAX, str(record))
+            world.kill()
 
 
 @scenario("sub.launch_scan", "the cabin reads sealed in the tick of the launch, before any player in it could be ticked (the launch crush)")
