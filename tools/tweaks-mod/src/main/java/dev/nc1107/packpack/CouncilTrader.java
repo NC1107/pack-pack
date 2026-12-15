@@ -6,6 +6,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
@@ -14,6 +15,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.MerchantContainer;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -36,7 +43,9 @@ import org.jetbrains.annotations.Nullable;
  * day's requests come first, each paying coins for the goods handed in, then the wares coins buy, some with a GregTech
  * part as the second payment. A ware the viewer has not proven the tier of, or the keel kit while the viewer's sub is
  * not lost, is listed used up, so the list keeps its places and the viewer can see what is coming. A trade counts
- * against the ledger as it is taken, so two players at one terminal draw on one board.
+ * against the ledger as it is taken, so two players at one terminal draw on one board. The offers are a copy of the
+ * ledger made when the screen opened, so every offer asks the live ledger again at the moment of the trade
+ * ({@link Menu}), before anything is paid.
  */
 final class CouncilTrader implements Merchant {
     private static final ResourceLocation BACKTANK_AIR = ResourceLocation.parse("create:banktank_air");
@@ -51,6 +60,7 @@ final class CouncilTrader implements Merchant {
     private final Set<String> proven = new HashSet<>();
     @Nullable
     private Player customer;
+    private long stockedEpoch;
 
     CouncilTrader(ServerLevel level, BlockPos pos, @Nullable Player viewer) {
         this.level = level;
@@ -68,7 +78,73 @@ final class CouncilTrader implements Merchant {
     static void open(Player player, ServerLevel level, BlockPos pos) {
         CouncilTrader trader = new CouncilTrader(level, pos, player);
         trader.setTradingPlayer(player);
-        trader.openTradingScreen(player, Component.translatable("block.packpack_tweaks.council_terminal"), 1);
+        var id = player.openMenu(new SimpleMenuProvider((window, inventory, viewer) -> trader.menu(window, inventory),
+                Component.translatable("block.packpack_tweaks.council_terminal")));
+        if (id.isPresent()) {
+            player.sendMerchantOffers(id.getAsInt(), trader.offers, 1, trader.getVillagerXp(), trader.showProgressBar(), trader.canRestock());
+        }
+    }
+
+    MerchantMenu menu(int window, Inventory inventory) {
+        return new Menu(window, inventory, this);
+    }
+
+    /**
+     * The merchant menu with the goods in the result slot checked against the live ledger before they can be taken: the
+     * result of a stale screen is already in the slot, and the vanilla menu pays only after the goods have changed hands.
+     */
+    private static final class Menu extends MerchantMenu {
+        private final CouncilTrader trader;
+
+        Menu(int window, Inventory inventory, CouncilTrader trader) {
+            super(window, inventory, trader);
+            this.trader = trader;
+        }
+
+        @Override
+        public void clicked(int slotId, int button, ClickType type, Player player) {
+            if (slotId == RESULT_SLOT && !stillSold(player)) {
+                return;
+            }
+            super.clicked(slotId, button, type, player);
+        }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int index) {
+            if (index == RESULT_SLOT && !stillSold(player)) {
+                return ItemStack.EMPTY;
+            }
+            return super.quickMoveStack(player, index);
+        }
+
+        private boolean stillSold(Player player) {
+            Slot result = getSlot(RESULT_SLOT);
+            if (!result.hasItem() || !(((MerchantContainer) result.container).getActiveOffer() instanceof Priced priced) || priced.allowed()) {
+                return true;
+            }
+            trader.restock();
+            result.set(ItemStack.EMPTY);
+            slotsChanged(result.container);
+            if (player instanceof ServerPlayer viewer) {
+                viewer.displayClientMessage(Component.translatable("message.packpack_tweaks.council.gone"), true);
+                viewer.sendMerchantOffers(containerId, trader.offers, 1, 0, false, trader.canRestock());
+            }
+            return false;
+        }
+    }
+
+    /** The offers made again from the live ledger, for a screen that found out it was out of date. */
+    private void restock() {
+        offers.clear();
+        counted.clear();
+        stock();
+    }
+
+    /** The ledger as it stands now, or null if the day has turned since the screen was stocked: its board is another one. */
+    @Nullable
+    private CouncilRules.Ledger live() {
+        CouncilRules.Ledger ledger = CouncilBoard.of(level).ledger(level, pos);
+        return ledger.epoch == stockedEpoch ? ledger : null;
     }
 
     MerchantOffers offers() {
@@ -78,14 +154,19 @@ final class CouncilTrader implements Merchant {
     private void stock() {
         CouncilBoard board = CouncilBoard.of(level);
         CouncilRules.Ledger ledger = board.ledger(level, pos);
+        stockedEpoch = ledger.epoch;
         var requests = CouncilRules.board(pos.asLong(), ledger.epoch);
         for (int slot = 0; slot < requests.size(); slot++) {
             CouncilRules.Request request = requests.get(slot);
             ItemStack coins = stack(CouncilRules.COIN, request.coins());
             int index = slot;
-            add(new ItemCost(item(request.item()), request.count()), coins, ledger.filled[slot], CouncilRules.FILLS, () -> ledger.filled[index]++);
+            add(new ItemCost(item(request.item()), request.count()), coins, ledger.filled[slot], CouncilRules.FILLS, () -> {
+                CouncilRules.Ledger now = live();
+                return now != null && now.canFill(index);
+            }, () -> ledger.filled[index]++);
         }
         boolean lost = CouncilRules.WARES.stream().anyMatch(w -> w.kind() == CouncilRules.Kind.KEEL && CouncilRules.open(w, proven)) && Keel.lost(level);
+        BooleanSupplier keelOpen = () -> Keel.lost(level) && Keel.site(level, pos).isPresent();
         Optional<BlockPos> keelSite = lost ? Keel.site(level, pos) : Optional.empty();
         for (CouncilRules.Ware ware : CouncilRules.WARES) {
             ItemStack goods = goods(ware, keelSite);
@@ -94,7 +175,11 @@ final class CouncilTrader implements Merchant {
                 int uses = open ? ledger.bought(ware.key()) : ware.limit();
                 Optional<ItemCost> part = Optional.ofNullable(ware.part()).map(p -> new ItemCost(item(p.item()), p.count()));
                 int slotCoins = Math.min(ware.price(), COIN_SLOT_MAX);
-                add(new ItemCost(item(CouncilRules.COIN), slotCoins), part, goods, uses, ware.limit(), ware.price() - slotCoins, () -> {
+                BooleanSupplier stillOpen = () -> {
+                    CouncilRules.Ledger now = live();
+                    return now != null && CouncilRules.open(ware, proven) && now.canBuy(ware) && (ware.kind() != CouncilRules.Kind.KEEL || keelOpen.getAsBoolean());
+                };
+                add(new ItemCost(item(CouncilRules.COIN), slotCoins), part, goods, uses, ware.limit(), ware.price() - slotCoins, stillOpen, () -> {
                     ledger.bought.merge(ware.key(), 1, Integer::sum);
                     if (ware.kind() == CouncilRules.Kind.KEEL) {
                         layKeel();
@@ -104,8 +189,8 @@ final class CouncilTrader implements Merchant {
         }
     }
 
-    private void add(ItemCost cost, ItemStack result, int uses, int maxUses, Runnable count) {
-        add(cost, Optional.empty(), result, uses, maxUses, 0, count);
+    private void add(ItemCost cost, ItemStack result, int uses, int maxUses, BooleanSupplier allowed, Runnable count) {
+        add(cost, Optional.empty(), result, uses, maxUses, 0, allowed, count);
     }
 
     /**
@@ -114,16 +199,26 @@ final class CouncilTrader implements Merchant {
      */
     private final class Priced extends MerchantOffer {
         private final int surcharge;
+        private final BooleanSupplier allowed;
 
-        Priced(ItemCost cost, Optional<ItemCost> second, ItemStack result, int maxUses, int surcharge) {
+        Priced(ItemCost cost, Optional<ItemCost> second, ItemStack result, int maxUses, int surcharge, BooleanSupplier allowed) {
             super(cost, second, result, 0, maxUses, 0, 0.0f);
             this.surcharge = surcharge;
+            this.allowed = allowed;
+        }
+
+        /** Whether the live ledger still has this offer to give. */
+        boolean allowed() {
+            return allowed.getAsBoolean();
         }
 
         @Override
         public boolean satisfiedBy(ItemStack first, ItemStack second) {
-            if (!super.satisfiedBy(first, second) || surcharge == 0) {
-                return super.satisfiedBy(first, second);
+            if (!super.satisfiedBy(first, second) || !allowed.getAsBoolean()) {
+                return false;
+            }
+            if (surcharge == 0) {
+                return true;
             }
             int carried = customer == null ? 0 : customer.getInventory().countItem(item(CouncilRules.COIN));
             if (carried >= surcharge) {
@@ -149,8 +244,8 @@ final class CouncilTrader implements Merchant {
         }
     }
 
-    private void add(ItemCost cost, Optional<ItemCost> second, ItemStack result, int uses, int maxUses, int surcharge, Runnable count) {
-        MerchantOffer offer = new Priced(cost, second, result, maxUses, surcharge);
+    private void add(ItemCost cost, Optional<ItemCost> second, ItemStack result, int uses, int maxUses, int surcharge, BooleanSupplier allowed, Runnable count) {
+        MerchantOffer offer = new Priced(cost, second, result, maxUses, surcharge, allowed);
         for (int i = 0; i < uses; i++) {
             offer.increaseUses();
         }

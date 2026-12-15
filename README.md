@@ -107,7 +107,7 @@ LV: the deeper tank (200 coins and 4 LV circuits, 20 minutes) and the LV supply 
 MV: the MV supply bag (140 coins).
 A supply bag opens into a roll of its tier's loot table, so what it holds is data (`data/packpack_tweaks/loot_table/bags`) and never reaches past the tier: the steam bag has tin and sulfur dust, resin, rubber, red alloy and vacuum tubes, the LV bag the quartzite, apatite, cadmium and stibnite dust that nothing else gives plus resistors and circuits, the MV bag nickel, silver, aluminium and chromite dust plus circuits.
 They sell a few times a day.
-The keel kit is for the day the sub is lost, which is the day the first launch is on record and she is no longer loaded with dry standing room at her helm (sunk, crushed, flooded or left far behind), or, before the first launch, the day her helm is gone from the crash site.
+The keel kit is for the day the sub is lost, which is the day the first launch is on record and she is destroyed or has no dry standing room at her helm (sunk, crushed or flooded); a sub that is only parked with nobody near her is not lost, and the terminal looks at her last place before it says so, or, before the first launch, the day her helm is gone from the crash site.
 The terminal then lays a new keel on a flat, clear stretch of sea floor 60 to 180 blocks outside the dome with everything a launch needs seated, and the compass it sells points at her.
 She becomes the start sub for good: the launch, the respawn cabin, the wake spot and the dock follow her, and the old ship is forgotten.
 Nothing it sells is a metal or a diamond, and each dome keeps its own board, so the ledger is shared by everyone in it and survives a restart.
