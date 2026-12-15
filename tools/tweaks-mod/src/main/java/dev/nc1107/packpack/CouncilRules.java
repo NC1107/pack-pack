@@ -1,7 +1,6 @@
 package dev.nc1107.packpack;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -148,31 +147,73 @@ final class CouncilRules {
         return proven.contains(ware.needs());
     }
 
-    /** What one terminal has paid and sold in the day it last looked at. */
+    /**
+     * The requests up at the terminal under {@code terminal} on {@code epoch}. The board is the dome's, the same for
+     * everyone who comes to it; this and {@link #waresAt} are the two places a dome's own specialty is to be added.
+     */
+    static List<Request> requests(long terminal, long epoch) {
+        return board(terminal, epoch);
+    }
+
+    /** The wares the terminal under {@code terminal} sells, whoever buys. */
+    static List<Ware> waresAt(long terminal) {
+        return WARES;
+    }
+
+    /**
+     * What one player has paid and sold at one terminal in the day it last looked at: the requests are counted by their
+     * place on the board and the wares by their key, so a terminal with other requests or other wares needs no other shape.
+     */
     static final class Ledger {
         long epoch = Long.MIN_VALUE;
-        int[] filled = new int[SLOTS];
+        private final Map<Integer, Integer> filled = new HashMap<>();
         final Map<String, Integer> bought = new HashMap<>();
 
         /** A new day wipes the day's counts; the same day keeps them. */
         void roll(long today) {
             if (today != epoch) {
                 epoch = today;
-                Arrays.fill(filled, 0);
+                filled.clear();
                 bought.clear();
             }
+        }
+
+        int filled(int slot) {
+            return filled.getOrDefault(slot, 0);
+        }
+
+        void fill(int slot) {
+            filled.merge(slot, 1, Integer::sum);
         }
 
         int bought(String key) {
             return bought.getOrDefault(key, 0);
         }
 
+        void buy(String key) {
+            bought.merge(key, 1, Integer::sum);
+        }
+
         boolean canFill(int slot) {
-            return filled[slot] < FILLS;
+            return filled(slot) < FILLS;
         }
 
         boolean canBuy(Ware ware) {
             return bought(ware.key()) < ware.limit();
+        }
+
+        boolean untouched() {
+            return filled.isEmpty() && bought.isEmpty();
+        }
+
+        Map<Integer, Integer> filledCounts() {
+            return Map.copyOf(filled);
+        }
+
+        void restore(long day, Map<Integer, Integer> counts, Map<String, Integer> sold) {
+            epoch = day;
+            filled.putAll(counts);
+            bought.putAll(sold);
         }
     }
 
