@@ -672,7 +672,7 @@ def build_steam() -> tuple[Quest, ...]:
             subtitle=f"Bring back {VENT_DIAMONDS} diamonds."),
         Quest("lv_harvest", "Kelp Cutters", (
             f"One LV kit takes about {aqua(f'{LV_KIT_KELP:,} kelp')}, in steel and rubber both: too much to cut by hand.",
-            bullet(f"Put a {gold('mechanical harvester')} on a contraption that sweeps a kelp bed and let it fill a chest."),
+            bullet(f"A {gold('mechanical bearing')} turns a {gold('linear chassis')} arm, a {gold('chest')} in line and a {gold('mechanical harvester')} at its tip: it cuts the kelp it sweeps through."),
             bullet("Kelp cut above its base grows back, so a wide bed is a standing supply."),
             gray("Kelp grows slowly, so plant a wide bed."),
         ), 22, 6, "create:mechanical_harvester", (item("create:mechanical_harvester"),), after=("steam_steel",),

@@ -853,7 +853,7 @@
 		}
 		{
 			dependencies: ["49B4C50102DC8ACF"]
-			description: ["One LV kit takes about &b3,400 kelp&r, in steel and rubber both: too much to cut by hand." "&7•&r Put a &6mechanical harvester&r on a contraption that sweeps a kelp bed and let it fill a chest." "&7•&r Kelp cut above its base grows back, so a wide bed is a standing supply." "&7Kelp grows slowly, so plant a wide bed.&r"]
+			description: ["One LV kit takes about &b3,400 kelp&r, in steel and rubber both: too much to cut by hand." "&7•&r A &6mechanical bearing&r turns a &6linear chassis&r arm, a &6chest&r in line and a &6mechanical harvester&r at its tip: it cuts the kelp it sweeps through." "&7•&r Kelp cut above its base grows back, so a wide bed is a standing supply." "&7Kelp grows slowly, so plant a wide bed.&r"]
 			icon: { count: 1, id: "create:mechanical_harvester" }
 			id: "19481F74F2CB7CE9"
 			rewards: [{
