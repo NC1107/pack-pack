@@ -133,7 +133,7 @@ LEVER_FACING = "east"
 LEVERS_ON = ("FOLLOW", "GOVERNOR")
 # What each lever does, as the lines of the sign above it (a sign line holds about fifteen characters).
 LEVER_SIGNS = {
-    "FOLLOW": ("FOLLOW", "Holds depth", "over the floor"),
+    "FOLLOW": ("FOLLOW", "Keel over the", "floor, off=HOLD"),
     "GOVERNOR": ("GOVERNOR", "Slows her near", "terrain"),
 }
 
@@ -750,8 +750,9 @@ LOG_PAGES = [
     "Your diving suit is in your pack. Put it on before you open the door: helmet, chestplate, leggings and boots "
     "in the armour slots, not the hotbar. Carry the backtank, the helmet breathes from it. "
     "Without the suit the water crushes you this deep.",
-    "Your tank starts half full, about five minutes of air, and the suit locker at the air station has a spare. "
-    "The air station by the door tops tanks up: hold the crank and it fills, about a minute for a full one.",
+    f"Your tank starts half full, about {world_layers.BACKTANK_MINUTES // 2} minutes of air, and the suit locker at the air station has a spare. "
+    "To fill one, set it under the air station crank by the door and hold the crank: about a minute for a full tank.",
+    "Your quest book is in the last slot of your hotbar. Right-click it to see what to do next.",
     "The barrel by the furnace has dried kelp. It burns, so the furnace works. "
     "In the forest, break kelp at its base and the whole column comes down.",
     "The engine bay is empty, the thruster gone. The screw on the stern needs nine propellers, "
@@ -763,7 +764,7 @@ LOG_PAGES = [
     "The onboard computer and the sonar only wake once she lifts off. Until then they say Not aboard a vessel "
     "and No sonar on board, which is normal. Press the computer page buttons with a left click, right click does nothing there.",
     f"$({DOME_LINE_KEY}) The relic computer prints a compass that points at its airlock. "
-    "The dome lies too deep to walk to, so the sub takes you down. Follow mode clears the ridges. In Hold mode stay at 120 m or shallower.",
+    "The sub takes you down: FOLLOW clears the ridges, in HOLD stay at 120 m or shallower. Beam-on within 35 m, press X to dock.",
 ]
 
 

@@ -787,7 +787,6 @@ def execute(tier: Tier) -> None:
     m.a_second_click_with_a_card_prints_nothing()
     m.tooltip_frame()
     m.stage_airlock()
-    m.quest_check("dome", "when the player enters the dome")
     m.a_stone_hut_in_the_dome_holds()
     if not report.ok or tier.options.skip_voyage:
         tier.recorder = None
@@ -795,7 +794,7 @@ def execute(tier: Tier) -> None:
         m.stage_voyage(spec, report)
         m.quest_check("launch", "when the sub launches")
         m.quest_check("helmsman", "after 256 blocks under way")
-        m.quest_check("voyage", "when the player cycles through after sailing there")
+        m.quest_check("dome", "once the player who entered the dome has sailed there too")
         m.last_leave_with_no_card_at_all()
     m.finish_quests()
     tier.run.notes["set_up_over_rcon"] = m.setup

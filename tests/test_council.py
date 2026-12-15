@@ -23,7 +23,7 @@ GT_TIER = {
 
 
 def text(key: str) -> str:
-    return " ".join(next(q for q in bq.COUNCIL if q.key == key).description)
+    return " ".join(bq.plain(line) for line in next(q for q in bq.COUNCIL if q.key == key).description)
 
 
 def test_the_quests_follow_the_terminal_after_the_first_dome():
@@ -97,6 +97,17 @@ def test_the_bags_have_the_scarce_dusts_and_a_daily_limit():
     for key in ("bag_steam", "bag_lv", "bag_mv"):
         count, price, limit = bq.council_ware(key)
         assert (count, limit) in {(1, 1), (1, 2)} and 25 <= price <= 300
+
+
+def test_the_story_pays_coins_in_a_range_that_buys_nothing_gated_early():
+    story = bq.CHAPTER1 + bq.STEAM
+    assert all(q.coins > 0 for q in story if not q.optional or q.key in ("fish_trap", "lamp"))
+    assert 130 <= sum(q.coins for q in story) <= 170
+    cheapest_gated = min(bq.council_ware(key)[1] for key in ("sonar", "deep", "deeper", "keel", "bag_steam", "bag_lv", "bag_mv"))
+    assert max(q.coins for q in story) < cheapest_gated
+    early = ("wake", "suit", "air", "kelp", "tools", "sediment", "salvage", "alloy", "dredge", "andesite", "zinc")
+    assert all(1 <= q.coins <= 2 for q in story if q.key in early)
+    assert sum(q.coins for q in story if q.key in early) < cheapest_gated
 
 
 def test_the_ware_prices_fit_the_owner_range():

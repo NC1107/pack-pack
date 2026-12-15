@@ -34,7 +34,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "35581945cc27935ce9000619f1f657c69aaec009401812f0bcf1c6048c7acdc8"
+hash = "1ba76dec7de28efe4a4212e45aa05675a84f7414978a64d12b6c58b72fe5baef"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -1585,6 +1585,10 @@ file = "datapacks/pack-pack-worldgen/data/myths_of_the_sea/neoforge/biome_modifi
 hash = "a32ff195ce13fc17488ca7eb0535a132cf0434e57c0162cc9ca5bdac8dcd1513"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/air.json"
+hash = "7937bbc3f7e9c70e39a41bc899a708997cd415e0e9d7be4568a040413b0eec97"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/advancement/chapter1/dock.json"
 hash = "c54cb28868e516cb2adc5480c4edb5b9b9aeeb2eda0847f0566cd0ddd64586a2"
 
@@ -1962,7 +1966,7 @@ hash = "b4f922673533a3908ff6b804fa507ca1362caa768e9991aaf5b4fc2218356ed2"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_46.mcfunction"
-hash = "6ffd16463afebf36ec9e690faa7182ca000c2568467ccdcee9c03502d014874e"
+hash = "1aced43b16b363ed01f98dbf94aadafe564293737f1d81cf29f96810e35dfe7e"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_46_entry.mcfunction"
@@ -2030,11 +2034,11 @@ hash = "3d5d6e823fdaba7f2404048e3ba50b21e8d048845b7f35019b9452202489ecd9"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_log.mcfunction"
-hash = "60b912ca474626a907fab4c3d7f7cdec36ccdf65b9fb10b031c5245d42c6dca9"
+hash = "baba5ae55992c155ce2459f8959561f48f1ff1ec4abbccec17e85dd41375fc82"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/place_new_player.mcfunction"
-hash = "5dab682f782db77eb24b00d3ff65862ac8230353cafd9ebd55ec13e1a0ff2d10"
+hash = "ec5796d4a41ca3025f5ee7a6779c27800c96ca5c5c2db9c72ba2dd3d1a1ec1bd"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/refresh_start.mcfunction"
@@ -3777,7 +3781,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "bba0bfa5b28694a04d1af1120be3435aceabed5f481a5aa1942f0bc10e8cea88"
+hash = "b88bf7e7984eefbf83f75f2084268d67aa51ca263f0ee4afe311dd7278c64e23"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

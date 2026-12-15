@@ -9,15 +9,20 @@
 	quest_links: [ ]
 	quests: [
 		{
-			description: ["You came to in the bed of your own sub, dead on the sea floor 200 m down." "The expedition log on the lectern just aft of the door tells how you got here and where the nearest dome is."]
+			description: ["Your sub lies dead &b200 m&r down on the sea floor." "&7•&r Read the &6expedition log&r on the lectern aft of the door." "&7•&r Then climb outside by the ladder under the pressure door." "&7Flooded or lost? You wake here again in a fresh suit.&r"]
 			icon: { count: 1, id: "minecraft:written_book" }
 			id: "35045DFCA6A842A6"
 			rewards: [{
 				id: "2F4EEF5D5702B0BB"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "77E2B4C614F9C6E1"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			shape: "hexagon"
+			subtitle: "Read the log, then climb outside."
 			tasks: [{
 				id: "46E8A03DF00CF41C"
 				type: "checkmark"
@@ -28,14 +33,19 @@
 		}
 		{
 			dependencies: ["35045DFCA6A842A6"]
-			description: ["Your diving suit and a half-full backtank are in your pack, with a spare tank in the suit locker at the air station by the door." "Wear all four pieces: move them into the armour slots, or the water crushes you. The tank only needs to be somewhere in your pack." "The way out is the pressure door in the starboard side. The boots can't swim, so climb the ladder under the door to get back in."]
+			description: ["Your &6suit&r and a half-full &6backtank&r are in your pack." "&7•&r Wear &call four pieces&r in the armour slots, or the water crushes you." "&7•&r The tank can stay in your pack. A spare hangs in the locker by the door." "&7•&r The boots can't swim: &aclimb the ladder&r under the pressure door to get back in."]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "2D402DF8A770B8BE"
 			rewards: [{
 				id: "42DFD5C6948782A1"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "2B159D253E96D5BA"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Wear all four pieces before you open the door."
 			tasks: [{
 				advancement: "packpack:chapter1/suited"
 				criterion: ""
@@ -47,7 +57,7 @@
 			y: 0.0d
 		}
 		{
-			description: ["One spare suit, and only one." "Die out there with the suit in your pack and your grave lies where nobody gets to it without one. Tick the box to claim a full suit and backtank, a harpoon gun and a wrench, once per player, and wear it in the armour slots before you open the door."]
+			description: ["One spare suit, for when your grave lies out of reach." "&7•&r Tick the box: a full &6suit and backtank&r, &6harpoon gun&r and &6wrench&r, once per player." "&7•&r Wear it in the armour slots before you open the door."]
 			icon: { count: 1, id: "create_submarine:diving_chestplate" }
 			id: "48579EF522E89C84"
 			optional: true
@@ -80,6 +90,7 @@
 				item: { components: {"create:banktank_air": 600}, count: 1, id: "create:copper_backtank" }
 				type: "item"
 			}]
+			subtitle: "A second suit, claimed once."
 			tasks: [{
 				id: "75B002EF42ECD6BA"
 				title: "I need the spare suit"
@@ -91,17 +102,24 @@
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["The air station beside the door still works: hold its crank to fill the spare tank standing under it." "Above the waterline the air burns, so there is no breathing up there."]
+			description: ["The air station fills a placed &6backtank&r while a &ahand crank&r turns above it." "&7•&r Break the spare tank under the crank and place yours in its spot." "&7•&r Hold the crank: &b60 seconds&r fill &b10 minutes&r of breath. Break the tank to take it." "&7Fill it in dry air, never on the open sea floor.&r"]
 			icon: { count: 1, id: "create:hand_crank" }
 			id: "03F5F725C00E8CA5"
 			rewards: [{
 				id: "7EEBE13419B9AEBC"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "64AD098A6ED25C76"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Fill your own backtank at the crank."
 			tasks: [{
+				advancement: "packpack:chapter1/air"
+				criterion: ""
 				id: "70854F017A02B335"
-				type: "checkmark"
+				type: "advancement"
 			}]
 			title: "Air"
 			x: 4.0d
@@ -109,14 +127,19 @@
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["The furnace holds 1 dried kelp block as fuel, and the barrel beside it 2 more, 16 dried kelp and 4 cooked cod: your first hours." "No trees grow down here. Dried kelp blocks burn, and craft into planks." "The chest holds a harpoon gun: fire a line at a fish to drag it in, then cook it. Sharks and drowned fight the line, so let go if one gets angry."]
+			description: ["The furnace holds &61 dried kelp block&r, the barrel &62 more&r, 16 dried kelp and 4 cooked cod." "&7•&r The book wants 4: pack 9 dried kelp into a block." "&7•&r Your kit's &6harpoon gun&r drags fish in on a line. &cSharks and drowned fight it&r: let go." "&7A lost one crafts from 3 copper ingots, 2 iron nuggets and a redstone.&r"]
 			icon: { count: 1, id: "minecraft:dried_kelp_block" }
 			id: "40BC90ED63EB9E60"
 			rewards: [{
 				id: "0BB38855DFF1C4EA"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "7901E844E6DB7EDC"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Pack up 4 dried kelp blocks."
 			tasks: [{
 				id: "3D72DB566E9896A8"
 				item: { count: 1, id: "minecraft:dried_kelp_block" }
@@ -129,7 +152,31 @@
 		}
 		{
 			dependencies: ["40BC90ED63EB9E60"]
-			description: ["The boots can't swim, so fish come to a trap. Set it in the water: it does nothing in air or in a dome." "Kelp in the first slot is bait: a baited trap lands a fish about every 3 minutes, an unbaited one every 10. Traps within 8 blocks of each other share their fish, so space them out."]
+			description: ["No trees grow here: wood starts as &6kelp&r." "&7•&r A dried kelp block crafts into four oak planks; two planks into four sticks." "&7•&r A &6wooden shovel&r (a plank over two sticks) is all the sediment needs." "&7There is no wooden pickaxe or axe in this pack: the first are iron, from the sifter's iron.&r"]
+			icon: { count: 1, id: "minecraft:wooden_shovel" }
+			id: "2C466C8D68634A3A"
+			rewards: [{
+				id: "6A7B76394BF0E71A"
+				type: "xp"
+				xp: 25
+			}, {
+				id: "428DDE43CEE24C1D"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			subtitle: "Make a wooden shovel from kelp."
+			tasks: [{
+				id: "5E217924F956460D"
+				item: { count: 1, id: "minecraft:wooden_shovel" }
+				type: "item"
+			}]
+			title: "Wood and Tools"
+			x: 0.0d
+			y: 4.0d
+		}
+		{
+			dependencies: ["40BC90ED63EB9E60"]
+			description: ["Set a &6fish trap&r &bin the water&r: it does nothing in air or in a dome." "&7•&r &6Kelp&r in the first slot is bait: a fish about every &b3 minutes&r, &b10&r without." "&7Traps within 8 blocks of each other share their fish.&r"]
 			icon: { count: 1, id: "packpack_tweaks:fish_trap" }
 			id: "08514F32B12A6A49"
 			optional: true
@@ -137,7 +184,12 @@
 				id: "5CF479ACDAD7672F"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "6B8D7307A411A644"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Fish without a line."
 			tasks: [{
 				id: "09C104C1FC3D6606"
 				item: { count: 1, id: "packpack_tweaks:fish_trap" }
@@ -149,14 +201,19 @@
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["Three subs went down near yours, each with a sea lantern still burning: a supply skiff about 70 blocks east (64, 24), a survey sub about 115 blocks north (40, -110) and a council courier about 140 blocks west (-120, 70)." "Each hull was crushed and split by the pressure, and its barrel lies wedged in a gap at the foot of the wreck." "The skiff's barrel holds 2 propellers, 18 iron nuggets, 6 copper ingots, 12 redstone, 4 andesite alloy and 6 relic hull plating. The survey sub's holds 9 iron ingots, a mechanical press, 4 shafts, 2 cogwheels, 8 clay balls, 8 redstone and 6 relic hull plating. The courier's holds 2 encased shafts, 4 copper ingots and 9 iron nuggets, and its stern still holds its drive."]
+			description: ["Three wrecks lie near your sub, hulls crushed and split by the pressure. Each keeps a sea lantern burning." "&7•&r &bSupply Skiff about 70 blocks east (64, 24)&r: 2 propellers, 18 iron nuggets, 6 copper ingots, 12 redstone, 4 andesite alloy and 6 relic hull plating." "&7•&r &bSurvey Sub about 115 blocks north (40, -110)&r: 9 iron ingots, a mechanical press, 4 shafts, 2 cogwheels, 8 clay balls, 8 redstone and 6 relic hull plating." "&7•&r &bCouncil Courier about 140 blocks west (-120, 70)&r: 2 encased shafts, 4 copper ingots and 9 iron nuggets, and the stern holds its drive."]
 			icon: { count: 1, id: "minecraft:barrel" }
 			id: "2D8DD96E25D91D9C"
 			rewards: [{
 				id: "56053FF25F1C2664"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "252C59691CD5DCE5"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Three wrecks hold the parts you need."
 			tasks: [{
 				id: "561E9D8478DCCE27"
 				item: { count: 1, id: "create:propeller" }
@@ -168,7 +225,7 @@
 		}
 		{
 			dependencies: ["2D8DD96E25D91D9C"]
-			description: ["No light reaches the floor. A diving lamp lights the water around you from either hand, so it works in the off hand beside the helmet." "A wreck's sea lantern drops the prismarine crystals it needs. Check its recipe."]
+			description: ["No light reaches the floor." "&7•&r A &6diving lamp&r works from either hand, even the off hand beside the helmet." "&7A wreck's sea lantern drops the prismarine crystals it needs.&r"]
 			icon: { count: 1, id: "packpack_tweaks:diving_lamp" }
 			id: "79C7E067695E2E1D"
 			optional: true
@@ -176,7 +233,12 @@
 				id: "3F615E0F48AF28A7"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "56847197E4E72055"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "A lamp for the dark water."
 			tasks: [{
 				id: "6E414BA40941FCA1"
 				item: { count: 1, id: "packpack_tweaks:diving_lamp" }
@@ -187,16 +249,20 @@
 			y: 0.0d
 		}
 		{
-			dependencies: ["40BC90ED63EB9E60"]
-			description: ["There is no stone on the sea floor. Sea sediment packs from sand and gravel and smelts into stone." "Small rust-brown patches of rich sea sediment lie around wrecks and ruins. Mine them with a shovel: it sifts for about a quarter more metal." "The boots don't swim, so dig down in steps rather than straight down."]
+			dependencies: ["2C466C8D68634A3A"]
+			description: ["No stone down here: &6sea sediment&r packs from sand and gravel and smelts into stone." "&7•&r &6Rich sea sediment&r lies in rust-brown patches around wrecks and ruins. Mine it with a shovel for about a quarter more metal." "&7Dig down in steps: the boots don't swim.&r"]
 			icon: { count: 1, id: "packpack_tweaks:sea_sediment" }
 			id: "1F44F229946C285E"
-			optional: true
 			rewards: [{
 				id: "417E921118B26708"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "1A8BF77A647627B7"
+				item: { count: 1, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Dig sediment, the raw stuff of everything."
 			tasks: [{
 				id: "323F812B0C6FF5BF"
 				item: { count: 1, id: "packpack_tweaks:sea_sediment" }
@@ -205,19 +271,23 @@
 			}]
 			title: "Sea Sediment"
 			x: 2.0d
-			y: 4.0d
+			y: 6.0d
 		}
 		{
-			dependencies: ["1F44F229946C285E"]
-			description: ["The start of everything Create. The clay it needs comes out of the sifter."]
+			dependencies: ["34A963B56FDB52AD"]
+			description: ["A stone, a gravel and a clay ball craft two &6andesite&r. Smelted sediment gives the stone." "&7•&r The clay comes out of the sifter, so this waits for it." "&7The screw's alloy and the power cell's both start here.&r"]
 			icon: { count: 1, id: "minecraft:andesite" }
 			id: "0CB226B63D94E9F6"
-			optional: true
 			rewards: [{
 				id: "665515D599EEE12A"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "5D2E20019A37BFF7"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Craft andesite from stone, gravel and clay."
 			tasks: [{
 				id: "4DD54709C4F18D5E"
 				item: { count: 1, id: "minecraft:andesite" }
@@ -225,19 +295,24 @@
 				type: "item"
 			}]
 			title: "Andesite"
-			x: 2.0d
+			x: 6.0d
 			y: 6.0d
 		}
 		{
 			dependencies: ["2D8DD96E25D91D9C"]
-			description: ["Andesite alloy is where Create's shafts, cogwheels and hand crank start. The salvage barrels already hold some." "Use the alloy on a placed dried kelp block to make a casing. Break a casing with an axe to pick it up: by hand it barely cracks."]
+			description: ["Andesite alloy starts Create's shafts, cogwheels and hand crank. The wrecks hold some." "&7•&r Craft more: &6two andesite&r and &6two iron or zinc nuggets&r in a two by two, the nuggets on one diagonal and the andesite on the other." "&7•&r Alloy on a placed dried kelp block makes a &6casing&r: break it with an &6axe&r."]
 			icon: { count: 1, id: "create:andesite_alloy" }
 			id: "2FD9EC30CB840A15"
 			rewards: [{
 				id: "3F90F6EA6F822E69"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "7BCA431C8644861F"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Craft andesite alloy."
 			tasks: [{
 				id: "24A58175BC2EFEFA"
 				item: { count: 1, id: "create:andesite_alloy" }
@@ -249,15 +324,20 @@
 			y: 4.0d
 		}
 		{
-			dependencies: ["2FD9EC30CB840A15"]
-			description: ["A sifter shakes sea sediment through a mesh and keeps the metal. It works dry, so it stands inside the sub." "" "It is turned from below. Try the floor just west of the crafting table: set a block there, put the sifter on top, take the block away and place the hand crank in the gap." "" "Fit the mesh, drop in a stack of sediment and hold use on the crank: about 32 seconds for 64. An empty hand takes out what is left." "{@pagebreak}" "Each sift gives iron nuggets (50%), raw iron (20%), copper nuggets (40%, 2 at a time), zinc nuggets (12%), clay (25%), flint (10%), grains of tin dust (15%) and grains of sulfur dust (6%)." "" "Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots, raw iron smelts into one, and tin and sulfur are for the steam age." "{@pagebreak}" "The relic thruster can turn the sifter instead of the crank: put it in the gap under the sifter with a lever on it." "" "A brass mesh lifts raw iron to 30% and zinc to 20% and finds some gold. The advanced brass mesh, for the brass sifter only, lifts them again and finds redstone."]
+			dependencies: ["2FD9EC30CB840A15", "1F44F229946C285E"]
+			description: ["A &6sifter&r shakes sediment through a mesh and keeps the metal. It works dry, so it stands &binside the sub&r." "&7•&r Build it just west of the crafting table: set a block there, put the sifter on top, take the block away and place the &ahand crank&r in the gap." "&7•&r Fit the mesh, add a stack of sediment and hold use on the crank: about &b32 seconds&r for 64." "&7An empty hand takes out what is left.&r" "{@pagebreak}" "Each sift gives:" "&7•&r &6iron nuggets&r &7(50%)&r" "&7•&r &6raw iron&r &7(20%)&r" "&7•&r &6copper nuggets&r &7(40%, 2 at a time)&r" "&7•&r &6zinc nuggets&r &7(12%)&r" "&7•&r &6clay&r &7(25%)&r" "&7•&r &6flint&r &7(10%)&r" "&7•&r &6grains of tin dust&r &7(15%)&r" "&7•&r &6grains of sulfur dust&r &7(6%)&r" "&7Iron nuggets only feed andesite alloy. Copper and zinc nuggets pack into ingots, raw iron smelts into one.&r" "{@pagebreak}" "&7•&r The &6relic thruster&r can turn the sifter instead of the crank: put it in the gap under the sifter with a lever on it." "&7•&r A &6brass mesh&r lifts raw iron to 30% and zinc to 20% and finds some gold."]
 			icon: { count: 1, id: "createsifter:sifter" }
 			id: "34A963B56FDB52AD"
 			rewards: [{
 				id: "0FCF00A72D783C54"
 				type: "xp"
 				xp: 50
+			}, {
+				id: "1432B546879F8D37"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Build a sifter in the sub and crank it."
 			tasks: [{
 				id: "1A712459E7557C70"
 				item: { count: 1, id: "createsifter:sifter" }
@@ -269,14 +349,19 @@
 		}
 		{
 			dependencies: ["34A963B56FDB52AD"]
-			description: ["Zinc is rare: about 12 sifts in 100, and 9 nuggets make an ingot. The battery needs 2 ingots, so expect about 150-200 sifts, 3 or 4 stacks." "Raw iron comes up in the same sifts, so one long campaign pays for the screw's iron too. Digging the sediment is the real work: bring a shovel."]
+			description: ["Zinc is rare: about 12 sifts in 100, and 9 nuggets make an ingot." "&7•&r The battery needs &62 zinc ingots&r: expect about 150-200 sifts, 3 or 4 stacks." "&7Raw iron comes up in the same sifts, so one campaign pays for the screw's iron too. Bring a shovel.&r"]
 			icon: { count: 1, id: "create:zinc_ingot" }
 			id: "1F145AF68BEBADC8"
 			rewards: [{
 				id: "66BCC6D90FE1E7D1"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "5EA472B4F00CC6C5"
+				item: { count: 2, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Sift 2 zinc ingots for the battery."
 			tasks: [{
 				id: "75913F9F47D0B7AA"
 				item: { count: 1, id: "create:zinc_ingot" }
@@ -289,14 +374,19 @@
 		}
 		{
 			dependencies: ["1F145AF68BEBADC8"]
-			description: ["The sub's relic battery is flat: it is the block beside the relic computer at the back of the bridge, on the port side. Around noon a little light reaches the floor and it wakes, but the charge won't hold." "Craft a new power cell and use it on the battery, and it holds a charge day and night."]
+			description: ["The relic battery is flat. It sits &bbeside the relic computer at the back of the bridge, on the port side&r." "&7•&r Craft a &6relic power cell&r and use it on the battery: it holds a charge day and night." "&7Around noon a little light wakes the old one, but the charge won't hold.&r"]
 			icon: { count: 1, id: "packpack_tweaks:relic_power_cell" }
 			id: "292561B7223B918E"
 			rewards: [{
 				id: "066D11A4E7AA0F49"
 				type: "xp"
 				xp: 50
+			}, {
+				id: "3519ADE184C0FBA4"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Replace the flat battery's cell."
 			tasks: [{
 				id: "41B2D856B0E89744"
 				item: { count: 1, id: "packpack_tweaks:relic_power_cell" }
@@ -308,14 +398,19 @@
 		}
 		{
 			dependencies: ["292561B7223B918E"]
-			description: ["With steady power the relic computer on the bridge can finish decrypting the council records." "It prints a keycard for the dome to the east and a Council Bearing, a compass that points at the dome's airlock." "Lost them? Use the computer again and it prints more after 30 seconds."]
+			description: ["With steady power the relic computer on the bridge can decrypt the council records." "&7•&r Use it: it prints a &6keycard&r for the dome to the east and a &6Council Bearing&r, a compass that points at the airlock." "&7Lost them? It prints more after 30 seconds.&r"]
 			icon: { count: 1, id: "packpack_tweaks:council_keycard" }
 			id: "3A4298BCF71C2458"
 			rewards: [{
 				id: "4A9793F499BE74F7"
 				type: "xp"
 				xp: 100
+			}, {
+				id: "40944B6BA3A8F63E"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Get the keycard and the Council Bearing."
 			tasks: [{
 				advancement: "packpack:chapter1/keycard"
 				criterion: ""
@@ -327,16 +422,21 @@
 			y: 4.0d
 		}
 		{
-			dependencies: ["3A4298BCF71C2458"]
-			description: ["The nearest dome's airlock faces your sub, under a sea lantern." "The dome stands on the bottom of a basin about 230 m down, deeper than the suit holds (220 m), so go by sub. Moor right in front of the airlock and key in quickly: out of the sub the pressure starts to hurt at once." "The Council Bearing compass points at it. Hold the keycard in your hand and right-click the door: it cycles you through without letting the sea in." "Follow mode clears the ridges and follows the floor down into the basin; in hold mode stay at 120 m or shallower over the ridges, then dive."]
+			dependencies: ["3A4298BCF71C2458", "78AE596B5E6A2FAF"]
+			description: ["The airlock faces your sub, under a sea lantern. The &6Council Bearing&r compass and the helm's readout point at it." "The dome stands on the bottom of a basin &b229 m&r down, deeper than the suit holds (&b220 m&r): go by sub." "&7•&r &aFOLLOW&r clears the ridges and follows the floor down into the basin." "&7•&r In &aHOLD&r stay at &b120 m&r or shallower over the ridges, then dive." "{@pagebreak}" "&7•&r &6Dock&r: bring her beam-on to the airlock, within &b35 m&r, and press &aX&r at the wheel." "&7•&r The helm eases her in and her side door opens into the airlock tube. Press X again to cast off." "&7•&r No berth? Stop in front of the airlock and key in on foot. Hold the &6keycard&r in your hand and right-click the door: it cycles you through." "&cOut of the sub the pressure hurts at once, so be quick.&r"]
 			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
 			id: "1D67DAADD871F608"
 			rewards: [{
 				id: "111F5A918EDA528C"
 				type: "xp"
 				xp: 200
+			}, {
+				id: "0B40F3C966BBC0BC"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
 			shape: "hexagon"
+			subtitle: "Take the sub to the dome and dock."
 			tasks: [{
 				advancement: "packpack:chapter1/dome"
 				criterion: ""
@@ -349,14 +449,19 @@
 		}
 		{
 			dependencies: ["1D67DAADD871F608"]
-			description: ["Every dome's airlock tube holds a cache of relic plating, glass and a door: the plating your sub is made of, and the way to make her bigger."]
+			description: ["Every dome's airlock tube holds a cache of &6relic plating&r, glass and a door: your sub's own material." "&7•&r Build out from her hull a block at a time: plating, glass and a door hold &b450 m&r, where wood, stone and iron give way." "&7A cracked or lost hull block is mended with the same plating.&r"]
 			icon: { count: 1, id: "packpack_tweaks:relic_hull" }
 			id: "0CE50F13FC9906C3"
 			rewards: [{
 				id: "2CDC8A690841C666"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "284867151424D462"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Collect relic plating to grow the sub."
 			tasks: [{
 				id: "1EBD46DBF29891AD"
 				item: { count: 1, id: "packpack_tweaks:relic_hull" }
@@ -369,14 +474,19 @@
 		}
 		{
 			dependencies: ["2D8DD96E25D91D9C"]
-			description: ["The council courier's stern still holds a relic thruster. Mine it out, quickest with a pickaxe, and bring it home." "Take the hatch in the deck near the stern down into the engine bay and place it on the pedestal on the bow side of the gearbox: it seats itself." "It runs while the repaired relic battery is within 16 blocks, or on a redstone signal. Until it is seated, a lever on it lets it turn the sifter."]
+			description: ["The courier's stern holds a &6relic thruster&r. Mine it out, quickest with a pickaxe, and bring it home." "&7•&r Take the deck hatch near the stern down into the engine bay." "&7•&r Place it on the pedestal on the bow side of the gearbox." "&7It runs within 16 blocks of the repaired battery, or on a redstone signal. A lever on it lets it turn the sifter first.&r"]
 			icon: { count: 1, id: "packpack_tweaks:relic_thruster" }
 			id: "3AEEADEC87A536D2"
 			rewards: [{
 				id: "56AC5E8E7E49A892"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "6D95BBA076068AAA"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Salvage the thruster from the courier."
 			tasks: [{
 				id: "5E93676216091E2E"
 				item: { count: 1, id: "packpack_tweaks:relic_thruster" }
@@ -387,15 +497,20 @@
 			y: 2.0d
 		}
 		{
-			dependencies: ["3AEEADEC87A536D2", "34A963B56FDB52AD"]
-			description: ["The screw takes 9 submarine propellers and the skiff's 2 spares fit. Craft 7 more: 28 iron sheets." "" "That is about 34 ingots, 9 of them in the survey sub's barrel: smelt about 25 raw iron, about 125 sifts." "{@pagebreak}" "The survey sub's mechanical press makes sheets: put an ingot on a depot under it and crank it from a side that shows a shaft end. GregTech's way works by hand but takes twice the iron: 68 ingots." "" "The screw also takes 9 andesite alloy and the wrecks hold 4: make at least 10 more from the stone branch." "" "Tick the first box when you have the press and the second when you have every sheet or plate: pressing uses them up, so the book cannot count them."]
+			dependencies: ["3AEEADEC87A536D2", "34A963B56FDB52AD", "0CB226B63D94E9F6"]
+			description: ["The screw takes &69 propellers&r; the skiff's 2 spares fit. Craft 7 more: 28 iron sheets." "&7•&r That is about 34 ingots, 9 of them in the survey sub's barrel." "&7•&r Smelt about 25 raw iron: about 125 sifts." "{@pagebreak}" "&7•&r The survey sub's &6mechanical press&r makes sheets: an ingot on a depot under it, cranked from a shaft end." "&7•&r GregTech's plates by hand take twice the iron: 68 ingots." "&7•&r The screw also takes 9 andesite alloy and the wrecks hold 4: make at least 10 more from the stone branch." "&7Tick the first box when you have the press, the second when you have every sheet or plate: pressing uses them up.&r"]
 			icon: { count: 1, id: "create:iron_sheet" }
 			id: "39028BC71C43F09C"
 			rewards: [{
 				id: "0EACCCF6EC46E1A0"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "06473D35805BEAD6"
+				item: { count: 4, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Press 28 iron sheets for the propellers."
 			tasks: [{
 				id: "36D15592CFCBF0FB"
 				title: "I have the mechanical press"
@@ -411,14 +526,19 @@
 		}
 		{
 			dependencies: ["39028BC71C43F09C"]
-			description: ["9 submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about 4 blocks a second." "Mount them from outside, at the stern end of the sub, on the nine glowing marks on the transom. The sub has relic shaft seals where the drive meets the hull, so nothing needs cutting through it." "Right-click the relic helm on the bridge to see how many are on and what else she lacks." "Tick the box when all of them are on the transom: each leaves your pack as you mount it, so the book cannot count them."]
+			description: ["9 submarine propellers in a 3 by 3 on the transom, turned by the thruster, cruise at about &b4 blocks&r a second." "&7•&r Mount them from outside, at the stern end, on the nine glowing marks." "&7•&r The relic shaft seals where the drive meets the hull mean nothing needs cutting." "&7Right-click the relic helm to see how many are on. Tick the box when all are: each leaves your pack as you mount it.&r"]
 			icon: { count: 1, id: "create_submarine:submarine_propeller" }
 			id: "3359E9C3F3F42114"
 			rewards: [{
 				id: "0F030E2A45C501C4"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "3EF65043193867F8"
+				item: { count: 4, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Mount the propellers on the transom."
 			tasks: [{
 				id: "2B82B954A71939A8"
 				title: "I have mounted all 9 propellers on the transom"
@@ -430,14 +550,19 @@
 		}
 		{
 			dependencies: ["3359E9C3F3F42114", "292561B7223B918E"]
-			description: ["Right-click the relic helm on the bridge: it lists every part she still lacks, from the battery to a door left open to the sea. Shut the side door first." "" "When nothing is lacking, right-click the helm again to free her. The relic door holds the sea back as you step through, so you can leave her at depth." "" "Lose the sub before a dome and you wake on the sea floor where she crashed, in a fresh suit." "{@pagebreak}" "A hard hit cracks her plating, and each crack makes her give out shallower. Right-click a crack with the wrench from your kit, once per crack level. A lost plate is replaced with relic hull plating: the skiff's and the survey sub's barrels keep spares."]
+			description: ["&aRight-click&r the relic helm: it lists every part she still lacks, from the battery to an open door. Shut the side door first." "&7•&r When nothing is lacking, right-click again to free her." "&cLose the sub before a dome and you wake on the sea floor in a fresh suit.&r" "{@pagebreak}" "A hard hit cracks her plating, and each crack makes her give out shallower." "&7•&r &aRight-click&r a crack with the &6wrench&r from your kit, once per crack level." "&7•&r Replace a lost plate with &6relic hull plating&r: the skiff's and the survey sub's barrels keep spares."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "69C256244DE84789"
 			rewards: [{
 				id: "37E9F00077B6F984"
 				type: "xp"
 				xp: 100
+			}, {
+				id: "5ED09DBB9F32826C"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Free the sub at the helm."
 			tasks: [{
 				advancement: "packpack:chapter1/launch"
 				criterion: ""
@@ -450,15 +575,19 @@
 		}
 		{
 			dependencies: ["69C256244DE84789"]
-			description: ["Right-click the ship's wheel in front of the seat to take it and drive: W and S go ahead and astern, A and D turn, Space rises and Left Shift dives. Esc lets go." "Two levers beside the seat start on. FOLLOW keeps her keel about 5 blocks over the floor. GOVERNOR is on: it slows her for rising ground and walls and stops her short of them. Switch it off at your own risk." "The helm never takes the sail within 10 m of the surface, where the air burns. Take her 256 blocks to finish."]
+			description: ["&aRight-click&r the ship's wheel in front of the seat to drive. &aEsc&r lets go." "&7•&r &aW&r and &aS&r go ahead and astern, &aA&r and &aD&r turn, &aSpace&r rises, &aLeft Shift&r dives and &aX&r docks at a dome." "&7•&r Take her 256 blocks to finish. The helm never takes the sail within &b10 m&r of the surface, where the air burns." "{@pagebreak}" "Two levers beside the seat start on." "&7•&r &aGOVERNOR&r is on: it slows her for rising ground and walls. &cSwitch it off at your own risk.&r" "&7•&r &aFOLLOW&r keeps her keel about &b5 blocks&r over the floor. Off, she is in &aHOLD&r and keeps her depth."]
 			icon: { count: 1, id: "packpack_tweaks:relic_helm" }
 			id: "78AE596B5E6A2FAF"
-			optional: true
 			rewards: [{
 				id: "704503303A5B0E23"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "3173E9C85A8349E5"
+				item: { count: 3, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Drive her 256 blocks."
 			tasks: [{
 				advancement: "packpack:chapter1/helmsman"
 				criterion: ""
@@ -470,57 +599,20 @@
 			y: 2.0d
 		}
 		{
-			dependencies: ["78AE596B5E6A2FAF"]
-			description: ["Sail her to the dome's airlock: the Council Bearing compass points at it." "Pull alongside the airlock, step out of the sub and cycle through with the keycard within five minutes."]
-			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
-			id: "2220081ED3F6B9FF"
-			optional: true
-			rewards: [{
-				id: "343B0625D33F202D"
-				type: "xp"
-				xp: 200
-			}]
-			tasks: [{
-				advancement: "packpack:chapter1/voyage"
-				criterion: ""
-				id: "496281C31256938A"
-				type: "advancement"
-			}]
-			title: "Voyage"
-			x: 16.0d
-			y: 2.0d
-		}
-		{
-			dependencies: ["2220081ED3F6B9FF"]
-			description: ["Bring her beam-on to the airlock, within 35 m, and press X at the wheel: the helm eases her in and holds her." "Her side door then opens into the airlock tube instead of the sea. Press X again to cast off."]
-			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
-			id: "7E50E3C49E453608"
-			optional: true
-			rewards: [{
-				id: "19BA36833BDA6C05"
-				type: "xp"
-				xp: 100
-			}]
-			tasks: [{
-				advancement: "packpack:chapter1/dock"
-				criterion: ""
-				id: "701898004D125446"
-				type: "advancement"
-			}]
-			title: "Dock at the Dome"
-			x: 18.0d
-			y: 2.0d
-		}
-		{
 			dependencies: ["1D67DAADD871F608"]
-			description: ["GregTech's steam age starts under the glass, and the sea floor has no coal. A dried kelp block burns for 4000 ticks, the same as coal, so a steam boiler runs on kelp." "A kelp block smelts into charcoal in a furnace, or in a coke oven that keeps the creosote. Two charcoal cook into a coke gem." "A kelp farm is the steam age's coal mine: the fuel and the steel both come out of it."]
+			description: ["GregTech's steam age starts under the glass: build it &bin the dome&r, on dry flat ground, and keep the sub for the sifter." "&7•&r The sea floor has no coal, but a &6dried kelp block&r burns for 4000 ticks, the same as coal. A steam boiler runs on kelp." "&7•&r A kelp block smelts into charcoal; two charcoal cook into a coke gem." "&7A kelp farm is the steam age's coal mine: dry it in bulk with Create's encased fan blowing through a campfire.&r"]
 			icon: { count: 1, id: "minecraft:charcoal" }
 			id: "7DA88211AE0577FE"
 			rewards: [{
 				id: "18DF79B8E9DC09D0"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "5805B4CC688889D5"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Burn kelp for charcoal and fuel."
 			tasks: [{
 				id: "0ADDDA83CF0F5D24"
 				item: { count: 1, id: "minecraft:charcoal" }
@@ -533,14 +625,19 @@
 		}
 		{
 			dependencies: ["7DA88211AE0577FE"]
-			description: ["Bronze is copper and tin, and there is no tin ore. Each sift leaves a grain of tin dust, 15 in 100 with the string mesh." "Nine grains pack into a dust, and a dust with three copper dust makes four bronze. The first boiler's tin is about 240 sifts." "Mix the dusts and smelt them by hand, then hammer plates from the ingots."]
+			description: ["There is no tin ore: each sift leaves a grain of &6tin dust&r, 15 in 100 with the string mesh." "&7•&r Nine grains make a dust; with three copper dust it makes four bronze. The first boiler's tin is about 240 sifts." "&7•&r Grind copper in a &6flint mortar&r (two flint and five stone), mix and smelt the dusts by hand." "&7•&r Hammer plates from the ingots with an &6iron hammer&r (six iron ingots and a stick)."]
 			icon: { count: 1, id: "gtceu:tin_dust" }
 			id: "1CB2958D1E0AC92A"
 			rewards: [{
 				id: "60FC82B2953A1EEE"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "0964904B009B296C"
+				item: { count: 5, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Make 10 bronze ingots from sifted tin."
 			tasks: [{
 				id: "76683C8ED94EEEFE"
 				item: { count: 1, id: "gtceu:bronze_ingot" }
@@ -553,14 +650,19 @@
 		}
 		{
 			dependencies: ["1CB2958D1E0AC92A"]
-			description: ["A bronze solid boiler burns kelp blocks into steam. Fill it with water, feed it kelp and put the steam machines against it." "Its bronze is paid for in sifts. After that the tin comes from crushing the sediment itself."]
+			description: ["A &6bronze solid boiler&r burns kelp blocks into steam. Fill it with water, feed it kelp and put the steam machines against it." "&7Its bronze is paid for in sifts. After that the tin comes from crushing the sediment itself.&r"]
 			icon: { count: 1, id: "gtceu:lp_steam_solid_boiler" }
 			id: "4B9D0B25B05B84FD"
 			rewards: [{
 				id: "27D3C7B8E3D49DBD"
 				type: "xp"
 				xp: 50
+			}, {
+				id: "7B6A3A49F5C0F051"
+				item: { count: 6, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Build a steam boiler."
 			tasks: [{
 				id: "565E74FE5FDF1F22"
 				item: { count: 1, id: "gtceu:lp_steam_solid_boiler" }
@@ -572,14 +674,19 @@
 		}
 		{
 			dependencies: ["4B9D0B25B05B84FD"]
-			description: ["A steam forge hammer cracks sea sediment and leaves 7% tin dust a block, 18% from rich sediment." "The first steam kit, a boiler with a hammer, extractor, alloy smelter, compressor and furnace, takes about 400 sediment crushed." "Tin is what the steam age runs short of, and the reason to dredge more sediment."]
+			description: ["A &6steam forge hammer&r cracks sea sediment and leaves 7% tin dust a block, 18% from rich sediment." "&7•&r The first steam kit (boiler, hammer, extractor, alloy smelter, compressor, furnace) takes about 400 sediment." "&7Tin is what the steam age runs short of, and the reason to dredge more sediment.&r"]
 			icon: { count: 1, id: "gtceu:lp_steam_forge_hammer" }
 			id: "2AD1913D8E117AF6"
 			rewards: [{
 				id: "0F3A57BDE26F4FCE"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "628ACF0FE83C2EB2"
+				item: { count: 6, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Crush sediment for tin dust."
 			tasks: [{
 				id: "492ADA9CFA9F82D6"
 				item: { count: 1, id: "gtceu:lp_steam_forge_hammer" }
@@ -596,14 +703,19 @@
 		}
 		{
 			dependencies: ["4B9D0B25B05B84FD"]
-			description: ["A primitive blast furnace turns an iron ingot and two charcoal, or one coke gem, into steel. Its firebricks are pressed in the steam compressor."]
+			description: ["A &6primitive blast furnace&r turns an iron ingot and two charcoal, or one coke gem, into steel." "&7•&r Its firebricks are pressed in the steam compressor." "&7•&r Hammer steel ingots into plates with the same iron hammer."]
 			icon: { count: 1, id: "gtceu:steel_ingot" }
 			id: "49B4C50102DC8ACF"
 			rewards: [{
 				id: "59F01C83D10C32AA"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "3E26626685DB4EA0"
+				item: { count: 6, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Smelt steel from kelp charcoal."
 			tasks: [{
 				id: "02D78EB6A2EF4F91"
 				item: { count: 1, id: "gtceu:steel_ingot" }
@@ -616,14 +728,19 @@
 		}
 		{
 			dependencies: ["2AD1913D8E117AF6", "49B4C50102DC8ACF"]
-			description: ["A steam extractor presses two kelp blocks into sticky resin, and the resin extracts into raw rubber." "Three raw rubber dust and one sulfur dust cook into a rubber ingot in the alloy smelter. The first ingots' sulfur is the sifter's grains: 6 in 100 sifts, nine to a dust. The vents' sulfur crusts are the real supply."]
+			description: ["A steam extractor presses two kelp blocks into &6sticky resin&r, and the resin extracts into raw rubber." "&7•&r Three raw rubber dust and one &6sulfur dust&r cook into a rubber ingot in the alloy smelter." "&7Early sulfur is the sifter's grains: 6 in 100 sifts, nine to a dust. The vents' crusts are the real supply.&r"]
 			icon: { count: 1, id: "gtceu:rubber_ingot" }
 			id: "21F8E084D190803B"
 			rewards: [{
 				id: "4A0CB4802DCFA6F3"
 				type: "xp"
 				xp: 25
+			}, {
+				id: "23EAB75AEDF1A774"
+				item: { count: 6, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Make 2 rubber ingots."
 			tasks: [{
 				id: "1946DF225A2D42BE"
 				item: { count: 1, id: "gtceu:rubber_ingot" }
@@ -636,14 +753,19 @@
 		}
 		{
 			dependencies: ["21F8E084D190803B"]
-			description: ["The copper suit holds 220 m. The ravines between the domes lie about 400 m down, past it." "Craft a copper helmet with four steel plates, one rubber ingot and one council lining plate, and the whole suit holds 450 m." "The terminal in a dome sells the plate for 6 coins. The helmet keeps its damage and enchantments." "The lining only counts on the helmet of the full copper suit."]
+			description: ["The copper suit holds &b220 m&r. The ravines between the domes lie about &b400 m&r down, past it." "&7•&r Craft a copper helmet with &6four steel plates&r, &6one rubber ingot&r and &6one council lining plate&r, and the whole suit holds &b450 m&r." "&7•&r The terminal in a dome sells the plate for 6 coins." "&7The lining only counts on the helmet of the full copper suit. It keeps its damage and enchantments.&r"]
 			icon: { count: 1, id: "create:copper_diving_helmet" }
 			id: "7CA5358CD9C499D8"
 			rewards: [{
 				id: "6FC77C4825E29F0E"
 				type: "xp"
 				xp: 50
+			}, {
+				id: "5C198CD56879B474"
+				item: { count: 8, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Line the helmet to dive 450 m."
 			tasks: [{
 				advancement: "packpack:chapter1/steel_suit"
 				criterion: ""
@@ -656,14 +778,19 @@
 		}
 		{
 			dependencies: ["7CA5358CD9C499D8"]
-			description: ["Hot water rises from cracks in the floor of the ravines between the domes, and the ore around the chimneys is the only ore in the sea." "Once you have been through the first dome, the helm's readout gives the bearing and the distance to the nearest field." "Bring back eight raw cassiterite. It smelts to tin, two ingots to a lump." "The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every five minutes into the emptied spots."]
+			description: ["Hot water rises from cracks in the ravines between the domes, &b400 m&r down. The ore around the chimneys is the only ore in the sea." "&7•&r Take the sub, whose hull is rated &b450 m&r, leave her at the ravine and step out in the &6steel-lined suit&r." "&7•&r Find a field with the helm's readout (after your first dome) or the Vent Chart from the council terminal." "&7•&r Mine the ore with a pickaxe, bare hands will not do, and bring back &6eight raw cassiterite&r, which a furnace smelts into two tin ingots each." "{@pagebreak}" "&7The vent core on the tallest chimney is unbreakable: mine the ore round it, and one ore grows back every &bfive minutes&r into the emptied spots.&r"]
 			icon: { count: 1, id: "gtceu:raw_cassiterite" }
 			id: "224465AB08728986"
 			rewards: [{
 				id: "55D1F091737D9297"
 				type: "xp"
 				xp: 100
+			}, {
+				id: "7175B1A389F15642"
+				item: { count: 12, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Dive to the vents and mine 8 raw cassiterite."
 			tasks: [{
 				id: "4FFC35593D751CB8"
 				item: { count: 1, id: "gtceu:raw_cassiterite" }
@@ -676,14 +803,19 @@
 		}
 		{
 			dependencies: ["224465AB08728986"]
-			description: ["Yellow crusts cling to the flanks of the taller chimneys, 14 to a field. Each one breaks into four sulfur dust, with any pickaxe or bare-handed." "A crust grows back every eight minutes, slower than the ore, and a core makes up for at most ten of them after you have been away." "An LV kit's rubber takes about 109 sulfur: a whole field and two returns, where the sifter's grains would take thousands of sifts."]
+			description: ["Yellow crusts cling to the flanks of the taller chimneys, 14 to a field. Each one breaks into &6four sulfur dust&r, with any pickaxe or bare-handed." "&7•&r A crust grows back every &beight minutes&r, a core makes up for at most ten while you are away." "&7An LV kit's rubber takes about 109 sulfur: a whole field and two returns.&r"]
 			icon: { count: 1, id: "gtceu:sulfur_dust" }
 			id: "21923129EB2F775C"
 			rewards: [{
 				id: "1D0955DF4952BA1B"
 				type: "xp"
 				xp: 100
+			}, {
+				id: "0A3B2FF7028D0A4F"
+				item: { count: 10, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Break crusts for 8 sulfur dust."
 			tasks: [{
 				id: "22B3AF706515E9B4"
 				item: { count: 1, id: "gtceu:sulfur_dust" }
@@ -696,14 +828,19 @@
 		}
 		{
 			dependencies: ["224465AB08728986"]
-			description: ["Diamonds are rare in the vents, a few to a field. The steam macerator, the rock breaker and the miner each take two." "Smelt raw diamond in a furnace and bring two diamonds. Galena in the same fields gives the lead."]
+			description: ["Diamonds are rare in the vents, a few to a field. The steam macerator takes &6two of them&r, and grinds sediment finer than the forge hammer." "&7•&r Smelt raw diamond in a furnace and bring two diamonds. Galena in the same fields gives the lead."]
 			icon: { count: 1, id: "minecraft:diamond" }
 			id: "7CEF0C9DCD5ACC06"
 			rewards: [{
 				id: "7276AB8BF0F8F271"
 				type: "xp"
 				xp: 100
+			}, {
+				id: "2C046316D4096F73"
+				item: { count: 10, id: "packpack_tweaks:pp_coin" }
+				type: "item"
 			}]
+			subtitle: "Bring back 2 diamonds."
 			tasks: [{
 				id: "5F4C72F0F6778224"
 				item: { count: 1, id: "minecraft:diamond" }
@@ -715,8 +852,33 @@
 			y: 8.0d
 		}
 		{
+			dependencies: ["7CEF0C9DCD5ACC06"]
+			description: ["That is the end of the book for now: you have a sub, a dome, a steam age and the only ore in the sea." "&7•&r A vent chart from any dome finds another field." "&7Whatever is flooding the world lies deeper still, and the book has no chapter for it yet.&r"]
+			icon: { count: 1, id: "packpack_tweaks:relic_computer" }
+			id: "3246EDB4F8AE00C7"
+			rewards: [{
+				id: "4BE15303BC40DF57"
+				type: "xp"
+				xp: 200
+			}, {
+				id: "5E8F3386F45AD72B"
+				item: { count: 15, id: "packpack_tweaks:pp_coin" }
+				type: "item"
+			}]
+			shape: "hexagon"
+			subtitle: "The end of the book, for now."
+			tasks: [{
+				id: "01ECF0198C8FDE13"
+				title: "Close the chapter"
+				type: "checkmark"
+			}]
+			title: "Past the Vents"
+			x: 28.0d
+			y: 8.0d
+		}
+		{
 			dependencies: ["1D67DAADD871F608"]
-			description: ["Set into the wall of every airlock tube, over the cache barrel, a Council terminal posts what the dome needs." "It lists four requests a day, each filled up to two times: kelp blocks, cooked fish, tin dust, plates, vent ore. Each pays PP Coins." "Use the terminal, pick a request and hand in the goods. The list turns over with the day."]
+			description: ["Set into the wall of every airlock tube, over the cache barrel, a &6Council terminal&r posts what the dome needs." "&7•&r &aUse&r it, pick a request and hand in the goods: kelp blocks, cooked fish, tin dust, plates, vent ore. Each pays &6PP Coins&r." "&7It lists four requests a day, each filled up to two times.&r"]
 			icon: { count: 1, id: "packpack_tweaks:council_terminal" }
 			id: "780EA72AC9867E17"
 			rewards: [{
@@ -728,6 +890,7 @@
 				item: { count: 2, id: "packpack_tweaks:pp_coin" }
 				type: "item"
 			}]
+			subtitle: "Hand in goods for PP Coins."
 			tasks: [{
 				id: "0A64A6241D49A871"
 				title: "Fill a request"
@@ -739,7 +902,7 @@
 		}
 		{
 			dependencies: ["780EA72AC9867E17"]
-			description: ["Coins buy at the same terminal. The cache is no longer the only plating: 8 relic hull for 2 coins, 4 relic glass for 2, a relic door for 3." "The sub can grow as far as you can pay. Seeds for the dome's soil are sold there too."]
+			description: ["Coins buy at the same terminal. The cache is no longer the only plating:" "&7•&r &68 relic hull&r for 2 coins" "&7•&r &64 relic glass&r for 2" "&7•&r &6a relic door&r for 3" "&7The sub can grow as far as you can pay. Seeds for the dome's soil are sold there too.&r"]
 			icon: { count: 1, id: "packpack_tweaks:relic_hull" }
 			id: "55C134F0C5D2958C"
 			rewards: [{
@@ -751,6 +914,7 @@
 				item: { count: 2, id: "packpack_tweaks:pp_coin" }
 				type: "item"
 			}]
+			subtitle: "Buy plating, glass and doors with coins."
 			tasks: [{
 				id: "2C87678BD63F5D75"
 				title: "Buy plating"
@@ -762,7 +926,7 @@
 		}
 		{
 			dependencies: ["780EA72AC9867E17"]
-			description: ["A full backtank costs 10 coins, one a day. Pay for it with the fish and kelp a dome's board asks for."]
+			description: ["A full &6backtank&r costs 10 coins, one a day." "&7Pay for it with the fish and kelp a dome's board asks for.&r"]
 			icon: { count: 1, id: "create:copper_backtank" }
 			id: "2A7E75FFD09E9384"
 			rewards: [{
@@ -774,6 +938,7 @@
 				item: { count: 2, id: "packpack_tweaks:pp_coin" }
 				type: "item"
 			}]
+			subtitle: "Buy a full backtank."
 			tasks: [{
 				id: "5F8CBD0A42E3656F"
 				title: "Buy a full backtank"
@@ -784,8 +949,8 @@
 			y: 10.0d
 		}
 		{
-			dependencies: ["55C134F0C5D2958C"]
-			description: ["For 6 coins the terminal sells a chart whose needle points at the vent field nearest to the dome." "Villagers in the village domes take coins too: fishermen buy fish, farmers buy grain and smiths sell tools."]
+			dependencies: ["55C134F0C5D2958C", "7CA5358CD9C499D8"]
+			description: ["For 6 coins the terminal sells a &6chart&r whose needle points at the vent field nearest to the dome." "&7•&r It is the way to The Vents when the helm's readout is not enough." "&7Villagers in the village domes take coins too: fishermen buy fish, farmers buy grain and smiths sell tools.&r"]
 			icon: { count: 1, id: "minecraft:compass" }
 			id: "151B46BBC7E56797"
 			rewards: [{
@@ -797,6 +962,7 @@
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
 				type: "item"
 			}]
+			subtitle: "Buy a chart that points at a vent field."
 			tasks: [{
 				id: "20B326828F8D8563"
 				title: "Buy a vent chart"
@@ -808,7 +974,7 @@
 		}
 		{
 			dependencies: ["780EA72AC9867E17"]
-			description: ["The Council's fabricator sells sealed supply bags, one kind for each tier you have shown the machinery of: hold a steel ingot for the steam age, an LV machine hull for LV, an MV machine hull for MV." "A steam bag costs 25 coins, an LV bag 60 and an MV bag 140, two, two and one a day." "Each holds a few of the tier's scarce dusts, the quartzite, apatite, cadmium and stibnite of LV and the nickel and silver of MV, and a few circuit parts. Never anything of a higher tier. Use a bag to open it."]
+			description: ["The Council's fabricator sells sealed &6supply bags&r, one kind for each tier you have shown the machinery of." "&7•&r Hold a &6steel ingot&r for the steam age, an &6LV machine hull&r for LV, an &6MV machine hull&r for MV." "&7•&r A steam bag costs 25 coins, an LV bag 60 and an MV bag 140. The terminal sells up to two steam, two LV and one MV a day." "{@pagebreak}" "&7•&r Each holds a few of the tier's scarce dusts (LV: quartzite, apatite, cadmium, stibnite; MV: nickel, silver) and circuit parts." "&7Never anything of a higher tier. Use a bag to open it.&r"]
 			icon: { count: 1, id: "packpack_tweaks:supply_bag_steam" }
 			id: "7B6CFEB4B2BAA2B4"
 			rewards: [{
@@ -820,6 +986,7 @@
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
 				type: "item"
 			}]
+			subtitle: "Buy scarce dusts and circuit parts."
 			tasks: [{
 				id: "5CCDE595EB81593E"
 				title: "Open a supply bag"
@@ -831,7 +998,7 @@
 		}
 		{
 			dependencies: ["55C134F0C5D2958C", "7B6CFEB4B2BAA2B4"]
-			description: ["For 50 coins and 2 vacuum tubes the fabricator sells a sonar module, once a day. Use it and your helm readout, on any sub, lists the nearest dome and the nearest vent field from the first day." "It is yours for good, and kept through death."]
+			description: ["For 50 coins and &62 vacuum tubes&r the fabricator sells a &6sonar module&r, once a day." "&7•&r Use it and your helm readout, on any sub, lists the nearest dome and the nearest vent field from the first day." "&7It is yours for good, and kept through death.&r"]
 			icon: { count: 1, id: "packpack_tweaks:sonar_module" }
 			id: "5FFF66BE13C08471"
 			rewards: [{
@@ -843,6 +1010,7 @@
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
 				type: "item"
 			}]
+			subtitle: "Fit a module that lists domes and vents."
 			tasks: [{
 				id: "255D6CD563B60A6A"
 				title: "Fit a sonar module"
@@ -854,7 +1022,7 @@
 		}
 		{
 			dependencies: ["2A7E75FFD09E9384", "7B6CFEB4B2BAA2B4"]
-			description: ["A tank that holds more air: 80 coins and 4 steel plates for a copper backtank with the Capacity enchantment, 15 minutes of air against the usual 10." "With the LV tier proven, 200 coins and 4 basic electronic circuits buy a second level, 20 minutes."]
+			description: ["A &6backtank&r that holds more air: 80 coins and &64 steel plates&r for the Capacity enchantment, &b15 minutes&r of air against the usual 10." "&7•&r With the LV tier proven, 200 coins and &64 basic electronic circuits&r buy a second level, &b20 minutes&r."]
 			icon: { count: 1, id: "create:copper_backtank" }
 			id: "24B7449E03A1E215"
 			rewards: [{
@@ -866,6 +1034,7 @@
 				item: { count: 3, id: "packpack_tweaks:pp_coin" }
 				type: "item"
 			}]
+			subtitle: "Buy a backtank with more air."
 			tasks: [{
 				id: "59B726588F10D38E"
 				title: "Buy a deeper tank"
@@ -877,7 +1046,7 @@
 		}
 		{
 			dependencies: ["151B46BBC7E56797", "5FFF66BE13C08471"]
-			description: ["If the sub is lost, sunk or broken past boarding, the Council keeps a way back: a new keel, laid on clear sea floor near the dome with the helm, computer, battery, thruster and screw all seated." "It costs 150 coins and 8 steel plates, and a compass points at it. The lost sub is struck from the register: the new one is the sub you respawn in and dock." "The terminal only offers it while your sub is gone or cannot be boarded."]
+			description: ["If the sub is lost, sunk or broken past boarding, the Council lays a new keel on clear sea floor near the dome, fully fitted." "&7•&r It costs 150 coins and &68 steel plates&r, and a compass points at it." "&7•&r The old sub is struck from the register: the new one is the sub you respawn in." "&7The terminal only offers it while your sub is gone or cannot be boarded.&r"]
 			icon: { count: 1, id: "minecraft:compass" }
 			id: "110B309C58F209D2"
 			rewards: [{
@@ -889,6 +1058,7 @@
 				item: { count: 5, id: "packpack_tweaks:pp_coin" }
 				type: "item"
 			}]
+			subtitle: "Buy a new sub if yours is lost."
 			tasks: [{
 				id: "5CFA33D2409F1897"
 				title: "Lay a new keel"

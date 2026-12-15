@@ -30,7 +30,7 @@ LEGACY_IDS = {
 
 
 def text(key: str) -> str:
-    return " ".join(QUESTS[key].description)
+    return " ".join(bq.plain(line) for line in QUESTS[key].description)
 
 
 def numbers(key: str) -> set[int]:
@@ -91,21 +91,21 @@ def test_the_quest_graph_has_no_loops_and_no_missing_quests():
 def test_the_quest_graph_follows_the_chapter_design():
     edges = {
         "suit": {"wake"}, "air": {"suit"}, "kelp": {"suit"}, "salvage": {"suit"}, "alloy": {"salvage"},
-        "dredge": {"alloy"}, "zinc": {"dredge"}, "cell": {"zinc"}, "keycard": {"cell"}, "dome": {"keycard"},
-        "sediment": {"kelp"}, "andesite": {"sediment"}, "fish_trap": {"kelp"},
-        "thruster": {"salvage"}, "screw": {"iron"}, "helmsman": {"launch"}, "voyage": {"helmsman"},
+        "dredge": {"alloy", "sediment"}, "zinc": {"dredge"}, "cell": {"zinc"}, "keycard": {"cell"},
+        "dome": {"keycard", "helmsman"}, "tools": {"kelp"}, "sediment": {"tools"}, "andesite": {"dredge"},
+        "fish_trap": {"kelp"}, "thruster": {"salvage"}, "screw": {"iron"}, "helmsman": {"launch"},
     }
     for key, expected in edges.items():
         assert set(QUESTS[key].after) == expected, key
-    assert {"thruster", "dredge"} <= set(QUESTS["iron"].after)
+    assert {"thruster", "dredge", "andesite"} <= set(QUESTS["iron"].after)
     assert {"screw", "cell"} <= set(QUESTS["launch"].after)
 
     def ancestors(key: str) -> set[str]:
         return set(QUESTS[key].after).union(*(ancestors(a) for a in QUESTS[key].after))
 
-    assert "launch" not in ancestors("dome")
+    assert {"launch", "helmsman", "keycard"} <= ancestors("dome")
     assert not QUESTS["launch"].optional
-    assert QUESTS["sediment"].optional and QUESTS["andesite"].optional and QUESTS["fish_trap"].optional
+    assert QUESTS["fish_trap"].optional
     assert not any("fish_trap" in QUESTS[key].after for key in QUESTS)
 
 
@@ -126,12 +126,12 @@ def test_every_id_in_the_quest_files_is_one_ftb_quests_keeps():
 
 def test_every_advancement_a_quest_waits_on_exists_with_a_done_criterion():
     used = {task[1] for q in bq.CHAPTER1 for task in q.tasks if task[0] == "advancement"}
-    assert {"packpack:chapter1/launch", "packpack:chapter1/helmsman", "packpack:chapter1/voyage"} <= used
+    assert {"packpack:chapter1/launch", "packpack:chapter1/helmsman", "packpack:chapter1/air"} <= used
     for advancement in used:
         name = advancement.removeprefix("packpack:chapter1/")
         assert name in wg.CHAPTER1_ADVANCEMENTS, advancement
         assert "done" in wg.CHAPTER1_ADVANCEMENTS[name][4]
-    for name in ("launch", "helmsman", "voyage", "dome"):
+    for name in ("launch", "helmsman", "voyage", "dock", "dome"):
         assert wg.CHAPTER1_ADVANCEMENTS[name][4]["done"] == {"trigger": "minecraft:impossible"}
     parents = {parent for *_, parent, _ in wg.CHAPTER1_ADVANCEMENTS.values() if parent}
     assert parents <= set(wg.CHAPTER1_ADVANCEMENTS)
@@ -289,15 +289,6 @@ def test_the_screw_quest_is_ticked_because_propellers_leave_the_pack_as_they_are
         assert f'title: "I have mounted all {bq.SCREW_PROPELLERS} propellers on the transom"' in written.read_text()
 
 
-def test_the_voyage_text_says_what_the_mod_rewards():
-    """LostSub awards the voyage to a player who was aboard within reach of a dome and gets inside within the window."""
-    minutes = HELM["chapter1"]["voyage_window_ticks"] // (20 * 60)
-    assert HELM["chapter1"]["voyage_window_ticks"] % (20 * 60) == 0
-    assert f"within {bq.NUMBER_WORDS[minutes]} minutes" in text("voyage")
-    assert "step out of the sub" in text("voyage")
-    assert HELM["chapter1"]["voyage_margin_blocks"] >= 30
-
-
 def test_the_dome_text_says_to_hold_the_keycard():
     """The door takes the card from either hand but not from the pack, and says so when it is carried."""
     assert "Hold the keycard in your hand" in text("dome")
@@ -335,11 +326,10 @@ def test_no_text_the_player_reads_carries_the_first_airlocks_position():
     """The airlock depends on the seed: the tweaks mod works it out from Lost Cities, and the compass and the helm's
     readout carry it. The log and the quests say so and give no coordinate, bearing or distance for it."""
     pages = " ".join(start_sub.LOG_PAGES)
-    for words in (pages, text("dome"), text("voyage"), text("wake"), text("keycard")):
+    for words in (pages, text("dome"), text("wake"), text("keycard")):
         assert not re.search(r"\bx -?\d|\bz -?\d|bearing -?\d|bearing about|degrees|about \d+ blocks from your sub", words), words
-    assert "Council Bearing" in text("dome") and "compass" in text("voyage")
-    assert numbers("dome") == {bq.HOLD_SAFE_DEPTH, bq.SUIT_DEPTH, bq.DOME_DEPTH}
-    assert numbers("voyage") == set()
+    assert "Council Bearing" in text("dome") and "compass" in text("dome")
+    assert numbers("dome") == {bq.HOLD_SAFE_DEPTH, bq.SUIT_DEPTH, bq.DOME_DEPTH, bq.DOCK_RANGE}
 
 
 def test_the_first_airlock_is_only_ever_inside_the_first_domes_box():
@@ -424,7 +414,8 @@ def test_the_harpoon_tooltip_quotes_the_recipe_and_the_anvil_repair():
 
 
 def test_the_kelp_quest_names_the_barrel_fuel_the_start_sub_holds():
-    assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD}
+    assert numbers("kelp") == {bq.START_FUEL_BLOCKS, bq.BARREL_KELP_BLOCKS, bq.BARREL_DRIED_KELP, bq.BARREL_COD,
+                               bq.START_FUEL_BLOCKS + bq.BARREL_KELP_BLOCKS, bq.KELP_PER_BLOCK, bq.HARPOON_COPPER, bq.HARPOON_NUGGETS}
     assert "Fuel in the Barrel" == QUESTS["kelp"].title
     placed = start_sub.blocks()
     held = {}
@@ -460,23 +451,43 @@ def test_the_fish_trap_quest_is_the_traps_own_numbers():
 def test_the_quests_that_leave_recipes_to_the_recipe_viewer_carry_no_numbers():
     assert numbers("wake") == {200}
     assert not numbers("sediment") and not numbers("andesite") and not numbers("alloy")
-    assert not numbers("suit") and not numbers("air") and not numbers("launch") and not numbers("plating")
+    assert not numbers("suit") and not numbers("launch")
+    assert numbers("plating") == {bq.HULL_RATING}
 
 
-def test_every_page_of_quest_text_fits_the_panel():
-    for q in bq.CHAPTER1:
-        page = 0
-        for line in (*q.description, bq.PAGEBREAK):
+BOOK = bq.CHAPTER1 + bq.STEAM + bq.COUNCIL
+
+
+def test_every_page_of_quest_text_fits_the_panel_and_the_first_page_reads_at_a_glance():
+    for q in BOOK:
+        pages = bq.pages(q.description)
+        assert all(sum(len(line) + 1 for line in page) <= bq.PAGE_CHARS for page in pages), q.key
+        assert all(pages), f"{q.key} has an empty page"
+        assert 2 <= len(pages[0]) <= bq.FIRST_PAGE_LINES or len(pages[0]) == 1 and len(pages) == 1, q.key
+        assert all(len(line) <= 170 for page in pages for line in page), q.key
+
+
+def test_every_quest_states_its_goal_in_a_short_subtitle():
+    for q in BOOK:
+        assert q.subtitle and len(q.subtitle) <= 60 and q.subtitle == q.subtitle.strip() and "&" not in q.subtitle, q.key
+        assert f"subtitle: {bq.snbt_string(q.subtitle)}" in bq.quest_snbt("chapter_1", q)
+
+
+def test_colour_codes_are_the_book_vocabulary_and_every_span_is_closed():
+    allowed = {code[1] for code in bq.COLOURS.values()} | {"r"}
+    for q in BOOK:
+        for line in q.description:
             if line == bq.PAGEBREAK:
-                assert page <= bq.PAGE_CHARS, (q.key, page)
-                page = 0
-            else:
-                page += len(line) + 1
+                continue
+            codes = re.findall(r"&(.)", line)
+            assert set(codes) <= allowed, (q.key, line)
+            assert "&" not in bq.plain(line), (q.key, line)
+            assert codes.count("r") == len(codes) - codes.count("r"), (q.key, line)
 
 
 def test_quest_text_follows_the_house_style():
-    for q in bq.CHAPTER1:
-        for line in (q.title, *q.description):
+    for q in BOOK:
+        for line in (q.title, q.subtitle, *(bq.plain(d) for d in q.description)):
             assert "—" not in line and "–" not in line, q.key
             assert line == line.strip() and "  " not in line, q.key
 

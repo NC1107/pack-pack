@@ -60,15 +60,15 @@ The Nether and the End are shut until chapter 2: a nether portal will not light,
 Sharks fight: every shark bites back at a player who hit it, and bull, great white and sand tiger sharks also go for a player in the water within 10 blocks.
 Hammerheads, whale sharks and basking sharks only fight back, and creative and spectator players are left alone.
 The nearest dome is about 660 blocks east of where you start, and the rest are about 1000 blocks apart, the last cities that kept the water out, with drowned cities around them that are mostly collapsed and overgrown.
-Every dome stands on the bottom of a basin about 227 m down, past what the suit holds, and the bottom slopes back up to the plain over 230 blocks or so, so a walker is stopped by the depth about 90 blocks short of the glass.
+Every dome stands on the bottom of a basin about 229 m down, past what the suit holds, and the bottom slopes back up to the plain over a few hundred blocks, so a walker is stopped by the depth about 90 blocks short of the glass.
 Between the domes, a trip from the first one, ravines between the domes lead to hydrothermal vent fields about 400 m down, about a thousand blocks apart.
 A field is a ring of dark chimneys round a vent core, with the world's only ore on its floor: tin (cassiterite), lead (galena), zinc (sphalerite), pyrite and a few diamonds.
 Steam-age tin is scarce everywhere else, and the diamonds are what the steam macerator needs.
-The ore does not run out: the unbreakable vent core grows it back slowly, one ore a quarter of an in-game day, so a field is worth coming back to after a few days.
-The helm's readout points to the nearest field once you have found a dome, and `/packpack find vents` does for the lost.
-The way to a dome is down in the sub, moored right in front of its airlock.
-Docking is optional: within 35 m of the airlock, with her beam-on to the glass, press X at the wheel and the helm eases her in and locks her at the door; her side door then opens into the airlock tube (with the keycard in hand), the airlock door leads back into her cabin, and X again casts her off.
-Without docking the swim still works, but out of the sub the pressure hurts at once, so have the keycard in hand and key in quickly.
+The ore does not run out: the unbreakable vent core grows it back slowly, one ore a quarter of an in-game day (five real minutes), so a field is worth coming back to after a few days.
+The helm's readout points to the nearest field once you have found a dome, and the vent chart from a council terminal does for anyone.
+`/packpack find` is an operator's tool and not part of the way a player plays.
+The way to a dome is down in the sub, and docking is the way in: within 35 m of the airlock, with her beam-on to the glass, press X at the wheel and the helm eases her in and locks her at the door; her side door then opens into the airlock tube (with the keycard in hand), the airlock door leads back into her cabin, and X again casts her off.
+Without docking the way in is on foot from right in front of the airlock, but out of the sub the pressure hurts at once, so have the keycard in hand and key in quickly.
 About one dome in four has a village in it, the domes are lit, and no monsters spawn in them.
 Create and create deep seas are in, so submarines with pressure and oxygen are a thing.
 GregTech Modern is in too as the tech backbone, the 8.0 beta for 1.21.1, but nothing is gated around it yet either.
@@ -97,6 +97,7 @@ No land crop grows in the open sea, so a dome's grass floor, tilled with a hoe, 
 Over each cache barrel stands the Council's requisition terminal, the reason to come back to a dome.
 It posts four requests, each fillable twice a day and each staying up for three days on a turnover of its own, so goods that take a while to make are still wanted when they are ready: dried kelp blocks, cooked fish, bread, Farmer's Delight stews, tin dust, charcoal, resin, then bronze and steel plates, rubber and vent ore.
 Every request pays its goods' worth at about 80 kelp plants to the coin, so a rubber ingot pays what ninety kelp do and no hand-in loop makes coins: nothing a terminal or a villager sells costs less than the board pays for it.
+The main story quests pay coins too, about 140 in all: one or two early, a few at the launch and the voyage, five to eight in the steam age and up to fifteen at the vents.
 Coins buy relic hull, glass and doors for the sub to grow, the seed bank's crops, a full spare backtank and a vent chart, a compass that points at the nearest vent field.
 Below those is the fabricator's work, which takes a GregTech part as well as coins and opens a tier at a time.
 A tier is proven by holding a piece of its machinery once, which earns an advancement: a steel ingot for the steam age, an LV machine hull for LV, an MV machine hull for MV.
@@ -120,7 +121,7 @@ You drive from the ship's wheel in front of the pilot's seat: right-click it, th
 Two levers beside the seat, FOLLOW and GOVERNOR, each with a sign, are the only other controls.
 FOLLOW, on from the start, keeps the keel about five blocks over the floor ahead, and GOVERNOR, also on, slows her down for rising ground and walls and stops her short of them; you can switch it off at your own risk.
 The depth itself is Deep Seas' onboard computer, pump and ballast tanks in the bilge, and its screen also sets a depth by hand.
-The helm turns her with a council gyro and holds her heading when you let go, and with FOLLOW off she holds the depth she had, which RISE and DIVE nudge.
+The helm turns her with a council gyro and holds her heading when you let go, and with FOLLOW off (HOLD on the readout) she holds the depth she had, which RISE and DIVE nudge.
 Right-click the helm once she's under way for a readout of speed, heading, depth and clearance, and the dome's bearing once you have the keycard.
 The Council Bearing compass the relic computer prints points at the first dome's airlock, wherever the seed put it, and the helm's readout gives the bearing and the distance once you hold the keycard.
 A walker is stopped by the depth before the dome, so the sub is the only way to its airlock, and the crash scar behind her is where you wake until you reach a dome if she is lost.

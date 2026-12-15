@@ -73,6 +73,10 @@ BACKTANK_AIR = 600
 BACKTANK_MINUTES = BACKTANK_AIR // 60
 # The kit's tank and the first-join tank are half full.
 BACKTANK_HALF_AIR = BACKTANK_AIR // 2
+# A hand crank gives a placed tank a point of air every this many ticks (BacktankFillMixin caps Create's wait), so a
+# full tank is this many seconds of cranking.
+BACKTANK_FILL_WAIT_TICKS = 2
+BACKTANK_FILL_SECONDS = BACKTANK_AIR * BACKTANK_FILL_WAIT_TICKS // 20
 
 # A rating is the depth of the band it is for plus 50, so the first ravine (400 m) takes 450.
 RATING_MARGIN_METRES = 50
