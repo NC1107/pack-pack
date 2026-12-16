@@ -4025,7 +4025,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "1bd477021ce6119f988a712fe5a2cc44fbb7c820cedc91b379a51632f28df02e"
+hash = "db7cbcd5e6a40ffe90ddaec6851a42b69d01c4a79abd01fa5642a01e6daf8390"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
