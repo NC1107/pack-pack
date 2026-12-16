@@ -63,7 +63,7 @@ SUIT = {
 # The kit's backtank is carried, not worn: the chest slot holds the diving chestplate, and Deep Seas lets the helmet
 # breathe from a backtank anywhere in the inventory (its tooltip says so).
 BACKTANK_SLOT = "inventory.0"
-BACKTANK_INVENTORY_SLOT = 9
+BACKTANK = "create:copper_backtank"
 FULL_AIR = 300
 OUTSIDE_BREATH_S = 30.0
 # How long the player stands at the airlock and up the slope to be hurt or not, and how far from the door the slope spot
@@ -78,6 +78,7 @@ BASIN_VANTAGES = {"basin-rim": (270, -5.0), "basin-slope": (150, -20.0), "basin-
 HUT_INWARD = 8
 # The pressure rule looks once a second.
 HUT_WATCH_S = 5.0
+AIR = "minecraft:air"
 DOOR = "packpack_tweaks:dome_airlock"
 KEYCARD = "packpack_tweaks:council_keycard"
 BOOK = "ftbquests:book"
@@ -132,6 +133,32 @@ def slot_pixel(slot: int, width: int = 1280, height: int = 720, scale: int = GUI
     else:
         x, y = 8 + 18 * ((slot - 9) % 9), 84 + 18 * ((slot - 9) // 9)
     return (left + x + 9) * scale, (top + y + 9) * scale
+
+
+def carried_backtank_air(inventory: str) -> int | None:
+    """The air in all the backtanks of an `Inventory` reply together, or None with no backtank carried.
+
+    The helmet breathes from the first backtank it finds, which is the one the first join put in the hotbar and not the
+    one the harness adds, so no single slot says whether the player is breathing."""
+    stacks = [chunk for chunk in re.split(r"(?=Slot: -?\d+b)", inventory) if f'id: "{BACKTANK}"' in chunk]
+    if not stacks:
+        return None
+    found = (re.search(r'"create:banktank_air": (\d+)', chunk) for chunk in stacks)
+    return sum(int(air[1]) for air in found if air)
+
+
+def standing_cell(target: tuple[int, int, int], cells: dict[tuple[int, int, int], str]) -> tuple[int, int, int]:
+    """The cell of the start sub a player stands upright in to right-click the block at `target`.
+
+    A teleport into a block pushes the player elsewhere, and one under a low ceiling makes them crawl, with their eye
+    far below where the crosshair is aimed from."""
+    x, y, z = target
+    for dx, dz in DIRECTIONS.values():
+        feet = (x + dx, y, z + dz)
+        floor = cells.get((feet[0], y - 1, feet[2]), AIR)
+        if cells.get(feet) == AIR and cells.get((feet[0], y + 1, feet[2])) == AIR and floor != AIR:
+            return feet
+    raise LookupError(f"no cell beside {target} has a floor and room to stand upright")
 
 
 def completed_quests(snbt_text: str) -> set[str]:
@@ -238,6 +265,15 @@ class Milestones:
         """Put the player at a spot already looking at a point, so the crosshair needs no turning."""
         yaw, pitch = yaw_pitch((x, y + EYE_HEIGHT, z), target)
         self.stand(x, y, z, yaw, pitch, settle=settle)
+
+    def stand_beside(self, name: str) -> tuple[float, float, float]:
+        """Put the player upright beside a named block of the start sub, looking at it; returns the block's middle."""
+        cell = start_sub.named_blocks()[name]
+        x, y, z = self.tier.cell_world(standing_cell(cell, start_sub.blocks()))
+        bx, by, bz = self.tier.cell_world(cell)
+        centre = (bx + 0.5, by + 0.5, bz + 0.5)
+        self.stand_before(x + 0.5, y, z + 0.5, centre)
+        return centre
 
     def click_block(self, centre: tuple[float, float, float], sneak: bool = False) -> None:
         """Right-click what the crosshair is put on, as a player does."""
@@ -394,10 +430,8 @@ class Milestones:
             self.tier.snapshot(name)
         self.rcon(f"gamemode survival {PLAYER}")
 
-    def backtank_air(self) -> float | None:
-        reply = self.rcon(f'data get entity {PLAYER} Inventory[{{Slot:{BACKTANK_INVENTORY_SLOT}b}}].components."create:banktank_air"')
-        values = snbt.numbers(reply)
-        return values[0] if values else None
+    def backtank_air(self) -> int | None:
+        return carried_backtank_air(self.tier.entity("Inventory"))
 
     def breathes_outside_from_the_backtank(self) -> None:
         """The starter kit is all a player has outside: the suit worn and the backtank carried. The helmet must breathe
@@ -432,25 +466,21 @@ class Milestones:
         computer = tier.cell_world(start_sub.named_blocks()["computer"])
         self.run.notes["cells"] = {"battery": battery, "computer": computer}
         self.rcon(f"gamemode survival {PLAYER}")
-        stand = (battery[0] + 1.5, battery[1], battery[2] + 0.5)
         self.did("the relic power cell is handed over by command (a player crafts it from sifted zinc, copper and alloy)")
         self.did("the player is put beside the battery by command (a few steps in the cabin)")
-        self.stand_before(*stand, (battery[0] + 0.5, battery[1] + 0.5, battery[2] + 0.5))
+        centre = self.stand_beside("battery")
         self.rcon(f"item replace entity {PLAYER} weapon.mainhand with packpack_tweaks:relic_power_cell")
         time.sleep(0.5)
         self.run.check("before the repair the battery is flat",
                        self.block_is(battery, "packpack_tweaks:relic_battery[repaired=false]"), "")
-        self.click_block((battery[0] + 0.5, battery[1] + 0.5, battery[2] + 0.5))
+        self.click_block(centre)
         time.sleep(1.0)
         self.run.check("a real right-click with the power cell repairs the battery",
                        self.block_is(battery, "packpack_tweaks:relic_battery[repaired=true]"), "")
         self.run.check("the power cell was used up", self.selected() != "packpack_tweaks:relic_power_cell", f"holding {self.selected()}")
 
     def print_the_keycard(self) -> None:
-        tier = self.tier
-        computer = tier.cell_world(start_sub.named_blocks()["computer"])
-        centre = (computer[0] + 0.5, computer[1] + 0.5, computer[2] + 0.5)
-        self.stand_before(computer[0] + 1.5, computer[1], computer[2] + 0.5, centre)
+        centre = self.stand_beside("computer")
         started = self.game_time()
         self.click_block(centre)
         time.sleep(1.0)
@@ -481,7 +511,10 @@ class Milestones:
         self.rcon(f"clear {PLAYER} {KEYCARD}")
         self.rcon(f"clear {PLAYER} minecraft:compass")
         self.did("the keycard and compass are taken from the player by command (a player drops or loses them)")
-        ready_at = int(re.search(r"packpack_keycard_cooldown: (\d+)L", self.persisted())[1])
+        stored = re.search(r"packpack_keycard_cooldown: (\d+)L", self.persisted())
+        if not stored:
+            raise RuntimeError("the relic computer stored no reprint cooldown, so it never printed: see the failed checks above")
+        ready_at = int(stored[1])
         clicked_from = self.game_time()
         self.click_block(centre)
         clicked_to = self.game_time()
@@ -508,10 +541,9 @@ class Milestones:
         self.run.check("dying and respawning keeps the keycard cooldown", bool(before) and bool(after) and before[1] == after[1],
                        f"before {before[1] if before else None}, after {after[1] if after else None}")
         ready_at = int(before[1]) if before else self.run.notes["printed_at"] + KEYCARD_COOLDOWN_TICKS
-        computer = tier.cell_world(start_sub.named_blocks()["computer"])
-        self.stand_before(computer[0] + 1.5, computer[1], computer[2] + 0.5, (computer[0] + 0.5, computer[1] + 0.5, computer[2] + 0.5))
+        centre = self.stand_beside("computer")
         self.did("the player is put beside the computer again by command after the respawn")
-        self.click_block((computer[0] + 0.5, computer[1] + 0.5, computer[2] + 0.5))
+        self.click_block(centre)
         time.sleep(0.8)
         now = self.game_time()
         self.run.check("a click right after the respawn, still inside the cooldown, prints nothing",
