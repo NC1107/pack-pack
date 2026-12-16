@@ -430,9 +430,13 @@ def rich_sediment_at_wrecks(ctx: Context) -> None:
         hull = {(wreck.x + x, wreck.z + z) for x, _, z in wrecks.blocks(wreck)}
         under_hull = [cell for cell in rich if (cell[0], cell[2]) in hull]
         ctx.check(f"{wreck.title}: none lies under the hull", not under_hull, f"{under_hull[:2]}")
-        ctx.check(f"{wreck.title}: every patch block has open water or another patch block over it",
-                  all((above := blocks.state(x, yy + 1, z)) is None or above.name in ("minecraft:water", RICH_SEDIMENT) or is_soft(above.name)
-                      for x, yy, z in rich), "a patch is buried or covered")
+        above = {cell: blocks.state(cell[0], cell[1] + 1, cell[2]) for cell in rich}
+        # Hybrid Aquatic's sponges and corals have a collision shape, so they are not soft, but they grow on a patch and are cut off it.
+        covered = {cell: state.name for cell, state in above.items()
+                   if state is not None and state.name not in ("minecraft:water", RICH_SEDIMENT) and not is_soft(state.name)
+                   and not state.name.startswith("hybrid_aquatic:")}
+        ctx.check(f"{wreck.title}: every patch block has open water or another patch block over it", not covered,
+                  f"{len(covered)} of {len(rich)} are covered: {dict(list(covered.items())[:6])}")
 
 
 # A rod of each kind the pack has: the vanilla rod (Tide takes it over), Tide's own, and Aquaculture's.

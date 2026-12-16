@@ -30,6 +30,8 @@ PUMP_GEARING_MIN = 3.5
 # The screw's centre is on the network about a second after the helm lets go of the brake (measured 1.1 s at the end
 # of the launch phase, 1 s after a reload); the helm brakes for the whole launch phase, so the clock starts there.
 SCREW_JOIN_S = 2.0
+# The rim of the crater is cleared in about 3 s of rising.
+RIM_BRAKE_S = 8.0
 JOIN_STEP_TICKS = 5
 # A screw that stops while it is driven is the governor's when it braked this recently: it lets go over 1 to 2 s.
 GOVERNED_GRACE_TICKS = 40
@@ -324,14 +326,15 @@ SLOT_COUNT = 27
 
 
 @scenario("sub.launch_modified", "a start sub with blocks added before the launch (top, flanks, bow, stern, several, a full chest) lifts out of "
-          "her crater level, or the helm refuses her and says which block; each case tried more than once", moving=True)
+          "her crater level, or the helm refuses her and says which block", moving=True, minutes=14)
 def launch_modified(ctx: Context) -> None:
     """The cases are the ones that failed before the fix: a stone, a trapdoor or a lamp on her top each kept her on the floor
     or rolled her onto the crater wall. Blocks Deep Seas rates for the crater's depth lift her as the bare sub does; one it
     does not rate is turned away by the helm with its name and position, the sub is as she was, and without the block she
-    launches. The cases to run and their repeats are PACKPACK_LAUNCH_CASES (comma separated) and PACKPACK_LAUNCH_REPEATS."""
+    launches. The frozen, sprinted clock gives the same numbers every time, so once is enough. The cases to run and their
+    repeats are PACKPACK_LAUNCH_CASES (comma separated) and PACKPACK_LAUNCH_REPEATS."""
     wanted = [n for n in os.environ.get("PACKPACK_LAUNCH_CASES", ",".join(LAUNCH_CASES)).split(",") if n]
-    repeats = int(os.environ.get("PACKPACK_LAUNCH_REPEATS", "2"))
+    repeats = int(os.environ.get("PACKPACK_LAUNCH_REPEATS", "1"))
     for name in wanted:
         refused, additions = LAUNCH_CASES[name]
         for attempt in range(repeats):
@@ -659,6 +662,7 @@ def launch_failure(ctx: Context) -> None:
     sub and a helm that would not try again. Each way the launch can find the assembly failed is made to happen with a
     probe, three of them after Sable really made a ship out of the sub, and each must leave every block with its data,
     and what was standing in her, as it was, and no ship behind. A launch that is not made to fail then goes."""
+    ctx.run.expected_warnings = ("The launch made no ship from the box", "Sable's assembly of")
     world = ctx.boot()
     world.prepare_launch()
     world.clock.advance(40)
@@ -908,6 +912,10 @@ def kinetics(ctx: Context) -> None:
                   f"{governor_line(flight.last)}, clearance {flight.last.get('clearance_below')}")
 
     def await_screw(label: str) -> None:
+        # Leaving the crater the helm goes on braking for its rim after the ballast is blown, and the screw cannot join under a brake.
+        flight.run(RIM_BRAKE_S, step_ticks=JOIN_STEP_TICKS, until=lambda s: governor_of(s).get("State") != "BRAKE")
+        ctx.check(f"{label}: the helm lets go of the brake within {RIM_BRAKE_S:g} s", governor_of(flight.last).get("State") != "BRAKE",
+                  governor_line(flight.last))
         started = flight.last["tick"]
         flight.run(SCREW_JOIN_S * 2, step_ticks=JOIN_STEP_TICKS, until=screw_on)
         waited = (flight.last["tick"] - started) / 20
@@ -1120,7 +1128,7 @@ MAX_FOLLOW_STOPS = 1
 
 @scenario("sub.governor_ramp", "a 20 high ramp on the flat floor: HOLD slows in steps and stops short of it, FOLLOW climbs it, "
           "and the same backing into a wall",
-          requires=("helm_set",), moving=True)
+          requires=("helm_set",), moving=True, minutes=5)
 def governor_ramp(ctx: Context) -> None:
     for mode in ("hold", "follow", "astern"):
         fly_ramp(ctx, mode)
@@ -1337,7 +1345,7 @@ def carve_pocket(world: World, floor_y: int, x0: int, x1: int, z0: int, z1: int)
 
 
 @scenario("sub.deep_pocket", "a launched ship dives into a flooded shaft cut 130 m below the old world floor: Sable, Create "
-          "Aeronautics and Deep Seas keep one rated, sealed ship with no cracks and a true depth reading", moving=True)
+          "Aeronautics and Deep Seas keep one rated, sealed ship with no cracks and a true depth reading", moving=True, minutes=2.5)
 def deep_pocket(ctx: Context) -> None:
     """Under the sea floor the world is solid rock down to min_y, so the only way for a ship to be there is a pocket
     the test carves itself: this one reaches DEEP_KEEL_Y - 20, far below the -64 the world used to end at."""

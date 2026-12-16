@@ -16,6 +16,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import gamelog
+
 REPO = Path(__file__).resolve().parents[2]
 RUN_ROOT = REPO / "run" / "e2e" / "runs"
 
@@ -69,6 +71,8 @@ class Run:
     skipped: list[dict] = field(default_factory=list)
     started: float = field(default_factory=time.time)
     announce: bool = True
+    # Texts of our own mod's warnings this run provokes on purpose; any other one fails it.
+    expected_warnings: tuple[str, ...] = ()
 
     @classmethod
     def start(cls, scenario: str, run_root: Path | None = None, run_id: str | None = None) -> Run:
@@ -99,8 +103,40 @@ class Run:
     def verdict(self) -> str:
         return PASS if all(c.passed for c in self.checks) else FAIL
 
+    def game_dirs(self) -> list[Path]:
+        """The servers' and clients' directories of this run, without those of child runs, which report their own."""
+        found = []
+        for folder, folders, _ in os.walk(self.artifacts):
+            here = Path(folder)
+            if here != self.artifacts and (here / "result.json").is_file():
+                folders.clear()
+            elif "logs" in folders:
+                found.append(here)
+                folders.clear()
+        return sorted(found)
+
+    def read_logs(self) -> None:
+        """Put what the games logged into the notes, and fail the run on a warning of our own mod nobody expected."""
+        digests = {str(game.relative_to(self.artifacts)): gamelog.digest(gamelog.read_log(game)) for game in self.game_dirs()}
+        if not digests:
+            return
+        self.notes["logs"] = digests
+        for name, found in digests.items():
+            if found["stalls_ms"]:
+                print(f"LOG {name}: {len(found['stalls_ms'])} stalls, the worst {max(found['stalls_ms'])} ms", flush=True)
+            if found["unexplained_errors"]:
+                print(f"LOG {name}: {found['unexplained_errors']} unexplained errors, most often {found['errors'][0]['line'][:160]}",
+                      flush=True)
+        unexpected = [line for found in digests.values() for line in found["own"]
+                      if not any(text in line for text in self.expected_warnings)]
+        self.check("our own mod logged no warning or error", not unexpected, "; ".join(dict.fromkeys(unexpected))[:600])
+
     def finish(self, verdict: str | None = None, reason: str = "") -> str:
         """Write result.json, print the RESULT line and return the verdict."""
+        clean = self.verdict() == PASS
+        self.read_logs()
+        if verdict in (PASS, FLAKY) and clean and self.verdict() == FAIL:
+            verdict, reason = FAIL, reason or self.checks[-1].detail
         verdict = verdict or self.verdict()
         if verdict not in VERDICTS:
             raise ValueError(f"unknown verdict {verdict!r}")

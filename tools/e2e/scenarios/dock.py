@@ -256,12 +256,12 @@ def report_line(placement: Placement, seed: str | None, door: tuple[int, int, in
 
 
 @scenario("ch1.dock", "turned beam-on within 35 m of the first airlock, a wall of stone in front of it leaves no berth and DOCK says so, then DOCK eases her in "
-          "and locks her: she holds for 600 ticks, holds across a reload, and lets go on DOCK off", requires=("helm_set",), moving=True)
+          "and locks her: she holds for 600 ticks, holds across a reload, and lets go on DOCK off", requires=("helm_set",), moving=True, minutes=5)
 def dock(ctx: Context) -> None:
     dock_at(ctx, Placement(None), no_berth_check=True)
 
 
 @scenario("ch1.dock_second_dome", "the same dock at the second dome of the benchmark seed, sailed to along z 0 and then south",
-          requires=("helm_set",), moving=True)
+          requires=("helm_set",), moving=True, minutes=5)
 def dock_second_dome(ctx: Context) -> None:
     dock_at(ctx, Placement(None, 1, "second dome"))

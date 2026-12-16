@@ -35,12 +35,15 @@ class Spec:
     requires: tuple[str, ...] = ()
     moving: bool = False
     control: bool = False
+    # About how long it takes on a CI runner, which is what the suite's shards are balanced by.
+    minutes: float = 1.5
 
 
 REGISTRY: dict[str, Spec] = {}
 
 
-def scenario(name: str, summary: str, requires: tuple[str, ...] = (), moving: bool = False, control: bool = False):
+def scenario(name: str, summary: str, requires: tuple[str, ...] = (), moving: bool = False, control: bool = False,
+             minutes: float = 1.5):
     """Register a scenario. `moving` ones fly the ship and are only trusted when the negative control saw a
     grounding in the same suite; `control` marks the negative control itself."""
     unknown = [feature for feature in requires if feature not in FEATURES]
@@ -50,7 +53,7 @@ def scenario(name: str, summary: str, requires: tuple[str, ...] = (), moving: bo
     def register(function: Callable) -> Callable:
         if name in REGISTRY:
             raise ValueError(f"scenario {name} is registered twice")
-        REGISTRY[name] = Spec(name, function, summary, requires, moving, control)
+        REGISTRY[name] = Spec(name, function, summary, requires, moving, control, minutes)
         return function
     return register
 

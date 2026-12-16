@@ -243,6 +243,11 @@ The same holds when the runner itself fails on one scenario of a suite.
 A scenario that finds it cannot start from the state it tests (the negative control's ship never hovering near floor + 3) raises `Invalid`, which ends as INVALID without a retry.
 A run that passed but could not make some of its checks on this build prints `PARTIAL <n> check(s) could not be made on this build` before its RESULT line, and lists them under `skipped` in `result.json`.
 
+Every run reads the logs of the games it started before it gives its verdict.
+A warning or error from a logger of our own mod fails the run, since nothing else in a log is ours to fix and those lines drown among the other mods' noise.
+A run that provokes one on purpose names it in `run.expected_warnings`.
+The stalls ("Can't keep up") and the errors that `KNOWN_UPSTREAM_ERRORS` does not explain are printed as `LOG` lines and kept in `notes.logs`, without failing the run.
+
 ## The diagnosis cascade
 
 `tools/e2e/diagnose.py` is pure: it takes the run's telemetry samples (schema `packpack-ship/1` as the mod prints it, plus the blocks the harness adds) and the first matching step wins.
@@ -278,7 +283,7 @@ Steps 7 to 11 apply the hard rule above.
 ```
 python3 tools/e2e_run.py scenarios
 python3 tools/e2e_run.py scenario sub.launch_hover --java /path/to/java21 [--repeat 3] [--keep] [--with-control]
-python3 tools/e2e_run.py suite --java /path/to/java21 [--only a,b]
+python3 tools/e2e_run.py suite --java /path/to/java21 [--only a,b] [--shard 2/4]
 ```
 
 - A scenario is a function of a `Context` registered under a dotted name in `tools/e2e/scenarios/`, with what it needs from the build.
@@ -290,6 +295,7 @@ python3 tools/e2e_run.py suite --java /path/to/java21 [--only a,b]
   Without it a pass keeps only `console.log`, `logs/` and `crash-reports/` of each server, and a failure keeps everything.
 - `--with-control` runs the negative control first, as the suite does.
 - `suite` runs the negative control first, then every scenario, each as a child run under the suite's artifacts.
+- `--shard 2/4` runs the second of four parts, each with its own negative control, balanced by the `minutes` a scenario is registered with.
   If the control is not a PASS, every moving-ship scenario that passed is reported INVALID, because then nothing shows that the terrain sources can see a grounding.
   SKIP does not fail a suite.
 - The tests in `tests/e2e/test_scenarios_live.py` run the same scenarios from pytest.
@@ -1240,7 +1246,46 @@ The pure rules, the log format, the harness parser and the static proof that the
 - `checks.yml`, `live-recipes`: only for the mod update branch; boots a server and runs `e2e_run.py recipes` (see "Mod updates").
 - `checks.yml`, `worldgen`: after its dome checks it runs `route-check` for `south` and `straight` in FOLLOW mode with `--pregen`, each on an isolated server with its own Chunky corridor, so a route the helm cannot get over fails the job.
 - `e2e.yml`: the server-tier suite, `tools/e2e_run.py suite`, every night and on a pull request that carries the `e2e` label (again on each push to it).
-  It boots the base install first, runs the negative control first, and uploads each scenario's `result.json`, samples, terrain picture and server console.
+  Four jobs take a shard each, because one job ran into its time limit and left the last scenarios unrun without anybody noticing.
+  Each boots the base install first, runs the negative control first, and uploads each scenario's `result.json`, samples, terrain picture and server console.
+
+- Nothing waits for `e2e.yml` and `soak.yml`, so `release-check` (below) fails when the last run of either was not green.
+
+## Before a release
+
+```
+python3 tools/e2e_run.py release-check --java /path/to/java21 [--only singleplayer-check,spawn-check]
+```
+
+It looks up the last scheduled runs, then makes every client run in `tools/e2e/release_check.py` one after the other, and gives one verdict.
+A run that refused to start makes the verdict SKIP, not PASS.
+
+## A live client to look around with
+
+```
+python3 tools/e2e_run.py live-client --java /path/to/java21      # prints LIVE <socket> once the player is in
+python3 tools/e2e_run.py live-do 'go(640, 150, 128, at=(570, -40, 114)); print(shot("dome"))'
+python3 tools/e2e_run.py live-do 'rcon("time set 18000"); tap("w", 2.0); print(sheet())'
+python3 tools/e2e_run.py live-do quit
+```
+
+A snippet is Python with `rcon`, `go`, `watch` (a spectator with night vision), `respawn`, `look_at`, `tap`, `click`, `shot`, `sheet`, `chat`, `game` and `tier`.
+Each reply also carries the chat, our own mod's warnings and the server's stalls since the snippet before it, and says when the player is dead.
+`sheet()` puts every shot since the last sheet on as few pictures as they fit.
+Chat is drawn here; the recorded runs hide it.
+The client stops on `quit` or after an hour without a snippet.
+
+## Profiling the sea
+
+```
+python3 tools/e2e_run.py flight-profile --java /path/to/java21 [--speed 12] [--height 60] [--seed N]
+```
+
+A real client in creative mode is carried from the start past the first two domes and a vent field over chunks nobody has generated.
+`profile.json` in the artifacts holds the server thread's time by mod and by method, the same for each stall, the tick times and entities every ten seconds, and what the saved world still has to settle: pending fluid and block ticks, loose items, block entities, with the worst chunks.
+`sheets/` holds a frame every 96 blocks.
+The samples come from Java's own flight recorder and stay on this machine.
+Run it with nothing else running: the numbers are only worth comparing on a quiet machine.
 
 ## Crushed wrecks
 
