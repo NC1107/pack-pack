@@ -4,8 +4,11 @@ import json
 import math
 from pathlib import Path
 
+import pytest
+
 import build_quests
 import e2e_run
+import start_sub
 from e2e import milestones
 
 
@@ -101,3 +104,68 @@ def test_a_line_wider_than_its_text_does_not_pass():
     text = milestones.LOCKED_TEXT
     assert not milestones.width_is_of_text(milestones.message_width_px(text) + 2, text)
     assert not milestones.width_is_of_text(milestones.message_width_px(text) - milestones.INK_SHORTFALL_MAX_PX - 2, text)
+
+
+def _upright(cells, feet):
+    x, y, z = feet
+    air = milestones.AIR
+    return cells.get(feet) == air and cells.get((x, y + 1, z)) == air and cells.get((x, y - 1, z), air) != air
+
+
+@pytest.mark.parametrize("name", ["battery", "computer"])
+def test_the_relic_blocks_are_clicked_from_a_cell_a_player_can_stand_upright_in(name):
+    cells = start_sub.blocks()
+    target = start_sub.named_blocks()[name]
+    spot = milestones.standing_cell(target, cells)
+    assert _upright(cells, spot)
+    assert abs(spot[0] - target[0]) + abs(spot[2] - target[2]) == 1 and spot[1] == target[1]
+
+
+@pytest.mark.parametrize("name", ["battery", "computer"])
+def test_a_player_can_walk_from_the_spawn_to_the_relic_blocks(name):
+    cells = start_sub.blocks()
+    goal = milestones.standing_cell(start_sub.named_blocks()[name], cells)
+
+    def fits(feet):
+        x, y, z = feet
+        floor = cells.get((x, y - 1, z), milestones.AIR)
+        on_stairs = "stairs" in cells.get(feet, "")
+        return (cells.get(feet) == milestones.AIR or on_stairs) and cells.get((x, y + 1, z)) == milestones.AIR \
+            and (floor != milestones.AIR or on_stairs)
+
+    reached, frontier = {start_sub.SPAWN_REL}, [start_sub.SPAWN_REL]
+    while frontier:
+        x, y, z = frontier.pop()
+        for dx, dz in milestones.DIRECTIONS.values():
+            for dy in (-1, 0, 1):
+                step = (x + dx, y + dy, z + dz)
+                if step not in reached and fits(step):
+                    reached.add(step)
+                    frontier.append(step)
+    assert goal in reached
+
+
+def test_a_cell_under_a_low_ceiling_or_inside_a_block_is_not_stood_in():
+    air, stone = milestones.AIR, "minecraft:stone"
+    cells = {(x, y, z): air for x in range(-1, 2) for y in range(0, 2) for z in range(-1, 2)}
+    cells |= {(x, -1, z): stone for x in range(-1, 2) for z in range(-1, 2)}
+    cells[(0, 0, 0)] = stone
+    cells[(-1, 1, 0)] = stone
+    cells[(1, 0, 0)] = stone
+    assert milestones.standing_cell((0, 0, 0), cells) == (0, 0, -1)
+    cells[(0, 0, -1)] = stone
+    cells[(0, 1, 1)] = stone
+    with pytest.raises(LookupError):
+        milestones.standing_cell((0, 0, 0), cells)
+
+
+def test_the_air_of_every_carried_backtank_counts():
+    def tank(slot, air):
+        return f'{{Slot: {slot}b, id: "create:copper_backtank", count: 1, components: {{"create:banktank_air": {air}}}}}'
+
+    helmet = '{Slot: 0b, id: "create:copper_diving_helmet", count: 1}'
+    full = f"[{helmet}, {tank(6, 300)}, {tank(9, 300)}]"
+    breathed = f"[{helmet}, {tank(6, 271)}, {tank(9, 300)}]"
+    assert milestones.carried_backtank_air(full) == 600
+    assert milestones.carried_backtank_air(breathed) == 571
+    assert milestones.carried_backtank_air(f"[{helmet}]") is None
