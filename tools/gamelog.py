@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import re
+from collections import Counter
 from pathlib import Path
 
 LOG_ERROR = re.compile(r"/(ERROR|FATAL)\]")
@@ -108,3 +109,27 @@ def network_error(line: str) -> bool:
 
 def known_upstream(line: str) -> str | None:
     return next((issue for text, issue in KNOWN_UPSTREAM_ERRORS.items() if text in line), None)
+
+
+# Lines of our own mod's loggers, which Minecraft writes in full or shortened to two letters a package.
+OWN_PROBLEM = re.compile(r"/(WARN|ERROR|FATAL)\] \[(?:dev\.nc1107\.packpack|de\.nc\.pa)\.[^\]]*\]: (?P<message>.*)")
+MESSAGE = re.compile(r"/(?:ERROR|FATAL)\] (?P<message>\[.*)")
+STALL = re.compile(r"Can't keep up! .*Running (?P<ms>\d+)ms or (?P<ticks>\d+) ticks behind")
+DIGEST_ERRORS = 15
+
+
+def own_problems(log: str) -> list[str]:
+    """What our own mod warned about. Nothing else in a log is ours to fix, and these drown in other mods' noise."""
+    return [match["message"].rstrip() for match in map(OWN_PROBLEM.search, log.splitlines()) if match]
+
+
+def stalls_ms(log: str) -> list[int]:
+    return [int(match["ms"]) for match in STALL.finditer(log)]
+
+
+def digest(log: str) -> dict:
+    """The lines of a log worth a look: our own mod's problems, the stalls, and the errors nobody has explained yet."""
+    errors = Counter(MESSAGE.search(line)["message"][:300] if MESSAGE.search(line) else line[:300] for line in error_lines(log)
+                     if not known_upstream(line) and not network_error(line) and not OWN_PROBLEM.search(line))
+    return {"own": own_problems(log), "stalls_ms": stalls_ms(log), "unexplained_errors": sum(errors.values()),
+            "errors": [{"count": count, "line": line} for line, count in errors.most_common(DIGEST_ERRORS)]}

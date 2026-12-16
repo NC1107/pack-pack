@@ -324,14 +324,15 @@ SLOT_COUNT = 27
 
 
 @scenario("sub.launch_modified", "a start sub with blocks added before the launch (top, flanks, bow, stern, several, a full chest) lifts out of "
-          "her crater level, or the helm refuses her and says which block; each case tried more than once", moving=True)
+          "her crater level, or the helm refuses her and says which block", moving=True, minutes=14)
 def launch_modified(ctx: Context) -> None:
     """The cases are the ones that failed before the fix: a stone, a trapdoor or a lamp on her top each kept her on the floor
     or rolled her onto the crater wall. Blocks Deep Seas rates for the crater's depth lift her as the bare sub does; one it
     does not rate is turned away by the helm with its name and position, the sub is as she was, and without the block she
-    launches. The cases to run and their repeats are PACKPACK_LAUNCH_CASES (comma separated) and PACKPACK_LAUNCH_REPEATS."""
+    launches. The frozen, sprinted clock gives the same numbers every time, so once is enough. The cases to run and their
+    repeats are PACKPACK_LAUNCH_CASES (comma separated) and PACKPACK_LAUNCH_REPEATS."""
     wanted = [n for n in os.environ.get("PACKPACK_LAUNCH_CASES", ",".join(LAUNCH_CASES)).split(",") if n]
-    repeats = int(os.environ.get("PACKPACK_LAUNCH_REPEATS", "2"))
+    repeats = int(os.environ.get("PACKPACK_LAUNCH_REPEATS", "1"))
     for name in wanted:
         refused, additions = LAUNCH_CASES[name]
         for attempt in range(repeats):
@@ -1120,7 +1121,7 @@ MAX_FOLLOW_STOPS = 1
 
 @scenario("sub.governor_ramp", "a 20 high ramp on the flat floor: HOLD slows in steps and stops short of it, FOLLOW climbs it, "
           "and the same backing into a wall",
-          requires=("helm_set",), moving=True)
+          requires=("helm_set",), moving=True, minutes=5)
 def governor_ramp(ctx: Context) -> None:
     for mode in ("hold", "follow", "astern"):
         fly_ramp(ctx, mode)
@@ -1337,7 +1338,7 @@ def carve_pocket(world: World, floor_y: int, x0: int, x1: int, z0: int, z1: int)
 
 
 @scenario("sub.deep_pocket", "a launched ship dives into a flooded shaft cut 130 m below the old world floor: Sable, Create "
-          "Aeronautics and Deep Seas keep one rated, sealed ship with no cracks and a true depth reading", moving=True)
+          "Aeronautics and Deep Seas keep one rated, sealed ship with no cracks and a true depth reading", moving=True, minutes=2.5)
 def deep_pocket(ctx: Context) -> None:
     """Under the sea floor the world is solid rock down to min_y, so the only way for a ship to be there is a pocket
     the test carves itself: this one reaches DEEP_KEEL_Y - 20, far below the -64 the world used to end at."""

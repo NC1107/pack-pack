@@ -343,8 +343,8 @@ class ServerInstance:
             adopt_fresh_tweaks_build(self.overlay)
             self.mods_synced = sync_server_mods(self.overlay, self.dir)
             if any(self.mods_synced):
-                print(f"e2e: the base install's mods differ from the pack's: added {self.mods_synced[0]}, "
-                      f"dropped {self.mods_synced[1]}", flush=True)
+                print(f"e2e: the base install is from another pack version: {len(self.mods_synced[0])} mods added to the run's copy, "
+                      f"{len(self.mods_synced[1])} dropped", flush=True)
             apply_overlay(self.overlay, self.dir)
         (self.dir / "eula.txt").write_text("eula=true\n")
         self._lease_ports()

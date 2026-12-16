@@ -284,7 +284,8 @@ def scenario_command(args: argparse.Namespace) -> str:
 
 def suite_command(args: argparse.Namespace) -> str:
     from e2e import runner
-    return runner.run_suite(options_of(args), args.only.split(",") if args.only else None)
+    return runner.run_suite(options_of(args), args.only.split(",") if args.only else None,
+                            runner.parse_shard(args.shard))
 
 
 def client_tier_command(args: argparse.Namespace) -> str:
@@ -432,6 +433,32 @@ def start_pregen_command(args: argparse.Namespace) -> str:
     return start_pregen.run_start_pregen(args.java, args.memory, args.seed, args.keep)
 
 
+def flight_profile_command(args: argparse.Namespace) -> str:
+    from e2e import flight_profile
+    return flight_profile.run_flight_profile(flight_profile.ProfileOptions(
+        java=args.java, memory=args.memory, seed=args.seed, speed=args.speed, height=args.height, keep=args.keep))
+
+
+def live_client_command(args: argparse.Namespace) -> str:
+    from e2e import live_client
+    return live_client.run_live_client(live_client.LiveOptions(java=args.java, memory=args.memory, seed=args.seed, keep=args.keep))
+
+
+def live_do_command(args: argparse.Namespace) -> str:
+    from e2e import live_client
+    sys.exit(live_client.run_snippet(sys.stdin.read() if args.code == "-" else args.code))
+
+
+def release_check_command(args: argparse.Namespace) -> str:
+    from e2e import release_check
+
+    def run_command(argv: list[str]) -> str:
+        chosen = build_parser().parse_args(argv)
+        return chosen.handler(chosen)
+
+    return release_check.run_release_check(run_command, args.java, args.only.split(",") if args.only else None)
+
+
 def spawn_check_command(args: argparse.Namespace) -> str:
     from e2e import spawn_check
     return spawn_check.run_spawn_check(spawn_check.SpawnOptions(
@@ -554,6 +581,7 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--with-control", action="store_true", help="run the negative control first")
         else:
             sub.add_argument("--only", help="comma separated scenario names")
+            sub.add_argument("--shard", default="1/1", help="run one part of the suite, 2/4 for the second of four")
         sub.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
         sub.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
         sub.add_argument("--seed", help="world seed")
@@ -798,6 +826,24 @@ def build_parser() -> argparse.ArgumentParser:
     start_pregen.add_argument("--memory", default="3G", help="server heap")
     start_pregen.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     start_pregen.set_defaults(handler=start_pregen_command)
+    flight = commands.add_parser("flight-profile", help="a real client is carried over a fresh sea: what it costs the server, by mod and by stall, "
+                                 "and what generation left unsettled")
+    flight.add_argument("--speed", type=float, default=12.0, help="blocks a second")
+    flight.add_argument("--height", type=int, default=60, help="the y the player is carried at")
+    live = commands.add_parser("live-client", help="keep a real client open on an isolated server for live-do")
+    for sub, memory, handler in ((flight, "4G", flight_profile_command), (live, "3G", live_client_command)):
+        sub.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+        sub.add_argument("--memory", default=memory, help="server heap")
+        sub.add_argument("--seed", help="world seed")
+        sub.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+        sub.set_defaults(handler=handler)
+    snippet = commands.add_parser("live-do", help="run a Python snippet in the open live client (tools/e2e/live_client.py), or quit")
+    snippet.add_argument("code", help="the snippet, - to read it from standard input, or quit")
+    snippet.set_defaults(handler=live_do_command)
+    release = commands.add_parser("release-check", help="every client run to make before a release, with one verdict")
+    release.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    release.add_argument("--only", help="comma separated command names")
+    release.set_defaults(handler=release_check_command)
     listing = commands.add_parser("scenarios", help="list the scenarios")
     listing.set_defaults(handler=list_scenarios)
     clean = commands.add_parser("reap", help="kill servers left behind by dead runs")

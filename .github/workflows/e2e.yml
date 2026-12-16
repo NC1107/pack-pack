@@ -23,6 +23,11 @@ jobs:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e')
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    # One job ran into its time limit every night once there were enough scenarios, and the ones at the end never ran.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -41,12 +46,12 @@ jobs:
       # The base install every scenario's server is cloned from; the run overlays this checkout's tweaks jar,
       # config and world datapack on top of it.
       - run: python tools/boot_server.py --java java --quiet
-      # The negative control runs first; if it does not ground the ship, every moving pass in the suite is INVALID.
-      - run: python tools/e2e_run.py suite --java java
+      # The negative control runs first in every shard; if it does not ground the ship, every moving pass there is INVALID.
+      - run: python tools/e2e_run.py suite --shard ${{ matrix.shard }}/4 --java java
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-suite
+          name: e2e-suite-${{ matrix.shard }}
           path: |
             run/boot-report.json
             run/server/logs/latest.log

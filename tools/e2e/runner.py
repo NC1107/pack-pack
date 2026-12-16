@@ -140,7 +140,7 @@ def finish_group(spec: Spec, run: Run, options: Options, repeat: int) -> str:
     for i in range(1, repeat + 1):
         child = Run.child(spec.name, run.artifacts / f"repeat-{i}")
         verdict, reason = execute(spec, child, options)
-        child.finish(verdict, reason)
+        verdict = child.finish(verdict, reason)
         verdicts.append(verdict)
         run.check(f"repeat {i}/{repeat}", verdict in (PASS, SKIP), f"{verdict} {reason}".strip())
     run.notes["repeats"] = verdicts
@@ -166,12 +166,27 @@ def invalidated(spec: Spec, verdict: str, control: str | None) -> str:
     return verdict
 
 
-def run_suite(options: Options, only: list[str] | None = None) -> str:
+def parse_shard(text: str) -> tuple[int, int]:
+    number, count = (int(part) for part in text.split("/"))
+    if not 1 <= number <= count:
+        raise ValueError(f"shard {text}: the first number is 1 to the second")
+    return number, count
+
+
+def suite_names(registry: dict[str, Spec], only: list[str] | None = None, shard: tuple[int, int] = (1, 1)) -> list[str]:
+    """The scenarios of one shard of the suite. Every shard starts with the negative control, which its moving passes need."""
+    names = [n for n in registry if (only is None or n in only) and n != NEGATIVE_CONTROL]
+    number, count = shard
+    bins: list[list[str]] = [[] for _ in range(count)]
+    for name in sorted(names, key=lambda n: -registry[n].minutes):
+        min(bins, key=lambda b: sum(registry[n].minutes for n in b)).append(name)
+    mine = [n for n in names if n in bins[number - 1]]
+    return [NEGATIVE_CONTROL, *mine] if only is None or NEGATIVE_CONTROL in only else mine
+
+
+def run_suite(options: Options, only: list[str] | None = None, shard: tuple[int, int] = (1, 1)) -> str:
     registry = scenarios.load()
-    names = [n for n in registry if only is None or n in only]
-    if NEGATIVE_CONTROL in names:
-        names.remove(NEGATIVE_CONTROL)
-        names.insert(0, NEGATIVE_CONTROL)
+    names = suite_names(registry, only, shard)
     run = Run.start("suite")
     results: dict[str, str] = {}
     control: str | None = None
@@ -185,7 +200,7 @@ def run_suite(options: Options, only: list[str] | None = None) -> str:
             final = invalidated(spec, verdict, control)
             if final != verdict:
                 reason = f"{verdict}, but the negative control {control or 'did not run'}: {reason}".strip()
-            child.finish(final, reason)
+            final = child.finish(final, reason)
             results[name] = final
             if final == SKIP:
                 run.skip_check(name, reason)

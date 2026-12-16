@@ -85,11 +85,11 @@ def report_governor(ctx: Context, flown: list[dict], preflight) -> None:
 
 
 @scenario("ch1.voyage_south", "FOLLOW with the forward lever latched and a heading keeper, round the ridge to the airlock",
-          requires=("helm_set",), moving=True)
+          requires=("helm_set",), moving=True, minutes=4)
 def voyage_south(ctx: Context) -> None:
     voyage(ctx, "south")
 
 
-@scenario("ch1.voyage_straight", "the same, straight over the ridge", requires=("helm_set",), moving=True)
+@scenario("ch1.voyage_straight", "the same, straight over the ridge", requires=("helm_set",), moving=True, minutes=3.5)
 def voyage_straight(ctx: Context) -> None:
     voyage(ctx, "straight")
