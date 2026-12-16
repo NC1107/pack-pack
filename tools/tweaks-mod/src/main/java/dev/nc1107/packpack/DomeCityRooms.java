@@ -7,7 +7,9 @@ import dev.nc1107.packpack.DomeCity.Rect;
 import dev.nc1107.packpack.DomeCityBuildings.Building;
 import dev.nc1107.packpack.DomeCityBuildings.Kind;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 /**
@@ -22,18 +24,25 @@ final class DomeCityRooms {
     private DomeCityRooms() {
     }
 
-    /** A thing set against a wall: its block (with {F} for the way it faces into the room) and whether it is a bed. */
-    record Item(String state, boolean bed, Extra extra) {
+    /**
+     * A thing set against a wall: its block (with {F} for the way it faces into the room), whether it is a bed, and
+     * what stands on top of it, if anything.
+     */
+    record Item(String state, boolean bed, Extra extra, String top) {
         static Item of(String state) {
-            return new Item(state, false, null);
+            return new Item(state, false, null, null);
+        }
+
+        static Item on(String state, String top) {
+            return new Item(state, false, null, top);
         }
 
         static Item bed(String colour) {
-            return new Item("minecraft:" + colour + "_bed", true, null);
+            return new Item("minecraft:" + colour + "_bed", true, null, null);
         }
 
         static Item chest() {
-            return new Item("minecraft:chest[facing={F},type=single]", false, Extra.loot(DomeCity.CITY_LOOT));
+            return new Item("minecraft:chest[facing={F},type=single]", false, Extra.loot(DomeCity.CITY_LOOT), null);
         }
     }
 
@@ -44,6 +53,7 @@ final class DomeCityRooms {
         final int floorY;
         final Rect inside;
         final boolean[][] taken;
+        final Set<Long> topped = new HashSet<>();
 
         Room(Building building, Painter g, int storey) {
             this.building = building;
@@ -134,10 +144,44 @@ final class DomeCityRooms {
                         break;
                     }
                     g.put(cell[0], floorY + 1, cell[1], item.state().replace("{F}", g.face(away)).replace("{A}", g.face(away.opposite())));
+                    if (item.top() != null) {
+                        g.put(cell[0], floorY + 2, cell[1], item.top().replace("{F}", g.face(away)));
+                        topped.add(cell[0] * 4096L + cell[1]);
+                    }
                     if (item.extra() != null) {
                         g.extra(cell[0], floorY + 1, cell[1], item.extra());
                     }
                     take(cell[0], cell[1]);
+                    break;
+                }
+            }
+        }
+
+        /**
+         * Things hung on the walls at eye height (boards, shelves), facing into the room: never on a window, a door, the
+         * ladder or over something that has a thing standing on it.
+         */
+        void onWalls(List<String> states, SplittableRandom random) {
+            int[] ladder = building.ladder();
+            int[] door = building.door();
+            int[] back = building.backDoor();
+            boolean backDoor = building.quarter == DomeCity.Quarter.CIVIC;
+            int next = 0;
+            List<int[]> cells = wallCells(random);
+            for (String state : states) {
+                while (next < cells.size()) {
+                    int[] cell = cells.get(next++);
+                    Dir away = Dir.values()[cell[2]];
+                    int wp = cell[0] - away.dp;
+                    int wq = cell[1] - away.dq;
+                    boolean byDoor = Math.abs(wp - door[0]) + Math.abs(wq - door[1]) <= 1
+                            || backDoor && Math.abs(wp - back[0]) + Math.abs(wq - back[1]) <= 1;
+                    boolean byLadder = Math.abs(cell[0] - ladder[0]) + Math.abs(cell[1] - ladder[1]) <= 1;
+                    if (byDoor || byLadder || building.isWindow(wp, wq) || topped.contains(cell[0] * 4096L + cell[1])) {
+                        continue;
+                    }
+                    g.put(cell[0], floorY + 2, cell[1], state.replace("{F}", g.face(away)));
+                    topped.add(cell[0] * 4096L + cell[1]);
                     break;
                 }
             }
@@ -277,36 +321,56 @@ final class DomeCityRooms {
                 room.lights(random, true);
             }
             case DEPOT -> {
+                // The dispatch office of the outpost's stores: a counter with its bell and ledger, the stock on shelves
+                // and in sacks and crates along the walls, and the last orders still pinned up.
                 if (lootHere) {
                     items.add(Item.chest());
-                    if (b.role != null) {
-                        items.add(Item.chest());
-                    }
                 }
-                for (int i = 0; i < 4; i++) {
-                    items.add(Item.of("minecraft:barrel[facing=up,open=false]"));
+                if (ground) {
+                    items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=spruce_planks,type=1]", "another_furniture:service_bell"));
+                    items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=spruce_planks,type=1]", "supplementaries:book_pile_horizontal"));
+                    items.add(Item.of("another_furniture:gray_tall_stool"));
                 }
-                items.add(Item.of("handcrafted:spruce_shelf[facing={F},shape=single,type=3]"));
+                items.add(Item.on("minecraft:barrel[facing=up,open=false]", "supplementaries:sack[open=false]"));
+                items.add(Item.of("farmersdelight:rice_bag"));
+                items.add(Item.on("farmersdelight:spruce_cabinet[facing={F},open=false]", "farmersdelight:wooden_basket[facing=up]"));
+                items.add(Item.of("supplementaries:sack[open=false]"));
+                items.add(Item.on("minecraft:barrel[facing=up,open=false]", "supplementaries:jar"));
+                items.add(Item.of("another_furniture:spruce_drawer[facing={F},open=false]"));
                 items.add(Item.of("farmersdelight:rice_bale[facing=up]"));
-                items.add(Item.of("minecraft:barrel[facing=up,open=false]"));
-                items.add(Item.of("minecraft:composter[level=0]"));
-                items.add(Item.of("handcrafted:spruce_shelf[facing={F},shape=single,type=1]"));
+                items.add(Item.of("supplementaries:sack[open=false]"));
                 room.alongWalls(items, random);
+                room.onWalls(List.of("supplementaries:notice_board[facing={F},has_book=false]",
+                        "another_furniture:spruce_shelf[facing={F},horizontal=single]",
+                        "supplementaries:item_shelf[facing={F}]",
+                        "another_furniture:spruce_shelf[facing={F},horizontal=single]"), random);
+                room.table("another_furniture:spruce_table[facing=north,leg_1=true,leg_2=true,leg_3=true,leg_4=true]", "another_furniture:spruce_chair[facing={F}]");
                 room.lights(random, true);
             }
             case WORKSHOP -> {
+                // A repair shop for the outpost's pumps and suits: benches with their tools still out, a forge corner, a
+                // board of what was being worked on, parts in drawers and jars.
                 if (lootHere) {
                     items.add(Item.chest());
                 }
-                items.add(Item.of("minecraft:crafting_table"));
-                items.add(Item.of("minecraft:smithing_table"));
+                items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=smooth_stone,type=1]", "supplementaries:hourglass[facing=up]"));
+                items.add(Item.of("another_furniture:gray_tall_stool"));
+                items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=smooth_stone,type=1]", "supplementaries:jar"));
                 items.add(Item.of("minecraft:chipped_anvil[facing={F}]"));
                 items.add(Item.of("minecraft:grindstone[face=floor,facing={F}]"));
-                items.add(Item.of("minecraft:blast_furnace[facing={F},lit=false]"));
-                items.add(Item.of("minecraft:barrel[facing=up,open=false]"));
-                items.add(Item.of("minecraft:stonecutter[facing={F}]"));
-                items.add(Item.of("minecraft:barrel[facing=up,open=false]"));
+                items.add(Item.of("handcrafted:spruce_drawer[facing={F},shape=single,type=2]"));
+                if (ground) {
+                    items.add(Item.of("minecraft:blast_furnace[facing={F},lit=false]"));
+                    items.add(Item.on("minecraft:smithing_table", "supplementaries:jar"));
+                }
+                items.add(Item.of("supplementaries:sack[open=false]"));
+                items.add(Item.of("another_furniture:spruce_drawer[facing={F},open=false]"));
                 room.alongWalls(items, random);
+                room.onWalls(List.of("supplementaries:blackboard[facing={F}]",
+                        "supplementaries:item_shelf[facing={F}]",
+                        "handcrafted:spruce_shelf[facing={F},shape=single,type=3]",
+                        "supplementaries:item_shelf[facing={F}]"), random);
+                room.table("handcrafted:spruce_table[color=none,shape=single]", "another_furniture:gray_tall_stool");
                 room.lights(random, true);
             }
             case PUMPHOUSE -> {

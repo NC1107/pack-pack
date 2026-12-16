@@ -208,6 +208,11 @@ final class DomeCityBuildings {
             g.put(at[0], plan.street + 2, at[1], style.door() + "[facing=" + g.face(facing.opposite()) + ",half=upper,hinge=" + hinge + ",open=false]");
         }
 
+        /** Whether a wall cell has windows in it, on every storey. */
+        boolean isWindow(int p, int q) {
+            return isWall(p, q) && window(p, q, door());
+        }
+
         private boolean window(int p, int q, int[] door) {
             if (isCorner(p, q)) {
                 return false;

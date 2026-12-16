@@ -254,24 +254,11 @@ final class DomeCityLayout {
             yard.role = "yard";
             plan.landmarks.put("works_yard", yard.centre());
         }
-        int loot = 0;
+        // Loot only where the story put someone's things: the depot, the clinic, the archive, a home and the workshop,
+        // with the records chest in the hall (DomeCityCivic) six in all. A chest in every other building made the
+        // dome a loot run instead of a place.
         for (Building building : plan.buildings) {
-            if (building.role != null && building.kind != Kind.YARD) {
-                building.loot = true;
-                loot++;
-            }
-        }
-        // A few more chests in ordinary homes and offices, so a player who looks around is paid for it.
-        SplittableRandom random = plan.random(77);
-        for (Building building : plan.buildings) {
-            if (loot >= 8) {
-                break;
-            }
-            if (!building.loot && (building.kind == Kind.HOME || building.kind == Kind.OFFICE || building.kind == Kind.DEPOT)
-                    && random.nextInt(4) == 0) {
-                building.loot = true;
-                loot++;
-            }
+            building.loot = building.role != null && building.kind != Kind.YARD;
         }
     }
 

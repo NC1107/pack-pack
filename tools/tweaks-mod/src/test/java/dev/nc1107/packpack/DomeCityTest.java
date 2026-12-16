@@ -173,7 +173,10 @@ class DomeCityTest {
         }
         DomeCity.Canvas canvas = drawn(plan);
         long chests = canvas.extras.values().stream().filter(e -> DomeCity.CITY_LOOT.equals(e.lootTable())).count();
-        assertTrue(chests >= 6 && chests <= 12, dome + " has " + chests + " loot chests");
+        if (dome.equals("benchmark")) {
+            assertEquals(6, chests, dome + " loot chests");
+        }
+        assertTrue(chests >= 4 && chests <= 6, dome + " has " + chests + " loot chests");
         assertTrue(canvas.extras.values().stream().anyMatch(e -> e.title() != null), dome + " has no minutes on the dais");
     }
 
@@ -270,5 +273,30 @@ class DomeCityTest {
         }
         assertTrue(open > 1000, dome + ": only " + open + " open street cells");
         assertTrue(dim <= open / 50, dome + ": " + dim + " of " + open + " open street cells are under light 7");
+    }
+
+    /** The depot and the workshop read as places people worked in: furnished from the pack's furniture mods, not bare. */
+    @ParameterizedTest
+    @MethodSource("domes")
+    void theDepotAndTheWorkshopAreFurnished(String dome) {
+        DomeCity.Plan plan = DomeCity.plan(site(dome));
+        DomeCity.Canvas canvas = drawn(plan);
+        for (String role : List.of("depot", "workshop")) {
+            Building b = plan.buildings.stream().filter(x -> role.equals(x.role)).findFirst().orElseThrow();
+            int furniture = 0;
+            java.util.Set<String> kinds = new java.util.HashSet<>();
+            for (int p = b.rect.p0() + 1; p < b.rect.p1(); p++) {
+                for (int q = b.rect.q0() + 1; q < b.rect.q1(); q++) {
+                    for (int y = plan.street + 1; y <= plan.street + 2; y++) {
+                        String state = canvas.get(plan.frame.x(p, q), y, plan.frame.z(p, q));
+                        if (state != null && !state.startsWith("minecraft:")) {
+                            furniture++;
+                            kinds.add(state.split("\\[")[0]);
+                        }
+                    }
+                }
+            }
+            assertTrue(furniture >= 8 && kinds.size() >= 5, dome + ": the " + role + " has " + furniture + " pieces of " + kinds);
+        }
     }
 }
