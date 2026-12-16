@@ -593,13 +593,14 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
 
 ### Asked for on 2026-12-15
 
-- [ ] World start: the player spawns in the open sea before the start sub is there, earns the swimming advancement, and only then does the sub appear.
-  Hold the player (no input, no water, no advancements, a loading screen or a black fade) until the sub is fully built, its chunks are sent and the client has drawn them, then put them in the cabin.
-  This replaces the older entry "A new player spawns before the start sub has finished building".
-  Start from `StartBuild` and `ChunkPreload`; check it in a real client on a fresh world, in single player and on a server, and with a second player joining while the sub is being built.
-- [ ] World start is laggy: generate the chunks round the start ahead of time.
-  Servers first: Chunky is already in the pack, so pregenerate the start, the route to the first dome and the dome itself before the first player joins.
-  Single player: measure what the first minutes cost, then see how much can be generated behind the loading screen.
+- [x] World start: the player spawned in the open sea before the start sub was there and earned the swimming advancement.
+  The boot build had never run in any world: its function asked `if loaded`, which wants chunks that tick, and none of the outer ones do before the server's first tick, so every world fell back to the build that goes up around the player.
+  It now builds in about 0.4 s before anyone can join, on a server and in single player, and the boot test in CI fails if it does not.
+  After a login the loading screen stays until the sea round the player is drawn, 10 s at most (`JoinHold`).
+- [x] World start was laggy.
+  The build cut the kelp over the crash site at its base, which broke into 900 to 1,600 floating items that ticked for five minutes; it now takes that kelp away first.
+  A dedicated server generates the start, the first dome and the sea between them while nobody is on (`StartPregen`, about 2,300 chunks, 30 s on a desktop).
+  Single player still generates its sea while the player is in it: that and the first spawns are what is left of the lag.
 - [ ] A real headlight for the sub: the hull searchlight cannot be seen from the helm or the bow bubble, because the deck hides the near floor and the water fog hides everything past about 15 blocks.
   Idea: the lamp pushes the fog ahead back while a player is at the helm. Find out first whether the fog can be changed per direction.
 

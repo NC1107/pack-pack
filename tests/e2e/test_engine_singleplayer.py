@@ -31,7 +31,8 @@ def saved(**changes):
     door = [airlock.door_box()[0][5], -42, airlock.door_box()[1][0]]
     world = {"spawn": ORIGIN, "storage": {"x": 0, "y": -9, "z": 0, "first_airlock": door},
              "player": {"Health": 20.0, "Pos": [0.5, -9.0, 0.5], "Tags": ["packpack_started"],
-                        "Inventory": [{"Slot": 8, "id": "ftbquests:book"}]}}
+                        "Inventory": [{"Slot": 8, "id": "ftbquests:book"}]},
+             "loose_items": {}}
     world.update(changes)
     return world, door
 
@@ -42,19 +43,32 @@ def verdicts(tmp_path, log, world):
     return [c.passed for c in run.checks]
 
 
-BUILT_THEN_JOINED = f"[x] {singleplayer.BUILT_AT_BOOT}\n[x] {singleplayer.client.USERNAME} {singleplayer.client.JOINED}\n"
+BUILT_THEN_JOINED = f"[x] {singleplayer.gamelog.START_BUILT}\n[x] {singleplayer.client.USERNAME} {singleplayer.client.JOINED}\n"
 
 
 def test_a_world_where_the_player_lives_in_the_cabin_with_the_airlock_stored_passes(tmp_path):
     world, door = saved()
     log = f"[x] The first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n" + BUILT_THEN_JOINED
-    assert verdicts(tmp_path, log, world) == [True] * 6
+    assert verdicts(tmp_path, log, world) == [True] * 8
 
 
 def test_a_player_the_crush_killed_fails_the_first_three_checks(tmp_path):
     world, door = saved(player={"Health": 0.0, "Pos": [0.5, -13.0, 0.5], "Tags": [], "Inventory": []})
     log = f"Helmsman {singleplayer.DEATH}\nThe first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n" + BUILT_THEN_JOINED
-    assert verdicts(tmp_path, log, world) == [False, False, False, True, True, True]
+    assert verdicts(tmp_path, log, world) == [False, False, False, True, True, True, True, True]
+
+
+def test_a_player_who_was_in_the_water_fails(tmp_path):
+    world, door = saved()
+    log = (f"The first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n{BUILT_THEN_JOINED}"
+           f"[x] {singleplayer.client.USERNAME} {singleplayer.SWAM}\n")
+    assert verdicts(tmp_path, log, world) == [True] * 5 + [False, True, True]
+
+
+def test_a_start_full_of_broken_kelp_fails(tmp_path):
+    world, door = saved(loose_items={"minecraft:kelp": 1400})
+    log = f"The first dome's airlock is at {door[0]}, {door[1]}, {door[2]}\n" + BUILT_THEN_JOINED
+    assert verdicts(tmp_path, log, world) == [True] * 6 + [False, True]
 
 
 def test_a_start_sub_built_after_the_join_or_never_fails_the_last_check(tmp_path):

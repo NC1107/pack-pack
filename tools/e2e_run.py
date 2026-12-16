@@ -427,6 +427,11 @@ def first_airlock_command(args: argparse.Namespace) -> str:
     return airlock.run_first_airlock(args.java, args.memory, args.seed, args.keep)
 
 
+def start_pregen_command(args: argparse.Namespace) -> str:
+    from e2e import start_pregen
+    return start_pregen.run_start_pregen(args.java, args.memory, args.seed, args.keep)
+
+
 def spawn_check_command(args: argparse.Namespace) -> str:
     from e2e import spawn_check
     return spawn_check.run_spawn_check(spawn_check.SpawnOptions(
@@ -787,6 +792,12 @@ def build_parser() -> argparse.ArgumentParser:
     airlock.add_argument("--memory", default="3G", help="server heap")
     airlock.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
     airlock.set_defaults(handler=first_airlock_command)
+    start_pregen = commands.add_parser("start-pregen", help="a fresh server generates the sea to the first dome by itself while nobody is on")
+    start_pregen.add_argument("--seed", help="world seed")
+    start_pregen.add_argument("--java", help="Java 21 (else $PACK_JAVA)")
+    start_pregen.add_argument("--memory", default="3G", help="server heap")
+    start_pregen.add_argument("--keep", action="store_true", help="keep the server's world and install after a pass")
+    start_pregen.set_defaults(handler=start_pregen_command)
     listing = commands.add_parser("scenarios", help="list the scenarios")
     listing.set_defaults(handler=list_scenarios)
     clean = commands.add_parser("reap", help="kill servers left behind by dead runs")

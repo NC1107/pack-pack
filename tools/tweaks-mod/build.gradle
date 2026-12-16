@@ -22,6 +22,10 @@ repositories {
         }
     }
     maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup('maven.modrinth') }
+    }
+    maven {
         url = 'https://maven.blamejared.com'
         content { includeGroup('foundry.veil') }
     }
@@ -39,6 +43,9 @@ dependencies {
     compileOnly('dev.ryanhcode.sable:sable-neoforge-1.21.1:2.0.6') { transitive = false }
     compileOnly('dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0') { transitive = false }
     compileOnly('foundry.veil:veil-neoforge-1.21.1:4.3.2') { transitive = false }
+
+    // The version chunky.pw.toml pins; StartPregen asks it for the sea between the start and the first dome.
+    compileOnly('maven.modrinth:fALzjamp:LuFhm4eU') { transitive = false }
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'

@@ -508,6 +508,7 @@ The formatting and the lookups are `FindTest` in the mod's JUnit tests, and `too
 python3 tools/e2e_run.py first-airlock --java /path/to/java21 [--seed SEED]
 python3 tools/e2e_run.py spawn-check --java /path/to/java21 [--lost-cities-jar OLD --load-resets-spawn]
 python3 tools/e2e_run.py singleplayer-check --java /path/to/java21 [--tweaks-jar OLD]
+python3 tools/e2e_run.py start-pregen --java /path/to/java21 [--seed SEED]
 ```
 
 `first-airlock` generates the chunks around the first dome on a server of its own and reads the council airlock door blocks out of the region files (`e2e/airlock.py`).
@@ -527,6 +528,7 @@ If the checkout's `place_new_player` sets the spawn for a new player, which woul
 The check refuses to run, rather than pass, when it cannot tell: a function it cannot follow, a datapack whose `start_tick` no longer runs `place_new_player`.
 With the old Lost Cities jar and the old load function (`--lost-cities-jar`, `--load-resets-spawn`) both checks fail (the spawn goes from 0, -9, 0 to 0, -12, 0 on the first join, and a restart puts the build's back over the operator's), which is the negative control.
 
+`start-pregen` boots a fresh server that has Chunky and asks it for nothing: the start sub must be built before the first tick, and the tweaks mod must generate every chunk seen on the course to the first airlock by itself, in about 30 seconds.
 `singleplayer-check` is the way a person plays: nothing but the pack, a real client on the invisible display, no server of ours.
 The game is started so that it finds no world, the Back to World List and Create New World buttons are clicked with the defaults, and the check waits for the player to join the integrated server's new world, lets it run 25 s, then saves and leaves through the pause menu and reads what the game wrote (`e2e/singleplayer.py`).
 It checks that the player lived and was placed in the cabin (full health, tagged `packpack_started`, the quest book in the hotbar, at the start's origin), that the integrated server worked out the first airlock, logged it and stored the same one inside the door's box, and that the world spawn is still the start's origin.

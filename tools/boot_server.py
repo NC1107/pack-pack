@@ -137,7 +137,7 @@ def install_pack(java: str, server: Path) -> None:
 def prepare_world(memory: str, server: Path) -> None:
     (server / "eula.txt").write_text("eula=true\n")
     (server / "server.properties").write_text(SERVER_PROPERTIES)
-    (server / "user_jvm_args.txt").write_text("\n".join([f"-Xms{memory}", f"-Xmx{memory}", *SERVER_GC_FLAGS]) + "\n")
+    (server / "user_jvm_args.txt").write_text("\n".join([f"-Xms{memory}", f"-Xmx{memory}", "-Dpackpack.pregenerate=false", *SERVER_GC_FLAGS]) + "\n")
     for stale in ("world", "logs", "crash-reports"):
         shutil.rmtree(server / stale, ignore_errors=True)
 
@@ -340,6 +340,7 @@ def scan_logs(server: Path) -> dict:
     errors = gamelog.error_lines(log)
     return {
         "first_airlock": gamelog.first_airlock(log),
+        "start_built_at_boot": gamelog.start_built_at_boot(log),
         "error_lines": [line for line in errors if not gamelog.known_upstream(line) and not gamelog.network_error(line)],
         "known_upstream_error_lines": [line for line in errors if gamelog.known_upstream(line)],
         "crash_reports": gamelog.crash_reports(server),
@@ -505,6 +506,8 @@ def main() -> int:
         failures.append(f"overworld has no Lost Cities cities near spawn (city hubs per dimension: {report['lost_cities']})")
     if report["reached_done"] and not report["first_airlock"]:
         failures.append("the server never worked out the first dome's airlock (a world without domes, or Lost Cities is not the patched build)")
+    if report["reached_done"] and not report["start_built_at_boot"]:
+        failures.append("the start sub was not built before the first tick, so a new player waits in the open sea for it")
     if report["reached_done"] and not (report["physics"]["assembled"] and report["physics"]["sub_levels"]):
         failures.append(f"Sable could not assemble a ship, its physics library may not load here: {report['physics']}")
     if report["reached_done"]:

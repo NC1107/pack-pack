@@ -26,30 +26,35 @@ import re
 import shutil
 import tempfile
 import time
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
+import gamelog
 import nbt
 from e2e import airlock, client, spawn_check
 from e2e.client import GameClient, LaunchSpec
 from e2e.client_tier import Options, Refused, Tier, finish, guarded
 from e2e.result import Run
+from region import Region
 
 DEATH = "was flattened by the crushing weight of the abyss"
 JOINED = re.compile(rf"{client.USERNAME} {client.JOINED}")
 AIRLOCK_LOGGED = re.compile(r"The first dome's airlock is at (-?\d+), (-?\d+), (-?\d+)")
-BUILT_AT_BOOT = "The start sub was built before anyone joined"
+SWAM = "has made the advancement [Hybrid Aquatic]"
 SAVED = "All dimensions are saved"
 # Buttons at GUI scale 2 on the 1280 by 720 display: where to click as fractions of the window, and a patch of the
 # button without text in it, in pixels, to tell it is on the screen.
 BACK_TO_WORLD_LIST = (0.5, 0.579, (446, 404, 520, 432))
 CREATE_NEW_WORLD = (0.376, 0.954, (338, 676, 380, 700))
 SAVE_AND_QUIT = (0.5, 0.615)
+# Mobs and currents break a plant now and then; a start dug under standing kelp left over a thousand.
+MOST_LOOSE_ITEMS = 50
 JOIN_WAIT_S = 600.0
 # Frames of the first seconds in the world, where a build still going up around the player would show.
-JOIN_FRAMES_S = 4.0
+JOIN_FRAMES_S = 25.0
 JOIN_FRAME_EVERY_S = 0.25
 SETTLE_S = 25.0
 SCREEN_WAIT_S = 240.0
@@ -172,13 +177,20 @@ class Session:
         return worlds[0].parent
 
 
+def loose_items(world: Path) -> dict[str, int]:
+    """How many item entities the overworld holds, by item."""
+    region = Region(world / "entities")
+    entities = [entity for cell in region.present_chunks() for entity in (region.chunk(*cell, any_status=True) or {}).get("Entities", [])]
+    return dict(Counter(entity["Item"]["id"] for entity in entities if entity["id"] == "minecraft:item").most_common())
+
+
 def read_world(world: Path) -> dict:
     """What the integrated server wrote: the level's spawn, the start's storage and the one player's data."""
     level = nbt.read(world / "level.dat")["Data"]
     storage = nbt.read(world / "data" / "command_storage_packpack.dat")["data"]["contents"].get("start", {})
     players = [nbt.read(p) for p in (world / "playerdata").glob("*.dat")]
     return {"spawn": [level["SpawnX"], level["SpawnY"], level["SpawnZ"]], "storage": storage,
-            "player": players[0] if players else None}
+            "player": players[0] if players else None, "loose_items": loose_items(world)}
 
 
 def check_world(run: Run, log: str, saved: dict) -> None:
@@ -202,7 +214,10 @@ def check_world(run: Run, log: str, saved: dict) -> None:
               and first[0] in xs and first[2] in zs, f"stored {first}, logged {logged[0] if logged else None}")
     run.check("the world spawn is the start's origin, as the build set it", saved["spawn"] == origin,
               f"spawn {saved['spawn']}, origin {origin}")
-    built, joined = log.find(BUILT_AT_BOOT), JOINED.search(log)
+    run.check("the player was never in the water", SWAM not in log, SWAM if SWAM in log else "")
+    run.check("the build left no drift of broken blocks for the server to tick", sum(saved["loose_items"].values()) <= MOST_LOOSE_ITEMS,
+              f"loose items {saved['loose_items']}")
+    built, joined = log.find(gamelog.START_BUILT), JOINED.search(log)
     run.check("the start sub was whole before the player joined, so they never saw it go up",
               built >= 0 and bool(joined) and built < joined.start(),
               f"built at boot: {'line ' + str(log.count(chr(10), 0, built) + 1) if built >= 0 else 'never'}, "

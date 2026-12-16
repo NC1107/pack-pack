@@ -812,7 +812,7 @@ def test_the_build_runs_in_slices_a_tick_apart_and_places_exactly_the_sub(tmp_pa
 
 def test_the_mod_builds_the_start_at_boot_and_the_tick_build_holds_newcomers_blind(tmp_path, monkeypatch):
     """A singleplayer player joins as soon as the server is up: the mod runs every slice while it starts, under the same
-    guard as the tick build, and a player who still beats a build to it waits blind until the datapack places them."""
+    guard as the tick build but for the loaded chunks, and a player who still beats a build to it waits blind until the datapack places them."""
     monkeypatch.setattr(wg, "DATAPACK", tmp_path)
     wg.write_start_functions()
     functions = tmp_path / "data/packpack/function"
@@ -820,13 +820,36 @@ def test_the_mod_builds_the_start_at_boot_and_the_tick_build_holds_newcomers_bli
     at_boot = (functions / "build_start_at_boot.mcfunction").read_text().splitlines()
     build = next(line for line in start_tick if line.endswith("run function packpack:build_start"))
     settle = next(line for line in start_tick if line.endswith("run function packpack:settle_difficulty"))
-    assert at_boot == [settle, build.replace("function packpack:build_start", "function packpack:build_start_now")], \
-        "the boot build comes before the first tick, so it settles a new world's difficulty first"
+    unguarded = re.sub(r"( if loaded \S+ \S+ \S+)+", "", build)
+    assert unguarded != build, "the tick build waits for its chunks"
+    assert at_boot == [settle, unguarded.replace("function packpack:build_start", "function packpack:build_start_now")], \
+        "the boot build comes before the first tick, so it settles a new world's difficulty first, and no chunk at the" \
+        " edge of the site counts as loaded yet"
     assert 'ResourceLocation.fromNamespaceAndPath("packpack", "build_start_at_boot")' in (JAVA / "StartBuild.java").read_text()
     blind = [i for i, line in enumerate(start_tick) if "effect give @a[tag=!packpack_started] minecraft:blindness" in line]
     placed = [i for i, line in enumerate(start_tick) if "function packpack:place_new_player" in line]
     assert len(blind) == 1 and start_tick[blind[0]].startswith("execute unless data storage packpack:start built ")
     assert blind[0] < placed[0], "the player placed in the same tick has their blindness cleared after it was given"
+
+
+def test_no_seaweed_is_left_standing_over_the_dug_columns(tmp_path, monkeypatch):
+    """Kelp cut at its base breaks block by block into items: a new world had over a thousand of them to tick."""
+    monkeypatch.setattr(wg, "DATAPACK", tmp_path)
+    wg.write_start_functions()
+    build = built_lines(tmp_path / "data/packpack/function")
+    tops = [i for i, line in enumerate(build) if line.endswith(" replace #packpack:column_seaweed")]
+    first_dig = next(i for i, line in enumerate(build) if line.startswith("fill ") and i not in tops)
+    assert tops and max(tops) < first_dig, "the seaweed goes before what it stands on does"
+    cleared = set(replay([build[i].split(" replace ")[0] for i in tops]))
+    dug = [cell for cell, block in sub.crater().items() if block == "minecraft:water"]
+    roof = max(y for _, y, _ in dug)
+    assert {(x, y, z) for x, _, z in dug for y in range(roof + 1, roof + 1 + wg.KELP_TALLEST)} <= cleared
+    for line in (build[i] for i in tops):
+        x0, y0, z0, x1, y1, z1 = (int(v[1:]) for v in line.split()[1:7])
+        assert (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) <= 32768, "a bigger fill is refused"
+    tag = json.loads((tmp_path / "data/packpack/tags/block/column_seaweed.json").read_text())
+    assert {"minecraft:kelp", "minecraft:kelp_plant"} <= set(tag["values"])
+    assert f"return {wg.KELP_TALLEST};" in (JAVA / "mixin/KelpFeatureMixin.java").read_text()
 
 
 def test_the_air_and_the_blocks_in_it_go_in_one_tick_after_the_hull(tmp_path, monkeypatch):
