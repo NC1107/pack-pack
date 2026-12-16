@@ -660,6 +660,7 @@ def launch_failure(ctx: Context) -> None:
     sub and a helm that would not try again. Each way the launch can find the assembly failed is made to happen with a
     probe, three of them after Sable really made a ship out of the sub, and each must leave every block with its data,
     and what was standing in her, as it was, and no ship behind. A launch that is not made to fail then goes."""
+    ctx.run.expected_warnings = ("The launch made no ship from the box", "Sable's assembly of")
     world = ctx.boot()
     world.prepare_launch()
     world.clock.advance(40)

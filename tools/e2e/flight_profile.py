@@ -16,6 +16,7 @@ items, and the block entities and entities by type. Nothing here is uploaded any
 from __future__ import annotations
 
 import datetime
+import math
 import re
 import subprocess
 import time
@@ -35,6 +36,8 @@ SERVER_THREAD = "Server thread"
 # Start, first dome, second dome and the vent field between the rows, as x, z.
 COURSE = ((0, 0), (640, 128), (640, 1152), (1152, 640), (2048, 640))
 HEIGHT = 60
+# Far enough down to see the floor below the height the player is carried at, and the sea ahead.
+LOOK_DOWN = 35
 STEP_S = 0.25
 CENSUS_EVERY_S = 10.0
 FRAME_EVERY_BLOCKS = 96
@@ -197,11 +200,12 @@ class Flight:
     def fly(self) -> None:
         points = waypoints(COURSE, self.options.speed * STEP_S)
         self.tier.clock0 = started = time.monotonic()
-        next_census, travelled, next_frame = 0.0, 0.0, 0.0
+        next_census, travelled, next_frame, yaw = 0.0, 0.0, 0.0, 0.0
         for i, (x, z) in enumerate(points):
             ahead = points[min(i + 1, len(points) - 1)]
-            facing = f"facing {ahead[0]:.2f} {self.options.height + 1.2} {ahead[1]:.2f}" if ahead != (x, z) else "~ ~"
-            self.tier.rcon(f"tp {PLAYER} {x:.2f} {self.options.height} {z:.2f} {facing}", resend=True)
+            if ahead != (x, z):
+                yaw = math.degrees(math.atan2(x - ahead[0], ahead[1] - z))
+            self.tier.rcon(f"tp {PLAYER} {x:.2f} {self.options.height} {z:.2f} {yaw:.1f} {LOOK_DOWN}", resend=True)
             travelled += self.options.speed * STEP_S
             if travelled >= next_frame:
                 self.frame((x, z))

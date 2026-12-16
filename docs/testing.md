@@ -1269,8 +1269,8 @@ python3 tools/e2e_run.py live-do 'rcon("time set 18000"); tap("w", 2.0); print(s
 python3 tools/e2e_run.py live-do quit
 ```
 
-A snippet is Python with `rcon`, `go`, `look_at`, `tap`, `click`, `shot`, `sheet`, `chat`, `game` and `tier`.
-Each reply also carries the chat, our own mod's warnings and the server's stalls since the snippet before it.
+A snippet is Python with `rcon`, `go`, `watch` (a spectator with night vision), `respawn`, `look_at`, `tap`, `click`, `shot`, `sheet`, `chat`, `game` and `tier`.
+Each reply also carries the chat, our own mod's warnings and the server's stalls since the snippet before it, and says when the player is dead.
 `sheet()` puts every shot since the last sheet on as few pictures as they fit.
 Chat is drawn here; the recorded runs hide it.
 The client stops on `quit` or after an hour without a snippet.

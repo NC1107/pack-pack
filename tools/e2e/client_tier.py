@@ -83,6 +83,8 @@ VIEW_STILL = 1.2
 VIEW_STILL_POLLS = 2
 # On a loaded machine the nested display kept showing the previous view for 2-7 s after a teleport.
 VIEW_STALE_S = 8.0
+# What the tweaks mod's JoinHold logs on the client when the loading screen after a login closes.
+SCREEN_GONE = re.compile(r"The loading screen stayed \d+ ticks for the sea round the player, .*")
 VIEW_SIZE = (160, 90)
 QUEST_BOOK_SLOT = build_worldgen.QUEST_BOOK_SLOT
 # How far from the start the player is killed, in the open water.
@@ -388,6 +390,17 @@ class Tier:
         self.game.focus()
         self.run.check("the client joined the server", True, f"window {self.game.window}, {PLAYER}")
         self.rcon(f"op {PLAYER}")
+        self.wait_for_the_sea()
+
+    def wait_for_the_sea(self, timeout: float = 60.0) -> None:
+        """The server says a player joined while their loading screen is still up, and a frame taken then shows the title's
+        panorama. Wait for the tweaks mod to say the screen is gone, or note that it never did."""
+        assert self.game
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline and not SCREEN_GONE.search(self.game.log_text()):
+            time.sleep(0.25)
+        found = SCREEN_GONE.search(self.game.log_text())
+        self.run.notes["loading_screen"] = found[0] if found else f"still up after {timeout:.0f} s"
 
     def inventory_slots(self) -> dict[int, str]:
         """The item in each occupied slot of the player's inventory, by slot number."""

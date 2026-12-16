@@ -181,7 +181,8 @@ def suite_names(registry: dict[str, Spec], only: list[str] | None = None, shard:
     for name in sorted(names, key=lambda n: -registry[n].minutes):
         min(bins, key=lambda b: sum(registry[n].minutes for n in b)).append(name)
     mine = [n for n in names if n in bins[number - 1]]
-    return [NEGATIVE_CONTROL, *mine] if only is None or NEGATIVE_CONTROL in only else mine
+    controlled = NEGATIVE_CONTROL in registry and (only is None or NEGATIVE_CONTROL in only)
+    return [NEGATIVE_CONTROL, *mine] if controlled else mine
 
 
 def run_suite(options: Options, only: list[str] | None = None, shard: tuple[int, int] = (1, 1)) -> str:

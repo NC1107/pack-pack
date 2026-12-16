@@ -66,7 +66,7 @@ class LiveSession:
         self.scope = {"tier": tier, "game": tier.game, "player": PLAYER, "time": time, **self.names()}
 
     def names(self) -> dict:
-        return {"rcon": self.tier.rcon, "shot": self.shot, "sheet": self.sheet, "go": self.go, "look_at": self.tier.look_at,
+        return {"rcon": self.tier.rcon, "shot": self.shot, "sheet": self.sheet, "go": self.go, "watch": self.watch, "respawn": self.tier.press_respawn_until_alive, "look_at": self.tier.look_at,
                 "tap": self.tier.game.tap, "hold": self.tier.game.tap, "click": self.tier.game.click, "chat": self.tier.chat_lines}
 
     def shot(self, name: str) -> str:
@@ -87,6 +87,17 @@ class LiveSession:
         self.tier.rcon(f"tp {PLAYER} {x} {y} {z}{facing}")
         time.sleep(settle_s if math.dist(here, (x, y, z)) > 32 else min(settle_s, 0.5))
 
+    def watch(self) -> None:
+        """Make the player a spectator who sees in the dark, to look at the world instead of surviving in it."""
+        for command in (f"gamemode spectator {PLAYER}", f"effect give {PLAYER} minecraft:night_vision infinite 0 true"):
+            self.tier.rcon(command)
+
+    def player_state(self) -> str:
+        """Worth a word when it is not what a snippet expects: a dead player's screenshots all show the death screen."""
+        if not self.tier.game.alive:
+            return ""
+        return "" if self.tier.alive() else "dead: call respawn()"
+
     def run(self, code: str) -> dict:
         printed, failed = io.StringIO(), None
         with contextlib.redirect_stdout(printed):
@@ -96,6 +107,7 @@ class LiveSession:
                 failed = traceback.format_exc()
         client, server = self.client_log.take(), self.server_log.take()
         return {"printed": printed.getvalue(), "error": failed, "client_alive": self.tier.game.alive,
+                "player_is": self.player_state(),
                 "chat": [line.split("[CHAT] ", 1)[1] for line in client.splitlines() if "[CHAT] " in line],
                 "our_warnings": gamelog.own_problems(client) + gamelog.own_problems(server),
                 "stalls_ms": gamelog.stalls_ms(server)}
