@@ -30,6 +30,8 @@ PUMP_GEARING_MIN = 3.5
 # The screw's centre is on the network about a second after the helm lets go of the brake (measured 1.1 s at the end
 # of the launch phase, 1 s after a reload); the helm brakes for the whole launch phase, so the clock starts there.
 SCREW_JOIN_S = 2.0
+# The rim of the crater is cleared in about 3 s of rising.
+RIM_BRAKE_S = 8.0
 JOIN_STEP_TICKS = 5
 # A screw that stops while it is driven is the governor's when it braked this recently: it lets go over 1 to 2 s.
 GOVERNED_GRACE_TICKS = 40
@@ -910,6 +912,10 @@ def kinetics(ctx: Context) -> None:
                   f"{governor_line(flight.last)}, clearance {flight.last.get('clearance_below')}")
 
     def await_screw(label: str) -> None:
+        # Leaving the crater the helm goes on braking for its rim after the ballast is blown, and the screw cannot join under a brake.
+        flight.run(RIM_BRAKE_S, step_ticks=JOIN_STEP_TICKS, until=lambda s: governor_of(s).get("State") != "BRAKE")
+        ctx.check(f"{label}: the helm lets go of the brake within {RIM_BRAKE_S:g} s", governor_of(flight.last).get("State") != "BRAKE",
+                  governor_line(flight.last))
         started = flight.last["tick"]
         flight.run(SCREW_JOIN_S * 2, step_ticks=JOIN_STEP_TICKS, until=screw_on)
         waited = (flight.last["tick"] - started) / 20

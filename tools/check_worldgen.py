@@ -415,7 +415,8 @@ def check_basin(region: Region, dome: dict) -> dict:
     tops = ground_tops(blocks)
     xs, zs = np.meshgrid(np.arange(size) + x0 + 0.5, np.arange(size) + z0 + 0.5, indexing="ij")
     distance = np.hypot(xs - cx, zs - cz)
-    doors = airlock.door_blocks(boot_server.SERVER / "world" / "region", (int(cx) - 120, int(cz) - 40, int(cx), int(cz) + 40))
+    # The door faces the world's origin, so it is on the west of a dome or, further south than east, on its north.
+    doors = airlock.door_blocks(boot_server.SERVER / "world" / "region", (int(cx) - 120, int(cz) - 120, int(cx) + 40, int(cz) + 40))
     door = airlock.lowest_door(doors)
     problems = []
     rating = wg.suit_depth_metres()
