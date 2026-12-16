@@ -110,8 +110,10 @@ final class DomeCityCivic {
                         if (step == 0) {
                             if (edge) {
                                 g.put(p, y, q, Math.floorMod(p + q, 2) == 0 ? TRIM : "minecraft:dark_prismarine_slab[type=bottom]");
+                            } else if (Math.abs(p) < half - 1 && Math.abs(q) < half - 1) {
+                                g.put(p, y, q, ROOF);
                             }
-                        } else if (edge || step == 5) {
+                        } else if (step > 1 || !edge) {
                             g.put(p, y, q, ROOF);
                         }
                     }

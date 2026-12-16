@@ -237,11 +237,16 @@ final class DomeCityLayout {
             plan.landmarks.put("workshop", workshop.centre());
         }
         Building yard = null;
-        for (Building building : plan.buildings) {
-            if (building.quarter == Quarter.WORKS && building.kind != Kind.WORKSHOP && building != workshop
-                    && building.rect.width() >= 7 && building.rect.depth() >= 7
-                    && (yard == null || building.rect.width() * building.rect.depth() > yard.rect.width() * yard.rect.depth())) {
-                yard = building;
+        for (DomeCity.Quarter quarter : List.of(Quarter.WORKS, Quarter.GARDENS, Quarter.HOMES)) {
+            for (Building building : plan.buildings) {
+                if (building.quarter == quarter && building.role == null
+                        && building.rect.width() >= 6 && building.rect.depth() >= 6
+                        && (yard == null || building.rect.width() * building.rect.depth() > yard.rect.width() * yard.rect.depth())) {
+                    yard = building;
+                }
+            }
+            if (yard != null) {
+                break;
             }
         }
         if (yard != null) {
