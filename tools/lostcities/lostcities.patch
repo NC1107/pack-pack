@@ -89,7 +89,7 @@ index dc74c5fd..23d4d49e 100644
          boolean cavern = dimensionInfo.getProfile().isCavern();
          if (pos == null) {
 diff --git a/src/main/java/mcjty/lostcities/worldgen/ChunkDriver.java b/src/main/java/mcjty/lostcities/worldgen/ChunkDriver.java
-index c882ba8f..02b6c50e 100644
+index c882ba8f..bc47f10c 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/ChunkDriver.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/ChunkDriver.java
 @@ -2,6 +2,11 @@ package mcjty.lostcities.worldgen;
@@ -147,7 +147,19 @@ index c882ba8f..02b6c50e 100644
      private void setBlock(BlockPos p, BlockState state) {
          if (state != null) {
              cache.put(p, state);
-@@ -240,6 +267,9 @@ public class ChunkDriver {
+@@ -166,6 +193,11 @@ public class ChunkDriver {
+         if (adjacent.getBlock() instanceof LadderBlock) {
+             return adjacent;
+         }
++        // pack-pack: a liquid's shape update only schedules a flow tick, and next to a solid block there is nowhere to
++        // flow. Scheduled for every block of a drowned city, they were thousands of ticks per chunk for the server to run.
++        if (adjacent.getBlock() instanceof LiquidBlock && state.canOcclude()) {
++            return adjacent;
++        }
+         BlockState newAdjacent = null;
+         try {
+             newAdjacent = adjacent.updateShape(direction, state, region, pos, pos.relative(direction));
+@@ -240,6 +272,9 @@ public class ChunkDriver {
      }
  
      private BlockState correct(BlockState state) {
@@ -157,7 +169,7 @@ index c882ba8f..02b6c50e 100644
          int cx = current.getX();
          int cy = current.getY();
          int cz = current.getZ();
-@@ -285,6 +315,11 @@ public class ChunkDriver {
+@@ -285,6 +320,11 @@ public class ChunkDriver {
      }
  
      public ChunkDriver add(BlockState state) {

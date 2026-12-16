@@ -41,4 +41,7 @@ What changes:
   After a chunk's blocks are written, `ChunkDriver` now drops every block entity of the chunk whose block is not one its type belongs to.
   Suspicious sand and gravel over water or air still collapse into water like plain sand, since they fall as soon as their chunk updates, and take their entity with them.
 
+- Placing a block that occludes doesn't run the shape update of water next to it.
+  That update does nothing but schedule a flow tick, so a drowned city queued thousands of water ticks per chunk, which the server then ran on its main thread for water that had nowhere to go.
+
 To rebuild: clone upstream at 1.21-8.4.8, copy `Layers.java` (generated from `tools/world_layers.py`) into `src/main/java/mcjty/lostcities/worldgen/lost/`, apply `lostcities.patch` with `patch -p1`, run `./gradlew build` with Java 21, copy `build/libs/lostcities-1.21-8.4.8.jar` over the one in `pack/mods`.
