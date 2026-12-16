@@ -2205,6 +2205,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/cold_
 hash = "2a706c703a174c22980cbd9b91af8592397552f38afe62bde3055c1d97b305e9"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/dome_city.json"
+hash = "69185099c5bec53483c8b21a3913251be21dcbb0ee4d42e0eed7ddbbe8b6f0f4"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_anglerfish_all_trenches.json"
 hash = "188afa72d2dab9dd2ec374ba3ac38e0bd1a9a0a319a024058baf02c8eed4e074"
 
@@ -2941,6 +2945,10 @@ file = "datapacks/pack-pack-worldgen/data/packpack/tags/worldgen/structure/sedim
 hash = "8b92a3d80d9602b7e162ef36013001273d2d5d1ef43b62fd08dba62273a983ce"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/dome_city.json"
+hash = "834a53e0c9770d39012f7b00c7b9381a70ed418017a40bb62329356a9386d231"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/open_sea_sediment.json"
 hash = "443b8277dbb0de6d722225a63a3545c9333ad52e8e17607b632e48405f530f8d"
 
@@ -2963,6 +2971,10 @@ hash = "a27073feae61c651425519fbdc54f494ed90a7575f687d35593f768fc580413b"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/configured_feature/vent_field.json"
 hash = "d38de82ae8ba8586c803398048d0de22345f3d38555ae8a087823eb037439644"
+
+[[files]]
+file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/dome_city.json"
+hash = "8bd4393c374683597ce45841e208ff6a567a4b7671b1d8c52f3dc5eef47193fe"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/worldgen/placed_feature/open_sea_sediment.json"
@@ -3957,7 +3969,7 @@ metafile = true
 
 [[files]]
 file = "mods/lostcities-1.21-8.4.8-packpack.jar"
-hash = "ac5f4435ef303a98dcf21b69be8c2bffccaf08f8128eac7f70feb694d5664791"
+hash = "d587e35e7092756509fec09fbcbc6284f68476f332ca02dbf705fd23f9490372"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
@@ -4025,7 +4037,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "db7cbcd5e6a40ffe90ddaec6851a42b69d01c4a79abd01fa5642a01e6daf8390"
+hash = "ec0b972d5e5cdb500d9494581b50cd9e78aaf384a3d69eeb2d79cec34c307f2f"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

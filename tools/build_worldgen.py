@@ -222,6 +222,7 @@ def build_datapack(village_factor: float) -> str:
     write_seabed_cover()
     write_sediment_patches()
     write_vent_fields()
+    write_dome_city()
     write_structure_overrides()
     write_ocean_biomes()
     write_structure_set_filters()
@@ -1217,6 +1218,20 @@ def write_vent_fields() -> None:
         "type": "neoforge:add_features",
         "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
         "features": ["packpack:vent_field"],
+        "step": "top_layer_modification",
+    })
+
+
+# The first dome's planned city (DomeCity in the tweaks mod): the feature runs in every overworld chunk after Lost
+# Cities' spheres, which share its step and come first by name, and draws only inside the first dome's glass.
+def write_dome_city() -> None:
+    worldgen = DATAPACK / "data/packpack/worldgen"
+    write_json(worldgen / "configured_feature/dome_city.json", {"type": "packpack_tweaks:dome_city", "config": {}})
+    write_json(worldgen / "placed_feature/dome_city.json", {"feature": "packpack:dome_city", "placement": []})
+    write_json(DATAPACK / "data/packpack/neoforge/biome_modifier/dome_city.json", {
+        "type": "neoforge:add_features",
+        "biomes": "#minecraft:is_overworld",
+        "features": ["packpack:dome_city"],
         "step": "top_layer_modification",
     })
 

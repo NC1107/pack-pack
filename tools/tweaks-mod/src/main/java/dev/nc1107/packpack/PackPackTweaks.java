@@ -21,6 +21,7 @@ public class PackPackTweaks {
         Harpoon.register(modBus);
         RelicShaftSeal.register(modBus);
         DomeAirlock.register(modBus);
+        DomeCityFeature.register(modBus);
         CouncilTerminal.register(modBus);
         CouncilGoods.init();
         RelicThruster.register(modBus);
