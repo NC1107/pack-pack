@@ -45,7 +45,8 @@ import org.slf4j.Logger;
 
 /**
  * Lays the planned city ({@link DomeCity}) over what Lost Cities built inside the first dome's glass, a chunk at a
- * time. It runs in every overworld chunk after Lost Cities' spheres (the last decoration step) and does nothing
+ * time. It runs in every overworld chunk right after Lost Cities' spheres, listed behind them in their own biome modifier
+ * (build_worldgen.write_dome_city) because a separate modifier would leave the order to load order, and does nothing
  * outside the first dome, so every other dome generates as before.
  * <p>
  * Each chunk draws its own blocks from the plan, which is worked out once per world from the seed, and writes nothing
