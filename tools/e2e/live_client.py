@@ -116,7 +116,8 @@ class LiveSession:
 def send(address: Path, message: dict) -> dict:
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
         connection.settimeout(REPLY_TIMEOUT_S)
-        connection.connect(str(address))
+        # A unix socket this tool made for itself, named in its own state file: no network address is involved.
+        connection.connect(str(address))  # NOSONAR
         connection.sendall(json.dumps(message).encode())
         connection.shutdown(socket.SHUT_WR)
         return json.loads(read_all(connection))

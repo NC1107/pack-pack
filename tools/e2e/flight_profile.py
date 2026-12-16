@@ -47,7 +47,7 @@ BOILERPLATE = re.compile(r"^(java|jdk|sun|com\.google|it\.unimi|org\.spongepower
 GAME = re.compile(r"^(net\.minecraft|net\.neoforged|com\.mojang)\.")
 # A mixin's method keeps its mod's id in its name, after six characters Mixin makes up: handler$bca000$sable$onTick.
 HANDLER = re.compile(r"\$[a-z]{3}\d{3}\$(?P<mod>[a-z][a-z0-9_]+)\$")
-TREE_TOP = re.compile(r"MinecraftServer\.(runServer|lambda\$spin|tickServer|tickChildren)|DedicatedServer\.tick|ServerLevel\.tick$")
+TREE_TOP = re.compile(r"(?:MinecraftServer\.(?:runServer|lambda\$spin|tickServer|tickChildren))|(?:DedicatedServer\.tick)|(?:ServerLevel\.tick$)")
 TICK_TIMES = re.compile(r"Average time per tick: (?P<mean>[\d.]+)")
 PERCENTILES = re.compile(r"P50: (?P<p50>[\d.]+)ms.*?P95: (?P<p95>[\d.]+)ms.*?P99: (?P<p99>[\d.]+)ms", re.DOTALL)
 ENTITY_COUNT = re.compile(r"(?P<count>\d+): (?P<type>[a-z0-9_.-]+:[a-z0-9_/.-]+)")
