@@ -474,10 +474,10 @@ def test_a_create_advancement_crash_at_the_registry_event_is_the_boot_race():
     crash = ("Loading errors encountered:\n\t- Create (create) encountered an error while dispatching the "
              "net.neoforged.neoforge.registries.RegisterEvent event\n\t  java.lang.ExceptionInInitializerError: null")
 
-    assert srv.is_registry_order_race(crash)
+    assert srv.is_registrate_race(crash)
 
 
 def test_other_boot_crashes_are_not_retried():
     crash = "Loading errors encountered:\n\t- Sable (sable) encountered an error: java.lang.IllegalStateException"
 
-    assert not srv.is_registry_order_race(crash)
+    assert not srv.is_registrate_race(crash)

@@ -67,16 +67,17 @@ class ServerDied(RuntimeError):
     pass
 
 
-# Create runs AllAdvancements.register() on the trigger-type RegisterEvent and expects its items bound by then. Which
-# registry the loader fires first is not fixed (it depends on identity hashes), so about one boot in ten dies there
-# before the world loads. Nothing is wrong with the pack, and a fresh boot orders them again.
-REGISTRY_ORDER_RACE = "Trying to access unbound value"
-REGISTRY_ORDER_RACE_RETRIES = 3
+# FML constructs mods in parallel, and several of them write into Create's Registrate at once. A racing put can leave
+# entries out of its LinkedHashMap's iteration order, so they are never registered, and Create dies resolving one in
+# AllAdvancements on the trigger-type RegisterEvent (registry order has no part in it). The tweaks mod makes those writes safe
+# (SharedRegistrateState), so the retry is for runs on a tweaks jar from before that.
+REGISTRATE_RACE = "Trying to access unbound value"
+REGISTRATE_RACE_RETRIES = 3
 
 
-def is_registry_order_race(crash: str) -> bool:
+def is_registrate_race(crash: str) -> bool:
     return "Create (create)" in crash and "ExceptionInInitializerError" in crash and (
-        REGISTRY_ORDER_RACE in crash or "RegisterEvent" in crash)
+        REGISTRATE_RACE in crash or "RegisterEvent" in crash)
 
 
 @functools.cache
@@ -374,13 +375,13 @@ class ServerInstance:
 
     def _start(self, timeout: float) -> float:
         self.prepare()
-        for boot in range(1, REGISTRY_ORDER_RACE_RETRIES + 1):
+        for boot in range(1, REGISTRATE_RACE_RETRIES + 1):
             try:
                 return self._launch(timeout)
             except ServerDied as died:
-                if boot == REGISTRY_ORDER_RACE_RETRIES or not is_registry_order_race(str(died)):
+                if boot == REGISTRATE_RACE_RETRIES or not is_registrate_race(str(died)):
                     raise
-                print(f"boot {boot} lost the registry order race in Create's advancements, booting again", flush=True)
+                print(f"boot {boot} lost the Registrate race in Create's advancements, booting again", flush=True)
                 self.kill()
                 self.proc = None
                 self._lease_ports()
