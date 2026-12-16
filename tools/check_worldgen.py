@@ -483,7 +483,9 @@ def check_sealed(region: Region, dome: dict) -> dict:
     distance = np.sqrt((x + x0 + 0.5 - cx) ** 2 + (y + Y_MIN + 0.5 - wg.DOME_FLOOR_Y) ** 2 + (z + z0 + 0.5 - cz) ** 2)
     in_tunnel = (0 <= x + x0 - gx) & (x + x0 - gx < TUNNEL_WIDTH) | (0 <= z + z0 - gz) & (z + z0 - gz < TUNNEL_WIDTH)
     sea = flood((blocks == 2) | (blocks == 3), (blocks == 2) & (distance > dome["radius"] + 1))
-    dome_air = (blocks == 1) & ((distance < dome["radius"]) | in_tunnel)
+    # A pocket of air a structure left against the outside of a tube's wall is no part of the dome, so only air joined to its middle counts.
+    air = (blocks == 1) & ((distance < dome["radius"]) | in_tunnel)
+    dome_air = flood(air, air & (distance < dome["radius"] / 2))
     breached = np.argwhere(dome_air & touching(sea))
     return {"breaches": len(breached),
             "first": [[int(c[0]) + x0, int(c[1]) + Y_MIN, int(c[2]) + z0] for c in breached[:5]]}
@@ -870,6 +872,10 @@ RAVINE_PLAIN_GAP = 4
 RAVINE_LEVEL_PLAIN = 6
 
 
+# What the drowned city's highways are topped with: one that meets a ravine crosses it as a bridge, with open water under it.
+BRIDGE_TOP = {"smooth_stone_slab", "cobblestone_wall", "smooth_quartz"}
+
+
 def is_ravine_open(name: str) -> bool:
     """Whether a block is no part of the ravine's rock: water, plants, and the tubes that cross the ravines at the plain's height."""
     return (name in RAVINE_OPEN or needs_ground(name) or name.startswith(("packpack_tweaks:", "hybrid_aquatic:"))
@@ -923,12 +929,12 @@ def ravine_columns(region: Region, area: Area) -> dict[str, object]:
                 if name not in RAVINE_ROCK and not name.startswith(("gtceu:", "packpack_tweaks:")):
                     stats["soft_surface"][name] += 1
                 tube = any(n.startswith("packpack_tweaks:") for n in names[:top + 1, z, x])
-                holes = 0 if tube else int(open_mask[:max(top - RAVINE_SURFACE_SKIN, 0), z, x].sum())
+                holes = 0 if tube or name in BRIDGE_TOP else int(open_mask[:max(top - RAVINE_SURFACE_SKIN, 0), z, x].sum())
                 if holes and not stats["holes"]:
                     stats["first_hole"] = [wx, int(np.nonzero(open_mask[:top, z, x])[0][0]) + RAVINE_Y_MIN, wz]
                 stats["holes"] += holes
                 over_open = loose[1:top + 1, z, x] & open_mask[:top, z, x]
-                stats["floating_ground"] += int(over_open.sum())
+                stats["floating_ground"] += 0 if tube else int(over_open.sum())
                 stats["plants"] += int(np.vectorize(needs_ground, otypes=[bool])(names[top + 1:, z, x]).sum())
     return stats
 
