@@ -216,4 +216,59 @@ class DomeCityTest {
         Map<String, int[]> marks = plan.landmarks;
         assertEquals(plan.doorQ, marks.get("spire")[1]);
     }
+
+    /**
+     * No daylight reaches under the sea, so the streets live on the city's own light. Measured the way block light
+     * spreads, one level a block through air, from the invisible lights alone (the lamps only add to it).
+     */
+    @ParameterizedTest
+    @MethodSource("domes")
+    void theStreetsAreLitEnoughToWalk(String dome) {
+        DomeCity.Plan plan = DomeCity.plan(site(dome));
+        DomeCity.Canvas c = drawn(plan);
+        int layer = c.sizeX * c.sizeZ;
+        int[] level = new int[c.states.length];
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        for (int i = 0; i < c.states.length; i++) {
+            String state = c.states[i];
+            if (state != null && state.startsWith("minecraft:light[level=")) {
+                level[i] = Integer.parseInt(state.substring("minecraft:light[level=".length(), state.length() - 1));
+                queue.add(i);
+            }
+        }
+        int[] steps = {1, -1, c.sizeX, -c.sizeX, layer, -layer};
+        while (!queue.isEmpty()) {
+            int i = queue.poll();
+            for (int step : steps) {
+                int j = i + step;
+                boolean wraps = (step == 1 && j % c.sizeX == 0) || (step == -1 && i % c.sizeX == 0);
+                if (j < 0 || j >= level.length || wraps || !"minecraft:air".equals(c.states[j]) || level[j] >= level[i] - 1) {
+                    continue;
+                }
+                level[j] = level[i] - 1;
+                queue.add(j);
+            }
+        }
+        int open = 0;
+        int dim = 0;
+        int feet = plan.street + 1 - c.y0;
+        for (int x = 0; x < c.sizeX; x++) {
+            for (int z = 0; z < c.sizeZ; z++) {
+                int i = feet * layer + z * c.sizeX + x;
+                boolean outdoors = true;
+                for (int y = feet; y < c.sizeY && c.states[y * layer + z * c.sizeX + x] != null; y++) {
+                    outdoors &= air(c.states[y * layer + z * c.sizeX + x]);
+                }
+                if (!outdoors || c.states[i] == null || Math.hypot(plan.frame.p(x + c.x0, z + c.z0), plan.frame.q(x + c.x0, z + c.z0)) > plan.radius - 6) {
+                    continue;
+                }
+                open++;
+                if (level[i] < 7) {
+                    dim++;
+                }
+            }
+        }
+        assertTrue(open > 1000, dome + ": only " + open + " open street cells");
+        assertTrue(dim <= open / 50, dome + ": " + dim + " of " + open + " open street cells are under light 7");
+    }
 }

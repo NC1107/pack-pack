@@ -989,6 +989,10 @@ file = "datapacks/pack-pack-worldgen/data/lostcities/lostcities/worldstyles/pack
 hash = "9ff8426fd5d73092fcfddc8bf78056d8f9336565f9baa4f63e2572ec48ca53a1"
 
 [[files]]
+file = "datapacks/pack-pack-worldgen/data/lostcities/neoforge/biome_modifier/lostcity_spheres.json"
+hash = "016476d960e17bf9f85ac2d4b508b63f36b20a719fbb7eb75c31bbc25b5cdfe9"
+
+[[files]]
 file = "datapacks/pack-pack-worldgen/data/minecraft/dimension_type/overworld.json"
 hash = "a58b143e801ef97da6c2c4140cda6c4b9e5042e462ef142a848d52605e32c015"
 
@@ -2203,10 +2207,6 @@ hash = "26a9b15e2767b4a8b4c7691f57a4d08a28e17d84e465376b0ada49dc8929d4b2"
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/cold_water_frozen_ocean.json"
 hash = "2a706c703a174c22980cbd9b91af8592397552f38afe62bde3055c1d97b305e9"
-
-[[files]]
-file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/dome_city.json"
-hash = "69185099c5bec53483c8b21a3913251be21dcbb0ee4d42e0eed7ddbbe8b6f0f4"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/neoforge/biome_modifier/ha_anglerfish_all_trenches.json"
@@ -4037,7 +4037,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "c00fb45d4235ee1e98bd57eb0676b0896f52984d1eae61b88eab48af4be7828f"
+hash = "bf9b6a5f93c3eeea7f1b5abe218b2549fc31cb0c0686ca877bb7e1fa9c01e0cf"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

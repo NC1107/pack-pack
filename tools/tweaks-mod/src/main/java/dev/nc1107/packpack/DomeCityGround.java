@@ -13,8 +13,11 @@ final class DomeCityGround {
 
     /** Invisible light over open ground: no daylight gets under the sea, and dark patches read as unfinished. */
     static final int LIGHT_SPACING = 5;
-    static final int LIGHT_HEIGHT = 4;
-    static final String OPEN_LIGHT = "minecraft:light[level=13]";
+    /** Over roofs a player may stand on, a light this high is out of reach of their head. */
+    static final int ROOF_LIGHT_HEIGHT = 4;
+    /** Over the streets the light hangs lower, so the ground between the grid's points is not left dim. */
+    static final int STREET_LIGHT_HEIGHT = 3;
+    static final String OPEN_LIGHT = "minecraft:light[level=15]";
 
     private DomeCityGround() {
     }
@@ -105,17 +108,22 @@ final class DomeCityGround {
                     continue;
                 }
                 int y = canvas.y0 + canvas.sizeY - 1;
-                while (y >= plan.street && "minecraft:air".equals(canvas.get(x, y, z))) {
+                // Cells past the glass are not the city's (null), so the search starts under the glass, not at the top.
+                while (y >= plan.street && !solid(canvas.get(x, y, z))) {
                     y--;
                 }
-                if (y < plan.street || canvas.get(x, y, z) == null) {
+                if (y < plan.street) {
                     continue;
                 }
-                int at = y + LIGHT_HEIGHT;
+                int at = y + (y == plan.street ? STREET_LIGHT_HEIGHT : ROOF_LIGHT_HEIGHT);
                 if ("minecraft:air".equals(canvas.get(x, at, z)) && "minecraft:air".equals(canvas.get(x, at + 1, z))) {
                     canvas.set(x, at, z, OPEN_LIGHT);
                 }
             }
         }
+    }
+
+    private static boolean solid(String state) {
+        return state != null && !"minecraft:air".equals(state);
     }
 }
