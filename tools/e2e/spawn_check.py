@@ -99,10 +99,11 @@ def variant_pack(target: Path, options: SpawnOptions) -> Path:
         load = functions / "start.mcfunction"
         load.write_text(load.read_text() + LOAD_RESETS_SPAWN + "\n")
     (target / "mods").mkdir()
-    for jar in (PACK_DIR / "mods").glob("*.jar"):
-        if options.lost_cities_jar and jar.name.startswith("lostcities-"):
+    # The .pw.toml files as well: they name the downloaded mods, which an older base install is brought up to.
+    for entry in (PACK_DIR / "mods").iterdir():
+        if options.lost_cities_jar and entry.name.startswith("lostcities-"):
             continue
-        (target / "mods" / jar.name).symlink_to(jar)
+        (target / "mods" / entry.name).symlink_to(entry)
     if options.lost_cities_jar:
         shutil.copy2(options.lost_cities_jar, target / "mods" / options.lost_cities_jar.name)
     return target

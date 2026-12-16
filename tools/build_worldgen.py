@@ -515,6 +515,23 @@ BUILD_AREA_X, BUILD_AREA_Z = start_sub.build_area()
 BUILD_AREA = f"{BUILD_AREA_X[0]} {BUILD_AREA_Z[0]} {BUILD_AREA_X[1]} {BUILD_AREA_Z[1]}"
 
 
+# Plants that grow in a column and break block by block, each into an item, once what is under them is gone.
+COLUMN_SEAWEED_TAG = "column_seaweed"
+COLUMN_SEAWEED = ["minecraft:kelp", "minecraft:kelp_plant", "hybrid_aquatic:bull_kelp", "hybrid_aquatic:bull_kelp_plant",
+                  "hybrid_aquatic:sargassum", "hybrid_aquatic:sargassum_plant"]
+# The tweaks mod's KelpFeatureMixin lets generated kelp grow this tall.
+KELP_TALLEST = 75
+
+
+def seaweed_tops(clear: list) -> list[str]:
+    """Take the seaweed standing above the dug columns away before the digging does. Left to break, it filled every new
+    world's start with a thousand and more floating items, which the server ticked for five minutes."""
+    top = max(y for _, y, _ in clear) + 1
+    columns = sorted({(x, z) for x, _, z in clear})
+    return [f"{line} replace #packpack:{COLUMN_SEAWEED_TAG}"
+            for line in fill_cuboids([(x, y, z) for x, z in columns for y in range(top, top + KELP_TALLEST)], "minecraft:water")]
+
+
 def chunked(lines: list[str]) -> list[list[str]]:
     return [lines[i:i + BUILD_SLICE_LINES] for i in range(0, len(lines), BUILD_SLICE_LINES)]
 
@@ -599,7 +616,8 @@ def write_start_functions() -> list[str]:
         "kill @e[type=minecraft:marker,tag=packpack_start]",
         "function packpack:start_log",
     ]
-    build = [*chunked(sealing), interior, *chunked(contents)]
+    write_json(DATAPACK / f"data/packpack/tags/block/{COLUMN_SEAWEED_TAG}.json", {"values": COLUMN_SEAWEED})
+    build = [*chunked(seaweed_tops(clear)), *chunked(sealing), interior, *chunked(contents)]
     write_build_slices(functions, build)
     write_start_refresh(functions, [cell for cell in clear if cell not in sub])
     for part, lines in ready_functions().items():
@@ -610,7 +628,8 @@ def write_start_functions() -> list[str]:
     # loaded, then build once at the sea floor (a storage flag keeps it from ever overwriting
     # player changes) and move anyone who already joined into it.
     corners = " ".join(f"if loaded {x} 0 {z}" for x in BUILD_AREA_X for z in BUILD_AREA_Z)
-    unbuilt = f"unless data storage packpack:start built unless data storage packpack:start building positioned 0 {START_ORIGIN_Y} 0 {corners}"
+    unbuilt = "unless data storage packpack:start built unless data storage packpack:start building"
+    at_origin = f"positioned 0 {START_ORIGIN_Y} 0"
     (functions / "settle_difficulty.mcfunction").write_text("\n".join([
         # A world that already has its start is one that was played before this existed: its difficulty stays.
         "execute unless data storage packpack:world difficulty_settled unless data storage packpack:start built"
@@ -622,7 +641,7 @@ def write_start_functions() -> list[str]:
         "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
         f"execute unless data storage packpack:start built run forceload add {BUILD_AREA}",
         # The floor is flat around spawn, so the wreck goes at a fixed height on it.
-        f"execute {unbuilt} run function packpack:build_start",
+        f"execute {unbuilt} {at_origin} {corners} run function packpack:build_start",
         # Normally the tweaks mod has built the start before anyone joins (build_start_at_boot); if it could not, a new
         # player waits blind until the sub is whole instead of watching it go up around them.
         f"execute unless data storage packpack:start built run effect give @a[tag=!packpack_started] minecraft:blindness {HOLD_BLIND_SECONDS} 0 true",
@@ -630,10 +649,11 @@ def write_start_functions() -> list[str]:
         " run function packpack:place_new_player with storage packpack:start",
     ]) + "\n")
     # The boot build runs before the first tick, so the difficulty is settled here too or a new world would pass for an
-    # old one.
+    # old one. It does not ask "if loaded", which is only true of chunks that tick and so never of these before the first
+    # tick: StartBuild.java has loaded them.
     (functions / "build_start_at_boot.mcfunction").write_text("\n".join([
         "execute unless data storage packpack:world difficulty_settled run function packpack:settle_difficulty",
-        f"execute {unbuilt} run function packpack:build_start_now",
+        f"execute {unbuilt} {at_origin} run function packpack:build_start_now",
     ]) + "\n")
     # The quest book goes in the last hotbar slot: in the selected one it would open the book instead of
     # letting the first right-click on the wheel take control. The kit (the tweaks mod's LostSub) is handed out

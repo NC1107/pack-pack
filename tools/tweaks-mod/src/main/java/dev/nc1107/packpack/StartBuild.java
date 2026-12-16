@@ -13,8 +13,10 @@ import org.slf4j.Logger;
  * Builds the start sub while the server starts, before anyone can join. A singleplayer world is joined by its own
  * player as soon as the integrated server is up, and the datapack's own build waits for the chunks and then goes
  * up a slice a tick, so a new player used to stand on the sea floor and watch the sub appear around them. Here the
- * chunks are loaded on the spot and every slice runs at once: the stall is part of the world's loading screen. If
- * the build cannot run (the chunks are not there), the datapack's tick build still does it, holding new players blind.
+ * chunks are loaded on the spot and every slice runs at once: the stall is part of the world's loading screen. The boot
+ * function must not ask "if loaded" like the tick build does: that wants chunks that tick, and none but those at the
+ * spawn do before the server's first tick. If the build fails, the datapack's tick build still does it, holding new
+ * players blind.
  */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
 public final class StartBuild {

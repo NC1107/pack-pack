@@ -77,7 +77,7 @@ def test_experiment_flags_go_to_the_server_after_the_fixed_ones(base, tmp_path):
     s = instance(base, tmp_path, extra_jvm=("-XX:+UnlockDiagnosticVMOptions", "-XX:-ImplicitNullChecks"))
     s.prepare()
     lines = (s.dir / "user_jvm_args.txt").read_text().splitlines()
-    assert lines[lines.index("-Dpackpack.testProbes=true") + 1:][:2] == ["-XX:+UnlockDiagnosticVMOptions", "-XX:-ImplicitNullChecks"]
+    assert lines[lines.index("-Dpackpack.pregenerate=false") + 1:][:2] == ["-XX:+UnlockDiagnosticVMOptions", "-XX:-ImplicitNullChecks"]
 
 
 def test_a_jvm_crash_report_is_found_with_its_frame(base, tmp_path):

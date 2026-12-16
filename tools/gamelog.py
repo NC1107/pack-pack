@@ -84,6 +84,14 @@ def seconds(pattern: re.Pattern, log: str) -> float | None:
     return round(float(match["seconds"]), 2) if match else None
 
 
+# What the tweaks mod's StartBuild logs when it built the start sub before the first tick.
+START_BUILT = "The start sub was built before anyone joined"
+
+
+def start_built_at_boot(log: str) -> bool:
+    return START_BUILT in log
+
+
 def first_airlock(log: str) -> list[int] | None:
     match = FIRST_AIRLOCK.search(log)
     return [int(match[i]) for i in (1, 2, 3)] if match else None
