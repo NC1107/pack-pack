@@ -34,6 +34,10 @@ KNOWN_UPSTREAM_ERRORS = {
     # not in its jar. NeoForge logs it and carries on. Fixed in later Sodium Extra releases.
     "Access transformer file accesstransformer.cfg provided by mod sodium_extra does not exist":
         "https://github.com/FlashyReese/sodium-extra/issues",
+    # Dusty Decorations asks for its client config on a dedicated server, logs it and carries on.
+    # Not reported upstream yet.
+    "[DustyDecorations/]: Tried to load a client config on a dedicated server!":
+        "https://modrinth.com/mod/dusty-decorations",
     "Attempted to load class net/minecraft/client/Options for invalid dist DEDICATED_SERVER":
         "https://github.com/RelativityMC/C2ME-neoforge/issues",
     "Attempted to load class net/minecraft/client/renderer/LevelRenderer for invalid dist DEDICATED_SERVER":
