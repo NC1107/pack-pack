@@ -3749,6 +3749,11 @@ hash = "2acaff560bbda5741538528a2967355ec86a8f7564adba0b2316989c66892374"
 metafile = true
 
 [[files]]
+file = "mods/cluttered.pw.toml"
+hash = "503569d1bccf50d580e517550e8f66574d881deac197f30fedb0a18ebb5d3ff4"
+metafile = true
+
+[[files]]
 file = "mods/collective.pw.toml"
 hash = "d7e6ba08f546f1af45a43ccd5daa37a7c80313713fe6157018e9820813175b54"
 metafile = true
@@ -3806,6 +3811,11 @@ metafile = true
 [[files]]
 file = "mods/curios.pw.toml"
 hash = "9ba9429afe373ac3b955325120adfd18d5cb342db0f7e12fb7774839a05c587d"
+metafile = true
+
+[[files]]
+file = "mods/dusty-decorations.pw.toml"
+hash = "3010f91945212a1a20f7db5bcc10ece9ab946e8bfa61daeb575138b582752bc4"
 metafile = true
 
 [[files]]
@@ -3918,6 +3928,11 @@ hash = "d24d01bc01bb095d47c905a778ebe27d14a568cd9e39e63a614b1223b33a7254"
 metafile = true
 
 [[files]]
+file = "mods/interiors.pw.toml"
+hash = "e7e6b3effe3022cf1fdb900c857111fdcbfd6b385c2d5bd28c914efaed436ecb"
+metafile = true
+
+[[files]]
 file = "mods/jade-sable-compat.pw.toml"
 hash = "673bc79f4d42c7de3343a8e2933a3fbd355ba34e8a7ca06ffdae659bd57a8231"
 metafile = true
@@ -3974,6 +3989,11 @@ hash = "ac5f4435ef303a98dcf21b69be8c2bffccaf08f8128eac7f70feb694d5664791"
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
 hash = "357810e113ebfa1a332cd924a933cd57ba837ab3090ea3142558a34455766187"
+
+[[files]]
+file = "mods/macaws-lights-and-lamps.pw.toml"
+hash = "87366a5d82152829103539d930ad9c0e8edbd5a917f65657db76f718f5296927"
+metafile = true
 
 [[files]]
 file = "mods/mechanicals-lib.pw.toml"
