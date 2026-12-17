@@ -254,133 +254,19 @@ final class DomeCityRooms {
         Room room = new Room(b, g, storey);
         boolean ground = storey == 0;
         boolean lootHere = b.loot && storey == b.floors - 1;
-        List<Item> items = new ArrayList<>();
         String wood = b.quarter == DomeCity.Quarter.CIVIC ? "dark_oak" : random.nextBoolean() ? "spruce" : "oak";
         switch (b.kind) {
-            case HOME -> {
-                String[] colours = {"red", "blue", "green", "brown", "cyan", "light_gray"};
-                String colour = colours[random.nextInt(colours.length)];
-                if (lootHere) {
-                    items.add(Item.chest());
-                }
-                if (!ground || b.floors == 1) {
-                    items.add(Item.bed(colour));
-                    items.add(Item.of("handcrafted:" + wood + "_nightstand[facing={F},color=none]"));
-                    items.add(Item.of("handcrafted:" + wood + "_cupboard[facing={F},type=1]"));
-                    if (room.inside.width() > 5 && room.inside.depth() > 5) {
-                        items.add(Item.bed(colour));
-                    }
-                }
-                if (ground || b.floors == 1) {
-                    items.add(Item.of("handcrafted:" + wood + "_couch[facing={F},color=" + colour + ",shape=single]"));
-                    items.add(Item.of("handcrafted:" + wood + "_counter[facing={F},counter=" + wood + "_planks,type=1]"));
-                    items.add(Item.of("minecraft:furnace[facing={F},lit=false]"));
-                    items.add(Item.of("handcrafted:" + wood + "_shelf[facing={F},shape=single,type=1]"));
-                }
-                items.add(Item.of("minecraft:barrel[facing=up,open=false]"));
-                items.add(Item.of("minecraft:potted_fern"));
-                room.alongWalls(items, random);
-                room.table("handcrafted:" + wood + "_table[color=none,shape=single]", "handcrafted:" + wood + "_chair[facing={F},color=none]");
-                room.rug("minecraft:" + (colour.equals("light_gray") ? "gray" : colour) + "_carpet", random);
-                room.lights(random, true);
-            }
-            case OFFICE, CLINIC, ARCHIVE -> {
-                if (lootHere) {
-                    items.add(Item.chest());
-                }
-                if (b.kind == Kind.CLINIC) {
-                    items.add(Item.bed("white"));
-                    items.add(Item.bed("white"));
-                    items.add(Item.of("minecraft:brewing_stand"));
-                    items.add(Item.of("handcrafted:birch_cupboard[facing={F},type=1]"));
-                    items.add(Item.of("minecraft:cauldron"));
-                    items.add(Item.bed("white"));
-                } else if (b.kind == Kind.ARCHIVE) {
-                    for (int i = 0; i < 6; i++) {
-                        items.add(Item.of("minecraft:bookshelf"));
-                    }
-                    items.add(Item.of("minecraft:lectern[facing={F},has_book=false,powered=false]"));
-                    items.add(Item.of("handcrafted:" + wood + "_drawer[facing={F},shape=single,type=1]"));
-                    items.add(Item.of("minecraft:bookshelf"));
-                    items.add(Item.of("minecraft:bookshelf"));
-                } else {
-                    items.add(Item.of("handcrafted:" + wood + "_desk[facing={A},color=none]"));
-                    items.add(Item.of("handcrafted:" + wood + "_desk[facing={A},color=none]"));
-                    items.add(Item.of("handcrafted:" + wood + "_drawer[facing={F},shape=single,type=2]"));
-                    items.add(Item.of("minecraft:bookshelf"));
-                    items.add(Item.of("handcrafted:" + wood + "_shelf[facing={F},shape=single,type=2]"));
-                    items.add(Item.of("minecraft:cartography_table"));
-                    items.add(Item.of("minecraft:potted_azalea_bush"));
-                }
-                room.alongWalls(items, random);
-                if (b.kind == Kind.ARCHIVE) {
-                    room.table("handcrafted:" + wood + "_table[color=none,shape=single]", "handcrafted:" + wood + "_chair[facing={F},color=none]");
-                } else if (b.kind == Kind.OFFICE) {
-                    room.table("handcrafted:" + wood + "_desk[facing=north,color=none]", "handcrafted:" + wood + "_chair[facing={F},color=none]");
-                }
-                room.lights(random, true);
-            }
-            case DEPOT -> {
-                // The dispatch office of the outpost's stores: a counter with its bell and ledger, the stock on shelves
-                // and in sacks and crates along the walls, and the last orders still pinned up.
-                if (lootHere) {
-                    items.add(Item.chest());
-                }
-                if (ground) {
-                    items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=spruce_planks,type=1]", "another_furniture:service_bell"));
-                    items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=spruce_planks,type=1]", "supplementaries:book_pile_horizontal"));
-                    items.add(Item.of("another_furniture:gray_tall_stool"));
-                }
-                items.add(Item.on("minecraft:barrel[facing=up,open=false]", "supplementaries:sack[open=false]"));
-                items.add(Item.of("farmersdelight:rice_bag"));
-                items.add(Item.on("farmersdelight:spruce_cabinet[facing={F},open=false]", "farmersdelight:wooden_basket[facing=up]"));
-                items.add(Item.of("supplementaries:sack[open=false]"));
-                items.add(Item.on("minecraft:barrel[facing=up,open=false]", "supplementaries:jar"));
-                items.add(Item.of("another_furniture:spruce_drawer[facing={F},open=false]"));
-                items.add(Item.of("farmersdelight:rice_bale[facing=up]"));
-                items.add(Item.of("supplementaries:sack[open=false]"));
-                room.alongWalls(items, random);
-                room.onWalls(List.of("supplementaries:notice_board[facing={F},has_book=false]",
-                        "another_furniture:spruce_shelf[facing={F},horizontal=single]",
-                        "supplementaries:item_shelf[facing={F}]",
-                        "another_furniture:spruce_shelf[facing={F},horizontal=single]"), random);
-                room.table("another_furniture:spruce_table[facing=north,leg_1=true,leg_2=true,leg_3=true,leg_4=true]", "another_furniture:spruce_chair[facing={F}]");
-                room.lights(random, true);
-            }
-            case WORKSHOP -> {
-                // A repair shop for the outpost's pumps and suits: benches with their tools still out, a forge corner, a
-                // board of what was being worked on, parts in drawers and jars.
-                if (lootHere) {
-                    items.add(Item.chest());
-                }
-                items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=smooth_stone,type=1]", "supplementaries:hourglass[facing=up]"));
-                items.add(Item.of("another_furniture:gray_tall_stool"));
-                items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=smooth_stone,type=1]", "supplementaries:jar"));
-                items.add(Item.of("minecraft:chipped_anvil[facing={F}]"));
-                items.add(Item.of("minecraft:grindstone[face=floor,facing={F}]"));
-                items.add(Item.of("handcrafted:spruce_drawer[facing={F},shape=single,type=2]"));
-                if (ground) {
-                    items.add(Item.of("minecraft:blast_furnace[facing={F},lit=false]"));
-                    items.add(Item.on("minecraft:smithing_table", "supplementaries:jar"));
-                }
-                items.add(Item.of("supplementaries:sack[open=false]"));
-                items.add(Item.of("another_furniture:spruce_drawer[facing={F},open=false]"));
-                room.alongWalls(items, random);
-                room.onWalls(List.of("supplementaries:blackboard[facing={F}]",
-                        "supplementaries:item_shelf[facing={F}]",
-                        "handcrafted:spruce_shelf[facing={F},shape=single,type=3]",
-                        "supplementaries:item_shelf[facing={F}]"), random);
-                room.table("handcrafted:spruce_table[color=none,shape=single]", "another_furniture:gray_tall_stool");
-                room.lights(random, true);
-            }
+            case HOME -> DomeCityRoomsHome.furnish(b, room, storey, lootHere, wood, random);
+            case OFFICE -> DomeCityRoomsOffice.furnish(room, storey, lootHere, random);
+            case CLINIC -> DomeCityRoomsClinic.furnish(room, b, storey, lootHere, random);
+            case ARCHIVE -> DomeCityRoomsArchive.furnish(room, storey, lootHere, wood, random);
+            case DEPOT -> DomeCityRoomsDepot.furnish(room, ground, lootHere, random);
+            case WORKSHOP -> DomeCityRoomsWorkshop.furnish(room, ground, lootHere, random);
             case PUMPHOUSE -> {
                 if (ground) {
                     pumps(room);
                 }
-                items.add(Item.of("minecraft:barrel[facing=up,open=false]"));
-                items.add(Item.of("minecraft:lever[face=floor,facing={F},powered=false]"));
-                room.alongWalls(items, random);
-                room.lights(random, true);
+                DomeCityRoomsPumphouse.dress(room, ground, random);
             }
             default -> room.lights(random, true);
         }
@@ -437,6 +323,7 @@ final class DomeCityRooms {
         int sq = door[1] - back.dq * 0 + across.dq * (span);
         g.put(sp, b.plan.street + 1, sq, "minecraft:spruce_sign[rotation=" + DomeCityProps.rotation(g, b.front) + "]");
         g.extra(sp, b.plan.street + 1, sq, DomeCity.Extra.sign("WORKS YARD", "keep clear", "level and dry", "for heavy plant"));
+        DomeCityRoomsYard.furnish(b, g, new SplittableRandom(b.seed));
     }
 
     /** Glass on a birch frame over planted beds with a water channel down the middle, some of it gone to seed. */
@@ -493,5 +380,6 @@ final class DomeCityRooms {
                 g.put(p, street + 3, q, ROOM_LIGHT);
             }
         }
+        DomeCityRoomsGreenhouse.dress(b, g, random);
     }
 }

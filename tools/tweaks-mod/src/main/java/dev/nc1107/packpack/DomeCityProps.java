@@ -38,7 +38,15 @@ final class DomeCityProps {
             public void draw(Painter g) {
                 overgrowth(plan, g);
                 for (int[] lamp : lamps) {
-                    lampPost(g, plan.street, lamp[0], lamp[1]);
+                    DomeCityStreet.lampPost(plan, g, lamp[0], lamp[1]);
+                }
+            }
+        });
+        plan.pieces.add(new Piece(Rect.of(-(int) plan.radius, (int) plan.radius, -(int) plan.radius, (int) plan.radius)) {
+            @Override
+            public void draw(Painter g) {
+                for (Building b : plan.buildings) {
+                    DomeCityStreet.frontage(plan, g, b);
                 }
             }
         });
@@ -127,13 +135,6 @@ final class DomeCityProps {
         return sites;
     }
 
-    static void lampPost(Painter g, int street, int p, int q) {
-        for (int y = street + 1; y <= street + 3; y++) {
-            g.put(p, y, q, "minecraft:polished_deepslate_wall");
-        }
-        g.put(p, street + 4, q, "minecraft:lantern[hanging=false]");
-    }
-
     /** Short grass, ferns and the odd flower on open lawn, moss creeping over the edges of walks and roads. */
     static void overgrowth(Plan plan, Painter g) {
         DomeCity.Canvas canvas = g.canvas;
@@ -191,7 +192,6 @@ final class DomeCityProps {
         g.put(fp, s + 1, 0, "minecraft:prismarine_bricks");
         g.put(fp, s + 2, 0, "minecraft:prismarine_wall");
         g.put(fp, s + 3, 0, "minecraft:prismarine_wall");
-        g.put(fp, s + 4, 0, "minecraft:sea_lantern");
         for (int q : new int[]{-5, 5}) {
             for (int p = fp - 1; p <= fp + 1; p++) {
                 Dir facing = q < 0 ? Dir.SIDE : Dir.BACK;
@@ -199,15 +199,34 @@ final class DomeCityProps {
                         + benchEnd(g, p == fp - 1, p == fp + 1) + ",waterlogged=false]");
             }
         }
-        int t = 3;
-        int[][] corners = {{plan.plaza.p1() - t, plan.plaza.q1() - t}, {plan.plaza.p0() + t, plan.plaza.q1() - t},
-                {plan.plaza.p0() + t, plan.plaza.q0() + t}};
-        for (int[] c : corners) {
+        for (int[] c : treeSpots(plan)) {
             planterTree(g, s, c[0], c[1]);
         }
+        DomeCityStreet.plazaLights(plan, g);
+        DomeCityStreet.stalls(plan, g);
+    }
+
+    private static final int TREE_INSET = 3;
+
+    /** The plaza's tree planters, one in each corner but the one the airlock's way would run into. */
+    static List<int[]> treeSpots(Plan plan) {
+        int t = TREE_INSET;
+        List<int[]> spots = new ArrayList<>(List.of(new int[]{plan.plaza.p1() - t, plan.plaza.q1() - t},
+                new int[]{plan.plaza.p0() + t, plan.plaza.q1() - t}, new int[]{plan.plaza.p0() + t, plan.plaza.q0() + t}));
         if (plan.plaza.q0() + t < plan.doorQ - 5) {
-            planterTree(g, s, plan.plaza.p1() - t, plan.plaza.q0() + t);
+            spots.add(new int[]{plan.plaza.p1() - t, plan.plaza.q0() + t});
         }
+        return spots;
+    }
+
+    /** Whether a plaza cell is in a planter or the canopy over one. */
+    static boolean underTree(Plan plan, int p, int q) {
+        for (int[] c : treeSpots(plan)) {
+            if (Math.abs(p - c[0]) <= 2 && Math.abs(q - c[1]) <= 2) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static void planterTree(Painter g, int s, int p, int q) {
@@ -245,10 +264,7 @@ final class DomeCityProps {
         g.put(sp, s + 1, plan.doorQ - 4, "minecraft:polished_deepslate_wall");
         g.put(sp, s + 2, plan.doorQ - 4, "minecraft:spruce_sign[rotation=" + rotation(g, Dir.OUT) + "]");
         g.extra(sp, s + 2, plan.doorQ - 4, Extra.sign("Airlock 1", "council cards", "only", ""));
-        for (int q : new int[]{plan.doorQ - 6, plan.doorQ + 6}) {
-            lampPost(g, s, mp - 6, q);
-            lampPost(g, s, mp, q);
-        }
+        DomeCityStreet.forecourt(plan, g);
         // Luggage left on the forecourt: they went home in a hurry.
         g.put(mp - 4, s + 1, plan.doorQ + 5, "minecraft:barrel[facing=up,open=false]");
         g.put(mp - 5, s + 1, plan.doorQ + 5, "minecraft:barrel[facing=" + g.face(Dir.SIDE) + ",open=false]");
