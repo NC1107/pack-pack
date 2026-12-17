@@ -16,9 +16,7 @@ import colorsys
 import hashlib
 import io
 import json
-import math
 import zipfile
-from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -105,7 +103,7 @@ class Colours:
             if colour:
                 break
         if colour is None:
-            digest = hashlib.sha1(block.encode()).digest()
+            digest = hashlib.sha1(block.encode(), usedforsecurity=False).digest()  # NOSONAR a stable colour per block id, nothing secret
             r, g, b = colorsys.hsv_to_rgb(digest[0] / 255, 0.35, 0.55 + digest[1] / 255 * 0.3)
             colour = (int(r * 255), int(g * 255), int(b * 255))
         self.cache[block] = colour
@@ -157,7 +155,7 @@ class Volume:
 
     @staticmethod
     def from_plan(path: Path) -> tuple["Volume", dict]:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text())  # NOSONAR a local tool reading the file its user names
         x0, y0, z0 = data["origin"]
         size_x, size_y, size_z = data["size"]
         ids = np.array(data["blocks"], dtype=np.int32).reshape(size_y, size_z, size_x)
@@ -268,7 +266,7 @@ def section(volume: Volume, mask: np.ndarray, colours: Colours, along_x: bool, a
         for u in range(width):
             for y in range(size_y):
                 index = (y, u, at - volume.origin[0] + depth) if along_x else (y, at - volume.origin[2] + depth, u)
-                if not all(0 <= i < s for i, s in zip(index, mask.shape)) or not mask[index]:
+                if not all(0 <= i < s for i, s in zip(index, mask.shape, strict=True)) or not mask[index]:
                     continue
                 if depth and any(mask[(y, u, at - volume.origin[0] + d) if along_x else (y, at - volume.origin[2] + d, u)] for d in range(depth)):
                     continue
@@ -280,7 +278,7 @@ def section(volume: Volume, mask: np.ndarray, colours: Colours, along_x: bool, a
 
 def render(volume: Volume, centre: tuple[int, int, int], radius: float, out: Path, marks: list[tuple[int, int, str]],
            prefix: str = "") -> list[Path]:
-    out.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)  # NOSONAR a local tool writing where its user says
     colours = Colours()
     mask = visible_mask(volume, centre, radius - 0.5, keep_shell=False)
     # Only what stands on or over the street: the ground under it is the same everywhere.
