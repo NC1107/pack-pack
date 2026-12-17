@@ -81,3 +81,9 @@ tasks.register('domeCityPreview', JavaExec) {
     mainClass = 'dev.nc1107.packpack.DomeCityPreview'
     args = [project.findProperty('out') ?: file('../../run/dome-city/plans').absolutePath]
 }
+
+// Every resolved version is pinned in gradle.lockfile, so a build gets the same dependencies as the last one
+// until someone runs `./gradlew dependencies --write-locks` on purpose.
+dependencyLocking {
+    lockAllConfigurations()
+}

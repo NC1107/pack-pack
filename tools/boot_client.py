@@ -85,7 +85,7 @@ def install_pack(java: str) -> None:
     GAME_DIR.mkdir(parents=True)
     shutil.copy(packwiz_installer(), GAME_DIR / "packwiz-installer.jar")
     log("installing client-side mods with packwiz-installer")
-    subprocess.run([java, "-jar", str(packwiz_bootstrap()), "--bootstrap-no-update", "-g", "-s", "client",
+    subprocess.run([java, "-jar", str(packwiz_bootstrap()), "--bootstrap-no-update", "-g", "-s", "client",  # NOSONAR a dev tool run by hand: the java and URLs are its own arguments and pinned constants
                     PACK_TOML.as_uri()], cwd=GAME_DIR, check=True)
     shutil.copy(cached_download(RUNTIME_TEST_URL, RUNTIME_TEST_SHA256), GAME_DIR / "mods")
     with (GAME_DIR / "options.txt").open("a") as options:
@@ -116,7 +116,7 @@ def configure_headlessmc(game_java: str) -> dict:
 def install_neoforge(hmc_java: str, hmc: Path, env: dict, minecraft: str, neoforge: str) -> None:
     installer = f"{NEOFORGE_MAVEN}/{neoforge}/neoforge-{neoforge}-installer.jar"
     log(f"installing NeoForge {neoforge} client")
-    subprocess.run([hmc_java, "-jar", str(hmc), "version", "install", "neoforge", minecraft, "-u", installer],
+    subprocess.run([hmc_java, "-jar", str(hmc), "version", "install", "neoforge", minecraft, "-u", installer],  # NOSONAR a dev tool run by hand: the java and URLs are its own arguments and pinned constants
                    cwd=RUN, env=env, check=True, stdin=subprocess.DEVNULL)
     installed = [p.name for p in (MINECRAFT_DIR / "versions").iterdir() if "neoforge" in p.name.lower()]
     if not any(neoforge in name for name in installed):
@@ -188,7 +188,7 @@ def launch(hmc_java: str, game_java: str, hmc: Path, env: dict, minecraft: str, 
     # Its own process group, so a timeout can take down xvfb, HeadlessMC, the game
     # and anything the game spawned, instead of leaving them holding the output open.
     with launcher_log.open("w", encoding="utf-8") as out:
-        proc = subprocess.Popen(cmd, cwd=RUN, env=env, stdin=subprocess.DEVNULL, stdout=out,
+        proc = subprocess.Popen(cmd, cwd=RUN, env=env, stdin=subprocess.DEVNULL, stdout=out,  # NOSONAR a dev tool run by hand: the java and URLs are its own arguments and pinned constants
                                 stderr=subprocess.STDOUT, start_new_session=True)
         outcome = wait_for_exit(proc, success_logged, timeout)
         if outcome == "exited":
