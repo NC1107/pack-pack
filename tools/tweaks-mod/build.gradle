@@ -74,3 +74,10 @@ tasks.withType(AbstractArchiveTask).configureEach {
     preserveFileTimestamps = false
     reproducibleFileOrder = true
 }
+
+// Draws the first dome's city plan for a few domes into JSON for tools/dome_view.py, without the game.
+tasks.register('domeCityPreview', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.nc1107.packpack.DomeCityPreview'
+    args = [project.findProperty('out') ?: file('../../run/dome-city/plans').absolutePath]
+}

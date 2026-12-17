@@ -222,6 +222,7 @@ def build_datapack(village_factor: float) -> str:
     write_seabed_cover()
     write_sediment_patches()
     write_vent_fields()
+    write_dome_city()
     write_structure_overrides()
     write_ocean_biomes()
     write_structure_set_filters()
@@ -1217,6 +1218,25 @@ def write_vent_fields() -> None:
         "type": "neoforge:add_features",
         "biomes": [f"minecraft:{b}" for biomes in SEABED_COVER.values() for b in biomes],
         "features": ["packpack:vent_field"],
+        "step": "top_layer_modification",
+    })
+
+
+# The first dome's planned city (DomeCity in the tweaks mod) draws over what Lost Cities' spheres built inside the first
+# dome's glass, so it has to run after them in every chunk. Both share the last step, where features of one biome run in
+# the order of its list, so the city goes into Lost Cities' own spheres modifier right behind the spheres instead of a
+# modifier of its own, whose place in the list would hang on the order the modifiers load in.
+LOST_CITIES_SPHERES_MODIFIER = "data/lostcities/neoforge/biome_modifier/lostcity_spheres.json"
+
+
+def write_dome_city() -> None:
+    worldgen = DATAPACK / "data/packpack/worldgen"
+    write_json(worldgen / "configured_feature/dome_city.json", {"type": "packpack_tweaks:dome_city", "config": {}})
+    write_json(worldgen / "placed_feature/dome_city.json", {"feature": "packpack:dome_city", "placement": []})
+    write_json(DATAPACK / LOST_CITIES_SPHERES_MODIFIER, {
+        "type": "neoforge:add_features",
+        "biomes": "#minecraft:is_overworld",
+        "features": ["lostcities:spheres", "packpack:dome_city"],
         "step": "top_layer_modification",
     })
 

@@ -1,6 +1,8 @@
 import json
 import math
 import re
+import zipfile
+from pathlib import Path
 
 import build_worldgen as wg
 import check_worldgen
@@ -573,3 +575,17 @@ def test_a_vent_fields_sulfur_crusts_cover_an_lv_kit_in_three_visits():
     kit = 109
     assert field < kit <= field + 2 * returning
     assert "| sulfur | 109 |" in source_of("docs/progression.md")
+
+
+def test_the_first_domes_city_runs_right_after_lost_cities_spheres():
+    """The city draws over what the spheres built: it rides in Lost Cities' own modifier, behind everything that lists."""
+    root = Path(__file__).resolve().parents[1]
+    path = wg.LOST_CITIES_SPHERES_MODIFIER
+    with zipfile.ZipFile(next((root / "pack/mods").glob("lostcities-*.jar"))) as jar:
+        theirs = json.loads(jar.read(path))
+    ours = json.loads((wg.DATAPACK / path).read_text(encoding="utf-8"))
+    listed = theirs["features"] if isinstance(theirs["features"], list) else [theirs["features"]]
+    assert ours == {**theirs, "features": [*listed, "packpack:dome_city"]}
+    elsewhere = [p for p in wg.DATAPACK.rglob("biome_modifier/*.json")
+                 if p != wg.DATAPACK / path and "packpack:dome_city" in p.read_text(encoding="utf-8")]
+    assert elsewhere == []
