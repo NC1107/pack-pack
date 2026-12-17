@@ -265,33 +265,7 @@ final class DomeCityRooms {
             return;
         }
         switch (b.kind) {
-            case HOME -> {
-                String[] colours = {"red", "blue", "green", "brown", "cyan", "light_gray"};
-                String colour = colours[random.nextInt(colours.length)];
-                if (lootHere) {
-                    items.add(Item.chest());
-                }
-                if (!ground || b.floors == 1) {
-                    items.add(Item.bed(colour));
-                    items.add(Item.of("handcrafted:" + wood + "_nightstand[facing={F},color=none]"));
-                    items.add(Item.of("handcrafted:" + wood + "_cupboard[facing={F},type=1]"));
-                    if (room.inside.width() > 5 && room.inside.depth() > 5) {
-                        items.add(Item.bed(colour));
-                    }
-                }
-                if (ground || b.floors == 1) {
-                    items.add(Item.of("handcrafted:" + wood + "_couch[facing={F},color=" + colour + ",shape=single]"));
-                    items.add(Item.of("handcrafted:" + wood + "_counter[facing={F},counter=" + wood + "_planks,type=1]"));
-                    items.add(Item.of("minecraft:furnace[facing={F},lit=false]"));
-                    items.add(Item.of("handcrafted:" + wood + "_shelf[facing={F},shape=single,type=1]"));
-                }
-                items.add(Item.of("minecraft:barrel[facing=up,open=false]"));
-                items.add(Item.of("minecraft:potted_fern"));
-                room.alongWalls(items, random);
-                room.table("handcrafted:" + wood + "_table[color=none,shape=single]", "handcrafted:" + wood + "_chair[facing={F},color=none]");
-                room.rug("minecraft:" + (colour.equals("light_gray") ? "gray" : colour) + "_carpet", random);
-                room.lights(random, true);
-            }
+            case HOME -> DomeCityRoomsHome.furnish(b, room, storey, lootHere, wood, random);
             case OFFICE, CLINIC, ARCHIVE -> {
                 if (lootHere) {
                     items.add(Item.chest());
