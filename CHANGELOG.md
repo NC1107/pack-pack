@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.42.0](https://github.com/NC1107/pack-pack/compare/v0.41.0...v0.42.0) (2026-12-17)
+
+
+### Features
+
+* **dome:** a planned city inside the first dome ([#272](https://github.com/NC1107/pack-pack/issues/272)) ([b353cf2](https://github.com/NC1107/pack-pack/commit/b353cf23805f8815fed1984b4c59f1d5dee928fc))
+* **sub:** searchlight is a 20 coin work light and says so, backlog for world start and headlight ([#265](https://github.com/NC1107/pack-pack/issues/265)) ([886610c](https://github.com/NC1107/pack-pack/commit/886610c4079180e6c2f84cd2009a9a047a00e970))
+
+
+### Bug Fixes
+
+* **start:** build the start sub before anyone joins, no kelp debris, pregenerate the way to the first dome ([#267](https://github.com/NC1107/pack-pack/issues/267)) ([a5ba194](https://github.com/NC1107/pack-pack/commit/a5ba194683cf5d29d588435b3fa55928a49c9ee6))
+* **tweaks:** make Registrate safe for parallel mod construction ([#271](https://github.com/NC1107/pack-pack/issues/271)) ([bcda746](https://github.com/NC1107/pack-pack/commit/bcda7467fef76b78e2924eb2a62451778df16918))
+
+
+### Performance Improvements
+
+* **worldgen:** schedule no water ticks for blocks a drowned city places in the sea ([#269](https://github.com/NC1107/pack-pack/issues/269)) ([02e6fce](https://github.com/NC1107/pack-pack/commit/02e6fce66271d24ed0e851f4fe74f67723faf141))
+
 ## [0.41.0](https://github.com/NC1107/pack-pack/compare/v0.40.0...v0.41.0) (2026-12-15)
 
 
