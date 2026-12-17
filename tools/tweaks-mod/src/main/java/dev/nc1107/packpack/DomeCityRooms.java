@@ -254,7 +254,6 @@ final class DomeCityRooms {
         Room room = new Room(b, g, storey);
         boolean ground = storey == 0;
         boolean lootHere = b.loot && storey == b.floors - 1;
-        List<Item> items = new ArrayList<>();
         String wood = b.quarter == DomeCity.Quarter.CIVIC ? "dark_oak" : random.nextBoolean() ? "spruce" : "oak";
         switch (b.kind) {
             case HOME -> DomeCityRoomsHome.furnish(b, room, storey, lootHere, wood, random);
