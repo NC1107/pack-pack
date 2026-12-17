@@ -601,6 +601,7 @@ It was replaced by FTB Chunks, which also brings land claims for multiplayer.
   The build cut the kelp over the crash site at its base, which broke into 900 to 1,600 floating items that ticked for five minutes; it now takes that kelp away first.
   A dedicated server generates the start, the first dome and the sea between them while nobody is on (`StartPregen`, about 2,300 chunks, 30 s on a desktop).
   Single player still generates its sea while the player is in it: that and the first spawns are what is left of the lag.
+- [ ] Domes sink into the ground again instead of stopping at the surface (2026-12-17, Nick). Find out which domes and what changed (the basin work, the Lost Cities patches or the water-tick patch), reproduce it with `check_worldgen`, then fix it and pin it with a check.
 - [ ] A real headlight for the sub: the hull searchlight cannot be seen from the helm or the bow bubble, because the deck hides the near floor and the water fog hides everything past about 15 blocks.
   Idea: the lamp pushes the fog ahead back while a player is at the helm. Find out first whether the fog can be changed per direction.
 
