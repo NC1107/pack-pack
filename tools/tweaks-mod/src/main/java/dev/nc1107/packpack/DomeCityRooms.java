@@ -447,5 +447,6 @@ final class DomeCityRooms {
                 g.put(p, street + 3, q, ROOM_LIGHT);
             }
         }
+        DomeCityRoomsGreenhouse.dress(b, g, random);
     }
 }
