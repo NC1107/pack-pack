@@ -260,6 +260,10 @@ final class DomeCityRooms {
         }
         List<Item> items = new ArrayList<>();
         String wood = b.quarter == DomeCity.Quarter.CIVIC ? "dark_oak" : random.nextBoolean() ? "spruce" : "oak";
+        if (b.kind == Kind.CLINIC) {
+            DomeCityRoomsClinic.furnish(room, b, storey, lootHere, random);
+            return;
+        }
         switch (b.kind) {
             case HOME -> {
                 String[] colours = {"red", "blue", "green", "brown", "cyan", "light_gray"};
