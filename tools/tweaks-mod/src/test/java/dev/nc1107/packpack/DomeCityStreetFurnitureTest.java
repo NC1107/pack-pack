@@ -73,6 +73,11 @@ class DomeCityStreetFurnitureTest {
         assertTrue(count(c, "minecraft:composter") >= 1, dome + ": bins");
     }
 
+    private static boolean hangsFromChain(DomeCity.Canvas c, int x, int y, int z) {
+        String above = c.get(x, y + 1, z);
+        return above != null && above.startsWith("minecraft:chain");
+    }
+
     /** Every street piece stands on something: posts and seats on the ground, wall pieces and awnings against a wall or post. */
     @ParameterizedTest
     @MethodSource("domes")
@@ -88,11 +93,11 @@ class DomeCityStreetFurnitureTest {
                     }
                     boolean hung = state.contains("wall_lantern[") || state.contains("_awning[") || state.contains("_wall_sign[")
                             || state.startsWith("mcwlights:tavern_lantern[hanging=true");
-                    boolean stood = state.startsWith("handcrafted:dark_oak_bench") || state.startsWith("minecraft:composter")
-                            || state.startsWith("minecraft:potted_") || state.startsWith("mcwlights:covered_lantern")
+                    boolean stood = !state.contains("hanging=true") && (state.startsWith("handcrafted:dark_oak_bench") || state.startsWith("minecraft:composter")
+                            || state.startsWith("minecraft:potted_") && !hangsFromChain(c, x, y, z) || state.startsWith("mcwlights:covered_lantern")
                             || state.startsWith("mcwlights:bell_lantern") || state.startsWith("dustydecorations:wicker_basket")
                             || state.startsWith("dustydecorations:vintage_cash_register")
-                            || state.startsWith("dustydecorations:coiled_rope") || state.startsWith("dustydecorations:burlap_sack");
+                            || state.startsWith("dustydecorations:coiled_rope") || state.startsWith("dustydecorations:burlap_sack"));
                     boolean post = state.contains("street_lamp[part=");
                     if (stood || post && !state.contains("part=bottom") || state.startsWith("mcwlights:") && state.contains("street_lamp[part=bottom")) {
                         assertTrue(solid(c, x, y - 1, z), dome + ": " + state + " floats at " + x + "," + y + "," + z);
