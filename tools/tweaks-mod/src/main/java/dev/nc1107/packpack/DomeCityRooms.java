@@ -391,6 +391,7 @@ final class DomeCityRooms {
         int sq = door[1] - back.dq * 0 + across.dq * (span);
         g.put(sp, b.plan.street + 1, sq, "minecraft:spruce_sign[rotation=" + DomeCityProps.rotation(g, b.front) + "]");
         g.extra(sp, b.plan.street + 1, sq, DomeCity.Extra.sign("WORKS YARD", "keep clear", "level and dry", "for heavy plant"));
+        DomeCityRoomsYard.furnish(b, g, new SplittableRandom(b.seed));
     }
 
     /** Glass on a birch frame over planted beds with a water channel down the middle, some of it gone to seed. */
