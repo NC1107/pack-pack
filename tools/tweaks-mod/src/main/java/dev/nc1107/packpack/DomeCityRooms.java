@@ -321,32 +321,7 @@ final class DomeCityRooms {
                 room.lights(random, true);
             }
             case DEPOT -> DomeCityRoomsDepot.furnish(room, ground, lootHere, random);
-            case WORKSHOP -> {
-                // A repair shop for the outpost's pumps and suits: benches with their tools still out, a forge corner, a
-                // board of what was being worked on, parts in drawers and jars.
-                if (lootHere) {
-                    items.add(Item.chest());
-                }
-                items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=smooth_stone,type=1]", "supplementaries:hourglass[facing=up]"));
-                items.add(Item.of("another_furniture:gray_tall_stool"));
-                items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=smooth_stone,type=1]", "supplementaries:jar"));
-                items.add(Item.of("minecraft:chipped_anvil[facing={F}]"));
-                items.add(Item.of("minecraft:grindstone[face=floor,facing={F}]"));
-                items.add(Item.of("handcrafted:spruce_drawer[facing={F},shape=single,type=2]"));
-                if (ground) {
-                    items.add(Item.of("minecraft:blast_furnace[facing={F},lit=false]"));
-                    items.add(Item.on("minecraft:smithing_table", "supplementaries:jar"));
-                }
-                items.add(Item.of("supplementaries:sack[open=false]"));
-                items.add(Item.of("another_furniture:spruce_drawer[facing={F},open=false]"));
-                room.alongWalls(items, random);
-                room.onWalls(List.of("supplementaries:blackboard[facing={F}]",
-                        "supplementaries:item_shelf[facing={F}]",
-                        "handcrafted:spruce_shelf[facing={F},shape=single,type=3]",
-                        "supplementaries:item_shelf[facing={F}]"), random);
-                room.table("handcrafted:spruce_table[color=none,shape=single]", "another_furniture:gray_tall_stool");
-                room.lights(random, true);
-            }
+            case WORKSHOP -> DomeCityRoomsWorkshop.furnish(room, ground, lootHere, random);
             case PUMPHOUSE -> {
                 if (ground) {
                     pumps(room);
