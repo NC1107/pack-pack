@@ -254,54 +254,13 @@ final class DomeCityRooms {
         Room room = new Room(b, g, storey);
         boolean ground = storey == 0;
         boolean lootHere = b.loot && storey == b.floors - 1;
-        if (b.kind == Kind.OFFICE) {
-            DomeCityRoomsOffice.furnish(room, storey, lootHere, random);
-            return;
-        }
         List<Item> items = new ArrayList<>();
         String wood = b.quarter == DomeCity.Quarter.CIVIC ? "dark_oak" : random.nextBoolean() ? "spruce" : "oak";
-        if (b.kind == Kind.CLINIC) {
-            DomeCityRoomsClinic.furnish(room, b, storey, lootHere, random);
-            return;
-        }
         switch (b.kind) {
             case HOME -> DomeCityRoomsHome.furnish(b, room, storey, lootHere, wood, random);
-            case OFFICE, CLINIC, ARCHIVE -> {
-                if (lootHere) {
-                    items.add(Item.chest());
-                }
-                if (b.kind == Kind.CLINIC) {
-                    items.add(Item.bed("white"));
-                    items.add(Item.bed("white"));
-                    items.add(Item.of("minecraft:brewing_stand"));
-                    items.add(Item.of("handcrafted:birch_cupboard[facing={F},type=1]"));
-                    items.add(Item.of("minecraft:cauldron"));
-                    items.add(Item.bed("white"));
-                } else if (b.kind == Kind.ARCHIVE) {
-                    for (int i = 0; i < 6; i++) {
-                        items.add(Item.of("minecraft:bookshelf"));
-                    }
-                    items.add(Item.of("minecraft:lectern[facing={F},has_book=false,powered=false]"));
-                    items.add(Item.of("handcrafted:" + wood + "_drawer[facing={F},shape=single,type=1]"));
-                    items.add(Item.of("minecraft:bookshelf"));
-                    items.add(Item.of("minecraft:bookshelf"));
-                } else {
-                    items.add(Item.of("handcrafted:" + wood + "_desk[facing={A},color=none]"));
-                    items.add(Item.of("handcrafted:" + wood + "_desk[facing={A},color=none]"));
-                    items.add(Item.of("handcrafted:" + wood + "_drawer[facing={F},shape=single,type=2]"));
-                    items.add(Item.of("minecraft:bookshelf"));
-                    items.add(Item.of("handcrafted:" + wood + "_shelf[facing={F},shape=single,type=2]"));
-                    items.add(Item.of("minecraft:cartography_table"));
-                    items.add(Item.of("minecraft:potted_azalea_bush"));
-                }
-                room.alongWalls(items, random);
-                if (b.kind == Kind.ARCHIVE) {
-                    room.table("handcrafted:" + wood + "_table[color=none,shape=single]", "handcrafted:" + wood + "_chair[facing={F},color=none]");
-                } else if (b.kind == Kind.OFFICE) {
-                    room.table("handcrafted:" + wood + "_desk[facing=north,color=none]", "handcrafted:" + wood + "_chair[facing={F},color=none]");
-                }
-                room.lights(random, true);
-            }
+            case OFFICE -> DomeCityRoomsOffice.furnish(room, storey, lootHere, random);
+            case CLINIC -> DomeCityRoomsClinic.furnish(room, b, storey, lootHere, random);
+            case ARCHIVE -> DomeCityRoomsArchive.furnish(room, storey, lootHere, wood, random);
             case DEPOT -> DomeCityRoomsDepot.furnish(room, ground, lootHere, random);
             case WORKSHOP -> DomeCityRoomsWorkshop.furnish(room, ground, lootHere, random);
             case PUMPHOUSE -> {
