@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.43.0](https://github.com/NC1107/pack-pack/compare/v0.42.0...v0.43.0) (2026-12-17)
+
+
+### Features
+
+* **dome:** lamplit interiors for every building type and the streets ([#278](https://github.com/NC1107/pack-pack/issues/278)) ([0d156f2](https://github.com/NC1107/pack-pack/commit/0d156f2c439fe12c28e8f8aa47b67aadc6280439))
+* **mods:** Macaw's Lights and Lamps, Create: Interiors, Cluttered, Dusty Decorations for dome interiors ([#275](https://github.com/NC1107/pack-pack/issues/275)) ([fe56490](https://github.com/NC1107/pack-pack/commit/fe564902b1a8a3a6779741d07169837c45030ffc))
+
 ## [0.42.0](https://github.com/NC1107/pack-pack/compare/v0.41.0...v0.42.0) (2026-12-17)
 
 
