@@ -114,7 +114,7 @@ class Bridge:
     def _url(self, path: str) -> str:
         # Plain http is deliberate: the mod listens on the loopback interface only (the host is checked in __init__),
         # so there is no network path to protect and no certificate a loopback address could present.
-        return f"http://{self.host}:{self.port}{path}"
+        return f"http://{self.host}:{self.port}{path}"  # NOSONAR loopback only, see above
 
     def raw(self, method: str, path: str, body: dict | None = None, headers: dict | None = None, auth: bool = True,
             timeout: float = CALL_TIMEOUT_S) -> tuple[int, dict]:

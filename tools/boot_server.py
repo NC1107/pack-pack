@@ -103,7 +103,7 @@ def neoforge_installer(version: str) -> Path:
 
 
 def java_major_version(java: str) -> int | None:
-    out = subprocess.run([java, "-version"], capture_output=True, text=True, check=False).stderr
+    out = subprocess.run([java, "-version"], capture_output=True, text=True, check=False).stderr  # NOSONAR a dev tool run by hand: the java and URLs are its own arguments and pinned constants
     match = re.search(r'version "(\d+)', out)
     return int(match[1]) if match else None
 
@@ -130,7 +130,7 @@ def install_pack(java: str, server: Path) -> None:
     # handing it the pinned jar keeps runs reproducible and offline-friendly.
     shutil.copy(installer, server / "packwiz-installer.jar")
     log("installing server-side mods with packwiz-installer")
-    subprocess.run([java, "-jar", str(bootstrap), "--bootstrap-no-update", "-g", "-s", "server",
+    subprocess.run([java, "-jar", str(bootstrap), "--bootstrap-no-update", "-g", "-s", "server",  # NOSONAR a dev tool run by hand: the java and URLs are its own arguments and pinned constants
                     PACK_TOML.as_uri()], cwd=server, check=True)
 
 
