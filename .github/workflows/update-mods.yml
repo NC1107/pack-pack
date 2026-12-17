@@ -18,7 +18,7 @@ jobs:
       changed: ${{ steps.update.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
-      - run: go install github.com/packwiz/packwiz@170b22d78595
+      - run: go install github.com/packwiz/packwiz@170b22d78595  # NOSONAR pinned to an exact commit, which go checks against its own sum database
       - id: update
         working-directory: pack
         run: |
