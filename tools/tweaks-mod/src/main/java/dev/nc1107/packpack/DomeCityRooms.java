@@ -351,10 +351,7 @@ final class DomeCityRooms {
                 if (ground) {
                     pumps(room);
                 }
-                items.add(Item.of("minecraft:barrel[facing=up,open=false]"));
-                items.add(Item.of("minecraft:lever[face=floor,facing={F},powered=false]"));
-                room.alongWalls(items, random);
-                room.lights(random, true);
+                DomeCityRoomsPumphouse.dress(room, ground, random);
             }
             default -> room.lights(random, true);
         }
