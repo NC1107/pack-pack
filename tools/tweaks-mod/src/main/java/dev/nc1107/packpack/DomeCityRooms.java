@@ -320,33 +320,7 @@ final class DomeCityRooms {
                 }
                 room.lights(random, true);
             }
-            case DEPOT -> {
-                // The dispatch office of the outpost's stores: a counter with its bell and ledger, the stock on shelves
-                // and in sacks and crates along the walls, and the last orders still pinned up.
-                if (lootHere) {
-                    items.add(Item.chest());
-                }
-                if (ground) {
-                    items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=spruce_planks,type=1]", "another_furniture:service_bell"));
-                    items.add(Item.on("handcrafted:spruce_counter[facing={F},counter=spruce_planks,type=1]", "supplementaries:book_pile_horizontal"));
-                    items.add(Item.of("another_furniture:gray_tall_stool"));
-                }
-                items.add(Item.on("minecraft:barrel[facing=up,open=false]", "supplementaries:sack[open=false]"));
-                items.add(Item.of("farmersdelight:rice_bag"));
-                items.add(Item.on("farmersdelight:spruce_cabinet[facing={F},open=false]", "farmersdelight:wooden_basket[facing=up]"));
-                items.add(Item.of("supplementaries:sack[open=false]"));
-                items.add(Item.on("minecraft:barrel[facing=up,open=false]", "supplementaries:jar"));
-                items.add(Item.of("another_furniture:spruce_drawer[facing={F},open=false]"));
-                items.add(Item.of("farmersdelight:rice_bale[facing=up]"));
-                items.add(Item.of("supplementaries:sack[open=false]"));
-                room.alongWalls(items, random);
-                room.onWalls(List.of("supplementaries:notice_board[facing={F},has_book=false]",
-                        "another_furniture:spruce_shelf[facing={F},horizontal=single]",
-                        "supplementaries:item_shelf[facing={F}]",
-                        "another_furniture:spruce_shelf[facing={F},horizontal=single]"), random);
-                room.table("another_furniture:spruce_table[facing=north,leg_1=true,leg_2=true,leg_3=true,leg_4=true]", "another_furniture:spruce_chair[facing={F}]");
-                room.lights(random, true);
-            }
+            case DEPOT -> DomeCityRoomsDepot.furnish(room, ground, lootHere, random);
             case WORKSHOP -> {
                 // A repair shop for the outpost's pumps and suits: benches with their tools still out, a forge corner, a
                 // board of what was being worked on, parts in drawers and jars.
