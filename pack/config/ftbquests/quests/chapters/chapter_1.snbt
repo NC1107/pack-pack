@@ -474,7 +474,7 @@
 		}
 		{
 			dependencies: ["1D67DAADD871F608"]
-			description: ["Every dome's airlock tube holds a cache of &6relic plating&r, glass and a door: your sub's own material." "&7•&r Build out from her hull a block at a time: plating, glass and a door hold &b450 m&r, where wood, stone and iron give way." "&7A cracked or lost hull block is mended with the same plating.&r"]
+			description: ["Every dome's airlock tube holds a cache of &6relic plating&r, glass and a door: your sub's own material." "&7•&r Plating, glass and a door hold &b450 m&r, where wood, stone and iron give way." "&7A cracked or lost hull block is mended with the same plating.&r" "{@pagebreak}" "&6Growing the sub&r: the sea presses on every plate, so the cabin must never open to it." "&7•&r &aPlate in&r the outside of the new room first: its walls, floor and roof, built out from the hull." "&7•&r Then &acut through&r the old plate between them. The cabin grows into the new room and stays sealed." "&cA plate with the sea behind it won't break at depth: the cabin would flood and she would implode.&r"]
 			icon: { count: 1, id: "packpack_tweaks:relic_hull" }
 			id: "0CE50F13FC9906C3"
 			rewards: [{
@@ -1132,7 +1132,7 @@
 		}
 		{
 			dependencies: ["780EA72AC9867E17"]
-			description: ["Coins buy at the same terminal. The cache is no longer the only plating:" "&7•&r &68 relic hull&r for 2 coins" "&7•&r &64 relic glass&r for 2" "&7•&r &6a relic door&r for 3" "&7The sub can grow as far as you can pay. Seeds for the dome's soil are sold there too.&r"]
+			description: ["Coins buy at the same terminal. The cache is no longer the only plating:" "&7•&r &68 relic hull&r for 2 coins" "&7•&r &64 relic glass&r for 2" "&7•&r &6a relic door&r for 3" "&7The sub can grow as far as you can pay: plate in each new room before you cut through to it. Seeds for the dome's soil are sold there too.&r"]
 			icon: { count: 1, id: "packpack_tweaks:relic_hull" }
 			id: "55C134F0C5D2958C"
 			rewards: [{
