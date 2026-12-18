@@ -35,6 +35,10 @@ final class DomeCity {
      * off the roof, the gates over the avenues and the skyways between the towers are one walk above the streets.
      */
     static final int WALK_STOREY = 3;
+    /** The spire's square: the spire and an arcade round it, and room to walk round that. */
+    static final int SPIRE_SQUARE_HALF = 6;
+    /** How far the plaza stretches past its square towards a far door's line before the spire gets a square of its own. */
+    static final int MAX_PLAZA_STRETCH = 4;
 
     /** The dome the city is planned for. The street's top block is at {@code cy}, the airlock door's lower block one up. */
     record Site(int cx, int cy, int cz, double radius, int doorX, int doorY, int doorZ, int gridX, int gridZ, String name) {
@@ -353,6 +357,11 @@ final class DomeCity {
         final int tubeQ;
         final int tubeP;
         final Rect plaza;
+        /**
+         * Where Council Way ends at the spire: the plaza itself when the door's line is near it, else a small square of
+         * its own out in the civic ring, so a far door does not stretch the whole plaza out to it and empty that side.
+         */
+        final Rect spireSquare;
         final Rect hall;
         final Rect spire;
         /** The square ring road's middle line, this far out from the centre on every side. */
@@ -381,8 +390,10 @@ final class DomeCity {
             tubeP = frame.p(site.gridX(), site.gridZ());
             seed = ((long) site.cx() * 341873128712L) ^ ((long) site.cz() * 132897987541L) ^ Double.doubleToLongBits(site.radius());
             int half = (int) Math.round(radius * 0.27);
-            int low = Math.min(-half, doorQ - 6);
-            plaza = new Rect(-half, half, low, half);
+            int low = Math.min(-half, doorQ - SPIRE_SQUARE_HALF);
+            boolean apart = -half - low > MAX_PLAZA_STRETCH;
+            plaza = new Rect(-half, half, apart ? -half : low, half);
+            spireSquare = apart ? new Rect(-SPIRE_SQUARE_HALF, SPIRE_SQUARE_HALF, doorQ - SPIRE_SQUARE_HALF, doorQ + SPIRE_SQUARE_HALF) : plaza;
             hall = new Rect(-9, 9, -9, 9);
             spire = new Rect(-3, 3, doorQ - 3, doorQ + 3);
             ring = (int) Math.round(radius * 0.53);

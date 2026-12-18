@@ -59,7 +59,8 @@ final class DomeCityLayout {
         int ring = plan.ring;
         int outer = ring + ROAD_HALF + WALK;
 
-        Rect way = Rect.of(plaza.p1() + 1, r, plan.doorQ - AVENUE_HALF, plan.doorQ + AVENUE_HALF);
+        Rect square = plan.spireSquare;
+        Rect way = Rect.of(square.p1() + 1, r, plan.doorQ - AVENUE_HALF, plan.doorQ + AVENUE_HALF);
         Rect forecourt = Rect.of(plan.mouthP() - 6, r, plan.doorQ - 6, plan.doorQ + 6);
         List<Rect> avenues = List.of(Rect.of(-r, plaza.p0() - 1, -AVENUE_HALF, AVENUE_HALF),
                 Rect.of(-AVENUE_HALF, AVENUE_HALF, plaza.q1() + 1, r), Rect.of(-AVENUE_HALF, AVENUE_HALF, -r, plaza.q0() - 1));
@@ -85,13 +86,17 @@ final class DomeCityLayout {
                     : Rect.of(-ROAD_HALF, ROAD_HALF, avenue.q0(), avenue.q1()), "road"));
         }
         plan.grounds.add(new Ground(plaza, "plaza"));
+        if (square != plaza) {
+            plan.grounds.add(new Ground(square.grow(WALK + 1), "walk"));
+            plan.grounds.add(new Ground(square, "plaza"));
+        }
         // Council Way and the forecourt in front of the airlock, the first thing a player stands on: they cut through the terraces.
         plan.grounds.add(new Ground(way, "walk", true));
-        plan.grounds.add(new Ground(Rect.of(plaza.p1() + 1, r, plan.doorQ - ROAD_HALF, plan.doorQ + ROAD_HALF), "way", true));
+        plan.grounds.add(new Ground(Rect.of(square.p1() + 1, r, plan.doorQ - ROAD_HALF, plan.doorQ + ROAD_HALF), "way", true));
         plan.grounds.add(new Ground(forecourt, "forecourt", true));
         plan.landmarks.put("airlock_mouth", new int[]{plan.mouthP(), plan.doorQ});
 
-        List<Rect> keepClear = new ArrayList<>(List.of(way.grow(1), plaza.grow(WALK + 1), forecourt.grow(1)));
+        List<Rect> keepClear = new ArrayList<>(List.of(way.grow(1), plaza.grow(WALK + 1), square.grow(WALK + 1), forecourt.grow(1)));
         for (Rect avenue : avenues) {
             keepClear.add(avenue.grow(1));
         }
