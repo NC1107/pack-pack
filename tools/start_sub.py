@@ -372,7 +372,9 @@ LAB_BENCH = [(x, STAND_Y, LAB_Z) for x in (-5, -4, -3)]
 WORKSHOP = {
     CRAFTING_TABLE: "minecraft:crafting_table",
     COUNTER_BY_STOVE: f"{HANDCRAFTED}counter[counter=deepslate,facing=south,type=1]",
-    STOVE: "farmersdelight:stove[facing=south,lit=false]",
+    # Lit from the start: GregTech's flint and steel takes a steel gear and spring, so an unlit stove could not be lit
+    # before the steam age, and the galley's pot renders fish oil on it from the first day.
+    STOVE: "farmersdelight:stove[facing=south,lit=true]",
     FURNACE: "minecraft:furnace[facing=south]",
     BARREL: "minecraft:barrel[facing=up]",
     CUTTING_BOARD: "farmersdelight:cutting_board[facing=south]",

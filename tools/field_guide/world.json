@@ -7420,6 +7420,18 @@
    "nutrition": 6,
    "saturation": 9.6
   },
+  "dustydecorations:bratwurst_hot_dog": {
+   "nutrition": 6,
+   "saturation": 12.0
+  },
+  "dustydecorations:raw_bratwurst_sausage": {
+   "nutrition": 2,
+   "saturation": 1.2
+  },
+  "dustydecorations:smoked_bratwurst_sausage": {
+   "nutrition": 4,
+   "saturation": 3.6
+  },
   "farmersdelight:apple_cider": {
    "nutrition": 0,
    "saturation": 0.0
@@ -8836,6 +8848,9 @@
    "create:dough",
    "create:honeyed_apple",
    "create:sweet_roll",
+   "dustydecorations:bratwurst_hot_dog",
+   "dustydecorations:raw_bratwurst_sausage",
+   "dustydecorations:smoked_bratwurst_sausage",
    "farmersdelight:apple_pie",
    "farmersdelight:apple_pie_slice",
    "farmersdelight:bacon",
@@ -9198,6 +9213,8 @@
    "hybrid_aquatic:cooked_tentacle"
   ],
   "c:foods/cooked_meat": [
+   "dustydecorations:bratwurst_hot_dog",
+   "dustydecorations:smoked_bratwurst_sausage",
    "farmersdelight:beef_patty",
    "farmersdelight:cooked_bacon",
    "farmersdelight:cooked_chicken_cuts",
@@ -9554,6 +9571,7 @@
    "hybrid_aquatic:tuna"
   ],
   "c:foods/raw_meat": [
+   "dustydecorations:raw_bratwurst_sausage",
    "farmersdelight:bacon",
    "farmersdelight:chicken_cuts",
    "farmersdelight:minced_beef",
@@ -10115,6 +10133,14 @@
    "tide:moretidefish_pufferfish_bomb",
    "tide:moretidefish_reaver_shark"
   ],
+  "packpack:fish_pieces": [
+   "aquaculture:fish_fillet_raw",
+   "farmersdelight:cod_slice",
+   "farmersdelight:salmon_slice",
+   "hybrid_aquatic:raw_fish_meat",
+   "hybrid_aquatic:raw_fish_steak",
+   "tide:fish_slice"
+  ],
   "packpack_tweaks:fish_trap_bait": [
    "minecraft:dried_kelp",
    "minecraft:kelp"
@@ -10495,6 +10521,7 @@
   "mos:magma_block_ravine",
   "mos:nether_portal_archway",
   "mos:ocean_decor",
+  "mos:ocean_temple",
   "mos:prismarine_dog_statue",
   "mos:rare_travel_ship",
   "mos:ruined_archway",

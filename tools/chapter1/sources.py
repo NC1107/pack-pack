@@ -15,6 +15,8 @@ START, WRECK, DOME = "start", "wreck", "dome"
 # Sand lies under a gravel cover in cold oceans, so it takes a short dig, and kelp stands on every floor; clay is left
 # out because the survey sub and the sifter give it and the closure does not need a patch to be near.
 DIG = ("minecraft:sand", "minecraft:gravel", "minecraft:kelp")
+# What the kit's harpoon gun drags in from the schools around the sub, and what the fish trap's table rolls most.
+CATCH = ("minecraft:cod", "minecraft:salmon")
 
 
 def bare(item: str) -> str:

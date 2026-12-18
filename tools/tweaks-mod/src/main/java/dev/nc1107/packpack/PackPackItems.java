@@ -16,6 +16,8 @@ final class PackPackItems {
     /** Found only in the chests of wrecks (tools/salvage.py): never crafted, sold or fished up. */
     static final DeferredItem<Item> BLACK_BOX = ITEMS.register("black_box", BlackBox::new);
 
+    static final DeferredItem<Item> FISH_OIL = ITEMS.register("fish_oil", FishOil::new);
+
     private PackPackItems() {
     }
 }

@@ -269,6 +269,11 @@ def council_ware(key: str) -> tuple[int, int, int]:
     return int(found[1]), int(found[2]), int(found[3])
 
 
+# The galley's fish oil (pack/kubejs/server_scripts/fish_oil.js).
+OIL_PIECES, OIL_POT_TICKS = script_constant("fish_oil.js", "PIECES_PER_OIL"), script_constant("fish_oil.js", "POT_TICKS")
+OIL_PRESSED_PIECES, OIL_PRESSED = script_constant("fish_oil.js", "PRESSED_PIECES"), script_constant("fish_oil.js", "PRESSED_OIL")
+OIL_EXTRACTED_MB = script_constant("fish_oil.js", "EXTRACTED_MB")
+OIL_TORCHES = script_constant("fish_oil.js", "TORCHES_PER_OIL")
 STEEL_PLATES = script_constant("steel_suit.js", "STEEL_PLATES")
 STEEL_RUBBER = script_constant("steel_suit.js", "RUBBER_INGOTS")
 STEEL_COUNCIL_PLATES = script_constant("steel_suit.js", "COUNCIL_PLATES")
@@ -427,7 +432,7 @@ def build_chapter() -> tuple[Quest, ...]:
             f"A {gold('dried kelp block')} is your {gold('fuel')}: it burns as long as coal in the {gold('furnace')} and in a steam {gold('boiler')}.",
             bullet(f"{gold('Dry')} any kelp (bull kelp, sargassum, delesseria, red algae, algae) in a {gold('furnace')}, {gold('smoker')} or {gold('campfire')}."),
             bullet(f"Pack {KELP_PER_BLOCK} dried kelp into a block on the crafting grid."),
-            gray("A Farmer's Delight stove needs no fuel: light it with flint and steel and lay raw kelp on it. Dried kelp is the result, so it does not go on."),
+            gray("The galley's stove is lit and needs no fuel. Lift the pot off and it dries raw kelp laid on top. Dried kelp is the result, so it does not go on."),
         ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", KELP_TASK_BLOCKS),), after=("suit",),
             subtitle=f"Pack up {KELP_TASK_BLOCKS} dried kelp blocks."),
         Quest("tools", "Wood and Tools", (
@@ -443,6 +448,20 @@ def build_chapter() -> tuple[Quest, ...]:
             gray(f"Traps within {FISH_TRAP['crowd_radius']} blocks of each other share their fish."),
         ), 0, 2, "packpack_tweaks:fish_trap", (item("packpack_tweaks:fish_trap"),), after=("kelp",), optional=True,
             subtitle="Fish without a line."),
+        Quest("fish_oil", "Fish Oil", (
+            f"Kelp is your wood and string as well as your fire. {gold('Fish oil')} burns as long as coal, in the furnace and a steam boiler.",
+            bullet(f"Cut fish on the galley's {gold('cutting board')} with a {gold('knife')} (flint on a stick): two slices and a bone meal."),
+            bullet(f"{gold(f'{NUMBER_WORDS[OIL_PIECES].capitalize()} slices')} in the {gold('cooking pot')} on the lit {gold('stove')} "
+                   f"render into a fish oil in {aqua(f'{OIL_POT_TICKS // 20} seconds')}."),
+            gray("Slices, fillets and fish meat all render, whole fish do not. A kelp campfire under the pot heats it too."),
+            PAGEBREAK,
+            bullet(f"The survey sub's {gold('mechanical press')} over a {gold('basin')} squeezes {NUMBER_WORDS[OIL_PRESSED]} oil out of "
+                   f"{NUMBER_WORDS[OIL_PRESSED_PIECES]} pieces."),
+            bullet(f"In the steam age a steam extractor presses a piece into {aqua(f'{OIL_EXTRACTED_MB} mB')} of fish oil, which a {gold('liquid boiler')} burns."),
+            bullet(f"Fish oil on a stick makes {NUMBER_WORDS[OIL_TORCHES]} {gold('torches')}."),
+            gray("A meal that gives Nourishment stops your hunger dropping while you are unhurt, the crank's pull included."),
+        ), -2, 4, "packpack_tweaks:fish_oil", (item("packpack_tweaks:fish_oil"),), after=("tools",), optional=True,
+            subtitle="Render fish into fuel."),
         Quest("salvage", "Salvage", (
             "Three wrecks lie near your sub, hulls crushed and split by the pressure. Each keeps a sea lantern burning.",
             bullet(wreck_line(skiff, barrel_blurb("supply_skiff") + ".")),
@@ -532,8 +551,13 @@ def build_chapter() -> tuple[Quest, ...]:
             subtitle="Take the sub to the dome and dock."),
         Quest("plating", "Hull Plating", (
             f"Every dome's airlock pier holds a cache of {gold('relic plating')}, glass and a door: your sub's own material.",
-            bullet(f"Build out from her hull a block at a time: plating, glass and a door hold {aqua(f'{HULL_RATING} m')}, where wood, stone and iron give way."),
+            bullet(f"Plating, glass and a door hold {aqua(f'{HULL_RATING} m')}, where wood, stone and iron give way."),
             gray("A cracked or lost hull block is mended with the same plating."),
+            PAGEBREAK,
+            f"{gold('Growing the sub')}: the sea presses on every plate, so the cabin must never open to it.",
+            bullet(f"{green('Plate in')} the outside of the new room first: its walls, floor and roof, built out from the hull."),
+            bullet(f"Then {green('cut through')} the old plate between them. The cabin grows into the new room and stays sealed."),
+            red("A plate with the sea behind it won't break at depth: the cabin would flood and she would implode."),
         ), 16, 4, "packpack_tweaks:relic_hull", (item("packpack_tweaks:relic_hull", 8),), after=("dome",),
             subtitle="Collect relic plating to grow the sub."),
         Quest("thruster", "The Courier's Drive", (
@@ -588,7 +612,7 @@ def build_chapter() -> tuple[Quest, ...]:
 STORY_COINS = {
     "wake": 1, "suit": 1, "air": 1, "kelp": 1, "tools": 1, "sediment": 1,
     "salvage": 2, "alloy": 2, "dredge": 2, "andesite": 2, "zinc": 2,
-    "fish_trap": 1, "lamp": 1,
+    "fish_trap": 1, "fish_oil": 1, "lamp": 1,
     "cell": 3, "keycard": 3, "thruster": 3, "iron": 4, "screw": 4, "launch": 5, "helmsman": 3, "dome": 5, "plating": 3,
     "steam_fuel": 5, "steam_tin": 5, "steam_boiler": 6, "steam_crush": 6, "steam_steel": 6, "steam_rubber": 6, "vent_suit": 8,
     "vent_find": 12, "vent_sulfur": 10, "vent_diamond": 10, "vent_end": 15,
@@ -774,7 +798,7 @@ def build_council() -> tuple[Quest, ...]:
             bullet(f"{gold(f'{hull[0]} relic hull')} for {hull[1]} coins"),
             bullet(f"{gold(f'{glass[0]} relic glass')} for {glass[1]}"),
             bullet(f"{gold('a relic door')} for {door[1]}"),
-            gray("The sub can grow as far as you can pay. Seeds for the dome's soil are sold there too."),
+            gray("The sub can grow as far as you can pay: plate in each new room before you cut through to it. Seeds for the dome's soil are sold there too."),
         ), 16, 10, "packpack_tweaks:relic_hull", (checkmark("Buy plating"),), after=("council_terminal",), coins=2,
             subtitle="Buy plating, glass and doors with coins."),
         Quest("council_tank", "A Spare Tank", (

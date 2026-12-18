@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the mod's block textures (16x16) into its assets: the relic blocks, sea sediment and the fish trap.
+"""Draw the mod's block and item textures (16x16) into its assets: the relic blocks, sea sediment, the fish trap and the items.
 
     python3 tools/tweaks-mod/art/relic_textures.py
 
@@ -261,6 +261,33 @@ def black_box() -> Image.Image:
     for x in (6, 9):
         img.putpixel((x, 3), outline)
         img.putpixel((x + 1, 3), outline)
+    return img
+
+
+def fish_oil() -> Image.Image:
+    """A terracotta crock of rendered fish oil, stoppered with dried kelp, with an amber run down from the lip:
+    fired from the sifter's clay, since there is no glass before the first dome."""
+    img = Image.new("RGBA", (16, 16))
+    outline, body, light, shade = (66, 34, 22, 255), (170, 92, 56, 255), (206, 128, 82, 255), (122, 62, 38, 255)
+    stopper, stopper_light = (58, 72, 40, 255), (88, 104, 58, 255)
+    oil, oil_light = (214, 150, 36, 255), (250, 206, 92, 255)
+    widths = {4: 2, 5: 3, 6: 4, 7: 5, 8: 5, 9: 5, 10: 5, 11: 5, 12: 4, 13: 3}
+    for y, half in widths.items():
+        for x in range(8 - half, 8 + half):
+            edge = x in (8 - half, 7 + half) or y in (4, 13) or (y == 5 and x in (8 - half, 7 + half))
+            colour = outline if edge else light if x < 6 and y < 10 else shade if x > 10 or y > 11 else body
+            img.putpixel((x, y), colour)
+    for x in range(6, 10):
+        img.putpixel((x, 3), outline)
+    for y in (1, 2):
+        for x in range(7, 9):
+            img.putpixel((x, y), stopper_light if x == 7 else stopper)
+    for x in range(5, 11):
+        img.putpixel((x, 7), shade)
+    for x, y in ((9, 4), (10, 5), (10, 6), (11, 7), (11, 8)):
+        img.putpixel((x, y), oil)
+    img.putpixel((10, 5), oil_light)
+    img.putpixel((11, 9), oil_light)
     return img
 
 
@@ -736,6 +763,7 @@ if __name__ == "__main__":
     pp_coin().save(items / "pp_coin.png")
     council_plate().save(items / "council_plate.png")
     black_box().save(items / "black_box.png")
+    fish_oil().save(items / "fish_oil.png")
     diving_lamp().save(items / "diving_lamp.png")
     supply_bag((150, 124, 92), (170, 120, 60)).save(items / "supply_bag_steam.png")
     supply_bag((70, 110, 150), (60, 170, 180)).save(items / "supply_bag_lv.png")

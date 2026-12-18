@@ -2,6 +2,8 @@
 2026-11-29), and the mod data files the model's numbers stand for."""
 
 import json
+import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -105,3 +107,17 @@ def test_the_buoyancy_model_matches_the_launched_sub_measured_in_game():
     for mass, measured in ((1.0, 0.045), (0.985, 0.029), (0.97, 0.014)):
         assert hull_model.buoyancy(blocks, mass).heavy == pytest.approx(measured, abs=0.003), mass
     assert abs(hull_model.buoyancy(blocks, 0.957).heavy) < 0.01
+
+
+HULL_CUT = ROOT / "tools/tweaks-mod/src/main/java/dev/nc1107/packpack/HullCut.java"
+SERVER_CONFIG = ROOT / "pack/config/create_submarine-server.toml"
+
+
+def test_the_hull_cut_guard_uses_the_shape_factor_the_pack_configures():
+    """HullCut's safe depth is the weakest rating on the weakest shape: a lower shapeFactorMin in the pack's Deep Seas
+    config would let a shallow cut crack the cabin's furniture, so the two must move together."""
+    configured = tomllib.loads(SERVER_CONFIG.read_text())
+    minimum = next(value["shapeFactorMin"] for value in [configured, *configured.values()]
+                   if isinstance(value, dict) and "shapeFactorMin" in value)
+    used = float(re.search(r"SHAPE_FACTOR_MIN = ([\d.]+);", HULL_CUT.read_text()).group(1))
+    assert used == minimum
