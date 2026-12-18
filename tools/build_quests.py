@@ -513,20 +513,20 @@ def build_chapter() -> tuple[Quest, ...]:
         ), 12, 4, "packpack_tweaks:council_keycard", (advancement("packpack:chapter1/keycard"),), after=("cell",), xp=100,
             subtitle="Get the keycard and the Council Bearing."),
         Quest("dome", "Under Glass", (
-            f"The airlock faces your sub, under a sea lantern. The {gold('Council Bearing')} compass and the helm's readout point at it.",
+            f"The airlock is at the end of a pier that faces your sub, under a sea lantern. The {gold('Council Bearing')} compass and the helm's readout point at it.",
             f"The dome stands on the bottom of a basin {aqua(f'{DOME_DEPTH} m')} down, deeper than the suit holds ({aqua(f'{SUIT_DEPTH} m')}): go by sub.",
             bullet(f"{green('FOLLOW')} clears the ridges and follows the floor down into the basin."),
             bullet(f"In {green('HOLD')} stay at {aqua(f'{HOLD_SAFE_DEPTH} m')} or shallower over the ridges, then dive."),
             PAGEBREAK,
             bullet(f"{gold('Dock')}: bring her beam-on to the airlock, within {aqua(f'{DOCK_RANGE} m')}, and press {green('X')} at the wheel."),
-            bullet("The helm eases her in and her side door opens into the airlock tube. Press X again to cast off."),
-            bullet("No berth? Stop in front of the airlock and key in on foot. "
+            bullet("The helm eases her in level with the pier's door, and her side door opens into the pier. Press X again to cast off."),
+            bullet("No berth? Stop in front of the airlock, climb the ladder up the pier and key in on foot. "
                    f"Hold the {gold('keycard')} in your hand and right-click the door: it cycles you through."),
             red("Out of the sub the pressure hurts at once, so be quick."),
         ), 14, 4, "packpack_tweaks:dome_airlock", (advancement("packpack:chapter1/dome"),), after=("keycard", "helmsman"), xp=200, shape="hexagon",
             subtitle="Take the sub to the dome and dock."),
         Quest("plating", "Hull Plating", (
-            f"Every dome's airlock tube holds a cache of {gold('relic plating')}, glass and a door: your sub's own material.",
+            f"Every dome's airlock pier holds a cache of {gold('relic plating')}, glass and a door: your sub's own material.",
             bullet(f"Build out from her hull a block at a time: plating, glass and a door hold {aqua(f'{HULL_RATING} m')}, where wood, stone and iron give way."),
             gray("A cracked or lost hull block is mended with the same plating."),
         ), 16, 4, "packpack_tweaks:relic_hull", (item("packpack_tweaks:relic_hull", 8),), after=("dome",),
@@ -759,7 +759,7 @@ def build_council() -> tuple[Quest, ...]:
     steam, lv = council_ware("bag_steam"), council_ware("bag_lv")
     return (
         Quest("council_terminal", "Requisitions", (
-            f"Set into the wall of every airlock tube, over the cache barrel, a {gold('Council terminal')} posts what the dome needs.",
+            f"Set into the wall of every airlock pier, over the cache barrel, a {gold('Council terminal')} posts what the dome needs.",
             bullet(f"{green('Use')} it, pick a request and hand in the goods: kelp blocks, cooked fish, tin dust, plates, vent ore. Each pays {gold('PP Coins')}."),
             gray(f"It lists {NUMBER_WORDS[slots]} requests a day, each filled up to {NUMBER_WORDS[fills]} times."),
         ), 14, 10, "packpack_tweaks:council_terminal", (checkmark("Fill a request"),), after=("dome",), coins=2,

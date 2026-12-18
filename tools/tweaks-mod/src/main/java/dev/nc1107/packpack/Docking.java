@@ -392,8 +392,11 @@ final class Docking {
         }
     }
 
-    /** A berth is clear when no hull block is this many cells from anything solid: the collision skin pushes a hull that is closer. */
-    private static final int NEAR = 2;
+    /**
+     * A berth is clear when no hull block is this many cells from anything solid: the collision skin pushes a hull that is
+     * closer. The airlock's pier puts its door at a docked sub's door height with her keel this far over the basin's bottom.
+     */
+    private static final int NEAR = WorldLayers.DOCK_CLEARANCE;
 
     /** What the world has in each cell, read once: a cell is solid when it holds a block with collision, blocked when anything solid is within NEAR cells of it. */
     private static final class Solids {

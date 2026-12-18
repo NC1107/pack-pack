@@ -1,4 +1,3 @@
-fill ~-8 ~10 ~0 ~-8 ~10 ~0 packpack_tweaks:relic_hull
 fill ~-8 ~11 ~0 ~-8 ~11 ~0 packpack_tweaks:relic_hull
 fill ~-8 ~12 ~0 ~-8 ~12 ~0 packpack_tweaks:relic_hull
 fill ~-8 ~13 ~0 ~-8 ~13 ~0 packpack_tweaks:relic_hull
@@ -38,3 +37,4 @@ fill ~-6 ~3 ~4 ~-6 ~3 ~4 packpack_tweaks:relic_hull
 fill ~-6 ~4 ~-4 ~-6 ~4 ~-4 packpack_tweaks:relic_hull
 fill ~-6 ~4 ~4 ~-6 ~4 ~4 packpack_tweaks:relic_hull
 fill ~-6 ~5 ~-9 ~-6 ~5 ~-6 packpack_tweaks:relic_hull
+fill ~-6 ~5 ~6 ~-6 ~5 ~9 packpack_tweaks:relic_hull

@@ -212,7 +212,7 @@ final class Keel {
         return originAt(level, origin.getX(), origin.getZ(), new StringBuilder()).map(origin::equals).orElse(false);
     }
 
-    /** The terminal looks into the tube, which runs out to the door at its side: out is a quarter turn from the way it faces. */
+    /** The terminal looks into the pier, which runs out to the door at its side: out is a quarter turn from the way it faces. */
     private static Direction outOf(ServerLevel level, BlockPos terminal) {
         BlockState state = level.getBlockState(terminal);
         Direction facing = state.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)

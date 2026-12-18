@@ -716,11 +716,13 @@ DOME_SEED_BANK = [
     ("farmersdelight:cabbage_seeds", 4), ("farmersdelight:tomato_seeds", 4), ("farmersdelight:onion", 4),
     ("farmersdelight:rice", 4),
 ]
-# Every dome's airlock tube holds a cache of the plating the start sub is made of: the way to
+# Every dome's airlock pier holds a cache of the plating the start sub is made of: the way to
 # expand it, since the sub's own plating drops nothing.
 DOME_CACHE = [("packpack_tweaks:relic_hull", 32), ("packpack_tweaks:relic_glass", 16), ("packpack_tweaks:relic_door", 1),
               *DOME_SEED_BANK]
 DOME_CACHE_TABLE = "packpack:chests/dome_cache"
+# The steps up every airlock's pier: the dark plating of the old council's works.
+AIRLOCK_STEP = "minecraft:dark_prismarine_stairs"
 
 
 def write_dome_loot() -> None:
@@ -1447,9 +1449,8 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
         "outsideProfile": "waterworld",
         "citySphereChance": 1.0,
         "citySphereFactor": DOME_SPHERE_FACTOR,
-        # Tubes join neighbouring domes, but Lost Cities only looks 63 chunks along a row for a
-        # neighbour, so domes on the 64 chunk grid stand alone. Linked clusters come separately.
-        "monorailChance": 1.0,
+        # No glass tubes between domes: the airlock is the only way in and out of a dome.
+        "monorailChance": 0.0,
         # Clearing above a dome carves air unless the generator reports an outer sea level,
         # which only Lost Worlds' generator does, so leave the water above domes alone.
         "citySphereClearAbove": 0,
@@ -1458,11 +1459,14 @@ def build_profiles(dome_world_style: str, city_free_radius: int) -> None:
         "gridOffsetX": DOME_GRID_OFFSET[0],
         "gridOffsetZ": DOME_GRID_OFFSET[1],
         # Dome glass only gives to a netherite-grade pickaxe, so each dome gets the council
-        # airlock (tweaks mod DomeAirlock) in its glass on the side facing spawn. Its tube is lined
-        # with the same glass: relic hull gives to any pickaxe, and the frame round the door was a
-        # way in beside it.
+        # airlock (tweaks mod DomeAirlock) on the side facing spawn, at the end of a pier that climbs
+        # to a docked sub's side door. Its walls are the same glass and it stands on dome hull: relic
+        # hull gives to any pickaxe, and the frame round the door was a way in beside it.
         "airlockDoor": "packpack_tweaks:dome_airlock",
         "airlockFrame": "packpack_tweaks:dome_glass",
+        "airlockSupport": "packpack_tweaks:dome_hull",
+        "airlockStep": AIRLOCK_STEP,
+        "airlockLadder": "minecraft:ladder",
         "airlockLight": "minecraft:sea_lantern",
         "airlockLoot": DOME_CACHE_TABLE,
     })

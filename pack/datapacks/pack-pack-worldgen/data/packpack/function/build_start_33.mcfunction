@@ -1,4 +1,3 @@
-fill ~11 ~0 ~-1 ~11 ~0 ~1 packpack_tweaks:sea_sediment
 fill ~11 ~1 ~-4 ~11 ~1 ~-4 packpack_tweaks:sea_sediment
 fill ~11 ~2 ~-7 ~11 ~2 ~-6 packpack_tweaks:sea_sediment
 fill ~11 ~2 ~5 ~11 ~2 ~6 packpack_tweaks:sea_sediment
@@ -38,3 +37,4 @@ fill ~-4 ~3 ~-1 ~-4 ~3 ~4 minecraft:dark_oak_planks
 fill ~-3 ~3 ~-1 ~-3 ~3 ~4 minecraft:dark_oak_planks
 fill ~-2 ~3 ~-4 ~-2 ~3 ~0 minecraft:dark_oak_planks
 fill ~-2 ~3 ~2 ~-2 ~3 ~4 minecraft:dark_oak_planks
+fill ~-1 ~3 ~-4 ~-1 ~3 ~1 minecraft:dark_oak_planks

@@ -1,3 +1,4 @@
+fill ~22 ~3 ~-17 ~22 ~3 ~-4 minecraft:water
 fill ~22 ~3 ~0 ~22 ~3 ~4 minecraft:water
 fill ~22 ~3 ~7 ~22 ~3 ~16 minecraft:water
 fill ~22 ~4 ~-17 ~23 ~35 ~16 minecraft:water
@@ -37,4 +38,3 @@ fill ~-35 ~1 ~2 ~-35 ~1 ~2 minecraft:gravel
 fill ~-34 ~1 ~-14 ~-34 ~1 ~-14 minecraft:gravel
 fill ~-34 ~1 ~-4 ~-34 ~1 ~-3 minecraft:gravel
 fill ~-34 ~1 ~4 ~-34 ~1 ~5 minecraft:gravel
-fill ~-33 ~1 ~-9 ~-33 ~1 ~-9 minecraft:gravel

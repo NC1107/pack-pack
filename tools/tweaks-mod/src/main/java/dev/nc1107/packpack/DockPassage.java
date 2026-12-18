@@ -93,7 +93,7 @@ final class DockPassage {
 
     /**
      * The sub's side door while she is docked: it does not open onto the sea. It lets the player through into the airlock
-     * tube the way the airlock door does from outside, with the keycard.
+     * pier the way the airlock door does from outside, with the keycard.
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {

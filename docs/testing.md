@@ -811,13 +811,14 @@ python3 tools/e2e_run.py dock-views --java /path/to/java21 [--copy-to DIR]
 5. X again casts her off.
 
 Its `montage.png` lays out the approach, the berth from outside and from the cabin, the readout, the tube and the cabin again.
-The berth is planned from the hull's real blocks (`DockRule.plan`): the nearest gap out from the airlock and the lowest lift at which no hull block lies in a cell within one cell of anything solid in the world.
+The berth is planned from the hull's real blocks (`DockRule.plan`): level with the airlock's door at the nearest gap out from it, or lifted only when no level gap clears, with no hull block in a cell within two cells of anything solid in the world.
 The keycard, the quests the launch waits behind and the player's place for each frame are set up over RCON and listed at the end of the run.
 
 What the first runs found:
 
 - The berth was two blocks out from the airlock at the door's height, which put her hull into the curved glass at both ends and the ladder against it, and the constraint then fought the collision (the helm read her locked 4 m from her berth).
   The side door now lies as far out and as high as `DockRule.plan` finds clear, 8 out and 5 up on the first seed: her door is five blocks above the airlock's because her keel is four and a half below it.
+  Since 2026-12-18 the airlock's door stands at the end of a pier at her door's height, and the plan takes the nearest level berth first: 5 out and level on the first seed, with the pier between her bow planes and stern fins (`tools/airlock_pier.py`, checked per dome by `check_worldgen`).
   `clearance_below` reads the dome's glass over the floor under her footprint, so its negative reading at the berth said nothing about the floor; `packpack helm status` now lists the world blocks her hull lies in (`hull_overlap`), within a cell of (`hull_touching`) and the plants standing in her (`hull_plants`) while the dock is on.
 - FOLLOW read the dome's own roof ahead as ground and carried her 40 m over the glass before she docked, so the ease started high.
   Holding the berth's depth was tried and cannot work here: rocks and coral on the basin floor stand above it, and the governor holds her short of them.

@@ -21,9 +21,7 @@ import java.util.SplittableRandom;
  */
 final class DomeCity {
 
-    /** How far the doors of the domes sit to the side of the tube line (CitySphere.AIRLOCK_TUBE_CLEARANCE). */
-    static final int AIRLOCK_TUBE_CLEARANCE = 22;
-    /** Blocks the airlock tube runs into the dome from its door, the door included. */
+    /** Blocks the airlock's vestibule runs into the dome from where its pier leaves the glass, that block included. */
     static final int AIRLOCK_DEPTH = 5;
     /** How far under the street the plan rebuilds the ground: Lost Cities' cellars and sunken lots go this deep. */
     static final int GROUND_DEPTH = 16;
@@ -31,7 +29,10 @@ final class DomeCity {
     static final int GLASS_MARGIN = 4;
     static final int STOREY = 5;
 
-    /** The dome the city is planned for. The street's top block is at {@code cy}, the airlock door's lower block one up. */
+    /**
+     * The dome the city is planned for. The street's top block is at {@code cy}; {@code door} is where the airlock's pier
+     * leaves the glass, one block up, and its vestibule runs in from there.
+     */
     record Site(int cx, int cy, int cz, double radius, int doorX, int doorY, int doorZ, int gridX, int gridZ, String name) {
     }
 

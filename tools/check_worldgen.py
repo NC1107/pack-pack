@@ -3,17 +3,18 @@
 
 Runs the server installed by boot_server.py with Chunky, pre-generates a rectangle of dome slots (two side by side by
 default) holding domes on the patched Lost Cities' 1024 block grid, then reads the region files and checks every dome: the glass
-shell is complete, no air touches the water (in the dome or in the tunnels out of it), there is no
+shell is complete, no air touches the water (in the dome or in its airlock's pier), there is no
 other air in the water outside it, nothing floats in the drowned city between the domes, and the ground outside the rim is level with the ground inside.
-Every dome stands on the bottom of a basin past the diving suit's rating: the airlock is a few metres past it and the
-ground in front of it opens to a parked sub, the basin's rim can be walked to, the slope has no cliffs, and a walker
-held to the suit's depth stays a long way from the door. Nothing a pickaxe or a shovel breaks stands between the sea and
-the air of a dome or its tubes, so the airlock is the only way in. It also fails if a mod's biome shows up, since Lost
+Every dome stands on the bottom of a basin past the diving suit's rating: the airlock's door stands at the end of a
+whole, dry pier at a docked sub's door height, just past the rating, the start sub docks level with it with her fins
+either side of the pier, the ground in front of it opens to her, the basin's rim can be walked to, the slope has no
+cliffs, and a walker held to the suit's depth stays a long way from the door. Nothing a pickaxe or a shovel breaks
+stands between the sea and the air of a dome or its pier, so the airlock is the only way in. It also fails if a mod's biome shows up, since Lost
 Cities does not build in those (that is how domes lost their glass before).
 
-Chunks of any generation status are then read for what generation can leave around the tubes and structures (see
-worldgen_integrity.py): a structure a tube cuts through, air left inside a structure, and block entities whose block was
-overwritten.
+Chunks of any generation status are then read for what generation can leave around structures (see
+worldgen_integrity.py): a structure reaching into the corridors Lost Worlds keeps clear along the dome grid, air left
+inside a structure, and block entities whose block was overwritten.
 
 The same patch is then read for what chapter 1's scarcity depends on (see worldgen_scan.py and early_tier.py): no ore,
 no structure reaching into a dome, and no container outside a dome whose loot table can give out metal, diamonds, a
@@ -39,7 +40,7 @@ import numpy as np
 
 import boot_server
 import build_worldgen as wg
-import lc_villages
+import airlock_pier
 import salvage
 import vent_sites
 import worldgen_integrity
@@ -76,16 +77,19 @@ MAX_AIR_OUTSIDE = 200
 MAX_LEAKS = 20
 # The floor is flat around a dome, so there is no water below it around the dome's edge.
 MAX_WATER_UNDER_FLOOR = 20
-# Tunnels leave a dome along the 16 block wide chunk row and column that hold its centre.
-TUNNEL_WIDTH = 16
 RIM_GROUND = range(wg.DOME_FLOOR_Y - 2, wg.DOME_FLOOR_Y + 1)
-# The airlock is past the suit's rating at the eyes, so the sub is needed to reach it, but by so little that a diver who
-# steps out of a sub moored at the door lives through the few seconds of Deep Seas' pressure it takes to key in.
-DOOR_PAST_RATING_M = (5, 12)
+# The airlock's door is just past the suit's rating at the eyes, at a docked sub's door height on its pier, and the basin's
+# bottom at the pier's foot a few metres more: the sub is needed to reach it, but a diver who steps out of a sub moored
+# in front of it, down her ladder and up the pier's, lives through the seconds of Deep Seas' pressure that takes.
+DOOR_PAST_RATING_M = (1, 12)
+FOOT_PAST_RATING_M = (5, 12)
+# The start sub docks level with the door this close to it (airlock_pier.berth_gap), her fins either side of the pier.
+MAX_BERTH_GAP = 6
 PLAYER_EYE_HEIGHT = 1.62
-# A sub moors on the basin's bottom in front of the door: a block of ground this big and level, with this much water
-# over it.
-PLATFORM_FROM, PLATFORM_TO, PLATFORM_HALF, SUB_HEIGHT = 3, 15, 6, 8
+# A sub moors over the basin's bottom in front of the door: a block of ground this big and level, with water over it
+# from the floor to the top of her fin over her keel, DOCK_CLEARANCE blocks over the floor.
+PLATFORM_FROM, PLATFORM_TO, PLATFORM_HALF = 3, 15, 6
+SUB_HEIGHT = world_layers.DOCK_CLEARANCE + 16
 MIN_PLATFORM_SHARE = 0.9
 # Of those columns, the share with open water over them. Reefs grow on the bottom in the warm ocean, and coral blocks,
 # sea pickles and the odd ruin block stand on a few of them: the sub moors among them, they are not the terrain's shape.
@@ -105,8 +109,8 @@ MIN_RIM_WALKABLE = 0.7
 # The drowned city between the first two domes, clear of their shells.
 BETWEEN = (992, -32, 320)
 MAX_FLOATING = 200
-# Nothing reaches into a tube and no block entity is left under a block that cannot hold it. A few single air blocks
-# stay sealed inside structure pieces (a trapdoor and lichen around one), a tube through a temple leaves hundreds.
+# No block entity is left under a block that cannot hold it. A few single air blocks stay sealed inside structure pieces
+# (a trapdoor and lichen around one).
 MAX_STRUCTURE_AIR = 20
 
 
@@ -282,7 +286,7 @@ def open_to_sea(blocks: np.ndarray) -> np.ndarray:
 def check_dome(region: Region, gx: int, gz: int) -> dict:
     origin = np.array([gx - WINDOW, Y_MIN, gz - WINDOW])
     blocks = load(region, gx - WINDOW, gz - WINDOW, 2 * WINDOW)
-    # Tunnels bring plenty of glass too, but they stay below y 0 while a dome rises far above.
+    # The airlock's pier brings some glass too, but it stays below y 0 while a dome rises far above.
     if (blocks[:, -Y_MIN:, :] == 1).sum() < 5000:
         return {"dome": [gx, gz], "present": False}
     centre, radius = fit_sphere(blocks, origin)
@@ -301,11 +305,9 @@ def check_dome(region: Region, gx: int, gz: int) -> dict:
     x, y, z = np.indices(blocks.shape)
     distance = np.sqrt((x + origin[0] + 0.5 - centre[0]) ** 2 + (y + Y_MIN + 0.5 - centre[1]) ** 2
                        + (z + origin[2] + 0.5 - centre[2]) ** 2)
-    in_tunnel = (0 <= x + origin[0] - gx) & (x + origin[0] - gx < TUNNEL_WIDTH) \
-        | (0 <= z + origin[2] - gz) & (z + origin[2] - gz < TUNNEL_WIDTH)
     air = blocks == 2
     outside = (distance > radius + 0.7) & (y + Y_MIN < 150)
-    air_outside = int((air & outside & ~in_tunnel).sum())
+    air_outside = int((air & outside).sum())
     # Inside the shell air meets water at ponds and fountains, outside it only at a leak.
     leaks = int((air & outside & touching(blocks == 3)).sum())
     horizontal = np.sqrt((x + origin[0] + 0.5 - centre[0]) ** 2 + (z + origin[2] + 0.5 - centre[2]) ** 2)
@@ -315,7 +317,6 @@ def check_dome(region: Region, gx: int, gz: int) -> dict:
     under_floor = int(((blocks == 3) & open_to_sea(blocks) & (y + Y_MIN < RIM_GROUND.start) & edge).sum())
 
     rim = []
-    # Between the tunnels, which leave the dome at 0, 90, 180 and 270 degrees.
     for angle in np.radians(np.arange(15, 360, 30)):
         column = blocks[int(centre[0] + (radius + 6) * np.cos(angle) - origin[0]), :,
                         int(centre[2] + (radius + 6) * np.sin(angle) - origin[2])]
@@ -402,9 +403,9 @@ def reachable_on_foot(walkable: np.ndarray, seeds: np.ndarray) -> np.ndarray:
 
 
 def check_basin(region: Region, dome: dict) -> dict:
-    """The airlock lies a few metres past the suit's rating and the ground in front of it opens to a parked sub, the
-    basin's bottom is past the rating all round, its rim can be walked to, the slope has no cliffs, and a walker held to
-    the suit's depth stays a long way from the door."""
+    """The airlock's pier is whole and its door just past the suit's rating, the ground in front of it opens to a parked
+    sub, the basin's bottom is past the rating all round, its rim can be walked to, the slope has no cliffs, and a walker
+    held to the suit's depth stays a long way from the door."""
     cx, cz = dome["centre"]
     reach = wg.BASIN_RIM_RADIUS + 40
     x0, z0 = int(cx) - reach, int(cz) - reach
@@ -420,15 +421,17 @@ def check_basin(region: Region, dome: dict) -> dict:
     door = airlock.lowest_door(doors)
     problems = []
     rating = wg.suit_depth_metres()
-    depth = platform = open_water = None
+    depth = platform = open_water = pier = None
     if door is None:
         problems.append(f"found {len(doors)} airlock door blocks, not one door of two")
     else:
         depth = eye_depth_m(door[1])
         low, high = (rating + margin for margin in DOOR_PAST_RATING_M)
         if not low <= depth <= high:
-            problems.append(f"the airlock is {depth:.0f} m down at the eyes, it should be {DOOR_PAST_RATING_M[0]} to "
+            problems.append(f"the airlock is {depth:.1f} m down at the eyes, it should be {DOOR_PAST_RATING_M[0]} to "
                             f"{DOOR_PAST_RATING_M[1]} m past the suit's {rating} m")
+        pier = check_pier(region, door, (cx, cz), tops[door[0] - x0, door[2] - z0])
+        problems.extend(pier.pop("problems"))
         platform, open_water = airlock_platform(moorable, tops, (door[0] - x0, door[1], door[2] - z0), (cx - x0, cz - z0))
         if platform < MIN_PLATFORM_SHARE:
             problems.append(f"only {platform:.0%} of the ground in front of the airlock is flat at the door's level, "
@@ -457,7 +460,7 @@ def check_basin(region: Region, dome: dict) -> dict:
     if exposed < MIN_EXPOSED_WALK:
         problems.append(f"a walker within the suit's depth gets within {exposed:.0f} blocks of the "
                         f"{'airlock' if door else 'dome'}, it should be {MIN_EXPOSED_WALK}")
-    return {"door": list(door) if door else None, "airlock_depth_m": None if depth is None else round(depth, 1),
+    return {"door": list(door) if door else None, "airlock_depth_m": None if depth is None else round(depth, 1), "pier": pier,
             "platform": None if platform is None else round(platform, 3),
             "open_water": None if platform is None else round(open_water, 3), "bottom_depth_m": round(bottom_depth, 1),
             "rim_walkable": round(rim_share, 3), "steep_share": round(steep, 4), "max_step": steps,
@@ -471,20 +474,18 @@ def seal_class(block: str) -> int:
 
 
 def check_sealed(region: Region, dome: dict) -> dict:
-    """The cells of air in a dome or its tubes that the sea reaches through blocks a player can break: each one is a
-    way in past the airlock."""
-    gx, gz = dome["dome"]
+    """The cells of air in a dome or its airlock's pier that the sea reaches through blocks a player can break: each one
+    is a way in past the airlock door."""
     cx, cz = dome["centre"]
-    reach = int(dome["radius"]) + 12
+    reach = int(dome["radius"]) + world_layers.AIRLOCK_PIER + 12
     x0, z0 = int(cx) - reach, int(cz) - reach
     size = 2 * reach
     blocks = load(region, x0, z0, size, seal_class)
     x, y, z = np.indices(blocks.shape, sparse=True)
     distance = np.sqrt((x + x0 + 0.5 - cx) ** 2 + (y + Y_MIN + 0.5 - wg.DOME_FLOOR_Y) ** 2 + (z + z0 + 0.5 - cz) ** 2)
-    in_tunnel = (0 <= x + x0 - gx) & (x + x0 - gx < TUNNEL_WIDTH) | (0 <= z + z0 - gz) & (z + z0 - gz < TUNNEL_WIDTH)
-    sea = flood((blocks == 2) | (blocks == 3), (blocks == 2) & (distance > dome["radius"] + 1))
-    # A pocket of air a structure left against the outside of a tube's wall is no part of the dome, so only air joined to its middle counts.
-    air = (blocks == 1) & ((distance < dome["radius"]) | in_tunnel)
+    sea = flood((blocks == 2) | (blocks == 3), (blocks == 2) & (distance > dome["radius"] + world_layers.AIRLOCK_PIER + 2))
+    # The pier's air is the dome's, joined to it through the vestibule; a pocket a structure left in the sea is not.
+    air = blocks == 1
     dome_air = flood(air, air & (distance < dome["radius"] / 2))
     breached = np.argwhere(dome_air & touching(sea))
     return {"breaches": len(breached),
@@ -513,48 +514,93 @@ def ice_in_dome(region: Region, dome: dict) -> int:
     return int(((blocks == 1) & (distance < dome["radius"] - 1)).sum())
 
 
-def tube_class(block: str) -> int:
-    return {"packpack_tweaks:dome_glass": 1, "packpack_tweaks:dome_hull": 2}.get(block, 0)
-
-
-def tube_failures(region: Region, domes: list[dict]) -> list[str]:
-    """The middle of each tube between two neighbouring domes (a chunk row or column, 16 wide): solid dome hull below
-    and glass only in the roof, the layers lc_villages.TUBE_ROOF_FROM up from the tube's lowest block."""
-    present = {tuple(d["dome"]) for d in domes if d["present"]}
-    failures = []
-    for gx, gz in sorted(present):
-        for dx, dz in ((SLOT_SPACING, 0), (0, SLOT_SPACING)):
-            if (gx + dx, gz + dz) not in present:
-                continue
-            x0, z0 = (gx + dx // 2) & ~15, (gz + dz // 2) & ~15
-            blocks = load(region, x0, z0, 16, tube_class)
-            hull_y, glass_y = np.nonzero((blocks == 2).any(axis=(0, 2)))[0], np.nonzero((blocks == 1).any(axis=(0, 2)))[0]
-            where = f"the tube from {gx},{gz} to {gx + dx},{gz + dz}"
-            if not len(hull_y):
-                failures.append(f"{where} has no dome hull at its middle")
-                continue
-            roof = hull_y.min() + lc_villages.TUBE_ROOF_FROM
-            if len(glass_y) and glass_y.min() < roof:
-                failures.append(f"{where} has glass from y {glass_y.min() + Y_MIN}, its walls and floor should be dome "
-                                f"hull below y {roof + Y_MIN}")
-            if not len(glass_y):
-                failures.append(f"{where} has no glass roof")
-    return failures
-
-
 def airlock_platform(blocks: np.ndarray, tops: np.ndarray, door: tuple[int, int, int],
                      centre: tuple[float, float]) -> tuple[float, float]:
-    """The share of the columns in a square in front of the door (on the side away from the dome) whose ground is level
-    with the door's floor, and the share whose water is also open to the sea over a sub's height."""
-    x, y, z = door
-    away = np.array([x - centre[0], z - centre[1]])
-    away /= np.hypot(*away)
-    cells = [(int(round(x + away[0] * d + side * -away[1])), int(round(z + away[1] * d + side * away[0])))
-             for d in range(PLATFORM_FROM, PLATFORM_TO) for side in range(-PLATFORM_HALF, PLATFORM_HALF + 1)]
-    column_y = y - Y_MIN
-    level = [(cx, cz) for cx, cz in cells if tops[cx, cz] == y - 2]
-    open_water = sum(1 for cx, cz in level if (blocks[cx, column_y:column_y + SUB_HEIGHT, cz] == 3).all())
+    """The share of the columns in a square in front of the door (on the side away from the dome) whose ground is the
+    basin's bottom, and the share whose water is also open to the sea over a docked sub's height."""
+    x, _, z = door
+    out = airlock_pier.out_of(centre, door)
+    side = (-out[1], out[0])
+    cells = [(x + out[0] * d + side[0] * across, z + out[1] * d + side[1] * across)
+             for d in range(PLATFORM_FROM, PLATFORM_TO) for across in range(-PLATFORM_HALF, PLATFORM_HALF + 1)]
+    floor_y = wg.BASIN_SEABED_Y + 1 - Y_MIN
+    level = [(cx, cz) for cx, cz in cells if tops[cx, cz] == wg.BASIN_SEABED_Y]
+    open_water = sum(1 for cx, cz in level if (blocks[cx, floor_y:floor_y + SUB_HEIGHT, cz] == 3).all())
     return len(level) / len(cells), open_water / len(cells)
+
+
+def pier_class(block: str) -> int:
+    """0 what a player cannot break, 1 air, 2 water, 3 a ladder, 4 anything else."""
+    name = block.split("[", 1)[0]
+    if name in UNBREAKABLE:
+        return 0
+    return 1 if name in AIR else 2 if name == "minecraft:water" else 3 if name == "minecraft:ladder" else 4
+
+
+def collides(block: str) -> bool:
+    """Whether a docked sub's hull is kept off a block: anything with collision but the reef, which the helm clears."""
+    name = block.split("[", 1)[0]
+    return name not in AIR and name not in ("minecraft:water", "minecraft:bubble_column") and not terrain.is_soft(name)
+
+
+def check_pier(region: Region, door: tuple[int, int, int], centre: tuple[float, float], foot_top: int) -> dict:
+    """The airlock's pier as airlock_pier lays it out: the frame, the support and the door are whole and unbreakable, the
+    inside is dry air from the dome to the door, the ladder climbs the pier's head, the door stands a docked sub's door
+    height over the sea floor at the pier's foot, and the start sub docks level with it close in, every hull block clear
+    of the pier, the glass and the floor."""
+    out = airlock_pier.out_of(centre, door)
+    blueprint = airlock_pier.cells(door, out)
+    xs, zs = [c[0] for c in blueprint], [c[2] for c in blueprint]
+    span = max(max(xs) - min(xs), max(zs) - min(zs)) + 1
+    x0, z0 = min(xs), min(zs)
+    classes = load(region, x0, z0, span, pier_class)
+    wrong = collections.Counter()
+    first = {}
+    cache = airlock_pier.cache_cell(door, out)
+    for cell, kind in blueprint.items():
+        if cell == cache or cell == (cache[0], cache[1] + 1, cache[2]):
+            continue
+        found = int(classes[cell[0] - x0, cell[1] - Y_MIN, cell[2] - z0])
+        expected = (0,) if kind in airlock_pier.SEALING else (1,) if kind == airlock_pier.INSIDE else \
+            (3,) if kind == airlock_pier.LADDER else (0, 4)
+        if found not in expected:
+            wrong[kind] += 1
+            first.setdefault(kind, list(cell))
+    problems = []
+    if wrong[airlock_pier.INSIDE]:
+        problems.append(f"{wrong[airlock_pier.INSIDE]} cells inside the airlock's pier are not dry air, the first at {first['inside']}")
+    if broken := sum(wrong[k] for k in airlock_pier.SEALING):
+        problems.append(f"{broken} cells of the pier's frame, support or door are not unbreakable, the first at "
+                        f"{next(first[k] for k in airlock_pier.SEALING if k in first)}")
+    if wrong[airlock_pier.STEP]:
+        problems.append(f"{wrong[airlock_pier.STEP]} steps up the pier are missing, the first at {first['step']}")
+    if wrong[airlock_pier.LADDER]:
+        problems.append(f"{wrong[airlock_pier.LADDER]} cells of the ladder up the pier's head are missing, the first at {first['ladder']}")
+    height = int(door[1] - (foot_top + 1))
+    wanted = world_layers.DOCK_CLEARANCE + world_layers.SUB_DOOR_OVER_KEEL
+    if height != wanted:
+        problems.append(f"the airlock door is {height} blocks over the sea floor at the pier's foot, a docked sub's side door is {wanted}")
+    rating = wg.suit_depth_metres()
+    foot = eye_depth_m(foot_top + 1)
+    low, high = (rating + margin for margin in FOOT_PAST_RATING_M)
+    if not low <= foot <= high:
+        problems.append(f"the sea floor at the pier's foot is {foot:.1f} m down at the eyes, it should be {FOOT_PAST_RATING_M[0]} "
+                        f"to {FOOT_PAST_RATING_M[1]} m past the suit's {rating} m")
+    hull = airlock_pier.sub_hull()
+    reach = airlock_pier.GAP_MAX + 30
+    bx0, bz0 = door[0] - reach, door[2] - reach
+    solid = load(region, bx0, bz0, 2 * reach, lambda block: 1 if collides(block) else 0)
+
+    def is_solid(cell):
+        i, j, k = cell[0] - bx0, cell[1] - Y_MIN, cell[2] - bz0
+        return 0 <= i < solid.shape[0] and 0 <= j < solid.shape[1] and 0 <= k < solid.shape[2] and bool(solid[i, j, k])
+
+    gap = airlock_pier.berth_gap(door, out, is_solid, hull)
+    if gap is None or gap > MAX_BERTH_GAP:
+        problems.append(f"the start sub cannot dock level with the airlock door within {MAX_BERTH_GAP} blocks of it "
+                        f"(nearest clear gap {gap}), every hull block {world_layers.DOCK_CLEARANCE} clear of anything solid")
+    return {"door_over_floor": height, "foot_depth_m": round(float(foot), 1), "berth_gap": gap,
+            "wrong": dict(wrong), "problems": problems}
 
 
 FALLING_GROUND = {"sand", "red_sand", "gravel", "suspicious_sand", "suspicious_gravel"}
@@ -1124,7 +1170,7 @@ def structure_failures(scan: worldgen_scan.Scan, domes: list[dict]) -> list[str]
 
 
 def integrity_failures(region: Region, domes: list[dict]) -> list[str]:
-    """Structures a tube cuts through, air left inside structures, and block entities under the wrong block.
+    """Structures reaching into the dome grid's corridors, air left inside structures, and block entities under the wrong block.
     Every chunk in the files is read, of any generation status: the chunks Chunky leaves around the test area, only as
     far as the light step, hold as many stale entities as the finished ones."""
     chunks = region.present_chunks()
@@ -1391,7 +1437,6 @@ def main() -> int:
                         f"world's bottom (chunks {sorted(hollows)[:5]})")
     if loose > MAX_LOOSE_OVER_WATER:
         failures.append(f"{loose} sand or gravel blocks rest on water between the domes, they will fall")
-    failures.extend(tube_failures(region, domes))
     failures.extend(leaks)
     failures.extend(broken_wrecks)
     failures.extend(integrity)
@@ -1407,6 +1452,10 @@ def main() -> int:
             f"leaks {d['leaks']}, water under floor {d['water_under_floor']}")
         print(f"[worldgen] dome {d['dome']}: {state}")
         if basin := d.get("basin"):
+            pier = basin.get("pier") or {}
+            print(f"[worldgen] airlock of {d['dome']}: door {basin.get('door')}, {pier.get('door_over_floor')} blocks over the "
+                  f"floor at the pier's foot ({pier.get('foot_depth_m')} m down), the start sub docks level with it "
+                  f"{pier.get('berth_gap')} blocks out, pier cells off the blueprint {pier.get('wrong')}")
             print(f"[worldgen] basin of {d['dome']}: airlock {basin.get('airlock_depth_m')} m down, platform "
                   f"{basin.get('platform')} level and {basin.get('open_water')} open, bottom {basin.get('bottom_depth_m')} m down, a walker stops "
                   f"{basin.get('exposed_walk')} blocks from the door, rim walkable {basin.get('rim_walkable')}, "
@@ -1419,7 +1468,7 @@ def main() -> int:
     print(f"[worldgen] quest wrecks: {len(wrecks.WRECKS) - len(broken_wrecks)} of {len(wrecks.WRECKS)} complete")
     print(f"[worldgen] early tier: {leaky_containers(scan, domes, sources)} containers outside the domes can give out "
           f"metal, diamonds, a trident or TNT, {len(structure_failures(scan, domes))} structures reach into a dome")
-    print(f"[worldgen] structures and tubes: {len(integrity)} problems")
+    print(f"[worldgen] structures: {len(integrity)} problems")
     for v in vents:
         print(f"[worldgen] vent field {v['site']}: floor {v['depth_m']} m down at the eyes (suit {suit_depth_metres()} m, steel {steel_suit_depth_metres()} m), "
               f"core {v['core']}, ore {v['ores']}, {v['from_start']} blocks from the start, {v['from_first_dome']} from the first dome, "
