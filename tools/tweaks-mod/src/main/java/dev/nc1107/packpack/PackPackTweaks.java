@@ -30,9 +30,11 @@ public class PackPackTweaks {
         HullSearchlight.register(modBus);
         CargoWinch.register(modBus);
         HullAlarm.register(modBus);
+        UnplacedWaterLife.register(modBus);
         NeoForge.EVENT_BUS.register(SeaLife.class);
         NeoForge.EVENT_BUS.register(StuckSwimmer.class);
         NeoForge.EVENT_BUS.register(StartSanctuary.class);
+        NeoForge.EVENT_BUS.register(DomeWaterLife.class);
         NeoForge.EVENT_BUS.register(SharkFight.class);
         NeoForge.EVENT_BUS.register(LostSub.class);
         NeoForge.EVENT_BUS.register(ToxicAir.class);

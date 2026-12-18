@@ -144,24 +144,50 @@ class DomeCityTest {
         assertTrue(floating.isEmpty(), dome + ": " + floating.size() + " floating, e.g. " + floating.stream().limit(5).toList());
     }
 
-    /** A chunk drawn on its own gets the same blocks as the same columns of the whole dome: chunks agree at their edges. */
+    /**
+     * Every chunk drawn on its own gets the same blocks as the same columns of the whole dome: chunks agree at their
+     * edges. The game draws the city a chunk at a time, so a piece that rolls its furniture differently when only part
+     * of it is on the canvas comes out as two different rooms run into each other across a chunk border.
+     */
+    private static final Map<String, DomeCity.Site> MANY = DomeCitySites.many();
+
+    static Stream<String> manyDomes() {
+        return MANY.keySet().stream();
+    }
+
     @ParameterizedTest
-    @MethodSource("domes")
-    void aChunkDrawsTheSameAsTheWholeDome(String dome) {
-        DomeCity.Site site = site(dome);
+    @MethodSource("manyDomes")
+    void everyChunkDrawsTheSameAsTheWholeDome(String dome) {
+        DomeCity.Site site = MANY.get(dome);
         DomeCity.Plan plan = DomeCity.plan(site);
         DomeCity.Canvas whole = drawn(plan);
-        for (int[] chunk : new int[][]{{site.cx() >> 4, site.cz() >> 4}, {(site.doorX() + 8) >> 4, site.doorZ() >> 4}, {(site.cx() + 30) >> 4, (site.cz() - 30) >> 4}}) {
-            DomeCity.Canvas part = new DomeCity.Canvas(chunk[0] << 4, whole.y0, chunk[1] << 4, 16, whole.sizeY, 16);
-            DomeCity.plan(site).draw(part);
-            for (int x = part.x0; x < part.x0 + 16; x++) {
-                for (int z = part.z0; z < part.z0 + 16; z++) {
-                    for (int y = part.y0; y < part.y0 + part.sizeY; y++) {
-                        assertEquals(whole.get(x, y, z), part.get(x, y, z), dome + ": differs at " + x + " " + y + " " + z);
+        List<String> differ = new ArrayList<>();
+        for (int cx = whole.x0 >> 4; cx <= (whole.x0 + whole.sizeX - 1) >> 4; cx++) {
+            for (int cz = whole.z0 >> 4; cz <= (whole.z0 + whole.sizeZ - 1) >> 4; cz++) {
+                DomeCity.Canvas part = new DomeCity.Canvas(cx << 4, whole.y0, cz << 4, 16, whole.sizeY, 16);
+                DomeCity.plan(site).draw(part);
+                String first = firstDifference(whole, part);
+                if (first != null) {
+                    differ.add("chunk " + cx + "," + cz + " " + first);
+                }
+            }
+        }
+        assertTrue(differ.isEmpty(), dome + ": " + differ.size() + " chunks differ from the whole dome, e.g. " + differ.stream().limit(5).toList());
+    }
+
+    private static String firstDifference(DomeCity.Canvas whole, DomeCity.Canvas part) {
+        for (int x = part.x0; x < part.x0 + part.sizeX; x++) {
+            for (int z = part.z0; z < part.z0 + part.sizeZ; z++) {
+                for (int y = part.y0; y < part.y0 + part.sizeY; y++) {
+                    String expected = whole.get(x, y, z);
+                    String got = part.get(x, y, z);
+                    if (expected == null ? got != null : !expected.equals(got)) {
+                        return "at " + x + " " + y + " " + z + ": " + got + " where the whole dome has " + expected;
                     }
                 }
             }
         }
+        return null;
     }
 
     @ParameterizedTest
