@@ -73,10 +73,15 @@ BACKTANK_AIR = 600
 BACKTANK_MINUTES = BACKTANK_AIR // 60
 # The kit's tank and the first-join tank are half full.
 BACKTANK_HALF_AIR = BACKTANK_AIR // 2
-# A hand crank gives a placed tank a point of air every this many ticks (BacktankFillMixin caps Create's wait), so a
-# full tank is this many seconds of cranking.
-BACKTANK_FILL_WAIT_TICKS = 2
-BACKTANK_FILL_SECONDS = BACKTANK_AIR * BACKTANK_FILL_WAIT_TICKS // 20
+# A hand crank gives a placed tank a point of air every this many ticks, so a full tank is this many seconds of
+# cranking. Create's timer counts its wait down to zero and gains air on the tick after, so the wait that
+# BacktankFillMixin caps is one tick shorter than the period.
+BACKTANK_FILL_PERIOD_TICKS = 2
+BACKTANK_FILL_SECONDS = BACKTANK_AIR * BACKTANK_FILL_PERIOD_TICKS // 20
+# Create costs a hand crank use 32 RPM times crankHungerMultiplier in exhaustion, and holding the click is a use every
+# four ticks, so its default of 0.01 charged 96 exhaustion (24 hunger points) for a full tank. At 0.001 a full tank
+# costs about 10 exhaustion, 2.4 hunger points: a drumstick and a bit.
+CRANK_HUNGER_PER_MILLE = 1
 
 # A rating is the depth of the band it is for plus 50, so the first ravine (400 m) takes 450.
 RATING_MARGIN_METRES = 50
@@ -490,6 +495,10 @@ TWEAKS = (
     _c("UNSUITED_DEPTH_METRES", UNSUITED_DEPTH_METRES), _c("HULL_RATING_METRES", HULL_RATING_METRES),
     _c("BACKTANK_AIR", BACKTANK_AIR, doc="Create's airInBacktank, which the tweaks mod holds the server to."),
     _c("BACKTANK_HALF_AIR", BACKTANK_HALF_AIR),
+    _c("BACKTANK_FILL_PERIOD_TICKS", BACKTANK_FILL_PERIOD_TICKS,
+       doc="Ticks between the points of air a hand crank gives a placed backtank."),
+    _c("CRANK_HUNGER_PER_MILLE", CRANK_HUNGER_PER_MILLE,
+       doc="Create's crankHungerMultiplier in thousandths, which the tweaks mod holds the server to."),
     _c("VENT_FLOOR_Y", VENT_FLOOR_Y, doc="The y of the first water block over a chamber's floor."),
     _c("VENT_FIELD_RADIUS", VENT_FIELD_RADIUS),
     _c("VENT_CENTRAL_HEIGHT", VENT_CENTRAL_HEIGHT),
