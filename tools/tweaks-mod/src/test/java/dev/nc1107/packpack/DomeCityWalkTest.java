@@ -1,5 +1,6 @@
 package dev.nc1107.packpack;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.nc1107.packpack.DomeCityBuildings.Building;
@@ -15,10 +16,11 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * Walks the drawn city the way a player does, from the airlock's mouth: on foot over anything solid, up a block at a
- * time (stairs, slabs, a jump), down a few, up and down ladders, through doors, swimming where there is water. Every
- * door, every storey, the bridges, the tower and the terraces have to be reached that way. Also: no water is left
- * free to run, and nowhere a player can stand is dark enough for monsters.
+ * Walks the drawn city the way a player does, in through the airlock: from the pier's landing inside the door, down
+ * its steps and through the vestibule, then on foot over anything solid, up a block at a time (stairs, slabs, a jump),
+ * down a few, up and down ladders, through doors, swimming where there is water. Every door, every storey, the
+ * bridges, the tower and the terraces have to be reached that way, and the city keeps out of the pier. Also: no water
+ * is left free to run, and nowhere a player can stand is dark enough for monsters.
  */
 class DomeCityWalkTest {
 
@@ -36,6 +38,7 @@ class DomeCityWalkTest {
             Walk[] walk = new Walk[1];
             java.util.function.Supplier<Walk> w = () -> walk[0] == null ? walk[0] = walk(dome) : walk[0];
             return DynamicContainer.dynamicContainer(dome, Stream.of(
+                    DynamicTest.dynamicTest("the way in from the pier is clear", () -> theWayInFromThePierIsClear(dome, w.get())),
                     DynamicTest.dynamicTest("every door and every storey is reached on foot", () -> everyDoorAndEveryStoreyIsReachedOnFoot(dome, w.get())),
                     DynamicTest.dynamicTest("the bridges, the roof and the tower top are reached", () -> theBridgesTheRoofAndTheTowerTopAreReached(dome, w.get())),
                     DynamicTest.dynamicTest("the terraces are climbed", () -> theTerracesAreClimbed(dome, w.get())),
@@ -109,7 +112,8 @@ class DomeCityWalkTest {
         return kinds;
     }
 
-    private record Walk(DomeCity.Plan plan, DomeCity.Canvas c, int[] kinds, boolean[] reached) {
+    /** {@code inTheWay} is what the city drew where the pier stands, before the pier was laid over it. */
+    private record Walk(DomeCity.Plan plan, DomeCity.Canvas c, int[] kinds, boolean[] reached, List<String> inTheWay) {
         int index(int x, int y, int z) {
             return ((y - c.y0) * c.sizeZ + (z - c.z0)) * c.sizeX + (x - c.x0);
         }
@@ -141,15 +145,17 @@ class DomeCityWalkTest {
 
     private static Walk walk(String dome) {
         DomeCity.Plan plan = DomeCity.plan(SITES.get(dome));
-        DomeCity.Canvas c = DomeCity.wholeDome(plan.site);
+        DomeCity.Canvas c = AirlockPier.canvas(plan.site);
         plan.draw(c);
+        List<String> inTheWay = AirlockPier.overlaps(plan, c);
+        AirlockPier.lay(plan, c);
         boolean[] reached = new boolean[c.states.length];
-        Walk w = new Walk(plan, c, classify(c), reached);
+        Walk w = new Walk(plan, c, classify(c), reached, inTheWay);
         ArrayDeque<int[]> queue = new ArrayDeque<>();
-        int sx = plan.frame.x(plan.mouthP(), plan.doorQ);
-        int sz = plan.frame.z(plan.mouthP(), plan.doorQ);
-        reached[w.index(sx, plan.street + 1, sz)] = true;
-        queue.add(new int[]{sx, plan.street + 1, sz});
+        int[] landing = AirlockPier.landing(plan);
+        assertTrue(w.stand(landing[0], landing[1], landing[2]), dome + ": no room to stand on the pier's landing at " + java.util.Arrays.toString(landing));
+        reached[w.index(landing[0], landing[1], landing[2])] = true;
+        queue.add(landing);
         List<int[]> next = new ArrayList<>();
         while (!queue.isEmpty()) {
             int[] n = queue.poll();
@@ -190,6 +196,42 @@ class DomeCityWalkTest {
             }
         }
         return w;
+    }
+
+    /**
+     * The city draws nothing where the pier stands, every step of the pier is walked down from the landing, and the
+     * street in front of the vestibule is open the pier's width, two blocks high, with Council Way's forecourt on it.
+     */
+    private static void theWayInFromThePierIsClear(String dome, Walk w) {
+        DomeCity.Plan plan = w.plan();
+        assertTrue(w.inTheWay().isEmpty(), dome + ": the city builds in the pier, e.g. " + w.inTheWay().stream().limit(5).toList());
+        List<String> missed = new ArrayList<>();
+        AirlockPier.Blueprint pier = AirlockPier.blueprint();
+        int vestibule = -pier.cells().stream().mapToInt(AirlockPier.Cell::along).min().orElseThrow();
+        assertEquals(vestibule + 1, DomeCity.AIRLOCK_DEPTH, "the city leaves the vestibule and the mouth to the pier");
+        for (int along = -DomeCity.AIRLOCK_DEPTH + 1; along <= pier.rise() + 1; along++) {
+            int floor = Math.max(0, Math.min(along, pier.rise()));
+            int[] cell = AirlockPier.at(plan, along, 0, floor + 1);
+            if (!w.reached()[w.index(cell[0], cell[1], cell[2])]) {
+                missed.add("pier " + along);
+            }
+        }
+        for (int q = plan.doorQ - 1; q <= plan.doorQ + 1; q++) {
+            for (int up = 1; up <= 2; up++) {
+                int x = plan.frame.x(plan.mouthP(), q);
+                int z = plan.frame.z(plan.mouthP(), q);
+                if ((w.kind(x, plan.street + up, z) & OPEN) == 0) {
+                    missed.add("in front of the vestibule " + q + " +" + up + " is " + get(w.c(), x, plan.street + up, z));
+                }
+            }
+        }
+        if (!w.at(plan.mouthP(), plan.street + 1, plan.doorQ)) {
+            missed.add("the street in front of the vestibule");
+        }
+        if (!"forecourt".equals(plan.groundAt(plan.mouthP() - 1, plan.doorQ))) {
+            missed.add("the forecourt in front of the vestibule is " + plan.groundAt(plan.mouthP() - 1, plan.doorQ));
+        }
+        assertTrue(missed.isEmpty(), dome + ": " + missed);
     }
 
     /** Every building is walked into through its doors, and every storey of it is reached up its ladder. */

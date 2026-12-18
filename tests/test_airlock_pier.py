@@ -113,3 +113,8 @@ def test_the_cache_and_the_terminal_over_it_have_frame_behind_them():
     for up in (0, 1):
         behind = (cache[0] + side[0], cache[1] + up, cache[2] + side[1])
         assert pier[behind] == airlock_pier.FRAME
+
+
+def test_the_tweaks_mods_copy_of_the_blueprint_is_this_one():
+    assert airlock_pier.FIXTURE.read_text(encoding="utf-8") == airlock_pier.fixture_text(), \
+        "the pier changed: python3 tools/airlock_pier.py rewrites the fixture DomeCityWalkTest walks in from"

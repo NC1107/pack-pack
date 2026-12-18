@@ -13,6 +13,7 @@ solid: the first row of DockRule.plan, which tries lifts over the door only when
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from pathlib import Path
 
 import numpy as np
 
@@ -20,6 +21,10 @@ import start_sub
 import world_layers as layers
 
 Cell = tuple[int, int, int]
+
+# The tweaks mod's dome city tests walk in from the pier's landing, so they read its blueprint from here
+# (tests/test_airlock_pier.py keeps it the same as kind_at; `python3 tools/airlock_pier.py` rewrites it).
+FIXTURE = Path(__file__).resolve().parent.parent / "tests" / "e2e" / "fixtures" / "airlock_pier.json"
 
 # What a cell of the pier is. The frame, the support and the door are what a chapter 1 player cannot break; the inside
 # is air (dry); the steps, the barrel and the ladder are what the profile names.
@@ -75,21 +80,28 @@ def out_of(centre: tuple[float, float], door: Cell) -> tuple[int, int]:
     return (0, 1 if dz >= 0 else -1)
 
 
+def blueprint() -> list[tuple[int, int, int, str]]:
+    """Every cell the pier puts something in, as (along, across, up, kind) from the mouth in the glass (kind_at)."""
+    return [(along, across, up, kind)
+            for along in range(-VESTIBULE, layers.AIRLOCK_PIER + 2)
+            for across in (-1, 0, 1, 2)
+            for up in range(layers.AIRLOCK_RISE + HEADROOM + 3)
+            if (kind := kind_at(along, across, up)) is not None]
+
+
+def fixture_text() -> str:
+    """The blueprint as the tweaks mod's tests read it (FIXTURE), one cell a line."""
+    rows = ",\n".join(f"    [{along}, {across}, {up}, \"{kind}\"]" for along, across, up, kind in blueprint())
+    return f'{{\n  "rise": {layers.AIRLOCK_RISE},\n  "pier": {layers.AIRLOCK_PIER},\n  "cells": [\n{rows}\n  ]\n}}\n'
+
+
 def cells(door: Cell, out: tuple[int, int]) -> dict[Cell, str]:
     """Every cell of the pier whose lower door block is `door`, facing `out`, with what goes in it."""
     side = (-out[1], out[0])
     street = door[1] - layers.AIRLOCK_RISE - 1
     mouth = (door[0] - out[0] * layers.AIRLOCK_PIER, door[2] - out[1] * layers.AIRLOCK_PIER)
-    found = {}
-    for along in range(-VESTIBULE, layers.AIRLOCK_PIER + 2):
-        for across in (-1, 0, 1, 2):
-            for up in range(layers.AIRLOCK_RISE + HEADROOM + 3):
-                kind = kind_at(along, across, up)
-                if kind is not None:
-                    x = mouth[0] + out[0] * along + side[0] * across
-                    z = mouth[1] + out[1] * along + side[1] * across
-                    found[(x, street + up, z)] = kind
-    return found
+    return {(mouth[0] + out[0] * along + side[0] * across, street + up, mouth[1] + out[1] * along + side[1] * across): kind
+            for along, across, up, kind in blueprint()}
 
 
 def cache_cell(door: Cell, out: tuple[int, int]) -> Cell:
@@ -139,3 +151,8 @@ def berth_gap(door: Cell, out: tuple[int, int], solid: Callable[[Cell], bool], h
         if not blocked[local[:, 0], local[:, 1], local[:, 2]].any():
             return gap
     return None
+
+
+if __name__ == "__main__":
+    FIXTURE.write_text(fixture_text(), encoding="utf-8")
+    print(FIXTURE)

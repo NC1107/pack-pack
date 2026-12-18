@@ -79,6 +79,7 @@ tasks.withType(AbstractArchiveTask).configureEach {
 tasks.register('domeCityPreview', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.nc1107.packpack.DomeCityPreview'
+    systemProperty 'packpack.e2eFixtures', e2eFixtures.absolutePath
     args = [project.findProperty('out') ?: file('../../run/dome-city/plans').absolutePath]
 }
 
