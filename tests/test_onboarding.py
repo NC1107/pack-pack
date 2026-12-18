@@ -171,7 +171,9 @@ def test_the_air_quest_waits_on_a_full_tank_and_its_numbers_are_the_generated_on
 
 def test_the_hand_crank_fills_a_tank_in_the_seconds_the_book_says():
     mixin = (JAVA / "mixin/BacktankFillMixin.java").read_text()
-    assert f"PACKPACK_LONGEST_WAIT_TICKS = {world_layers.BACKTANK_FILL_WAIT_TICKS}" in mixin
+    crank = (JAVA / "BacktankCrank.java").read_text()
+    assert "PACKPACK_LONGEST_WAIT_TICKS = BacktankCrank.LONGEST_WAIT_TICKS" in mixin
+    assert "LONGEST_WAIT_TICKS = WorldLayers.BACKTANK_FILL_PERIOD_TICKS - 1" in crank
     assert world_layers.BACKTANK_FILL_SECONDS == 60
     assert "about a minute for a full tank" in " ".join(start_sub.LOG_PAGES)
     assert "a full tank takes about a minute" in README
