@@ -237,7 +237,8 @@ public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
         int gridX = Math.floorDiv(centre.getX(), FirstAirlock.CELL) * FirstAirlock.CELL + FirstAirlock.CELL_MIDDLE + 8;
         int gridZ = Math.floorDiv(centre.getZ(), FirstAirlock.CELL) * FirstAirlock.CELL + FirstAirlock.CELL_MIDDLE + 8;
         String name = CouncilSpecialties.nameAt(CouncilSite.of(centre, door).pos().asLong());
+        BlockPos mouth = DomeAirlock.mouthOf(door, CouncilSite.out(centre, door));
         return Optional.of(new DomeCity.Site(centre.getX(), centre.getY(), centre.getZ(), sphere.getRadius(),
-                door.getX(), door.getY(), door.getZ(), gridX, gridZ, name));
+                mouth.getX(), mouth.getY(), mouth.getZ(), gridX, gridZ, name));
     }
 }

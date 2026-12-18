@@ -168,7 +168,7 @@
     "citySphereClearBelowUntilAir": false,
     "monorailOffset": -2,
     "outsideSurfaceVariation": 1.0,
-    "monorailChance": 1.0,
+    "monorailChance": 0.0,
     "gridOffsetX": 40,
     "airlockLight": "minecraft:sea_lantern",
     "citySphereClearAbove": 0,
@@ -177,7 +177,10 @@
     "airlockLoot": "packpack:chests/dome_cache",
     "gridChunks": 64,
     "airlockFrame": "packpack_tweaks:dome_glass",
-    "grid32": false
+    "grid32": false,
+    "airlockSupport": "packpack_tweaks:dome_hull",
+    "airlockStep": "minecraft:dark_prismarine_stairs",
+    "airlockLadder": "minecraft:ladder"
   },
   "public": true
 }

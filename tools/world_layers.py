@@ -117,6 +117,22 @@ DOME_CLEARANCE = 380
 # The sealed tubes between domes run along the chunk row and column of every dome centre, this many blocks wide.
 TUBE_WIDTH = 16
 
+# ---- the dome airlocks ----------------------------------------------------------------------------------------------
+
+# Every dome's airlock door stands at the sea end of a pier, at the height of the start sub's side door when the helm
+# docks her over the basin's bottom: her keel DOCK_CLEARANCE water blocks clear of the sea floor (Docking keeps every hull
+# block that far from anything solid) and her door SUB_DOOR_OVER_KEEL blocks over her keel (tools/start_sub.py).
+SUB_DOOR_OVER_KEEL = 4
+DOCK_CLEARANCE = 2
+AIRLOCK_DOOR_Y = BASIN_SEABED_Y + 1 + DOCK_CLEARANCE + SUB_DOOR_OVER_KEEL
+# The pier leaves the glass at street level and climbs AIRLOCK_RISE steps to a landing; its door is AIRLOCK_PIER blocks
+# out from the glass, far enough that a docked sub's hull and fins stay clear of the dome.
+AIRLOCK_RISE = AIRLOCK_DOOR_Y - (DOME_FLOOR_Y + 1)
+AIRLOCK_PIER = 9
+# The pier leaves the glass this many blocks to the side of the middle of the dome's chunk row or column (it once kept
+# the door clear of the glass tube to the next dome there; it stays so the first dome's door and city stay put).
+AIRLOCK_LATERAL = 22
+
 # The plain is flat around every PLAIN_FLAT_GRID step offset by PLAIN_FLAT_OFFSET (a superset of the dome grid) out to
 # DOME_FLAT, and the relief is back in full by DOME_BLEND.
 PLAIN_FLAT_GRID = 512
@@ -432,7 +448,7 @@ RATING_CONSUMERS = (
 # Files whose layer-reading code is only one part of the file: where it starts.
 SECTIONS = {"tools/lostcities/lostcities.patch": "+++ b/src/main/java/mcjty/lostcities/worldgen/lost/VentHollows.java"}
 # The values that mean a height in any tool source, so any file holding one must be a consumer or say why not.
-HEIGHT_VALUES = frozenset({SEA_LEVEL, BASIN_SEABED_Y, DOME_FLOOR_Y, VENT_FLOOR_Y, SEA_FLOOR_MIN_Y})
+HEIGHT_VALUES = frozenset({SEA_LEVEL, BASIN_SEABED_Y, DOME_FLOOR_Y, VENT_FLOOR_Y, SEA_FLOOR_MIN_Y, AIRLOCK_DOOR_Y})
 
 
 # ---- what each consumer file gets -----------------------------------------------------------------------------------
@@ -482,8 +498,15 @@ LOSTWORLDS = (
     *RAVINES,
 )
 
+AIRLOCK = (
+    _c("AIRLOCK_RISE", AIRLOCK_RISE, doc="Steps the airlock's pier climbs from the street to its landing and door."),
+    _c("AIRLOCK_PIER", AIRLOCK_PIER, doc="Blocks from where the pier leaves the dome's glass out to its door."),
+    _c("AIRLOCK_LATERAL", AIRLOCK_LATERAL, doc="Blocks the pier leaves the glass to the side of the middle of the dome's chunk row."),
+)
+
 LOSTCITIES = (
     _c("CHUNK_REACH", CHUNK_REACH),
+    *AIRLOCK,
     *RAVINES,
 )
 
@@ -507,6 +530,8 @@ TWEAKS = (
     _c("DOME_CLEARANCE", DOME_CLEARANCE),
     _c("DOME_GRID", DOME_GRID), _c("DOME_X", DOME_ORIGIN[0]), _c("DOME_Z", DOME_ORIGIN[1]),
     _c("DOME_FREE_RADIUS", DOME_FREE_RADIUS),
+    *AIRLOCK,
+    _c("DOCK_CLEARANCE", DOCK_CLEARANCE, doc="Water blocks the helm keeps between a docked sub's hull and anything solid."),
 )
 
 

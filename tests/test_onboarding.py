@@ -45,7 +45,7 @@ def test_under_glass_teaches_docking_first_and_the_keycard_on_foot_as_the_fallba
     dome = text("dome")
     assert dome.index("press X at the wheel") < dome.index("key in on foot")
     assert "moor" not in dome.lower()
-    assert "side door opens into the airlock tube" in dome
+    assert "side door opens into the pier" in dome and "ladder up the pier" in dome
     assert bq.DOCK_RANGE == float(re.search(r"CAPTURE = ([\d.]+)", (JAVA / "DockRule.java").read_text())[1])
     assert f"within {bq.DOCK_RANGE} m" in dome
 

@@ -31,8 +31,8 @@ import com.mojang.serialization.MapCodec;
 
 /**
  * The domes' shell and their way in. Dome glass only gives to a netherite-grade pickaxe, so in
- * chapter 1 the council airlock is the only way into a dome: the patched Lost Cities sets one into
- * every dome's glass on the side facing spawn. The council keycard cycles a player through it from
+ * chapter 1 the council airlock is the only way into a dome: the patched Lost Cities builds one on
+ * every dome's side facing spawn, at the sea end of a pier that climbs to a docked sub's side door. The council keycard cycles a player through it from
  * the sea; leaving needs no card. Cycling moves the player rather than opening a gap, so the sea
  * never gets in.
  */
@@ -40,8 +40,8 @@ public final class DomeAirlock {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PackPackTweaks.MOD_ID);
 
     private static final float BLAST_RESISTANCE = 3_600_000.0f;
-    /** How far past the door a player comes out on the dome side: through the glass, into the tube. */
-    private static final int INSIDE_STEPS = 3;
+    /** How far past the door a player comes out on the dome side: onto the pier's landing, at the top of its steps. */
+    private static final int INSIDE_STEPS = WorldLayers.AIRLOCK_PIER - WorldLayers.AIRLOCK_RISE - 1;
 
     public static final DeferredBlock<DomeGlass> GLASS = BLOCKS.register("dome_glass", () -> new DomeGlass(
             BlockBehaviour.Properties.of()
@@ -56,7 +56,7 @@ public final class DomeAirlock {
                     .isViewBlocking((state, level, pos) -> false)
                     .noLootTable()));
 
-    /** The walls and floor of the tubes between domes: solid, and as hard to break as the glass roof over them. */
+    /** What the airlock's pier stands on: solid, and as hard to break as the glass walls over it. */
     public static final DeferredBlock<Block> HULL = BLOCKS.register("dome_hull", () -> new Block(
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_CYAN)
@@ -79,9 +79,14 @@ public final class DomeAirlock {
     private DomeAirlock() {
     }
 
-    /** The cell in the tube a player is put in when they come through the airlock door at the given lower half, facing out to sea. */
+    /** The cell on the pier's landing a player is put in when they come through the airlock door at the given lower half, facing out to sea. */
     static BlockPos insideOf(BlockPos lower, Direction out) {
         return lower.relative(out.getOpposite(), INSIDE_STEPS);
+    }
+
+    /** Where the pier of the airlock door at the given lower half leaves the dome's glass, one block over the street. */
+    static BlockPos mouthOf(BlockPos lower, Direction out) {
+        return lower.relative(out.getOpposite(), WorldLayers.AIRLOCK_PIER).below(WorldLayers.AIRLOCK_RISE);
     }
 
     public static void register(IEventBus modBus) {

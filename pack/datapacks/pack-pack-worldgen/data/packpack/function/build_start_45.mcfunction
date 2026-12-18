@@ -1,4 +1,3 @@
-fill ~7 ~1 ~3 ~7 ~1 ~3 packpack_tweaks:relic_hull
 fill ~7 ~2 ~-4 ~7 ~2 ~-4 packpack_tweaks:relic_hull
 fill ~7 ~2 ~4 ~7 ~2 ~4 packpack_tweaks:relic_hull
 fill ~7 ~3 ~-5 ~7 ~3 ~-5 packpack_tweaks:relic_hull
@@ -38,3 +37,4 @@ fill ~11 ~1 ~-1 ~11 ~1 ~1 packpack_tweaks:relic_hull
 fill ~-8 ~3 ~-3 ~-8 ~3 ~-3 createdeco:industrial_iron_sheet_metal
 fill ~-7 ~3 ~-3 ~-7 ~3 ~-2 createdeco:industrial_iron_sheet_metal
 fill ~-6 ~3 ~-3 ~-6 ~3 ~-2 createdeco:industrial_iron_sheet_metal
+fill ~-5 ~3 ~-3 ~-5 ~3 ~-2 createdeco:industrial_iron_sheet_metal

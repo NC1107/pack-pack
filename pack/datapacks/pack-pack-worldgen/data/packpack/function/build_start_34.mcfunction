@@ -1,4 +1,3 @@
-fill ~-1 ~3 ~-4 ~-1 ~3 ~1 minecraft:dark_oak_planks
 fill ~0 ~3 ~-4 ~0 ~3 ~1 minecraft:dark_oak_planks
 fill ~1 ~3 ~-4 ~1 ~3 ~1 minecraft:dark_oak_planks
 fill ~2 ~3 ~-4 ~2 ~3 ~1 minecraft:dark_oak_planks
@@ -38,3 +37,4 @@ fill ~-5 ~7 ~4 ~-5 ~7 ~4 packpack_tweaks:relic_glass
 fill ~-5 ~8 ~-4 ~-5 ~8 ~-4 packpack_tweaks:relic_glass
 fill ~-5 ~8 ~4 ~-5 ~8 ~4 packpack_tweaks:relic_glass
 fill ~-5 ~9 ~-3 ~-5 ~9 ~-2 packpack_tweaks:relic_glass
+fill ~-5 ~9 ~2 ~-5 ~9 ~3 packpack_tweaks:relic_glass

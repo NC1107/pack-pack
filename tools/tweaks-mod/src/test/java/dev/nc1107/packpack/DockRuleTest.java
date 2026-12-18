@@ -154,6 +154,16 @@ class DockRuleTest {
     }
 
     @Test
+    void aLevelBerthFurtherOutComesBeforeALiftedOneCloserIn() {
+        double[][] hull = {{0, 0, 0}};
+        // The airlock's pier at the door's height, reaching four blocks out (west) from the door at x 100.
+        DockRule.Plan plan = DockRule.plan(100, 60, 50, -1, 0, hull, (x, y, z) -> y < 62 && x >= 96);
+        assertEquals(0, plan.contacts());
+        assertEquals(0.0, plan.lift(), 1e-9, "her door stays level with the airlock's");
+        assertEquals(5.0, plan.gap(), 1e-9);
+    }
+
+    @Test
     void thePlanLiftsHerOffAFloorTheKeelWouldLieIn() {
         double[][] hull = {{0, 0, 0}, {0, -4, 0}};
         DockRule.Plan plan = DockRule.plan(100, 60, 50, -1, 0, hull, (x, y, z) -> y <= 58);

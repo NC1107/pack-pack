@@ -1,3 +1,5 @@
+fill ~-2 ~0 ~-6 ~-1 ~0 ~-6 minecraft:tuff
+fill ~-2 ~0 ~3 ~-2 ~0 ~4 minecraft:tuff
 fill ~-2 ~0 ~6 ~-2 ~0 ~6 minecraft:tuff
 fill ~-2 ~1 ~-6 ~-1 ~1 ~-5 minecraft:tuff
 fill ~-1 ~0 ~3 ~-1 ~0 ~3 minecraft:tuff
@@ -9,7 +11,6 @@ fill ~1 ~1 ~-7 ~1 ~1 ~-5 minecraft:tuff
 fill ~1 ~2 ~-7 ~1 ~2 ~-7 minecraft:tuff
 fill ~2 ~0 ~-6 ~2 ~0 ~-4 minecraft:tuff
 fill ~2 ~1 ~-7 ~2 ~1 ~-6 minecraft:tuff
-fill ~2 ~2 ~-11 ~2 ~2 ~-11 minecraft:tuff
 fill ~4 ~0 ~3 ~4 ~0 ~4 minecraft:tuff
 fill ~4 ~0 ~8 ~4 ~0 ~8 minecraft:tuff
 fill ~5 ~0 ~4 ~5 ~0 ~4 minecraft:tuff
@@ -37,4 +38,3 @@ fill ~14 ~1 ~-4 ~14 ~1 ~-3 minecraft:tuff
 fill ~14 ~2 ~-5 ~14 ~2 ~-5 minecraft:tuff
 fill ~24 ~1 ~13 ~24 ~1 ~13 minecraft:tuff
 fill ~24 ~1 ~16 ~24 ~1 ~16 minecraft:tuff
-fill ~-10 ~0 ~-5 ~-10 ~0 ~-4 packpack_tweaks:sea_sediment

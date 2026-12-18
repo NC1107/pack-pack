@@ -33,8 +33,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import com.mojang.serialization.MapCodec;
 
 /**
- * The Council's requisition terminal: set into the wall of every dome's airlock tube over the cache barrel, it is the
- * reason to come back to a dome. A player uses it to see the day's requests and the wares coins buy
+ * The Council's requisition terminal: set into the landing's wall of every dome's airlock pier over the cache barrel,
+ * it is the reason to come back to a dome. A player uses it to see the day's requests and the wares coins buy
  * ({@link CouncilTrader}); what each terminal has paid and sold is kept per terminal ({@link CouncilBoard}).
  * Like the airlock door it is the Council's, so it is never broken or carried to a place with a fresh board.
  */
@@ -95,7 +95,7 @@ public final class CouncilTerminal {
 
     /**
      * Sets the terminal into the chunk that holds a dome's cache barrel, new or old: a dome made before the terminal
-     * existed gets one the first time its airlock loads. Only the glass the generator lined the tube with is replaced,
+     * existed gets one the first time its airlock loads. Only the glass the generator lined the pier with is replaced,
      * and only over a barrel.
      */
     @SubscribeEvent

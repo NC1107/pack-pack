@@ -1,3 +1,5 @@
+fill ~14 ~3 ~1 ~14 ~3 ~1 minecraft:clay
+fill ~14 ~3 ~3 ~14 ~3 ~4 minecraft:clay
 fill ~14 ~4 ~-7 ~14 ~4 ~-7 minecraft:clay
 fill ~14 ~4 ~-4 ~14 ~4 ~-3 minecraft:clay
 fill ~15 ~2 ~1 ~15 ~3 ~1 minecraft:clay
@@ -36,5 +38,3 @@ fill ~-4 ~1 ~7 ~-4 ~1 ~7 minecraft:tuff
 fill ~-3 ~0 ~-6 ~-3 ~1 ~-6 minecraft:tuff
 fill ~-3 ~0 ~-3 ~1 ~0 ~-3 minecraft:tuff
 fill ~-3 ~1 ~14 ~-3 ~1 ~14 minecraft:tuff
-fill ~-2 ~0 ~-6 ~-1 ~0 ~-6 minecraft:tuff
-fill ~-2 ~0 ~3 ~-2 ~0 ~4 minecraft:tuff

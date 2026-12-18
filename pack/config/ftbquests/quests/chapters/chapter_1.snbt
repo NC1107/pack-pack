@@ -423,7 +423,7 @@
 		}
 		{
 			dependencies: ["3A4298BCF71C2458", "78AE596B5E6A2FAF"]
-			description: ["The airlock faces your sub, under a sea lantern. The &6Council Bearing&r compass and the helm's readout point at it." "The dome stands on the bottom of a basin &b229 m&r down, deeper than the suit holds (&b220 m&r): go by sub." "&7•&r &aFOLLOW&r clears the ridges and follows the floor down into the basin." "&7•&r In &aHOLD&r stay at &b120 m&r or shallower over the ridges, then dive." "{@pagebreak}" "&7•&r &6Dock&r: bring her beam-on to the airlock, within &b35 m&r, and press &aX&r at the wheel." "&7•&r The helm eases her in and her side door opens into the airlock tube. Press X again to cast off." "&7•&r No berth? Stop in front of the airlock and key in on foot. Hold the &6keycard&r in your hand and right-click the door: it cycles you through." "&cOut of the sub the pressure hurts at once, so be quick.&r"]
+			description: ["The airlock is at the end of a pier that faces your sub, under a sea lantern. The &6Council Bearing&r compass and the helm's readout point at it." "The dome stands on the bottom of a basin &b229 m&r down, deeper than the suit holds (&b220 m&r): go by sub." "&7•&r &aFOLLOW&r clears the ridges and follows the floor down into the basin." "&7•&r In &aHOLD&r stay at &b120 m&r or shallower over the ridges, then dive." "{@pagebreak}" "&7•&r &6Dock&r: bring her beam-on to the airlock, within &b35 m&r, and press &aX&r at the wheel." "&7•&r The helm eases her in level with the pier's door, and her side door opens into the pier. Press X again to cast off." "&7•&r No berth? Stop in front of the airlock, climb the ladder up the pier and key in on foot. Hold the &6keycard&r in your hand and right-click the door: it cycles you through." "&cOut of the sub the pressure hurts at once, so be quick.&r"]
 			icon: { count: 1, id: "packpack_tweaks:dome_airlock" }
 			id: "1D67DAADD871F608"
 			rewards: [{
@@ -449,7 +449,7 @@
 		}
 		{
 			dependencies: ["1D67DAADD871F608"]
-			description: ["Every dome's airlock tube holds a cache of &6relic plating&r, glass and a door: your sub's own material." "&7•&r Build out from her hull a block at a time: plating, glass and a door hold &b450 m&r, where wood, stone and iron give way." "&7A cracked or lost hull block is mended with the same plating.&r"]
+			description: ["Every dome's airlock pier holds a cache of &6relic plating&r, glass and a door: your sub's own material." "&7•&r Build out from her hull a block at a time: plating, glass and a door hold &b450 m&r, where wood, stone and iron give way." "&7A cracked or lost hull block is mended with the same plating.&r"]
 			icon: { count: 1, id: "packpack_tweaks:relic_hull" }
 			id: "0CE50F13FC9906C3"
 			rewards: [{
@@ -1083,7 +1083,7 @@
 		}
 		{
 			dependencies: ["1D67DAADD871F608"]
-			description: ["Set into the wall of every airlock tube, over the cache barrel, a &6Council terminal&r posts what the dome needs." "&7•&r &aUse&r it, pick a request and hand in the goods: kelp blocks, cooked fish, tin dust, plates, vent ore. Each pays &6PP Coins&r." "&7It lists four requests a day, each filled up to two times.&r"]
+			description: ["Set into the wall of every airlock pier, over the cache barrel, a &6Council terminal&r posts what the dome needs." "&7•&r &aUse&r it, pick a request and hand in the goods: kelp blocks, cooked fish, tin dust, plates, vent ore. Each pays &6PP Coins&r." "&7It lists four requests a day, each filled up to two times.&r"]
 			icon: { count: 1, id: "packpack_tweaks:council_terminal" }
 			id: "780EA72AC9867E17"
 			rewards: [{
