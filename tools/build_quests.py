@@ -532,8 +532,13 @@ def build_chapter() -> tuple[Quest, ...]:
             subtitle="Take the sub to the dome and dock."),
         Quest("plating", "Hull Plating", (
             f"Every dome's airlock tube holds a cache of {gold('relic plating')}, glass and a door: your sub's own material.",
-            bullet(f"Build out from her hull a block at a time: plating, glass and a door hold {aqua(f'{HULL_RATING} m')}, where wood, stone and iron give way."),
+            bullet(f"Plating, glass and a door hold {aqua(f'{HULL_RATING} m')}, where wood, stone and iron give way."),
             gray("A cracked or lost hull block is mended with the same plating."),
+            PAGEBREAK,
+            f"{gold('Growing the sub')}: the sea presses on every plate, so the cabin must never open to it.",
+            bullet(f"{green('Plate in')} the outside of the new room first: its walls, floor and roof, built out from the hull."),
+            bullet(f"Then {green('cut through')} the old plate between them. The cabin grows into the new room and stays sealed."),
+            red("A plate with the sea behind it won't break at depth: the cabin would flood and she would implode."),
         ), 16, 4, "packpack_tweaks:relic_hull", (item("packpack_tweaks:relic_hull", 8),), after=("dome",),
             subtitle="Collect relic plating to grow the sub."),
         Quest("thruster", "The Courier's Drive", (
@@ -774,7 +779,7 @@ def build_council() -> tuple[Quest, ...]:
             bullet(f"{gold(f'{hull[0]} relic hull')} for {hull[1]} coins"),
             bullet(f"{gold(f'{glass[0]} relic glass')} for {glass[1]}"),
             bullet(f"{gold('a relic door')} for {door[1]}"),
-            gray("The sub can grow as far as you can pay. Seeds for the dome's soil are sold there too."),
+            gray("The sub can grow as far as you can pay: plate in each new room before you cut through to it. Seeds for the dome's soil are sold there too."),
         ), 16, 10, "packpack_tweaks:relic_hull", (checkmark("Buy plating"),), after=("council_terminal",), coins=2,
             subtitle="Buy plating, glass and doors with coins."),
         Quest("council_tank", "A Spare Tank", (

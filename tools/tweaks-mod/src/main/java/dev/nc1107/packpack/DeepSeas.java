@@ -192,6 +192,53 @@ final class DeepSeas {
         }
     }
 
+    /** Whether Deep Seas is installed at all: without it no ship holds pressure and nothing needs guarding. */
+    static boolean present() {
+        try {
+            Class.forName(COMPARTMENT_TRACKER);
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /**
+     * What cutting a ship's block would open, from Deep Seas' compartments, its sea test and its depth. Throws, a
+     * reflective or a runtime exception, when any of that cannot be read, which the guard treats as a refusal.
+     */
+    static HullCut.Verdict cut(ServerSubLevel ship, BlockPos cell) throws ReflectiveOperationException {
+        UUID id = ship.getUniqueId();
+        Method within = Class.forName(COMPARTMENT_TRACKER).getMethod("isWithinShip", SHIP_AND_POS);
+        List<HullCut.Compartment> compartments = new ArrayList<>();
+        for (Object compartment : (List<?>) invoke(COMPARTMENT_TRACKER, "getCompartments", SHIP, id)) {
+            compartments.add(new HullCut.Compartment(Boolean.TRUE.equals(call(compartment, "sealed")),
+                    cells((Set<?>) call(compartment, "hull")), cells((Set<?>) call(compartment, "internal"))));
+        }
+        int shipDepth = (Integer) invoke(PRESSURE_SYSTEM, "getCachedDepth", SHIP, id);
+        var pose = ship.logicalPose();
+        double poseY = pose.position().y();
+        return HullCut.judge(cell, at -> withinShip(within, id, at), compartments, inside ->
+                HullCut.depth(shipDepth, poseY, pose.transformPosition(inside.getCenter()).y));
+    }
+
+    private static boolean withinShip(Method within, UUID id, BlockPos cell) {
+        try {
+            return Boolean.TRUE.equals(within.invoke(null, id, cell));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Deep Seas' isWithinShip failed", e);
+        }
+    }
+
+    private static Set<BlockPos> cells(Set<?> raw) {
+        Set<BlockPos> cells = new java.util.HashSet<>();
+        for (Object cell : raw) {
+            if (cell instanceof BlockPos pos) {
+                cells.add(pos);
+            }
+        }
+        return cells;
+    }
+
     /** Deep Seas' burst of sparks from a cracked block into the cabin, the one its own pressure cracks make. */
     static void pop(ServerLevel level, ServerSubLevel ship, BlockPos cell, float strength) {
         try {

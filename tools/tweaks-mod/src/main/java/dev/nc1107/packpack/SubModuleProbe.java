@@ -30,6 +30,7 @@ import java.util.List;
  * does, and "/packpack probe modules cost &lt;ticks&gt;" runs the tick of every searchlight and winch in the world's ships
  * for that many game ticks and says what each took on average, in nanoseconds a tick. "/packpack probe water &lt;pos&gt; &lt;radius&gt;"
  * counts the cells holding any fluid in the box around a position, which in a ship's plot is every cell water has got into.
+ * "/packpack probe break &lt;pos&gt;" breaks the block there as a survival player's pickaxe does, through the break event.
  */
 @EventBusSubscriber(modid = PackPackTweaks.MOD_ID)
 public final class SubModuleProbe {
@@ -46,6 +47,8 @@ public final class SubModuleProbe {
                         .then(Commands.literal("use").then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(c -> use(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos")))))
                         .then(Commands.literal("beams").executes(c -> beams(c.getSource())))
+                        .then(Commands.literal("break").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .executes(c -> breakAs(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos")))))
                         .then(Commands.literal("place").then(Commands.argument("on", BlockPosArgument.blockPos())
                                 .executes(c -> place(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "on")))))
                         .then(Commands.literal("water").then(Commands.argument("pos", BlockPosArgument.blockPos())
@@ -64,6 +67,14 @@ public final class SubModuleProbe {
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
         source.sendSuccess(() -> Component.literal("use " + result + " " + level.getBlockState(pos)), false);
         return result.consumesAction() ? 1 : 0;
+    }
+
+    private static int breakAs(CommandSourceStack source, BlockPos pos) {
+        ServerLevel level = source.getLevel();
+        String before = level.getBlockState(pos).toString();
+        boolean broken = FakePlayerFactory.getMinecraft(level).gameMode.destroyBlock(pos);
+        source.sendSuccess(() -> Component.literal("break " + broken + " " + before + " -> " + level.getBlockState(pos)), false);
+        return broken ? 1 : 0;
     }
 
     private static int beams(CommandSourceStack source) {
