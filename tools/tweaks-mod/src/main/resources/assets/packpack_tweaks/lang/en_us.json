@@ -46,6 +46,8 @@
   "item.packpack_tweaks.black_box": "Black Box",
   "item.packpack_tweaks.black_box.tooltip": "A wreck's flight recorder. A council terminal buys it for coins, as often as the terminal's day allows",
   "item.packpack_tweaks.council_plate": "Council Lining Plate",
+  "item.packpack_tweaks.fish_oil": "Fish Oil",
+  "item.packpack_tweaks.fish_oil.tooltip": "Fuel: burns as long as coal in a furnace or a steam boiler. Also lights torches",
   "block.packpack_tweaks.council_terminal": "Council Requisitions",
   "item.packpack_tweaks.vent_chart": "Vent Chart",
   "item.packpack_tweaks.diving_lamp": "Diving Lamp",

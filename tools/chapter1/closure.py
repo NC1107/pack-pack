@@ -9,7 +9,9 @@ Two questions, both answered from the recipe dump (`/packpack recipes dump`) and
 The machines are the crafting table and the furnace of the start sub, hands (Create's item application), and the ones
 whose block is itself an item a player gets: the stonecutter (craftable), the survey wreck's mechanical press and the
 sifter the sifter quest builds, which needs something turning it (the hand crank, or the relic thruster). A sifting
-recipe's mesh is a kept slot: it sits in the sifter and is never used up.
+recipe's mesh is a kept slot: it sits in the sifter and is never used up. The sub's galley is placed too: its cooking
+pot and cutting board. Its stove starts lit, but an older world's was not, and GregTech's flint and steel takes steel, so
+the pot's heat is counted as a kelp campfire; the board takes a knife.
 Create's saw, mixer, basin, crushing wheels and every GregTech machine are not assumed: they need more than chapter 1 gives.
 """
 
@@ -26,6 +28,8 @@ from chapter1.recipes import Recipe
 
 Alternatives = tuple[str, ...]
 
+KNIVES = ("farmersdelight:flint_knife", "farmersdelight:iron_knife", "farmersdelight:golden_knife",
+          "farmersdelight:diamond_knife")
 # Recipe types a player needs nothing placed for, besides the crafting table and furnace the start sub holds.
 ALWAYS_AVAILABLE = ("minecraft:crafting", "minecraft:smelting", "create:item_application")
 # The block a recipe type works at, as the item groups of which each must be reachable (any alternative of a group).
@@ -34,6 +38,8 @@ MACHINES: dict[str, tuple[Alternatives, ...]] = {
     "create:pressing": (("create:mechanical_press",),),
     "createsifter:sifting": (("createsifter:sifter", "createsifter:brass_sifter"),
                              ("create:hand_crank", "packpack_tweaks:relic_thruster")),
+    "farmersdelight:cooking": (("minecraft:campfire",),),
+    "farmersdelight:cutting": (KNIVES,),
 }
 # One smelt takes 200 ticks, and a dried kelp block burns 4000.
 SMELTS_PER_KELP_BLOCK = 20

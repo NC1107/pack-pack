@@ -204,7 +204,7 @@ setblock ~7 ~6 ~0 farmersdelight:canvas_rug
 setblock ~7 ~6 ~1 farmersdelight:canvas_rug
 setblock ~0 ~5 ~-4 farmersdelight:cooking_pot[facing=south,support=none]
 setblock ~-1 ~5 ~-4 farmersdelight:cutting_board[facing=south]
-setblock ~0 ~4 ~-4 farmersdelight:stove[facing=south,lit=false]
+setblock ~0 ~4 ~-4 farmersdelight:stove[facing=south,lit=true]
 setblock ~-2 ~4 ~-2 handcrafted:dark_oak_chair[color=none,facing=east,waterlogged=false]
 setblock ~-1 ~4 ~-1 handcrafted:dark_oak_chair[color=none,facing=north,waterlogged=false]
 setblock ~0 ~4 ~-2 handcrafted:dark_oak_chair[color=none,facing=west,waterlogged=false]
