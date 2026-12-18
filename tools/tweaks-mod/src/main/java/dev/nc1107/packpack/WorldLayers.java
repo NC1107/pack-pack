@@ -49,6 +49,22 @@ public final class WorldLayers {
     public static final int DOME_X = 640;
     public static final int DOME_Z = 128;
     public static final int DOME_FREE_RADIUS = 500;
+    /** Steps the airlock's pier climbs from the street to its landing and door. */
+    public static final int AIRLOCK_RISE = 5;
+    /** Blocks from where the pier leaves the dome's glass out to its door. */
+    public static final int AIRLOCK_PIER = 9;
+    /** Blocks the pier leaves the glass to the side of the middle of the dome's chunk row. */
+    public static final int AIRLOCK_LATERAL = 22;
+    /** Water blocks the helm keeps between a docked sub's hull and anything solid. */
+    public static final int DOCK_CLEARANCE = 2;
+    /** The y of every dome's airlock door's lower block. */
+    public static final int AIRLOCK_DOOR_Y = -37;
+    public static final int BERTH_NEAR = -5;
+    public static final int BERTH_FAR = 23;
+    public static final int BERTH_AFT = -15;
+    public static final int BERTH_FORE = 13;
+    public static final int BERTH_BELOW = -6;
+    public static final int BERTH_ABOVE = 13;
 
     public static long mix(long z) {
         z = (z ^ (z >>> 30)) * 0xbf58476d1ce4e5b9L;

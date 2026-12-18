@@ -4,14 +4,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
 /**
- * Where a dome's requisition terminal stands: in the wall of the airlock tube, over the cache barrel, which the patched
+ * Where a dome's requisition terminal stands: in the wall of the airlock pier's landing, over the cache barrel, which the patched
  * Lost Cities puts two blocks in from the door and one to the side ({@code airlockCache}). The terminal is worked out
  * from the dome's centre and its door, so it also goes into domes generated before it existed.
  */
 final class CouncilSite {
     private static final int CACHE_DEPTH = 2;
 
-    /** The terminal's block and the way its front faces, into the tube. */
+    /** The terminal's block and the way its front faces, into the pier. */
     record Spot(BlockPos pos, BlockPos barrel, Direction facing) {
     }
 

@@ -1,5 +1,5 @@
 diff --git a/src/main/java/mcjty/lostcities/api/ILostSphere.java b/src/main/java/mcjty/lostcities/api/ILostSphere.java
-index 91521795..50b82cfd 100644
+index 91521795..4ff8c5bc 100644
 --- a/src/main/java/mcjty/lostcities/api/ILostSphere.java
 +++ b/src/main/java/mcjty/lostcities/api/ILostSphere.java
 @@ -3,6 +3,8 @@ package mcjty.lostcities.api;
@@ -16,16 +16,16 @@ index 91521795..50b82cfd 100644
      // Return true if this sphere is enabled. Always test for this
      boolean isEnabled();
 +
-+    // pack-pack: the lower block of the airlock door in the outer layer of the glass, which is where the
++    // pack-pack: the lower block of the airlock door at the sea end of the airlock's pier, which is where the
 +    // generator puts it. Null when the sphere is disabled or the profile sets no airlock.
 +    @Nullable
 +    BlockPos getAirlockDoor();
  }
 diff --git a/src/main/java/mcjty/lostcities/config/LostCityProfile.java b/src/main/java/mcjty/lostcities/config/LostCityProfile.java
-index 9ec89288..4948827c 100644
+index 9ec89288..fd68dd7b 100644
 --- a/src/main/java/mcjty/lostcities/config/LostCityProfile.java
 +++ b/src/main/java/mcjty/lostcities/config/LostCityProfile.java
-@@ -143,6 +143,17 @@ public class LostCityProfile implements ILostCityProfile {
+@@ -143,6 +143,20 @@ public class LostCityProfile implements ILostCityProfile {
      public boolean CITY_AVOID_VOID = true;
  
      public boolean CITYSPHERE_32GRID = false;
@@ -40,10 +40,13 @@ index 9ec89288..4948827c 100644
 +    public String CITYSPHERE_AIRLOCK_FRAME = "";
 +    public String CITYSPHERE_AIRLOCK_LIGHT = "";
 +    public String CITYSPHERE_AIRLOCK_LOOT = "";
++    public String CITYSPHERE_AIRLOCK_STEP = "";
++    public String CITYSPHERE_AIRLOCK_SUPPORT = "";
++    public String CITYSPHERE_AIRLOCK_LADDER = "";
      public float CITYSPHERE_FACTOR = 1.2f;
      public float CITYSPHERE_CHANCE = 0.7f;
      public float CITYSPHERE_SURFACE_VARIATION = 1.0f;
-@@ -324,6 +335,13 @@ public class LostCityProfile implements ILostCityProfile {
+@@ -324,6 +338,16 @@ public class LostCityProfile implements ILostCityProfile {
          CITYSPHERE_OUTSIDE_PROFILE = cfg.getString("outsideProfile", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_OUTSIDE_PROFILE, "An optional profile to use for the outside world");
          CITYSPHERE_MONORAIL_HEIGHT_OFFSET = cfg.getInt("monorailOffset", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_MONORAIL_HEIGHT_OFFSET, -100, 100, "Offset compared to main height");
          CITYSPHERE_32GRID = cfg.getBoolean("grid32", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_32GRID, "If this is true then city spheres are aligned to a 32x32 grid. Otherwise they are aligned to a 16x16 grid");
@@ -54,6 +57,9 @@ index 9ec89288..4948827c 100644
 +        CITYSPHERE_AIRLOCK_FRAME = cfg.getString("airlockFrame", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_AIRLOCK_FRAME, "The block id lining the tube behind the airlock door");
 +        CITYSPHERE_AIRLOCK_LIGHT = cfg.getString("airlockLight", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_AIRLOCK_LIGHT, "If set, a block id over the airlock door on the outside, so it can be found from the sea");
 +        CITYSPHERE_AIRLOCK_LOOT = cfg.getString("airlockLoot", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_AIRLOCK_LOOT, "If set, a loot table for a barrel set into the wall of every airlock tube");
++        CITYSPHERE_AIRLOCK_STEP = cfg.getString("airlockStep", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_AIRLOCK_STEP, "If set, a stairs block id for the steps up the airlock pier (empty: the frame block, climbed by jumping)");
++        CITYSPHERE_AIRLOCK_SUPPORT = cfg.getString("airlockSupport", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_AIRLOCK_SUPPORT, "If set, the block id of the pier's head under its door and of the base under its steps (empty: the frame block)");
++        CITYSPHERE_AIRLOCK_LADDER = cfg.getString("airlockLadder", LostCityProfile.CATEGORY_CITY_SPHERES, CITYSPHERE_AIRLOCK_LADDER, "If set, a ladder block id up the outside of the pier's head from the sea floor to the door");
      }
  
      private void initLostcity(Configuration cfg) {
@@ -318,25 +324,8 @@ index 697d69de..4f9b9ed2 100644
                          driver.current(7, y, 7).block(sup);
                          driver.current(7, y, 8).block(sup);
                          driver.current(8, y, 7).block(sup);
-diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java b/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java
-index 87e6b2ba..966103fd 100644
---- a/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java
-+++ b/src/main/java/mcjty/lostcities/worldgen/gen/Monorails.java
-@@ -13,8 +13,11 @@ import mcjty.lostcities.worldgen.lost.regassets.data.MonorailParts;
- public class Monorails {
- 
-     public static void generateMonorails(LostCityTerrainFeature feature, BuildingInfo info) {
--        LostCityProfile profile = info.profile;
-         IDimensionInfo provider = info.provider;
-+        // pack-pack: tubes run at the domes' street level from end to end. A chunk outside the spheres reads the
-+        // outside profile, whose ground level is the drowned cities' on the plain, and the tube stepped up there
-+        // where it left the glass.
-+        LostCityProfile profile = provider.getProfile();
-         MonorailParts monoRailParts = provider.getWorldStyle().getPartSelector().monoRailParts();
-         Transform transform;
-         boolean horiz = info.hasHorizontalMonorail();
 diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
-index 02cf8bcd..e93a598d 100644
+index 02cf8bcd..406ebf05 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 @@ -1,6 +1,8 @@
@@ -348,9 +337,11 @@ index 02cf8bcd..e93a598d 100644
  import mcjty.lostcities.config.LostCityProfile;
  import mcjty.lostcities.varia.ChunkCoord;
  import mcjty.lostcities.varia.Tools;
-@@ -11,11 +13,19 @@ import mcjty.lostcities.worldgen.LostCityTerrainFeature;
+@@ -10,12 +12,21 @@ import mcjty.lostcities.worldgen.IDimensionInfo;
+ import mcjty.lostcities.worldgen.LostCityTerrainFeature;
  import mcjty.lostcities.worldgen.lost.BuildingInfo;
  import mcjty.lostcities.worldgen.lost.CitySphere;
++import mcjty.lostcities.worldgen.lost.Layers;
  import net.minecraft.core.BlockPos;
 +import net.minecraft.core.Direction;
 +import net.minecraft.core.registries.BuiltInRegistries;
@@ -368,7 +359,7 @@ index 02cf8bcd..e93a598d 100644
  import net.minecraft.world.level.block.state.BlockState;
  import net.minecraft.world.level.chunk.ChunkAccess;
  import net.minecraft.world.level.chunk.ChunkGenerator;
-@@ -45,12 +55,21 @@ public class Spheres {
+@@ -45,12 +56,18 @@ public class Spheres {
                      fillSphere(feature, cx, profile.GROUNDLEVEL, cz, (int) radius, sphere.getGlassBlock(), sphere.getSideBlock());
                  }
  
@@ -380,9 +371,6 @@ index 02cf8bcd..e93a598d 100644
                  if (profile.isSpace()) {
                      BuildingInfo info = BuildingInfo.getBuildingInfo(coord, provider);
                      Monorails.generateMonorails(feature, info);
-+                    if (info.hasMonorail()) {
-+                        lightTube(feature, sphere, chunkX, chunkZ);
-+                    }
                  }
  
                  driver.actuallyGenerate(chunk);
@@ -390,7 +378,7 @@ index 02cf8bcd..e93a598d 100644
              } finally {
                  driver.setPrimer(oldRegion, oldChunk);
              }
-@@ -58,6 +77,327 @@ public class Spheres {
+@@ -58,6 +75,372 @@ public class Spheres {
          }
      }
  
@@ -412,7 +400,10 @@ index 02cf8bcd..e93a598d 100644
 +        ChunkDriver driver = feature.getDriver();
 +        boolean enabled = sphere.isEnabled() && sphere.getCenterPos() != null;
 +        BlockPos cc = enabled ? sphere.getCenterPos() : BlockPos.ZERO;
-+        double sqradius = enabled ? sphere.getRadius() * sphere.getRadius() : 0;
++        // The glass is laid to the whole-block radius (fillSphere). Measured to the fractional one, a sliver just
++        // outside the glass counted as inside and kept the air of the buildings that reached into it, open to the sea.
++        double glassRadius = enabled ? (int) sphere.getRadius() : 0;
++        double sqradius = glassRadius * glassRadius;
 +        for (int x = 0; x < 16; x++) {
 +            double dx = (chunkX << 4) + x - cc.getX();
 +            for (int z = 0; z < 16; z++) {
@@ -528,51 +519,6 @@ index 02cf8bcd..e93a598d 100644
 +        return !state.blocksMotion();
 +    }
 +
-+    private static final int TUBE_LIGHT_SPACING = 4;
-+
-+    /**
-+     * The glass tubes between domes are the only air outside them, and without daylight they were
-+     * dark enough for zombies, skeletons and creepers to spawn in. Light blocks go in the middle
-+     * of the air inside the tube every few blocks; inside domes the dome lights already cover it.
-+     */
-+    private static void lightTube(LostCityTerrainFeature feature, CitySphere sphere, int chunkX, int chunkZ) {
-+        if (outerSeaLevel(feature) == null) {
-+            return;
-+        }
-+        ChunkDriver driver = feature.getDriver();
-+        int ground = feature.profile.GROUNDLEVEL;
-+        boolean enabled = sphere.isEnabled() && sphere.getCenterPos() != null;
-+        BlockPos cc = enabled ? sphere.getCenterPos() : BlockPos.ZERO;
-+        double sqradius = enabled ? sphere.getRadius() * sphere.getRadius() : 0;
-+        for (int x = TUBE_LIGHT_SPACING / 2; x < 16; x += TUBE_LIGHT_SPACING) {
-+            for (int z = TUBE_LIGHT_SPACING / 2; z < 16; z += TUBE_LIGHT_SPACING) {
-+                double dx = (chunkX << 4) + x - cc.getX();
-+                double dz = (chunkZ << 4) + z - cc.getZ();
-+                // The tallest run of air in the column is the inside of the tube (there can be a
-+                // gap under its floor too).
-+                int best = 0;
-+                int bestMiddle = 0;
-+                int run = 0;
-+                for (int y = ground - 6; y <= ground + 17; y++) {
-+                    double dy = y - cc.getY();
-+                    boolean inDome = enabled && dx * dx + dy * dy + dz * dz <= sqradius;
-+                    if (y <= ground + 16 && !inDome && driver.getBlock(x, y, z).isAir()) {
-+                        run++;
-+                    } else {
-+                        if (run > best) {
-+                            best = run;
-+                            bestMiddle = y - 1 - run / 2;
-+                        }
-+                        run = 0;
-+                    }
-+                }
-+                if (best >= 2) {
-+                    driver.current(x, bestMiddle, z).block(LIGHT);
-+                }
-+            }
-+        }
-+    }
-+
 +    private static final int LIGHT_SPACING = 6;
 +    private static final int LIGHT_HEIGHT = 3;
 +    private static final BlockState LIGHT = Blocks.LIGHT.defaultBlockState();
@@ -613,9 +559,11 @@ index 02cf8bcd..e93a598d 100644
 +    }
 +
 +    /**
-+     * pack-pack: domes are only entered through an airlock: a two block high door in the outer
-+     * layer of glass at street level, on the side facing the origin (where players start), with a
-+     * tube lined by the frame block running back through the glass into the dome.
++     * pack-pack: domes are only entered through an airlock, at the sea end of a pier that leaves the dome's glass at
++     * street level on the side facing the origin (where players come from). The pier climbs a flight of steps to a
++     * landing raised on its head, so the door is at the height of a docked sub's side door and her fins pass either
++     * side of the pier while her hull stays clear of the glass. Its walls, floor and roof are the frame block; the
++     * vestibule runs back through the glass into the dome.
 +     */
 +    private static void airlock(LostCityTerrainFeature feature, CitySphere sphere, int chunkX, int chunkZ) {
 +        LostCityProfile profile = feature.profile;
@@ -628,45 +576,130 @@ index 02cf8bcd..e93a598d 100644
 +        if (door == null || frame == null) {
 +            return;
 +        }
-+        BlockState light = profile.CITYSPHERE_AIRLOCK_LIGHT.isEmpty() ? frame : blockState(profile.CITYSPHERE_AIRLOCK_LIGHT);
-+        if (light == null) {
-+            light = frame;
-+        }
 +        Direction out = CitySphere.airlockFacing(sphere.getCenterPos());
++        Direction side = out.getClockWise();
 +        if (door.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
 +            door = door.setValue(BlockStateProperties.HORIZONTAL_FACING, out);
 +        }
-+        Direction side = out.getClockWise();
-+        int ground = doorCell.getY() - 1;
-+        ChunkDriver driver = feature.getDriver();
++        Pier pier = new Pier(frame, orFrame(profile.CITYSPHERE_AIRLOCK_LIGHT, frame), orFrame(profile.CITYSPHERE_AIRLOCK_SUPPORT, frame),
++                step(profile.CITYSPHERE_AIRLOCK_STEP, out, frame), ladder(profile.CITYSPHERE_AIRLOCK_LADDER, out), door);
++        BlockPos mouth = doorCell.relative(out.getOpposite(), Layers.AIRLOCK_PIER).below(Layers.AIRLOCK_RISE);
 +        BlockPos cache = airlockCache(profile, sphere);
-+        for (int depth = 0; depth < AIRLOCK_DEPTH; depth++) {
-+            for (int across = -1; across <= 1; across++) {
-+                for (int up = 0; up <= 3; up++) {
-+                    boolean opening = across == 0 && (up == 1 || up == 2);
-+                    boolean outer = depth == 0;
-+                    // The light over the door outside, and one in the tube's ceiling over the cache, which
-+                    // with no daylight under the sea was dark enough to walk past without seeing the barrel.
-+                    boolean lit = across == 0 && up == 3 && (outer || depth == AIRLOCK_CACHE_DEPTH);
-+                    BlockState state = opening ? (outer ? door : Blocks.AIR.defaultBlockState()) : lit ? light : frame;
-+                    BlockPos column = doorCell.relative(out.getOpposite(), depth).relative(side, across);
-+                    int x = column.getX() - (chunkX << 4);
-+                    int z = column.getZ() - (chunkZ << 4);
-+                    if (cache != null && cache.getX() - (chunkX << 4) == x && cache.getZ() - (chunkZ << 4) == z && ground + up == cache.getY()) {
++        ChunkDriver driver = feature.getDriver();
++        for (int along = -AIRLOCK_VESTIBULE; along <= Layers.AIRLOCK_PIER + 1; along++) {
++            for (int across = -1; across <= 2; across++) {
++                BlockPos column = mouth.relative(out, along).relative(side, across);
++                int x = column.getX() - (chunkX << 4);
++                int z = column.getZ() - (chunkZ << 4);
++                if (x < 0 || x >= 16 || z < 0 || z >= 16) {
++                    continue;
++                }
++                // The street the pier starts from is the top block under the vestibule's floor of air.
++                int street = mouth.getY() - 1;
++                for (int y = street; y <= street + Layers.AIRLOCK_RISE + PIER_HEADROOM + 2; y++) {
++                    BlockState state = pier.at(along, across, y - street);
++                    if (state == null) {
++                        continue;
++                    }
++                    if (cache != null && column.getX() == cache.getX() && column.getZ() == cache.getZ() && y == cache.getY()) {
 +                        state = Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, side.getOpposite());
 +                    }
-+                    if (x >= 0 && x < 16 && z >= 0 && z < 16) {
-+                        driver.current(x, ground + up, z).block(state);
-+                    }
++                    driver.current(x, y, z).block(state);
 +                }
 +            }
 +        }
 +    }
 +
-+    private static final int AIRLOCK_DEPTH = 5;
++    /** Blocks the vestibule runs back through the glass into the dome from the pier's mouth, the mouth not counted. */
++    private static final int AIRLOCK_VESTIBULE = 4;
++    /** Air over the vestibule floor, every step and the landing: two, a player's height. */
++    private static final int PIER_HEADROOM = 2;
 +    private static final int AIRLOCK_CACHE_DEPTH = 2;
 +
-+    /** Where the cache barrel sits in the airlock tube: its side wall, a step in from the door. */
++    /**
++     * The pier's cross-section along its length. {@code along} counts from the mouth in the glass (0) out to the door
++     * (Layers.AIRLOCK_PIER) and one past it for the ladder, negative into the dome; {@code across} is -1 to 1 and
++     * {@code up} counts from the street's top block. Null leaves the cell as the generator had it.
++     */
++    private record Pier(BlockState frame, BlockState light, BlockState support, BlockState step, @Nullable BlockState ladder,
++                        BlockState door) {
++        @Nullable
++        BlockState at(int along, int across, int up) {
++            int rise = Layers.AIRLOCK_RISE;
++            int length = Layers.AIRLOCK_PIER;
++            if (along > length) {
++                // A diver's way up: from the sea floor to the landing's level, under the door, like the sub's own ladder.
++                return across == 0 && up <= rise ? ladder : null;
++            }
++            if (across == 2) {
++                // The cache barrel and the terminal over it are set into the wall on this side, and a player can
++                // break the barrel: a second layer of frame behind them keeps the sea out.
++                boolean cacheColumn = along == length - AIRLOCK_CACHE_DEPTH;
++                return cacheColumn && up >= rise + 1 && up <= rise + PIER_HEADROOM ? frame : null;
++            }
++            int floor = floorAt(along);
++            // A player stepping up is already a step higher while still under the roof behind, so each roof clears
++            // the next step's headroom too.
++            int roof = Math.max(floor, floorAt(along + 1)) + PIER_HEADROOM + 1;
++            boolean head = along == length;
++            if (up > roof) {
++                // The lights sit on the glass roof, outside it: a player who breaks one opens nothing to the sea.
++                boolean lit = head || along == length - AIRLOCK_CACHE_DEPTH || along == (rise + 1) / 2;
++                return up == roof + 1 && across == 0 && lit ? light : null;
++            }
++            if (up < floor) {
++                // The steps rise from a solid base and the door stands on the pier's head; the landing between is
++                // raised over open water.
++                return along <= rise || head ? support : null;
++            }
++            if (across != 0) {
++                return frame;
++            }
++            if (up == floor) {
++                return along >= 1 && along <= rise ? step : frame;
++            }
++            if (up == roof) {
++                return frame;
++            }
++            return head ? door : AIR;
++        }
++
++        /** The floor's top block: the street in the vestibule, each step of the flight, the landing past it. */
++        private static int floorAt(int along) {
++            return Math.max(0, Math.min(along, Layers.AIRLOCK_RISE));
++        }
++    }
++
++    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
++
++    private static BlockState orFrame(String id, BlockState frame) {
++        BlockState state = id.isEmpty() ? null : blockState(id);
++        return state == null ? frame : state;
++    }
++
++    /** The step's stairs, rising toward the door; without them a full frame block, which a player jumps up. */
++    private static BlockState step(String id, Direction out, BlockState frame) {
++        BlockState state = id.isEmpty() ? null : blockState(id);
++        if (state == null) {
++            return frame;
++        }
++        return state.hasProperty(BlockStateProperties.HORIZONTAL_FACING) ? state.setValue(BlockStateProperties.HORIZONTAL_FACING, out) : state;
++    }
++
++    /** The ladder up the pier's head from the sea floor, on its sea face and full of water like the sea around it. */
++    @Nullable
++    private static BlockState ladder(String id, Direction out) {
++        BlockState state = id.isEmpty() ? null : blockState(id);
++        if (state == null) {
++            return null;
++        }
++        if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
++            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, out);
++        }
++        return state.hasProperty(BlockStateProperties.WATERLOGGED) ? state.setValue(BlockStateProperties.WATERLOGGED, true) : state;
++    }
++
++    /** Where the cache barrel sits: the landing's wall, two blocks in from the door, under the terminal the tweaks mod sets over it. */
 +    @Nullable
 +    private static BlockPos airlockCache(LostCityProfile profile, CitySphere sphere) {
 +        BlockPos doorCell = sphere.getAirlockDoor();
@@ -718,7 +751,7 @@ index 02cf8bcd..e93a598d 100644
      private static void fillSphere(LostCityTerrainFeature feature, int centerx, int centery, int centerz, int radius,
                                     BlockState glass, BlockState sideBlock) {
          IDimensionInfo provider = feature.provider;
-@@ -99,7 +439,13 @@ public class Spheres {
+@@ -99,7 +482,13 @@ public class Spheres {
                              if (y < bottom) {
                                  bottom = y - 1;
                              }
@@ -733,7 +766,23 @@ index 02cf8bcd..e93a598d 100644
                          }
                          driver.incY();
                      }
-@@ -156,8 +502,11 @@ public class Spheres {
+@@ -111,6 +500,15 @@ public class Spheres {
+                                 driver.block(glass);
+                             }
+                         } else {
++                            // pack-pack: under an outer sea the dome's city ends at its glass. A tall building near the
++                            // rim reached out through the curve of the roof, its rooms air in the sea beside the glass.
++                            if (outerSeaLevel > -1000) {
++                                for (int above = y; above < maxY && above <= outerSeaLevel; above++) {
++                                    driver.block(feature.liquid);
++                                    driver.incY();
++                                }
++                                driver.current(x, y, z);
++                            }
+                             // Optionally clear above the sphere
+                             int yy = y;
+                             if (profile.CITYSPHERE_CLEARABOVE > 0) {
+@@ -156,8 +554,11 @@ public class Spheres {
                  } else if (dxdx + dzdz <= sqradiusOuter) {
                      // If we are in a space profile then we clear the sphere area too
                      if (profile.isFloating() || profile.isSpace()) {
@@ -747,7 +796,7 @@ index 02cf8bcd..e93a598d 100644
                              driver.block(y <= outerSeaLevel ? feature.liquid : air);
                              driver.incY();
                          }
-@@ -165,5 +514,6 @@ public class Spheres {
+@@ -165,5 +566,6 @@ public class Spheres {
                  }
              }
          }
@@ -813,7 +862,7 @@ index 4c808a3a..2f7d547f 100644
          int chunkX = coord.chunkX();
          int chunkZ = coord.chunkZ();
 diff --git a/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java b/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java
-index 7f166401..d19ecb6b 100644
+index 7f166401..080e1627 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/lost/CitySphere.java
 @@ -9,6 +9,7 @@ import mcjty.lostcities.worldgen.lost.cityassets.CityStyle;
@@ -833,7 +882,7 @@ index 7f166401..d19ecb6b 100644
  
      private boolean monorailNorthCandidate;
      private boolean monorailSouthCandidate;
-@@ -126,6 +129,43 @@ public class CitySphere implements ILostSphere {
+@@ -126,6 +129,45 @@ public class CitySphere implements ILostSphere {
          return radius;
      }
  
@@ -851,22 +900,24 @@ index 7f166401..d19ecb6b 100644
 +    }
 +
 +    /**
-+     * pack-pack: how far to the side of the monorail's middle line the airlock door goes. The tube to the
-+     * neighbouring dome on the airlock's side runs along the middle of the centre chunk's row or column, 15
-+     * blocks wide, and built after the airlock it took the door's place.
-+     */
-+    public static final int AIRLOCK_TUBE_CLEARANCE = 22;
-+
-+    /**
-+     * pack-pack: the door's lower block, one street level up, in the outermost block of glass at that height,
-+     * on the side of the dome facing the origin and AIRLOCK_TUBE_CLEARANCE blocks to the side of the tube.
++     * pack-pack: the airlock's door, the lower block, at the outer end of its pier: the pier leaves the outermost
++     * block of glass one street level up on the side of the dome facing the origin, Layers.AIRLOCK_LATERAL blocks to
++     * the side of the middle of the centre chunk's row or column, and runs Layers.AIRLOCK_PIER blocks out to sea,
++     * climbing Layers.AIRLOCK_RISE blocks on the way.
 +     */
 +    private static BlockPos airlockDoorOf(ChunkCoord centerChunk, BlockPos center, float radius) {
 +        Direction out = airlockFacing(center);
++        BlockPos mouth = airlockMouthOf(centerChunk, center, radius);
++        return mouth.relative(out, Layers.AIRLOCK_PIER).above(Layers.AIRLOCK_RISE);
++    }
++
++    /** pack-pack: where the pier leaves the glass: its cell in the outermost block of glass one street level up. */
++    private static BlockPos airlockMouthOf(ChunkCoord centerChunk, BlockPos center, float radius) {
++        Direction out = airlockFacing(center);
 +        Direction side = out.getClockWise();
-+        int tubeMiddle = ((side.getAxis() == Direction.Axis.X ? centerChunk.chunkX() : centerChunk.chunkZ()) << 4) + 8;
++        int rowMiddle = ((side.getAxis() == Direction.Axis.X ? centerChunk.chunkX() : centerChunk.chunkZ()) << 4) + 8;
 +        int lateral = (side.getAxis() == Direction.Axis.X ? center.getX() : center.getZ());
-+        int offset = tubeMiddle - AIRLOCK_TUBE_CLEARANCE - lateral;
++        int offset = rowMiddle - Layers.AIRLOCK_LATERAL - lateral;
 +        int glass = (int) radius;
 +        int along = (int) Math.floor(Math.sqrt(glass * glass - 1 - offset * offset));
 +        int x = center.getX() + out.getStepX() * along + (side.getAxis() == Direction.Axis.X ? offset : 0);
@@ -877,7 +928,7 @@ index 7f166401..d19ecb6b 100644
      public void setBlocks(BlockState glassBlock, BlockState baseBlock, BlockState sideBlock) {
          this.glassBlock = glassBlock;
          this.baseBlock = baseBlock;
-@@ -157,98 +197,68 @@ public class CitySphere implements ILostSphere {
+@@ -157,98 +199,68 @@ public class CitySphere implements ILostSphere {
       * Return true if there is a horizontal monorail here. This is the case if this chunk is on a city center multiple
       * (i.e. multiple of 16) and if there are cities left and right that both want a monorail in the correct direction
       */
@@ -1028,7 +1079,7 @@ index 7f166401..d19ecb6b 100644
      }
  
      /**
-@@ -260,7 +270,8 @@ public class CitySphere implements ILostSphere {
+@@ -260,7 +272,8 @@ public class CitySphere implements ILostSphere {
          if (city != null) {
              return city.getRadius() * profile.CITYSPHERE_FACTOR;
          }
@@ -1038,7 +1089,7 @@ index 7f166401..d19ecb6b 100644
      }
  
  
-@@ -364,7 +375,28 @@ public class CitySphere implements ILostSphere {
+@@ -364,7 +377,28 @@ public class CitySphere implements ILostSphere {
          return (cx-x)*(cx-x) + (cz-z)*(cz-z);
      }
  
@@ -1067,7 +1118,7 @@ index 7f166401..d19ecb6b 100644
          if (profile.CITYSPHERE_32GRID) {
              return (chunkX & 0x1f) == 8 && (chunkZ & 0x1f) == 8;
          } else {
-@@ -384,7 +416,9 @@ public class CitySphere implements ILostSphere {
+@@ -384,7 +418,9 @@ public class CitySphere implements ILostSphere {
          LostCityProfile profile = provider.getProfile();
  
          // First compute the base properties (chance, radius, center position)
@@ -1078,7 +1129,7 @@ index 7f166401..d19ecb6b 100644
          float radius = predef != null ? predef.getRadius() : getSphereRadius(center, provider, rand);
          BlockPos centerPosition = predef != null ? new BlockPos(predef.getCenterX(), profile.GROUNDLEVEL, predef.getCenterZ()) : getSphereCenterPosition(center, provider, rand);
  
-@@ -404,7 +438,7 @@ public class CitySphere implements ILostSphere {
+@@ -404,7 +440,7 @@ public class CitySphere implements ILostSphere {
                          int nz = chunkZ + dz;
                          // Deterministically compute the neighbor's base sphere
                          Random nrand = new Random(provider.getSeed() + nx * 961744153L + nz * 837971201L);
@@ -1087,7 +1138,7 @@ index 7f166401..d19ecb6b 100644
                          if (!nEnabled) {
                              continue; // Disabled neighbors cannot suppress this one
                          }
-@@ -428,6 +462,9 @@ public class CitySphere implements ILostSphere {
+@@ -428,6 +464,9 @@ public class CitySphere implements ILostSphere {
          }
  
          CitySphere citySphere = new CitySphere(center, radius, centerPosition, finalEnabled);
@@ -1097,7 +1148,7 @@ index 7f166401..d19ecb6b 100644
          if (finalEnabled) {
              citySphere.monorailNorthCandidate = rand.nextFloat() < profile.CITYSPHERE_MONORAIL_CHANCE;
              citySphere.monorailSouthCandidate = rand.nextFloat() < profile.CITYSPHERE_MONORAIL_CHANCE;
-@@ -475,7 +512,14 @@ public class CitySphere implements ILostSphere {
+@@ -475,7 +514,14 @@ public class CitySphere implements ILostSphere {
                  updateCache(coord, sphere);
                  return sphere;
              } else {

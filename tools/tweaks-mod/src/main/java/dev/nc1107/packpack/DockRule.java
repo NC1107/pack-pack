@@ -5,8 +5,9 @@ import java.util.Set;
 
 /**
  * Where the sub lies to dock at a dome airlock and when she counts as docked, apart from the world so it can be tested
- * without a game. The side door's cell is the anchor: docked, it sits out from the airlock door with the starboard side
- * toward the dome, as near as her hull clears the dome's glass and the floor (see {@link #plan}).
+ * without a game. The side door's cell is the anchor: docked, it sits out from the airlock door at the end of the dome's
+ * pier, level with it, with the starboard side toward the dome, as near as her hull clears the pier, the dome's glass and
+ * the floor (see {@link #plan}).
  */
 final class DockRule {
     /** Door to door, from the dome's airlock out to the sub's side door, at the nearest and at the furthest the plan tries. */
@@ -118,20 +119,22 @@ final class DockRule {
     }
 
     /**
-     * The nearest berth that her hull clears: the first gap and lift, nearest and lowest first, at which no hull block lies in
-     * a blocked cell, and she can be eased there from {@code from} without a hull block in a solid cell on the way. {@code hull}
-     * is each hull block's offset from the side door's anchor once she lies at the berth's heading and trim. When none clears,
-     * the one with the fewest hull blocks in the way.
+     * The nearest berth that her hull clears: the first gap and lift at which no hull block lies in a blocked cell, and she
+     * can be eased there from {@code from} without a hull block in a solid cell on the way. Her side door level with the
+     * airlock's comes first, at the nearest gap that clears (the airlock's pier stands its door at a docked sub's door height),
+     * and only when no gap at that height clears is she lifted, a block at a time. {@code hull} is each hull block's offset
+     * from the side door's anchor once she lies at the berth's heading and trim. When none clears, the one with the fewest
+     * hull blocks in the way.
      */
     static Plan plan(double doorX, double doorY, double doorZ, int outX, int outZ, double[][] hull, Blocked blocked, Pose from,
                      Blocked solid) {
         int gapSteps = (int) Math.round((GAP_MAX - GAP) / PLAN_STEP);
         int liftSteps = (int) Math.round(LIFT_MAX / PLAN_STEP);
         Plan best = null;
-        for (int ring = 0; ring <= gapSteps + liftSteps; ring++) {
-            for (int g = Math.max(0, ring - liftSteps); g <= Math.min(ring, gapSteps); g++) {
+        for (int l = 0; l <= liftSteps; l++) {
+            for (int g = 0; g <= gapSteps; g++) {
                 double gap = GAP + g * PLAN_STEP;
-                double lift = (ring - g) * PLAN_STEP;
+                double lift = l * PLAN_STEP;
                 Pose anchor = berth(doorX, doorY, doorZ, outX, outZ, gap, lift);
                 int contacts = contacts(anchor, hull, blocked, best == null ? Integer.MAX_VALUE : best.contacts());
                 Plan candidate = new Plan(gap, lift, contacts);

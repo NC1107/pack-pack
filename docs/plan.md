@@ -479,7 +479,7 @@ The sea floor needs real elevation, like ridges, trenches and plateaus.
 - Domes sit at the bottom of a basin, past the suit's rating (2026-12-07).
   The first version (2026-12-05) stood each dome on a plateau at y -22 inside the suit's rating, ringed by a moat at y -56.
   In play the plateau read as a large artificial hill with the airlock on top at about 207 m, inside the suit's 220 m, so the suit could still reach the door.
-  Now each dome stands on the flat bottom of a basin, 104 blocks in radius at y -43 (the street, so 227 m at the eyes on the bottom and 226 m at the airlock door, which is one block up), and the bottom rises over the next 232 blocks to the plain.
+  Now each dome stands on the flat bottom of a basin, 104 blocks in radius at y -43 (the street, so 227 m at the eyes on the bottom; the airlock door was one block up at 226 m until it moved to the end of a raised pier at 221 m, below), and the bottom rises over the next 232 blocks to the plain.
   A walker meets the 220 m limit on that slope about 90 blocks short of the door, and the walk on under Deep Seas' pressure (about 2 hearts a second at the bottom) is more than a full health bar lasts.
   A player moors the sub (rated 450 m) right in front of the airlock and keys in within a few seconds of stepping out, at a cost of a few hearts.
   The basin is `SeaFloor.java` in the patched Lost Worlds (every dome is on the 1024 block grid, so it is a pure function of x and z, seamless with the plain), the dome profile's ground level and the noise settings' floor follow `DOME_FLOOR_Y`, and `citySphereChance` is 1 so no basin is left without its dome.
@@ -487,7 +487,7 @@ The sea floor needs real elevation, like ridges, trenches and plateaus.
   The start stays on the plain (`START_FLOOR_Y`).
   Structures stay 380 blocks from a dome's centre (`DomeClearance`), since they place themselves at a fixed height.
   The boss band (`TRENCH_TOP_Y`, -56 to -36) takes in the basin's bottom and the lower slope: a boss is rare (0.002 a second, one at a time) and stays near where it was found.
-  `check_worldgen` fails if the airlock is not 5 to 12 m past the suit's rating at the eyes, if the ground in front of it is not level (90%) or not mostly open water (80%, reefs grow on a few columns in the warm ocean), if the basin's bottom is inside the rating, if a walker held to the suit's depth gets within 60 blocks of the door, or if the basin's rim cannot be walked to or has cliffs.
+  `check_worldgen` fails if the airlock's door is not 1 to 12 m past the suit's rating at the eyes or the pier's foot 5 to 12 m, if the ground in front of it is not level (90%) or not mostly open water (80%, reefs grow on a few columns in the warm ocean), if the basin's bottom is inside the rating, if a walker held to the suit's depth gets within 60 blocks of the door, or if the basin's rim cannot be walked to or has cliffs.
 - Every dome has its airlock door, and the airlock is the only way in (2026-12-07).
   The glass tube to the next dome on the airlock's side runs along the middle of the dome's chunk row, where the door was, and Lost Cities built it after the airlock, so it took the door's place: only the first dome, whose tube towards spawn is never built, had a door, and `check_worldgen` had been relaxed to let the others go without.
   The door now sits 22 blocks to the side of that line (`CitySphere.AIRLOCK_TUBE_CLEARANCE`), and every dome must have one again.
@@ -498,6 +498,18 @@ The sea floor needs real elevation, like ridges, trenches and plateaus.
   On the basin's bottom the tubes lie on the sand, and Hybrid Aquatic's mounds replaced their floor with dead coral; the tweaks mod's `WorldGenRegionMixin` keeps dome glass and the airlock door from being replaced while a chunk generates.
   The tubes take their height from the domes' profile all the way (patched `Monorails`), so the drowned cities' profile outside the domes keeps the plain's ground level: giving it the domes' street level buried drowned cities, sent their bridge supports to the bottom of the world and cut cliffs round the basins' rims.
 - Done: the old note about this below is kept for the reasoning.
+- The glass tubes between domes are gone and the airlock stands at the end of a pier (2026-12-18, after Nick's playtest).
+  In play the door was at street level, the sub's side door four blocks over her keel, and her fins kept her side off the glass, so the doors never met; the tubes did not look good either.
+  `monorailChance` is 0, so no tube is built, and the tube-only code went (the tube lights in the patched Lost Cities, the tube height patch, `check_worldgen`'s tube checks); Lost Worlds still keeps structures out of the old tube corridors.
+  The pier leaves the glass where the tube's door was, one block over the street, climbs five steps and ends nine blocks out in a landing over open water, its head standing on the sea floor with a ladder up it (`tools/airlock_pier.py`, `world_layers.AIRLOCK_*`).
+  Its door is at y -37, the height of the start sub's side door with her keel two water blocks over the basin's bottom, which is how far the helm keeps every hull block from anything solid when it docks her.
+  That is 221.4 m at the eyes, 1.4 m past the suit's 220 m; the basin's bottom at the pier's foot stays 227.4 m, so a diver who leaves a sub moored in front of it still crosses the floor under Deep Seas' pressure and climbs the ladder.
+  The helm now looks for a berth level with the door first and lifts her only when no gap clears; at the benchmark seed's dome she docks 5 blocks out, level, with the pier between her bow planes and stern fins.
+  The bow planes start two blocks further forward (x 6 instead of 4) so they stay the helm's two blocks clear of the pier; with the old planes she lay 8 out.
+  `check_worldgen` checks the pier against its blueprint (unbreakable frame, support and door, dry inside, ladder), the door's height over the floor at the pier's foot, both depths, and that the start sub docks level with the door within 6 blocks, every hull block two clear of anything solid.
+  The sea lanterns sit on the glass roof, outside it, and the cache barrel and the terminal over it have a second layer of frame behind them: the old tube had both set into its only wall, so breaking one opened the dome to the sea, which the seal check now sees because it follows the dome's air out along the pier.
+  Domes generated before this keep their old airlock, which the helm no longer finds (it looks for the door where the pier puts it).
+  `ch1.dock` reloads the server after its wall of stone is taken away again: Sable went on colliding with the stone it had seen close under her, and with the door raised she waits only a few blocks over the box, so she struck it easing in, rolled onto her side and lay on the floor.
 - Real elevation means changing the Lost Worlds ground function, which a datapack cannot do.
   The reviewer recommends a patched copy of Lost Worlds with a multi-scale ground function that is flat under domes, and a taller vertical budget.
   Replacing the generator with the vanilla one would lose the dry dome interiors, so it is not recommended.

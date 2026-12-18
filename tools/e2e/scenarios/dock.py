@@ -95,7 +95,7 @@ def wait_for(flight, phase: str, seconds: float, overlaps: list[int] | None = No
 
 
 def check_clear_of_the_world(ctx: Context, flight) -> None:
-    """Docked, no hull block lies in a block of the world (the basin floor, the glass, the tube), and the berth was planned
+    """Docked, no hull block lies in a block of the world (the basin floor, the glass, the pier), and the berth was planned
     with every hull block a cell clear of anything solid."""
     dock = dock_state(flight)
     print(f"docked at {flight.last['pos']} keel {flight.last['keel_min_y']} plan_contacts {dock.get('plan_contacts')} "
@@ -148,7 +148,7 @@ def fly_to(flight, point: tuple[float, float], limit_s: float) -> bool:
 
 
 def sail_to_dome(ctx: Context, dome: int):
-    """Boots, launches and sails her east along z 0, north of the first dome and its tube, and then south to the standoff in front
+    """Boots, launches and sails her east along z 0, north of the first dome, and then south to the standoff in front
     of the door of a dome further along the row. Returns the flight, the door and the way it faces, or None."""
     world = ctx.boot()
     door = door_of_dome(world, dome)
@@ -191,6 +191,10 @@ def check_no_berth(ctx: Context, flight, door: tuple[int, int, int], out: tuple[
     press_dock(flight)
     ctx.check("DOCK off again", not dock_state(flight)["on"], str(dock_state(flight)))
     server.rcon(f"fill {box} minecraft:water replace minecraft:stone", resend=True)
+    # Sable kept colliding with the stone it had seen close under her after the fill took it away again (2026-12-18,
+    # with the door raised on its pier she waits a few blocks over the box): she struck it easing in, rolled onto
+    # her side and lay on the sea floor. A reload builds its view of the world again from the saved chunks.
+    flight.reload()
     flight.advance(20)
 
 
@@ -219,7 +223,7 @@ def dock_at(ctx: Context, placement: Placement, no_berth_check: bool = False) ->
     ctx.check("DOCK is on", dock_state(flight)["on"], str(dock_state(flight)))
     overlaps: list[int] = []
     locked = wait_for(flight, "locked", DOCK_LIMIT_S, overlaps)
-    ctx.check("easing in, no hull block lies in the glass, the tube or the floor", bool(overlaps) and max(overlaps) == 0,
+    ctx.check("easing in, no hull block lies in the glass, the pier or the floor", bool(overlaps) and max(overlaps) == 0,
               f"{len(overlaps)} samples, worst {max(overlaps, default=-1)}")
     ctx.check(f"the helm eases her in and locks her within {DOCK_LIMIT_S:g} s", locked, str(dock_state(flight)))
     if not locked:

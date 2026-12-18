@@ -66,7 +66,8 @@ RUG = "farmersdelight:canvas_rug"
 # was measured at. The stowage lockers in the bilge and the lab bench without its shelves moved her neutral again: the model
 # puts her at 0.972 neutral, and 2.9 percent heavy at 1.0035. The plank and plate floors (Sable weighs every plank at half a block), the canvas rugs and the tail and bow planes (plating
 # that makes the skin beside it heavier than it lifts) moved her once more, and the larger swept fins and lamps instead of floor tiles again after that: the model puts her at
-# 2.9 percent heavy at 1.108.
+# 2.9 percent heavy at 1.108. The bow planes, cut back two blocks from the door to clear the dome airlock's pier, leave her
+# 2.8 percent heavy at the same mass.
 # Below neutral a diving sub cannot start from rest, because Deep Seas cuts the tank's downward force
 # tenfold under 0.01 m/s.
 HULL_MASS = 1.0918
@@ -569,12 +570,14 @@ def floors(placed: dict[Cell, str]) -> dict[Cell, str]:
 # Plating one block thick, each a swept triangle: the trailing edge is straight and the leading edge falls back a block
 # for every block out, a 45 degree diagonal whose steps are even. The stern ones start two blocks in from
 # the stern face, where the transom is two blocks thick, so that no skin block between a fin and the transom becomes
-# Interior-state (mass without lift). None of it stands where the door, the ladder or the screw are.
+# Interior-state (mass without lift). None of it stands where the door, the ladder or the screw are. Docked, the dome
+# airlock's pier (3 wide, centred on the door) stands between the bow planes and the stern fins, so both stay more than
+# DOCK_CLEARANCE blocks fore and aft of it: the bow planes start four blocks forward of the door, the stern fins five aft.
 STERN_TRAIL = XMIN + TRANSOM_THICKNESS
 STERN_ROOT_LEAD = -3
 STERN_TIP = 10
 BOW_PLANES_Y = CY - 1
-BOW_TRAIL = 4
+BOW_TRAIL = 6
 BOW_ROOT_LEAD = 9
 BOW_TIP = 9
 SWEPT_BLOCKS_PER_BLOCK_OUT = 1

@@ -1,12 +1,14 @@
 """Render the inside of a dome to pictures, from a world's region files or from a planned layout, without the game.
 
-    python3 tools/dome_view.py region <region dir> <cx> <cy> <cz> <radius> <out dir>
+    python3 tools/dome_view.py region <region dir> <cx> <cy> <cz> <radius> <out dir> [--door X Y Z]
     python3 tools/dome_view.py plan <plan.json> <out dir>
 
 A plan file is what `DomeCityPreview` (tweaks mod, `./gradlew domeCityPreview`) writes: the blocks the first dome's
 city generator puts in a dome, so a layout can be judged before a server is booted, and the same pictures of the
-generated world show what the game made of it. Each run writes a map from above, two cut-away views from opposite
-corners, a view from the airlock along the main street and a cross section through the middle.
+generated world show what the game made of it. Each run writes a map from above, the same map cut away at head height
+on the street and on the walkway storey, two cut-away views from opposite corners and a cross section each way through
+the middle. The airlock's pier is drawn too, glass and all, out to its door (the lower block `--door` names; a plan
+file has it): it is the way into the city.
 """
 
 from __future__ import annotations
@@ -22,10 +24,17 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+import airlock_pier
+import world_layers as layers
+
 REPO = Path(__file__).resolve().parent.parent
 CLIENT_JAR = REPO / ".cache/minecraft/versions/1.21.1/1.21.1.jar"
 JAR_DIRS = (REPO / "run/server/mods", REPO / ".cache")
 
+# Cut-away maps: everything up to a player's head on the street, and on the city's walkway storey, whose floor is
+# three storeys of five over the street (DomeCity.WALK_STOREY), so the bridges and what they land on show.
+STREET_CUT = 3
+WALKWAY_CUT = 3 * 5 + 3
 # Never drawn: what a player looks through.
 SEE_THROUGH = {"minecraft:air", "minecraft:cave_air", "minecraft:light", "minecraft:void_air", "minecraft:barrier",
                "minecraft:structure_void"}
@@ -119,14 +128,12 @@ class Volume:
         self.origin = origin
 
     @staticmethod
-    def from_region(region_dir: Path, centre: tuple[int, int, int], radius: int, below: int = 12) -> "Volume":
-        import sys
-        sys.path.insert(0, str(REPO / "tools"))
+    def from_region(region_dir: Path, centre: tuple[int, int, int], radius: int, below: int = 12, margin: int = 2) -> "Volume":
         from region import Region, section_ids
 
         cx, cy, cz = centre
-        x0, z0, y0 = cx - radius - 2, cz - radius - 2, cy - below
-        size_x = size_z = 2 * radius + 5
+        x0, z0, y0 = cx - radius - margin, cz - radius - margin, cy - below
+        size_x = size_z = 2 * (radius + margin) + 1
         size_y = radius + below + 3
         index: dict[str, int] = {"minecraft:air": 0}
         ids = np.zeros((size_y, size_z, size_x), dtype=np.int32)
@@ -166,15 +173,23 @@ class Volume:
         return np.array(self.palette, dtype=object)
 
 
-def visible_mask(volume: Volume, centre: tuple[int, int, int], radius: float, keep_shell: bool) -> np.ndarray:
+def visible_mask(volume: Volume, centre: tuple[int, int, int], radius: float, keep_shell: bool,
+                 pier: dict[tuple[int, int, int], str] | None = None) -> np.ndarray:
+    """What is drawn: the solid blocks inside the shell, and every block of the airlock's pier, its glass included."""
     names = volume.names()
+    air = np.array([name in SEE_THROUGH for name in names])[volume.ids]
     hidden = np.array([name in SEE_THROUGH or (not keep_shell and name in SHELL) for name in names])
     solid = ~hidden[volume.ids]
     x0, y0, z0 = volume.origin
     size_y, size_z, size_x = volume.ids.shape
     ys, zs, xs = np.meshgrid(np.arange(size_y) + y0, np.arange(size_z) + z0, np.arange(size_x) + x0, indexing="ij")
     inside = (xs - centre[0]) ** 2 + (zs - centre[2]) ** 2 + (ys - centre[1]) ** 2 <= (radius + 0.5) ** 2
-    return solid & inside
+    mask = solid & inside
+    for x, y, z in pier or ():
+        at = (y - y0, z - z0, x - x0)
+        if all(0 <= i < n for i, n in zip(at, mask.shape, strict=True)):
+            mask[at] = not air[at]
+    return mask
 
 
 def shade(colour: tuple[int, int, int], factor: float) -> tuple[int, int, int]:
@@ -276,18 +291,29 @@ def section(volume: Volume, mask: np.ndarray, colours: Colours, along_x: bool, a
     return image
 
 
+def pier_cells(centre: tuple[int, int, int], door: tuple[int, int, int] | None) -> dict[tuple[int, int, int], str]:
+    """The airlock's pier whose door's lower block is `door`, as Lost Cities builds it."""
+    return airlock_pier.cells(door, airlock_pier.out_of((centre[0], centre[2]), door)) if door else {}
+
+
 def render(volume: Volume, centre: tuple[int, int, int], radius: float, out: Path, marks: list[tuple[int, int, str]],
-           prefix: str = "") -> list[Path]:
+           prefix: str = "", door: tuple[int, int, int] | None = None) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)  # NOSONAR a local tool writing where its user says
     colours = Colours()
-    mask = visible_mask(volume, centre, radius - 0.5, keep_shell=False)
+    mask = visible_mask(volume, centre, radius - 0.5, keep_shell=False, pier=pier_cells(centre, door))
     # Only what stands on or over the street: the ground under it is the same everywhere.
     street = centre[1] - volume.origin[1]
     floor_only = mask.copy()
     floor_only[: max(0, street - 1)] = False
     written = []
+    street_cut = floor_only.copy()
+    street_cut[street + STREET_CUT:] = False
+    walkway_cut = floor_only.copy()
+    walkway_cut[street + WALKWAY_CUT:] = False
     pictures = {
         "map": top_map(volume, floor_only, colours, marks=marks),
+        "map_street": top_map(volume, street_cut, colours, marks=marks),
+        "map_walkway": top_map(volume, walkway_cut, colours, marks=marks),
         "iso_a": iso(volume, floor_only, colours, 0),
         "iso_b": iso(volume, floor_only, colours, 2),
         "section_x": section(volume, floor_only, colours, True, centre[0]),
@@ -310,21 +336,25 @@ def main() -> None:
     region.add_argument("cz", type=int)
     region.add_argument("radius", type=int)
     region.add_argument("out", type=Path)
-    region.add_argument("--door", type=int, nargs=3)
+    region.add_argument("--door", type=int, nargs=3, help="the lower block of the airlock's door, to draw its pier")
     plan = sub.add_parser("plan")
     plan.add_argument("plan", type=Path)
     plan.add_argument("out", type=Path)
     args = parser.parse_args()
     if args.source == "region":
         centre = (args.cx, args.cy, args.cz)
-        volume = Volume.from_region(args.region_dir, centre, args.radius)
-        marks = [(args.door[0], args.door[2], "airlock")] if args.door else []
-        paths = render(volume, centre, args.radius, args.out, marks)
+        door = tuple(args.door) if args.door else None
+        volume = Volume.from_region(args.region_dir, centre, args.radius, margin=layers.AIRLOCK_PIER + 4 if door else 2)
+        marks = [(door[0], door[2], "airlock")] if door else []
+        paths = render(volume, centre, args.radius, args.out, marks, door=door)
     else:
         volume, data = Volume.from_plan(args.plan)
         centre = tuple(data["centre"])
-        door = data["door"]
-        paths = render(volume, centre, data["radius"], args.out, [(door[0], door[2], "airlock")])
+        # A plan's door is where the pier leaves the glass, one block over the street.
+        mouth = data["door"]
+        out = airlock_pier.out_of((centre[0], centre[2]), mouth)
+        door = (mouth[0] + out[0] * layers.AIRLOCK_PIER, mouth[1] + layers.AIRLOCK_RISE, mouth[2] + out[1] * layers.AIRLOCK_PIER)
+        paths = render(volume, centre, data["radius"], args.out, [(door[0], door[2], "airlock")], door=door)
     for path in paths:
         print(path)
 

@@ -21,6 +21,7 @@ import numpy as np
 import build_worldgen
 import salvage
 import start_sub
+import world_layers
 from e2e import find, pregen
 from e2e.result import Run
 from e2e.scenarios.context import prune
@@ -67,20 +68,19 @@ def stored(server: ServerInstance) -> Cell:
     return cell
 
 
-# The patched Lost Cities sets every airlock door this many blocks to the side of the middle of the dome's chunk row
-# (CitySphere.AIRLOCK_TUBE_CLEARANCE), clear of the glass tube to the next dome that runs along it.
-AIRLOCK_TUBE_CLEARANCE = 22
 # How far a dome's centre moves from the middle of its chunk.
 CENTRE_JITTER = 8
 
 
 def door_cell(centre: tuple[int, int], radius: int) -> tuple[int, int]:
     """The x and z of the door of a dome on the first dome's row east of the origin, as CitySphere.airlockDoorOf puts
-    it: on the west side, in the outermost glass one block over the street, beside the tube."""
+    it: on the west side, at the sea end of the pier that leaves the outermost glass AIRLOCK_LATERAL blocks to the side of
+    the middle of the dome's chunk row."""
     chunk_z = build_worldgen.DOME_GRID_OFFSET[1] * 16
-    z = chunk_z + 8 - AIRLOCK_TUBE_CLEARANCE
+    z = chunk_z + 8 - world_layers.AIRLOCK_LATERAL
     offset = z - centre[1]
-    return centre[0] - math.floor(math.sqrt(radius * radius - 1 - offset * offset)), z
+    glass = centre[0] - math.floor(math.sqrt(radius * radius - 1 - offset * offset))
+    return glass - world_layers.AIRLOCK_PIER, z
 
 
 def door_box() -> tuple[range, range]:
@@ -88,7 +88,7 @@ def door_box() -> tuple[range, range]:
 
     The first dome is the grid's anchor (build_worldgen.DOME_GRID_OFFSET). Lost Cities moves its centre up to 8 blocks
     from the middle of that chunk and rolls its radius from the city radius times the sphere factor (a float, so the
-    smallest can round down by one), and the door is on the side facing the origin (west), beside the tube."""
+    smallest can round down by one), and the door is on the side facing the origin (west)."""
     chunk_x, chunk_z = (c * 16 for c in build_worldgen.DOME_GRID_OFFSET)
     low = int(build_worldgen.DOME_CITY_RADIUS[0] * build_worldgen.DOME_SPHERE_FACTOR) - 1
     high = int((build_worldgen.DOME_CITY_RADIUS[1] - 1) * build_worldgen.DOME_SPHERE_FACTOR)
@@ -254,8 +254,8 @@ def run_first_airlock(java: str | None, memory: str, seed: str | None, keep: boo
               f"reported {airlock}, door {door}")
     first = found.get("first dome")
     run.check("`packpack find dome` reports the first dome's centre on the side of the door away from the origin",
-              door is not None and first is not None and abs(first.cell[2] - door[2]) <= AIRLOCK_TUBE_CLEARANCE + CENTRE_JITTER
-              and 0 < first.cell[0] - door[0] <= build_worldgen.DOME_CITY_RADIUS[1] * build_worldgen.DOME_SPHERE_FACTOR,
+              door is not None and first is not None and abs(first.cell[2] - door[2]) <= world_layers.AIRLOCK_LATERAL + CENTRE_JITTER
+              and 0 < first.cell[0] - door[0] <= build_worldgen.DOME_CITY_RADIUS[1] * build_worldgen.DOME_SPHERE_FACTOR + world_layers.AIRLOCK_PIER,
               f"first dome {first}, door {door}")
     run.check("the Council Bearing compass points at the door block", door is not None and reading.compass == door,
               f"compass {reading.compass}, door {door}")

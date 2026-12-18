@@ -1,3 +1,5 @@
+fill ~-11 ~0 ~10 ~-11 ~0 ~10 minecraft:sand
+fill ~-11 ~1 ~10 ~-11 ~1 ~11 minecraft:sand
 fill ~-11 ~2 ~-15 ~-11 ~2 ~-12 minecraft:sand
 fill ~-11 ~2 ~10 ~-11 ~2 ~12 minecraft:sand
 fill ~-10 ~0 ~-11 ~-10 ~0 ~-6 minecraft:sand
@@ -36,5 +38,3 @@ fill ~-6 ~2 ~-12 ~-5 ~2 ~-8 minecraft:sand
 fill ~-6 ~2 ~8 ~-5 ~2 ~8 minecraft:sand
 fill ~-6 ~2 ~11 ~-4 ~2 ~12 minecraft:sand
 fill ~-6 ~2 ~16 ~-6 ~2 ~16 minecraft:sand
-fill ~-4 ~2 ~-13 ~-4 ~2 ~-8 minecraft:sand
-fill ~-3 ~2 ~-15 ~-3 ~2 ~-8 minecraft:sand

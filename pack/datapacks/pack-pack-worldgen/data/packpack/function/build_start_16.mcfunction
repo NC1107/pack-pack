@@ -1,3 +1,4 @@
+fill ~-4 ~1 ~-18 ~-4 ~1 ~-16 minecraft:gravel
 fill ~-4 ~1 ~13 ~-4 ~1 ~14 minecraft:gravel
 fill ~-4 ~1 ~16 ~-4 ~1 ~16 minecraft:gravel
 fill ~-4 ~2 ~-6 ~-4 ~3 ~-6 minecraft:gravel
@@ -20,9 +21,10 @@ fill ~1 ~0 ~9 ~2 ~0 ~10 minecraft:gravel
 fill ~1 ~1 ~-18 ~1 ~1 ~-18 minecraft:gravel
 fill ~1 ~1 ~16 ~1 ~1 ~16 minecraft:gravel
 fill ~2 ~1 ~-17 ~2 ~1 ~-17 minecraft:gravel
+fill ~2 ~3 ~-10 ~2 ~3 ~-10 minecraft:gravel
 fill ~3 ~1 ~-6 ~3 ~1 ~-4 minecraft:gravel
-fill ~3 ~2 ~-12 ~3 ~2 ~-12 minecraft:gravel
-fill ~3 ~2 ~-9 ~3 ~2 ~-8 minecraft:gravel
+fill ~3 ~2 ~-12 ~3 ~2 ~-10 minecraft:gravel
+fill ~3 ~2 ~-8 ~3 ~2 ~-8 minecraft:gravel
 fill ~3 ~2 ~-6 ~3 ~2 ~-6 minecraft:gravel
 fill ~3 ~2 ~17 ~3 ~2 ~17 minecraft:gravel
 fill ~4 ~0 ~-6 ~6 ~0 ~-3 minecraft:gravel
@@ -36,5 +38,3 @@ fill ~5 ~3 ~-10 ~5 ~3 ~-10 minecraft:gravel
 fill ~6 ~0 ~7 ~6 ~0 ~8 minecraft:gravel
 fill ~6 ~1 ~-7 ~7 ~1 ~-7 minecraft:gravel
 fill ~6 ~2 ~-12 ~6 ~2 ~-9 minecraft:gravel
-fill ~7 ~0 ~-6 ~7 ~0 ~-5 minecraft:gravel
-fill ~7 ~0 ~3 ~7 ~0 ~6 minecraft:gravel

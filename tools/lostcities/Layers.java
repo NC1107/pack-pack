@@ -6,6 +6,12 @@ package mcjty.lostcities.worldgen.lost;
  */
 public final class Layers {
     public static final int CHUNK_REACH = 12;
+    /** Steps the airlock's pier climbs from the street to its landing and door. */
+    public static final int AIRLOCK_RISE = 5;
+    /** Blocks from where the pier leaves the dome's glass out to its door. */
+    public static final int AIRLOCK_PIER = 9;
+    /** Blocks the pier leaves the glass to the side of the middle of the dome's chunk row. */
+    public static final int AIRLOCK_LATERAL = 22;
     public static final int VENT_GRID = 1024;
     public static final int VENT_X = 1152;
     public static final int VENT_Z = 640;

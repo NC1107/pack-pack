@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Writes the first dome's city plan for a few domes as JSON, for {@code tools/dome_view.py plan} to draw, so a layout
+ * Writes the first dome's city plan for a few domes as JSON, with the airlock's pier Lost Cities builds, for {@code tools/dome_view.py plan} to draw, so a layout
  * can be judged without booting the game: {@code ./gradlew domeCityPreview} (into {@code run/dome-city/plans} of the
  * checkout, or the folder given as {@code -Pout}).
  */
@@ -34,8 +34,9 @@ public final class DomeCityPreview {
         for (Map.Entry<String, DomeCity.Site> entry : sites().entrySet()) {
             DomeCity.Site site = entry.getValue();
             DomeCity.Plan plan = DomeCity.plan(site);
-            DomeCity.Canvas canvas = DomeCity.wholeDome(site);
+            DomeCity.Canvas canvas = AirlockPier.canvas(site);
             plan.draw(canvas);
+            AirlockPier.lay(plan, canvas);
             Path file = out.resolve(entry.getKey() + ".json");
             Files.writeString(file, json(plan, canvas));
             System.out.println(file + " " + plan.buildings.size() + " buildings");

@@ -8,6 +8,7 @@ import build_worldgen as wg
 import check_worldgen
 import lc_villages
 import start_sub
+import world_layers
 import worldgen_scan
 import wrecks
 
@@ -87,6 +88,8 @@ def test_domes_are_only_entered_through_the_airlock():
     spheres = profile["cityspheres"]
     assert spheres["airlockDoor"] == "packpack_tweaks:dome_airlock"
     assert spheres["airlockFrame"] == "packpack_tweaks:dome_glass"
+    assert spheres["airlockSupport"] == "packpack_tweaks:dome_hull"
+    assert spheres["monorailChance"] == 0.0, "no glass tubes join the domes, so nothing goes round the airlock"
 
 
 def test_chapter1_advancements_the_tweaks_mod_awards_exist():
@@ -188,9 +191,11 @@ def test_the_basin_clearance_for_structures_covers_its_rim():
 def test_the_airlock_and_the_basin_bottom_are_just_past_the_suit_and_the_start_inside_it():
     eye, rating = check_worldgen.PLAYER_EYE_HEIGHT, wg.suit_depth_metres()
     low, high = (rating + margin for margin in check_worldgen.DOOR_PAST_RATING_M)
-    # The door's lower block is one over the street, which is the basin's floor.
-    assert low <= check_worldgen.eye_depth_m(wg.DOME_FLOOR_Y + 1) <= high
-    assert check_worldgen.eye_depth_m(wg.DOME_FLOOR_Y) > rating
+    # The door's lower block is at the top of its pier, at a docked sub's door height.
+    assert low <= check_worldgen.eye_depth_m(world_layers.AIRLOCK_DOOR_Y) <= high
+    # The pier's foot stands on the basin's floor, whose first water block is the domes' ground level.
+    low, high = (rating + margin for margin in check_worldgen.FOOT_PAST_RATING_M)
+    assert low <= check_worldgen.eye_depth_m(wg.DOME_FLOOR_Y) <= high
     assert wg.SEA_LEVEL - (wg.START_FLOOR_Y + eye) < rating
     assert wg.DOME_FLOOR_Y - wg.BASIN_SEABED_Y == wg.DOME_RAISE
     assert wg.BASIN_FLOOR_RADIUS < wg.BASIN_RIM_RADIUS

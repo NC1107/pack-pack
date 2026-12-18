@@ -76,6 +76,13 @@ final class DomeCityRooms {
                     take(back[0] + building.front.dp * step, back[1] + building.front.dq * step);
                 }
             }
+            for (DomeCityBuildings.Opening opening : building.openings) {
+                if (opening.storey() == storey) {
+                    for (int step = 1; step <= 2; step++) {
+                        take(opening.p() - opening.out().dp * step, opening.q() - opening.out().dq * step);
+                    }
+                }
+            }
         }
 
         boolean free(int p, int q) {
@@ -177,7 +184,9 @@ final class DomeCityRooms {
                     boolean byDoor = Math.abs(wp - door[0]) + Math.abs(wq - door[1]) <= 1
                             || backDoor && Math.abs(wp - back[0]) + Math.abs(wq - back[1]) <= 1;
                     boolean byLadder = Math.abs(cell[0] - ladder[0]) + Math.abs(cell[1] - ladder[1]) <= 1;
-                    if (byDoor || byLadder || building.isWindow(wp, wq) || topped.contains(cell[0] * 4096L + cell[1])) {
+                    int storey = (floorY - building.plan.street) / DomeCity.STOREY;
+                    if (byDoor || byLadder || building.isWindow(wp, wq) || building.nearOpening(wp, wq, storey)
+                            || topped.contains(cell[0] * 4096L + cell[1])) {
                         continue;
                     }
                     g.put(cell[0], floorY + 2, cell[1], state.replace("{F}", g.face(away)));

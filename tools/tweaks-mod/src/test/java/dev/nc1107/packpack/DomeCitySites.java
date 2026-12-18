@@ -7,8 +7,8 @@ import java.util.TreeMap;
 /** Domes to test the city plan on: the benchmark seed's first dome and made-up ones placed the way Lost Cities places them. */
 final class DomeCitySites {
 
-    /** The benchmark seed's first dome, as the server worked it out (centre, radius, airlock door). */
-    static final DomeCity.Site BENCHMARK = new DomeCity.Site(637, -43, 127, 63.5, 576, -42, 114, 648, 136, "Kelp Landing");
+    /** The benchmark seed's first dome, as the server worked it out (centre, radius, where the airlock's pier leaves the glass). */
+    static final DomeCity.Site BENCHMARK = new DomeCity.Site(637, -43, 127, 63.5, 576, -42, 114, "Kelp Landing");
 
     /** How far Lost Cities moves a dome's centre from its chunk's middle, and the radii the pack's domes are rolled in. */
     private static final int CENTRE_JITTER = 8;
@@ -32,15 +32,15 @@ final class DomeCitySites {
     }
 
     /**
-     * A dome on the first dome's grid cell with its door where the patched Lost Cities puts it (CitySphere.airlockDoorOf):
-     * on the side facing the origin, in the glass one block over the street, 22 blocks to the side of the tube line.
+     * A dome on the first dome's grid cell with its airlock's pier leaving the glass where the patched Lost Cities puts it
+     * (CitySphere.airlockMouthOf): on the side facing the origin, one block over the street, AIRLOCK_LATERAL blocks to
+     * the side of the middle of the centre chunk's row.
      */
     static DomeCity.Site dome(int cx, int cy, int cz, float radius) {
-        int gridX = Math.floorDiv(cx, 256) * 256 + 136;
-        int gridZ = Math.floorDiv(cz, 256) * 256 + 136;
-        int offset = gridZ - DomeCity.AIRLOCK_TUBE_CLEARANCE - cz;
+        int rowMiddle = Math.floorDiv(cz, 256) * 256 + 136;
+        int offset = rowMiddle - WorldLayers.AIRLOCK_LATERAL - cz;
         int glass = (int) radius;
         int along = (int) Math.floor(Math.sqrt(glass * glass - 1 - offset * offset));
-        return new DomeCity.Site(cx, cy, cz, radius, cx - along, cy + 1, cz + offset, gridX, gridZ, "Test Haven");
+        return new DomeCity.Site(cx, cy, cz, radius, cx - along, cy + 1, cz + offset, "Test Haven");
     }
 }

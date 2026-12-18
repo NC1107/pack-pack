@@ -97,12 +97,16 @@ final class DomeCityRoomsArchive {
         return "minecraft:air".equals(get(p, y + h, q));
     }
 
-    /** The chest the loot logic put against a wall blocks the floor like anything else: mark what it took. */
+    /**
+     * The chest the loot logic put against a wall blocks the floor like anything else: mark what it took, and record
+     * it as placed, or the rugs and the clutter, which only see what this room put down, would lay over it.
+     */
     private void markNew(boolean[][] before) {
         for (int i = 0; i < solid.length; i++) {
             for (int j = 0; j < solid[i].length; j++) {
                 if (room.taken[i][j] && !before[i][j]) {
                     solid[i][j] = true;
+                    placed.put(key(room.inside.p0() + i, y + 1, room.inside.q0() + j), "minecraft:chest");
                 }
             }
         }

@@ -1,3 +1,4 @@
+fill ~-18 ~1 ~-7 ~-17 ~1 ~-7 minecraft:gravel
 fill ~-18 ~1 ~3 ~-18 ~1 ~3 minecraft:gravel
 fill ~-18 ~1 ~15 ~-18 ~1 ~16 minecraft:gravel
 fill ~-17 ~-1 ~-1 ~-17 ~-1 ~-1 minecraft:gravel
@@ -37,4 +38,3 @@ fill ~-13 ~2 ~-9 ~-13 ~2 ~-6 minecraft:gravel
 fill ~-13 ~2 ~7 ~-13 ~2 ~8 minecraft:gravel
 fill ~-12 ~0 ~-4 ~-12 ~0 ~-3 minecraft:gravel
 fill ~-12 ~0 ~8 ~-12 ~0 ~11 minecraft:gravel
-fill ~-12 ~1 ~-7 ~-12 ~2 ~-6 minecraft:gravel
