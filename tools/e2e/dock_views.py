@@ -7,7 +7,7 @@ and sails to the airlock, turns the sub beam-on with the telegraph and then, as 
 1. reads the helm's action bar in range of the airlock ("Press X to dock") and presses X at the wheel;
 2. waits for the helm to lock her, then photographs the berth from outside (spectator) and from the cabin;
 3. right-clicks the sub's side door with no keycard (it must refuse and say so), then with the keycard in hand: the
-   player must arrive in the airlock tube, dry and unhurt, and a right-click on the dome's door from inside must bring
+   player must arrive on the airlock pier's landing, dry and unhurt, and a right-click on the dome's door from inside must bring
    them back into the cabin the same way;
 4. presses X again, and the sub is cast off.
 
@@ -44,7 +44,8 @@ VANTAGE_ALONG, VANTAGE_OUT, VANTAGE_UP = 18.0, 8.0, 18.0
 DOOR_STANDOFF_CELLS = 1
 LOOK_FROM_CABIN_CELLS = 3
 IN_CABIN_BLOCKS = 12.0
-IN_TUBE_BLOCKS = 6.0
+# The landing a player comes onto is DomeAirlock.INSIDE_STEPS (3) in from the door.
+ON_LANDING_BLOCKS = 6.0
 READOUT_CENTRE_TOLERANCE_PX = 14
 
 
@@ -269,14 +270,14 @@ class DockViews:
         self.click_side_door()
         time.sleep(1.5)
         state = m.player_state()
-        tube = m.is_inside() and m.distance_from_door() <= IN_TUBE_BLOCKS
+        landed = m.is_inside() and m.distance_from_door() <= ON_LANDING_BLOCKS
         dry = not state["feet_wet"] and not state["head_wet"]
-        self.run.check("the side door with the keycard in hand brings the player into the airlock tube", tube, str(state))
+        self.run.check("the side door with the keycard in hand brings the player onto the airlock pier's landing", landed, str(state))
         self.run.check("they arrive dry and unhurt", dry and state["health"] >= HEALTHY and state["air"] >= FULL_AIR, str(state))
-        self.run.check("no water came into the tube", not m.water_in_tube(), str(m.water_in_tube()))
+        self.run.check("no water came into the pier", not m.water_in_pier(), str(m.water_in_pier()))
         tier.look_at(m.door_centre())
         time.sleep(0.8)
-        tier.snapshot("tube-after-passage")
+        tier.snapshot("pier-after-passage")
 
     def back_through_the_dome_door(self) -> None:
         m, tier = self.m, self.tier
@@ -302,7 +303,7 @@ class DockViews:
 def montage(frames: Path, target: Path) -> None:
     from PIL import Image, ImageDraw
     tiles = [("approach", "approach.png"), ("locked outside", "locked-outside.png"), ("locked, from the cabin", "locked-cabin.png"),
-             ("readout", "readout-locked.png"), ("in the tube after passage", "tube-after-passage.png"), ("back in the cabin", "back-in-cabin.png")]
+             ("readout", "readout-locked.png"), ("on the pier after passage", "pier-after-passage.png"), ("back in the cabin", "back-in-cabin.png")]
     sheet = Image.new("RGB", (TILE[0] * 3, TILE[1] * 2), (20, 20, 20))
     draw = ImageDraw.Draw(sheet)
     for index, (label, name) in enumerate(tiles):

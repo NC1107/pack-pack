@@ -9,7 +9,8 @@ and then, with real clicks and keys (xdotool on that display only):
    appear; a second click while the printer cools prints nothing, and neither does one after dying and respawning
    (the cooldown is kept in the tag death keeps); once it has cooled the computer prints again;
 3. at the airlock again, with the keycard: held in the off hand, held in the main hand while sneaking, held in the
-   main hand, and carried but not held. The player ends inside the dome, dry and unhurt, no water enters the tube,
+   main hand, and carried but not held, from the ladder up the head of the airlock's pier. The player ends on the
+   pier's landing, dry and unhurt, no water enters the pier,
    leaving needs no card, and entering on foot awards DOME but not VOYAGE;
 4. launches the start sub, sails it to the dome (the client tier's voyage), steps out beside the airlock and cycles
    through: that awards VOYAGE, and the quest book ticks the matching quests.
@@ -29,18 +30,23 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import airlock_pier
 import build_quests
 import build_worldgen
 import start_sub
+import world_layers
 from e2e import snbt
 from e2e.client_tier import (
     EYE_HEIGHT, PLAYER, Options, Tier, yaw_pitch,
 )
 from e2e.result import Run
 
-# How far from the door the player stands outside, in blocks, and how far a click reaches.
-STAND_OFF = 2.5
+# Outside, the player hangs on the ladder up the pier's head, one block out from the door with their feet in its top
+# cell, and a click reaches this far. Diving boots slide a player down a ladder they do not hold on to, so the harness
+# puts them back at the top right before each click, and a player outside the shut door is anywhere down the ladder.
+LADDER_OUT = 1
 REACH_BLOCKS = 4.0
+DOWN_THE_LADDER = world_layers.AIRLOCK_RISE + 3
 DOME_AWARD_WAIT_S = 12.0
 CHUNK_WAIT_S = 6.0
 QUEST_WAIT_S = 20.0
@@ -74,7 +80,8 @@ SLOPE_SPOT_BLOCKS = 150
 # rim of the slope, halfway down it, where it meets the bottom and the bottom in front of the airlock. The player flies
 # (spectator) so no depth hurts and no wall is in the way.
 BASIN_VANTAGES = {"basin-rim": (270, -5.0), "basin-slope": (150, -20.0), "basin-bottom": (40, -35.0), "basin-door": (14, -36.0)}
-# Far enough in to be under the glass, close enough to the rim that the ground under the hut runs on to the sea floor.
+# Blocks in from where the pier leaves the glass, past its vestibule: under the glass, close enough to the rim that the
+# ground under the hut runs on to the sea floor.
 HUT_INWARD = 8
 # The pressure rule looks once a second.
 HUT_WATCH_S = 5.0
@@ -311,7 +318,7 @@ class Milestones:
     def read_airlock(self) -> None:
         """Where the first airlock is, read from the world's own storage (never from a constant in the harness)."""
         reply = snbt.payload(self.rcon("data get storage packpack:start first_airlock", resend=True))
-        self.did("the chunks around the airlock are kept loaded by command, so the harness can read the door and the tube")
+        self.did("the chunks around the airlock are kept loaded by command, so the harness can read the door and the pier")
         numbers = [int(n) for n in re.findall(r"-?\d+", reply.replace("I;", ""))]
         self.airlock = (numbers[0], numbers[1], numbers[2])
         self.rcon(f"forceload add {self.airlock[0] - 32} {self.airlock[2] - 32} {self.airlock[0] + 32} {self.airlock[2] + 32}", resend=True)
@@ -328,8 +335,14 @@ class Milestones:
         return x + 0.5, y + 0.5, z + 0.5
 
     def outside_spot(self) -> tuple[float, float, float]:
+        """On the top rung of the ladder up the pier's head, in front of the door, as a player who climbed it."""
         x, y, z = self.airlock
-        return x + 0.5 + self.out[0] * STAND_OFF, float(y), z + 0.5 + self.out[1] * STAND_OFF
+        return x + 0.5 + self.out[0] * LADDER_OUT, float(y - 1), z + 0.5 + self.out[1] * LADDER_OUT
+
+    def mouth(self) -> tuple[int, int, int]:
+        """Where the pier leaves the dome's glass, one block over the street."""
+        x, y, z = self.airlock
+        return x - self.out[0] * world_layers.AIRLOCK_PIER, y - world_layers.AIRLOCK_RISE, z - self.out[1] * world_layers.AIRLOCK_PIER
 
     def inside_spot(self) -> tuple[float, float, float]:
         x, y, z = self.airlock
@@ -350,12 +363,22 @@ class Milestones:
         self.stand(x, y, z, yaw, settle=CHUNK_WAIT_S if self.first_visit else 1.5)
         self.first_visit = False
 
-    def tube_cells(self) -> list[tuple[int, int, int]]:
-        x, y, z = self.airlock
-        return [(x - self.out[0] * step, y + up, z - self.out[1] * step) for step in range(1, 5) for up in (0, 1)]
+    def click_door_from_outside(self, sneak: bool = False) -> None:
+        """Back to the top of the ladder, then the click, before the boots slide the player out of reach."""
+        x, y, z = self.outside_spot()
+        self.stand_before(x, y, z, self.door_centre(), settle=0.2)
+        self.click_block(self.door_centre(), sneak=sneak)
 
-    def water_in_tube(self) -> list[tuple[int, int, int]]:
-        return [cell for cell in self.tube_cells() if self.block_is(cell, "minecraft:water")]
+    def pier_cells(self) -> list[tuple[int, int, int]]:
+        """The air inside the pier, from the vestibule in the glass out to the door."""
+        return [cell for cell, kind in airlock_pier.cells(self.airlock, self.out).items() if kind == airlock_pier.INSIDE]
+
+    def water_in_pier(self) -> list[tuple[int, int, int]]:
+        return [cell for cell in self.pier_cells() if self.block_is(cell, "minecraft:water")]
+
+    def outside_by_the_door(self) -> bool:
+        """Out in the sea at the pier's head, anywhere down its ladder: not let in, and not sent anywhere else."""
+        return not self.is_inside() and self.distance_from_door() < DOWN_THE_LADDER
 
     def player_state(self) -> dict:
         x, y, z = self.tier.player_position()
@@ -451,12 +474,9 @@ class Milestones:
         self.rcon(f"gamemode survival {PLAYER}")
         self.did("the player is taken to the airlock by command (the sail there is the voyage stage)")
         self.face_door_from_outside()
-        before = self.tier.player_position()
-        self.click_block(self.door_centre())
+        self.click_door_from_outside()
         shown = self.message_frame("airlock-shut-no-card", LOCKED_TEXT)
-        after = self.tier.player_position()
-        moved = math.dist(before, after)
-        self.run.check("without a keycard the airlock stays shut", self.distance_from_door() < 4 and not self.is_inside(), f"moved {moved:.1f}")
+        self.run.check("without a keycard the airlock stays shut", self.outside_by_the_door(), f"{self.player_state()}")
         self.run.check("the sealed airlock says it wants a keycard, in a frame of the action bar", shown, "")
         self.run.check("the player has air standing outside the shut airlock in the suit", self.air() > 0, f"air {self.air():g}")
 
@@ -583,7 +603,7 @@ class Milestones:
         self.face_door_from_outside()
         self.hold(hand)
         started = time.monotonic()
-        self.click_block(self.door_centre(), sneak=sneak)
+        self.click_door_from_outside(sneak=sneak)
         if frames:
             self.tier.snapshot("airlock-cycled-0")
             time.sleep(0.8)
@@ -592,9 +612,9 @@ class Milestones:
         inside = self.is_inside() and self.distance_from_door() < 6
         state = self.player_state()
         dry = not state["feet_wet"] and not state["head_wet"]
-        self.run.check(f"{label}: the player ends inside the dome's tube, dry and unhurt",
+        self.run.check(f"{label}: the player ends on the pier's landing, dry and unhurt",
                        inside and dry and state["health"] >= 20.0, f"{state} after {time.monotonic() - started:.1f} s")
-        self.run.check(f"{label}: no water came into the tube", not self.water_in_tube(), f"{self.water_in_tube()}")
+        self.run.check(f"{label}: no water came into the pier", not self.water_in_pier(), f"{self.water_in_pier()}")
         return inside
 
     def empty_hotbar_slot(self) -> int:
@@ -632,25 +652,22 @@ class Milestones:
 
     def leave_without_a_card(self, label: str, *, sneak: bool = False) -> None:
         if self.distance_from_door() > REACH_BLOCKS:
-            self.did("the player is put back in the tube by command after the walk into the dome (the walk back is not played)")
+            self.did("the player is put back on the pier's landing by command after the walk into the dome (the walk back is not played)")
             x, y, z = self.inside_spot()
             self.stand(x, y, z)
         self.click_block(self.door_centre(), sneak=sneak)
         time.sleep(0.8)
-        self.run.check(f"{label}: leaving works and puts the player out in the sea", not self.is_inside() and self.distance_from_door() < 4,
-                       f"{self.player_state()}")
-        self.run.check(f"{label}: no water came into the tube when leaving", not self.water_in_tube(), f"{self.water_in_tube()}")
+        self.run.check(f"{label}: leaving works and puts the player out in the sea", self.outside_by_the_door(), f"{self.player_state()}")
+        self.run.check(f"{label}: no water came into the pier when leaving", not self.water_in_pier(), f"{self.water_in_pier()}")
 
     def stage_airlock(self) -> None:
         self.put_on_the_suit()
         self.run.check("before any entry the dome is not reached", "packpack_reached_dome" not in self.tags() and not self.has_advancement("packpack:chapter1/dome"), "")
         self.face_door_from_outside()
         self.hold("carried")
-        before = self.tier.player_position()
-        self.click_block(self.door_centre())
+        self.click_door_from_outside()
         shown = self.message_frame("airlock-card-carried", HOLD_TEXT)
-        self.run.check("a keycard that is only carried, not held, does not open the airlock", not self.is_inside() and math.dist(before, self.tier.player_position()) < 1.0,
-                       f"{self.player_state()}")
+        self.run.check("a keycard that is only carried, not held, does not open the airlock", self.outside_by_the_door(), f"{self.player_state()}")
         self.run.check("the airlock tells the player to hold the keycard in their hand, in a frame of the action bar", shown, "")
         self.cycle_with("keycard in the off hand", hand="offhand")
         self.leave_without_a_card("off hand")
@@ -688,7 +705,7 @@ class Milestones:
     def a_stone_hut_in_the_dome_holds(self) -> None:
         """Walls must be rated only against the sea: a hut of plain stone inside the dome, near its rim where the ground
         runs on under the glass to the sea floor, is the dome's air, not a pocket the pressure takes."""
-        ax, ay, az = self.airlock
+        ax, ay, az = self.mouth()
         x, z = ax - self.out[0] * HUT_INWARD, az - self.out[1] * HUT_INWARD
         self.rcon(f"gamemode survival {PLAYER}")
         self.rcon(f"fill {x - 1} {ay - 1} {z - 1} {x + 1} {ay + 2} {z + 1} minecraft:stone hollow")

@@ -807,7 +807,7 @@ python3 tools/e2e_run.py dock-views --java /path/to/java21 [--copy-to DIR]
 1. the helm's action bar says "Press X to dock" in range, in a frame that is centred and not clipped (`readout-aligned`), and a real X at the wheel switches the dock on;
 2. the helm locks her at the berth (`readout-locked`), and a spectator camera photographs the berth from along the glass and from above (`locked-outside`, `locked-above`) and the player stands in the cabin looking at the side door (`locked-cabin`);
 3. a right-click on the side door with no keycard refuses and says the airlock wants one (`door-refuses`), and the player stays in the cabin;
-4. with the keycard in hand the same click brings the player into the airlock tube, dry, at full health and air (`tube-after-passage`), and a right-click on the dome's door from inside brings them back into the cabin the same way (`back-in-cabin`);
+4. with the keycard in hand the same click brings the player onto the airlock pier's landing, dry, at full health and air (`pier-after-passage`), and a right-click on the dome's door from inside brings them back into the cabin the same way (`back-in-cabin`);
 5. X again casts her off.
 
 Its `montage.png` lays out the approach, the berth from outside and from the cabin, the readout, the tube and the cabin again.
