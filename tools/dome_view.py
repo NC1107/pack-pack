@@ -5,8 +5,9 @@
 
 A plan file is what `DomeCityPreview` (tweaks mod, `./gradlew domeCityPreview`) writes: the blocks the first dome's
 city generator puts in a dome, so a layout can be judged before a server is booted, and the same pictures of the
-generated world show what the game made of it. Each run writes a map from above, two cut-away views from opposite
-corners, a view from the airlock along the main street and a cross section through the middle.
+generated world show what the game made of it. Each run writes a map from above, the same map cut away at head height
+on the street and on the walkway storey, two cut-away views from opposite corners and a cross section each way through
+the middle.
 """
 
 from __future__ import annotations
@@ -26,6 +27,10 @@ REPO = Path(__file__).resolve().parent.parent
 CLIENT_JAR = REPO / ".cache/minecraft/versions/1.21.1/1.21.1.jar"
 JAR_DIRS = (REPO / "run/server/mods", REPO / ".cache")
 
+# Cut-away maps: everything up to a player's head on the street, and on the city's walkway storey, whose floor is
+# three storeys of five over the street (DomeCity.WALK_STOREY), so the bridges and what they land on show.
+STREET_CUT = 3
+WALKWAY_CUT = 3 * 5 + 3
 # Never drawn: what a player looks through.
 SEE_THROUGH = {"minecraft:air", "minecraft:cave_air", "minecraft:light", "minecraft:void_air", "minecraft:barrier",
                "minecraft:structure_void"}
@@ -286,8 +291,14 @@ def render(volume: Volume, centre: tuple[int, int, int], radius: float, out: Pat
     floor_only = mask.copy()
     floor_only[: max(0, street - 1)] = False
     written = []
+    street_cut = floor_only.copy()
+    street_cut[street + STREET_CUT:] = False
+    walkway_cut = floor_only.copy()
+    walkway_cut[street + WALKWAY_CUT:] = False
     pictures = {
         "map": top_map(volume, floor_only, colours, marks=marks),
+        "map_street": top_map(volume, street_cut, colours, marks=marks),
+        "map_walkway": top_map(volume, walkway_cut, colours, marks=marks),
         "iso_a": iso(volume, floor_only, colours, 0),
         "iso_b": iso(volume, floor_only, colours, 2),
         "section_x": section(volume, floor_only, colours, True, centre[0]),

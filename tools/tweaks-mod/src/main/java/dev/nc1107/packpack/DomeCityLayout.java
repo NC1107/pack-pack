@@ -36,6 +36,8 @@ final class DomeCityLayout {
     /** Half the width of an avenue: its road and a walk either side. */
     static final int AVENUE_HALF = ROAD_HALF + WALK;
     static final int GATE_WIDTH = 9;
+    /** The shallowest a gate tower goes: room for its ladder, a skyway door at its middle and a room either side. */
+    static final int MIN_TOWER_DEPTH = 5;
     /** The deepest a building's lot goes from its street. */
     static final int MAX_DEPTH = 11;
     /** Blocks the outer districts keep from the terraces' foot: the canal and a strip of lawn either side of it. */
@@ -186,13 +188,14 @@ final class DomeCityLayout {
         Dir front = band.front();
         boolean alongQ = front == Dir.IN || front == Dir.OUT;
         int depth = Math.min(MAX_DEPTH, (alongQ ? b.width() : b.depth()) - 1);
-        if (depth < 7) {
+        if (depth < MIN_TOWER_DEPTH) {
             return;
         }
         int near = alongQ ? (front == Dir.IN ? b.p0() : b.p1()) : (front == Dir.BACK ? b.q0() : b.q1());
         int step = front == Dir.IN || front == Dir.BACK ? 1 : -1;
-        int d0 = near;
-        int d1 = near + step * (depth - 1);
+        // The same frontage line as the row's other buildings, one in from the band's edge.
+        int d0 = near + step;
+        int d1 = near + step * depth;
         int lowEnd = centre - AVENUE_HALF - 2;
         int highStart = centre + AVENUE_HALF + 2;
         int width = GATE_WIDTH;
@@ -236,7 +239,7 @@ final class DomeCityLayout {
             return null;
         }
         int fits = (plan.ceilingAt(rect.reach()) - plan.street - 2) / DomeCity.STOREY;
-        int floors = Math.min(fits, 6 + random.nextInt(3));
+        int floors = Math.min(fits, 5 + random.nextInt(3));
         if (floors <= DomeCity.WALK_STOREY) {
             return null;
         }
@@ -250,12 +253,12 @@ final class DomeCityLayout {
     private static void anchor(Plan plan, List<Rect> keepClear, Band band) {
         Rect b = band.rect();
         int depth = Math.min(MAX_DEPTH, b.width() - 1);
-        if (depth < 7) {
+        if (depth < MIN_TOWER_DEPTH) {
             return;
         }
         Building t = null;
         for (int shift : new int[]{0, 1, -1, 2, -2}) {
-            Rect rect = Rect.of(b.p0(), b.p0() + depth - 1, -GATE_WIDTH / 2 + shift, GATE_WIDTH / 2 + shift);
+            Rect rect = Rect.of(b.p0() + 1, b.p0() + depth, -GATE_WIDTH / 2 + shift, GATE_WIDTH / 2 + shift);
             t = t != null ? t : tower(plan, keepClear, rect, band.front(), plan.random(977 + shift));
         }
         if (t == null) {

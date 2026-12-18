@@ -206,6 +206,29 @@ class DomeCityTest {
         assertTrue(canvas.extras.values().stream().anyMatch(e -> e.title() != null), dome + " has no minutes on the dais");
     }
 
+    /**
+     * Every loot table the plan rolls is on a chest or a barrel that is still there once the whole city is drawn: a
+     * room that lays its rugs over what it did not put down itself once covered the archive's chest with carpet.
+     */
+    @ParameterizedTest
+    @MethodSource("manyDomes")
+    void everyLootTableIsOnAContainer(String dome) {
+        DomeCity.Plan plan = DomeCity.plan(MANY.get(dome));
+        DomeCity.Canvas canvas = drawn(plan);
+        List<String> lost = new ArrayList<>();
+        for (Map.Entry<Long, DomeCity.Extra> entry : canvas.extras.entrySet()) {
+            if (entry.getValue().lootTable() == null) {
+                continue;
+            }
+            int[] at = DomeCity.Canvas.unpack(entry.getKey());
+            String state = canvas.get(at[0], at[1], at[2]);
+            if (state == null || !(state.startsWith("minecraft:chest") || state.startsWith("minecraft:barrel"))) {
+                lost.add(at[0] + " " + at[1] + " " + at[2] + " holds " + state);
+            }
+        }
+        assertTrue(lost.isEmpty(), dome + ": loot on no container " + lost);
+    }
+
     /** The works yard stays open, level and dry, room for a player's own machines (the steam age is built in the dome). */
     @ParameterizedTest
     @MethodSource("domes")

@@ -116,6 +116,7 @@ final class DomeCityBuildings {
                     for (int storey = 0; storey < floors; storey++) {
                         DomeCityRooms.furnish(this, g, storey, random);
                     }
+                    ladder(g);
                 }
             }
         }
@@ -187,7 +188,12 @@ final class DomeCityBuildings {
             for (Opening opening : openings) {
                 putDoor(g, style, new int[]{opening.p(), opening.q()}, opening.out(), street + opening.storey() * DomeCity.STOREY);
             }
-            for (int y = street + 1; y < street + 1 + (floors - 1) * DomeCity.STOREY + 1 && floors > 1; y++) {
+        }
+
+        /** The ladder up through the floors, drawn after the rooms so no lamp or light a room hangs takes a rung. */
+        private void ladder(Painter g) {
+            int[] ladder = ladder();
+            for (int y = plan.street + 1; y < plan.street + 1 + (floors - 1) * DomeCity.STOREY + 1 && floors > 1; y++) {
                 g.put(ladder[0], y, ladder[1], "minecraft:ladder[facing=" + g.face(ladderFacing()) + "]");
             }
         }

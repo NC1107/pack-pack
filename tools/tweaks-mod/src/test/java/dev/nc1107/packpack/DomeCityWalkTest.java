@@ -10,8 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.DynamicContainer;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
 
 /**
  * Walks the drawn city the way a player does, from the airlock's mouth: on foot over anything solid, up a block at a
@@ -21,12 +22,32 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 class DomeCityWalkTest {
 
-    private static final Map<String, DomeCity.Site> SITES = DomeCityPreview.sites();
+    private static final Map<String, DomeCity.Site> SITES = DomeCitySites.many();
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     private static final int MAX_DROP = 4;
 
-    static Stream<String> domes() {
-        return SITES.keySet().stream().sorted();
+    /**
+     * The checks run dome by dome on one walk of it: walking a whole dome is the slow part, and holding every dome's
+     * walk at once runs the test JVM out of heap.
+     */
+    @TestFactory
+    Stream<DynamicContainer> walkEveryDome() {
+        return SITES.keySet().stream().sorted().map(dome -> {
+            Walk[] walk = new Walk[1];
+            java.util.function.Supplier<Walk> w = () -> walk[0] == null ? walk[0] = walk(dome) : walk[0];
+            return DynamicContainer.dynamicContainer(dome, Stream.of(
+                    DynamicTest.dynamicTest("every door and every storey is reached on foot", () -> everyDoorAndEveryStoreyIsReachedOnFoot(dome, w.get())),
+                    DynamicTest.dynamicTest("the bridges, the roof and the tower top are reached", () -> theBridgesTheRoofAndTheTowerTopAreReached(dome, w.get())),
+                    DynamicTest.dynamicTest("the terraces are climbed", () -> theTerracesAreClimbed(dome, w.get())),
+                    DynamicTest.dynamicTest("the water is held in", () -> theWaterIsHeldIn(dome, w.get())),
+                    DynamicTest.dynamicTest("nowhere a player walks is dark enough for monsters", () -> {
+                        try {
+                            nowhereAPlayerWalksIsDarkEnoughForMonsters(dome, w.get());
+                        } finally {
+                            walk[0] = null;
+                        }
+                    })));
+        });
     }
 
     private static String id(String state) {
@@ -68,9 +89,33 @@ class DomeCityWalkTest {
         return state != null && id(state).equals("minecraft:ladder");
     }
 
-    private record Walk(DomeCity.Plan plan, DomeCity.Canvas c, boolean[] reached) {
+    private static final int OPEN = 1;
+    private static final int TALL = 2;
+    private static final int LADDER = 4;
+    private static final int WATER = 8;
+    private static final int SOLID = 16;
+
+    /** What the walk needs to know of every cell of a canvas, worked out once per distinct block state. */
+    private static int[] classify(DomeCity.Canvas c) {
+        Map<String, Integer> known = new java.util.HashMap<>();
+        int[] kinds = new int[c.states.length];
+        for (int i = 0; i < kinds.length; i++) {
+            String state = c.states[i];
+            if (state != null) {
+                kinds[i] = known.computeIfAbsent(state, st -> (open(st) ? OPEN : SOLID) | (tall(st) ? TALL : 0) | (ladder(st) ? LADDER : 0)
+                        | (water(st) ? WATER : 0));
+            }
+        }
+        return kinds;
+    }
+
+    private record Walk(DomeCity.Plan plan, DomeCity.Canvas c, int[] kinds, boolean[] reached) {
         int index(int x, int y, int z) {
             return ((y - c.y0) * c.sizeZ + (z - c.z0)) * c.sizeX + (x - c.x0);
+        }
+
+        int kind(int x, int y, int z) {
+            return c.contains(x, y, z) ? kinds[index(x, y, z)] : 0;
         }
 
         boolean at(int p, int y, int q) {
@@ -78,20 +123,20 @@ class DomeCityWalkTest {
             int z = plan.frame.z(p, q);
             return c.contains(x, y, z) && reached[index(x, y, z)];
         }
+
+        /** Whether a player can be with their feet in a cell: room for the body, and something under it or a ladder or water to hold on to. */
+        boolean stand(int x, int y, int z) {
+            int feet = kind(x, y, z);
+            if ((feet & OPEN) == 0 || (kind(x, y + 1, z) & OPEN) == 0) {
+                return false;
+            }
+            int below = kind(x, y - 1, z);
+            return (feet & (LADDER | WATER)) != 0 || (below & SOLID) != 0 && (below & TALL) == 0 || (below & WATER) != 0;
+        }
     }
 
     private static String get(DomeCity.Canvas c, int x, int y, int z) {
         return c.contains(x, y, z) ? c.states[((y - c.y0) * c.sizeZ + (z - c.z0)) * c.sizeX + (x - c.x0)] : null;
-    }
-
-    /** Whether a player can be with their feet in a cell: room for the body, and something under it or a ladder or water to hold on to. */
-    private static boolean stand(DomeCity.Canvas c, int x, int y, int z) {
-        String feet = get(c, x, y, z);
-        if (!open(feet) || !open(get(c, x, y + 1, z))) {
-            return false;
-        }
-        String below = get(c, x, y - 1, z);
-        return ladder(feet) || water(feet) || below != null && !open(below) && !tall(below) || water(below);
     }
 
     private static Walk walk(String dome) {
@@ -99,24 +144,24 @@ class DomeCityWalkTest {
         DomeCity.Canvas c = DomeCity.wholeDome(plan.site);
         plan.draw(c);
         boolean[] reached = new boolean[c.states.length];
-        Walk walk = new Walk(plan, c, reached);
+        Walk w = new Walk(plan, c, classify(c), reached);
         ArrayDeque<int[]> queue = new ArrayDeque<>();
         int sx = plan.frame.x(plan.mouthP(), plan.doorQ);
         int sz = plan.frame.z(plan.mouthP(), plan.doorQ);
-        reached[walk.index(sx, plan.street + 1, sz)] = true;
+        reached[w.index(sx, plan.street + 1, sz)] = true;
         queue.add(new int[]{sx, plan.street + 1, sz});
+        List<int[]> next = new ArrayList<>();
         while (!queue.isEmpty()) {
             int[] n = queue.poll();
             int x = n[0];
             int y = n[1];
             int z = n[2];
-            List<int[]> next = new ArrayList<>();
-            String feet = get(c, x, y, z);
-            if (ladder(feet) || water(feet)) {
+            next.clear();
+            if ((w.kind(x, y, z) & (LADDER | WATER)) != 0) {
                 next.add(new int[]{x, y + 1, z});
             }
             next.add(new int[]{x, y - 1, z});
-            boolean headroom = open(get(c, x, y + 2, z));
+            boolean headroom = (w.kind(x, y + 2, z) & OPEN) != 0;
             for (int[] side : SIDES) {
                 int tx = x + side[0];
                 int tz = z + side[1];
@@ -124,9 +169,9 @@ class DomeCityWalkTest {
                 if (headroom) {
                     next.add(new int[]{tx, y + 1, tz});
                 }
-                if (open(get(c, tx, y, tz)) && open(get(c, tx, y + 1, tz))) {
-                    for (int drop = 1; drop <= MAX_DROP && open(get(c, tx, y - drop + 1, tz)); drop++) {
-                        if (stand(c, tx, y - drop, tz)) {
+                if ((w.kind(tx, y, tz) & OPEN) != 0 && (w.kind(tx, y + 1, tz) & OPEN) != 0) {
+                    for (int drop = 1; drop <= MAX_DROP && (w.kind(tx, y - drop + 1, tz) & OPEN) != 0; drop++) {
+                        if (w.stand(tx, y - drop, tz)) {
                             next.add(new int[]{tx, y - drop, tz});
                             break;
                         }
@@ -134,24 +179,21 @@ class DomeCityWalkTest {
                 }
             }
             for (int[] t : next) {
-                if (!c.contains(t[0], t[1], t[2]) || !stand(c, t[0], t[1], t[2])) {
+                if (!c.contains(t[0], t[1], t[2]) || !w.stand(t[0], t[1], t[2])) {
                     continue;
                 }
-                int i = walk.index(t[0], t[1], t[2]);
+                int i = w.index(t[0], t[1], t[2]);
                 if (!reached[i]) {
                     reached[i] = true;
                     queue.add(t);
                 }
             }
         }
-        return walk;
+        return w;
     }
 
     /** Every building is walked into through its doors, and every storey of it is reached up its ladder. */
-    @ParameterizedTest
-    @MethodSource("domes")
-    void everyDoorAndEveryStoreyIsReachedOnFoot(String dome) {
-        Walk w = walk(dome);
+    private static void everyDoorAndEveryStoreyIsReachedOnFoot(String dome, Walk w) {
         DomeCity.Plan plan = w.plan();
         int s = plan.street;
         List<String> missed = new ArrayList<>();
@@ -188,10 +230,7 @@ class DomeCityWalkTest {
     }
 
     /** The upper walk: every bridge deck end to end, the hall's roof and the tower's lantern room. */
-    @ParameterizedTest
-    @MethodSource("domes")
-    void theBridgesTheRoofAndTheTowerTopAreReached(String dome) {
-        Walk w = walk(dome);
+    private static void theBridgesTheRoofAndTheTowerTopAreReached(String dome, Walk w) {
         DomeCity.Plan plan = w.plan();
         assertTrue(plan.bridges.size() >= 4, dome + ": only " + plan.bridges.size() + " bridges");
         List<String> missed = new ArrayList<>();
@@ -216,10 +255,7 @@ class DomeCityWalkTest {
     }
 
     /** Every tier of the terraces is walked onto, up the stairs. */
-    @ParameterizedTest
-    @MethodSource("domes")
-    void theTerracesAreClimbed(String dome) {
-        Walk w = walk(dome);
+    private static void theTerracesAreClimbed(String dome, Walk w) {
         DomeCity.Plan plan = w.plan();
         int tops = 0;
         int reached = 0;
@@ -231,7 +267,7 @@ class DomeCityWalkTest {
                 int y = plan.street + top.height() + 1;
                 int x = plan.frame.x(p, q);
                 int z = plan.frame.z(p, q);
-                if (top.height() == 0 || top.stair() != null || !stand(w.c(), x, y, z)) {
+                if (top.height() == 0 || top.stair() != null || !w.stand(x, y, z)) {
                     continue;
                 }
                 tops++;
@@ -248,12 +284,8 @@ class DomeCityWalkTest {
     }
 
     /** Every water block is held on all four sides and underneath by water or a solid block, so nothing runs. */
-    @ParameterizedTest
-    @MethodSource("domes")
-    void theWaterIsHeldIn(String dome) {
-        DomeCity.Plan plan = DomeCity.plan(SITES.get(dome));
-        DomeCity.Canvas c = DomeCity.wholeDome(plan.site);
-        plan.draw(c);
+    private static void theWaterIsHeldIn(String dome, Walk w) {
+        DomeCity.Canvas c = w.c();
         List<String> leaks = new ArrayList<>();
         int water = 0;
         for (int y = c.y0; y < c.y0 + c.sizeY; y++) {
@@ -322,10 +354,7 @@ class DomeCityWalkTest {
      * Monsters spawn where the block light is 0. Wherever a player can walk to and stand on a whole block, the city's
      * lights reach, counted the way light spreads (one level less a block) from the lights the test knows of alone.
      */
-    @ParameterizedTest
-    @MethodSource("domes")
-    void nowhereAPlayerWalksIsDarkEnoughForMonsters(String dome) {
-        Walk w = walk(dome);
+    private static void nowhereAPlayerWalksIsDarkEnoughForMonsters(String dome, Walk w) {
         DomeCity.Canvas c = w.c();
         int layer = c.sizeX * c.sizeZ;
         int[] light = new int[c.states.length];
