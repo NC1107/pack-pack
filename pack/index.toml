@@ -34,7 +34,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "fd85f81944fdd55ef50681d2cbf1028c24b90898dc5edd857b3088f8a560ed59"
+hash = "c8e6618988c0b0d3197795d4a89bd85f2a8297e4f35662271500af6e13a91126"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -2010,7 +2010,7 @@ hash = "ed4e02a3403a5bd7c99cf9092837eadc54df538f555a8ce3569d4fa4ba0afc5b"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_47.mcfunction"
-hash = "1aced43b16b363ed01f98dbf94aadafe564293737f1d81cf29f96810e35dfe7e"
+hash = "51a366b4913e652651ac1e820a0e8dd070092bbda4ae9b5ef2de65644c49fcea"
 
 [[files]]
 file = "datapacks/pack-pack-worldgen/data/packpack/function/build_start_47_entry.mcfunction"
@@ -3338,7 +3338,7 @@ hash = "fc33f3a4a19aa0e4395467d02f8a62f278ea37e6aaec4248b095f7475bba670c"
 
 [[files]]
 file = "kubejs/client_scripts/jei_hidden.js"
-hash = "5c1f96c035d2dbb325d593e5402a501a399a90443279788ef46cf2d3d2d4affd"
+hash = "72960f2bab6b5f787967c4976ac12b94c9441722d3d1d161b14800873c2476ba"
 
 [[files]]
 file = "kubejs/config/web_server.json"
@@ -3623,6 +3623,10 @@ hash = "6cd0d00707c84e281b7b9340bbcf36d4e9fbf15b2d39fad34f6733c1d5be6c49"
 [[files]]
 file = "kubejs/server_scripts/fish_metal.js"
 hash = "416c48664a5a04d0c72c145ca348173e2e6f2898dc9cf9d133a8c2e2a8272927"
+
+[[files]]
+file = "kubejs/server_scripts/fish_oil.js"
+hash = "abe945064af511b8ae47610c6be9d28890a8e8389558fe0f87d8572e059c9f91"
 
 [[files]]
 file = "kubejs/server_scripts/fish_trap.js"
@@ -4065,7 +4069,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "1aab0e31233a6d11647f584372e0cfa09a864b2e379c076613ddf4690cf166e4"
+hash = "91300b8048ea41685fc3f9e82542653e4905a1a3e99a8dba87aa16f5ceb198b3"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"

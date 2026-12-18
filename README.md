@@ -77,6 +77,11 @@ Under the floor it's sand down to bedrock, so there's no mining your way around 
 There are no trees either, wood starts as kelp: smelt it in the sub's furnace, pack the dried kelp into a block, and a block crafts into four oak planks.
 The furnace starts with a dried kelp block for fuel, and the barrel beside it holds two more, sixteen dried kelp and four cooked cod.
 A placed dried kelp block also stands in for a stripped log when you make create's casings.
+Fish oil is the second fuel, so kelp doesn't have to be both the fire and the wood.
+Cut fish on the galley's cutting board with a knife, and two slices (or fillets, or fish meat) render into one fish oil in the cooking pot on the galley's stove, which is lit from the start (a kelp campfire under the pot works too).
+It burns 1600 ticks, as long as coal, in the furnace, a steam boiler or a blaze burner, and on a stick it makes four torches.
+The survey sub's mechanical press over a basin squeezes two oil out of three pieces, and in the steam age a steam extractor presses a piece into 125 mB of GregTech's fish oil, which the small liquid boiler burns at 100 mB every 400 ticks.
+A meal that gives Farmer's Delight's Nourishment stops hunger dropping while you're unhurt, so while it lasts the hand pump's crank costs no food.
 Three crushed sub wrecks lie within about 150 blocks of the sub, split and half buried in the sea floor, each with a sea lantern still burning: a supply skiff east, a survey sub north and a council courier west.
 Their barrels hold the parts you can't make yet: two propellers, iron, copper and redstone, and a mechanical press (its own recipe needs an iron block nobody can make down here).
 The courier's stern still holds a relic thruster: mine it out, quickest with a pickaxe.

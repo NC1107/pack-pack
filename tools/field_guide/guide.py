@@ -43,14 +43,10 @@ NOT_TROPHIES = ("hybrid_aquatic:jelly",)
 RECIPE_NAMESPACES = ("minecraft", "farmersdelight", "oceansdelight")
 FOOD_BOOK = "solonion:food_book"
 
-# Recipe types past chapter 1's machines, and the blocks they work at: Farmer's Delight's pot over a campfire and its
-# board with a knife, and vanilla's smoker and campfire.
-KNIVES = ("farmersdelight:flint_knife", "farmersdelight:iron_knife", "farmersdelight:golden_knife",
-          "farmersdelight:diamond_knife")
+# Recipe types past chapter 1's machines (which already count the sub's galley), and the blocks they work at:
+# vanilla's smoker and campfire.
 MACHINES: dict[str, tuple[closure.Alternatives, ...]] = {
     **closure.MACHINES,
-    "farmersdelight:cooking": (("farmersdelight:cooking_pot",), ("minecraft:campfire", "farmersdelight:stove")),
-    "farmersdelight:cutting": (("farmersdelight:cutting_board",), KNIVES),
     "minecraft:smoking": (("minecraft:smoker",),),
     "minecraft:campfire_cooking": (("minecraft:campfire",),),
 }

@@ -102,7 +102,7 @@ class Analysis:
         self.entries = entries
         self.recipes = chapter1_recipes(rc.parse_all(entries))
         self.stock = dict(sources.stock(*PHASES))
-        self.dig = sources.DIG
+        self.dig = (*sources.DIG, *sources.CATCH)
         self.closure = closure.reachable(self.recipes, self.stock, self.dig)
         self.costs = closure.price(self.closure, self.stock, self.dig)
 

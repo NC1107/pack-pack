@@ -81,6 +81,12 @@
     "gtceu:cutter/cut_glowstone_block_to_plate_water"
    ]
   },
+  "gtceu:gold_plate": {
+   "reason": "A gold block cut into plates, which counts Cluttered's chiseled gold block as one: that block is only stonecut from a gold block",
+   "producers": [
+    "gtceu:cutter/cut_gold_block_to_plate_water"
+   ]
+  },
   "gtceu:lapis_plate": {
    "reason": "A gem block cut into plates: not a metal, listed only because every GregTech plate counts as gated",
    "producers": [
@@ -157,6 +163,7 @@
     "create:blasting/copper_ingot_from_crushed",
     "create:crafting/materials/copper_ingot",
     "create:smelting/copper_ingot_from_crushed",
+    "dustydecorations:copper_ingot_from_copper_nugget",
     "gtceu:alloy_smelter/alloy_smelt_copper_nugget_to_ingot",
     "gtceu:compressor/compress_copper_nugget_to_ingot"
    ]
@@ -189,11 +196,19 @@
     "tide:eye_from_endergazer"
    ]
   },
+  "minecraft:gold_block": {
+   "reason": "Cluttered's chiseled gold block is only stonecut from a gold block, so these turn gold back into gold",
+   "producers": [
+    "cluttered:gold_block_from_chiseled_gold_block_stonecutting"
+   ]
+  },
   "minecraft:gold_ingot": {
    "reason": "Smelting or crushing an ore block: the world places no ore (check_worldgen fails on any), so nothing reaches these but vent field ore and the sifter",
    "producers": [
     "create:blasting/gold_ingot_from_crushed",
     "create:smelting/gold_ingot_from_crushed",
+    "gtceu:alloy_smelter/alloy_smelt_gold_to_ingot",
+    "gtceu:arc_furnace/arc_gold_block",
     "gtceu:arc_furnace/arc_gold_plate",
     "gtceu:smelting/smelt_deepslate_gold_ore_to_ingot",
     "gtceu:smelting/smelt_gold_ore_to_ingot",
@@ -220,6 +235,7 @@
     "create:splashing/crushed_raw_gold",
     "create:splashing/red_sand",
     "create:splashing/soul_sand",
+    "dustydecorations:gold_nuggets_from_gold_coins_block",
     "farmersdelight:gold_nugget_from_blasting_knife",
     "farmersdelight:gold_nugget_from_smelting_knife",
     "gtceu:centrifuge/lava_separation",
