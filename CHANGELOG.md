@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.44.0](https://github.com/NC1107/pack-pack/compare/v0.43.0...v0.44.0) (2026-12-18)
+
+
+### Features
+
+* **dome:** raised airlock pier the sub can dock at, no tubes, first dome city redesign ([#283](https://github.com/NC1107/pack-pack/issues/283)) ([cf3bad3](https://github.com/NC1107/pack-pack/commit/cf3bad3499716c6222cc4b09d73e246b98517e59))
+* guarded hull cutting on the sub, fish oil as a second fuel ([#282](https://github.com/NC1107/pack-pack/issues/282)) ([51a5631](https://github.com/NC1107/pack-pack/commit/51a56314fb221d9315a6ace9ea1d0e4928e0bdab))
+
+
+### Bug Fixes
+
+* backtank fill time and food, voice chat echo and range, dry every kelp ([#279](https://github.com/NC1107/pack-pack/issues/279)) ([c4180ce](https://github.com/NC1107/pack-pack/commit/c4180ce0d95b4d185b59b733912c4120e3b1f289))
+* **dome:** rooms furnished once across chunk borders, no fish spawning in dome air ([#281](https://github.com/NC1107/pack-pack/issues/281)) ([ed9cce2](https://github.com/NC1107/pack-pack/commit/ed9cce2ea0db66c639c2d5fd154b03b743995f36))
+
 ## [0.43.0](https://github.com/NC1107/pack-pack/compare/v0.42.0...v0.43.0) (2026-12-17)
 
 
