@@ -337,9 +337,6 @@ final class DomeCityRooms {
         int[] door = b.door();
         for (int p = r.p0(); p <= r.p1(); p++) {
             for (int q = r.q0(); q <= r.q1(); q++) {
-                if (!g.columnOnCanvas(p, q)) {
-                    continue;
-                }
                 boolean wall = b.isWall(p, q);
                 if (wall) {
                     int along = (p == r.p0() || p == r.p1()) ? q - r.q0() : p - r.p0();

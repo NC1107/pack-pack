@@ -76,7 +76,7 @@ public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
         super(NoneFeatureConfiguration.CODEC);
     }
 
-    private static boolean kept(BlockState state) {
+    static boolean kept(BlockState state) {
         if (KEPT.isEmpty()) {
             synchronized (KEPT) {
                 if (KEPT.isEmpty()) {
@@ -172,7 +172,7 @@ public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
         return y >= plan.street - 3 && y <= plan.street + 8 && nearTubeLine(plan, x, z);
     }
 
-    private static Optional<BlockState> parse(String text) {
+    static Optional<BlockState> parse(String text) {
         try {
             return Optional.of(BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), text, false).blockState());
         } catch (Exception unknown) {

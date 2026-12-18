@@ -79,7 +79,7 @@ final class DomeCityRoomsGreenhouse {
 
     private boolean inside(int p, int q) {
         Rect r = b.rect;
-        return p > r.p0() && p < r.p1() && q > r.q0() && q < r.q1() && g.columnOnCanvas(p, q);
+        return p > r.p0() && p < r.p1() && q > r.q0() && q < r.q1();
     }
 
     private boolean valid(int d, int l) {

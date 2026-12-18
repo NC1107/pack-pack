@@ -44,9 +44,6 @@ final class DomeCityCivic {
             int s = plan.street;
             for (int p = -HALF; p <= HALF; p++) {
                 for (int q = -HALF; q <= HALF; q++) {
-                    if (!g.columnOnCanvas(p, q)) {
-                        continue;
-                    }
                     boolean wall = Math.abs(p) == HALF || Math.abs(q) == HALF;
                     if (!wall) {
                         g.put(p, s, q, (Math.abs(p) + Math.abs(q)) % 4 == 0 ? TRIM : "minecraft:polished_deepslate");
