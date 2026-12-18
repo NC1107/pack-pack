@@ -423,6 +423,11 @@ def build_chapter() -> tuple[Quest, ...]:
             bullet(f"The book wants {KELP_TASK_BLOCKS}: pack {KELP_PER_BLOCK} dried kelp into a block."),
             bullet(f"Your kit's {gold('harpoon gun')} drags fish in on a line. {red('Sharks and drowned fight it')}: let go."),
             gray(f"A lost one crafts from {HARPOON_COPPER} copper ingots, {HARPOON_NUGGETS} iron nuggets and a redstone."),
+            PAGEBREAK,
+            f"A {gold('dried kelp block')} is your {gold('fuel')}: it burns as long as coal in the {gold('furnace')} and in a steam {gold('boiler')}.",
+            bullet(f"{gold('Dry')} any kelp (bull kelp, sargassum, delesseria, red algae, algae) in a {gold('furnace')}, {gold('smoker')} or {gold('campfire')}."),
+            bullet(f"Pack {KELP_PER_BLOCK} dried kelp into a block on the crafting grid."),
+            gray("A Farmer's Delight stove needs no fuel: light it with flint and steel and lay raw kelp on it. Dried kelp is the result, so it does not go on."),
         ), 2, 2, "minecraft:dried_kelp_block", (item("minecraft:dried_kelp_block", KELP_TASK_BLOCKS),), after=("suit",),
             subtitle=f"Pack up {KELP_TASK_BLOCKS} dried kelp blocks."),
         Quest("tools", "Wood and Tools", (

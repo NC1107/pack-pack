@@ -127,7 +127,7 @@
 		}
 		{
 			dependencies: ["2D402DF8A770B8BE"]
-			description: ["The furnace holds &61 dried kelp block&r, the barrel &62 more&r, 16 dried kelp and 4 cooked cod." "&7•&r The book wants 4: pack 9 dried kelp into a block." "&7•&r Your kit's &6harpoon gun&r drags fish in on a line. &cSharks and drowned fight it&r: let go." "&7A lost one crafts from 3 copper ingots, 2 iron nuggets and a redstone.&r"]
+			description: ["The furnace holds &61 dried kelp block&r, the barrel &62 more&r, 16 dried kelp and 4 cooked cod." "&7•&r The book wants 4: pack 9 dried kelp into a block." "&7•&r Your kit's &6harpoon gun&r drags fish in on a line. &cSharks and drowned fight it&r: let go." "&7A lost one crafts from 3 copper ingots, 2 iron nuggets and a redstone.&r" "{@pagebreak}" "A &6dried kelp block&r is your &6fuel&r: it burns as long as coal in the &6furnace&r and in a steam &6boiler&r." "&7•&r &6Dry&r any kelp (bull kelp, sargassum, delesseria, red algae, algae) in a &6furnace&r, &6smoker&r or &6campfire&r." "&7•&r Pack 9 dried kelp into a block on the crafting grid." "&7A Farmer's Delight stove needs no fuel: light it with flint and steel and lay raw kelp on it. Dried kelp is the result, so it does not go on.&r"]
 			icon: { count: 1, id: "minecraft:dried_kelp_block" }
 			id: "40BC90ED63EB9E60"
 			rewards: [{

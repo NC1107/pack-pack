@@ -34,7 +34,7 @@ hash = "ee76836613ec1b2dba9d34e68f265ecceb3bedbb1d4a52f34b5057e186f8f2e2"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/chapter_1.snbt"
-hash = "df5cee9212568f824f32eadf6ae0a091dcaf59d718c0336a8204545d8ebaab56"
+hash = "fd85f81944fdd55ef50681d2cbf1028c24b90898dc5edd857b3088f8a560ed59"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/field_guide_fish.snbt"
@@ -3639,6 +3639,10 @@ hash = "a246307404324332d4b1e6adfd60ae5e269845089adbc2e63b6dcc1d91962aab"
 [[files]]
 file = "kubejs/server_scripts/harpoon_gun.js"
 hash = "f8a2ee3e8b89fd3e5da2ffd783aabfb33e5e0dc74c80e0f0942fedb9811305c2"
+
+[[files]]
+file = "kubejs/server_scripts/kelp_drying.js"
+hash = "f2d469b092de2205c49d43e5dc55a3d0d21637b6353f145977e5f0c5eeae9d2c"
 
 [[files]]
 file = "kubejs/server_scripts/kelp_planks.js"
