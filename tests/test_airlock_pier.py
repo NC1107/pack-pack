@@ -118,3 +118,28 @@ def test_the_cache_and_the_terminal_over_it_have_frame_behind_them():
 def test_the_tweaks_mods_copy_of_the_blueprint_is_this_one():
     assert airlock_pier.FIXTURE.read_text(encoding="utf-8") == airlock_pier.fixture_text(), \
         "the pier changed: python3 tools/airlock_pier.py rewrites the fixture DomeCityWalkTest walks in from"
+
+
+def test_the_sub_reaches_as_far_from_her_door_as_the_layers_say():
+    hull = airlock_pier.sub_hull()
+    xs, ys, zs = (sorted({cell[axis] for cell in hull}) for axis in range(3))
+    assert (xs[-1], -xs[0]) == (layers.SUB_FORE, layers.SUB_AFT)
+    assert (-zs[0], zs[-1]) == (layers.SUB_PORT, layers.SUB_STARBOARD)
+    assert (-ys[0], ys[-1]) == (layers.SUB_DOOR_OVER_KEEL, layers.SUB_TOP)
+
+
+def test_worldgen_keeps_every_cell_the_berth_check_looks_at_in_the_berth():
+    door = benchmark_door()
+    out = airlock_pier.out_of(CENTRE[::2], door)
+    bow = (-out[1], out[0])
+    reach = layers.DOCK_CLEARANCE
+    assert airlock_pier.GAP_MIN <= layers.BERTH_GAP_MIN and check_worldgen.MAX_BERTH_GAP == layers.BERTH_GAP_MAX
+    cells = [cell for gap in range(layers.BERTH_GAP_MIN, layers.BERTH_GAP_MAX + 1)
+             for cell in airlock_pier.berthed(door, out, gap, airlock_pier.sub_hull())]
+    along = [(x - door[0]) * out[0] + (z - door[2]) * out[1] for x, _, z in cells]
+    across = [(x - door[0]) * bow[0] + (z - door[2]) * bow[1] for x, _, z in cells]
+    up = [y - door[1] for _, y, _ in cells]
+    assert (min(along) - reach, max(along) + reach) == (layers.BERTH_NEAR, layers.BERTH_FAR)
+    assert (min(across) - reach, max(across) + reach) == (layers.BERTH_AFT, layers.BERTH_FORE)
+    assert (min(up) - reach, max(up) + reach) == (layers.BERTH_BELOW, layers.BERTH_ABOVE)
+    assert door[1] + layers.BERTH_BELOW == layers.BASIN_SEABED_Y + 1, "the berth stops at the sea floor"

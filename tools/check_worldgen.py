@@ -84,7 +84,7 @@ RIM_GROUND = range(wg.DOME_FLOOR_Y - 2, wg.DOME_FLOOR_Y + 1)
 DOOR_PAST_RATING_M = (1, 12)
 FOOT_PAST_RATING_M = (5, 12)
 # The start sub docks level with the door this close to it (airlock_pier.berth_gap), her fins either side of the pier.
-MAX_BERTH_GAP = 6
+MAX_BERTH_GAP = world_layers.BERTH_GAP_MAX
 PLAYER_EYE_HEIGHT = 1.62
 # A sub moors over the basin's bottom in front of the door: a block of ground this big and level, with water over it
 # from the floor to the top of her fin over her keel, DOCK_CLEARANCE blocks over the floor.

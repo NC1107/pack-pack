@@ -132,6 +132,20 @@ AIRLOCK_PIER = 9
 # The pier leaves the glass this many blocks to the side of the middle of the dome's chunk row or column (it once kept
 # the door clear of the glass tube to the next dome there; it stays so the first dome's door and city stay put).
 AIRLOCK_LATERAL = 22
+# The start sub's hull reaches this many blocks from her side door's lower block: fore, aft, to port (out to sea when
+# docked), to starboard (toward the dome) and up; her keel is SUB_DOOR_OVER_KEEL under it (tools/start_sub.py).
+SUB_FORE, SUB_AFT, SUB_PORT, SUB_STARBOARD, SUB_TOP = 11, 13, 15, 5, 11
+# She docks with her door BERTH_GAP_MIN to BERTH_GAP_MAX blocks out from the airlock door, and check_worldgen holds every
+# dome to that. Reefs and Hybrid Aquatic's mounds grew in that water in warm oceans, so worldgen keeps the box her hull
+# sweeps over those gaps, grown by DOCK_CLEARANCE, as the sea left it. In the door's frame: BERTH_NEAR to BERTH_FAR blocks
+# out to sea, BERTH_AFT to BERTH_FORE along her bow (clockwise of out) and BERTH_BELOW to BERTH_ABOVE up.
+BERTH_GAP_MIN, BERTH_GAP_MAX = 2, 6
+BERTH_NEAR = BERTH_GAP_MIN - SUB_STARBOARD - DOCK_CLEARANCE
+BERTH_FAR = BERTH_GAP_MAX + SUB_PORT + DOCK_CLEARANCE
+BERTH_AFT = -(SUB_AFT + DOCK_CLEARANCE)
+BERTH_FORE = SUB_FORE + DOCK_CLEARANCE
+BERTH_BELOW = -(SUB_DOOR_OVER_KEEL + DOCK_CLEARANCE)
+BERTH_ABOVE = SUB_TOP + DOCK_CLEARANCE
 
 # The plain is flat around every PLAIN_FLAT_GRID step offset by PLAIN_FLAT_OFFSET (a superset of the dome grid) out to
 # DOME_FLAT, and the relief is back in full by DOME_BLEND.
@@ -532,6 +546,9 @@ TWEAKS = (
     _c("DOME_FREE_RADIUS", DOME_FREE_RADIUS),
     *AIRLOCK,
     _c("DOCK_CLEARANCE", DOCK_CLEARANCE, doc="Water blocks the helm keeps between a docked sub's hull and anything solid."),
+    _c("AIRLOCK_DOOR_Y", AIRLOCK_DOOR_Y, doc="The y of every dome's airlock door's lower block."),
+    _c("BERTH_NEAR", BERTH_NEAR), _c("BERTH_FAR", BERTH_FAR), _c("BERTH_AFT", BERTH_AFT), _c("BERTH_FORE", BERTH_FORE),
+    _c("BERTH_BELOW", BERTH_BELOW), _c("BERTH_ABOVE", BERTH_ABOVE),
 )
 
 

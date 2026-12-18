@@ -57,6 +57,14 @@ public final class WorldLayers {
     public static final int AIRLOCK_LATERAL = 22;
     /** Water blocks the helm keeps between a docked sub's hull and anything solid. */
     public static final int DOCK_CLEARANCE = 2;
+    /** The y of every dome's airlock door's lower block. */
+    public static final int AIRLOCK_DOOR_Y = -37;
+    public static final int BERTH_NEAR = -5;
+    public static final int BERTH_FAR = 23;
+    public static final int BERTH_AFT = -15;
+    public static final int BERTH_FORE = 13;
+    public static final int BERTH_BELOW = -6;
+    public static final int BERTH_ABOVE = 13;
 
     public static long mix(long z) {
         z = (z ^ (z >>> 30)) * 0xbf58476d1ce4e5b9L;
