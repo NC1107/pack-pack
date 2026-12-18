@@ -93,6 +93,10 @@ file = "config/solonion.json"
 hash = "8acd025dc9b42b8e78612b2539f481378029e734e0bd4ee09c9d0fc4fd2c3d05"
 
 [[files]]
+file = "config/sound_physics_remastered/soundphysics.properties"
+hash = "7c3c1806b09baaa8b00da51aad069e0fe9b3ca266d2d8558c43a71bf3ff00034"
+
+[[files]]
 file = "config/submarine_hull.json"
 hash = "b4c97cac5d07a198c98be090bc80e1d4f836854c0bd1c720e89c75040e354270"
 
@@ -110,7 +114,7 @@ hash = "21637d8c2986c8e786ef18c1cf974f1406127cdf0860122174b2d12dccdee1bf"
 
 [[files]]
 file = "config/voicechat/voicechat-server.properties"
-hash = "bfc2dad9148b82ce4e7be2e46187f39e2499abaa0cd040133546b099ab6f175e"
+hash = "52f9184b3d9135a96cb7b7bca04e8038da71be0edf12cc344ab2aac699f2a321"
 
 [[files]]
 file = "config/warputils_config.json"
