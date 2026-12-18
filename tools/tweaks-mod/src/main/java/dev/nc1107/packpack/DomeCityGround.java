@@ -24,7 +24,6 @@ final class DomeCityGround {
 
     static void draw(Plan plan, Painter g) {
         Canvas canvas = g.canvas;
-        int top = plan.site.cy() + (int) Math.ceil(plan.radius);
         for (int x = canvas.x0; x < canvas.x0 + canvas.sizeX; x++) {
             for (int z = canvas.z0; z < canvas.z0 + canvas.sizeZ; z++) {
                 int p = plan.frame.p(x, z);
@@ -33,15 +32,32 @@ final class DomeCityGround {
                     continue;
                 }
                 String kind = plan.groundAt(p, q);
-                for (int y = plan.street - DomeCity.GROUND_DEPTH; y < plan.street; y++) {
-                    canvas.set(x, y, z, y >= plan.street - 3 && isSoil(kind) ? "minecraft:dirt" : "minecraft:stone");
-                }
-                canvas.set(x, plan.street, z, surface(plan, kind, p, q));
-                for (int y = plan.street + 1; y <= top; y++) {
-                    canvas.set(x, y, z, "minecraft:air");
+                for (int y = plan.street - DomeCity.GROUND_DEPTH; y <= top(plan); y++) {
+                    canvas.set(x, y, z, layer(plan, kind, p, y, q));
                 }
             }
         }
+    }
+
+    private static int top(Plan plan) {
+        return plan.site.cy() + (int) Math.ceil(plan.radius);
+    }
+
+    /** What this pass puts in a cell of the world, or null where it puts nothing: the same as {@link #draw}, one cell. */
+    static String at(Plan plan, int x, int y, int z) {
+        int p = plan.frame.p(x, z);
+        int q = plan.frame.q(x, z);
+        if (Math.hypot(p, q) > plan.radius || y < plan.street - DomeCity.GROUND_DEPTH || y > top(plan)) {
+            return null;
+        }
+        return layer(plan, plan.groundAt(p, q), p, y, q);
+    }
+
+    private static String layer(Plan plan, String kind, int p, int y, int q) {
+        if (y < plan.street) {
+            return y >= plan.street - 3 && isSoil(kind) ? "minecraft:dirt" : "minecraft:stone";
+        }
+        return y == plan.street ? surface(plan, kind, p, q) : "minecraft:air";
     }
 
     static boolean isSoil(String kind) {

@@ -152,6 +152,12 @@ final class DomeCity {
     /**
      * A box of the world that the plan draws into: a block state per cell (null where the plan says nothing) and the
      * block entity data of the cells that need it. Cells outside the glass or in the airlock tube are never drawn.
+     * <p>
+     * What a piece draws beside the box is kept too ({@link #beyond}) and read back like the rest, over the ground the
+     * plan lays there ({@link DomeCityGround#at}). The game draws the city a chunk at a time, and a room that looks at
+     * what it has already put down (a free spot, a post to hang a hook on) has to see the same thing whether its other
+     * half is in this chunk or the next one: when it saw nothing there it furnished each chunk's half differently, and
+     * two rooms ran into each other across the chunk border.
      */
     static final class Canvas {
         final int x0;
@@ -162,6 +168,7 @@ final class DomeCity {
         final int sizeZ;
         final String[] states;
         final Map<Long, Extra> extras = new HashMap<>();
+        private final Map<Long, String> beyond = new HashMap<>();
         private Plan plan;
 
         Canvas(int x0, int y0, int z0, int sizeX, int sizeY, int sizeZ) {
@@ -182,13 +189,29 @@ final class DomeCity {
             return ((y - y0) * sizeZ + (z - z0)) * sizeX + (x - x0);
         }
 
+        private boolean inHeight(int y) {
+            return y >= y0 && y < y0 + sizeY;
+        }
+
         String get(int x, int y, int z) {
-            return contains(x, y, z) ? states[index(x, y, z)] : null;
+            if (contains(x, y, z)) {
+                return states[index(x, y, z)];
+            }
+            if (!inHeight(y) || plan == null || !plan.drawable(x, y, z)) {
+                return null;
+            }
+            String drawn = beyond.get(pack(x, y, z));
+            return drawn != null ? drawn : DomeCityGround.at(plan, x, y, z);
         }
 
         void set(int x, int y, int z, String state) {
-            if (contains(x, y, z) && plan.drawable(x, y, z)) {
+            if (!inHeight(y) || !plan.drawable(x, y, z)) {
+                return;
+            }
+            if (contains(x, y, z)) {
                 states[index(x, y, z)] = state;
+            } else {
+                beyond.put(pack(x, y, z), state);
             }
         }
 
@@ -241,20 +264,11 @@ final class DomeCity {
         void fill(int p0, int p1, int y0, int y1, int q0, int q1, String state) {
             for (int p = Math.min(p0, p1); p <= Math.max(p0, p1); p++) {
                 for (int q = Math.min(q0, q1); q <= Math.max(q0, q1); q++) {
-                    if (!columnOnCanvas(p, q)) {
-                        continue;
-                    }
                     for (int y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) {
                         put(p, y, q, state);
                     }
                 }
             }
-        }
-
-        boolean columnOnCanvas(int p, int q) {
-            int x = frame.x(p, q);
-            int z = frame.z(p, q);
-            return x >= canvas.x0 && x < canvas.x0 + canvas.sizeX && z >= canvas.z0 && z < canvas.z0 + canvas.sizeZ;
         }
 
         String face(Dir dir) {

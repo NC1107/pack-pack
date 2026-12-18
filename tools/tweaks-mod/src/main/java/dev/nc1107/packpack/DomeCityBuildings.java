@@ -142,9 +142,6 @@ final class DomeCityBuildings {
             boolean pane = style.window().endsWith("_pane") || style.window().endsWith("iron_bars");
             for (int p = rect.p0(); p <= rect.p1(); p++) {
                 for (int q = rect.q0(); q <= rect.q1(); q++) {
-                    if (!g.columnOnCanvas(p, q)) {
-                        continue;
-                    }
                     boolean wall = isWall(p, q);
                     for (int storey = 0; storey <= floors; storey++) {
                         int fy = street + storey * DomeCity.STOREY;

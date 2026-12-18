@@ -48,6 +48,10 @@ A small NeoForge mod of mixins and event handler classes, shipped as `pack/mods/
   The tags come from `tools/build_worldgen.py`, and In Control spawns the bosses rarely, only in trenches below y -36.
 - `StartSanctuary` keeps hostile mobs (the monster category, Hybrid Aquatic's predator sharks and lair bosses) from spawning by themselves (natural, chunk generation, patrols, reinforcements) within 48 blocks of the start's origin: a new player has no weapon.
   Spawners, eggs and commands are not affected, nor is the rest of the sea.
+- `DomeWaterLife` keeps anything that lives in water (the water ambient, water creature, underground water creature and axolotl categories) from spawning by itself (natural, chunk generation) inside a dome's sphere, where it could only fall to the street and die.
+  Spawners, eggs, buckets and commands are not affected.
+- `UnplacedWaterLife` gives More Tide Fish's fish (`tide:moretidefish_*`) the in-water placement and sea life spawn rules every other fish has: the addon adds them to the ocean spawn lists without a placement, so they spawned in any open air, the domes and a sub's cabin included.
+  `/packpack probe dome spawns` (test only) counts, per water animal of the first dome's biomes, the open cells under its glass that pass natural spawning's checks, and `/packpack probe dome diff` lists every block over the first dome's street that is not what the city plan put there.
 - The block tag `minecraft:impermeable` holds the relic plating and the dome glass, so vanilla spawns no dripping water under the ceiling of a room with sea above it.
 - `/packpack kit` (the datapack's `place_new_player` runs it) hands a new player their own suit and a full backtank, once.
 - `LostSub` runs when a player respawns: if they come back under the sea (the start sub is flooded or gone, or has launched and left) they are moved to the sea floor at the crash scar behind the sub (`LostSub.wakeSpot`: sturdy ground with two free cells over it, searched around the stored `wake` cell), wearing a fresh diving suit with a half-full backtank in the pack and a minute of `PressureMargin`.
