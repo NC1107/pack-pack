@@ -28,6 +28,15 @@ final class DomeCity {
     /** Lowest a building's roof stays under the glass. */
     static final int GLASS_MARGIN = 4;
     static final int STOREY = 5;
+    /**
+     * The storey the city's upper walkways run on: its floor is level with the council hall's roof, so the bridges
+     * off the roof, the gates over the avenues and the skyways between the towers are one walk above the streets.
+     */
+    static final int WALK_STOREY = 3;
+    /** The spire's square: the spire and an arcade round it, and room to walk round that. */
+    static final int SPIRE_SQUARE_HALF = 6;
+    /** How far the plaza stretches past its square towards a far door's line before the spire gets a square of its own. */
+    static final int MAX_PLAZA_STRETCH = 4;
 
     /**
      * The dome the city is planned for. The street's top block is at {@code cy}; {@code door} is where the airlock's pier
@@ -329,8 +338,14 @@ final class DomeCity {
         CIVIC, STORES, HOMES, GARDENS, WORKS
     }
 
-    /** A strip of ground the plan paves (streets, the plaza) or plants, in the order it is laid: later ones win. */
-    record Ground(Rect rect, String kind) {
+    /**
+     * A strip of ground the plan paves (streets, the plaza) or plants, in the order it is laid: later ones win. Past
+     * the foot of the terraces the ground is theirs, except for the way in from the airlock, which cuts through them.
+     */
+    record Ground(Rect rect, String kind, boolean throughTerraces) {
+        Ground(Rect rect, String kind) {
+            this(rect, kind, false);
+        }
     }
 
     static final class Plan {
@@ -343,9 +358,22 @@ final class DomeCity {
         final int tubeQ;
         final int tubeP;
         final Rect plaza;
+        /**
+         * Where Council Way ends at the spire: the plaza itself when the door's line is near it, else a small square of
+         * its own out in the civic ring, so a far door does not stretch the whole plaza out to it and empty that side.
+         */
+        final Rect spireSquare;
         final Rect hall;
         final Rect spire;
+        /** The square ring road's middle line, this far out from the centre on every side. */
+        final int ring;
+        /** Where the terraces against the glass begin, horizontally from the centre. */
+        final double terraceFrom;
         final List<Ground> grounds = new ArrayList<>();
+        /** Lots of the buildings, parks and tanks: the canal and the terraces keep off them. */
+        final List<Rect> lots = new ArrayList<>();
+        final List<DomeCityTerraces.Stair> stairs = new ArrayList<>();
+        final List<DomeCityBridges.Bridge> bridges = new ArrayList<>();
         final List<Piece> pieces = new ArrayList<>();
         final List<DomeCityBuildings.Building> buildings = new ArrayList<>();
         /** Where things of interest are, by name, for the tests and the preview. */
@@ -362,11 +390,15 @@ final class DomeCity {
             tubeQ = frame.q(site.gridX(), site.gridZ());
             tubeP = frame.p(site.gridX(), site.gridZ());
             seed = ((long) site.cx() * 341873128712L) ^ ((long) site.cz() * 132897987541L) ^ Double.doubleToLongBits(site.radius());
-            int half = (int) Math.round(radius * 0.30);
-            int low = Math.min(-half, doorQ - 6);
-            plaza = new Rect(-half, half, low, half);
+            int half = (int) Math.round(radius * 0.27);
+            int low = Math.min(-half, doorQ - SPIRE_SQUARE_HALF);
+            boolean apart = -half - low > MAX_PLAZA_STRETCH;
+            plaza = new Rect(-half, half, apart ? -half : low, half);
+            spireSquare = apart ? new Rect(-SPIRE_SQUARE_HALF, SPIRE_SQUARE_HALF, doorQ - SPIRE_SQUARE_HALF, doorQ + SPIRE_SQUARE_HALF) : plaza;
             hall = new Rect(-9, 9, -9, 9);
             spire = new Rect(-3, 3, doorQ - 3, doorQ + 3);
+            ring = (int) Math.round(radius * 0.53);
+            terraceFrom = radius - DomeCityTerraces.DEPTH;
         }
 
         /** The radius inside the glass at a height over the street, or 0 above the dome. */
@@ -402,13 +434,24 @@ final class DomeCity {
         }
 
         String groundAt(int p, int q) {
+            boolean terraced = Math.hypot(p, q) >= terraceFrom;
             String kind = null;
             for (Ground ground : grounds) {
-                if (ground.rect().contains(p, q)) {
+                if (ground.rect().contains(p, q) && (!terraced || ground.throughTerraces())) {
                     kind = ground.kind();
                 }
             }
             return kind;
+        }
+
+        /** Whether a column is part of a lot, grown by a margin. */
+        boolean onLot(int p, int q, int margin) {
+            for (Rect lot : lots) {
+                if (lot.grow(margin).contains(p, q)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         SplittableRandom random(long salt) {

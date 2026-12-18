@@ -64,7 +64,7 @@ final class DomeCityStreet {
         return best;
     }
 
-    private static void post(Painter g, int street, int p, int q, String block, String facing) {
+    static void post(Painter g, int street, int p, int q, String block, String facing) {
         g.put(p, street + 1, q, block + "[part=bottom" + facing + ",lit=true]");
         g.put(p, street + 2, q, block + "[part=middle" + facing + ",lit=true]");
         g.put(p, street + 3, q, block + "[part=middle" + facing + ",lit=true]");
