@@ -54,8 +54,14 @@ final class DomeCityGround {
     }
 
     private static String layer(Plan plan, String kind, int p, int y, int q) {
+        if (kind == null && y >= plan.street - 1 && y <= plan.street && DomeCityTerraces.canal(plan, p, q)) {
+            return DomeCityTerraces.canalLayer(p, q, plan.street - y);
+        }
         if (y < plan.street) {
             return y >= plan.street - 3 && isSoil(kind) ? "minecraft:dirt" : "minecraft:stone";
+        }
+        if (y == plan.street && kind == null && DomeCityTerraces.besideCanal(plan, p, q) && !DomeCityTerraces.canal(plan, p, q)) {
+            return "minecraft:stone_bricks";
         }
         return y == plan.street ? surface(plan, kind, p, q) : "minecraft:air";
     }

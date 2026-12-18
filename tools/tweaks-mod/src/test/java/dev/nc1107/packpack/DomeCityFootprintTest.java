@@ -27,7 +27,10 @@ class DomeCityFootprintTest {
         return SITES.keySet().stream();
     }
 
-    /** What stands in the city, each drawn on its own: the buildings with their frontage, the hall, the spire, the plaza and the lamps. */
+    /**
+     * What stands in the city, each drawn on its own: the buildings with their frontage, the hall, the council tower,
+     * the spire, the bridges, the terraces with their stairs, the parks, the kelp tanks, the groves, the plaza and the lamps.
+     */
     private static Map<String, Consumer<DomeCity.Painter>> things(DomeCity.Plan plan) {
         Map<String, Consumer<DomeCity.Painter>> things = new LinkedHashMap<>();
         for (Building b : plan.buildings) {
@@ -36,9 +39,13 @@ class DomeCityFootprintTest {
                 DomeCityStreet.frontage(plan, g, b);
             });
         }
+        int n = 0;
         for (DomeCity.Piece piece : plan.pieces) {
-            if (piece instanceof DomeCityCivic.Hall || piece instanceof DomeCityCivic.Spire) {
+            if (piece instanceof DomeCityCivic.Hall || piece instanceof DomeCityCivic.Spire || piece instanceof DomeCityTower
+                    || piece instanceof DomeCityTerraces.Piece || piece instanceof DomeCityParks.Grove) {
                 things.put(piece.getClass().getSimpleName(), piece::draw);
+            } else if (piece instanceof DomeCityBridges.Bridge || piece instanceof DomeCityParks.Park || piece instanceof DomeCityParks.KelpTank) {
+                things.put(piece.getClass().getSimpleName() + " " + piece.bounds() + " #" + n++, piece::draw);
             }
         }
         things.put("plaza", g -> DomeCityProps.plaza(plan, g));

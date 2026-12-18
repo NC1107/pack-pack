@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What stands in the first dome's streets: lamp posts along the walks, the dry fountain and benches of the plaza,
+ * What stands in the first dome's streets: lamp posts along the walks, the fountain pool and benches of the plaza,
  * trees in planters, the signs at the airlock and the grass and moss that took the lawns and road edges once nobody
  * kept them.
  */
@@ -172,7 +172,7 @@ final class DomeCityProps {
         return (DomeCityCivic.Hall.HALF + plan.plaza.p1()) / 2 + 1;
     }
 
-    /** The dry fountain in front of the hall, benches round it and trees in planters at the plaza's corners. */
+    /** The fountain pool in front of the hall, benches round it and trees in planters at the plaza's corners. */
     static void plaza(Plan plan, Painter g) {
         int s = plan.street;
         int fp = fountainP(plan);
@@ -181,10 +181,14 @@ final class DomeCityProps {
                 boolean rim = Math.abs(p - fp) == 3 || Math.abs(q) == 3;
                 if (rim) {
                     g.put(p, s + 1, q, "minecraft:dark_prismarine_slab[type=bottom]");
-                } else {
+                } else if (p == fp && q == 0) {
                     g.put(p, s, q, "minecraft:prismarine_bricks");
-                    if (DomeCityGround.hash(p, q, 3) % 3 == 0) {
-                        g.put(p, s + 1, q, "minecraft:moss_carpet");
+                } else {
+                    // Still water a block deep: the pumps that fed the jets failed, the basin kept what was in it.
+                    g.put(p, s - 1, q, "minecraft:prismarine_bricks");
+                    g.put(p, s, q, DomeCityGround.hash(p, q, 3) % 4 == 0 ? "minecraft:seagrass" : "minecraft:water");
+                    if (DomeCityGround.hash(p, q, 5) % 5 == 0) {
+                        g.put(p, s + 1, q, "minecraft:lily_pad");
                     }
                 }
             }

@@ -52,6 +52,10 @@ final class DomeCityBuildings {
         };
     }
 
+    /** A door in a wall cell of an upper storey, out the way it faces. */
+    record Opening(int storey, int p, int q, Dir out) {
+    }
+
     static final class Building implements DomeCity.Piece {
         final Plan plan;
         final Rect rect;
@@ -63,6 +67,8 @@ final class DomeCityBuildings {
         /** What the story uses it for (depot, clinic, archive...), or null for an ordinary building. */
         String role;
         boolean loot;
+        /** Doors in the walls of upper storeys, out onto the walkways. */
+        final List<Opening> openings = new ArrayList<>();
 
         Building(Plan plan, Rect rect, Dir front, int floors, Quarter quarter, Kind kind, long seed) {
             this.plan = plan;
@@ -160,7 +166,7 @@ final class DomeCityBuildings {
                         g.put(p, top + 1, q, style.trim());
                         for (int storey = 0; storey < floors; storey++) {
                             int fy = street + storey * DomeCity.STOREY;
-                            if (window(p, q, door)) {
+                            if (window(p, q, door) && !nearOpening(p, q, storey)) {
                                 for (int y = fy + 2; y <= fy + 3; y++) {
                                     boolean broken = storey > 0 && DomeCityGround.hash(p * 7 + y, q, (int) seed) % 100 < 14;
                                     g.put(p, y, q, broken ? "minecraft:air" : pane ? paneState(style.window(), p, q) : style.window());
@@ -178,9 +184,22 @@ final class DomeCityBuildings {
                 int[] back = backDoor();
                 putDoor(g, style, back, front.opposite());
             }
+            for (Opening opening : openings) {
+                putDoor(g, style, new int[]{opening.p(), opening.q()}, opening.out(), street + opening.storey() * DomeCity.STOREY);
+            }
             for (int y = street + 1; y < street + 1 + (floors - 1) * DomeCity.STOREY + 1 && floors > 1; y++) {
                 g.put(ladder[0], y, ladder[1], "minecraft:ladder[facing=" + g.face(ladderFacing()) + "]");
             }
+        }
+
+        /** Whether a wall cell is beside one of the storey's walkway doors, where no window goes. */
+        boolean nearOpening(int p, int q, int storey) {
+            for (Opening opening : openings) {
+                if (opening.storey() == storey && Math.abs(p - opening.p()) + Math.abs(q - opening.q()) <= 1) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         int[] backDoor() {
@@ -199,15 +218,35 @@ final class DomeCityBuildings {
         }
 
         private void putDoor(Painter g, Style style, int[] at, Dir facing) {
-            String hinge = "left";
-            g.put(at[0], plan.street, at[1], style.floor());
-            g.put(at[0], plan.street + 1, at[1], style.door() + "[facing=" + g.face(facing.opposite()) + ",half=lower,hinge=" + hinge + ",open=false]");
-            g.put(at[0], plan.street + 2, at[1], style.door() + "[facing=" + g.face(facing.opposite()) + ",half=upper,hinge=" + hinge + ",open=false]");
+            putDoor(g, style, at, facing, plan.street);
         }
 
-        /** Whether a wall cell has windows in it, on every storey. */
+        private void putDoor(Painter g, Style style, int[] at, Dir facing, int floor) {
+            String hinge = "left";
+            g.put(at[0], floor, at[1], style.floor());
+            g.put(at[0], floor + 1, at[1], style.door() + "[facing=" + g.face(facing.opposite()) + ",half=lower,hinge=" + hinge + ",open=false]");
+            g.put(at[0], floor + 2, at[1], style.door() + "[facing=" + g.face(facing.opposite()) + ",half=upper,hinge=" + hinge + ",open=false]");
+            if (style.door().endsWith("iron_door")) {
+                // An iron door only opens on a signal: a plate either side opens it for whoever walks up to it.
+                g.put(at[0] + facing.dp, floor + 1, at[1] + facing.dq, "minecraft:heavy_weighted_pressure_plate[power=0]");
+                g.put(at[0] - facing.dp, floor + 1, at[1] - facing.dq, "minecraft:heavy_weighted_pressure_plate[power=0]");
+            }
+        }
+
+        /**
+         * Whether a wall cell has windows in it, on every storey, or is beside a walkway door on any: the rooms hang
+         * nothing on either.
+         */
         boolean isWindow(int p, int q) {
-            return isWall(p, q) && window(p, q, door());
+            if (!isWall(p, q)) {
+                return false;
+            }
+            for (Opening opening : openings) {
+                if (Math.abs(p - opening.p()) + Math.abs(q - opening.q()) <= 1) {
+                    return true;
+                }
+            }
+            return window(p, q, door());
         }
 
         private boolean window(int p, int q, int[] door) {

@@ -18,11 +18,12 @@ final class DomeCityCivic {
     static final String ROOF = "minecraft:oxidized_cut_copper";
     static final String GLASS = "minecraft:light_blue_stained_glass_pane";
     static final String LIGHT = "minecraft:light[level=13]";
+    static final int SPIRE_HEIGHT = 18;
 
     private DomeCityCivic() {
     }
 
-    /** The council hall: a nine-high chamber under a records floor, a stepped copper roof and a lantern on top. */
+    /** The council hall: a nine-high chamber under a records floor, its roof a terrace round the council tower. */
     static final class Hall implements DomeCity.Piece {
         static final int HALF = 9;
         static final int CHAMBER_TOP = 10;
@@ -69,7 +70,7 @@ final class DomeCityCivic {
                     }
                 }
             }
-            roof(g, s);
+            roofTerrace(g, s);
             // The way in from the plaza, and the one from the spire's walk.
             for (int y = s + 1; y <= s + 4; y++) {
                 for (int q = -1; q <= 1; q++) {
@@ -96,35 +97,43 @@ final class DomeCityCivic {
             return state.append(']').toString();
         }
 
-        /** A copper roof stepping in to a lantern, with a parapet round its foot. */
-        private void roof(Painter g, int s) {
-            for (int step = 0; step <= 5; step++) {
-                int half = HALF - step;
-                int y = s + WALL_TOP + 1 + step;
-                for (int p = -half; p <= half; p++) {
-                    for (int q = -half; q <= half; q++) {
-                        boolean edge = Math.abs(p) == half || Math.abs(q) == half;
-                        if (step == 0) {
-                            if (edge) {
-                                g.put(p, y, q, Math.floorMod(p + q, 2) == 0 ? TRIM : "minecraft:dark_prismarine_slab[type=bottom]");
-                            } else if (Math.abs(p) < half - 1 && Math.abs(q) < half - 1) {
-                                g.put(p, y, q, ROOF);
-                            }
-                        } else if (step > 1 || !edge) {
-                            g.put(p, y, q, ROOF);
-                        }
+        /**
+         * The roof is a terrace round the foot of the council tower: a parapet with gaps where the bridges come in,
+         * planters with azaleas in three corners and the hatch of the ladder up from the records in the fourth.
+         */
+        private void roofTerrace(Painter g, int s) {
+            int y = s + WALL_TOP + 1;
+            for (int p = -HALF; p <= HALF; p++) {
+                for (int q = -HALF; q <= HALF; q++) {
+                    boolean edge = Math.abs(p) == HALF || Math.abs(q) == HALF;
+                    if (edge && !bridgeLands(p, q)) {
+                        g.put(p, y, q, Math.floorMod(p + q, 2) == 0 ? TRIM : "minecraft:dark_prismarine_slab[type=bottom,waterlogged=false]");
                     }
                 }
             }
-            int y = s + WALL_TOP + 7;
-            for (int p = -1; p <= 1; p++) {
-                for (int q = -1; q <= 1; q++) {
-                    g.put(p, y, q, p == 0 && q == 0 ? "minecraft:sea_lantern" : "minecraft:glass");
-                    g.put(p, y + 1, q, p == 0 && q == 0 ? "minecraft:sea_lantern" : "minecraft:glass");
+            for (int[] corner : new int[][]{{1, 1}, {1, -1}, {-1, -1}}) {
+                for (int dp = 0; dp <= 1; dp++) {
+                    for (int dq = 0; dq <= 1; dq++) {
+                        int p = corner[0] * (HALF - 1 - dp);
+                        int q = corner[1] * (HALF - 1 - dq);
+                        g.put(p, y, q, "minecraft:moss_block");
+                        g.put(p, y + 1, q, dp == dq ? "minecraft:flowering_azalea" : "minecraft:azalea");
+                    }
                 }
             }
-            g.put(0, y + 2, 0, ROOF);
-            g.put(0, y + 3, 0, "minecraft:lightning_rod[facing=up]");
+            for (int q : new int[]{-5, 5}) {
+                g.put(HALF - 1, y, q, "handcrafted:dark_oak_bench[facing=" + g.face(Dir.IN) + ",color=none,shape=single,waterlogged=false]");
+            }
+        }
+
+        /** Whether a cell of the hall's top edge is where a bridge's deck comes in, so the parapet leaves it open. */
+        private boolean bridgeLands(int p, int q) {
+            for (Dir dir : Dir.values()) {
+                if (DomeCityBridges.deckAt(plan, p + dir.dp, q + dir.dq) && !rect.contains(p + dir.dp, q + dir.dq)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /**
@@ -192,8 +201,8 @@ final class DomeCityCivic {
             }
             g.put(-HALF + 1, s + CHAMBER_TOP - 1, -HALF + 1, "minecraft:cobweb");
             g.put(HALF - 1, s + CHAMBER_TOP - 1, HALF - 1, "minecraft:cobweb");
-            // The ladder up to the records, in the corner behind the dais.
-            for (int y2 = s + 1; y2 <= s + CHAMBER_TOP + 1; y2++) {
+            // The ladder up to the records and on through the roof, in the corner behind the dais.
+            for (int y2 = s + 1; y2 <= s + WALL_TOP; y2++) {
                 g.put(-HALF + 1, y2, HALF - 1, "minecraft:ladder[facing=" + g.face(Dir.OUT) + "]");
             }
         }
@@ -241,7 +250,8 @@ final class DomeCityCivic {
             this.plan = plan;
             rect = plan.spire;
             int ceiling = plan.ceilingAt(rect.reach()) - plan.street;
-            height = Math.min(30, ceiling - 9);
+            // Kept short of the council tower, which is what stands over the city.
+            height = Math.min(SPIRE_HEIGHT, ceiling - 9);
             plan.landmarks.put("spire_top", new int[]{0, plan.doorQ, plan.street + height + 9});
         }
 
