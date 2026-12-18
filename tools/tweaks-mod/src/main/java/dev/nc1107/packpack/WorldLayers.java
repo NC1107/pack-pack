@@ -18,6 +18,10 @@ public final class WorldLayers {
     /** Create's airInBacktank, which the tweaks mod holds the server to. */
     public static final int BACKTANK_AIR = 600;
     public static final int BACKTANK_HALF_AIR = 300;
+    /** Ticks between the points of air a hand crank gives a placed backtank. */
+    public static final int BACKTANK_FILL_PERIOD_TICKS = 2;
+    /** Create's crankHungerMultiplier in thousandths, which the tweaks mod holds the server to. */
+    public static final int CRANK_HUNGER_PER_MILLE = 1;
     /** The y of the first water block over a chamber's floor. */
     public static final int VENT_FLOOR_Y = -214;
     public static final int VENT_FIELD_RADIUS = 36;

@@ -2,6 +2,7 @@ package dev.nc1107.packpack;
 
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.infrastructure.config.AllConfigs;
+import net.createmod.catnip.config.ConfigBase.ConfigFloat;
 import net.createmod.catnip.config.ConfigBase.ConfigInt;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -9,7 +10,7 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import org.slf4j.Logger;
 
 /**
- * How much air a Create backtank holds. Create keeps it in its per-world server config, which a pack cannot ship to a
+ * How much air a Create backtank holds and what cranking it costs a player in hunger. Create keeps it in its per-world server config, which a pack cannot ship to a
  * world that already exists (defaultconfigs only seeds new ones), so every server start sets it instead, and a world
  * saved with the old number takes the new one the next time it loads.
  */
@@ -23,6 +24,15 @@ public final class BacktankAir {
     @SubscribeEvent
     public static void onServerStarting(ServerStartingEvent event) {
         apply(AllConfigs.server().equipment.airInBacktank);
+        applyCrankHunger(AllConfigs.server().kinetics.crankHungerMultiplier);
+    }
+
+    static void applyCrankHunger(ConfigFloat multiplier) {
+        double was = multiplier.get();
+        if (was != BacktankCrank.HUNGER_MULTIPLIER) {
+            multiplier.set(BacktankCrank.HUNGER_MULTIPLIER);
+        }
+        LOGGER.info("Crank hunger multiplier: {} (was {})", BacktankCrank.HUNGER_MULTIPLIER, was);
     }
 
     static void apply(ConfigInt capacity) {
