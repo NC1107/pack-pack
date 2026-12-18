@@ -64,6 +64,8 @@ public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
     private static final Map<String, Optional<BlockState>> STATES = new ConcurrentHashMap<>();
     /** The first dome's plan for the level being generated; empty when the world has no first dome. */
     private static volatile Planned planned;
+    /** Set while this thread draws the city, whose writes are the only ones its cells take (see {@link #guards}). */
+    private static final ThreadLocal<Boolean> DRAWING = ThreadLocal.withInitial(() -> false);
 
     private record Planned(ServerLevel level, Optional<DomeCity.Plan> plan) {
     }
@@ -90,6 +92,29 @@ public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+        DRAWING.set(true);
+        try {
+            return draw(context);
+        } finally {
+            DRAWING.set(false);
+        }
+    }
+
+    /**
+     * Whether a write during worldgen is to a cell of the first dome's city by anything but the city: a feature of the
+     * chunk next door decorates after the city is drawn, and the sea floor's sand and gravel disks reached through the
+     * glass into the terraces. Only a plan already worked out counts, since the city overwrites whatever came before it.
+     */
+    public static boolean guards(ServerLevel level, BlockPos pos) {
+        Planned known = planned;
+        if (DRAWING.get() || known == null || known.level() != level || known.plan().isEmpty()) {
+            return false;
+        }
+        DomeCity.Plan plan = known.plan().get();
+        return pos.getY() >= plan.street - DomeCity.GROUND_DEPTH && plan.drawable(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    private boolean draw(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         ServerLevel server = level.getLevel();
         if (server.dimension() != Level.OVERWORLD) {
