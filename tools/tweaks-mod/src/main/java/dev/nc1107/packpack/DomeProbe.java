@@ -28,7 +28,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * Test only, op level 4, for the first dome once its chunks are generated.
  * <ul>
  * <li>"/packpack probe dome diff": every block over the street inside the glass that is not what the city plan put
- * there, by block (the glass, the airlock and the tubes Lost Cities built are left out, the city never draws over them),
+ * there, by block (the glass and the airlock Lost Cities built are left out, the city never draws over them),
  * so a room furnished twice across a chunk border or something built through the city after it was laid shows up.</li>
  * <li>"/packpack probe dome spawns": for every water animal the dome's biomes list, how many open cells inside the glass
  * would pass the same gates natural spawning puts a spot through (placement, the spawn rules with their events, room
@@ -82,7 +82,7 @@ public final class DomeProbe {
             for (int z = canvas.z0; z < canvas.z0 + canvas.sizeZ; z++) {
                 for (int x = canvas.x0; x < canvas.x0 + canvas.sizeX; x++) {
                     String wanted = canvas.get(x, y, z);
-                    if (wanted == null || DomeCityFeature.inTube(plan, x, y, z) || !level.isLoaded(pos.set(x, y, z))) {
+                    if (wanted == null || !level.isLoaded(pos.set(x, y, z))) {
                         continue;
                     }
                     compared++;

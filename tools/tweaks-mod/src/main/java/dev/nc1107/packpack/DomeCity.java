@@ -11,9 +11,9 @@ import java.util.SplittableRandom;
  * round the hall, a ring road, and quarters that read as places (stores by the airlock, homes, gardens, the works),
  * with buildings tall in the middle and low at the edge so the glass cuts none of them.
  * <p>
- * The plan is a pure function of the dome (its centre, radius, airlock door and the tube grid point), so every chunk
+ * The plan is a pure function of the dome (its centre, radius and where its airlock's pier comes in), so every chunk
  * of the dome works out the same city on its own, in any order and on any worldgen thread, and draws only its own
- * blocks ({@link #draw}). Lost Cities still makes the shell, the airlock and the tubes; {@link DomeCityFeature} lays
+ * blocks ({@link #draw}). Lost Cities still makes the shell and the airlock's pier; {@link DomeCityFeature} lays
  * this plan over what it built inside the glass.
  * <p>
  * Layout is in a frame of the dome's own: {@code p} runs from the centre towards the airlock side, {@code q} to the
@@ -42,7 +42,7 @@ final class DomeCity {
      * The dome the city is planned for. The street's top block is at {@code cy}; {@code door} is where the airlock's pier
      * leaves the glass, one block up, and its vestibule runs in from there.
      */
-    record Site(int cx, int cy, int cz, double radius, int doorX, int doorY, int doorZ, int gridX, int gridZ, String name) {
+    record Site(int cx, int cy, int cz, double radius, int doorX, int doorY, int doorZ, String name) {
     }
 
     /** What a block entity of the plan holds once it is placed: a chest's loot, a sign's lines or a lectern's book. */
@@ -161,7 +161,7 @@ final class DomeCity {
 
     /**
      * A box of the world that the plan draws into: a block state per cell (null where the plan says nothing) and the
-     * block entity data of the cells that need it. Cells outside the glass or in the airlock tube are never drawn.
+     * block entity data of the cells that need it. Cells outside the glass or in the airlock's vestibule are never drawn.
      * <p>
      * What a piece draws beside the box is kept too ({@link #beyond}) and read back like the rest, over the ground the
      * plan lays there ({@link DomeCityGround#at}). The game draws the city a chunk at a time, and a room that looks at
@@ -355,8 +355,6 @@ final class DomeCity {
         final double radius;
         final int doorP;
         final int doorQ;
-        final int tubeQ;
-        final int tubeP;
         final Rect plaza;
         /**
          * Where Council Way ends at the spire: the plaza itself when the door's line is near it, else a small square of
@@ -387,8 +385,6 @@ final class DomeCity {
             radius = site.radius();
             doorP = frame.p(site.doorX(), site.doorZ());
             doorQ = frame.q(site.doorX(), site.doorZ());
-            tubeQ = frame.q(site.gridX(), site.gridZ());
-            tubeP = frame.p(site.gridX(), site.gridZ());
             seed = ((long) site.cx() * 341873128712L) ^ ((long) site.cz() * 132897987541L) ^ Double.doubleToLongBits(site.radius());
             int half = (int) Math.round(radius * 0.27);
             int low = Math.min(-half, doorQ - SPIRE_SQUARE_HALF);
@@ -415,7 +411,7 @@ final class DomeCity {
             return sq <= 0 ? street : site.cy() + (int) Math.floor(Math.sqrt(sq));
         }
 
-        /** Whether a cell is the plan's to draw: inside the glass, clear of it, and not the airlock tube. */
+        /** Whether a cell is the plan's to draw: inside the glass, clear of it, and not the airlock's vestibule. */
         boolean drawable(int x, int y, int z) {
             double dx = x - site.cx();
             double dy = y - site.cy();
@@ -428,7 +424,7 @@ final class DomeCity {
             return !(y >= street - 1 && y <= street + 4 && Math.abs(q - doorQ) <= 1 && p > doorP - AIRLOCK_DEPTH && p <= doorP + 1);
         }
 
-        /** The airlock tube's last cell inwards: the street starts one in from it. */
+        /** The first street cell in front of the airlock's vestibule, where a player comes into the city. */
         int mouthP() {
             return doorP - AIRLOCK_DEPTH;
         }

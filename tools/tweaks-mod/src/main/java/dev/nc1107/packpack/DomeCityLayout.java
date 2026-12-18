@@ -31,8 +31,6 @@ final class DomeCityLayout {
 
     static final int ROAD_HALF = 2;
     static final int WALK = 2;
-    /** Blocks either side of a tube line that Lost Cities' tube takes, kept as it built them where a tube is. */
-    static final int TUBE_HALF = 7;
     /** Half the width of an avenue: its road and a walk either side. */
     static final int AVENUE_HALF = ROAD_HALF + WALK;
     static final int GATE_WIDTH = 9;

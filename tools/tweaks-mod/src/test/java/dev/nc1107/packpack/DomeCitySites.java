@@ -8,7 +8,7 @@ import java.util.TreeMap;
 final class DomeCitySites {
 
     /** The benchmark seed's first dome, as the server worked it out (centre, radius, where the airlock's pier leaves the glass). */
-    static final DomeCity.Site BENCHMARK = new DomeCity.Site(637, -43, 127, 63.5, 576, -42, 114, 648, 136, "Kelp Landing");
+    static final DomeCity.Site BENCHMARK = new DomeCity.Site(637, -43, 127, 63.5, 576, -42, 114, "Kelp Landing");
 
     /** How far Lost Cities moves a dome's centre from its chunk's middle, and the radii the pack's domes are rolled in. */
     private static final int CENTRE_JITTER = 8;
@@ -37,11 +37,10 @@ final class DomeCitySites {
      * the side of the middle of the centre chunk's row.
      */
     static DomeCity.Site dome(int cx, int cy, int cz, float radius) {
-        int gridX = Math.floorDiv(cx, 256) * 256 + 136;
-        int gridZ = Math.floorDiv(cz, 256) * 256 + 136;
-        int offset = gridZ - WorldLayers.AIRLOCK_LATERAL - cz;
+        int rowMiddle = Math.floorDiv(cz, 256) * 256 + 136;
+        int offset = rowMiddle - WorldLayers.AIRLOCK_LATERAL - cz;
         int glass = (int) radius;
         int along = (int) Math.floor(Math.sqrt(glass * glass - 1 - offset * offset));
-        return new DomeCity.Site(cx, cy, cz, radius, cx - along, cy + 1, cz + offset, gridX, gridZ, "Test Haven");
+        return new DomeCity.Site(cx, cy, cz, radius, cx - along, cy + 1, cz + offset, "Test Haven");
     }
 }

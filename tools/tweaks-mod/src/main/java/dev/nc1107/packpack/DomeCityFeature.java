@@ -50,8 +50,8 @@ import org.slf4j.Logger;
  * outside the first dome, so every other dome generates as before.
  * <p>
  * Each chunk draws its own blocks from the plan, which is worked out once per world from the seed, and writes nothing
- * outside itself, so it is safe on C2ME's parallel worldgen. The shell, the airlock tube, its cache and terminal and
- * the tubes to the next domes are kept: their blocks are never written over.
+ * outside itself, so it is safe on C2ME's parallel worldgen. The shell, the airlock's pier, its cache and terminal are
+ * kept: their blocks are never written over.
  */
 public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
 
@@ -59,7 +59,7 @@ public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, PackPackTweaks.MOD_ID);
     public static final DeferredHolder<Feature<?>, DomeCityFeature> DOME_CITY = FEATURES.register("dome_city", DomeCityFeature::new);
 
-    /** What the tubes to the next domes and the airlock are made of: Lost Cities' own, never replaced. */
+    /** What the shell and the airlock are made of: Lost Cities' own, never replaced. */
     private static final List<Block> KEPT = new ArrayList<>();
     private static final Map<String, Optional<BlockState>> STATES = new ConcurrentHashMap<>();
     /** The first dome's plan for the level being generated; empty when the world has no first dome. */
@@ -110,7 +110,6 @@ public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
         int height = DomeCity.GROUND_DEPTH + (int) Math.ceil(plan.radius) + 2;
         DomeCity.Canvas canvas = new DomeCity.Canvas(chunk.getMinBlockX(), y0, chunk.getMinBlockZ(), 16, height, 16);
         plan.draw(canvas);
-        boolean tube = holdsTube(level, chunk, plan);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int y = y0; y < y0 + height; y++) {
             for (int z = 0; z < 16; z++) {
@@ -118,7 +117,7 @@ public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
                     int wx = canvas.x0 + x;
                     int wz = canvas.z0 + z;
                     String wanted = canvas.get(wx, y, wz);
-                    if (wanted == null || (tube && inTube(plan, wx, y, wz))) {
+                    if (wanted == null) {
                         continue;
                     }
                     pos.set(wx, y, wz);
@@ -138,38 +137,6 @@ public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
             fill(level, new BlockPos(at[0], at[1], at[2]), entry.getValue(), context);
         }
         return true;
-    }
-
-    /** Whether Lost Cities ran a tube to the next dome through this chunk: its hull stands over the street there. */
-    private static boolean holdsTube(WorldGenLevel level, ChunkPos chunk, DomeCity.Plan plan) {
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) {
-                int wx = chunk.getMinBlockX() + x;
-                int wz = chunk.getMinBlockZ() + z;
-                if (!nearTubeLine(plan, wx, wz)) {
-                    continue;
-                }
-                for (int y = plan.street - 3; y <= plan.street + 9; y++) {
-                    if (level.getBlockState(pos.set(wx, y, wz)).is(DomeAirlock.HULL.get())) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean nearTubeLine(DomeCity.Plan plan, int x, int z) {
-        int p = plan.frame.p(x, z);
-        int q = plan.frame.q(x, z);
-        return Math.abs(q - plan.tubeQ) <= DomeCityLayout.TUBE_HALF && p < 0
-                || Math.abs(p - plan.tubeP) <= DomeCityLayout.TUBE_HALF;
-    }
-
-    /** The cross-section a tube takes where it comes through the glass: kept as Lost Cities built it. */
-    static boolean inTube(DomeCity.Plan plan, int x, int y, int z) {
-        return y >= plan.street - 3 && y <= plan.street + 8 && nearTubeLine(plan, x, z);
     }
 
     static Optional<BlockState> parse(String text) {
@@ -234,11 +201,9 @@ public final class DomeCityFeature extends Feature<NoneFeatureConfiguration> {
         if (sphere == null) {
             return Optional.empty();
         }
-        int gridX = Math.floorDiv(centre.getX(), FirstAirlock.CELL) * FirstAirlock.CELL + FirstAirlock.CELL_MIDDLE + 8;
-        int gridZ = Math.floorDiv(centre.getZ(), FirstAirlock.CELL) * FirstAirlock.CELL + FirstAirlock.CELL_MIDDLE + 8;
         String name = CouncilSpecialties.nameAt(CouncilSite.of(centre, door).pos().asLong());
         BlockPos mouth = DomeAirlock.mouthOf(door, CouncilSite.out(centre, door));
         return Optional.of(new DomeCity.Site(centre.getX(), centre.getY(), centre.getZ(), sphere.getRadius(),
-                mouth.getX(), mouth.getY(), mouth.getZ(), gridX, gridZ, name));
+                mouth.getX(), mouth.getY(), mouth.getZ(), name));
     }
 }
