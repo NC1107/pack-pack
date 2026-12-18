@@ -71,10 +71,10 @@ VENT_REACH = vent_sites.FIELD_RADIUS + 28
 WINDOW = 135
 Y_MIN, Y_MAX = world_layers.SCAN_BOTTOM_Y, world_layers.SCAN_TOP_Y
 GROUND = {"sand", "gravel", "dirt", "grass_block", "clay"}
-# What counts as a pass. A few air blocks hug a shell where its voxels meet the water.
+# What counts as a pass. Outside the shell the only air is the inside of the airlock's pier (stray_air), and no air
+# outside it touches the water: a building's rooms reaching through the glass, or a sliver between the glass and the
+# flooded sea, did both.
 MAX_SHELL_MISSING = 0.01
-MAX_AIR_OUTSIDE = 200
-MAX_LEAKS = 20
 # The floor is flat around a dome, so there is no water below it around the dome's edge.
 MAX_WATER_UNDER_FLOOR = 20
 RIM_GROUND = range(wg.DOME_FLOOR_Y - 2, wg.DOME_FLOOR_Y + 1)
@@ -307,9 +307,9 @@ def check_dome(region: Region, gx: int, gz: int) -> dict:
                        + (z + origin[2] + 0.5 - centre[2]) ** 2)
     air = blocks == 2
     outside = (distance > radius + 0.7) & (y + Y_MIN < 150)
-    air_outside = int((air & outside).sum())
+    air_outside = [tuple(int(v) for v in cell) for cell in np.argwhere(air & outside) + origin]
     # Inside the shell air meets water at ponds and fountains, outside it only at a leak.
-    leaks = int((air & outside & touching(blocks == 3)).sum())
+    leaks = [tuple(int(v) for v in cell) for cell in np.argwhere(air & outside & touching(blocks == 3)) + origin]
     horizontal = np.sqrt((x + origin[0] + 0.5 - centre[0]) ** 2 + (z + origin[2] + 0.5 - centre[2]) ** 2)
     # Only around the edge: inside, cellars and pools of the city's buildings hold water. A gap
     # under the floor is open to the sea above; flooded rooms of a buried building are not.
@@ -327,17 +327,26 @@ def check_dome(region: Region, gx: int, gz: int) -> dict:
     problems = []
     if shell_missing > MAX_SHELL_MISSING:
         problems.append(f"{shell_missing:.1%} of the shell is missing")
-    if air_outside > MAX_AIR_OUTSIDE:
-        problems.append(f"{air_outside} air blocks in the water outside the shell")
-    if leaks > MAX_LEAKS:
-        problems.append(f"{leaks} air blocks outside the shell touch the water")
+    if leaks:
+        problems.append(f"{len(leaks)} air blocks outside the shell touch the water, the first at {leaks[0]}")
     if under_floor > MAX_WATER_UNDER_FLOOR:
         problems.append(f"{under_floor} water blocks below the floor around the dome")
     if sum(h in RIM_GROUND for h in rim if h is not None) < 10:
         problems.append(f"ground outside the rim is not level with the dome: {rim}")
     return {"dome": [gx, gz], "present": True, "centre": [round(float(centre[0]), 1), round(float(centre[2]), 1)],
             "radius": round(radius, 1), "shell_missing": round(shell_missing, 4),
-            "air_outside": air_outside, "leaks": leaks, "water_under_floor": under_floor, "rim_ground": rim, "problems": problems}
+            "air_outside": air_outside, "leaks": len(leaks), "water_under_floor": under_floor, "rim_ground": rim, "problems": problems}
+
+
+def stray_air(dome: dict) -> list[tuple[int, int, int]]:
+    """The air outside a dome's shell that is not the inside of its airlock's pier."""
+    door = (dome.get("basin") or {}).get("door")
+    pier = set()
+    if door:
+        centre = tuple(dome["centre"])
+        pier = {cell for cell, kind in airlock_pier.cells(tuple(door), airlock_pier.out_of(centre, tuple(door))).items()
+                if kind == airlock_pier.INSIDE}
+    return [cell for cell in dome["air_outside"] if cell not in pier]
 
 
 def eye_depth_m(floor_y: int) -> float:
@@ -1380,6 +1389,10 @@ def main() -> int:
             d["ice"] = ice_in_dome(region, d)
             if d["ice"] > MAX_ICE_IN_DOME:
                 d["problems"].append(f"{d['ice']} blocks of ice or snow inside the glass")
+            stray = stray_air(d)
+            d["air_outside"] = len(d["air_outside"])
+            if stray:
+                d["problems"].append(f"{len(stray)} air blocks outside the shell are not inside the airlock's pier, the first at {stray[0]}")
             d["sealed"] = check_sealed(region, d)
             if d["sealed"]["breaches"]:
                 d["problems"].append(f"{d['sealed']['breaches']} cells of the dome's air are reached from the sea "

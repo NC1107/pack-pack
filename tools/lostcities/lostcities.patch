@@ -325,7 +325,7 @@ index 697d69de..4f9b9ed2 100644
                          driver.current(7, y, 8).block(sup);
                          driver.current(8, y, 7).block(sup);
 diff --git a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
-index 02cf8bcd..6a1db90c 100644
+index 02cf8bcd..406ebf05 100644
 --- a/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 +++ b/src/main/java/mcjty/lostcities/worldgen/gen/Spheres.java
 @@ -1,6 +1,8 @@
@@ -378,7 +378,7 @@ index 02cf8bcd..6a1db90c 100644
              } finally {
                  driver.setPrimer(oldRegion, oldChunk);
              }
-@@ -58,6 +75,369 @@ public class Spheres {
+@@ -58,6 +75,372 @@ public class Spheres {
          }
      }
  
@@ -400,7 +400,10 @@ index 02cf8bcd..6a1db90c 100644
 +        ChunkDriver driver = feature.getDriver();
 +        boolean enabled = sphere.isEnabled() && sphere.getCenterPos() != null;
 +        BlockPos cc = enabled ? sphere.getCenterPos() : BlockPos.ZERO;
-+        double sqradius = enabled ? sphere.getRadius() * sphere.getRadius() : 0;
++        // The glass is laid to the whole-block radius (fillSphere). Measured to the fractional one, a sliver just
++        // outside the glass counted as inside and kept the air of the buildings that reached into it, open to the sea.
++        double glassRadius = enabled ? (int) sphere.getRadius() : 0;
++        double sqradius = glassRadius * glassRadius;
 +        for (int x = 0; x < 16; x++) {
 +            double dx = (chunkX << 4) + x - cc.getX();
 +            for (int z = 0; z < 16; z++) {
@@ -748,7 +751,7 @@ index 02cf8bcd..6a1db90c 100644
      private static void fillSphere(LostCityTerrainFeature feature, int centerx, int centery, int centerz, int radius,
                                     BlockState glass, BlockState sideBlock) {
          IDimensionInfo provider = feature.provider;
-@@ -99,7 +479,13 @@ public class Spheres {
+@@ -99,7 +482,13 @@ public class Spheres {
                              if (y < bottom) {
                                  bottom = y - 1;
                              }
@@ -763,7 +766,23 @@ index 02cf8bcd..6a1db90c 100644
                          }
                          driver.incY();
                      }
-@@ -156,8 +542,11 @@ public class Spheres {
+@@ -111,6 +500,15 @@ public class Spheres {
+                                 driver.block(glass);
+                             }
+                         } else {
++                            // pack-pack: under an outer sea the dome's city ends at its glass. A tall building near the
++                            // rim reached out through the curve of the roof, its rooms air in the sea beside the glass.
++                            if (outerSeaLevel > -1000) {
++                                for (int above = y; above < maxY && above <= outerSeaLevel; above++) {
++                                    driver.block(feature.liquid);
++                                    driver.incY();
++                                }
++                                driver.current(x, y, z);
++                            }
+                             // Optionally clear above the sphere
+                             int yy = y;
+                             if (profile.CITYSPHERE_CLEARABOVE > 0) {
+@@ -156,8 +554,11 @@ public class Spheres {
                  } else if (dxdx + dzdz <= sqradiusOuter) {
                      // If we are in a space profile then we clear the sphere area too
                      if (profile.isFloating() || profile.isSpace()) {
@@ -777,7 +796,7 @@ index 02cf8bcd..6a1db90c 100644
                              driver.block(y <= outerSeaLevel ? feature.liquid : air);
                              driver.incY();
                          }
-@@ -165,5 +554,6 @@ public class Spheres {
+@@ -165,5 +566,6 @@ public class Spheres {
                  }
              }
          }

@@ -74,11 +74,11 @@ hash = "4c4a57c7efb7336653a68809bbfa9a3d68e04533b51b3ca120fe0580ac78801b"
 
 [[files]]
 file = "config/lostcities/profiles/waterworld.json"
-hash = "3d0a85c66e79ad7eb10c76cd84961aea1088f777b5d0a5f1f99cf7bada5b58b7"
+hash = "68834ff1d514e192b0700ca6b1ef9c9d8cf50d3bddb6adb308eaea07dd998efe"
 
 [[files]]
 file = "config/lostcities/profiles/waterworld_domes.json"
-hash = "01a88c1627c0326fcca7df807196f7e897b5301fccf658a3fca0c4d9c1fd1115"
+hash = "9da14421ff5f0a3774cb59ad160ca2100879f47d6dfcb2b2eec13e72335a036b"
 
 [[files]]
 file = "config/modernfix-mixins.properties"
@@ -3992,7 +3992,7 @@ metafile = true
 
 [[files]]
 file = "mods/lostcities-1.21-8.4.8-packpack.jar"
-hash = "2dc63e95a3e00544f368db81b711aa5d1b1490e2fc6218a7bd9b2a79388d5d49"
+hash = "c00169256823e8da2835cda7a82858a5c364b2bc69ef4f0e9f45f3505a0a1a27"
 
 [[files]]
 file = "mods/lostworlds-1.21-2.0.0-packpack.jar"
@@ -4065,7 +4065,7 @@ metafile = true
 
 [[files]]
 file = "mods/packpack-tweaks-1.0.0.jar"
-hash = "fb2b27bb53a637da1f194a94c7ab85ff55ea3e8ee1a9546d2b7c9359836ed01b"
+hash = "5ba8e24badc519f41b9ea1e37de5508d06990681c07674bb634d8dc986c9886a"
 
 [[files]]
 file = "mods/reeses-sodium-options.pw.toml"
