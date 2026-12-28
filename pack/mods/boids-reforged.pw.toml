@@ -1,13 +1,13 @@
 name = "Boids"
-filename = "boids-1.21.1-NeoForge-2.0.0.jar"
+filename = "boids-1.21.1-NeoForge-2.0.1.jar"
 side = "both"
 
 [download]
 hash-format = "sha1"
-hash = "cb02dc9e77ac36a359218ae485f0e58a338fc6b8"
+hash = "c75befa81079f6b2248f969077192dd0e56a6f7c"
 mode = "metadata:curseforge"
 
 [update]
 [update.curseforge]
-file-id = 9966272
+file-id = 10419380
 project-id = 1515836
